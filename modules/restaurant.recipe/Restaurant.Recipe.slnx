@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+  </Configurations>
+  <Project Path="Restaurant.Recipe/Restaurant.Recipe.csproj" />
+  <Project Path="Restaurant.Recipe.Contracts/Restaurant.Recipe.Contracts.csproj" />
+  <Project Path="Restaurant.Recipe.Tests/Restaurant.Recipe.Tests.csproj" />
+  <Project Path="Restaurant.Recipe.Web/Restaurant.Recipe.Web.csproj" />
+</Solution>

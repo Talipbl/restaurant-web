@@ -1,0 +1,75 @@
+{
+  "id": "1ee82614-722e-415d-b4c8-e86209607990",
+  "template": "app-nolayers",
+  "versions": {
+    "AbpFramework": "10.0.2",
+    "AbpStudio": "2.1.9",
+    "TargetDotnetFramework": "net10.0"
+  },
+  "modules": {
+    "Restaurant.Web": {
+      "path": "Restaurant.Web.abpmdl",
+      "isMainApplication": true,
+      "folder": "main"
+    },
+    "Restaurant.Inventory": {
+      "path": "modules/restaurant.inventory/Restaurant.Inventory.abpmdl",
+      "folder": "modules"
+    },
+    "Restaurant.Product": {
+      "path": "modules/restaurant.product/Restaurant.Product.abpmdl",
+      "folder": "modules"
+    },
+    "Restaurant.Order": {
+      "path": "modules/restaurant.order/Restaurant.Order.abpmdl",
+      "folder": "modules"
+    },
+    "Restaurant.Recipe": {
+      "path": "modules/restaurant.recipe/Restaurant.Recipe.abpmdl",
+      "folder": "modules"
+    }
+  },
+  "runProfiles": {
+    "Default": {
+      "path": "etc/run-profiles/Default.abprun.json"
+    }
+  },
+  "options": {
+    "httpRequests": {
+      "ignoredUrls": []
+    }
+  },
+  "creatingStudioConfiguration": {
+    "template": "app-nolayers",
+    "createdAbpStudioVersion": "2.1.9",
+    "creationTool": "ABP Studio UI",
+    "multiTenancy": "true",
+    "runInstallLibs": "",
+    "useLocalReferences": "false",
+    "uiFramework": "mvc",
+    "databaseProvider": "ef",
+    "runDbMigrator": "",
+    "includeTests": "false",
+    "databaseManagementSystem": "sqlserver",
+    "createInitialMigration": "",
+    "theme": "leptonx-lite",
+    "themeStyle": "",
+    "themeMenuPlacement": "",
+    "publicWebsite": "",
+    "socialLogin": "false",
+    "sampleCrudPage": "false",
+    "selectedLanguages": [
+      "Turkish",
+      "English",
+      "Russian"
+    ],
+    "defaultLanguage": "Turkish",
+    "createCommand": "abp new Restaurant.Web -t app-nolayers --ui-framework mvc --mobile  --database-provider ef --database-management-system sqlserver --theme leptonx-lite --skip-migration  --skip-migrator  --no-tests --without-cms-kit --dont-run-install-libs --dont-run-bundling --no-social-logins -no-gdpr -no-openiddict-admin-ui -no-audit-logging -no-file-management -no-language-management -no-text-template-management"
+  },
+  "folders": {
+    "items": {
+      "main": {},
+      "modules": {}
+    }
+  }
+}

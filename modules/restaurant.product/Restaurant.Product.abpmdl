@@ -1,0 +1,28 @@
+{
+  "packages": {
+    "Restaurant.Product.Web": {
+      "path": "Restaurant.Product.Web/Restaurant.Product.Web.abppkg"
+    },
+    "Restaurant.Product.Tests": {
+      "path": "Restaurant.Product.Tests/Restaurant.Product.Tests.abppkg"
+    },
+    "Restaurant.Product.Application.Contracts": {
+      "path": "Restaurant.Product.Application.Contracts/Restaurant.Product.Application.Contracts.abppkg"
+    },
+    "Restaurant.Product.Application": {
+      "path": "Restaurant.Product.Application/Restaurant.Product.Application.abppkg"
+    },
+    "Restaurant.Product.Domain.Shared": {
+      "path": "Restaurant.Product.Domain.Shared/Restaurant.Product.Domain.Shared.abppkg"
+    },
+    "Restaurant.Product.Domain": {
+      "path": "Restaurant.Product.Domain/Restaurant.Product.Domain.abppkg"
+    },
+    "Restaurant.Product.HttpApi": {
+      "path": "Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.abppkg"
+    },
+    "Restaurant.Product.EntityFrameworkCore": {
+      "path": "Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.abppkg"
+    }
+  }
+}

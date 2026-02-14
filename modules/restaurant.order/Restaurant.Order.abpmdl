@@ -1,0 +1,16 @@
+﻿{
+  "packages": {
+    "Restaurant.Order": {
+      "path": "Restaurant.Order/Restaurant.Order.abppkg"
+    },
+    "Restaurant.Order.Web": {
+      "path": "Restaurant.Order.Web/Restaurant.Order.Web.abppkg"
+    },
+    "Restaurant.Order.Tests": {
+      "path": "Restaurant.Order.Tests/Restaurant.Order.Tests.abppkg"
+    },
+    "Restaurant.Order.Contracts": {
+      "path": "Restaurant.Order.Contracts/Restaurant.Order.Contracts.abppkg"
+    }
+  }
+}

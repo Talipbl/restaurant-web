@@ -1,0 +1,7 @@
+<Solution>
+    <Configurations>
+        <Platform Name="Any CPU" />
+    </Configurations>
+
+    <Project Path="Restaurant.Web/Restaurant.Web.csproj" />
+</Solution>

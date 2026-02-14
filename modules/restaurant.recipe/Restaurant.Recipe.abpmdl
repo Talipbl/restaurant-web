@@ -1,0 +1,16 @@
+﻿{
+  "packages": {
+    "Restaurant.Recipe": {
+      "path": "Restaurant.Recipe/Restaurant.Recipe.abppkg"
+    },
+    "Restaurant.Recipe.Web": {
+      "path": "Restaurant.Recipe.Web/Restaurant.Recipe.Web.abppkg"
+    },
+    "Restaurant.Recipe.Tests": {
+      "path": "Restaurant.Recipe.Tests/Restaurant.Recipe.Tests.abppkg"
+    },
+    "Restaurant.Recipe.Contracts": {
+      "path": "Restaurant.Recipe.Contracts/Restaurant.Recipe.Contracts.abppkg"
+    }
+  }
+}

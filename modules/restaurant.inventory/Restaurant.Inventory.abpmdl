@@ -1,0 +1,28 @@
+{
+  "packages": {
+    "Restaurant.Inventory.Web": {
+      "path": "Restaurant.Inventory.Web/Restaurant.Inventory.Web.abppkg"
+    },
+    "Restaurant.Inventory.Tests": {
+      "path": "Restaurant.Inventory.Tests/Restaurant.Inventory.Tests.abppkg"
+    },
+    "Restaurant.Inventory.Application.Contracts": {
+      "path": "Restaurant.Inventory.Application.Contracts/Restaurant.Inventory.Application.Contracts.abppkg"
+    },
+    "Restaurant.Inventory.Application": {
+      "path": "Restaurant.Inventory.Application/Restaurant.Inventory.Application.abppkg"
+    },
+    "Restaurant.Inventory.Domain.Shared": {
+      "path": "Restaurant.Inventory.Domain.Shared/Restaurant.Inventory.Domain.Shared.abppkg"
+    },
+    "Restaurant.Inventory.Domain": {
+      "path": "Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.abppkg"
+    },
+    "Restaurant.Inventory.EntityFrameworkCore": {
+      "path": "Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.abppkg"
+    },
+    "Restaurant.Inventory.HttpApi": {
+      "path": "Restaurant.Inventory.HttpApi/Restaurant.Inventory.HttpApi.abppkg"
+    }
+  }
+}

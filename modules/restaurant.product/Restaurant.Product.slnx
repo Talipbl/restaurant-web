@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="Restaurant.Product.Application.Contracts/Restaurant.Product.Application.Contracts.csproj" />
+  <Project Path="Restaurant.Product.Application/Restaurant.Product.Application.csproj" />
+  <Project Path="Restaurant.Product.Domain.Shared/Restaurant.Product.Domain.Shared.csproj" />
+  <Project Path="Restaurant.Product.Domain/Restaurant.Product.Domain.csproj" />
+  <Project Path="Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
+  <Project Path="Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
+  <Project Path="Restaurant.Product.Tests/Restaurant.Product.Tests.csproj" />
+  <Project Path="Restaurant.Product.Web/Restaurant.Product.Web.csproj" />
+</Solution>

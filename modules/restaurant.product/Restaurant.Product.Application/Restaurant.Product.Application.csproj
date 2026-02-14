@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    
+    <Import Project="..\common.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <RootNamespace>Restaurant.Product</RootNamespace>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.Mapperly" Version="10.0.2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
+        <ProjectReference Include="..\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
+    </ItemGroup>
+
+</Project>
