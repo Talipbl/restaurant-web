@@ -24,5 +24,10 @@
     "Restaurant.Product.EntityFrameworkCore": {
       "path": "Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.abppkg"
     }
+  },
+  "imports": {
+    "Restaurant.Inventory": {
+      "path": "../restaurant.inventory/Restaurant.Inventory.abpmdl"
+    }
   }
 }

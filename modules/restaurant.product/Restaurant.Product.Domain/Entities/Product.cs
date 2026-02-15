@@ -1,10 +1,11 @@
-﻿using System;
+﻿using Restaurant.Product.Constants;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 
-namespace Restaurant.Product.Products
+namespace Restaurant.Product.Entities
 {
     /// <summary>
     /// Satılabilir ürün (menü öğesi)

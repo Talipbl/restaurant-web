@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Restaurant.Product.Products;
+using Restaurant.Product.Entities;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -12,6 +12,6 @@ public interface IProductDbContext : IEfCoreDbContext
      * DbSet<Question> Questions { get; }
      */
 
-    DbSet<Products.Product> Products { get; set; }
+    DbSet<Entities.Product> Products { get; set; }
     DbSet<ProductCategory> ProductCategories { get; set; }
 }

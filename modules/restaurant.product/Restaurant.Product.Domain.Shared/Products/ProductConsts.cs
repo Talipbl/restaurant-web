@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Restaurant.Product.Products
+namespace Restaurant.Product.Constants
 {
     public static class ProductConsts
     {

@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Restaurant.Product.Products;
+using Restaurant.Product.Constants;
+using Restaurant.Product.Entities;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
@@ -12,7 +13,7 @@ public static class ProductDbContextModelCreatingExtensions
     {
         Check.NotNull(builder, nameof(builder));
 
-        builder.Entity<Products.Product>(b =>
+        builder.Entity<Entities.Product>(b =>
         {
             //Configure table & schema name
             b.ToTable(ProductDbProperties.DbTablePrefix + "Products", ProductDbProperties.DbSchema);

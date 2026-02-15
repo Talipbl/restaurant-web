@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Product.Entities;
 using Restaurant.Product.EntityFrameworkCore;
-using Restaurant.Product.Products;
 using Restaurant.Recipe.EntityFrameworkCore;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
@@ -37,7 +37,7 @@ public class WebDbContext : AbpDbContext<WebDbContext>,
 
     public DbSet<Recipe.Recipe> Recipes { get; set; }
 
-    public DbSet<Product.Products.Product> Products { get; set; }
+    public DbSet<Product.Entities.Product> Products { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
