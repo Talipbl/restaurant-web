@@ -1,20 +1,20 @@
 ﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Recipe.Data;
-using Volo.Abp;
-using Volo.Abp.AspNetCore.TestBase;
-using Volo.Abp.Caching;
-using Volo.Abp.DistributedLocking;
-using Volo.Abp.EventBus;
-using Volo.Abp.Modularity;
-using Volo.Abp.Uow;
-using Volo.Abp.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Recipe.EntityFrameworkCore;
+using Volo.Abp;
+using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.Caching;
+using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
+using Volo.Abp.EventBus;
+using Volo.Abp.Modularity;
+using Volo.Abp.Uow;
 
 namespace Restaurant.Recipe.Tests;
 
@@ -26,7 +26,7 @@ namespace Restaurant.Recipe.Tests;
     typeof(AbpCachingModule),
     typeof(AbpDistributedLockingAbstractionsModule)
 )]
-[AdditionalAssembly(typeof(RecipeModule))]
+[AdditionalAssembly(typeof(RecipeApplicationModule))]
 public class RecipeTestsModule : AbpModule
 {
     private SqliteConnection? _sqliteConnection;

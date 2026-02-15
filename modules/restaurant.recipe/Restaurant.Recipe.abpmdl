@@ -1,16 +1,36 @@
-﻿{
+{
   "packages": {
-    "Restaurant.Recipe": {
-      "path": "Restaurant.Recipe/Restaurant.Recipe.abppkg"
-    },
     "Restaurant.Recipe.Web": {
       "path": "Restaurant.Recipe.Web/Restaurant.Recipe.Web.abppkg"
     },
     "Restaurant.Recipe.Tests": {
       "path": "Restaurant.Recipe.Tests/Restaurant.Recipe.Tests.abppkg"
     },
-    "Restaurant.Recipe.Contracts": {
-      "path": "Restaurant.Recipe.Contracts/Restaurant.Recipe.Contracts.abppkg"
+    "Restaurant.Recipe.Application.Contracts": {
+      "path": "Restaurant.Recipe.Application.Contracts/Restaurant.Recipe.Application.Contracts.abppkg"
+    },
+    "Restaurant.Recipe.Application": {
+      "path": "Restaurant.Recipe.Application/Restaurant.Recipe.Application.abppkg"
+    },
+    "Restaurant.Recipe.Domain.Shared": {
+      "path": "Restaurant.Recipe.Domain.Shared/Restaurant.Recipe.Domain.Shared.abppkg"
+    },
+    "Restaurant.Recipe.Domain": {
+      "path": "Restaurant.Recipe.Domain/Restaurant.Recipe.Domain.abppkg"
+    },
+    "Restaurant.Recipe.EntityFrameworkCore": {
+      "path": "Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.abppkg"
+    },
+    "Restaurant.Recipe.HttpApi": {
+      "path": "Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.abppkg"
+    }
+  },
+  "imports": {
+    "Restaurant.Inventory": {
+      "path": "../restaurant.inventory/Restaurant.Inventory.abpmdl"
+    },
+    "Restaurant.Product": {
+      "path": "../restaurant.product/Restaurant.Product.abpmdl"
     }
   }
 }

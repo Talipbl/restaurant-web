@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <Import Project="..\common.props" />
   <PropertyGroup>
     <Version>1.0.0</Version>
@@ -12,16 +12,18 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.extensibility.execution" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.TestBase" Version="10.0.2" />
     <PackageReference Include="Volo.Abp.EntityFrameworkCore.Sqlite" Version="10.0.2" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Restaurant.Recipe\Restaurant.Recipe.csproj" />
+    <ProjectReference Include="..\Restaurant.Recipe.Application\Restaurant.Recipe.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Recipe.EntityFrameworkCore\Restaurant.Recipe.EntityFrameworkCore.csproj" />
   </ItemGroup>
 </Project>

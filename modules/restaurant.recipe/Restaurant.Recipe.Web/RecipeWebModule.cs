@@ -13,7 +13,7 @@ using Restaurant.Recipe.Permissions;
 namespace Restaurant.Recipe.Web;
 
 [DependsOn(
-    typeof(RecipeContractsModule),
+    typeof(RecipeApplicationContractsModule),
     typeof(AbpAspNetCoreMvcUiThemeSharedModule),
     typeof(AbpMapperlyModule)
 )]

@@ -14,11 +14,11 @@
 
   <ItemGroup>
     <PackageReference Include="Volo.Abp.Mapperly" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared" Version="10.0.2"/>
+    <PackageReference Include="Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared" Version="10.0.2" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Restaurant.Recipe.Contracts\Restaurant.Recipe.Contracts.csproj" />
+    <ProjectReference Include="..\Restaurant.Recipe.Application\Restaurant.Recipe.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

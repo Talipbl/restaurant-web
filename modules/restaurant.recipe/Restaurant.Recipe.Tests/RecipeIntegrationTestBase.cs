@@ -80,10 +80,10 @@ public abstract class RecipeIntegrationTestBase : AbpWebApplicationFactoryIntegr
     
     private static string GetContentRootFolder()
     {
-        var assemblyDirectoryPath = Path.GetDirectoryName(typeof(RecipeModule).Assembly.Location);
+        var assemblyDirectoryPath = Path.GetDirectoryName(typeof(RecipeApplicationModule).Assembly.Location);
         if (assemblyDirectoryPath == null)
         {
-            throw new Exception($"Could not find location of {typeof(RecipeModule).Assembly.FullName} assembly!");
+            throw new Exception($"Could not find location of {typeof(RecipeApplicationModule).Assembly.FullName} assembly!");
         }
 
         return assemblyDirectoryPath;

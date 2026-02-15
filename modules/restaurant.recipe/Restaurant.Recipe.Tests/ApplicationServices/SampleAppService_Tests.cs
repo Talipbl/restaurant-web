@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
-using Restaurant.Recipe.Samples;
+using Restaurant.Recipe.Sample;
 
 namespace Restaurant.Recipe.Tests.ApplicationServices;
 
