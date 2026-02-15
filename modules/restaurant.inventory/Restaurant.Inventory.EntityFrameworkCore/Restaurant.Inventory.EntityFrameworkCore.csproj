@@ -17,4 +17,8 @@
         </PackageReference>
         <PackageReference Include="Volo.Abp.EntityFrameworkCore.SqlServer" Version="10.0.2" />
     </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
+    </ItemGroup>
 </Project>

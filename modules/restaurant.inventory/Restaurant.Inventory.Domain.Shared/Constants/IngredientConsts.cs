@@ -1,0 +1,20 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Restaurant.Inventory
+{
+    public static class IngredientConsts
+    {
+        public const int MaxNameLength = 200;
+        public const int MaxCodeLength = 50;
+
+        public const int MaxDescriptionLength = 1000;
+    }
+
+    public static class StockTransactionConsts
+    {
+        public const int MaxReferenceNumberLength = 100;
+        public const int MaxNotesLength = 500;
+    }
+}
