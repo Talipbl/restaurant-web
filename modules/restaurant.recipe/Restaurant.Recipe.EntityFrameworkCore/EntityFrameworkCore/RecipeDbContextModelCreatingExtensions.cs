@@ -54,7 +54,7 @@ public static class RecipeDbContextModelCreatingExtensions
              * ======================================== */
 
             // Recipe -> Product (many-to-one)
-            b.HasOne<Product.Products.Product>()
+            b.HasOne<Product.Entities.Product>()
                 .WithMany()
                 .HasForeignKey(r => r.ProductId)
                 .OnDelete(DeleteBehavior.Restrict); // Product silinirse Recipe silinmesin

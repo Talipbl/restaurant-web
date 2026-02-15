@@ -1,0 +1,16 @@
+﻿using System;
+
+namespace Restaurant.Recipe.Dtos
+{
+    public class RecipeItemCostDto
+    {
+        public Guid IngredientId { get; set; }
+        public string IngredientName { get; set; }
+        public decimal Quantity { get; set; }
+        public string UnitCode { get; set; }
+        public decimal QuantityInBaseUnit { get; set; }
+        public string BaseUnitCode { get; set; }
+        public decimal UnitCost { get; set; }
+        public decimal TotalCost { get; set; }
+    }
+}
