@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Restaurant.Product.Products;
 using Volo.Abp;
+using Volo.Abp.EntityFrameworkCore.Modeling;
 
 namespace Restaurant.Product.EntityFrameworkCore;
 
@@ -10,24 +12,176 @@ public static class ProductDbContextModelCreatingExtensions
     {
         Check.NotNull(builder, nameof(builder));
 
-        /* Configure all entities here. Example:
-
-        builder.Entity<Question>(b =>
+        builder.Entity<Products.Product>(b =>
         {
             //Configure table & schema name
-            b.ToTable(ProductDbProperties.DbTablePrefix + "Questions", ProductDbProperties.DbSchema);
+            b.ToTable(ProductDbProperties.DbTablePrefix + "Products", ProductDbProperties.DbSchema);
 
             b.ConfigureByConvention();
 
-            //Properties
-            b.Property(q => q.Title).IsRequired().HasMaxLength(QuestionConsts.MaxTitleLength);
+            b.HasKey(x => x.Id);
 
-            //Relations
-            b.HasMany(question => question.Tags).WithOne().HasForeignKey(qt => qt.QuestionId);
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
 
-            //Indexes
-            b.HasIndex(q => q.CreationTime);
+            b.Property(x => x.Name)
+                .IsRequired()
+                .HasMaxLength(ProductConsts.MaxNameLength);
+
+            b.Property(x => x.Code)
+                .IsRequired()
+                .HasMaxLength(ProductConsts.MaxCodeLength);
+
+            b.Property(x => x.Description)
+                .HasMaxLength(ProductConsts.MaxDescriptionLength);
+
+            b.Property(x => x.CategoryId)
+                .IsRequired();
+
+            b.Property(x => x.Price)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            b.Property(x => x.Currency)
+                .IsRequired()
+                .HasMaxLength(3)
+                .HasDefaultValue("TRY");
+
+            b.Property(x => x.Cost)
+                .HasPrecision(18, 4)
+                .IsRequired(false);
+
+            b.Property(x => x.Unit)
+                .IsRequired()
+                .HasMaxLength(ProductConsts.MaxUnitLength)
+                .HasDefaultValue("pcs");
+
+            b.Property(x => x.ImageUrl)
+                .HasMaxLength(500)
+                .IsRequired(false);
+
+            b.Property(x => x.IsAvailableInMenu)
+                .HasDefaultValue(true);
+
+            b.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            b.Property(x => x.DisplayOrder)
+                .HasDefaultValue(0);
+
+            // ProfitMarginPercentage hesaplanan property - DB'ye maplenmesin
+            b.Ignore(x => x.ProfitMarginPercentage);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // Product -> ProductCategory (many-to-one)
+            b.HasOne<ProductCategory>()
+                .WithMany()
+                .HasForeignKey(x => x.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.Code)
+                .IsUnique()
+                .HasDatabaseName("IX_Products_Code");
+
+            b.HasIndex(x => x.Name)
+                .HasDatabaseName("IX_Products_Name");
+
+            b.HasIndex(x => x.CategoryId)
+                .HasDatabaseName("IX_Products_CategoryId");
+
+            b.HasIndex(x => x.IsActive)
+                .HasDatabaseName("IX_Products_IsActive");
+
+            b.HasIndex(x => x.IsAvailableInMenu)
+                .HasDatabaseName("IX_Products_IsAvailableInMenu");
+
+            // Composite: CategoryId + IsActive + DisplayOrder (menü sorgulama için)
+            b.HasIndex(x => new { x.CategoryId, x.IsActive, x.DisplayOrder })
+                .HasDatabaseName("IX_Products_CategoryId_IsActive_DisplayOrder");
+
+            //b.HasQueryFilter(x => !x.IsDeleted);
         });
-        */
+
+        builder.Entity<ProductCategory>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(ProductDbProperties.DbTablePrefix + "ProductCategories", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.Name)
+                .IsRequired()
+                .HasMaxLength(ProductCategoryConsts.MaxNameLength);
+
+            b.Property(x => x.Code)
+                .IsRequired()
+                .HasMaxLength(ProductCategoryConsts.MaxCodeLength);
+
+            b.Property(x => x.Description)
+                .HasMaxLength(ProductCategoryConsts.MaxDescriptionLength);
+
+            b.Property(x => x.ParentCategoryId)
+                .IsRequired(false);
+
+            b.Property(x => x.IconUrl)
+                .HasMaxLength(500)
+                .IsRequired(false);
+
+            b.Property(x => x.ColorCode)
+                .HasMaxLength(20)
+                .IsRequired(false);
+
+            b.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            b.Property(x => x.DisplayOrder)
+                .HasDefaultValue(0);
+
+            /* ========================================
+             * RELATIONSHIPS (Self-reference)
+             * ======================================== */
+
+            // ProductCategory -> ParentCategory (self-reference)
+            b.HasOne<ProductCategory>()
+                .WithMany()
+                .HasForeignKey(x => x.ParentCategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.Code)
+                .IsUnique()
+                .HasDatabaseName("IX_ProductCategories_Code");
+
+            b.HasIndex(x => x.Name)
+                .HasDatabaseName("IX_ProductCategories_Name");
+
+            b.HasIndex(x => x.ParentCategoryId)
+                .HasDatabaseName("IX_ProductCategories_ParentCategoryId");
+
+            b.HasIndex(x => x.IsActive)
+                .HasDatabaseName("IX_ProductCategories_IsActive");
+
+            b.HasIndex(x => new { x.IsActive, x.DisplayOrder })
+                .HasDatabaseName("IX_ProductCategories_IsActive_DisplayOrder");
+
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
     }
 }

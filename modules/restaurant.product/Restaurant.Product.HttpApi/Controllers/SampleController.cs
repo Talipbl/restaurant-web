@@ -9,12 +9,12 @@ namespace Restaurant.Product.Controllers
 {
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]
-    [Route("api/product/example")]
-    public class ExampleController : AbpController, ISampleAppService
+    [Route("api/product/sample")]
+    public class SampleController : AbpController, ISampleAppService
     {
         private readonly ISampleAppService _sampleAppService;
 
-        public ExampleController(ISampleAppService sampleAppService)
+        public SampleController(ISampleAppService sampleAppService)
         {
             _sampleAppService = sampleAppService;
         }
