@@ -19,7 +19,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.0" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.Web/Restaurant.Product.Web.csproj" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.Application.Contracts/Restaurant.Product.Application.Contracts.csproj" />
-    <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.Application/Restaurant.Product.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.Web/Restaurant.Inventory.Web.csproj" />
@@ -28,6 +27,12 @@
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.Domain.Shared/Restaurant.Inventory.Domain.Shared.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.HttpApi/Restaurant.Inventory.HttpApi.csproj" />
+    <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
+    <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.Web/Restaurant.Recipe.Web.csproj" />
+    <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.Application.Contracts/Restaurant.Recipe.Application.Contracts.csproj" />
+    <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.Application/Restaurant.Recipe.Application.csproj" />
+    <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
+    <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.2" />
@@ -87,7 +92,7 @@
     <PackageReference Include="Volo.Abp.Studio.Client.AspNetCore" Version="2.1.9" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.2">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.*">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
       <PrivateAssets>compile; contentFiles; build; buildMultitargeting; buildTransitive; analyzers; native</PrivateAssets>
     </PackageReference>

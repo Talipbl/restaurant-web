@@ -48,6 +48,10 @@
     "Restaurant.Inventory": {
       "path": "modules/restaurant.inventory/Restaurant.Inventory.abpmdl",
       "isInstalled": true
+    },
+    "Restaurant.Recipe": {
+      "path": "modules/restaurant.recipe/Restaurant.Recipe.abpmdl",
+      "isInstalled": true
     }
   },
   "packages": {

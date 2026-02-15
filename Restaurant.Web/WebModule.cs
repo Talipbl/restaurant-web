@@ -1,3 +1,7 @@
+using Restaurant.Recipe.EntityFrameworkCore;
+using Restaurant.Recipe;
+using Restaurant.Recipe.Web;
+using Restaurant.Product;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Inventory;
 using Restaurant.Inventory.Web;
@@ -70,7 +74,6 @@ using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Studio.Client.AspNetCore;
-using Restaurant.Product;
 
 namespace Restaurant.Web;
 
@@ -132,6 +135,11 @@ namespace Restaurant.Web;
     typeof(AbpEntityFrameworkCoreSqlServerModule)
 )]
 [DependsOn(
+    typeof(RecipeEntityFrameworkCoreModule),
+    typeof(RecipeHttpApiModule),
+    typeof(RecipeApplicationModule),
+    typeof(RecipeApplicationContractsModule),
+    typeof(RecipeWebModule),
     typeof(InventoryHttpApiModule),
     typeof(InventoryEntityFrameworkCoreModule),
     typeof(InventoryDomainSharedModule),
@@ -140,8 +148,8 @@ namespace Restaurant.Web;
     typeof(InventoryWebModule),
     typeof(ProductApplicationModule),
     typeof(ProductEntityFrameworkCoreModule),
-    typeof(ProductHttpApiModule),
     typeof(ProductApplicationContractsModule),
+    typeof(ProductHttpApiModule),
     typeof(ProductWebModule)
 )]
 public class WebModule : AbpModule
@@ -311,6 +319,12 @@ public class WebModule : AbpModule
             if (hostingEnvironment.IsDevelopment())
             {
                 /* Using physical files in development, so we don't need to recompile on changes */
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Domain.Shared", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Domain", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.HttpApi", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Application", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeWebModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Web", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<InventoryDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Domain.Shared", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<InventoryHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.HttpApi", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<InventoryEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.EntityFrameworkCore", Path.DirectorySeparatorChar)));
