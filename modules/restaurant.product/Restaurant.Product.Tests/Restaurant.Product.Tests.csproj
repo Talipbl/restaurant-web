@@ -24,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Restaurant.Product.Application\Restaurant.Product.Application.csproj" />
     <ProjectReference Include="..\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
   </ItemGroup>
 </Project>

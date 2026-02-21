@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
 using Restaurant.Recipe.EntityFrameworkCore;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -111,7 +110,6 @@ public class RecipeTestsModule : AbpModule
         command.CommandText = "PRAGMA foreign_keys = OFF;";
         command.ExecuteNonQuery();
 
-        // RecipeDbContext ()
         new RecipeDbContext(
             new DbContextOptionsBuilder<RecipeDbContext>().UseSqlite(connection).Options
         ).GetService<IRelationalDatabaseCreator>().CreateTables();

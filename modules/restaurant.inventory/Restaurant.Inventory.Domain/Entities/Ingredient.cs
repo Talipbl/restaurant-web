@@ -41,6 +41,7 @@ namespace Restaurant.Inventory.Entities
         private Ingredient()
         {
             UnitConversions = new List<IngredientUnitConversion>();
+            StockTransactions = new List<StockTransaction>();
         }
 
         public Ingredient(
@@ -60,6 +61,7 @@ namespace Restaurant.Inventory.Entities
             ReorderPoint = 0;
             IsActive = true;
             UnitConversions = new List<IngredientUnitConversion>();
+            StockTransactions = new List<StockTransaction>();
         }
 
         public void SetName(string name)

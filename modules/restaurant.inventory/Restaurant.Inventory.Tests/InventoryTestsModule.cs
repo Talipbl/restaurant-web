@@ -19,6 +19,8 @@ using Volo.Abp.Uow;
 namespace Restaurant.Inventory.Tests;
 
 [DependsOn(
+    typeof(InventoryApplicationModule),
+    typeof(InventoryEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -71,31 +73,32 @@ public class InventoryTestsModule : AbpModule
 
     private void ConfigureDatabase(ServiceConfigurationContext context)
     {
-
         _sqliteConnection = CreateDatabaseAndGetConnection();
-        
+
         context.Services.AddAbpDbContext<InventoryDbContext>(options =>
         {
-            options.AddDefaultRepositories();
+            options.AddDefaultRepositories(includeAllEntities: true);
         });
-        
+
         Configure<AbpDbContextOptions>(options =>
         {
-            options.Configure(opts =>
+            options.PreConfigure<InventoryDbContext>(opts =>
             {
-                /* Use SQLite for all EF Core DbContexts in tests */
-                opts.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<InventoryDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
         });
     }
     
     private void ConfigureDatabaseTransactions(ServiceConfigurationContext context)
     {
-        context.Services.AddAlwaysDisableUnitOfWorkTransaction();
-        
         Configure<AbpUnitOfWorkDefaultOptions>(options =>
         {
-            options.TransactionBehavior = UnitOfWorkTransactionBehavior.Disabled;
+            options.TransactionBehavior = UnitOfWorkTransactionBehavior.Auto;
         });
     }
     
@@ -105,10 +108,14 @@ public class InventoryTestsModule : AbpModule
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
-        // InventoryDbContext ()
-        new InventoryDbContext(
-            new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(connection).Options
-        ).GetService<IRelationalDatabaseCreator>().CreateTables();
+        var options = new DbContextOptionsBuilder<InventoryDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new InventoryDbContext(options))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
 
         return connection;
     }

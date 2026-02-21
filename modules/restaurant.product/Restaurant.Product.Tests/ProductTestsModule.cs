@@ -1,26 +1,27 @@
 ﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using Volo.Abp;
-using Volo.Abp.AspNetCore.TestBase;
-using Volo.Abp.Caching;
-using Volo.Abp.DistributedLocking;
-using Volo.Abp.EventBus;
-using Volo.Abp.Modularity;
-using Volo.Abp.Uow;
-using Volo.Abp.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Product.EntityFrameworkCore;
+using Volo.Abp;
+using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.Caching;
+using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
-using Restaurant.Product.EntityFrameworkCore;
+using Volo.Abp.EventBus;
+using Volo.Abp.Modularity;
+using Volo.Abp.Uow;
 
 namespace Restaurant.Product.Tests;
 
 [DependsOn(
+    typeof(ProductApplicationModule),
+    typeof(ProductEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
-    typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
     typeof(AbpCachingModule),
@@ -71,44 +72,51 @@ public class ProductTestsModule : AbpModule
 
     private void ConfigureDatabase(ServiceConfigurationContext context)
     {
-
         _sqliteConnection = CreateDatabaseAndGetConnection();
-        
+
         context.Services.AddAbpDbContext<ProductDbContext>(options =>
         {
-            options.AddDefaultRepositories();
+            options.AddDefaultRepositories(includeAllEntities: true);
         });
-        
+
+        // Override SQL Server configuration from ProductEntityFrameworkCoreModule
         Configure<AbpDbContextOptions>(options =>
         {
-            options.Configure(opts =>
+            options.PreConfigure<ProductDbContext>(opts =>
             {
-                /* Use SQLite for all EF Core DbContexts in tests */
-                opts.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<ProductDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
         });
     }
-    
+
     private void ConfigureDatabaseTransactions(ServiceConfigurationContext context)
     {
-        context.Services.AddAlwaysDisableUnitOfWorkTransaction();
-        
+        // Keep transactions enabled for tests
         Configure<AbpUnitOfWorkDefaultOptions>(options =>
         {
-            options.TransactionBehavior = UnitOfWorkTransactionBehavior.Disabled;
+            options.TransactionBehavior = UnitOfWorkTransactionBehavior.Auto;
         });
     }
-    
-    
+
+
     private static SqliteConnection CreateDatabaseAndGetConnection()
     {
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
-        // ProductDbContext ()
-        new ProductDbContext(
-            new DbContextOptionsBuilder<ProductDbContext>().UseSqlite(connection).Options
-        ).GetService<IRelationalDatabaseCreator>().CreateTables();
+        var options = new DbContextOptionsBuilder<ProductDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new ProductDbContext(options))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
 
         return connection;
     }
