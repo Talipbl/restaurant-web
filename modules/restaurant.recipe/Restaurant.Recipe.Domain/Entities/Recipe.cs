@@ -46,12 +46,11 @@ namespace Restaurant.Recipe
         /// <summary>
         /// Reçete kalemleri (hangi ingredient'ler, ne kadar)
         /// </summary>
-        private readonly List<RecipeItem> _items;
-        public IReadOnlyList<RecipeItem> Items => _items.AsReadOnly();
+        public List<RecipeItem> Items { get; private set; }
 
         private Recipe()
         {
-            _items = new List<RecipeItem>();
+            Items = new List<RecipeItem>();
         }
 
         public Recipe(
@@ -66,7 +65,7 @@ namespace Restaurant.Recipe
             SetPortionSize(portionSize, portionUnit);
             Name = name;
             IsActive = true;
-            _items = new List<RecipeItem>();
+            Items = new List<RecipeItem>();
         }
 
         public void SetPortionSize(decimal size, string unit)
@@ -109,7 +108,7 @@ namespace Restaurant.Recipe
         )
         {
             // Aynı ingredient zaten var mı?
-            var existingItem = _items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var existingItem = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
             if (existingItem != null)
             {
                 throw new InvalidOperationException(
@@ -125,7 +124,7 @@ namespace Restaurant.Recipe
                 notes
             );
 
-            _items.Add(item);
+            Items.Add(item);
         }
 
         /// <summary>
@@ -133,7 +132,7 @@ namespace Restaurant.Recipe
         /// </summary>
         public void UpdateItem(Guid ingredientId, decimal newQuantity, string? newNotes = null)
         {
-            var item = _items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var item = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
             if (item == null)
             {
                 throw new InvalidOperationException($"Ingredient {ingredientId} not found in recipe");
@@ -152,10 +151,10 @@ namespace Restaurant.Recipe
         /// </summary>
         public void RemoveItem(Guid ingredientId)
         {
-            var item = _items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var item = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
             if (item != null)
             {
-                _items.Remove(item);
+                Items.Remove(item);
             }
         }
 
@@ -164,7 +163,7 @@ namespace Restaurant.Recipe
         /// </summary>
         public void ClearItems()
         {
-            _items.Clear();
+            Items.Clear();
         }
 
         /// <summary>
@@ -172,7 +171,7 @@ namespace Restaurant.Recipe
         /// </summary>
         public bool HasItems()
         {
-            return _items.Any();
+            return Items.Any();
         }
 
         /// <summary>
@@ -186,7 +185,7 @@ namespace Restaurant.Recipe
             // RecipeCostCalculationService kullanacak (domain service)
             // Şimdilik sadece yapıyı kuruyoruz
 
-            foreach (var item in _items)
+            foreach (var item in Items)
             {
                 yield return (item.IngredientId, item.Quantity * numberOfPortions);
             }

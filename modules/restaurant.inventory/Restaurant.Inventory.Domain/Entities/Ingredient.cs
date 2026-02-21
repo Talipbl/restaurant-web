@@ -17,8 +17,7 @@ namespace Restaurant.Inventory.Entities
         public UnitOfMeasure BaseUnit { get; private set; }
 
         // Alternatif birimler ve dönüşüm oranları
-        private readonly List<IngredientUnitConversion> _unitConversions;
-        public IReadOnlyList<IngredientUnitConversion> UnitConversions => _unitConversions.AsReadOnly();
+        public ICollection<IngredientUnitConversion> UnitConversions { get; private set; }
 
         // Stok seviyeleri (BaseUnit cinsinden)
         public decimal CurrentStock { get; private set; }
@@ -41,7 +40,7 @@ namespace Restaurant.Inventory.Entities
 
         private Ingredient()
         {
-            _unitConversions = new List<IngredientUnitConversion>();
+            UnitConversions = new List<IngredientUnitConversion>();
         }
 
         public Ingredient(
@@ -60,7 +59,7 @@ namespace Restaurant.Inventory.Entities
             CurrentStock = 0;
             ReorderPoint = 0;
             IsActive = true;
-            _unitConversions = new List<IngredientUnitConversion>();
+            UnitConversions = new List<IngredientUnitConversion>();
         }
 
         public void SetName(string name)
@@ -88,13 +87,13 @@ namespace Restaurant.Inventory.Entities
         public void AddUnitConversion(UnitOfMeasure alternativeUnit, decimal conversionFactor, bool isForPurchase = false, bool isForRecipe = false)
         {
             // Zaten var mı kontrol et
-            var existing = _unitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == alternativeUnit.Code);
+            var existing = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == alternativeUnit.Code);
             if (existing != null)
             {
                 throw new InvalidOperationException($"Unit conversion for {alternativeUnit.Code} already exists");
             }
 
-            _unitConversions.Add(new IngredientUnitConversion(
+            UnitConversions.Add(new IngredientUnitConversion(
                 alternativeUnit,
                 conversionFactor,
                 isForPurchase,
@@ -104,10 +103,10 @@ namespace Restaurant.Inventory.Entities
 
         public void RemoveUnitConversion(string unitCode)
         {
-            var conversion = _unitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
+            var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
             if (conversion != null)
             {
-                _unitConversions.Remove(conversion);
+                UnitConversions.Remove(conversion);
             }
         }
 
@@ -119,7 +118,7 @@ namespace Restaurant.Inventory.Entities
             if (unitCode == BaseUnit.Code)
                 return quantity;
 
-            var conversion = _unitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
+            var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
             if (conversion == null)
             {
                 throw new InvalidOperationException($"No conversion found for unit: {unitCode}");
@@ -136,7 +135,7 @@ namespace Restaurant.Inventory.Entities
             if (targetUnitCode == BaseUnit.Code)
                 return baseQuantity;
 
-            var conversion = _unitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == targetUnitCode);
+            var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == targetUnitCode);
             if (conversion == null)
             {
                 throw new InvalidOperationException($"No conversion found for unit: {targetUnitCode}");
@@ -196,7 +195,7 @@ namespace Restaurant.Inventory.Entities
         {
             yield return BaseUnit;
 
-            foreach (var conversion in _unitConversions.Where(x => x.IsForPurchase))
+            foreach (var conversion in UnitConversions.Where(x => x.IsForPurchase))
             {
                 yield return conversion.AlternativeUnit;
             }
@@ -209,10 +208,51 @@ namespace Restaurant.Inventory.Entities
         {
             yield return BaseUnit;
 
-            foreach (var conversion in _unitConversions.Where(x => x.IsForRecipe))
+            foreach (var conversion in UnitConversions.Where(x => x.IsForRecipe))
             {
                 yield return conversion.AlternativeUnit;
             }
+        }
+
+        public void SetDescription(string description)
+        {
+            Description = description;
+        }
+
+        public void SetReorderPoint(decimal reorderPoint)
+        {
+            if (reorderPoint < 0)
+                throw new ArgumentException("Reorder point cannot be negative");
+            ReorderPoint = reorderPoint;
+        }
+
+        public void SetPreferredSupplier(Guid? supplierId)
+        {
+            PreferredSupplierId = supplierId;
+        }
+
+        public void SetLeadTime(int? leadTimeDays)
+        {
+            if (leadTimeDays < 0)
+                throw new ArgumentException("Lead time cannot be negative");
+            LeadTimeDays = leadTimeDays;
+        }
+
+        public void SetTargetStockLevel(decimal? targetStockLevel)
+        {
+            if (targetStockLevel < 0)
+                throw new ArgumentException("Target stock level cannot be negative");
+            TargetStockLevel = targetStockLevel;
+        }
+
+        public void Activate()
+        {
+            IsActive = true;
+        }
+
+        public void Deactivate()
+        {
+            IsActive = false;
         }
     }
 }

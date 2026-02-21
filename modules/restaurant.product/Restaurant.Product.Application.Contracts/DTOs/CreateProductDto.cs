@@ -1,0 +1,39 @@
+﻿using System;
+using System.ComponentModel.DataAnnotations;
+
+namespace Restaurant.Product.DTOs
+{
+    public class CreateProductDto
+    {
+        [Required]
+        [StringLength(200)]
+        public string Name { get; set; }
+
+        [Required]
+        [StringLength(50)]
+        public string Code { get; set; }
+
+        [StringLength(2000)]
+        public string Description { get; set; }
+
+        [Required]
+        public Guid CategoryId { get; set; }
+
+        [Required]
+        [Range(0, double.MaxValue)]
+        public decimal Price { get; set; }
+
+        [StringLength(20)]
+        public string Unit { get; set; } = "pcs";
+
+        [StringLength(3)]
+        public string Currency { get; set; } = "TRY";
+
+        [StringLength(500)]
+        public string ImageUrl { get; set; }
+
+        public bool IsAvailableInMenu { get; set; } = true;
+
+        public int DisplayOrder { get; set; } = 0;
+    }
+}

@@ -1,9 +1,11 @@
-﻿using Restaurant.Product.Entities;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Product.Entities;
 using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
@@ -13,7 +15,7 @@ namespace Restaurant.Product.Services
     /// <summary>
     /// Ürün yönetimi domain service
     /// </summary>
-    public class ProductManager : DomainService
+    public class ProductManager : DomainService, ITransientDependency
     {
         private readonly IRepository<Entities.Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;

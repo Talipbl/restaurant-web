@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using Volo.Abp.Domain.Values;
 
 namespace Restaurant.Inventory.Entities
 {
+    [ComplexType]
     public class UnitOfMeasure : ValueObject
     {
         public string Code { get; private set; } // kg, lt, pcs

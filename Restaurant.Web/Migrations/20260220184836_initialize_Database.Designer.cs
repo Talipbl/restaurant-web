@@ -13,8 +13,8 @@ using Volo.Abp.EntityFrameworkCore;
 namespace Restaurant.Web.Migrations
 {
     [DbContext(typeof(WebDbContext))]
-    [Migration("20260215130012_Add_Product")]
-    partial class Add_Product
+    [Migration("20260220184836_initialize_Database")]
+    partial class initialize_Database
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -213,7 +213,7 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Inventory_StockTransactions", (string)null);
                 });
 
-            modelBuilder.Entity("Restaurant.Product.Products.Product", b =>
+            modelBuilder.Entity("Restaurant.Product.Entities.Product", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -342,7 +342,7 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Product_Products", (string)null);
                 });
 
-            modelBuilder.Entity("Restaurant.Product.Products.ProductCategory", b =>
+            modelBuilder.Entity("Restaurant.Product.Entities.ProductCategory", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -2465,7 +2465,7 @@ namespace Restaurant.Web.Migrations
                             b1.HasIndex("IngredientId")
                                 .HasDatabaseName("IX_IngredientUnitConversions_IngredientId");
 
-                            b1.ToTable("IngredientUnitConversions", (string)null);
+                            b1.ToTable("Inventory_IngredientUnitConversions", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("IngredientId");
@@ -2493,7 +2493,7 @@ namespace Restaurant.Web.Migrations
 
                                     b2.HasKey("IngredientUnitConversionId");
 
-                                    b2.ToTable("IngredientUnitConversions");
+                                    b2.ToTable("Inventory_IngredientUnitConversions");
 
                                     b2.WithOwner()
                                         .HasForeignKey("IngredientUnitConversionId");
@@ -2524,18 +2524,18 @@ namespace Restaurant.Web.Migrations
                     b.Navigation("Ingredient");
                 });
 
-            modelBuilder.Entity("Restaurant.Product.Products.Product", b =>
+            modelBuilder.Entity("Restaurant.Product.Entities.Product", b =>
                 {
-                    b.HasOne("Restaurant.Product.Products.ProductCategory", null)
+                    b.HasOne("Restaurant.Product.Entities.ProductCategory", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Restaurant.Product.Products.ProductCategory", b =>
+            modelBuilder.Entity("Restaurant.Product.Entities.ProductCategory", b =>
                 {
-                    b.HasOne("Restaurant.Product.Products.ProductCategory", null)
+                    b.HasOne("Restaurant.Product.Entities.ProductCategory", null)
                         .WithMany()
                         .HasForeignKey("ParentCategoryId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -2584,6 +2584,12 @@ namespace Restaurant.Web.Migrations
                                 .HasDatabaseName("IX_RecipeItems_RecipeId_DisplayOrder");
 
                             b1.ToTable("Recipe_RecipeItems", (string)null);
+
+                            b1.HasOne("Restaurant.Inventory.Entities.Ingredient", null)
+                                .WithMany()
+                                .HasForeignKey("IngredientId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
 
                             b1.WithOwner()
                                 .HasForeignKey("RecipeId");

@@ -2540,12 +2540,6 @@ namespace Restaurant.Web.Migrations
 
             modelBuilder.Entity("Restaurant.Recipe.Recipe", b =>
                 {
-                    b.HasOne("Restaurant.Product.Entities.Product", null)
-                        .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.OwnsMany("Restaurant.Recipe.RecipeItem", "Items", b1 =>
                         {
                             b1.Property<Guid>("Id")

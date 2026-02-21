@@ -11,75 +11,95 @@ namespace Restaurant.Recipe.Controllers
 {
     [Area(RecipeRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = RecipeRemoteServiceConsts.RemoteServiceName)]
-    [Route("api/recipe")]
-    public class RecipeController : AbpController, IRecipeAppService
+    [Route("api/recipes")]
+    public class RecipeController : AbpControllerBase
     {
         private readonly IRecipeAppService _recipeAppService;
+        
         public RecipeController(IRecipeAppService recipeAppService)
         {
             _recipeAppService = recipeAppService;
         }
-
-        [HttpGet]
-        [Route("activate/{id}")]
-        public Task<RecipeDto> ActivateAsync(Guid id)
+        
+        /// <summary>
+        /// Get recipe by ID
+        /// </summary>
+        [HttpGet("{id}")]
+        public async Task<RecipeDto> GetAsync(Guid id)
         {
-            throw new NotImplementedException();
-        }
-
-        [HttpGet]
-        [Route("calculate-cost/{id}")]
-        public Task<RecipeCostDto> CalculateCostAsync(Guid id)
-        {
-            throw new NotImplementedException();
-        }
-
-        [HttpPost]
-        public Task<RecipeDto> CreateAsync(CreateRecipeDto input)
-        {
-            throw new NotImplementedException();
-        }
-
-        [HttpGet]
-        [Route("deactivate/{id}")]
-        public Task<RecipeDto> DeactivateAsync(Guid id)
-        {
-            throw new NotImplementedException();
-        }
-
-        [HttpDelete]
-        [Route("{id}")]
-        public Task DeleteAsync(Guid id)
-        {
-            throw new NotImplementedException();
-        }
-
-        [HttpGet]
-        [Route("{id}")]
-        public Task<RecipeDto> GetAsync(Guid id)
-        {
-            throw new NotImplementedException();
-        }
-
-        [HttpGet]
-        [Route("list")]
-        public Task<PagedResultDto<RecipeDto>> GetListAsync(GetRecipeListDto input)
-        {
-            throw new NotImplementedException();
-        }
-
-        [HttpPut]
-        [Route("{id}")]
-        public Task<RecipeDto> UpdateAsync(Guid id, UpdateRecipeDto input)
-        {
-            throw new NotImplementedException();
+            return await _recipeAppService.GetAsync(id);
         }
         
-        [HttpPut]
-        [Route("update-product-cost/{recipeId}")]
-        public Task UpdateProductCostFromRecipeAsync(Guid recipeId)
+        /// <summary>
+        /// Get recipe list with filtering and paging
+        /// </summary>
+        [HttpGet]
+        public async Task<PagedResultDto<RecipeDto>> GetListAsync([FromQuery] GetRecipeListDto input)
         {
-            throw new NotImplementedException();
+            return await _recipeAppService.GetListAsync(input);
+        }
+        
+        /// <summary>
+        /// Create new recipe
+        /// </summary>
+        [HttpPost]
+        public async Task<RecipeDto> CreateAsync([FromBody] CreateRecipeDto input)
+        {
+            return await _recipeAppService.CreateAsync(input);
+        }
+        
+        /// <summary>
+        /// Update existing recipe
+        /// </summary>
+        [HttpPut("{id}")]
+        public async Task<RecipeDto> UpdateAsync(Guid id, [FromBody] UpdateRecipeDto input)
+        {
+            return await _recipeAppService.UpdateAsync(id, input);
+        }
+        
+        /// <summary>
+        /// Delete recipe
+        /// </summary>
+        [HttpDelete("{id}")]
+        public async Task DeleteAsync(Guid id)
+        {
+            await _recipeAppService.DeleteAsync(id);
+        }
+        
+        /// <summary>
+        /// Activate recipe
+        /// </summary>
+        [HttpPost("{id}/activate")]
+        public async Task<RecipeDto> ActivateAsync(Guid id)
+        {
+            return await _recipeAppService.ActivateAsync(id);
+        }
+        
+        /// <summary>
+        /// Deactivate recipe
+        /// </summary>
+        [HttpPost("{id}/deactivate")]
+        public async Task<RecipeDto> DeactivateAsync(Guid id)
+        {
+            return await _recipeAppService.DeactivateAsync(id);
+        }
+        
+        /// <summary>
+        /// Calculate recipe cost (detailed breakdown)
+        /// </summary>
+        [HttpGet("{id}/cost")]
+        public async Task<RecipeCostDto> CalculateCostAsync(Guid id)
+        {
+            return await _recipeAppService.CalculateCostAsync(id);
+        }
+        
+        /// <summary>
+        /// Calculate recipe cost and update product cost
+        /// </summary>
+        [HttpPost("{id}/update-product-cost")]
+        public async Task UpdateProductCostFromRecipeAsync(Guid id)
+        {
+            await _recipeAppService.UpdateProductCostFromRecipeAsync(id);
         }
     }
 }

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Restaurant.Recipe.Sample
 {
-    public class SampleAppService : RecipeAppService, ISampleAppService
+    public class SampleAppService : AppService, ISampleAppService
     {
         public Task<SampleDto> GetAsync()
         {

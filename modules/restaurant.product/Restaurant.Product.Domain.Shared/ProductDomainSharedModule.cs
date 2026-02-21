@@ -1,4 +1,5 @@
-﻿using Volo.Abp.Modularity;
+using Restaurant.Inventory;
+using Volo.Abp.Modularity;
 using Volo.Abp.Domain;
 using Volo.Abp.Validation;
 using Volo.Abp.VirtualFileSystem;
@@ -10,6 +11,7 @@ using Volo.Abp.Validation.Localization;
 namespace Restaurant.Product;
 
 [DependsOn(
+    typeof(InventoryDomainSharedModule),
     typeof(AbpValidationModule),
     typeof(AbpDddDomainSharedModule)
 )]

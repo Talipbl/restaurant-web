@@ -64,7 +64,7 @@ public class WebDbContext : AbpDbContext<WebDbContext>,
         builder.ConfigureIdentity();
         builder.ConfigureOpenIddict();
         builder.ConfigureTenantManagement();
-        
+
         /* Configure your own entities here */
     }
 }

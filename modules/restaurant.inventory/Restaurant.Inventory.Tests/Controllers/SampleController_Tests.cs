@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
-using Restaurant.Inventory.Samples;
+using Restaurant.Inventory.DTOs;
 
 namespace Restaurant.Inventory.Tests.Controllers;
 

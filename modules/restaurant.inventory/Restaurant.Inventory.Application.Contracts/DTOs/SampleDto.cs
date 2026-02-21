@@ -1,8 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Text;
 
-namespace Restaurant.Inventory.Samples
+namespace Restaurant.Inventory.DTOs
 {
     public class SampleDto
     {

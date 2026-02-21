@@ -1,24 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-    <Import Project="..\common.props" />
-
-    <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <Nullable>enable</Nullable>
-        <RootNamespace>Restaurant.Product</RootNamespace>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.*">
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
-            <PrivateAssets>compile; contentFiles; build; buildMultitargeting; buildTransitive; analyzers; native</PrivateAssets>
-        </PackageReference>
-        <PackageReference Include="Volo.Abp.EntityFrameworkCore.SqlServer" Version="10.0.2" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <ProjectReference Include="..\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
-    </ItemGroup>
+  <Import Project="..\common.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Product</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.*">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+      <PrivateAssets>compile; contentFiles; build; buildMultitargeting; buildTransitive; analyzers; native</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Volo.Abp.EntityFrameworkCore.SqlServer" Version="10.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
+    <ProjectReference Include="../../restaurant.inventory/Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.csproj" />
+  </ItemGroup>
 </Project>

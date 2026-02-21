@@ -1,7 +1,8 @@
-﻿using System.Threading.Tasks;
+﻿using Restaurant.Product.DTOs;
+using System.Threading.Tasks;
 using Volo.Abp.Application.Services;
 
-namespace Restaurant.Product.Samples
+namespace Restaurant.Product.Services
 {
     public interface ISampleAppService : IApplicationService
     {

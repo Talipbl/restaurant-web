@@ -6,6 +6,7 @@ namespace Restaurant.Inventory.Entities
 {
     public class IngredientUnitConversion
     {
+        public int Id { get; private set; }
         public UnitOfMeasure AlternativeUnit { get; private set; }
 
         /// <summary>

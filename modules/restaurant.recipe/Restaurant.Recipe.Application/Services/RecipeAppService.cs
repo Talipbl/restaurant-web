@@ -5,16 +5,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
-using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.Guids;
 
 namespace Restaurant.Recipe.Services
 {
-    public class RecipeAppService : ApplicationService, IRecipeAppService
+    public class RecipeAppService : AppService, IRecipeAppService
     {
         private readonly IRepository<Recipe, Guid> _recipeRepository;
         private readonly RecipeManager _recipeManager;
@@ -28,15 +26,15 @@ namespace Restaurant.Recipe.Services
 
         public RecipeAppService(
             IRepository<Recipe, Guid> recipeRepository,
-            RecipeManager recipeManager,
             IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<Product.Entities.Product, Guid> productRepository,
+            RecipeManager recipeManager,
             ProductManager productManager)
         {
             _recipeRepository = recipeRepository;
-            _recipeManager = recipeManager;
             _ingredientRepository = ingredientRepository;
             _productRepository = productRepository;
+            _recipeManager = recipeManager;
             _productManager = productManager;
         }
 

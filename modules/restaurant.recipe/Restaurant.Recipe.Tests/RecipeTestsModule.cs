@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Restaurant.Recipe.EntityFrameworkCore;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -19,6 +20,8 @@ using Volo.Abp.Uow;
 namespace Restaurant.Recipe.Tests;
 
 [DependsOn(
+    typeof(RecipeApplicationModule),
+    typeof(RecipeEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -35,7 +38,7 @@ public class RecipeTestsModule : AbpModule
     {
         PreConfigure<AbpSqliteOptions>(x => x.BusyTimeout = null);
     }
-    
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         var configuration = context.Services.GetConfiguration();
@@ -57,7 +60,7 @@ public class RecipeTestsModule : AbpModule
         app.UseConfiguredEndpoints();
     }
 
-    
+
     public override void OnApplicationShutdown(ApplicationShutdownContext context)
     {
         _sqliteConnection?.Dispose();
@@ -71,39 +74,42 @@ public class RecipeTestsModule : AbpModule
 
     private void ConfigureDatabase(ServiceConfigurationContext context)
     {
-
         _sqliteConnection = CreateDatabaseAndGetConnection();
-        
+
         context.Services.AddAbpDbContext<RecipeDbContext>(options =>
         {
             options.AddDefaultRepositories();
         });
-        
+
         Configure<AbpDbContextOptions>(options =>
         {
-            options.Configure(opts =>
+            options.Configure<RecipeDbContext>(opts =>
             {
-                /* Use SQLite for all EF Core DbContexts in tests */
                 opts.UseSqlite(_sqliteConnection);
             });
         });
     }
-    
+
     private void ConfigureDatabaseTransactions(ServiceConfigurationContext context)
     {
         context.Services.AddAlwaysDisableUnitOfWorkTransaction();
-        
+
         Configure<AbpUnitOfWorkDefaultOptions>(options =>
         {
             options.TransactionBehavior = UnitOfWorkTransactionBehavior.Disabled;
         });
     }
-    
-    
+
+
     private static SqliteConnection CreateDatabaseAndGetConnection()
     {
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
+
+        // Disable foreign key constraints for testing
+        var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA foreign_keys = OFF;";
+        command.ExecuteNonQuery();
 
         // RecipeDbContext ()
         new RecipeDbContext(

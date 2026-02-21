@@ -1,22 +1,25 @@
-using Restaurant.Inventory;
-using Volo.Abp.Modularity;
-using Volo.Abp.Application;
 using Microsoft.Extensions.DependencyInjection;
-using Volo.Abp.Mapperly;
+using Volo.Abp.Application;
+using Volo.Abp.AutoMapper;
+using Volo.Abp.Modularity;
 
 namespace Restaurant.Product;
 
 [DependsOn(
-
-    typeof(InventoryDomainModule),
+    typeof(ProductDomainModule),
     typeof(ProductApplicationContractsModule),
-    typeof(AbpMapperlyModule),
+    typeof(AbpAutoMapperModule),
     typeof(AbpDddApplicationModule)
-)]
+)]  
 public class ProductApplicationModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-        context.Services.AddMapperlyObjectMapper<ProductApplicationModule>();
+        context.Services.AddAutoMapperObjectMapper<ProductApplicationModule>();
+
+        Configure<AbpAutoMapperOptions>(options =>
+        {
+            options.AddMaps<ProductApplicationModule>(validate: true);
+        });
     }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 
@@ -13,8 +14,12 @@ namespace Restaurant.Recipe.Services
     /// Reçete yönetimi domain service
     /// Cross-module bağımlılık YOK - sadece Recipe aggregate ile çalışır
     /// </summary>
-    public class RecipeManager : DomainService
+    public class RecipeManager : DomainService, ITransientDependency
     {
+        public RecipeManager()
+        {
+            
+        }
         /// <summary>
         /// Verilen ingredient maliyet bilgileri ile reçete maliyetini hesapla
         /// </summary>

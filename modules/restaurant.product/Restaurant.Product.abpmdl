@@ -27,7 +27,8 @@
   },
   "imports": {
     "Restaurant.Inventory": {
-      "path": "../restaurant.inventory/Restaurant.Inventory.abpmdl"
+      "path": "../restaurant.inventory/Restaurant.Inventory.abpmdl",
+      "isInstalled": true
     }
   }
 }

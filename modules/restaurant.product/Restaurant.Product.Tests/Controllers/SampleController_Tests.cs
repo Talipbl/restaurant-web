@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
-using Restaurant.Product.Samples;
+using Restaurant.Product.DTOs;
 
 namespace Restaurant.Product.Tests.Controllers;
 

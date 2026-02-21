@@ -1,0 +1,13 @@
+﻿using System;
+
+namespace Restaurant.Inventory.DTOs
+{
+    public class IngredientLookupDto
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; }
+        public string Code { get; set; }
+        public string BaseUnitCode { get; set; }
+        public decimal UnitCost { get; set; }
+    }
+}

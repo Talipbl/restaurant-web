@@ -1,12 +1,13 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using System;
-using System.Collections.Generic;
+﻿using AutoMapper.Internal.Mappers;
+using Microsoft.AspNetCore.Authorization;
+using Restaurant.Product.DTOs;
+using Restaurant.Product.Services;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Restaurant.Product.Samples
+namespace Restaurant.Product.Services
 {
-    public class SampleAppService : ProductAppService, ISampleAppService
+    public class SampleAppService : AppService, ISampleAppService
     {
         public Task<SampleDto> GetAsync()
         {

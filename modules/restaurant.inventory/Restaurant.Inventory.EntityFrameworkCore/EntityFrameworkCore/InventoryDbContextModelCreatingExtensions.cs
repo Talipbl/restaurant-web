@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic;
 using Restaurant.Inventory.Entities;
 using Volo.Abp;
+using Volo.Abp.Domain.Values;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
 namespace Restaurant.Inventory.EntityFrameworkCore;
@@ -107,32 +109,23 @@ public static class InventoryDbContextModelCreatingExtensions
 
             b.OwnsMany(x => x.UnitConversions, conversion =>
             {
-                // Ayrı tablo
-                conversion.ToTable(InventoryDbProperties.DbTablePrefix + "IngredientUnitConversions", InventoryDbProperties.DbSchema);
+                conversion.ToTable(
+                    InventoryDbProperties.DbTablePrefix + "IngredientUnitConversions",
+                    InventoryDbProperties.DbSchema
+                );
 
-                // Owner ilişkisi + Foreign Key
-                conversion.WithOwner()
-                    .HasForeignKey("IngredientId");
+                conversion.WithOwner().HasForeignKey("IngredientId");
 
-                // Shadow property: Id (PK)
-                conversion.Property<int>("Id")
-                    .ValueGeneratedOnAdd();
+                conversion.HasKey(x => x.Id);
+                conversion.Property(x => x.Id).ValueGeneratedOnAdd();
 
-                conversion.HasKey("Id");
-
-                // ConversionFactor
                 conversion.Property(c => c.ConversionFactor)
                     .HasPrecision(18, 6)
                     .IsRequired();
 
-                // Bayraklar
-                conversion.Property(c => c.IsForPurchase)
-                    .HasDefaultValue(true);
+                conversion.Property(c => c.IsForPurchase).HasDefaultValue(true);
+                conversion.Property(c => c.IsForRecipe).HasDefaultValue(true);
 
-                conversion.Property(c => c.IsForRecipe)
-                    .HasDefaultValue(true);
-
-                // Nested owned type: AlternativeUnit
                 conversion.OwnsOne(c => c.AlternativeUnit, unit =>
                 {
                     unit.Property(u => u.Code)
@@ -150,7 +143,6 @@ public static class InventoryDbContextModelCreatingExtensions
                         .IsRequired();
                 });
 
-                // Index: IngredientId üzerinde (FK)
                 conversion.HasIndex("IngredientId")
                     .HasDatabaseName("IX_IngredientUnitConversions_IngredientId");
             });
@@ -163,6 +155,8 @@ public static class InventoryDbContextModelCreatingExtensions
         {
             //Configure table & schema name
             b.ToTable(InventoryDbProperties.DbTablePrefix + "StockTransactions", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
 
             // Primary Key
             b.HasKey(x => x.Id);

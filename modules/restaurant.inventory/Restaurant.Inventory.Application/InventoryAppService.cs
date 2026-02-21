@@ -1,11 +1,13 @@
-﻿using Volo.Abp.Application.Services;
+﻿using Restaurant.Inventory.Localization;
+using Volo.Abp.Application.Services;
 
 namespace Restaurant.Inventory;
 
-public abstract class InventoryAppService : ApplicationService
+public abstract class AppService : ApplicationService
 {
-    protected InventoryAppService()
+    protected AppService()
     {
+        LocalizationResource = typeof(InventoryResource);
         ObjectMapperContext = typeof(InventoryApplicationModule);
     }
 }

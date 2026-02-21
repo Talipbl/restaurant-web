@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <Import Project="..\common.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,6 +8,10 @@
     <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <None Remove="Restaurant.Recipe.Application.csproj.Backup.tmp" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.AutoMapper" Version="10.1.0" />
     <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.2" />
     <PackageReference Include="Volo.Abp.Mapperly" Version="10.0.2" />
   </ItemGroup>

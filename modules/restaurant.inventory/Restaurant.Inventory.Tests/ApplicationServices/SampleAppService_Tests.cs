@@ -1,4 +1,5 @@
-using Restaurant.Inventory.Samples;
+using Restaurant.Inventory.DTOs;
+using Restaurant.Inventory.Services;
 using Shouldly;
 using System.Threading.Tasks;
 using Xunit;
