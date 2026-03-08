@@ -1,5 +1,5 @@
-using Restaurant.Recipe.Dtos;
-using Restaurant.Recipe.Services;
+using Restaurant.Recipes.Dtos;
+using Restaurant.Recipes.Services;
 using Shouldly;
 using System;
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Xunit;
 
-namespace Restaurant.Recipe.Tests.Repositories;
+namespace Restaurant.Recipes.Tests.Repositories;
 
 /// <summary>
 /// Integration tests for Recipe repository operations

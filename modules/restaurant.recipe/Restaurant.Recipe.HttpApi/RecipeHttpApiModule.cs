@@ -1,11 +1,11 @@
 using Localization.Resources.AbpUi;
 using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Recipe.Localization;
+using Restaurant.Recipes.Localization;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.Localization;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Recipe;
+namespace Restaurant.Recipes;
 
 [DependsOn(
     typeof(RecipeApplicationContractsModule),

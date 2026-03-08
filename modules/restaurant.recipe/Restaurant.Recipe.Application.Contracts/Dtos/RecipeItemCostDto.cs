@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Restaurant.Recipe.Dtos
+namespace Restaurant.Recipes.Dtos
 {
     public class RecipeItemCostDto
     {

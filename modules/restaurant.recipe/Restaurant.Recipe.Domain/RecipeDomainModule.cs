@@ -1,7 +1,7 @@
 ﻿using Volo.Abp.Domain;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Recipe;
+namespace Restaurant.Recipes;
 
 [DependsOn(
     typeof(RecipeDomainSharedModule),

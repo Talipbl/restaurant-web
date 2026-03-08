@@ -1,4 +1,4 @@
-﻿namespace Restaurant.Recipe.Settings;
+﻿namespace Restaurant.Recipes.Settings;
 
 public static class RecipeSettings
 {

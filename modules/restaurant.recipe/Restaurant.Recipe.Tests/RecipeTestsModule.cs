@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Recipe.EntityFrameworkCore;
+using Restaurant.Recipes.EntityFrameworkCore;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
@@ -16,7 +16,7 @@ using Volo.Abp.EventBus;
 using Volo.Abp.Modularity;
 using Volo.Abp.Uow;
 
-namespace Restaurant.Recipe.Tests;
+namespace Restaurant.Recipes.Tests;
 
 [DependsOn(
     typeof(RecipeApplicationModule),

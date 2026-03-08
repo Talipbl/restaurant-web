@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Inventory.DTOs
 {
-    public class IngredientDto
+    public class IngredientDto : EntityDto<Guid>
     {
-        public Guid Id { get; set; }
         public string Name { get; set; }
         public string Code { get; set; }
         public string Description { get; set; }

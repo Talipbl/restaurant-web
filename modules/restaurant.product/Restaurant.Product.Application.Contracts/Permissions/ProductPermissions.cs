@@ -1,6 +1,6 @@
 ﻿using Volo.Abp.Reflection;
 
-namespace Restaurant.Product.Permissions;
+namespace Restaurant.Products.Permissions;
 
 public class ProductPermissions
 {

@@ -1,4 +1,4 @@
-namespace Restaurant.Recipe.Web.Pages.Recipe;
+namespace Restaurant.Recipes.Web.Pages.Recipe;
 
 public class IndexModel : RecipePageModel
 {

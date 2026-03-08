@@ -1,4 +1,4 @@
-﻿using Restaurant.Recipe.Dtos;
+﻿using Restaurant.Recipes.Dtos;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 
-namespace Restaurant.Recipe.Services
+namespace Restaurant.Recipes.Services
 {
     public interface IRecipeAppService : IApplicationService
     {

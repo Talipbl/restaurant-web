@@ -2,7 +2,7 @@ using Volo.Abp.Application;
 using Volo.Abp.Authorization;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Product;
+namespace Restaurant.Products;
 
 [DependsOn(
     typeof(AbpAuthorizationModule),

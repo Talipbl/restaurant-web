@@ -8,7 +8,7 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 
-namespace Restaurant.Recipe.Services
+namespace Restaurant.Recipes.Services
 {
     /// <summary>
     /// Reçete yönetimi domain service

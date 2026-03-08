@@ -1,0 +1,101 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Shared.Localization
+@using Restaurant.Shared.Web.Pages.Shared.OrganizationUnits
+@model Restaurant.Shared.Web.Pages.Shared.OrganizationUnits.IndexModel
+@inject IStringLocalizer<SharedResource> L
+
+@{
+}
+<abp-card>
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h2>@L["OrganizationUnits"]</h2>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createModal">
+                    <i class="fa fa-plus"></i> @L["NewOrganizationUnit"]
+                </abp-button>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <abp-table striped-rows="true" id="organizationUnitsTable">
+            <thead>
+                <tr>
+                    <th>@L["DisplayName"]</th>
+                    <th>@L["Code"]</th>
+                    <th>@L["MemberCount"]</th>
+                    <th>@L["ChildCount"]</th>
+                    <th>@L["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ou in Model.OrganizationUnits)
+                {
+                    <tr>
+                        <td>
+                            @{
+                                var level = ou.Code.Split('.').Length - 1;
+                                var indent = new string('—', level * 2);
+                            }
+                            @indent @ou.DisplayName
+                        </td>
+                        <td>@ou.Code</td>
+                        <td>@ou.MemberCount</td>
+                        <td>@ou.ChildCount</td>
+                        <td>
+                            <a abp-button="Info"
+                                        size="Small"
+                                        href="/Shared/OrganizationUnits/@ou.Id/Users">
+                                <i class="fa fa-users"></i> @L["Users"]
+                            </a>
+                            <abp-button button-type="Primary" size="Small"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editModal"
+                                        data-id="@ou.Id"
+                                        data-name="@ou.DisplayName">
+                                <i class="fa fa-edit"></i>
+                            </abp-button>
+                            <form method="post" asp-page-handler="Delete" class="d-inline">
+                                <input type="hidden" name="id" value="@ou.Id" />
+                                <abp-button button-type="Danger" size="Small" type="submit"
+                                            onclick="return confirm('@L["AreYouSureToDelete"]');">
+                                    <i class="fa fa-trash"></i>
+                                </abp-button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["NewOrganizationUnit"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <abp-input asp-for="NewOrganizationUnit.DisplayName" />
+                    <abp-select asp-for="NewOrganizationUnit.ParentId" asp-items="Model.ParentOrganizationUnitItems">
+                        @foreach (var ou in Model.OrganizationUnits)
+                        {
+                            <option value="@ou.Id">@ou.DisplayName</option>
+                        }
+                    </abp-select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

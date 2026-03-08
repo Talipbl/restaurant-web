@@ -1,4 +1,4 @@
-﻿namespace Restaurant.Recipe;
+﻿namespace Restaurant.Recipes;
 
 public class RecipeRemoteServiceConsts
 {

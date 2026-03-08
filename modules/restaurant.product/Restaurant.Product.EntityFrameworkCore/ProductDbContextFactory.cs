@@ -2,9 +2,9 @@ using System.IO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
-using Restaurant.Product.EntityFrameworkCore;
+using Restaurant.Products.EntityFrameworkCore;
 
-namespace Restaurant.Product;
+namespace Restaurant.Products;
 
 public class ProductDbContextFactory : IDesignTimeDbContextFactory<ProductDbContext>
 {

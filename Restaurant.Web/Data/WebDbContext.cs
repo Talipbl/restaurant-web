@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.EntityFrameworkCore;
-using Restaurant.Product.Entities;
-using Restaurant.Product.EntityFrameworkCore;
-using Restaurant.Recipe.EntityFrameworkCore;
+using Restaurant.Products.Entities;
+using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Recipes;
+using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
@@ -21,11 +23,13 @@ namespace Restaurant.Web.Data;
 [ReplaceDbContext(
     typeof(IInventoryDbContext),
     typeof(IRecipeDbContext),
-    typeof(IProductDbContext))]
+    typeof(IProductDbContext),
+    typeof(ISharedDbContext))]
 public class WebDbContext : AbpDbContext<WebDbContext>, 
     IInventoryDbContext, 
     IRecipeDbContext,
-    IProductDbContext
+    IProductDbContext,
+    ISharedDbContext
 {
     
     public const string DbTablePrefix = "App";
@@ -35,9 +39,9 @@ public class WebDbContext : AbpDbContext<WebDbContext>,
     public DbSet<Ingredient> Ingredients { get; set; }
     public DbSet<StockTransaction> StockTransactions { get; set; }
 
-    public DbSet<Recipe.Recipe> Recipes { get; set; }
+    public DbSet<Recipe> Recipes { get; set; }
 
-    public DbSet<Product.Entities.Product> Products { get; set; }
+    public DbSet<Product> Products { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
@@ -52,6 +56,7 @@ public class WebDbContext : AbpDbContext<WebDbContext>,
         builder.ConfigureInventory();
         builder.ConfigureRecipe();
         builder.ConfigureProduct();
+        builder.ConfigureShared();
 
         /* Include modules to your migration db context */
 

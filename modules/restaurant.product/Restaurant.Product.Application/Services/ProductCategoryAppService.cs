@@ -1,5 +1,5 @@
-﻿using Restaurant.Product.DTOs;
-using Restaurant.Product.Entities;
+﻿using Restaurant.Products.Dtos;
+using Restaurant.Products.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +9,7 @@ using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 
-namespace Restaurant.Product.Services
+namespace Restaurant.Products.Services
 {
     public class ProductCategoryAppService : AppService, IProductCategoryAppService
     {

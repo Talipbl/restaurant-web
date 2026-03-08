@@ -1,9 +1,9 @@
-﻿using Restaurant.Product.Constants;
+﻿using Restaurant.Products.Constants;
 using System;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 
-namespace Restaurant.Product.Entities
+namespace Restaurant.Products.Entities
 {
     /// <summary>
     /// Ürün kategorisi (Pizza, İçecek, Tatlı vs.)

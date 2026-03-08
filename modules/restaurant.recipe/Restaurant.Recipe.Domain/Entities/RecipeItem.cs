@@ -2,7 +2,7 @@
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 
-namespace Restaurant.Recipe
+namespace Restaurant.Recipes
 {
     /// <summary>
     /// Reçetedeki tek bir malzeme kalemi

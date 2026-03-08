@@ -1,6 +1,6 @@
 ﻿using Volo.Abp.Reflection;
 
-namespace Restaurant.Recipe.Permissions;
+namespace Restaurant.Recipes.Permissions;
 
 public class RecipePermissions
 {

@@ -1,5 +1,5 @@
-﻿using Restaurant.Product.DTOs;
-using Restaurant.Product.Entities;
+﻿using Restaurant.Products.Dtos;
+using Restaurant.Products.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,16 +8,16 @@ using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 
-namespace Restaurant.Product.Services
+namespace Restaurant.Products.Services
 {
     public class ProductsAppService : AppService, IProductsAppService
     {
-        private readonly IRepository<Entities.Product, Guid> _productRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly ProductManager _productManager;
 
         public ProductsAppService(
-            IRepository<Entities.Product, Guid> productRepository,
+            IRepository<Product, Guid> productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
             ProductManager productManager)
         {
@@ -100,7 +100,7 @@ namespace Restaurant.Product.Services
                 .Where(p => p.IsActive)
                 .OrderBy(p => p.Name)
                 .ToList();
-            return ObjectMapper.Map<List<Entities.Product>, List<ProductLookupDto>>(products);
+            return ObjectMapper.Map<List<Product>, List<ProductLookupDto>>(products);
         }
 
         public async Task<ProductDto> CreateAsync(CreateProductDto input)
@@ -192,9 +192,9 @@ namespace Restaurant.Product.Services
             return await MapToProductDtoAsync(product);
         }
 
-        private async Task<ProductDto> MapToProductDtoAsync(Entities.Product product)
+        private async Task<ProductDto> MapToProductDtoAsync(Product product)
         {
-            var dto = ObjectMapper.Map<Entities.Product, ProductDto>(product);
+            var dto = ObjectMapper.Map<Product, ProductDto>(product);
 
             // Category name (cross-module data)
             var category = await _categoryRepository.GetAsync(product.CategoryId);

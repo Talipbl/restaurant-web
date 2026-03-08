@@ -1,10 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Restaurant.Product.Constants;
-using Restaurant.Product.Entities;
+using Restaurant.Products.Constants;
+using Restaurant.Products.Entities;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
-namespace Restaurant.Product.EntityFrameworkCore;
+namespace Restaurant.Products.EntityFrameworkCore;
 
 public static class ProductDbContextModelCreatingExtensions
 {

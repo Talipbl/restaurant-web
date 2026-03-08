@@ -2,9 +2,9 @@ using System.IO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
-using Restaurant.Recipe.EntityFrameworkCore;
+using Restaurant.Recipes.EntityFrameworkCore;
 
-namespace Restaurant.Recipe;
+namespace Restaurant.Recipes;
 
 public class RecipeDbContextFactory : IDesignTimeDbContextFactory<RecipeDbContext>
 {

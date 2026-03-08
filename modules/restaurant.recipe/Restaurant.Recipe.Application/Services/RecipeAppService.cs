@@ -1,16 +1,16 @@
 ﻿using Restaurant.Inventory.Entities;
-using Restaurant.Product.Services;
-using Restaurant.Recipe.Dtos;
+using Restaurant.Products.Entities;
+using Restaurant.Products.Services;
+using Restaurant.Recipes.Dtos;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
-using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 
-namespace Restaurant.Recipe.Services
+namespace Restaurant.Recipes.Services
 {
     public class RecipeAppService : AppService, IRecipeAppService
     {
@@ -19,7 +19,7 @@ namespace Restaurant.Recipe.Services
 
         // ✅ Cross-module repositories (Application layer'da)
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
-        private readonly IRepository<Product.Entities.Product, Guid> _productRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
 
         // ✅ Cross-module domain service
         private readonly ProductManager _productManager;
@@ -27,7 +27,7 @@ namespace Restaurant.Recipe.Services
         public RecipeAppService(
             IRepository<Recipe, Guid> recipeRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
-            IRepository<Product.Entities.Product, Guid> productRepository,
+            IRepository<Product, Guid> productRepository,
             RecipeManager recipeManager,
             ProductManager productManager)
         {

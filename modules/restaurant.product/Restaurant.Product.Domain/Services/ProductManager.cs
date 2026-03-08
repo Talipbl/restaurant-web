@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Product.Entities;
+using Restaurant.Products.Entities;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -10,7 +10,7 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
 
-namespace Restaurant.Product.Services
+namespace Restaurant.Products.Services
 {
     /// <summary>
     /// Ürün yönetimi domain service

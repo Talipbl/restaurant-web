@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Restaurant.Product
+namespace Restaurant.Products
 {
     public static class ProductDbProperties
     {

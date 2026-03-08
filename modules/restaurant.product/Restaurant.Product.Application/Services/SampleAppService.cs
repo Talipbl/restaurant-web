@@ -1,11 +1,8 @@
-﻿using AutoMapper.Internal.Mappers;
-using Microsoft.AspNetCore.Authorization;
-using Restaurant.Product.DTOs;
-using Restaurant.Product.Services;
-using System.Text;
+﻿using Microsoft.AspNetCore.Authorization;
+using Restaurant.Products.Dtos;
 using System.Threading.Tasks;
 
-namespace Restaurant.Product.Services
+namespace Restaurant.Products.Services
 {
     public class SampleAppService : AppService, ISampleAppService
     {

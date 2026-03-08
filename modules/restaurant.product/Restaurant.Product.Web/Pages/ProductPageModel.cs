@@ -1,7 +1,7 @@
-﻿using Restaurant.Product.Localization;
+﻿using Restaurant.Products.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.RazorPages;
 
-namespace Restaurant.Product.Web.Pages;
+namespace Restaurant.Products.Web.Pages;
 
 /* Inherit your PageModel classes from this class.
  */

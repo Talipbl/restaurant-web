@@ -2,7 +2,7 @@
 using Riok.Mapperly.Abstractions;
 using Volo.Abp.Mapperly;
 
-namespace Restaurant.Recipe.Web;
+namespace Restaurant.Recipes.Web;
 
 /*
 Write your mappings here...

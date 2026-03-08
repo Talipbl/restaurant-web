@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Text;
 
-namespace Restaurant.Product.DTOs
+namespace Restaurant.Products.Dtos
 {
     public class SampleDto
     {

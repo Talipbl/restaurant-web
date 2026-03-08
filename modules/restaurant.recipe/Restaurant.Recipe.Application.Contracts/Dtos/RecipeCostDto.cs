@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace Restaurant.Recipe.Dtos
+namespace Restaurant.Recipes.Dtos
 {
     /// <summary>
     /// Reçete maliyet detayı (raporlama için)

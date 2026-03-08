@@ -1,9 +1,9 @@
 using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
-using Restaurant.Recipe.Sample;
+using Restaurant.Recipes.Sample;
 
-namespace Restaurant.Recipe.Tests.ApplicationServices;
+namespace Restaurant.Recipes.Tests.ApplicationServices;
 
 /* This is a demo test class to show how to test application services.
  * You can delete this class freely.

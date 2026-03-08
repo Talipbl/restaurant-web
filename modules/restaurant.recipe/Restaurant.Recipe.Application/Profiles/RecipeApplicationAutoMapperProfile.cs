@@ -1,8 +1,8 @@
 ﻿using AutoMapper;
-using Restaurant.Recipe.Dtos;
-using Restaurant.Recipe.Services;
+using Restaurant.Recipes.Dtos;
+using Restaurant.Recipes.Services;
 
-namespace Restaurant.Recipe.Profiles
+namespace Restaurant.Recipes.Profiles
 {
     public class RecipeApplicationAutoMapperProfile : Profile
     {

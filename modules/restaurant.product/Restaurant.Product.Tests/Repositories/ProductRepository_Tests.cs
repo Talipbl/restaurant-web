@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Restaurant.Product.Entities;
+using Restaurant.Products.Entities;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
 using Xunit;
 
-namespace Restaurant.Product.Tests.Repositories
+namespace Restaurant.Products.Tests.Repositories
 {
     public class ProductRepository_Tests : ProductIntegrationTestBase
     {

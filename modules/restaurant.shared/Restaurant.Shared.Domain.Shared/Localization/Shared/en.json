@@ -1,0 +1,33 @@
+{
+  "Culture": "en",
+  "Texts": {
+    "Menu:Shared": "Shared",
+    "Menu:OrganizationUnits": "Organization Units",
+    "Menu:Users": "Users",
+    "OrganizationUnits": "Organization Units",
+    "NewOrganizationUnit": "New Organization Unit",
+    "DisplayName": "Display Name",
+    "Code": "Code",
+    "MemberCount": "Members",
+    "ChildCount": "Children",
+    "Actions": "Actions",
+    "Root": "Root",
+    "AreYouSureToDelete": "Are you sure you want to delete this?",
+    "Save": "Save",
+    "Cancel": "Cancel",
+    "Users": "Users",
+    "ManageUsers": "Manage Users",
+    "AddUser": "Add User",
+    "SelectUser": "Select a user",
+    "Add": "Add",
+    "UserName": "User Name",
+    "Name": "Name",
+    "Email": "Email",
+    "PhoneNumber": "Phone Number",
+    "AddedTime": "Added Time",
+    "RemoveUserConfirmation": "Are you sure you want to remove this user from the organization unit?",
+    "NoUsersInOrganizationUnit": "No users in this organization unit.",
+    "AllUsersAlreadyAdded": "All users are already added to this organization unit.",
+    "BackToList": "Back to List"
+  }
+}

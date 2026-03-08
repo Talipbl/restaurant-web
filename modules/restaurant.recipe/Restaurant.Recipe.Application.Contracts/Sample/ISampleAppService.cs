@@ -4,7 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Services;
 
-namespace Restaurant.Recipe.Sample
+namespace Restaurant.Recipes.Sample
 {
     public interface ISampleAppService : IApplicationService
     {

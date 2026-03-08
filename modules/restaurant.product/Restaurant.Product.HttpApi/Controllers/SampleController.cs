@@ -1,12 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Restaurant.Product.DTOs;
-using Restaurant.Product.Services;
+using Restaurant.Products.Dtos;
+using Restaurant.Products.Services;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 
-namespace Restaurant.Product.Controllers
+namespace Restaurant.Products.Controllers
 {
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]

@@ -46,9 +46,10 @@ public class Program
                     }
                 });
             if (IsMigrateDatabase(args))
-            {
+            { builder = WebApplication.CreateBuilder(args);
                 builder.Services.AddDataMigrationEnvironment();
             }
+
             await builder.AddApplicationAsync<WebModule>();
             var app = builder.Build();
             await app.InitializeApplicationAsync();

@@ -1,10 +1,10 @@
 ﻿using System;
+using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Product.DTOs
+namespace Restaurant.Products.Dtos
 {
-    public class ProductDto
+    public class ProductDto : EntityDto<Guid>
     {
-        public Guid Id { get; set; }
         public string Name { get; set; }
         public string Code { get; set; }
         public string Description { get; set; }

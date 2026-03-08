@@ -1,6 +1,6 @@
 ﻿using Volo.Abp.Authorization.Permissions;
 
-namespace Restaurant.Recipe.Permissions;
+namespace Restaurant.Recipes.Permissions;
 
 public class RecipePermissionDefinitionProvider : PermissionDefinitionProvider
 {

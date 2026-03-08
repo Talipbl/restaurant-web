@@ -3,7 +3,7 @@ using Volo.Abp.Application;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Product;
+namespace Restaurant.Products;
 
 [DependsOn(
     typeof(ProductDomainModule),

@@ -1,13 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Restaurant.Recipe.Dtos;
-using Restaurant.Recipe.Services;
+using Restaurant.Recipes.Dtos;
+using Restaurant.Recipes.Services;
 using System;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.AspNetCore.Mvc;
 
-namespace Restaurant.Recipe.Controllers
+namespace Restaurant.Recipes.Controllers
 {
     [Area(RecipeRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = RecipeRemoteServiceConsts.RemoteServiceName)]

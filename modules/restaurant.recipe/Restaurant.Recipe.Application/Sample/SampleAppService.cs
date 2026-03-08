@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Restaurant.Recipe.Sample
+namespace Restaurant.Recipes.Sample
 {
     public class SampleAppService : AppService, ISampleAppService
     {

@@ -1,4 +1,4 @@
-﻿namespace Restaurant.Product.Settings;
+﻿namespace Restaurant.Products.Settings;
 
 public static class ProductSettings
 {

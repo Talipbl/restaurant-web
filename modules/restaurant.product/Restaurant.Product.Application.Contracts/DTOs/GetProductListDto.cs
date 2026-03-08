@@ -1,7 +1,7 @@
 ﻿using System;
 using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Product.DTOs
+namespace Restaurant.Products.Dtos
 {
     public class GetProductListDto : PagedAndSortedResultRequestDto
     {

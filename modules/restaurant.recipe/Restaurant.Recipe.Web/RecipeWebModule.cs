@@ -1,16 +1,16 @@
 ﻿using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Recipe.Localization;
-using Restaurant.Recipe.Web.Menus;
+using Restaurant.Recipes.Localization;
+using Restaurant.Recipes.Web.Menus;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.Mapperly;
 using Volo.Abp.Modularity;
 using Volo.Abp.UI.Navigation;
 using Volo.Abp.VirtualFileSystem;
-using Restaurant.Recipe.Permissions;
+using Restaurant.Recipes.Permissions;
 
-namespace Restaurant.Recipe.Web;
+namespace Restaurant.Recipes.Web;
 
 [DependsOn(
     typeof(RecipeApplicationContractsModule),

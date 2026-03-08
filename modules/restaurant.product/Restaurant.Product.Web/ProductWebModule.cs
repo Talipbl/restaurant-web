@@ -1,22 +1,20 @@
-using Restaurant.Product;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Product.Localization;
-using Restaurant.Product.Web.Menus;
+using Restaurant.Products.Localization;
+using Restaurant.Products.Web.Menus;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
-using Volo.Abp.Mapperly;
+using Volo.Abp.AutoMapper;
 using Volo.Abp.Modularity;
 using Volo.Abp.UI.Navigation;
 using Volo.Abp.VirtualFileSystem;
-using Restaurant.Product.Permissions;
 
-namespace Restaurant.Product.Web;
+namespace Restaurant.Products.Web;
 
 [DependsOn(
     typeof(ProductApplicationContractsModule),
     typeof(AbpAspNetCoreMvcUiThemeSharedModule),
-    typeof(AbpMapperlyModule)
+    typeof(AbpAutoMapperModule)
 )]
 public class ProductWebModule : AbpModule
 {
@@ -45,7 +43,7 @@ public class ProductWebModule : AbpModule
             options.FileSets.AddEmbedded<ProductWebModule>();
         });
 
-        context.Services.AddMapperlyObjectMapper<ProductWebModule>();
+        context.Services.AddAutoMapperObjectMapper<ProductWebModule>();
 
         Configure<RazorPagesOptions>(options =>
         {

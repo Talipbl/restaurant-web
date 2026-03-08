@@ -1,8 +1,5 @@
 
-using Riok.Mapperly.Abstractions;
-using Volo.Abp.Mapperly;
-
-namespace Restaurant.Product.Web;
+namespace Restaurant.Products.Web;
 
 /*
 Write your mappings here...

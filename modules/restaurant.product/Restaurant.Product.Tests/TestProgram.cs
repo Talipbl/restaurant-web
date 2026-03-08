@@ -1,4 +1,4 @@
-using Restaurant.Product.Tests;
+using Restaurant.Products.Tests;
 using Microsoft.AspNetCore.Builder;
 using System.IO;
 using System.Reflection;

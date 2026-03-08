@@ -1,7 +1,7 @@
-﻿using Restaurant.Product.Localization;
+﻿using Restaurant.Products.Localization;
 using Volo.Abp.Application.Services;
 
-namespace Restaurant.Product;
+namespace Restaurant.Products;
 
 public abstract class AppService : ApplicationService
 {

@@ -1,8 +1,8 @@
 ﻿using AutoMapper;
-using Restaurant.Product.DTOs;
-using Restaurant.Product.Entities;
+using Restaurant.Products.Dtos;
+using Restaurant.Products.Entities;
 
-namespace Restaurant.Product.Profiles
+namespace Restaurant.Products.Profiles
 {
     public class ProductApplicationAutoMapperProfile : Profile
     {
@@ -13,7 +13,7 @@ namespace Restaurant.Product.Profiles
              * ======================================== */
 
             // Product -> ProductDto
-            CreateMap<Entities.Product, ProductDto>()
+            CreateMap<Product, ProductDto>()
                 .ForMember(dest => dest.CategoryName, opt => opt.Ignore()) // Manuel set edilecek
                 .ForMember(dest => dest.ProfitMargin, opt => opt.MapFrom(src => src.ProfitMarginPercentage))
                 .ForMember(dest => dest.ProfitAmount, opt => opt.MapFrom(src => src.CalculateProfitAmount()));
@@ -22,7 +22,7 @@ namespace Restaurant.Product.Profiles
             // UpdateProductDto -> Product (setter metodları kullanılacak)
 
             // Product -> ProductLookupDto (dropdown için)
-            CreateMap<Entities.Product, ProductLookupDto>();
+            CreateMap<Product, ProductLookupDto>();
 
             /* ========================================
              * PRODUCT CATEGORY MAPPINGS

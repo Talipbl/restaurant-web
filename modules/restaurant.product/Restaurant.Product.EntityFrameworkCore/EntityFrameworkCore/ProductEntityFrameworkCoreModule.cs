@@ -4,7 +4,7 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Product.EntityFrameworkCore;
+namespace Restaurant.Products.EntityFrameworkCore;
 
 [DependsOn(
     typeof(InventoryEntityFrameworkCoreModule),

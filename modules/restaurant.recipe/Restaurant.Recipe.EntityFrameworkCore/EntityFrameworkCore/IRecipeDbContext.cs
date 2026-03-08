@@ -2,7 +2,7 @@
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
-namespace Restaurant.Recipe.EntityFrameworkCore;
+namespace Restaurant.Recipes.EntityFrameworkCore;
 
 [ConnectionStringName(RecipeDbProperties.ConnectionStringName)]
 public interface IRecipeDbContext : IEfCoreDbContext

@@ -1,11 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory;
-using Restaurant.Product;
+using Restaurant.Products;
 using Volo.Abp.Application;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Recipe;
+namespace Restaurant.Recipes;
 
 [DependsOn(
     typeof(ProductDomainModule),

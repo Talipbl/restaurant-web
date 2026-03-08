@@ -1,4 +1,4 @@
-﻿namespace Restaurant.Product.Web.Menus;
+﻿namespace Restaurant.Products.Web.Menus;
 
 public class ProductMenus
 {

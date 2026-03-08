@@ -5,7 +5,7 @@ using System.Text;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 
-namespace Restaurant.Recipe
+namespace Restaurant.Recipes
 {
 
     /// <summary>

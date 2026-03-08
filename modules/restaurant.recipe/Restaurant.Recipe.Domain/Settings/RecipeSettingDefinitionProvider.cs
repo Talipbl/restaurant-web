@@ -1,6 +1,6 @@
 ﻿using Volo.Abp.Settings;
 
-namespace Restaurant.Recipe.Settings;
+namespace Restaurant.Recipes.Settings;
 
 public class RecipeSettingDefinitionProvider : SettingDefinitionProvider
 {

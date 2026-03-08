@@ -1,9 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Restaurant.Product.Entities;
+using Restaurant.Products.Entities;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
-namespace Restaurant.Product.EntityFrameworkCore;
+namespace Restaurant.Products.EntityFrameworkCore;
 
 [ConnectionStringName(ProductDbProperties.ConnectionStringName)]
 public interface IProductDbContext : IEfCoreDbContext

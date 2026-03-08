@@ -9,7 +9,7 @@ using Shouldly;
 using Volo.Abp.AspNetCore.TestBase;
 using Volo.Abp.Uow;
 
-namespace Restaurant.Product.Tests;
+namespace Restaurant.Products.Tests;
 
 /* Inherit your integration test classes from this class */
 public abstract class ProductIntegrationTestBase : AbpWebApplicationFactoryIntegratedTest<TestProgram>

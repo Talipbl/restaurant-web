@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Restaurant.Recipe.Sample;
+using Restaurant.Recipes.Sample;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 
-namespace Restaurant.Recipe.Controllers
+namespace Restaurant.Recipes.Controllers
 {
 
     [Area(RecipeRemoteServiceConsts.ModuleName)]

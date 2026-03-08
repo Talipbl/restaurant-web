@@ -4,7 +4,7 @@ using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
-namespace Restaurant.Recipe.EntityFrameworkCore;
+namespace Restaurant.Recipes.EntityFrameworkCore;
 
 public static class RecipeDbContextModelCreatingExtensions
 {

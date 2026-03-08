@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Restaurant.Product.DTOs
+namespace Restaurant.Products.Dtos
 {
     public class ProductLookupDto
     {

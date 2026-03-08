@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Recipe.Dtos
+namespace Restaurant.Recipes.Dtos
 {
-    public class RecipeDto
+    public class RecipeDto : EntityDto<Guid>
     {
-        public Guid Id { get; set; }
         public Guid ProductId { get; set; }
         public string ProductName { get; set; } // Cross-module data
         public string Name { get; set; }

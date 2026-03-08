@@ -13,8 +13,8 @@ using Volo.Abp.EntityFrameworkCore;
 namespace Restaurant.Web.Migrations
 {
     [DbContext(typeof(WebDbContext))]
-    [Migration("20260220184836_initialize_Database")]
-    partial class initialize_Database
+    [Migration("20260222195426_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

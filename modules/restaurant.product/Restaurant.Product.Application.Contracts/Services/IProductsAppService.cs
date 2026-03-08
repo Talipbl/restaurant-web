@@ -1,11 +1,11 @@
-﻿using Restaurant.Product.DTOs;
+﻿using Restaurant.Products.Dtos;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 
-namespace Restaurant.Product.Services
+namespace Restaurant.Products.Services
 {
     public interface IProductsAppService : IApplicationService
     {

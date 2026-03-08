@@ -1,8 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.VisualBasic;
 using Restaurant.Inventory.Entities;
 using Volo.Abp;
-using Volo.Abp.Domain.Values;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
 namespace Restaurant.Inventory.EntityFrameworkCore;

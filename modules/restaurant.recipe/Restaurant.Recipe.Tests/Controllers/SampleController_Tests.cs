@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
 
-namespace Restaurant.Recipe.Tests.Controllers;
+namespace Restaurant.Recipes.Tests.Controllers;
 
 /* This is a demo test class to show how to test HTTP API controllers.
  * You can delete this class freely.

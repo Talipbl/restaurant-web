@@ -1,11 +1,11 @@
-using Restaurant.Product;
+using Restaurant.Products;
 using Restaurant.Inventory;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Recipe.EntityFrameworkCore;
+namespace Restaurant.Recipes.EntityFrameworkCore;
 
 [DependsOn(
     typeof(ProductDomainModule),

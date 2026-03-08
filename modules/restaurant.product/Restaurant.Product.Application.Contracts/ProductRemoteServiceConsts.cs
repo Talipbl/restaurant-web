@@ -1,4 +1,4 @@
-﻿namespace Restaurant.Product;
+﻿namespace Restaurant.Products;
 
 public class ProductRemoteServiceConsts
 {

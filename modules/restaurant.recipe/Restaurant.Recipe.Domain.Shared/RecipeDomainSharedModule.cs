@@ -4,10 +4,10 @@ using Volo.Abp.Validation;
 using Volo.Abp.VirtualFileSystem;
 using Volo.Abp.Localization.ExceptionHandling;
 using Volo.Abp.Localization;
-using Restaurant.Recipe.Localization;
+using Restaurant.Recipes.Localization;
 using Volo.Abp.Validation.Localization;
 
-namespace Restaurant.Recipe;
+namespace Restaurant.Recipes;
 
 [DependsOn(
     typeof(AbpValidationModule),

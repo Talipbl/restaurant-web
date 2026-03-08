@@ -1,12 +1,12 @@
 using Restaurant.Inventory;
 using Localization.Resources.AbpUi;
 using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Product.Localization;
+using Restaurant.Products.Localization;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.Localization;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Product;
+namespace Restaurant.Products;
 
 [DependsOn(
     typeof(InventoryHttpApiModule),

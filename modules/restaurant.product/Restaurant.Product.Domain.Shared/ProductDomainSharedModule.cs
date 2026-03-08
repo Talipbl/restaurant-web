@@ -5,10 +5,10 @@ using Volo.Abp.Validation;
 using Volo.Abp.VirtualFileSystem;
 using Volo.Abp.Localization.ExceptionHandling;
 using Volo.Abp.Localization;
-using Restaurant.Product.Localization;
+using Restaurant.Products.Localization;
 using Volo.Abp.Validation.Localization;
 
-namespace Restaurant.Product;
+namespace Restaurant.Products;
 
 [DependsOn(
     typeof(InventoryDomainSharedModule),

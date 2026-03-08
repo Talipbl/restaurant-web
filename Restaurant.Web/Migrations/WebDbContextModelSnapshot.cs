@@ -2426,7 +2426,7 @@ namespace Restaurant.Web.Migrations
 
                             b1.HasKey("IngredientId");
 
-                            b1.ToTable("Inventory_Ingredients");
+                            b1.ToTable("Inventory_Ingredients", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("IngredientId");
@@ -2490,7 +2490,7 @@ namespace Restaurant.Web.Migrations
 
                                     b2.HasKey("IngredientUnitConversionId");
 
-                                    b2.ToTable("Inventory_IngredientUnitConversions");
+                                    b2.ToTable("Inventory_IngredientUnitConversions", (string)null);
 
                                     b2.WithOwner()
                                         .HasForeignKey("IngredientUnitConversionId");

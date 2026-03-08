@@ -1,7 +1,7 @@
 ﻿using System.Threading.Tasks;
 using Volo.Abp.UI.Navigation;
 
-namespace Restaurant.Product.Web.Menus;
+namespace Restaurant.Products.Web.Menus;
 
 public class ProductMenuContributor : IMenuContributor
 {

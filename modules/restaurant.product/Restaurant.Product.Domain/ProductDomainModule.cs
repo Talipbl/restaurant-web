@@ -2,7 +2,7 @@ using Restaurant.Inventory;
 using Volo.Abp.Domain;
 using Volo.Abp.Modularity;
 
-namespace Restaurant.Product;
+namespace Restaurant.Products;
 
 [DependsOn(
     typeof(InventoryDomainModule),

@@ -1,4 +1,4 @@
-using Restaurant.Recipe.Tests;
+using Restaurant.Recipes.Tests;
 using Microsoft.AspNetCore.Builder;
 using Volo.Abp.AspNetCore.TestBase;
 
