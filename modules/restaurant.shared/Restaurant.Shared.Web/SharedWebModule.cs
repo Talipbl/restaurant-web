@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Shared.Localization;
 using Restaurant.Shared.Web.Menus;
+using Restaurant.Shared.Web.Middlewares;
+using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AutoMapper;
@@ -47,7 +50,15 @@ public class SharedWebModule : AbpModule
 
         Configure<RazorPagesOptions>(options =>
         {
-            //Configure authorization.
+            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
+            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/{organizationUnitId}/Users");
         });
+    }
+    public override void OnApplicationInitialization(ApplicationInitializationContext context)
+    {
+        var app = context.GetApplicationBuilder();
+
+        // Organization Unit Filter Middleware'i ekle
+        app.UseMiddleware<OrganizationUnitFilterMiddleware>();
     }
 }

@@ -12,7 +12,7 @@ public class ProductDbContext : AbpDbContext<ProductDbContext>, IProductDbContex
      * public DbSet<Question> Questions { get; set; }
      */
 
-    public DbSet<Entities.Product> Products { get; set; }
+    public DbSet<Product> Products { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
 
     public ProductDbContext(DbContextOptions<ProductDbContext> options)

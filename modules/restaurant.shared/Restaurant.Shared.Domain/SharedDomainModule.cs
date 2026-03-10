@@ -9,5 +9,8 @@ namespace Restaurant.Shared;
 )]
 public class SharedDomainModule : AbpModule
 {
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
 
+    }
 }

@@ -894,7 +894,6 @@ namespace Restaurant.Web.Migrations
                     ReferenceNumber = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     UnitCost = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    IngredientId1 = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     ExtraProperties = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ConcurrencyStamp = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -909,11 +908,6 @@ namespace Restaurant.Web.Migrations
                         principalTable: "Inventory_Ingredients",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Inventory_StockTransactions_Inventory_Ingredients_IngredientId1",
-                        column: x => x.IngredientId1,
-                        principalTable: "Inventory_Ingredients",
-                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -1318,11 +1312,6 @@ namespace Restaurant.Web.Migrations
                 name: "IX_IngredientUnitConversions_IngredientId",
                 table: "Inventory_IngredientUnitConversions",
                 column: "IngredientId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Inventory_StockTransactions_IngredientId1",
-                table: "Inventory_StockTransactions",
-                column: "IngredientId1");
 
             migrationBuilder.CreateIndex(
                 name: "IX_StockTransactions_CreationTime",

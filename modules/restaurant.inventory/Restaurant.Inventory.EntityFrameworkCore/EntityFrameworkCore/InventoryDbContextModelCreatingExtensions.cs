@@ -66,6 +66,7 @@ public static class InventoryDbContextModelCreatingExtensions
             /* ========================================
              * INDEXES
              * ======================================== */
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
 
             // Code unique olmalı
             b.HasIndex(x => x.Code)

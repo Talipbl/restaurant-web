@@ -28,6 +28,13 @@
     "RemoveUserConfirmation": "Are you sure you want to remove this user from the organization unit?",
     "NoUsersInOrganizationUnit": "No users in this organization unit.",
     "AllUsersAlreadyAdded": "All users are already added to this organization unit.",
-    "BackToList": "Back to List"
+    "BackToList": "Back to List",
+    "Permission:Shared": "Shared Module",
+    "Permission:OrganizationUnits": "Organization Units",
+    "Permission:OrganizationUnits.Create": "Create",
+    "Permission:OrganizationUnits.Edit": "Edit",
+    "Permission:OrganizationUnits.Delete": "Delete",
+    "Permission:OrganizationUnits.ManageUsers": "Manage Users",
+    "Permission:OrganizationUnits.ViewAll": "View All (Admin)"
   }
 }

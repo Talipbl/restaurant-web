@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Recipes
 {
@@ -11,7 +11,7 @@ namespace Restaurant.Recipes
     /// <summary>
     /// Bir ürünün nasıl yapıldığını tanımlayan reçete
     /// </summary>
-    public class Recipe : FullAuditedAggregateRoot<Guid>
+    public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         /// <summary>
         /// Hangi ürün için reçete (Product modülünden referans)
@@ -47,6 +47,8 @@ namespace Restaurant.Recipes
         /// Reçete kalemleri (hangi ingredient'ler, ne kadar)
         /// </summary>
         public List<RecipeItem> Items { get; private set; }
+
+        public Guid? TenantId {  get; private set; }
 
         private Recipe()
         {

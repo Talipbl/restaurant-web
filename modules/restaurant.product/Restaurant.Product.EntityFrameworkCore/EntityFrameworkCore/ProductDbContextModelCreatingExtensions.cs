@@ -13,7 +13,7 @@ public static class ProductDbContextModelCreatingExtensions
     {
         Check.NotNull(builder, nameof(builder));
 
-        builder.Entity<Entities.Product>(b =>
+        builder.Entity<Product>(b =>
         {
             //Configure table & schema name
             b.ToTable(ProductDbProperties.DbTablePrefix + "Products", ProductDbProperties.DbSchema);
@@ -87,6 +87,7 @@ public static class ProductDbContextModelCreatingExtensions
             /* ========================================
              * INDEXES
              * ======================================== */
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
 
             b.HasIndex(x => x.Code)
                 .IsUnique()
@@ -165,6 +166,7 @@ public static class ProductDbContextModelCreatingExtensions
             /* ========================================
              * INDEXES
              * ======================================== */
+            b.HasIndex(x => x.TenantId);
 
             b.HasIndex(x => x.Code)
                 .IsUnique()

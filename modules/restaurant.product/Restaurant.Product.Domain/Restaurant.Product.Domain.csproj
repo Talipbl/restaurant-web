@@ -7,10 +7,11 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.Ddd.Domain" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.Ddd.Domain" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Product.Domain.Shared\Restaurant.Product.Domain.Shared.csproj" />
-    <ProjectReference Include="../../restaurant.inventory/Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
   </ItemGroup>
 </Project>

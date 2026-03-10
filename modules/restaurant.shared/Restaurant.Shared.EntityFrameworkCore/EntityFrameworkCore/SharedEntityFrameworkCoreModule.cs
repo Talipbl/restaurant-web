@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Shared.Data;
+using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Identity.EntityFrameworkCore;
@@ -24,11 +26,16 @@ public class SharedEntityFrameworkCoreModule : AbpModule
         });
         
         Configure<AbpDbContextOptions>(options =>
-        {
+        {   
             options.Configure<SharedDbContext>(dbContext =>
             {
                 dbContext.UseSqlServer();
             });
+        });
+
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IOrganizationUnitDataFilter)] = new DataFilterState(isEnabled: true);
         });
     }
 }

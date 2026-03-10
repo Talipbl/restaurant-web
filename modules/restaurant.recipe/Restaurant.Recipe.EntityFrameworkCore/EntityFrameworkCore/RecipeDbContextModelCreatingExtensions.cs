@@ -117,6 +117,8 @@ public static class RecipeDbContextModelCreatingExtensions
              * INDEXES (Recipe)
              * ======================================== */
 
+            b.HasIndex(x => x.TenantId);
+
             // ProductId ile arama için
             b.HasIndex(x => x.ProductId)
                 .HasDatabaseName("IX_Recipes_ProductId");

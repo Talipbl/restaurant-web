@@ -1,16 +1,16 @@
 ﻿using Restaurant.Products.Constants;
+using Restaurant.Shared.Organizations;
 using System;
-using System.Collections.Generic;
-using System.Text;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Products.Entities
 {
     /// <summary>
     /// Satılabilir ürün (menü öğesi)
     /// </summary>
-    public class Product : FullAuditedAggregateRoot<Guid>
+    public class Product : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
         /// <summary>
         /// Ürün adı
@@ -87,7 +87,11 @@ namespace Restaurant.Products.Entities
         /// </summary>
         public int DisplayOrder { get; private set; }
 
-        private Product() { }
+        public Guid? TenantId { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        protected Product() { }
 
         public Product(
             Guid id,

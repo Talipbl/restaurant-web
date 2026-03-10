@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Modularity;
@@ -6,7 +7,8 @@ using Volo.Abp.Modularity;
 namespace Restaurant.Inventory.EntityFrameworkCore;
 
 [DependsOn(
-    typeof(AbpEntityFrameworkCoreSqlServerModule)
+    typeof(AbpEntityFrameworkCoreSqlServerModule), 
+    typeof(SharedEntityFrameworkCoreModule)
 )]
 public class InventoryEntityFrameworkCoreModule : AbpModule
 {

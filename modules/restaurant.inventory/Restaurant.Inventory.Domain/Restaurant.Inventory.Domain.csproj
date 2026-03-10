@@ -1,21 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <Import Project="..\common.props" />
+  <Import Project="..\common.props" />
 
-    <PropertyGroup>
-        <TargetFrameworks>net10.0</TargetFrameworks>
-        <Nullable>enable</Nullable>
-        <RootNamespace>Restaurant.Inventory</RootNamespace>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    </PropertyGroup>
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Inventory</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
 
-    <ItemGroup>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="10.0.3" />
-        <PackageReference Include="Volo.Abp.Ddd.Domain" Version="10.0.2" />
-    </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.Ddd.Domain" Version="10.0.3" />
+  </ItemGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="..\Restaurant.Inventory.Domain.Shared\Restaurant.Inventory.Domain.Shared.csproj" />
-    </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Inventory.Domain.Shared\Restaurant.Inventory.Domain.Shared.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
+  </ItemGroup>
 
 </Project>

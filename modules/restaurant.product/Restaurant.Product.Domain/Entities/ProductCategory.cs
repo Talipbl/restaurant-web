@@ -2,13 +2,14 @@
 using System;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Products.Entities
 {
     /// <summary>
     /// Ürün kategorisi (Pizza, İçecek, Tatlı vs.)
     /// </summary>
-    public class ProductCategory : FullAuditedAggregateRoot<Guid>
+    public class ProductCategory : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         /// <summary>
         /// Kategori adı
@@ -49,6 +50,8 @@ namespace Restaurant.Products.Entities
         /// Sıralama
         /// </summary>
         public int DisplayOrder { get; private set; }
+
+        public Guid? TenantId {  get; private set; }
 
         private ProductCategory() { }
 

@@ -1,13 +1,15 @@
-﻿using System;
+﻿using Restaurant.Shared.Organizations;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Inventory.Entities
 {
-    public class Ingredient : FullAuditedAggregateRoot<Guid>
+    public class Ingredient : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
         public string Name { get; private set; }
         public string Code { get; private set; }
@@ -38,7 +40,11 @@ namespace Restaurant.Inventory.Entities
         //public virtual Supplier? PreferredSupplier { get; private set; }
         public virtual ICollection<StockTransaction> StockTransactions { get; private set; }
 
-        private Ingredient()
+        public Guid? TenantId { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        protected Ingredient()
         {
             UnitConversions = new List<IngredientUnitConversion>();
             StockTransactions = new List<StockTransaction>();
