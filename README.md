@@ -4,6 +4,43 @@
 
 This is a minimalist, non-layered startup solution with the ABP Framework. All the fundamental ABP modules are already installed.
 
+## API Authentication (JWT Bearer)
+
+The application uses OpenIddict for token issuance. Obtain a JWT access token via the password grant and then pass it as a Bearer header on every API request.
+
+### 1. Obtain a token
+
+```bash
+curl -X POST https://localhost:<port>/connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=password" \
+  -d "client_id=Restaurant_Swagger" \
+  -d "username=admin" \
+  -d "password=1q2w3E*" \
+  -d "scope=openid profile email roles"
+```
+
+Example response:
+
+```json
+{
+  "access_token": "<JWT>",
+  "token_type": "Bearer",
+  "expires_in": 3600
+}
+```
+
+### 2. Call a protected endpoint
+
+```bash
+curl -X GET https://localhost:<port>/api/app/... \
+  -H "Authorization: Bearer <JWT>"
+```
+
+### 3. Swagger UI
+
+Open `/swagger` in the browser, click **Authorize**, paste the `access_token` value, and all subsequent requests will include the Bearer header automatically.
+
 ### Pre-requirements
 
 * [.NET10.0+ SDK](https://dotnet.microsoft.com/download/dotnet)
