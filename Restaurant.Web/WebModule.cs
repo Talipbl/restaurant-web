@@ -15,7 +15,9 @@ using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Recipes.Web;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Web;
+using Restaurant.Shared.Web.Middlewares;
 using Restaurant.Web.Data;
 using Restaurant.Web.HealthChecks;
 using Restaurant.Web.Localization;
@@ -37,6 +39,7 @@ using Volo.Abp.AutoMapper;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
 using Volo.Abp.Caching;
+using Volo.Abp.Data;
 using Volo.Abp.Emailing;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
@@ -397,7 +400,12 @@ public class WebModule : AbpModule
                 configurationContext.UseSqlServer();
             });
         });
-        
+
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IMultiOrganizationUnit)] =
+                new DataFilterState(isEnabled: true);
+        });
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
@@ -433,6 +441,8 @@ public class WebModule : AbpModule
         app.UseUnitOfWork();
         app.UseDynamicClaims();
         app.UseAuthorization();
+
+        app.UseMiddleware<CurrentOrganizationUnitFromSettingMiddleware>();
 
         app.UseSwagger();
         app.UseAbpSwaggerUI(options =>

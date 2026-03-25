@@ -11,7 +11,7 @@ namespace Restaurant.Products.Services
     {
         Task<ProductDto> GetAsync(Guid id);
 
-        Task<PagedResultDto<ProductDto>> GetListAsync(GetProductListDto input);
+        Task<PagedResultDto<ProductDto>> GetListAsync(GetProductListInput input);
 
         Task<List<ProductLookupDto>> GetLookupAsync();
 

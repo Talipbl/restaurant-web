@@ -97,6 +97,7 @@ namespace Restaurant.Products.Entities
             Guid id,
             string name,
             string code,
+            Guid organizationUnitId,
             Guid categoryId,
             decimal price,
             string unit = "pcs",
@@ -105,6 +106,7 @@ namespace Restaurant.Products.Entities
         {
             SetName(name);
             SetCode(code);
+            SetOUId(organizationUnitId);
             SetCategory(categoryId);
             SetPrice(price, currency);
             SetUnit(unit);
@@ -112,6 +114,11 @@ namespace Restaurant.Products.Entities
             IsActive = true;
             IsAvailableInMenu = true;
             DisplayOrder = 0;
+        }
+
+        private void SetOUId(Guid organizationUnitId)
+        {
+            OrganizationUnitId = organizationUnitId;
         }
 
         public void SetName(string name)

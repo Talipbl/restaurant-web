@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Application;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.Modularity;
+using Volo.Abp.SettingManagement;
 
 namespace Restaurant.Shared;
 
@@ -9,7 +10,8 @@ namespace Restaurant.Shared;
     typeof(SharedDomainModule),
     typeof(SharedApplicationContractsModule),
     typeof(AbpAutoMapperModule),
-    typeof(AbpDddApplicationModule)     
+    typeof(AbpDddApplicationModule),
+    typeof(AbpSettingManagementApplicationModule)
 )]
 public class SharedApplicationModule: AbpModule
 {

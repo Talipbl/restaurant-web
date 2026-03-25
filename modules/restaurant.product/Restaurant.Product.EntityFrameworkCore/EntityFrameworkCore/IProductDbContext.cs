@@ -12,6 +12,6 @@ public interface IProductDbContext : IEfCoreDbContext
      * DbSet<Question> Questions { get; }
      */
 
-    DbSet<Entities.Product> Products { get; set; }
+    DbSet<Product> Products { get; set; }
     DbSet<ProductCategory> ProductCategories { get; set; }
 }

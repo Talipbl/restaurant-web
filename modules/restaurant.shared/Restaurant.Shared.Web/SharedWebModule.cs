@@ -58,7 +58,7 @@ public class SharedWebModule : AbpModule
     {
         var app = context.GetApplicationBuilder();
 
-        // Organization Unit Filter Middleware'i ekle
-        app.UseMiddleware<OrganizationUnitFilterMiddleware>();
+        //app.UseMiddleware<CurrentOrganizationUnitFromSettingMiddleware>();
+        //app.UseMiddleware<CurrentOrganizationUnitMiddleware>();
     }
 }

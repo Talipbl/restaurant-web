@@ -2,13 +2,10 @@ using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Samples.Dtos;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
-using Volo.Abp.Application.Services;
-using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 
 namespace Restaurant.Shared.Samples

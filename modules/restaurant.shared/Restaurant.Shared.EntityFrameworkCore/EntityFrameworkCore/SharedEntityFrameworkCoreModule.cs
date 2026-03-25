@@ -32,10 +32,5 @@ public class SharedEntityFrameworkCoreModule : AbpModule
                 dbContext.UseSqlServer();
             });
         });
-
-        Configure<AbpDataFilterOptions>(options =>
-        {
-            options.DefaultStates[typeof(IOrganizationUnitDataFilter)] = new DataFilterState(isEnabled: true);
-        });
     }
 }

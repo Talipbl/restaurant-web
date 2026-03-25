@@ -17,11 +17,11 @@ namespace Restaurant.Products.Services
     /// </summary>
     public class ProductManager : DomainService, ITransientDependency
     {
-        private readonly IRepository<Entities.Product, Guid> _productRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
 
         public ProductManager(
-            IRepository<Entities.Product, Guid> productRepository,
+            IRepository<Product, Guid> productRepository,
             IRepository<ProductCategory, Guid> categoryRepository)
         {
             _productRepository = productRepository;
@@ -31,9 +31,10 @@ namespace Restaurant.Products.Services
         /// <summary>
         /// Ürün oluştur (kategori kontrolü ile)
         /// </summary>
-        public async Task<Entities.Product> CreateProductAsync(
+        public async Task<Product> CreateProductAsync(
             string name,
             string code,
+            Guid organizationUnitId,
             Guid categoryId,
             decimal price,
             string unit = "pcs",
@@ -59,10 +60,11 @@ namespace Restaurant.Products.Services
                 );
             }
 
-            var product = new Entities.Product(
+            var product = new Product(
                 GuidGenerator.Create(),
                 name,
                 code,
+                organizationUnitId,
                 categoryId,
                 price,
                 unit,
@@ -84,7 +86,7 @@ namespace Restaurant.Products.Services
         /// <summary>
         /// Fiyat makul mu kontrol et (kar marjı kontrolü)
         /// </summary>
-        public bool IsPriceReasonable(Entities.Product product, decimal minimumMarginPercentage = 20)
+        public bool IsPriceReasonable(Product product, decimal minimumMarginPercentage = 20)
         {
             if (!product.Cost.HasValue)
                 return true; // Maliyet henüz hesaplanmamışsa validate etme

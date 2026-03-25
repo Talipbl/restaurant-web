@@ -19,7 +19,7 @@ public class IndexModel : ProductPageModel
 
     public async Task OnGet()
     {
-        var products = await _productsAppService.GetListAsync(new GetProductListDto());
+        var products = await _productsAppService.GetListAsync(new GetProductListInput());
         Products = products.Items.ToList();
     }
 }

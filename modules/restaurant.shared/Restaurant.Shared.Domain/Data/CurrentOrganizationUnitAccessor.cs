@@ -13,7 +13,7 @@ namespace Restaurant.Shared.Data
     /// <summary>
     /// Service to get current user's accessible organization unit ids.
     /// </summary>
-    public class CurrentOrganizationUnitAccessor : ITransientDependency
+    public class CurrentOrganizationUnitAccessor : IScopedDependency
     {
         private readonly ICurrentUser _currentUser;
         private readonly IIdentityUserRepository _userRepository;

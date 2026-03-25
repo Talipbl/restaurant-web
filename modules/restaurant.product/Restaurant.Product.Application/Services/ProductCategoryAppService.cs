@@ -26,7 +26,7 @@ namespace Restaurant.Products.Services
             return await MapToCategoryDtoAsync(category);
         }
 
-        public async Task<PagedResultDto<ProductCategoryDto>> GetListAsync(GetProductCategoryListDto input)
+        public async Task<PagedResultDto<ProductCategoryDto>> GetListAsync(GetProductCategoryListInput input)
         {
             var query = await _categoryRepository.GetQueryableAsync();
 

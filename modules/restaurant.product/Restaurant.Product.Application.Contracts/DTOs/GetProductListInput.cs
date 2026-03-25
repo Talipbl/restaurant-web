@@ -3,7 +3,7 @@ using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
 {
-    public class GetProductListDto : PagedAndSortedResultRequestDto
+    public class GetProductListInput : PagedAndSortedResultRequestDto
     {
         public Guid? CategoryId { get; set; }
         public bool? IsActive { get; set; }

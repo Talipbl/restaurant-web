@@ -35,7 +35,7 @@ namespace Restaurant.Products.Controllers
         /// Get category list with filtering and paging
         /// </summary>
         [HttpGet]
-        public async Task<PagedResultDto<ProductCategoryDto>> GetListAsync([FromQuery] GetProductCategoryListDto input)
+        public async Task<PagedResultDto<ProductCategoryDto>> GetListAsync([FromQuery] GetProductCategoryListInput input)
         {
             return await _categoryAppService.GetListAsync(input);
         }

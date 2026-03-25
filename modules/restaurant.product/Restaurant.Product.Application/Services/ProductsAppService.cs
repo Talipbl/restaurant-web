@@ -1,11 +1,12 @@
 ﻿using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
+using Restaurant.Shared.Data;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.Application.Dtos;
-using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Products.Services
@@ -15,15 +16,18 @@ namespace Restaurant.Products.Services
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly ProductManager _productManager;
+        private readonly ICurrentOrganizationUnit _currentOu;
 
         public ProductsAppService(
             IRepository<Product, Guid> productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
-            ProductManager productManager)
+            ProductManager productManager,
+            ICurrentOrganizationUnit currentOu)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
             _productManager = productManager;
+            _currentOu = currentOu;
         }
 
         public async Task<ProductDto> GetAsync(Guid id)
@@ -32,7 +36,7 @@ namespace Restaurant.Products.Services
             return await MapToProductDtoAsync(product);
         }
 
-        public async Task<PagedResultDto<ProductDto>> GetListAsync(GetProductListDto input)
+        public async Task<PagedResultDto<ProductDto>> GetListAsync(GetProductListInput input)
         {
             var query = await _productRepository.GetQueryableAsync();
 
@@ -105,10 +109,18 @@ namespace Restaurant.Products.Services
 
         public async Task<ProductDto> CreateAsync(CreateProductDto input)
         {
+            if (!_currentOu.Id.HasValue)
+            {
+                throw new BusinessException("Shared:OrganizationUnit:CurrentNotSelected")
+                    .WithData("Header", "X-OrganizationUnitId");
+            }
+
             // ProductManager ile oluştur (validation dahil)
             var product = await _productManager.CreateProductAsync(
+
                 input.Name,
                 input.Code,
+                _currentOu.Id.Value,
                 input.CategoryId,
                 input.Price,
                 input.Unit,

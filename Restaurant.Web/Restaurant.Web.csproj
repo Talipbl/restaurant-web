@@ -48,36 +48,36 @@
     <PackageReference Include="Volo.Abp.AspNetCore.Serilog" Version="10.0.2" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.Account.Web.OpenIddict" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.Account.HttpApi" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.Account.Application" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.Account.Web.OpenIddict" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.Account.HttpApi" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.Account.Application" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.PermissionManagement.Domain.Identity" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.Identity.Web" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.Identity.HttpApi" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.Identity.Application" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.PermissionManagement.Domain.Identity" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.Identity.Web" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.Identity.HttpApi" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.Identity.Application" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.PermissionManagement.Domain.OpenIddict" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.PermissionManagement.Web" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.PermissionManagement.HttpApi" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.PermissionManagement.Application" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.PermissionManagement.Domain.OpenIddict" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.PermissionManagement.Web" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.PermissionManagement.HttpApi" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.PermissionManagement.Application" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.TenantManagement.Web" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.TenantManagement.HttpApi" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.TenantManagement.Application" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.TenantManagement.Web" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.TenantManagement.HttpApi" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.TenantManagement.Application" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.FeatureManagement.Web" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.FeatureManagement.HttpApi" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.FeatureManagement.Application" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.FeatureManagement.Web" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.FeatureManagement.HttpApi" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.FeatureManagement.Application" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.SettingManagement.Web" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.SettingManagement.HttpApi" Version="10.0.2" />
-    <PackageReference Include="Volo.Abp.SettingManagement.Application" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.SettingManagement.Web" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.SettingManagement.HttpApi" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.SettingManagement.Application" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite" Version="5.0.2" />
@@ -98,7 +98,7 @@
     <PackageReference Include="Volo.Abp.Studio.Client.AspNetCore" Version="2.1.9" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.*">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.3">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
       <PrivateAssets>compile; contentFiles; build; buildMultitargeting; buildTransitive; analyzers; native</PrivateAssets>
     </PackageReference>
@@ -131,5 +131,8 @@
     <None Remove="**\*.abppkg" />
     <None Remove="**\*.abppkg.analyze.json" />
     <Content Remove="$(UserProfile)\.nuget\packages\*\*\contentFiles\any\*\*.abppkg*" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Middlewares\" />
   </ItemGroup>
 </Project>
