@@ -9,7 +9,6 @@ using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
-using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
 using Volo.Abp.Identity.EntityFrameworkCore;
@@ -20,12 +19,16 @@ using Volo.Abp.TenantManagement.EntityFrameworkCore;
 
 namespace Restaurant.Web.Data;
 
-[ReplaceDbContext(
-    typeof(IInventoryDbContext),
-    typeof(IRecipeDbContext),
-    typeof(IProductDbContext),
-    typeof(ISharedDbContext))]
-public class WebMigrationsDbContext: AbpDbContext<WebMigrationsDbContext>,
+/* This context is used ONLY for EF Core migrations and the --migrate-database
+ * startup command. It does NOT carry runtime-only services (OU filters, etc.)
+ * and therefore avoids "service not registered" errors at design-time.
+ *
+ * The [ReplaceDbContext] attribute is intentionally absent so that ABP's
+ * runtime DI continues to route IInventoryDbContext / IRecipeDbContext /
+ * IProductDbContext / ISharedDbContext to WebDbContext (which owns the OU
+ * query-filter logic).
+ */
+public class WebMigrationsDbContext : AbpDbContext<WebMigrationsDbContext>,
     IInventoryDbContext,
     IRecipeDbContext,
     IProductDbContext,

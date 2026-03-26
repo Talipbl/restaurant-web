@@ -423,6 +423,13 @@ public class WebModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        /* Register WebMigrationsDbContext so that WebDbSchemaMigrator can
+         * resolve it from the service provider during --migrate-database.
+         * No default repositories are added here; runtime queries always go
+         * through WebDbContext (which owns the OU query-filter logic).
+         */
+        context.Services.AddAbpDbContext<WebMigrationsDbContext>();
+
         Configure<AbpDbContextOptions>(options =>
         {
             options.Configure(configurationContext =>
