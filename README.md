@@ -4,14 +4,42 @@
 
 This is a minimalist, non-layered startup solution with the ABP Framework. All the fundamental ABP modules are already installed.
 
+## Database Migration and Seeding
+
+The application uses **`WebMigrationsDbContext`** as the single source of truth for EF Core migrations. This context is free of runtime-only service dependencies (e.g. OU query filters) and is therefore safe to use at design-time and during the `--migrate-database` startup run.
+
+### First-time / update setup
+
+```bash
+# 1. Migrate the database schema AND seed initial data (including OpenIddict clients)
+dotnet run --project Restaurant.Web -- --migrate-database
+
+# 2. Start the application
+dotnet run --project Restaurant.Web
+```
+
+Running `--migrate-database` will:
+1. Apply all pending EF Core migrations via `WebMigrationsDbContext`.
+2. Run all `IDataSeedContributor` implementations, including `OpenIddictDataSeedContributor`, which creates the `Restaurant_Swagger` OpenIddict client.
+
+### Adding a new migration
+
+```bash
+dotnet ef migrations add <MigrationName> \
+  --project Restaurant.Web \
+  --context WebMigrationsDbContext
+```
+
 ## API Authentication (JWT Bearer)
 
 The application uses OpenIddict for token issuance. Obtain a JWT access token via the password grant and then pass it as a Bearer header on every API request.
 
+> **Prerequisite:** run `--migrate-database` at least once so that the `Restaurant_Swagger` OpenIddict client is seeded into the database.
+
 ### 1. Obtain a token
 
 ```bash
-curl -X POST https://localhost:<port>/connect/token \
+curl -k -X POST https://localhost:44361/connect/token \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "grant_type=password" \
   -d "client_id=Restaurant_Swagger" \
@@ -33,7 +61,7 @@ Example response:
 ### 2. Call a protected endpoint
 
 ```bash
-curl -X GET https://localhost:<port>/api/app/... \
+curl -X GET https://localhost:44361/api/app/... \
   -H "Authorization: Bearer <JWT>"
 ```
 
