@@ -33,5 +33,13 @@ namespace Restaurant.Products.Controllers
         {
             return await _sampleAppService.GetAsync();
         }
+
+        [HttpGet]
+        [Route("admin-only")]
+        [Authorize(Roles = "admin")]
+        public async Task<SampleDto> GetAdminOnlyAsync()
+        {
+            return await _sampleAppService.GetAsync();
+        }
     }
 }

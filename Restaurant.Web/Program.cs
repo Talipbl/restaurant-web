@@ -45,10 +45,11 @@ public class Program
                             .WriteTo.Async(c => c.AbpStudio(services));
                     }
                 });
-            if (IsMigrateDatabase(args))
-            { builder = WebApplication.CreateBuilder(args);
-                builder.Services.AddDataMigrationEnvironment();
-            }
+
+            //if (IsMigrateDatabase(args))
+            //{ builder = WebApplication.CreateBuilder(args);
+            //    builder.Services.AddDataMigrationEnvironment();
+            //}
 
             await builder.AddApplicationAsync<WebModule>();
             var app = builder.Build();

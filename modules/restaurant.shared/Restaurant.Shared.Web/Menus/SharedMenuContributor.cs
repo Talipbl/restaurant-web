@@ -29,6 +29,7 @@ public class SharedMenuContributor : IMenuContributor
                 l["Menu:Shared"].Value,
                 icon: "fa fa-sitemap"
             )
+            .RequireAuthenticated() //Requires authentication to display the menu item.
             .RequirePermissions(SharedPermissions.GroupName) //Requires Shared permission to display the menu item.
             .AddItem(
                 new ApplicationMenuItem(

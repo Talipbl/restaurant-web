@@ -19,15 +19,6 @@ using Volo.Abp.TenantManagement.EntityFrameworkCore;
 
 namespace Restaurant.Web.Data;
 
-/* This context is used ONLY for EF Core migrations and the --migrate-database
- * startup command. It does NOT carry runtime-only services (OU filters, etc.)
- * and therefore avoids "service not registered" errors at design-time.
- *
- * The [ReplaceDbContext] attribute is intentionally absent so that ABP's
- * runtime DI continues to route IInventoryDbContext / IRecipeDbContext /
- * IProductDbContext / ISharedDbContext to WebDbContext (which owns the OU
- * query-filter logic).
- */
 public class WebMigrationsDbContext : AbpDbContext<WebMigrationsDbContext>,
     IInventoryDbContext,
     IRecipeDbContext,

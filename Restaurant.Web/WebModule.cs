@@ -268,6 +268,11 @@ public class WebModule : AbpModule
         {
             options.IsEnabled = IsMultiTenant;
         });
+
+        Configure<AbpTenantResolveOptions>(options =>
+        {
+            options.AddDomainTenantResolver("{0}.localhost");
+        });
     }
 
     private void ConfigureUrls(IConfiguration configuration)
