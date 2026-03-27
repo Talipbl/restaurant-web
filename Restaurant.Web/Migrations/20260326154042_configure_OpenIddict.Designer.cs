@@ -3,6 +3,7 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Restaurant.Web.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -12,9 +13,11 @@ using Volo.Abp.EntityFrameworkCore;
 namespace Restaurant.Web.Migrations
 {
     [DbContext(typeof(WebMigrationsDbContext))]
-    partial class WebDbContextModelSnapshot : ModelSnapshot
+    [Migration("20260326154042_configure_OpenIddict")]
+    partial class configure_OpenIddict
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -2463,7 +2466,7 @@ namespace Restaurant.Web.Migrations
 
                             b1.HasKey("IngredientId");
 
-                            b1.ToTable("Inventory_Ingredients", (string)null);
+                            b1.ToTable("Inventory_Ingredients");
 
                             b1.WithOwner()
                                 .HasForeignKey("IngredientId");
@@ -2527,7 +2530,7 @@ namespace Restaurant.Web.Migrations
 
                                     b2.HasKey("IngredientUnitConversionId");
 
-                                    b2.ToTable("Inventory_IngredientUnitConversions", (string)null);
+                                    b2.ToTable("Inventory_IngredientUnitConversions");
 
                                     b2.WithOwner()
                                         .HasForeignKey("IngredientUnitConversionId");
