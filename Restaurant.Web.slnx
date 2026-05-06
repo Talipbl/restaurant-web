@@ -1,3 +1,51 @@
 <Solution>
-    <Project Path="Restaurant.Web/Restaurant.Web.csproj" />
+    <Folder Name="/apps/">
+        <Project Path="Restaurant.Web/Restaurant.Web.csproj" />
+    </Folder>
+    <Folder Name="/modules/" />
+    <Folder Name="/modules/product/">
+        <Project Path="modules/restaurant.product/Restaurant.Product.Application.Contracts/Restaurant.Product.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.Application/Restaurant.Product.Application.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.Domain.Shared/Restaurant.Product.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.Domain/Restaurant.Product.Domain.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.Web/Restaurant.Product.Web.csproj" />
+    </Folder>
+    <Folder Name="/modules/recipe/">
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Application.Contracts/Restaurant.Recipe.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Application/Restaurant.Recipe.Application.csproj" />
+		<Project Path="modules/restaurant.recipe/Restaurant.Recipe.Domain.Shared/Restaurant.Recipe.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Domain/Restaurant.Recipe.Domain.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Web/Restaurant.Recipe.Web.csproj" />
+    </Folder>
+	<Folder Name="/modules/inventory/">
+        <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Application.Contracts/Restaurant.Inventory.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Application/Restaurant.Inventory.Application.csproj" />
+		<Project Path="modules/restaurant.inventory/Restaurant.Inventory.Domain.Shared/Restaurant.Inventory.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.csproj" />
+        <Project Path="modules/restaurant.inventory/Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.inventory/Restaurant.Inventory.HttpApi/Restaurant.Inventory.HttpApi.csproj" />
+        <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Web/Restaurant.Inventory.Web.csproj" />
+    </Folder>
+	<Folder Name="/modules/order/">
+        <Project Path="modules/restaurant.order/Restaurant.Order.Application.Contracts/Restaurant.Order.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.order/Restaurant.Order.Application/Restaurant.Order.Application.csproj" />
+		<Project Path="modules/restaurant.order/Restaurant.Order.Domain.Shared/Restaurant.Order.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.order/Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" />
+        <Project Path="modules/restaurant.order/Restaurant.Order.EntityFrameworkCore/Restaurant.Order.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.order/Restaurant.Order.HttpApi/Restaurant.Order.HttpApi.csproj" />
+        <Project Path="modules/restaurant.order/Restaurant.Order.Web/Restaurant.Order.Web.csproj" />
+    </Folder>
+	<Folder Name="/modules/shared/">
+        <Project Path="modules/restaurant.shared/Restaurant.Shared.Application.Contracts/Restaurant.Shared.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.shared/Restaurant.Shared.Application/Restaurant.Shared.Application.csproj" />
+		<Project Path="modules/restaurant.shared/Restaurant.Shared.Domain.Shared/Restaurant.Shared.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.shared/Restaurant.Shared.Domain/Restaurant.Shared.Domain.csproj" />
+        <Project Path="modules/restaurant.shared/Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.shared/Restaurant.Shared.HttpApi/Restaurant.Shared.HttpApi.csproj" />
+        <Project Path="modules/restaurant.shared/Restaurant.Shared.Web/Restaurant.Shared.Web.csproj" />
+    </Folder>
 </Solution>
