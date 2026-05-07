@@ -3,6 +3,7 @@ using Restaurant.Shared.Permissions;
 using System.Threading.Tasks;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.UI.Navigation;
+using static Restaurant.Shared.Permissions.SharedPermissions;
 
 namespace Restaurant.Shared.Web.Menus;
 
@@ -30,7 +31,7 @@ public class SharedMenuContributor : IMenuContributor
                 icon: "fa fa-sitemap"
             )
             .RequireAuthenticated() //Requires authentication to display the menu item.
-            .RequirePermissions(SharedPermissions.GroupName) //Requires Shared permission to display the menu item.
+            .RequirePermissions(OrganizationUnits.Default) //Requires Shared permission to display the menu item.
             .AddItem(
                 new ApplicationMenuItem(
                     SharedMenus.OrganizationUnits,
