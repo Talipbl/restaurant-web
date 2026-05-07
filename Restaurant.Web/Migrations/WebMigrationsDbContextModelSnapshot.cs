@@ -11,7 +11,7 @@ using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Web.Migrations
 {
-    [DbContext(typeof(WebMigrationsDbContext))]
+    [DbContext(typeof(WebMigrationDbContext))]
     partial class WebMigrationsDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)

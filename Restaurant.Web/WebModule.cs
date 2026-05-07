@@ -433,7 +433,7 @@ public class WebModule : AbpModule
          * No default repositories are added here; runtime queries always go
          * through WebDbContext (which owns the OU query-filter logic).
          */
-        context.Services.AddAbpDbContext<WebMigrationsDbContext>();
+        context.Services.AddAbpDbContext<WebMigrationDbContext>();
 
         Configure<AbpDbContextOptions>(options =>
         {

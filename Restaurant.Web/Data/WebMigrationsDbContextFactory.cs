@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Restaurant.Web.Data;
 
-public class WebMigrationsDbContextFactory : IDesignTimeDbContextFactory<WebMigrationsDbContext>
+public class WebMigrationsDbContextFactory : IDesignTimeDbContextFactory<WebMigrationDbContext>
 {
-    public WebMigrationsDbContext CreateDbContext(string[] args)
+    public WebMigrationDbContext CreateDbContext(string[] args)
     {
         WebGlobalFeatureConfigurator.Configure();
         WebModuleExtensionConfigurator.Configure();
@@ -13,10 +13,10 @@ public class WebMigrationsDbContextFactory : IDesignTimeDbContextFactory<WebMigr
         WebEfCoreEntityExtensionMappings.Configure();
         var configuration = BuildConfiguration();
 
-        var builder = new DbContextOptionsBuilder<WebMigrationsDbContext>()
+        var builder = new DbContextOptionsBuilder<WebMigrationDbContext>()
             .UseSqlServer(configuration.GetConnectionString("Default"));
 
-        return new WebMigrationsDbContext(builder.Options);
+        return new WebMigrationDbContext(builder.Options);
     }
 
     private static IConfigurationRoot BuildConfiguration()

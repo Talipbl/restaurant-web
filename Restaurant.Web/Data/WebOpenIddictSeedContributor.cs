@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using OpenIddict.Abstractions;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;

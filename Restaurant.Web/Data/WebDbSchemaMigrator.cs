@@ -25,7 +25,7 @@ public class WebDbSchemaMigrator : ITransientDependency
          * required during the --migrate-database startup run.
          */
         await _serviceProvider
-            .GetRequiredService<WebMigrationsDbContext>()
+            .GetRequiredService<WebMigrationDbContext>()
             .Database
             .MigrateAsync();
 

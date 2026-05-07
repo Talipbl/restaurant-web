@@ -19,7 +19,7 @@ using Volo.Abp.TenantManagement.EntityFrameworkCore;
 
 namespace Restaurant.Web.Data;
 
-public class WebMigrationsDbContext : AbpDbContext<WebMigrationsDbContext>,
+public class WebMigrationDbContext : AbpDbContext<WebMigrationDbContext>,
     IInventoryDbContext,
     IRecipeDbContext,
     IProductDbContext,
@@ -32,13 +32,11 @@ public class WebMigrationsDbContext : AbpDbContext<WebMigrationsDbContext>,
     // Define a DbSet for each entity of the application
     public DbSet<Ingredient> Ingredients { get; set; }
     public DbSet<StockTransaction> StockTransactions { get; set; }
-
     public DbSet<Recipe> Recipes { get; set; }
-
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
 
-    public WebMigrationsDbContext(DbContextOptions<WebMigrationsDbContext> options)
+    public WebMigrationDbContext(DbContextOptions<WebMigrationDbContext> options)
         : base(options)
     {
     }
