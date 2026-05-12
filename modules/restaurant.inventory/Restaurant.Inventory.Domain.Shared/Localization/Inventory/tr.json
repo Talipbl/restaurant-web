@@ -1,0 +1,16 @@
+{
+  "culture": "tr",
+  "texts": {
+    "SamplePageMessage": "Inventory modülünden örnek bir sayfa",
+    "Menu:Inventory": "Envanter",
+
+    "Permission:Inventory": "Envanter",
+    "Permission:Ingredients": "Malzemeler",
+    "Permission:Create": "Oluştur",
+    "Permission:Edit": "Düzenle",
+    "Permission:Delete": "Sil",
+    "Permission:Activate": "Aktifleştir",
+    "Permission:Deactivate": "Pasifleştir",
+    "Permission:Lookup": "Liste"
+  }
+}
