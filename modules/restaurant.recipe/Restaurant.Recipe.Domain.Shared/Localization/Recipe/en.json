@@ -2,6 +2,16 @@
   "culture": "en",
   "texts": {
     "SamplePageMessage": "A sample page for the Recipe module",
-    "Menu:Recipe": "Recipe"
+    "Menu:Recipe": "Recipe",
+
+    "Permission:Recipe": "Recipe",
+    "Permission:Recipes": "Recipes",
+    "Permission:Create": "Create",
+    "Permission:Edit": "Edit",
+    "Permission:Delete": "Delete",
+    "Permission:Activate": "Activate",
+    "Permission:Deactivate": "Deactivate",
+    "Permission:CalculateCost": "Calculate cost",
+    "Permission:UpdateProductCostFromRecipe": "Update product cost from recipe"
   }
 }
