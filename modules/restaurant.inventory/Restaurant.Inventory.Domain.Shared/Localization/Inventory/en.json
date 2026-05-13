@@ -2,6 +2,15 @@
   "culture": "en",
   "texts": {
     "SamplePageMessage": "A sample page for the Inventory module",
-    "Menu:Inventory": "Inventory"
+    "Menu:Inventory": "Inventory",
+
+    "Permission:Inventory": "Inventory",
+    "Permission:Ingredients": "Ingredients",
+    "Permission:Create": "Create",
+    "Permission:Edit": "Edit",
+    "Permission:Delete": "Delete",
+    "Permission:Activate": "Activate",
+    "Permission:Deactivate": "Deactivate",
+    "Permission:Lookup": "Lookup"
   }
 }

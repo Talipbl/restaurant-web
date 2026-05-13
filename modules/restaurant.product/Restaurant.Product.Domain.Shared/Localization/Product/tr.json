@@ -1,0 +1,13 @@
+{
+  "culture": "tr",
+  "texts": {
+    "SamplePageMessage": "ürün modülü için bir örnek",
+    "Menu:Product": "Ürün",
+    "Permission:Product": "Ürün",
+    "Permission:Products": "Ürünler",
+    "Permission:ProductCategories": "Ürün Kategorileri",
+    "Permission:Create": "Oluştur",
+    "Permission:Edit": "Düzenle",
+    "Permission:Delete": "Sil"
+  }
+}

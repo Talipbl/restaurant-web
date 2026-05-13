@@ -2,6 +2,17 @@
   "culture": "tr",
   "texts": {
     "MyAccount":  "Hesabım",
-    "SamplePageMessage": "Recipe modulünden örnek bir sayfa"
+    "SamplePageMessage": "Recipe modulünden örnek bir sayfa",
+    "Menu:Recipe": "Reçete",
+
+    "Permission:Recipe": "Reçete",
+    "Permission:Recipes": "Reçeteler",
+    "Permission:Create": "Oluştur",
+    "Permission:Edit": "Düzenle",
+    "Permission:Delete": "Sil",
+    "Permission:Activate": "Aktifleştir",
+    "Permission:Deactivate": "Pasifleştir",
+    "Permission:CalculateCost": "Maliyet hesapla",
+    "Permission:UpdateProductCostFromRecipe": "Reçeteden ürün maliyetini güncelle"
   }
 }
