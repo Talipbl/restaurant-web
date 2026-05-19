@@ -48,6 +48,7 @@ public class WebDbContext : AbpDbContext<WebDbContext>,
 
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
+    public DbSet<Supplier> Suppliers { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Restaurant.Inventory.DTOs;
+using Restaurant.Inventory.DTOs.SupplierDtos;
 using Restaurant.Inventory.Entities;
 
 namespace Restaurant.Inventory.Profiles
@@ -47,6 +48,61 @@ namespace Restaurant.Inventory.Profiles
                 .ForMember(dest => dest.IngredientName, opt => opt.Ignore()); // Manuel set edilecek
 
             // CreateStockTransactionDto -> StockTransaction (constructor kullanılacak)
+
+            /* ========================================
+        * SUPPLIER MAPPINGS
+        * ======================================== */
+
+            // Supplier -> SupplierDto
+            CreateMap<Supplier, SupplierDto>()
+                .ForMember(dest => dest.IngredientCount,
+                    opt => opt.MapFrom(src => src.Ingredients != null
+                        ? src.Ingredients.Count
+                        : 0))
+                .ForMember(dest => dest.CreationTime,
+                    opt => opt.MapFrom(src => src.CreationTime));
+
+
+            // Supplier -> SupplierLookupDto
+            CreateMap<Supplier, SupplierLookupDto>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Title))
+                .ForMember(dest => dest.Code, opt => opt.MapFrom(src => src.Code))
+                .ForMember(dest => dest.VknTckn, opt => opt.MapFrom(src => src.VknTckn));
+
+
+            // Supplier -> SupplierDetailDto
+            CreateMap<Supplier, SupplierDetailDto>()
+                .ForMember(dest => dest.IngredientCount,
+                    opt => opt.MapFrom(src => src.Ingredients != null ? src.Ingredients.Count : 0))
+                .ForMember(dest => dest.Ingredients,
+                    opt => opt.MapFrom(src => src.Ingredients));
+
+            // SupplierIngredient -> SupplierIngredientDto
+            CreateMap<Ingredient, SupplierIngredientDto>()
+                .ForMember(dest => dest.IngredientId,
+                    opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.IngredientName,
+                    opt => opt.MapFrom(src => src.Name))
+                .ForMember(dest => dest.IngredientCode,
+                    opt => opt.MapFrom(src => src.Code))
+                .ForMember(dest => dest.BaseUnitCode,
+                    opt => opt.MapFrom(src => src.BaseUnit.Code))
+                .ForMember(dest => dest.CurrentStock,
+                    opt => opt.MapFrom(src => src.CurrentStock))
+                .ForMember(dest => dest.UnitCost,
+        opt => opt.MapFrom(src => src.UnitCost));
+
+            //// CreateSupplierDto -> Supplier
+            //CreateMap<CreateSupplierDto, Supplier>()
+            //    .ForMember(dest => dest.Id, opt => opt.Ignore())
+            //    .ForMember(dest => dest.IsActive, opt => opt.Ignore())
+            //    .ForMember(dest => dest.Ingredients, opt => opt.Ignore());
+
+            //// UpdateSupplierDto -> Supplier
+            //CreateMap<UpdateSupplierDto, Supplier>()
+            //    .ForMember(dest => dest.Id, opt => opt.Ignore())
+            //    .ForMember(dest => dest.Ingredients, opt => opt.Ignore());
         }
     }
 }
