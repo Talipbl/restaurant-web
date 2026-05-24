@@ -26,6 +26,8 @@ namespace Restaurant.Inventory
 
         // 10 = VKN
         // 11 = TCKN
-        public const int VknTcknLength = 11;
+        public const int IdentityNumberLength = 11;
+
+        public static int MaxDescriptionLength = 100;
     }
 }

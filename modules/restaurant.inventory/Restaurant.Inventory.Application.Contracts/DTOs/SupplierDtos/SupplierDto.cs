@@ -14,7 +14,7 @@ namespace Restaurant.Inventory.DTOs.SupplierDtos
         /// <summary>
         /// Vergi No / TCKN
         /// </summary>
-        public string VknTckn { get; set; }
+        public string IdentityNumber { get; set; }
 
         /// <summary>
         /// Tedarikçi kodu

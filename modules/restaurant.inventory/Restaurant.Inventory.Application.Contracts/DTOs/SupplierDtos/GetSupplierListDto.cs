@@ -22,7 +22,7 @@ namespace Restaurant.Inventory.DTOs.SupplierDtos
         /// <summary>
         /// VKN/TCKN filtresi
         /// </summary>
-        public string? VknTckn { get; set; }
+        public string? IdentityNumber { get; set; }
 
         /// <summary>
         /// Aktif/Pasif filtresi

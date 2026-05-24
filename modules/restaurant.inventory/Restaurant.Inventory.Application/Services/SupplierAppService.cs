@@ -45,7 +45,7 @@ namespace Restaurant.Inventory.Services
                 query = query.Where(x =>
                     x.Title.Contains(input.Filter) ||
                     x.Code.Contains(input.Filter) ||
-                    x.VknTckn.Contains(input.Filter));
+                    x.IdentityNumber.Contains(input.Filter));
             }
 
             if (!string.IsNullOrWhiteSpace(input.Title))
@@ -60,10 +60,10 @@ namespace Restaurant.Inventory.Services
                     x.Code.Contains(input.Code));
             }
 
-            if (!string.IsNullOrWhiteSpace(input.VknTckn))
+            if (!string.IsNullOrWhiteSpace(input.IdentityNumber))
             {
                 query = query.Where(x =>
-                    x.VknTckn.Contains(input.VknTckn));
+                    x.IdentityNumber.Contains(input.IdentityNumber));
             }
 
             /* =========================
@@ -151,11 +151,11 @@ namespace Restaurant.Inventory.Services
             }
 
             if (await _supplierRepository.AnyAsync(x =>
-                    x.VknTckn == input.VknTckn))
+                    x.IdentityNumber == input.IdentityNumber))
             {
                 throw new BusinessException(
                     code: "Inventory:DuplicateSupplierVknTckn",
-                    message: $"Supplier VKN/TCKN '{input.VknTckn}' already exists"
+                    message: $"Supplier VKN/TCKN '{input.IdentityNumber}' already exists"
                 );
             }
 
@@ -166,7 +166,7 @@ namespace Restaurant.Inventory.Services
             var supplier = new Supplier(
                 GuidGenerator.Create(),
                 input.Title,
-                input.VknTckn,
+                input.IdentityNumber,
                 input.Code
             );
 
@@ -197,11 +197,11 @@ namespace Restaurant.Inventory.Services
 
             if (await _supplierRepository.AnyAsync(x =>
                     x.Id != id &&
-                    x.VknTckn == input.VknTckn))
+                    x.IdentityNumber == input.IdentityNumber))
             {
                 throw new BusinessException(
                     code: "Inventory:DuplicateSupplierVknTckn",
-                    message: $"Supplier VKN/TCKN '{input.VknTckn}' already exists"
+                    message: $"Supplier VKN/TCKN '{input.IdentityNumber}' already exists"
                 );
             }
 
@@ -211,7 +211,7 @@ namespace Restaurant.Inventory.Services
 
             supplier.SetTitle(input.Title);
             supplier.SetCode(input.Code);
-            supplier.SetVknTckn(input.VknTckn);
+            supplier.SetIdentityNumber(input.IdentityNumber);
             supplier.SetDescription(input.Description);
 
             if (input.IsActive)

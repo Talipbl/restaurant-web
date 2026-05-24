@@ -118,9 +118,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("decimal(18,4)")
                         .HasDefaultValue(0m);
 
-                    b.Property<Guid?>("SupplierId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<decimal?>("TargetStockLevel")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -145,7 +142,7 @@ namespace Restaurant.Web.Migrations
                     b.HasIndex("Name")
                         .HasDatabaseName("IX_Ingredients_Name");
 
-                    b.HasIndex("SupplierId");
+                    b.HasIndex("PreferredSupplierId");
 
                     b.HasIndex("TenantId", "OrganizationUnitId");
 
@@ -238,7 +235,8 @@ namespace Restaurant.Web.Migrations
 
                     b.Property<string>("Code")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -264,15 +262,23 @@ namespace Restaurant.Web.Migrations
                         .HasColumnName("DeletionTime");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ExtraProperties")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("ExtraProperties");
 
+                    b.Property<string>("IdentityNumber")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
                     b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
@@ -294,15 +300,27 @@ namespace Restaurant.Web.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("VknTckn")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Suppliers");
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Suppliers_Code");
+
+                    b.HasIndex("IdentityNumber")
+                        .HasDatabaseName("IX_Suppliers_IdentityNumber");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("IX_Suppliers_IsActive");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("Title")
+                        .HasDatabaseName("IX_Suppliers_Title");
+
+                    b.ToTable("Inventory_Suppliers", (string)null);
                 });
 
             modelBuilder.Entity("Restaurant.Products.Entities.Product", b =>
@@ -2519,9 +2537,10 @@ namespace Restaurant.Web.Migrations
 
             modelBuilder.Entity("Restaurant.Inventory.Entities.Ingredient", b =>
                 {
-                    b.HasOne("Restaurant.Inventory.Entities.Supplier", null)
+                    b.HasOne("Restaurant.Inventory.Entities.Supplier", "PreferredSupplier")
                         .WithMany("Ingredients")
-                        .HasForeignKey("SupplierId");
+                        .HasForeignKey("PreferredSupplierId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.OwnsOne("Restaurant.Inventory.Entities.UnitOfMeasure", "BaseUnit", b1 =>
                         {
@@ -2622,6 +2641,8 @@ namespace Restaurant.Web.Migrations
 
                     b.Navigation("BaseUnit")
                         .IsRequired();
+
+                    b.Navigation("PreferredSupplier");
 
                     b.Navigation("UnitConversions");
                 });

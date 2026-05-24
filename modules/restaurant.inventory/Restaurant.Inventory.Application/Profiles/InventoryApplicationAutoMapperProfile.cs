@@ -50,8 +50,8 @@ namespace Restaurant.Inventory.Profiles
             // CreateStockTransactionDto -> StockTransaction (constructor kullanılacak)
 
             /* ========================================
-        * SUPPLIER MAPPINGS
-        * ======================================== */
+            * SUPPLIER MAPPINGS
+            * ======================================== */
 
             // Supplier -> SupplierDto
             CreateMap<Supplier, SupplierDto>()
@@ -68,7 +68,7 @@ namespace Restaurant.Inventory.Profiles
                 .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Title))
                 .ForMember(dest => dest.Code, opt => opt.MapFrom(src => src.Code))
-                .ForMember(dest => dest.VknTckn, opt => opt.MapFrom(src => src.VknTckn));
+                .ForMember(dest => dest.IdentityNumber, opt => opt.MapFrom(src => src.IdentityNumber));
 
 
             // Supplier -> SupplierDetailDto
@@ -91,7 +91,7 @@ namespace Restaurant.Inventory.Profiles
                 .ForMember(dest => dest.CurrentStock,
                     opt => opt.MapFrom(src => src.CurrentStock))
                 .ForMember(dest => dest.UnitCost,
-        opt => opt.MapFrom(src => src.UnitCost));
+                    opt => opt.MapFrom(src => src.UnitCost));
 
             //// CreateSupplierDto -> Supplier
             //CreateMap<CreateSupplierDto, Supplier>()

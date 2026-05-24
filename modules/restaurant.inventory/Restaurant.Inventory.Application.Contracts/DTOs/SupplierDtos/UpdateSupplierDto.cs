@@ -15,8 +15,8 @@ namespace Restaurant.Inventory.DTOs.SupplierDtos
         /// Vergi No / TC Kimlik No
         /// </summary>
         [Required]
-        [StringLength(SupplierConsts.VknTcknLength)]
-        public string VknTckn { get; set; }
+        [StringLength(SupplierConsts.IdentityNumberLength)]
+        public string IdentityNumber { get; set; }
 
         /// <summary>
         /// Tedarikçi kodu

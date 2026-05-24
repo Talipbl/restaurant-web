@@ -220,5 +220,74 @@ public static class InventoryDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.IngredientId, x.CreationTime })
                 .HasDatabaseName("IX_StockTransactions_IngredientId_CreationTime");
         });
+
+        builder.Entity<Supplier>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(
+                InventoryDbProperties.DbTablePrefix + "Suppliers",
+                InventoryDbProperties.DbSchema
+            );
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.Title)
+                .IsRequired()
+                .HasMaxLength(SupplierConsts.MaxTitleLength);
+
+            b.Property(x => x.IdentityNumber)
+                .IsRequired()
+                .HasMaxLength(SupplierConsts.IdentityNumberLength);
+
+            b.Property(x => x.Code)
+                .IsRequired()
+                .HasMaxLength(SupplierConsts.MaxCodeLength);
+
+            b.Property(x => x.Description)
+                .HasMaxLength(SupplierConsts.MaxDescriptionLength);
+
+            b.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // ABP multi-tenant query performansı için sık kullanılan index
+            b.HasIndex(x => x.TenantId);
+
+            // Code unique olmalı (tenant bazlı unique istiyorsan aşağıdaki alternatifi kullan)
+            b.HasIndex(x => x.Code)
+                .IsUnique()
+                .HasDatabaseName("IX_Suppliers_Code");
+
+            // Title üzerinde arama için
+            b.HasIndex(x => x.Title)
+                .HasDatabaseName("IX_Suppliers_Title");
+
+            // Aktiflik filtresi için
+            b.HasIndex(x => x.IsActive)
+                .HasDatabaseName("IX_Suppliers_IsActive");
+
+            // VKN/TCKN araması için (opsiyonel ama genelde iş görür)
+            b.HasIndex(x => x.IdentityNumber)
+                .HasDatabaseName("IX_Suppliers_IdentityNumber");
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            b.HasMany(x => x.Ingredients)
+                .WithOne(i => i.PreferredSupplier)
+               .HasForeignKey(i => i.PreferredSupplierId)
+               .OnDelete(DeleteBehavior.NoAction);
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            // b.HasQueryFilter(x => !x.IsDeleted);
+        });
     }
 }

@@ -10,6 +10,6 @@ namespace Restaurant.Inventory.DTOs.SupplierDtos
 
         public string Code { get; set; }
 
-        public string VknTckn { get; set; }
+        public string IdentityNumber { get; set; }
     }
 }
