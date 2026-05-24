@@ -118,6 +118,9 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("decimal(18,4)")
                         .HasDefaultValue(0m);
 
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal?>("TargetStockLevel")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -141,6 +144,8 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("Name")
                         .HasDatabaseName("IX_Ingredients_Name");
+
+                    b.HasIndex("SupplierId");
 
                     b.HasIndex("TenantId", "OrganizationUnitId");
 
@@ -224,6 +229,80 @@ namespace Restaurant.Web.Migrations
                         .HasDatabaseName("IX_StockTransactions_IngredientId_CreationTime");
 
                     b.ToTable("Inventory_StockTransactions", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Inventory.Entities.Supplier", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VknTckn")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Suppliers");
                 });
 
             modelBuilder.Entity("Restaurant.Products.Entities.Product", b =>
@@ -2440,6 +2519,10 @@ namespace Restaurant.Web.Migrations
 
             modelBuilder.Entity("Restaurant.Inventory.Entities.Ingredient", b =>
                 {
+                    b.HasOne("Restaurant.Inventory.Entities.Supplier", null)
+                        .WithMany("Ingredients")
+                        .HasForeignKey("SupplierId");
+
                     b.OwnsOne("Restaurant.Inventory.Entities.UnitOfMeasure", "BaseUnit", b1 =>
                         {
                             b1.Property<Guid>("IngredientId")
@@ -2786,6 +2869,11 @@ namespace Restaurant.Web.Migrations
             modelBuilder.Entity("Restaurant.Inventory.Entities.Ingredient", b =>
                 {
                     b.Navigation("StockTransactions");
+                });
+
+            modelBuilder.Entity("Restaurant.Inventory.Entities.Supplier", b =>
+                {
+                    b.Navigation("Ingredients");
                 });
 
             modelBuilder.Entity("Volo.Abp.AuditLogging.AuditLog", b =>

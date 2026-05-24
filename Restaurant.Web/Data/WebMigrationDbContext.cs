@@ -35,6 +35,7 @@ public class WebMigrationDbContext : AbpDbContext<WebMigrationDbContext>,
     public DbSet<Recipe> Recipes { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
+    public DbSet<Supplier> Suppliers { get; set ; }
 
     public WebMigrationDbContext(DbContextOptions<WebMigrationDbContext> options)
         : base(options)

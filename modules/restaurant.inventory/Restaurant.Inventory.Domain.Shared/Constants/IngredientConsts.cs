@@ -17,4 +17,15 @@ namespace Restaurant.Inventory
         public const int MaxReferenceNumberLength = 100;
         public const int MaxNotesLength = 500;
     }
+
+    public static class SupplierConsts
+    {
+        public const int MaxTitleLength = 256;
+
+        public const int MaxCodeLength = 64;
+
+        // 10 = VKN
+        // 11 = TCKN
+        public const int VknTcknLength = 11;
+    }
 }

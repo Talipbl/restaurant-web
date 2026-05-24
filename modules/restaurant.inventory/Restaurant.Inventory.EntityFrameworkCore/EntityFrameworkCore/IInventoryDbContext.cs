@@ -8,9 +8,9 @@ namespace Restaurant.Inventory.EntityFrameworkCore;
 [ConnectionStringName(InventoryDbProperties.ConnectionStringName)]
 public interface IInventoryDbContext : IEfCoreDbContext
 {
-    /* Add DbSet for each Aggregate Root here. Example:
-     * DbSet<Question> Questions { get; }
-     */
     DbSet<Ingredient> Ingredients { get; set; }
+
     DbSet<StockTransaction> StockTransactions { get; set; }
+
+    DbSet<Supplier> Suppliers { get; set; } 
 }
