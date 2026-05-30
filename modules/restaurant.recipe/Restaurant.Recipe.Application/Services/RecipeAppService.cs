@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Repositories;
@@ -150,6 +151,8 @@ namespace Restaurant.Recipes.Services
                 );
             }
 
+            recipe.SetSubRecipes(input.SubrecipeIds ?? new List<Guid>());
+
             // 6. Domain validation
             _recipeManager.ValidateRecipeStructure(recipe);
 
@@ -175,6 +178,7 @@ namespace Restaurant.Recipes.Services
             recipe.SetName(input.Name);
             recipe.SetDescription(input.Description);
             recipe.SetPortionSize(input.PortionSize, input.PortionUnit);
+            recipe.SetSubRecipes(input.SubrecipeIds);
 
             // 2. ✅ Cross-module: Ingredient validation
             var ingredientIds = input.Items.Select(i => i.IngredientId).Distinct().ToList();
@@ -327,6 +331,10 @@ namespace Restaurant.Recipes.Services
             // ✅ Cross-module: Product bilgisini çek
             var product = await _productRepository.GetAsync(recipe.ProductId);
 
+            // Reçetede bulunan alt reçete bilgilerini çek
+            var subrecipes = JsonSerializer.Deserialize<List<Guid>>(recipe.Subrecipes) ?? new List<Guid>();
+            var subrecipeItems = await _recipeRepository.GetListAsync(r => subrecipes.Contains(r.Id));
+
             // ✅ Cross-module: Ingredient bilgilerini çek
             var ingredientIds = recipe.Items.Select(i => i.IngredientId).ToList();
             var ingredients = await _ingredientRepository
@@ -357,6 +365,17 @@ namespace Restaurant.Recipes.Services
                     UnitCode = item.UnitCode,
                     DisplayOrder = item.DisplayOrder,
                     Notes = item.Notes
+                }).ToList(),
+                Subrecipes = subrecipeItems.Select(sr => new RecipeDto
+                {
+                    Id = sr.Id,
+                    ProductId = sr.ProductId,
+                    Name = sr.Name,
+                    Description = sr.Description,
+                    PortionSize = sr.PortionSize,
+                    PortionUnit = sr.PortionUnit,
+                    IsActive = sr.IsActive,
+                    CreationTime = sr.CreationTime
                 }).ToList()
             };
         }

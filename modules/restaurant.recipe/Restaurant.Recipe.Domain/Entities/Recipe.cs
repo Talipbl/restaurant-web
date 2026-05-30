@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
@@ -43,16 +46,21 @@ namespace Restaurant.Recipes
         /// </summary>
         public bool IsActive { get; private set; }
 
+        public bool IsSubRecipe => Subrecipes is null && !Subrecipes.Any();
+
         /// <summary>
         /// Reçete kalemleri (hangi ingredient'ler, ne kadar)
         /// </summary>
         public List<RecipeItem> Items { get; private set; }
+
+        public string Subrecipes { get; private set; }
 
         public Guid? TenantId {  get; private set; }
 
         private Recipe()
         {
             Items = new List<RecipeItem>();
+            Subrecipes = string.Empty;
         }
 
         public Recipe(
@@ -191,6 +199,11 @@ namespace Restaurant.Recipes
             {
                 yield return (item.IngredientId, item.Quantity * numberOfPortions);
             }
+        }
+
+        public void SetSubRecipes(List<Guid> subrecipeIds)
+        {
+            Subrecipes = JsonSerializer.Serialize(subrecipeIds);
         }
     }
 }

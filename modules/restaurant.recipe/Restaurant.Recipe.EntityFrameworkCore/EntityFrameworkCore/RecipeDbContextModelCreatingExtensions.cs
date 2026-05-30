@@ -49,6 +49,8 @@ public static class RecipeDbContextModelCreatingExtensions
             b.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 
+            b.Property(x => x.Subrecipes);
+
             /* ========================================
              * RELATIONSHIPS
              * ======================================== */

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 
@@ -12,7 +13,7 @@ namespace Restaurant.Recipes
         /// <summary>
         /// Reçete kalemi ID'si (GUID)
         /// </summary>
-        public Guid Id { get; private set; }
+        public Guid Id { get; private set; }//sos ıd
         /// <summary>
         /// Hangi ingredient (Inventory modülünden referans)
         /// </summary>
