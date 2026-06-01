@@ -25,6 +25,7 @@ using Restaurant.Web.Menus;
 using Volo.Abp;
 using Volo.Abp.Account;
 using Volo.Abp.Account.Web;
+using Volo.Abp.AspNetCore.MultiTenancy;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Bundling;
@@ -231,9 +232,40 @@ public class WebModule : AbpModule
         ConfigureLocalization();
         ConfigureNavigationServices();
         ConfigureEfCore(context);
-        
+        ConfigureCookie(context);
+
         Configure<RazorPagesOptions>(options =>
         {
+        });
+    }
+
+    private static void ConfigureCookie(ServiceConfigurationContext context)
+    {
+        context.Services.ConfigureApplicationCookie(options =>
+        {
+            options.Events.OnRedirectToLogin = ctx =>
+            {
+                if (ctx.Request.Path.StartsWithSegments("/api"))
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return Task.CompletedTask;
+                }
+
+                ctx.Response.Redirect(ctx.RedirectUri);
+                return Task.CompletedTask;
+            };
+
+            options.Events.OnRedirectToAccessDenied = ctx =>
+            {
+                if (ctx.Request.Path.StartsWithSegments("/api"))
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                }
+
+                ctx.Response.Redirect(ctx.RedirectUri);
+                return Task.CompletedTask;
+            };
         });
     }
 
@@ -271,6 +303,7 @@ public class WebModule : AbpModule
 
         Configure<AbpTenantResolveOptions>(options =>
         {
+            options.TenantResolvers.Insert(0, new HeaderTenantResolveContributor());
             options.AddDomainTenantResolver("{0}.localhost");
         });
     }
@@ -317,8 +350,7 @@ public class WebModule : AbpModule
             options.DefaultResourceType = typeof(WebResource);
             
             options.Languages.Add(new LanguageInfo("tr", "tr", "Turkish")); 
-            options.Languages.Add(new LanguageInfo("en", "en", "English")); 
-            options.Languages.Add(new LanguageInfo("ru", "ru", "Russian")); 
+            options.Languages.Add(new LanguageInfo("en", "en", "English"));
 
         });
 
