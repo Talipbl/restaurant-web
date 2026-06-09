@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
@@ -147,6 +148,20 @@ namespace Restaurant.Recipes.Services
                 throw new BusinessException(
                     code: "Recipe:DuplicateIngredients",
                     message: $"Recipe contains duplicate ingredients: {string.Join(", ", duplicates)}"
+                );
+            }
+
+            var dublicateSubrecipes = JsonSerializer.Deserialize<List<Guid>>(recipe.Subrecipes)
+                .GroupBy(id => id)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+
+            if (dublicateSubrecipes.Any())
+            {
+                throw new BusinessException(
+                    code: "Recipe:DuplicateSubrecipes",
+                    message: $"Recipe contains duplicate subrecipes: {string.Join(", ", dublicateSubrecipes)}"
                 );
             }
         }

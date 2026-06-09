@@ -16,6 +16,8 @@ namespace Restaurant.Recipes.Dtos
 
         public List<RecipeItemDto> Items { get; set; }
 
+        public List<RecipeDto> Subrecipes {  get; set; }
+
         // Maliyet bilgisi (hesaplanmış)
         public decimal? CostPerPortion { get; set; }
         public string Currency { get; set; }
