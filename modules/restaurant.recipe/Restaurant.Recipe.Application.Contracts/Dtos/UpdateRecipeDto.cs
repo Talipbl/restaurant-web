@@ -19,5 +19,7 @@ namespace Restaurant.Recipes.Dtos
         [Required]
         [MinLength(1)]
         public List<CreateRecipeItemDto> Items { get; set; }
+
+        public List<Guid> SubrecipeIds { get; set; }
     }
 }
