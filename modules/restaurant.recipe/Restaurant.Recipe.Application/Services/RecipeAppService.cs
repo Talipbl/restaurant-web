@@ -312,7 +312,8 @@ namespace Restaurant.Recipes.Services
                     BaseUnitCode = ingredient.BaseUnit.Code,
                     UnitCost = ingredient.UnitCost,
                     ConversionFactor = conversionFactor,
-                    Currency = ingredient.Currency
+                    Currency = ingredient.Currency,
+                    WastePercentage = ingredient.WasteRate
                 };
             }
 

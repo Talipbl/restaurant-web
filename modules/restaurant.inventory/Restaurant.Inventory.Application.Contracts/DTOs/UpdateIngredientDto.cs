@@ -30,6 +30,12 @@ namespace Restaurant.Inventory.DTOs
 
         public int? LeadTimeDays { get; set; }
 
+        /// <summary>
+        /// Fire oranı (%)
+        /// </summary>
+        [Range(0, 100)]
+        public decimal WastePercentage { get; set; }
+
         public List<CreateIngredientUnitConversionDto> UnitConversions { get; set; }
     }
 }

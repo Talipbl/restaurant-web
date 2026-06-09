@@ -120,6 +120,7 @@ namespace Restaurant.Inventory.Services
             ingredient.SetTargetStockLevel(input.TargetStockLevel);
             ingredient.SetPreferredSupplier(input.PreferredSupplierId);
             ingredient.SetLeadTime(input.LeadTimeDays);
+            ingredient.SetWasteRate(input.WastePercentage);
 
             // Unit conversions ekle
             if (input.UnitConversions != null && input.UnitConversions.Any())
@@ -154,6 +155,7 @@ namespace Restaurant.Inventory.Services
             ingredient.SetTargetStockLevel(input.TargetStockLevel);
             ingredient.SetPreferredSupplier(input.PreferredSupplierId);
             ingredient.SetLeadTime(input.LeadTimeDays);
+            ingredient.SetWasteRate(input.WastePercentage);
 
             // Unit conversions güncelle (basit yaklaşım: clear + add)
             // Not: Mevcut conversion'ları korumak isterseniz daha sofistike bir yaklaşım gerekir
@@ -215,7 +217,16 @@ namespace Restaurant.Inventory.Services
 
         private IngredientDto MapToIngredientDto(Ingredient ingredient)
         {
-            return ObjectMapper.Map<Ingredient, IngredientDto>(ingredient);
+            try
+            {
+                return ObjectMapper.Map<Ingredient, IngredientDto>(ingredient);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+            
         }
 
         private UnitOfMeasure CreateUnitOfMeasure(string unitCode)

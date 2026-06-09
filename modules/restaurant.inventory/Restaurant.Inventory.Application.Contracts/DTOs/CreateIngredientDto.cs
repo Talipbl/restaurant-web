@@ -19,7 +19,7 @@ namespace Restaurant.Inventory.DTOs
 
         [Required]
         [StringLength(10)]
-        public string BaseUnitCode { get; set; } // "kg", "lt", "pcs" etc.
+        public string BaseUnitCode { get; set; }
 
         [Required]
         [Range(0, double.MaxValue)]
@@ -37,6 +37,13 @@ namespace Restaurant.Inventory.DTOs
         public Guid? PreferredSupplierId { get; set; }
 
         public int? LeadTimeDays { get; set; }
+
+        /// <summary>
+        /// Fire oranı (%)
+        /// Örn: 10 => %10 fire
+        /// </summary>
+        [Range(0, 100)]
+        public decimal WastePercentage { get; set; }
 
         public List<CreateIngredientUnitConversionDto> UnitConversions { get; set; }
     }

@@ -41,6 +41,7 @@ namespace Restaurant.Products.Services
             string currency = "TRY")
         {
             // Kategori mevcut mu kontrol
+            Guid x = new Guid("c9d89f6b-ddab-ac3c-34e0-3a211657f2ec".ToUpper());
             var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId && c.IsActive);
             if (!categoryExists)
             {

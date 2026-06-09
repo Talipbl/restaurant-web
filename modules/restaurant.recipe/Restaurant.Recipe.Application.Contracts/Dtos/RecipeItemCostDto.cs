@@ -12,5 +12,6 @@ namespace Restaurant.Recipes.Dtos
         public string BaseUnitCode { get; set; }
         public decimal UnitCost { get; set; }
         public decimal TotalCost { get; set; }
+        public decimal WastePercentage { get; set; }
     }
 }

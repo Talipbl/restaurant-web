@@ -20,7 +20,8 @@ namespace Restaurant.Inventory.Profiles
                 .ForMember(dest => dest.BaseUnitType, opt => opt.MapFrom(src => (int)src.BaseUnit.Type))
                 .ForMember(dest => dest.TotalValue, opt => opt.MapFrom(src => src.CalculateTotalValue()))
                 .ForMember(dest => dest.IsBelowReorderPoint, opt => opt.MapFrom(src => src.IsBelowReorderPoint()))
-                .ForMember(dest => dest.UnitConversions, opt => opt.MapFrom(src => src.UnitConversions));
+                .ForMember(dest => dest.UnitConversions, opt => opt.MapFrom(src => src.UnitConversions))
+                .ForMember(dest => dest.WastePercentage, opt => opt.MapFrom(src => src.WasteRate));
 
             // CreateIngredientDto -> Ingredient (constructor kullanılacak, sadece referans)
             // UpdateIngredientDto -> Ingredient (setter metodları kullanılacak)

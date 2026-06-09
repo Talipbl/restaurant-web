@@ -64,7 +64,20 @@ namespace Restaurant.Recipes.Services
 
                 // Maliyet hesaplama
                 var quantityInBase = item.Quantity * costInfo.ConversionFactor;
-                var itemCost = quantityInBase * costInfo.UnitCost;
+                var baseCost = quantityInBase * costInfo.UnitCost;
+
+                // Fire oranını uygula: EP_Cost = AP_Cost / (1 - waste/100)
+                var yieldFactor = 1 - (costInfo.WastePercentage / 100m);
+                if (yieldFactor <= 0)
+                {
+                    throw new BusinessException(
+                        code: "Recipe:InvalidWastePercentage",
+                        message: $"Waste percentage must be less than 100 for ingredient {costInfo.IngredientName}"
+                    );
+                }
+
+                var itemCost = baseCost / yieldFactor;
+
                 totalCost += itemCost;
 
                 itemCosts.Add(new RecipeItemCost
@@ -76,7 +89,8 @@ namespace Restaurant.Recipes.Services
                     QuantityInBaseUnit = quantityInBase,
                     BaseUnitCode = costInfo.BaseUnitCode,
                     UnitCost = costInfo.UnitCost,
-                    TotalCost = itemCost
+                    TotalCost = itemCost,
+                    WastePercentage = costInfo.WastePercentage
                 });
             }
 
@@ -170,6 +184,7 @@ namespace Restaurant.Recipes.Services
         public decimal ConversionFactor { get; set; }
 
         public string Currency { get; set; }
+        public decimal WastePercentage { get; set; }
     }
 
     /// <summary>
@@ -193,5 +208,6 @@ namespace Restaurant.Recipes.Services
         public string BaseUnitCode { get; set; }
         public decimal UnitCost { get; set; }
         public decimal TotalCost { get; set; }
+        public decimal WastePercentage { get; set; }
     }
 }

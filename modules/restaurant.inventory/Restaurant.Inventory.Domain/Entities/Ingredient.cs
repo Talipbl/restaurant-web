@@ -29,7 +29,11 @@ namespace Restaurant.Inventory.Entities
         // Maliyet (BaseUnit başına)
         public decimal UnitCost { get; private set; }
         public string Currency { get; private set; }
-
+        /// <summary>
+        /// Fire oranı (%)
+        /// Örn: 10 = %10 fire
+        /// </summary>
+        public decimal WasteRate { get; private set; }
         // Tedarik
         public Guid? PreferredSupplierId { get; private set; }
         public int? LeadTimeDays { get; private set; }
@@ -56,16 +60,22 @@ namespace Restaurant.Inventory.Entities
             string code,
             UnitOfMeasure baseUnit,
             decimal unitCost,
-            string currency = "TRY"
+            string currency = "TRY",
+            decimal wasteRate = 0
         ) : base(id)
-        {
+                {
             SetName(name);
             SetCode(code);
+
             BaseUnit = baseUnit;
+
             SetUnitCost(unitCost, currency);
+            SetWasteRate(wasteRate);
+
             CurrentStock = 0;
             ReorderPoint = 0;
             IsActive = true;
+
             UnitConversions = new List<IngredientUnitConversion>();
             StockTransactions = new List<StockTransaction>();
         }
@@ -87,6 +97,25 @@ namespace Restaurant.Inventory.Entities
 
             UnitCost = cost;
             Currency = currency;
+        }
+
+        public void SetWasteRate(decimal wasteRate)
+        {
+            if (wasteRate < 0)
+            {
+                throw new ArgumentException(
+                    "Waste rate cannot be negative"
+                );
+            }
+
+            if (wasteRate >= 100)
+            {
+                throw new ArgumentException(
+                    "Waste rate cannot be greater than or equal to 100"
+                );
+            }
+
+            WasteRate = wasteRate;
         }
 
         /// <summary>
