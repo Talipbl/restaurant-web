@@ -76,6 +76,7 @@ namespace Restaurant.Recipes
             Name = name;
             IsActive = true;
             Items = new List<RecipeItem>();
+            Subrecipes = string.Empty;
         }
 
         public void SetPortionSize(decimal size, string unit)

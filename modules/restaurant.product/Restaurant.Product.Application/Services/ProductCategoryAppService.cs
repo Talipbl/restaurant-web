@@ -1,4 +1,5 @@
-﻿using Restaurant.Products.Dtos;
+﻿using Microsoft.AspNetCore.Authorization;
+using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using System;
 using System.Collections.Generic;
@@ -8,6 +9,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
+using static Restaurant.Products.Permissions.ProductPermissions;
 
 namespace Restaurant.Products.Services
 {
@@ -76,6 +78,7 @@ namespace Restaurant.Products.Services
             return ObjectMapper.Map<List<ProductCategory>, List<ProductCategoryLookupDto>>(categories);
         }
 
+        [Authorize(Policy = ProductCategories.Create)]
         public async Task<ProductCategoryDto> CreateAsync(CreateProductCategoryDto input)
         {
             // Code unique kontrolü

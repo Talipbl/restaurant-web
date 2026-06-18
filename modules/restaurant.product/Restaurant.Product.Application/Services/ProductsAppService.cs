@@ -1,4 +1,5 @@
-﻿using Restaurant.Products.Dtos;
+﻿using Microsoft.AspNetCore.Authorization;
+using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Shared.Data;
 using System;
