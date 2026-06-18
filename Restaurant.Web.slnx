@@ -10,6 +10,7 @@
         <Project Path="modules/restaurant.product/Restaurant.Product.Domain/Restaurant.Product.Domain.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.Tests/Restaurant.Product.Tests.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Web/Restaurant.Product.Web.csproj" />
     </Folder>
     <Folder Name="/modules/recipe/">
@@ -19,6 +20,7 @@
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Domain/Restaurant.Recipe.Domain.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Tests/Restaurant.Recipe.Tests.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Web/Restaurant.Recipe.Web.csproj" />
     </Folder>
 	<Folder Name="/modules/inventory/">
@@ -28,6 +30,7 @@
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.HttpApi/Restaurant.Inventory.HttpApi.csproj" />
+	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Tests/Restaurant.Inventory.Tests.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Web/Restaurant.Inventory.Web.csproj" />
 	</Folder>
 	<Folder Name="/modules/order/">

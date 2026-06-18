@@ -7,6 +7,6 @@ namespace Restaurant.Products.Dtos
     {
         public Guid? ParentCategoryId { get; set; }
         public bool? IsActive { get; set; }
-        public string Filter { get; set; }
+        public string? Filter { get; set; }
     }
 }
