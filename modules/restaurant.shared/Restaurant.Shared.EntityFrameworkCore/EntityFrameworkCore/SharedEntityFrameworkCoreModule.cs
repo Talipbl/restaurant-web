@@ -5,12 +5,14 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.Modularity;
+using Volo.Abp.SettingManagement.EntityFrameworkCore;
 
 namespace Restaurant.Shared.EntityFrameworkCore;
 
 [DependsOn(
     typeof(AbpEntityFrameworkCoreSqlServerModule),
     typeof(AbpIdentityEntityFrameworkCoreModule),
+    typeof(AbpSettingManagementEntityFrameworkCoreModule),
     typeof(SharedDomainModule)
 )]
 public class SharedEntityFrameworkCoreModule : AbpModule

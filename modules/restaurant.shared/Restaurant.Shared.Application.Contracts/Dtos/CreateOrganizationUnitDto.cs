@@ -10,6 +10,6 @@ namespace Restaurant.Shared.Dtos
         [StringLength(OrganizationConsts.MaxDisplayNameLength)]
         public string DisplayName { get; set; } = string.Empty;
 
-        public Guid? ParentId { get; set; } = Guid.Empty;
+        public Guid? ParentId { get; set; }
     }
 }

@@ -25,7 +25,16 @@ namespace Restaurant.Shared.Samples
 
         public virtual async Task<OrganizationUnitContextDto> GetAsync()
         {
-            await _ouScopeProvider.EnsureLoadedAsync();
+            // EnsureLoadedAsync yerine burada bilinçli olarak Fetch+Commit ayrı ayrı çağrılıyor:
+            // EnsureLoadedAsync'in KENDİSİ async bir metot olduğundan, içinde yaptığı commit bu
+            // metodun (GetAsync'in) devamına yansımaz (bkz. OrganizationUnitScopeProvider XML doc).
+            // Fetch+Commit'i doğrudan burada, kendi senkron akışımızda yapınca hemen altındaki
+            // AccessibleOrganizationUnitIds okuması güncel veriyi görür.
+            if (!_ouScopeProvider.IsLoaded)
+            {
+                var ids = await _ouScopeProvider.FetchAccessibleOrganizationUnitIdsAsync();
+                _ouScopeProvider.CommitAccessibleOrganizationUnitIds(ids);
+            }
 
             return new OrganizationUnitContextDto
             {
@@ -36,7 +45,12 @@ namespace Restaurant.Shared.Samples
 
         public virtual async Task SetCurrentOrganizationUnitAsync(SetCurrentOrganizationUnitDto input)
         {
-            await _ouScopeProvider.EnsureLoadedAsync();
+            // Aynı sebeple burada da EnsureLoadedAsync yerine doğrudan Fetch+Commit kullanılıyor.
+            if (!_ouScopeProvider.IsLoaded)
+            {
+                var ids = await _ouScopeProvider.FetchAccessibleOrganizationUnitIdsAsync();
+                _ouScopeProvider.CommitAccessibleOrganizationUnitIds(ids);
+            }
 
             if (!await _ouScopeProvider.IsAccessibleAsync(input.OrganizationUnitId))
             {
@@ -49,7 +63,10 @@ namespace Restaurant.Shared.Samples
                 input.OrganizationUnitId.ToString()
             );
 
-            // Aynı request içinde de hemen etkili olsun:
+            // Not: AsyncLocal semantiği gereği bu değişiklik SADECE bu çağrının kendi nested
+            // akışına (varsa) yayılır; aynı request içindeki SONRAKİ, ayrı bir çağrı (ör. hemen
+            // ardından yapılan bir GetAsync) bunu göremeyebilir. Kalıcı/güvenilir garanti yukarıdaki
+            // setting yazımıdır - middleware bir SONRAKİ istekte bunu doğru şekilde okuyacaktır.
             _currentOu.Change(input.OrganizationUnitId);
         }
 

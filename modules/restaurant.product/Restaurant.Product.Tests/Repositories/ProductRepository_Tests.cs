@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Restaurant.Products.Entities;
+﻿using Restaurant.Products.Entities;
 using Shouldly;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Volo.Abp.Domain.Repositories;
 using Xunit;
 
@@ -29,10 +27,11 @@ namespace Restaurant.Products.Tests.Repositories
                 // Arrange
                 var category = await CreateTestCategoryAsync();
                 var productId = Guid.NewGuid();
-                var product = new Entities.Product(
+                var product = new Product(
                     productId,
                     "Test Pizza",
                     "TST-001",
+                    Guid.NewGuid(),
                     category.Id,
                     25.50m,
                     "pcs",
@@ -322,15 +321,16 @@ namespace Restaurant.Products.Tests.Repositories
             return await _categoryRepository.InsertAsync(category, autoSave: true);
         }
 
-        private async Task<Entities.Product> CreateTestProductAsync(
+        private async Task<Product> CreateTestProductAsync(
             Guid categoryId, 
             string name = "Test Product", 
             string code = "TEST-PRD")
         {
-            var product = new Entities.Product(
+            var product = new Product(
                 Guid.NewGuid(),
                 name,
                 code,
+                Guid.NewGuid(),
                 categoryId,
                 25.00m,
                 "pcs",

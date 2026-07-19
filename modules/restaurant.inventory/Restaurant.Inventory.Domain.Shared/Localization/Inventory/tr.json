@@ -6,6 +6,7 @@
 
     "Permission:Inventory": "Envanter",
     "Permission:Ingredients": "Malzemeler",
+    "Permission:Suppliers": "Tedarikçiler",
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
     "Permission:Delete": "Sil",

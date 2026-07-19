@@ -41,7 +41,6 @@ namespace Restaurant.Products.Services
             string currency = "TRY")
         {
             // Kategori mevcut mu kontrol
-            Guid x = new Guid("c9d89f6b-ddab-ac3c-34e0-3a211657f2ec".ToUpper());
             var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId && c.IsActive);
             if (!categoryExists)
             {
@@ -85,6 +84,15 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
+        /// Ürün maliyetini bilinmez duruma getir (ör. ürüne bağlı son reçete silindiğinde).
+        /// </summary>
+        public async Task ClearProductCostAsync(Guid productId)
+        {
+            var product = await _productRepository.GetAsync(productId);
+            product.ClearCost();
+        }
+
+        /// <summary>
         /// Fiyat makul mu kontrol et (kar marjı kontrolü)
         /// </summary>
         public bool IsPriceReasonable(Product product, decimal minimumMarginPercentage = 20)
@@ -108,6 +116,19 @@ namespace Restaurant.Products.Services
         {
             var product = await _productRepository.GetAsync(productId);
 
+            SetProductPrice(product, newPrice, validateMargin, minimumMarginPercentage);
+        }
+
+        /// <summary>
+        /// Zaten yüklenmiş bir ürün üzerinde fiyatı ayarlar ve kar marjını doğrular.
+        /// AppService katmanının SetPrice'ı doğrudan çağırıp bu doğrulamayı bypass etmesini önlemek için kullanılır.
+        /// </summary>
+        public void SetProductPrice(
+            Product product,
+            decimal newPrice,
+            bool validateMargin = true,
+            decimal minimumMarginPercentage = 20)
+        {
             product.SetPrice(newPrice);
 
             if (validateMargin && !IsPriceReasonable(product, minimumMarginPercentage))

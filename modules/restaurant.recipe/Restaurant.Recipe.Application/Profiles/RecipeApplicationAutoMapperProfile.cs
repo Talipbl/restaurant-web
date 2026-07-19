@@ -16,8 +16,8 @@ namespace Restaurant.Recipes.Profiles
             CreateMap<Recipe, RecipeDto>()
                 .ForMember(dest => dest.ProductName, opt => opt.Ignore()) // Manuel set edilecek
                 .ForMember(dest => dest.CostPerPortion, opt => opt.Ignore()) // Manuel set edilecek
-                .ForMember(dest => dest.Currency, opt => opt.Ignore()); // Manuel set edilecek
-                //.ForMember(dest => dest.Subrecipes, opt => opt.Ignore()); // Manuel set edilecek
+                .ForMember(dest => dest.Currency, opt => opt.Ignore()) // Manuel set edilecek
+                .ForMember(dest => dest.Subrecipes, opt => opt.Ignore()); // Manuel set edilecek
 
             // CreateRecipeDto -> Recipe (entity oluşturma için değil, sadece referans)
             // Not: Entity oluşturma constructor ile yapılır, bu mapping kullanılmayacak

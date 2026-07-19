@@ -151,7 +151,11 @@ namespace Restaurant.Recipes.Services
                 );
             }
 
-            var dublicateSubrecipes = JsonSerializer.Deserialize<List<Guid>>(recipe.Subrecipes)
+            var subrecipeIds = string.IsNullOrWhiteSpace(recipe.Subrecipes)
+                ? new List<Guid>()
+                : JsonSerializer.Deserialize<List<Guid>>(recipe.Subrecipes) ?? new List<Guid>();
+
+            var dublicateSubrecipes = subrecipeIds
                 .GroupBy(id => id)
                 .Where(g => g.Count() > 1)
                 .Select(g => g.Key)

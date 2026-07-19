@@ -5,10 +5,12 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
 using Volo.Abp.Caching;
+using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
@@ -44,6 +46,7 @@ public class ProductTestsModule : AbpModule
         ConfigureAuthorization(context);
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
+        ConfigureOrganizationUnitDataFilter();
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
@@ -91,6 +94,22 @@ public class ProductTestsModule : AbpModule
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
+        });
+    }
+
+    /// <summary>
+    /// Production'da (WebModule.cs) bu filtre varsayılan olarak açık, çünkü orada middleware
+    /// her istekte CurrentOu/AccessibleOrganizationUnitIds'i preload ediyor. Modül testlerinde
+    /// böyle bir middleware yok ve çoğu test (ör. ProductRepository_Tests) OU ile hiç
+    /// ilgilenmiyor; bu yüzden burada varsayılan KAPALI tutuluyor, OU izolasyonunu doğrulayan
+    /// testler filtreyi kendi içinde IDataFilter.Enable&lt;IMultiOrganizationUnit&gt;() ile açıyor.
+    /// </summary>
+    private void ConfigureOrganizationUnitDataFilter()
+    {
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IMultiOrganizationUnit)] =
+                new DataFilterState(isEnabled: false);
         });
     }
 

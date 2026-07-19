@@ -1,5 +1,8 @@
-﻿using Restaurant.Inventory.DTOs;
+﻿using Microsoft.AspNetCore.Authorization;
+using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Permissions;
+using Restaurant.Shared.Data;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,10 +17,14 @@ namespace Restaurant.Inventory.Services
     public class IngredientAppService : AppService, IIngredientAppService
     {
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+        private readonly ICurrentOrganizationUnit _currentOu;
 
-        public IngredientAppService(IRepository<Ingredient, Guid> ingredientRepository)
+        public IngredientAppService(
+            IRepository<Ingredient, Guid> ingredientRepository,
+            ICurrentOrganizationUnit currentOu)
         {
             _ingredientRepository = ingredientRepository;
+            _currentOu = currentOu;
         }
 
         public async Task<IngredientDto> GetAsync(Guid id)
@@ -91,8 +98,15 @@ namespace Restaurant.Inventory.Services
             return ObjectMapper.Map<List<Ingredient>, List<IngredientLookupDto>>(ingredients);
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.Create)]
         public async Task<IngredientDto> CreateAsync(CreateIngredientDto input)
         {
+            if (!_currentOu.Id.HasValue)
+            {
+                throw new BusinessException("Shared:OrganizationUnit:CurrentNotSelected")
+                    .WithData("Header", "X-OrganizationUnitId");
+            }
+
             // Code unique kontrolü
             if (await _ingredientRepository.AnyAsync(i => i.Code == input.Code))
             {
@@ -115,6 +129,7 @@ namespace Restaurant.Inventory.Services
                 input.Currency
             );
 
+            ingredient.OrganizationUnitId = _currentOu.Id.Value;
             ingredient.SetDescription(input.Description);
             ingredient.SetReorderPoint(input.ReorderPoint);
             ingredient.SetTargetStockLevel(input.TargetStockLevel);
@@ -143,6 +158,7 @@ namespace Restaurant.Inventory.Services
             return MapToIngredientDto(ingredient);
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.Update)]
         public async Task<IngredientDto> UpdateAsync(Guid id, UpdateIngredientDto input)
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
@@ -187,12 +203,14 @@ namespace Restaurant.Inventory.Services
             return MapToIngredientDto(ingredient);
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.Delete)]
         public async Task DeleteAsync(Guid id)
         {
             // Soft delete (ABP otomatik yapar)
             await _ingredientRepository.DeleteAsync(id);
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.Activate)]
         public async Task<IngredientDto> ActivateAsync(Guid id)
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
@@ -202,6 +220,7 @@ namespace Restaurant.Inventory.Services
             return MapToIngredientDto(ingredient);
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.Deactivate)]
         public async Task<IngredientDto> DeactivateAsync(Guid id)
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
@@ -217,16 +236,7 @@ namespace Restaurant.Inventory.Services
 
         private IngredientDto MapToIngredientDto(Ingredient ingredient)
         {
-            try
-            {
-                return ObjectMapper.Map<Ingredient, IngredientDto>(ingredient);
-            }
-            catch (Exception ex)
-            {
-
-                throw;
-            }
-            
+            return ObjectMapper.Map<Ingredient, IngredientDto>(ingredient);
         }
 
         private UnitOfMeasure CreateUnitOfMeasure(string unitCode)

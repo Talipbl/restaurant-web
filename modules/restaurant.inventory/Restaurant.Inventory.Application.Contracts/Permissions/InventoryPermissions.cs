@@ -17,6 +17,16 @@ public class InventoryPermissions
         public const string Lookup = Default + ".Lookup";
     }
 
+    public static class Suppliers
+    {
+        public const string Default = GroupName + ".Suppliers";
+        public const string Create = Default + ".Create";
+        public const string Update = Default + ".Update";
+        public const string Delete = Default + ".Delete";
+        public const string Activate = Default + ".Activate";
+        public const string Deactivate = Default + ".Deactivate";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(InventoryPermissions));

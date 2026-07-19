@@ -17,6 +17,13 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         ingredients.AddChild(InventoryPermissions.Ingredients.Activate, L("Permission:Activate"));
         ingredients.AddChild(InventoryPermissions.Ingredients.Deactivate, L("Permission:Deactivate"));
         ingredients.AddChild(InventoryPermissions.Ingredients.Lookup, L("Permission:Lookup"));
+
+        var suppliers = myGroup.AddPermission(InventoryPermissions.Suppliers.Default, L("Permission:Suppliers"));
+        suppliers.AddChild(InventoryPermissions.Suppliers.Create, L("Permission:Create"));
+        suppliers.AddChild(InventoryPermissions.Suppliers.Update, L("Permission:Edit"));
+        suppliers.AddChild(InventoryPermissions.Suppliers.Delete, L("Permission:Delete"));
+        suppliers.AddChild(InventoryPermissions.Suppliers.Activate, L("Permission:Activate"));
+        suppliers.AddChild(InventoryPermissions.Suppliers.Deactivate, L("Permission:Deactivate"));
     }
 
     private static LocalizableString L(string name)

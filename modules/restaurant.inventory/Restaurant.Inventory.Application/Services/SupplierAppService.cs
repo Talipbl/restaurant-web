@@ -1,5 +1,7 @@
-﻿using Restaurant.Inventory.DTOs.SupplierDtos;
+﻿using Microsoft.AspNetCore.Authorization;
+using Restaurant.Inventory.DTOs.SupplierDtos;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Permissions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -135,6 +137,7 @@ namespace Restaurant.Inventory.Services
             >(suppliers);
         }
 
+        [Authorize(Policy = InventoryPermissions.Suppliers.Create)]
         public async Task<SupplierDto> CreateAsync(CreateSupplierDto input)
         {
             /* =========================
@@ -177,6 +180,7 @@ namespace Restaurant.Inventory.Services
             return MapToSupplierDto(supplier);
         }
 
+        [Authorize(Policy = InventoryPermissions.Suppliers.Update)]
         public async Task<SupplierDto> UpdateAsync(Guid id, UpdateSupplierDto input)
         {
             var supplier = await _supplierRepository.GetAsync(id);
@@ -228,11 +232,13 @@ namespace Restaurant.Inventory.Services
             return MapToSupplierDto(supplier);
         }
 
+        [Authorize(Policy = InventoryPermissions.Suppliers.Delete)]
         public async Task DeleteAsync(Guid id)
         {
             await _supplierRepository.DeleteAsync(id);
         }
 
+        [Authorize(Policy = InventoryPermissions.Suppliers.Activate)]
         public async Task<SupplierDto> ActivateAsync(Guid id)
         {
             var supplier = await _supplierRepository.GetAsync(id);
@@ -244,6 +250,7 @@ namespace Restaurant.Inventory.Services
             return MapToSupplierDto(supplier);
         }
 
+        [Authorize(Policy = InventoryPermissions.Suppliers.Deactivate)]
         public async Task<SupplierDto> DeactivateAsync(Guid id)
         {
             var supplier = await _supplierRepository.GetAsync(id);
@@ -261,16 +268,7 @@ namespace Restaurant.Inventory.Services
 
         private SupplierDto MapToSupplierDto(Supplier supplier)
         {
-            try
-            {
-                return ObjectMapper.Map<Supplier, SupplierDto>(supplier);
-            }
-            catch (Exception ex)
-            {
-                // Breakpoint koy buraya ve ex.Message + ex.InnerException'a bak
-                throw;
-            }
-
+            return ObjectMapper.Map<Supplier, SupplierDto>(supplier);
         }
     }
 }
