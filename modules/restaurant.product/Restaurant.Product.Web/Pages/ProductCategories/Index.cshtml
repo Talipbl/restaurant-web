@@ -1,0 +1,238 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Products.Localization
+@using Restaurant.Products.Web.Pages.ProductCategories
+@model Restaurant.Products.Web.Pages.ProductCategories.IndexModel
+@inject IStringLocalizer<ProductResource> L
+
+@{
+}
+<abp-card>
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h2>@L["ProductCategories"]</h2>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
+                    <i class="fa fa-plus"></i> @L["NewProductCategory"]
+                </abp-button>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <form method="get" class="row g-2 mb-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">@L["Filter"]</label>
+                <input type="text" class="form-control" name="Filter" value="@Model.Filter" placeholder="@L["SearchByNameOrCode"]" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["ParentCategory"]</label>
+                <select class="form-select" name="FilterParentCategoryId">
+                    <option value="">@L["All"]</option>
+                    @foreach (var item in Model.ParentCategoryItems)
+                    {
+                        <option value="@item.Value" selected="@(Model.FilterParentCategoryId?.ToString() == item.Value ? "selected" : null)">@item.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@L["Status"]</label>
+                <select class="form-select" name="FilterIsActive">
+                    <option value="">@L["All"]</option>
+                    <option value="true" selected="@(Model.FilterIsActive == true ? "selected" : null)">@L["Active"]</option>
+                    <option value="false" selected="@(Model.FilterIsActive == false ? "selected" : null)">@L["Passive"]</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> @L["Filter"]</button>
+                <a href="@Url.Page("./Index")" class="btn btn-outline-secondary">@L["Clear"]</a>
+            </div>
+        </form>
+        @if (Model.CategoryRows.Any())
+        {
+            <abp-table striped-rows="true" hoverable-rows="true" id="categoriesTable">
+                <thead>
+                    <tr>
+                        <th>@L["Name"]</th>
+                        <th>@L["Code"]</th>
+                        <th>@L["DisplayOrder"]</th>
+                        <th>@L["Status"]</th>
+                        <th style="width: 220px;">@L["Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.CategoryRows)
+                    {
+                        var category = row.Category;
+                        <tr class="@(row.Level > 0 ? "collapse cat-group-" + category.ParentCategoryId : "")">
+                            <td>
+                                <div class="d-flex align-items-center" style="padding-left: @(row.Level * 20)px;">
+                                    @if (row.HasChildren)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-link p-0 me-2 cat-toggle"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target=".cat-group-@category.Id"
+                                                aria-expanded="false">
+                                            <i class="fa fa-chevron-right"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="d-inline-block me-2" style="width: 20px;"></span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(category.ColorCode))
+                                    {
+                                        <span class="d-inline-block rounded-circle me-1" style="width:10px;height:10px;background-color:@category.ColorCode;"></span>
+                                    }
+                                    @category.Name
+                                </div>
+                            </td>
+                            <td>@category.Code</td>
+                            <td>@category.DisplayOrder</td>
+                            <td>
+                                @if (category.IsActive)
+                                {
+                                    <span class="badge bg-success">@L["Active"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@L["Passive"]</span>
+                                }
+                            </td>
+                            <td>
+                                <abp-button button-type="Primary" size="Small"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editCategoryModal"
+                                            data-id="@category.Id"
+                                            data-name="@category.Name"
+                                            data-description="@category.Description"
+                                            data-parent-id="@category.ParentCategoryId"
+                                            data-icon-url="@category.IconUrl"
+                                            data-color-code="@category.ColorCode"
+                                            data-display-order="@category.DisplayOrder">
+                                    <i class="fa fa-edit"></i>
+                                </abp-button>
+                                <form method="post" asp-page-handler="@(category.IsActive ? "Deactivate" : "Activate")" class="d-inline">
+                                    <input type="hidden" name="id" value="@category.Id" />
+                                    <input type="hidden" name="Filter" value="@Model.Filter" />
+                                    <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
+                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                                    <abp-button button-type="@(category.IsActive ? Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Secondary : Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Success)" size="Small" type="submit">
+                                        <i class="fa @(category.IsActive ? "fa-ban" : "fa-check")"></i>
+                                    </abp-button>
+                                </form>
+                                <form method="post" asp-page-handler="Delete" class="d-inline">
+                                    <input type="hidden" name="id" value="@category.Id" />
+                                    <input type="hidden" name="Filter" value="@Model.Filter" />
+                                    <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
+                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                                    <abp-button button-type="Danger" size="Small" type="submit"
+                                                onclick="return confirm('@L["AreYouSureToDelete"]');">
+                                        <i class="fa fa-trash"></i>
+                                    </abp-button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </abp-table>
+        }
+        else
+        {
+            <div class="alert alert-info">
+                <i class="fa fa-info-circle"></i> @L["NoProductCategoriesFound"]
+            </div>
+        }
+    </abp-card-body>
+</abp-card>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <input type="hidden" name="Filter" value="@Model.Filter" />
+                <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
+                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["NewProductCategory"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <abp-input asp-for="NewCategory.Name" />
+                    <abp-input asp-for="NewCategory.Code" />
+                    <abp-input asp-for="NewCategory.Description" />
+                    <abp-select asp-for="NewCategory.ParentCategoryId" asp-items="Model.ParentCategoryItems">
+                        <option value="">@L["NoParent"]</option>
+                    </abp-select>
+                    <abp-input asp-for="NewCategory.IconUrl" />
+                    <abp-input asp-for="NewCategory.ColorCode" type="color" />
+                    <abp-input asp-for="NewCategory.DisplayOrder" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Update">
+                <input type="hidden" name="Filter" value="@Model.Filter" />
+                <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
+                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["EditProductCategory"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" asp-for="EditingCategoryId" />
+                    <abp-input asp-for="EditingCategory.Name" />
+                    <abp-input asp-for="EditingCategory.Description" />
+                    <abp-select asp-for="EditingCategory.ParentCategoryId" asp-items="Model.ParentCategoryItems">
+                        <option value="">@L["NoParent"]</option>
+                    </abp-select>
+                    <abp-input asp-for="EditingCategory.IconUrl" />
+                    <abp-input asp-for="EditingCategory.ColorCode" type="color" />
+                    <abp-input asp-for="EditingCategory.DisplayOrder" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <style>
+        .cat-toggle .fa-chevron-right {
+            transition: transform 0.15s ease;
+        }
+
+        .cat-toggle:not(.collapsed) .fa-chevron-right {
+            transform: rotate(90deg);
+        }
+    </style>
+
+    <script>
+        document.getElementById('editCategoryModal').addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            document.getElementById('EditingCategoryId').value = button.getAttribute('data-id');
+            document.getElementById('EditingCategory_Name').value = button.getAttribute('data-name');
+            document.getElementById('EditingCategory_Description').value = button.getAttribute('data-description');
+            document.getElementById('EditingCategory_ParentCategoryId').value = button.getAttribute('data-parent-id') || '';
+            document.getElementById('EditingCategory_IconUrl').value = button.getAttribute('data-icon-url');
+            document.getElementById('EditingCategory_ColorCode').value = button.getAttribute('data-color-code');
+            document.getElementById('EditingCategory_DisplayOrder').value = button.getAttribute('data-display-order');
+        });
+    </script>
+}
