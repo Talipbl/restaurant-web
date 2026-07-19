@@ -1,12 +1,12 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
+using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.Data;
-using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Inventory.EntityFrameworkCore;
 
 [ConnectionStringName(InventoryDbProperties.ConnectionStringName)]
-public class InventoryDbContext : AbpDbContext<InventoryDbContext>, IInventoryDbContext
+public class InventoryDbContext : OrganizationUnitFilteredDbContext<InventoryDbContext>, IInventoryDbContext
 {
     public DbSet<Ingredient> Ingredients { get; set; }
 

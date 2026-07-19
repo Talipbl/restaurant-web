@@ -103,15 +103,17 @@ namespace Restaurant.Inventory.Entities
         {
             if (wasteRate < 0)
             {
-                throw new ArgumentException(
-                    "Waste rate cannot be negative"
+                throw new BusinessException(
+                    code: "Inventory:InvalidWasteRate",
+                    message: "Waste rate cannot be negative"
                 );
             }
 
             if (wasteRate >= 100)
             {
-                throw new ArgumentException(
-                    "Waste rate cannot be greater than or equal to 100"
+                throw new BusinessException(
+                    code: "Inventory:InvalidWasteRate",
+                    message: "Waste rate cannot be greater than or equal to 100"
                 );
             }
 

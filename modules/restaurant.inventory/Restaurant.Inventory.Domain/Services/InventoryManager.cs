@@ -216,6 +216,11 @@ namespace Restaurant.Inventory.Services
             // Birim dönüşümü
             var quantityInBase = ingredient.ConvertToBaseUnit(quantity, unitCode);
 
+            // Ağırlıklı ortalama maliyet, stok artırılmadan ÖNCEKİ miktar üzerinden hesaplanmalı;
+            // aksi halde quantityInBase hem eski (güncellenmiş) stokta hem de ayrıca eklenen
+            // kısımda olmak üzere iki kez sayılır ve yeni birim maliyet olması gerekenden yüksek çıkar.
+            var stockBeforeAdd = ingredient.CurrentStock;
+
             // Stok artır
             ingredient.AdjustStock(quantityInBase, notes ?? $"Added via {type}");
 
@@ -223,7 +228,7 @@ namespace Restaurant.Inventory.Services
             if (unitCost.HasValue && type == StockTransactionType.Purchase)
             {
                 // Basit ortalama maliyet hesabı (ileride FIFO/LIFO eklenebilir)
-                var totalValue = (ingredient.CurrentStock * ingredient.UnitCost) +
+                var totalValue = (stockBeforeAdd * ingredient.UnitCost) +
                                  (quantityInBase * unitCost.Value);
                 var newUnitCost = totalValue / ingredient.CurrentStock;
 

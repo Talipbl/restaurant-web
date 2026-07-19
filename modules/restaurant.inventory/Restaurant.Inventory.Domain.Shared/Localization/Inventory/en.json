@@ -6,6 +6,7 @@
 
     "Permission:Inventory": "Inventory",
     "Permission:Ingredients": "Ingredients",
+    "Permission:Suppliers": "Suppliers",
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
     "Permission:Delete": "Delete",

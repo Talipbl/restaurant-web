@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Permissions;
 using Restaurant.Shared.Samples.Dtos;
 using System;
 using System.Collections.Generic;
@@ -90,6 +92,7 @@ namespace Restaurant.Shared.Samples
             return await GetChildrenAsync(null);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.Create)]
         public async Task<OrganizationUnitDto> CreateAsync(
             CreateOrganizationUnitDto input)
         {
@@ -106,6 +109,7 @@ namespace Restaurant.Shared.Samples
             return dto;
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.Edit)]
         public async Task<OrganizationUnitDto> UpdateAsync(
             Guid id,
             UpdateOrganizationUnitDto input)
@@ -118,12 +122,14 @@ namespace Restaurant.Shared.Samples
             return await GetAsync(id);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.Delete)]
         public async Task DeleteAsync(Guid id)
         {
             await _organizationUnitManager.DeleteAsync(id);
         }
 
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.Edit)]
         public async Task<OrganizationUnitDto> MoveAsync(
             Guid id,
             MoveOrganizationUnitDto input)
@@ -204,11 +210,13 @@ namespace Restaurant.Shared.Samples
             return new PagedResultDto<UserLookupDto>(totalCount, dtos);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.ManageUsers)]
         public async Task AddUserAsync(Guid organizationUnitId, AddUserToOrganizationUnitDto input)
         {
             await _organizationUnitManager.AddUserToOrganizationUnitAsync(input.UserId, organizationUnitId);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.ManageUsers)]
         public async Task RemoveUserAsync(Guid organizationUnitId, Guid userId)
         {
             await _organizationUnitManager.RemoveUserFromOrganizationUnitAsync(userId, organizationUnitId);

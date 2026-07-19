@@ -1,7 +1,9 @@
-﻿using Restaurant.Inventory.Entities;
+﻿using Microsoft.AspNetCore.Authorization;
+using Restaurant.Inventory.Entities;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Services;
 using Restaurant.Recipes.Dtos;
+using Restaurant.Recipes.Permissions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -87,6 +89,7 @@ namespace Restaurant.Recipes.Services
             return new PagedResultDto<RecipeDto>(totalCount, recipeDtos);
         }
 
+        [Authorize(Policy = RecipePermissions.Recipes.Create)]
         public async Task<RecipeDto> CreateAsync(CreateRecipeDto input)
         {
             // 1. Product varlığını kontrol et
@@ -170,6 +173,7 @@ namespace Restaurant.Recipes.Services
             return await MapToRecipeDtoWithDetailsAsync(recipe);
         }
 
+        [Authorize(Policy = RecipePermissions.Recipes.Update)]
         public async Task<RecipeDto> UpdateAsync(Guid id, UpdateRecipeDto input)
         {
             var recipe = await _recipeRepository.GetAsync(id);
@@ -178,7 +182,7 @@ namespace Restaurant.Recipes.Services
             recipe.SetName(input.Name);
             recipe.SetDescription(input.Description);
             recipe.SetPortionSize(input.PortionSize, input.PortionUnit);
-            recipe.SetSubRecipes(input.SubrecipeIds);
+            recipe.SetSubRecipes(input.SubrecipeIds ?? new List<Guid>());
 
             // 2. ✅ Cross-module: Ingredient validation
             var ingredientIds = input.Items.Select(i => i.IngredientId).Distinct().ToList();
@@ -216,11 +220,18 @@ namespace Restaurant.Recipes.Services
             return await MapToRecipeDtoWithDetailsAsync(recipe);
         }
 
+        [Authorize(Policy = RecipePermissions.Recipes.Delete)]
         public async Task DeleteAsync(Guid id)
         {
-            await _recipeRepository.DeleteAsync(id);
+            var recipe = await _recipeRepository.GetAsync(id);
+
+            await _recipeRepository.DeleteAsync(recipe);
+
+            // Reçete silindiğinde ürünün son hesaplanan maliyeti artık geçersiz (bayat) kalmasın.
+            await _productManager.ClearProductCostAsync(recipe.ProductId);
         }
 
+        [Authorize(Policy = RecipePermissions.Recipes.Activate)]
         public async Task<RecipeDto> ActivateAsync(Guid id)
         {
             var recipe = await _recipeRepository.GetAsync(id);
@@ -230,6 +241,7 @@ namespace Restaurant.Recipes.Services
             return await MapToRecipeDtoWithDetailsAsync(recipe);
         }
 
+        [Authorize(Policy = RecipePermissions.Recipes.Deactivate)]
         public async Task<RecipeDto> DeactivateAsync(Guid id)
         {
             var recipe = await _recipeRepository.GetAsync(id);
@@ -239,6 +251,7 @@ namespace Restaurant.Recipes.Services
             return await MapToRecipeDtoWithDetailsAsync(recipe);
         }
 
+        [Authorize(Policy = RecipePermissions.Recipes.CalculateCost)]
         public async Task<RecipeCostDto> CalculateCostAsync(Guid id)
         {
             var recipe = await _recipeRepository.GetAsync(id);
@@ -279,6 +292,7 @@ namespace Restaurant.Recipes.Services
             };
         }
 
+        [Authorize(Policy = RecipePermissions.Recipes.UpdateProductCostFromRecipe)]
         public async Task UpdateProductCostFromRecipeAsync(Guid recipeId)
         {
             var costDto = await CalculateCostAsync(recipeId);

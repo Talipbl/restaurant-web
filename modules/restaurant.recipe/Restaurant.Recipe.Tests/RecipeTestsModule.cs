@@ -4,11 +4,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
 using Volo.Abp.Caching;
+using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
@@ -18,9 +22,16 @@ using Volo.Abp.Uow;
 
 namespace Restaurant.Recipes.Tests;
 
+/// <summary>
+/// RecipeAppService, Product ve Ingredient repository'lerine cross-module bağımlı olduğu için
+/// ProductEntityFrameworkCoreModule'e (ve onun transitif bağımlılığı olan
+/// InventoryEntityFrameworkCoreModule'e) DependsOn eklendi - böylece bu modüllerin
+/// gerçek AppService/repository davranışları izole modül testinde çalıştırılabiliyor.
+/// </summary>
 [DependsOn(
     typeof(RecipeApplicationModule),
     typeof(RecipeEntityFrameworkCoreModule),
+    typeof(ProductEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -80,12 +91,43 @@ public class RecipeTestsModule : AbpModule
             options.AddDefaultRepositories();
         });
 
+        // RecipeAppService, Product ve Ingredient repository'lerini kullanıyor; bu yüzden
+        // Product/Inventory DbContext'leri de AYNI paylaşılan SQLite bağlantısına bağlanıyor
+        // (WebDbContext'in production'da tek bir bağlantı üzerinde tüm modülleri birleştirmesiyle aynı fikir).
+        context.Services.AddAbpDbContext<ProductDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
+        context.Services.AddAbpDbContext<InventoryDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         Configure<AbpDbContextOptions>(options =>
         {
             options.Configure<RecipeDbContext>(opts =>
             {
                 opts.UseSqlite(_sqliteConnection);
             });
+
+            options.Configure<ProductDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<InventoryDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+        });
+
+        // Product/Ingredient IMultiOrganizationUnit implement ediyor; Recipe testleri OU
+        // seçmediğinden filtre varsayılan kapalı tutuluyor (Product modülündeki aynı desen).
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IMultiOrganizationUnit)] =
+                new DataFilterState(isEnabled: false);
         });
     }
 
@@ -112,6 +154,14 @@ public class RecipeTestsModule : AbpModule
 
         new RecipeDbContext(
             new DbContextOptionsBuilder<RecipeDbContext>().UseSqlite(connection).Options
+        ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+        new ProductDbContext(
+            new DbContextOptionsBuilder<ProductDbContext>().UseSqlite(connection).Options
+        ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+        new InventoryDbContext(
+            new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(connection).Options
         ).GetService<IRelationalDatabaseCreator>().CreateTables();
 
         return connection;

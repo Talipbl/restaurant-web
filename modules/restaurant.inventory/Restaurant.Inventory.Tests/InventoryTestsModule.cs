@@ -5,10 +5,12 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
 using Volo.Abp.Caching;
+using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
@@ -45,6 +47,21 @@ public class InventoryTestsModule : AbpModule
         ConfigureAuthorization(context);
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
+        ConfigureOrganizationUnitDataFilter();
+    }
+
+    /// <summary>
+    /// Product/Recipe modül testlerindekiyle aynı desen: IMultiOrganizationUnit filtresi
+    /// varsayılan kapalı, OU izolasyonunu doğrulayan testler kendi içinde
+    /// IDataFilter.Enable&lt;IMultiOrganizationUnit&gt;() ile açar.
+    /// </summary>
+    private void ConfigureOrganizationUnitDataFilter()
+    {
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IMultiOrganizationUnit)] =
+                new DataFilterState(isEnabled: false);
+        });
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

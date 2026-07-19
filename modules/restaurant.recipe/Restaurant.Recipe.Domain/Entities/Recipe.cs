@@ -46,7 +46,15 @@ namespace Restaurant.Recipes
         /// </summary>
         public bool IsActive { get; private set; }
 
-        public bool IsSubRecipe => Subrecipes is null && !Subrecipes.Any();
+        /// <summary>
+        /// Bu reçete başka reçete(ler)i alt bileşen olarak kullanıyor mu?
+        /// Eski implementasyon "Subrecipes is null" kontrolü yapıyordu; Subrecipes bir string olup
+        /// constructor'larda hep string.Empty ile başlatıldığından bu kontrol asla true olmuyor ve
+        /// && kısa devresi yüzünden sonuç girdiden bağımsız her zaman false dönüyordu.
+        /// </summary>
+        public bool IsSubRecipe =>
+            !string.IsNullOrWhiteSpace(Subrecipes) &&
+            (JsonSerializer.Deserialize<List<Guid>>(Subrecipes)?.Count ?? 0) > 0;
 
         /// <summary>
         /// Reçete kalemleri (hangi ingredient'ler, ne kadar)

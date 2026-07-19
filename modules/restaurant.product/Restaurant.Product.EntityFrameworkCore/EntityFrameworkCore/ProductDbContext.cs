@@ -1,12 +1,19 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Products.Entities;
+using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.Data;
-using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Products.EntityFrameworkCore;
 
+/// <summary>
+/// OrganizationUnitFilteredDbContext'ten türeyerek, host WebDbContext ile bu context'i
+/// (ör. modül testlerinde veya modül host tarafından değiştirilmediği durumlarda)
+/// AYNI Organization Unit izolasyon davranışını taşır. Production'da WebDbContext bu
+/// context'i [ReplaceDbContext] ile değiştirir; bu durumda bile davranış tutarlıdır
+/// çünkü ikisi de aynı paylaşılan taban sınıfa dayanır.
+/// </summary>
 [ConnectionStringName(ProductDbProperties.ConnectionStringName)]
-public class ProductDbContext : AbpDbContext<ProductDbContext>, IProductDbContext
+public class ProductDbContext : OrganizationUnitFilteredDbContext<ProductDbContext>, IProductDbContext
 {
     /* Add DbSet for each Aggregate Root here. Example:
      * public DbSet<Question> Questions { get; set; }

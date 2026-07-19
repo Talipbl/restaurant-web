@@ -33,8 +33,13 @@ namespace Restaurant.Shared.Web.Middlewares
                 return;
             }
 
-            // 1) Preload accessible OU list for sync DbContext filter usage
-            await _ouScopeProvider.EnsureLoadedAsync();
+            // 1) Preload accessible OU list for sync DbContext filter usage.
+            // Fetch (async) + Commit (senkron) bilinçli olarak ayrı: EnsureLoadedAsync'in kendi
+            // içindeki commit, bu metodu (InvokeAsync'i) çağırana asla yansımaz (.NET AsyncLocal
+            // semantiği). Commit'in next(context) ile devam eden request'in GERİ KALANINA doğru
+            // yayılması için burada, middleware'in KENDİ senkron akışında yapılması gerekiyor.
+            var accessibleOuIds = await _ouScopeProvider.FetchAccessibleOrganizationUnitIdsAsync();
+            _ouScopeProvider.CommitAccessibleOrganizationUnitIds(accessibleOuIds);
 
             // 2) Optional: set CurrentOU from header
             if (!context.Request.Headers.TryGetValue(HeaderName, out var headerValues) ||

@@ -187,6 +187,15 @@ namespace Restaurant.Products.Entities
             Cost = cost;
         }
 
+        /// <summary>
+        /// Maliyeti bilinmez duruma getir (ör. ürüne bağlı son reçete silindiğinde).
+        /// 0 ile karıştırılmamalı: 0 "ücretsiz" anlamına gelir, null ise "hesaplanmamış/geçersiz" demektir.
+        /// </summary>
+        public void ClearCost()
+        {
+            Cost = null;
+        }
+
         public void Activate()
         {
             IsActive = true;

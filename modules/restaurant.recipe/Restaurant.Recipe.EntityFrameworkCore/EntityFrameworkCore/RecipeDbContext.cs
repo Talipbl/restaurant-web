@@ -1,11 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.Data;
-using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Recipes.EntityFrameworkCore;
 
 [ConnectionStringName(RecipeDbProperties.ConnectionStringName)]
-public class RecipeDbContext : AbpDbContext<RecipeDbContext>, IRecipeDbContext
+public class RecipeDbContext : OrganizationUnitFilteredDbContext<RecipeDbContext>, IRecipeDbContext
 {
     /* Add DbSet for each Aggregate Root here. Example:
      * public DbSet<Question> Questions { get; set; }

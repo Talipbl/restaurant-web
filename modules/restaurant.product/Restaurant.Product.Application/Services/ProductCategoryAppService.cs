@@ -120,6 +120,7 @@ namespace Restaurant.Products.Services
             return await MapToCategoryDtoAsync(category);
         }
 
+        [Authorize(Policy = ProductCategories.Update)]
         public async Task<ProductCategoryDto> UpdateAsync(Guid id, UpdateProductCategoryDto input)
         {
             var category = await _categoryRepository.GetAsync(id);
@@ -157,6 +158,7 @@ namespace Restaurant.Products.Services
             return await MapToCategoryDtoAsync(category);
         }
 
+        [Authorize(Policy = ProductCategories.Delete)]
         public async Task DeleteAsync(Guid id)
         {
             // Alt kategoriler var mı kontrol
@@ -172,6 +174,7 @@ namespace Restaurant.Products.Services
             await _categoryRepository.DeleteAsync(id);
         }
 
+        [Authorize(Policy = ProductCategories.Update)]
         public async Task<ProductCategoryDto> ActivateAsync(Guid id)
         {
             var category = await _categoryRepository.GetAsync(id);
@@ -181,6 +184,7 @@ namespace Restaurant.Products.Services
             return await MapToCategoryDtoAsync(category);
         }
 
+        [Authorize(Policy = ProductCategories.Update)]
         public async Task<ProductCategoryDto> DeactivateAsync(Guid id)
         {
             var category = await _categoryRepository.GetAsync(id);

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Shared.Data;
@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Repositories;
+using Restaurant.Products.Permissions;
 
 namespace Restaurant.Products.Services
 {
@@ -108,6 +109,7 @@ namespace Restaurant.Products.Services
             return ObjectMapper.Map<List<Product>, List<ProductLookupDto>>(products);
         }
 
+        [Authorize(Policy = ProductPermissions.Products.Create)]
         public async Task<ProductDto> CreateAsync(CreateProductDto input)
         {
             if (!_currentOu.Id.HasValue)
@@ -142,6 +144,7 @@ namespace Restaurant.Products.Services
             return await MapToProductDtoAsync(product);
         }
 
+        [Authorize(Policy = ProductPermissions.Products.Update)]
         public async Task<ProductDto> UpdateAsync(Guid id, UpdateProductDto input)
         {
             var product = await _productRepository.GetAsync(id);
@@ -152,7 +155,7 @@ namespace Restaurant.Products.Services
                 var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == input.CategoryId && c.IsActive);
                 if (!categoryExists)
                 {
-                    throw new Volo.Abp.BusinessException(
+                    throw new BusinessException(
                         code: "Product:CategoryNotFound",
                         message: "Active category not found"
                     );
@@ -163,10 +166,12 @@ namespace Restaurant.Products.Services
             // Temel bilgileri güncelle
             product.SetName(input.Name);
             product.SetDescription(input.Description);
-            product.SetPrice(input.Price);
             product.SetUnit(input.Unit);
             product.SetImageUrl(input.ImageUrl);
             product.SetDisplayOrder(input.DisplayOrder);
+
+            // Kar marjı doğrulaması dahil fiyat güncellemesi
+            _productManager.SetProductPrice(product, input.Price);
 
             if (input.IsAvailableInMenu)
             {
@@ -182,11 +187,13 @@ namespace Restaurant.Products.Services
             return await MapToProductDtoAsync(product);
         }
 
+        [Authorize(Policy = ProductPermissions.Products.Delete)]
         public async Task DeleteAsync(Guid id)
         {
             await _productRepository.DeleteAsync(id);
         }
 
+        [Authorize(Policy = ProductPermissions.Products.Update)]
         public async Task<ProductDto> ActivateAsync(Guid id)
         {
             var product = await _productRepository.GetAsync(id);
@@ -196,6 +203,7 @@ namespace Restaurant.Products.Services
             return await MapToProductDtoAsync(product);
         }
 
+        [Authorize(Policy = ProductPermissions.Products.Update)]
         public async Task<ProductDto> DeactivateAsync(Guid id)
         {
             var product = await _productRepository.GetAsync(id);
