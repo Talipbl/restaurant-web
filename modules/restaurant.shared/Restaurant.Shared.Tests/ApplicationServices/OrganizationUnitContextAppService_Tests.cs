@@ -109,6 +109,28 @@ public class OrganizationUnitContextAppService_Tests : SharedIntegrationTestBase
     }
 
     [Fact]
+    public async Task Should_Return_Accessible_OrganizationUnits_With_DisplayNames()
+    {
+        var (ou, user) = await WithUnitOfWorkAsync(async () =>
+        {
+            var createdOu = await _organizationUnitAppService.CreateAsync(new CreateOrganizationUnitDto { DisplayName = "NamedOu", ParentId = null });
+            var createdUser = await CreateTestUserAsync("ctxuser5");
+            await _organizationUnitAppService.AddUserAsync(createdOu.Id, new AddUserToOrganizationUnitDto { UserId = createdUser.Id });
+            return (createdOu, createdUser);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (BecomeUser(user))
+            {
+                var context = await _contextAppService.GetAsync();
+
+                context.AccessibleOrganizationUnits.ShouldContain(x => x.Id == ou.Id && x.DisplayName == "NamedOu");
+            }
+        });
+    }
+
+    [Fact]
     public async Task Should_Throw_When_Setting_Current_OrganizationUnit_Not_Accessible_To_User()
     {
         await WithUnitOfWorkAsync(async () =>

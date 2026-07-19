@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using Volo.Abp.EntityFrameworkCore;
@@ -50,12 +51,16 @@ public abstract class OrganizationUnitFilteredDbContext<TDbContext> : AbpDbConte
     }
 
     /// <summary>
-    /// EF Core, DbContext başına modeli (dolayısıyla buradaki filtre ifadesini) TEK SEFERLİK
-    /// oluşturup cache'liyor. Bu yüzden "hangi filtre uygulanacak" kararı asla düz C# if/else ile
-    /// burada, ifade ağacı oluşturulmadan ÖNCE verilemez - aksi halde o karar (ör. "current OU seçili
-    /// değil, accessible listesi de boş, hiçbir şey gösterme") ilk sorgu anına sonsuza dek kilitlenir.
-    /// Bunun yerine TEK bir koşullu (ternary) ifade döndürülüyor; currentOu/scopeProvider/DataFilter
-    /// captured OBJECT REFERANSLARI olduğundan, EF Core bunları HER SORGUDA canlı olarak okur.
+    /// KRİTİK EF Core sınırlaması: bir global query filter ifadesinde, DbContext'in KENDİSİ
+    /// üzerinden ("this.Method()") ERİŞİLMEYEN her closure değişkeni, filtre modele TEK SEFERLİK
+    /// eklenirken (OnModelCreating, process ömrü boyunca bir kez) SABİTLENİR - değişkenin işaret
+    /// ettiği NESNE Singleton olsa bile, EF Core'un sorgu planı önbelleği bu değeri "dondurur" ve
+    /// sonraki sorgularda yeniden değerlendirmez. Bunun tek istisnası "this" üzerinden erişilen
+    /// instance metod/property'leridir - EF Core bunları HER sorguyu ÇALIŞTIRAN GERÇEK DbContext
+    /// örneğine göre yeniden bağlar (ABP'nin kendi IsSoftDeleteFilterEnabled/IsMultiTenantFilterEnabled
+    /// desenleriyle aynı prensip). Bu yüzden currentOu/scopeProvider'ı yerel değişkene ATAMAK YERİNE
+    /// (önceki hatalı tasarım - ilk sorgudaki OU'ya sonsuza dek kilitleniyordu), her okuma "this."
+    /// üzerinden instance metotlarla yapılıyor.
     /// </summary>
     private Expression<Func<TEntity, bool>> CreateOrganizationUnitFilterExpression<TEntity>()
         where TEntity : class
@@ -67,14 +72,16 @@ public abstract class OrganizationUnitFilteredDbContext<TDbContext> : AbpDbConte
             return e => true;
         }
 
-        var currentOu = LazyServiceProvider.LazyGetRequiredService<ICurrentOrganizationUnit>();
-        var scopeProvider = LazyServiceProvider.LazyGetRequiredService<IOrganizationUnitScopeProvider>();
-
+        // Not: dallardan biri ".Value" ile unwrap etseydi, EF Core'un parametre çıkarma adımı
+        // ternary'nin hangi dalın çalışacağına bakmaksızın HER İKİ dalı da eager değerlendirip
+        // null bir Nullable<Guid> üzerinde ".Value" çağırarak "Nullable object must have a value"
+        // hatası fırlatıyordu. Guid? == Guid karşılaştırması ise ".Value" gerektirmeden (HasValue
+        // false ise otomatik false döner) doğru SQL'e çevriliyor.
         return e =>
             !IsOrganizationUnitFilterEnabled()
-            || (currentOu.Id.HasValue
-                ? ((IMultiOrganizationUnit)e).OrganizationUnitId == currentOu.Id.Value
-                : scopeProvider.AccessibleOrganizationUnitIds.Contains(((IMultiOrganizationUnit)e).OrganizationUnitId));
+            || (GetCurrentOrganizationUnitId().HasValue
+                ? GetCurrentOrganizationUnitId() == ((IMultiOrganizationUnit)e).OrganizationUnitId
+                : GetAccessibleOrganizationUnitIds().Contains(((IMultiOrganizationUnit)e).OrganizationUnitId));
     }
 
     /// <summary>
@@ -85,6 +92,24 @@ public abstract class OrganizationUnitFilteredDbContext<TDbContext> : AbpDbConte
     private bool IsOrganizationUnitFilterEnabled()
     {
         return DataFilter?.IsEnabled<IMultiOrganizationUnit>() == true;
+    }
+
+    /// <summary>
+    /// "this." üzerinden çağrılan instance metodu - her sorguda LazyServiceProvider'dan TAZE
+    /// olarak ICurrentOrganizationUnit çözülür (yerel değişkene atayıp closure'a hapsetmek yerine),
+    /// böylece EF Core'un sorgu planı önbelleği bu değeri dondurmaz.
+    /// </summary>
+    private Guid? GetCurrentOrganizationUnitId()
+    {
+        return LazyServiceProvider.LazyGetRequiredService<ICurrentOrganizationUnit>().Id;
+    }
+
+    /// <summary>
+    /// GetCurrentOrganizationUnitId ile aynı gerekçeyle "this." üzerinden çağrılan instance metodu.
+    /// </summary>
+    private List<Guid> GetAccessibleOrganizationUnitIds()
+    {
+        return LazyServiceProvider.LazyGetRequiredService<IOrganizationUnitScopeProvider>().AccessibleOrganizationUnitIds.ToList();
     }
 
     private Expression<Func<TEntity, bool>> CombineExpressions<TEntity>(

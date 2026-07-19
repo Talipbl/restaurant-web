@@ -351,6 +351,7 @@ public class WebModule : AbpModule
             
             options.Languages.Add(new LanguageInfo("tr", "tr", "Turkish")); 
             options.Languages.Add(new LanguageInfo("en", "en", "English"));
+            options.Languages.Add(new LanguageInfo("ru", "ru", "Russian"));
 
         });
 

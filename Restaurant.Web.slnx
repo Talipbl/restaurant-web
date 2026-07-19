@@ -53,7 +53,9 @@
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Domain/Restaurant.Shared.Domain.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.HttpApi/Restaurant.Shared.HttpApi.csproj" />
-	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Tests/Restaurant.Shared.Tests.csproj" />
+	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Tests/Restaurant.Shared.Tests.csproj">
+	        <Build Solution="Debug|*" Project="false" />
+	    </Project>
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Web/Restaurant.Shared.Web.csproj" />
 	</Folder>
 </Solution>

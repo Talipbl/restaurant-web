@@ -1,8 +1,13 @@
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Samples.Dtos;
 using Restaurant.Shared.Settings;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.Authorization;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Volo.Abp.SettingManagement;
 
 namespace Restaurant.Shared.Samples
@@ -12,15 +17,18 @@ namespace Restaurant.Shared.Samples
         private readonly ISettingManager _settingManager;
         private readonly IOrganizationUnitScopeProvider _ouScopeProvider;
         private readonly ICurrentOrganizationUnit _currentOu;
+        private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
 
         public OrganizationUnitContextAppService(
             ISettingManager settingManager,
             IOrganizationUnitScopeProvider ouScopeProvider,
-            ICurrentOrganizationUnit currentOu)
+            ICurrentOrganizationUnit currentOu,
+            IRepository<OrganizationUnit, Guid> organizationUnitRepository)
         {
             _settingManager = settingManager;
             _ouScopeProvider = ouScopeProvider;
             _currentOu = currentOu;
+            _organizationUnitRepository = organizationUnitRepository;
         }
 
         public virtual async Task<OrganizationUnitContextDto> GetAsync()
@@ -36,10 +44,24 @@ namespace Restaurant.Shared.Samples
                 _ouScopeProvider.CommitAccessibleOrganizationUnitIds(ids);
             }
 
+            var accessibleIds = _ouScopeProvider.AccessibleOrganizationUnitIds;
+            var accessibleOus = accessibleIds.Any()
+                ? await _organizationUnitRepository.GetListAsync(ou => accessibleIds.Contains(ou.Id))
+                : new List<OrganizationUnit>();
+
+            var currentOu = _currentOu.Id.HasValue
+                ? accessibleOus.FirstOrDefault(ou => ou.Id == _currentOu.Id.Value)
+                : null;
+
             return new OrganizationUnitContextDto
             {
                 CurrentOrganizationUnitId = _currentOu.Id,
-                AccessibleOrganizationUnitIds = new(_ouScopeProvider.AccessibleOrganizationUnitIds)
+                CurrentOrganizationUnitDisplayName = currentOu?.DisplayName,
+                AccessibleOrganizationUnitIds = new(accessibleIds),
+                AccessibleOrganizationUnits = accessibleOus
+                    .OrderBy(ou => ou.DisplayName)
+                    .Select(ou => new OrganizationUnitLookupDto { Id = ou.Id, DisplayName = ou.DisplayName })
+                    .ToList()
             };
         }
 

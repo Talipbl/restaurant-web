@@ -27,4 +27,7 @@
     <ProjectReference Include="..\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />
     <ProjectReference Include="..\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Controllers\" />
+  </ItemGroup>
 </Project>

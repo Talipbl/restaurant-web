@@ -2,8 +2,10 @@
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Settings;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.SettingManagement;
 using Volo.Abp.Settings;
 using Volo.Abp.Users;
 
@@ -13,17 +15,20 @@ namespace Restaurant.Shared.Web.Middlewares
     {
         private readonly ICurrentUser _currentUser;
         private readonly ISettingProvider _settingProvider;
+        private readonly ISettingManager _settingManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IOrganizationUnitScopeProvider _ouScopeProvider;
 
         public CurrentOrganizationUnitFromSettingMiddleware(
             ICurrentUser currentUser,
             ISettingProvider settingProvider,
+            ISettingManager settingManager,
             ICurrentOrganizationUnit currentOu,
             IOrganizationUnitScopeProvider ouScopeProvider)
         {
             _currentUser = currentUser;
             _settingProvider = settingProvider;
+            _settingManager = settingManager;
             _currentOu = currentOu;
             _ouScopeProvider = ouScopeProvider;
         }
@@ -55,9 +60,21 @@ namespace Restaurant.Shared.Web.Middlewares
                 }
                 else
                 {
-                    // erişilemiyorsa current'ı boşalt (istersen setting'i de temizleyebiliriz)
+                    // Erişilemiyorsa sadece bu istek için değil, kalıcı olarak da temizle -
+                    // aksi halde kullanıcı her istekte aynı geçersiz OU'ya çarpıp null'a düşer ve
+                    // toolbar'da hep "seçim yapılmadı" görür, oysa setting'in kendisi hâlâ eski
+                    // (artık erişilemeyen) OU'yu tutmaya devam eder.
                     _currentOu.Change(null);
+                    await _settingManager.SetForCurrentUserAsync(SharedSettings.CurrentOrganizationUnitId, null);
                 }
+            }
+            else if (accessibleOuIds.Count == 1)
+            {
+                // Kullanıcının erişebildiği tek bir OU varsa, hiç sormadan otomatik seç ve kalıcı
+                // olarak yaz - böylece sonraki isteklerde de (ve toolbar'da) doğrudan görünür.
+                var onlyOuId = accessibleOuIds.Single();
+                _currentOu.Change(onlyOuId);
+                await _settingManager.SetForCurrentUserAsync(SharedSettings.CurrentOrganizationUnitId, onlyOuId.ToString());
             }
             else
             {
