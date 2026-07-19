@@ -4,6 +4,10 @@
     "AppName": "Web",
     "Welcome_Title": "Welcome",
     "Welcome_Text": "This is a minimalist, single layer application startup template for the ABP Framework.",
-    "Menu:Home": "Home"
+    "Menu:Home": "Home",
+    "OrganizationUnitSwitch:Title": "Switch branch",
+    "OrganizationUnitSwitch:CurrentOrganizationUnit": "Current branch",
+    "OrganizationUnitSwitch:NotSelected": "Select a branch",
+    "OrganizationUnitSwitch:NoAccess": "No branch assigned"
   }
 }

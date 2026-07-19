@@ -4,6 +4,10 @@
     "AppName": "Web",
     "Welcome_Title": "Hoşgeldiniz",
     "Welcome_Text": "Bu proje tek katmanlı ABP uygulamaları yapmak için bir başlangıç şablonudur.",
-    "Menu:Home": "Ana sayfa"
+    "Menu:Home": "Ana sayfa",
+    "OrganizationUnitSwitch:Title": "Şube değiştir",
+    "OrganizationUnitSwitch:CurrentOrganizationUnit": "Mevcut şube",
+    "OrganizationUnitSwitch:NotSelected": "Şube seçin",
+    "OrganizationUnitSwitch:NoAccess": "Şube atanmadı"
   }
 }

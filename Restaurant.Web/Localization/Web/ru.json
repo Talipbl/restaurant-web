@@ -4,6 +4,10 @@
     "AppName": "Web",
     "Welcome_Title": "Bine ati venit",
     "Welcome_Text": "Acesta este un șablon de pornire a aplicației minimaliste, cu un singur strat, pentru Cadrul ABP.",
-    "Menu:Home": "Главная"
+    "Menu:Home": "Главная",
+    "OrganizationUnitSwitch:Title": "Сменить филиал",
+    "OrganizationUnitSwitch:CurrentOrganizationUnit": "Текущий филиал",
+    "OrganizationUnitSwitch:NotSelected": "Выберите филиал",
+    "OrganizationUnitSwitch:NoAccess": "Филиал не назначен"
   }
 }
