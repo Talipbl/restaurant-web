@@ -310,11 +310,11 @@ public class WebModule : AbpModule
             options.IsEnabled = IsMultiTenant;
         });
 
-        Configure<AbpTenantResolveOptions>(options =>
-        {
-            options.TenantResolvers.Insert(0, new HeaderTenantResolveContributor());
-            options.AddDomainTenantResolver("{0}.localhost");
-        });
+        //Configure<AbpTenantResolveOptions>(options =>
+        //{
+        //    options.TenantResolvers.Insert(0, new HeaderTenantResolveContributor());
+        //    options.AddDomainTenantResolver("{0}.localhost");
+        //});
     }
 
     private void ConfigureUrls(IConfiguration configuration)

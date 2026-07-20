@@ -121,20 +121,53 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Alternatif birim tanımlama (örn: kg -> gr dönüşümü)
+        /// Alternatif birim tanımlama (örn: kg -> gr dönüşümü).
+        /// Aynı UnitType içindeki standart metrik birimler (kg/g, lt/ml) arası dönüşüm fiziksel
+        /// bir sabit olduğundan otomatik hesaplanır; conversionFactor bu durumda opsiyoneldir ve
+        /// verilse dahi doğru sabit ile değiştirilir. Farklı ölçü tipleri (örn. pcs -> kg) ise
+        /// ingredient'e özgüdür (adet ağırlığı, yoğunluk vb.) ve manuel conversionFactor gerektirir.
         /// </summary>
-        public void AddUnitConversion(UnitOfMeasure alternativeUnit, decimal conversionFactor, bool isForPurchase = false, bool isForRecipe = false)
+        public void AddUnitConversion(UnitOfMeasure alternativeUnit, decimal? conversionFactor = null, bool isForPurchase = false, bool isForRecipe = false)
         {
+            if (alternativeUnit.Code == BaseUnit.Code)
+            {
+                throw new BusinessException(
+                    code: "Inventory:ConversionUnitSameAsBaseUnit",
+                    message: $"'{alternativeUnit.Code}' is already the base unit of this ingredient; it cannot be added as an alternative unit conversion"
+                );
+            }
+
             // Zaten var mı kontrol et
             var existing = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == alternativeUnit.Code);
             if (existing != null)
             {
-                throw new InvalidOperationException($"Unit conversion for {alternativeUnit.Code} already exists");
+                throw new BusinessException(
+                    code: "Inventory:UnitConversionAlreadyExists",
+                    message: $"Unit conversion for '{alternativeUnit.Code}' already exists on ingredient '{Name}'"
+                );
+            }
+
+            decimal factor;
+            if (StandardMetricUnits.TryGetConversionFactor(alternativeUnit, BaseUnit, out var standardFactor))
+            {
+                factor = standardFactor;
+            }
+            else if (conversionFactor.HasValue)
+            {
+                factor = conversionFactor.Value;
+            }
+            else
+            {
+                throw new BusinessException(
+                    code: "Inventory:ConversionFactorRequired",
+                    message: $"'{alternativeUnit.Code}' -> '{BaseUnit.Code}' dönüşümü otomatik hesaplanamıyor " +
+                             "(farklı ölçü tipi). Lütfen ConversionFactor değerini elle girin."
+                );
             }
 
             UnitConversions.Add(new IngredientUnitConversion(
                 alternativeUnit,
-                conversionFactor,
+                factor,
                 isForPurchase,
                 isForRecipe
             ));
@@ -160,7 +193,10 @@ namespace Restaurant.Inventory.Entities
             var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
             if (conversion == null)
             {
-                throw new InvalidOperationException($"No conversion found for unit: {unitCode}");
+                throw new BusinessException(
+                    code: "Inventory:UnitConversionNotFound",
+                    message: $"No conversion found for unit '{unitCode}' on ingredient '{Name}'"
+                );
             }
 
             return quantity * conversion.ConversionFactor;
@@ -177,7 +213,10 @@ namespace Restaurant.Inventory.Entities
             var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == targetUnitCode);
             if (conversion == null)
             {
-                throw new InvalidOperationException($"No conversion found for unit: {targetUnitCode}");
+                throw new BusinessException(
+                    code: "Inventory:UnitConversionNotFound",
+                    message: $"No conversion found for unit '{targetUnitCode}' on ingredient '{Name}'"
+                );
             }
 
             return baseQuantity / conversion.ConversionFactor;
