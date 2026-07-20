@@ -140,6 +140,7 @@ public class EditModel : RecipePageModel
             {
                 Cost = await TryCalculateCostAsync(Id!.Value);
             }
+            Response.Headers["X-Validation-Failed"] = "true";
             return Page();
         }
 

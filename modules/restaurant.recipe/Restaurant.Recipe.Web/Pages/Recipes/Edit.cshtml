@@ -1,7 +1,6 @@
 @page "{id:guid?}"
 @using Microsoft.Extensions.Localization
 @using Restaurant.Recipes.Localization
-@using Restaurant.Recipes.Web.Pages.Recipes
 @model Restaurant.Recipes.Web.Pages.Recipes.EditModel
 @inject IStringLocalizer<RecipeResource> L
 
@@ -33,7 +32,7 @@
             </div>
         }
 
-        <form method="post" asp-page-handler="Save">
+        <form method="post" asp-page-handler="Save" id="recipeEditForm">
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
                     <label class="form-label">@L["Product"]</label>
@@ -211,63 +210,5 @@
         </tr>
     </template>
 
-    <script>
-        function reindexRecipeItems() {
-            var rows = document.querySelectorAll('#recipeItemsBody .recipe-item-row');
-            rows.forEach(function (row, index) {
-                var ingredientEl = row.querySelector('.item-ingredient, [name$=".IngredientId"]');
-                var quantityEl = row.querySelector('.item-quantity, [name$=".Quantity"]');
-                var unitEl = row.querySelector('.item-unit, [name$=".UnitCode"]');
-                var notesEl = row.querySelector('.item-notes, [name$=".Notes"]');
-
-                if (ingredientEl) ingredientEl.setAttribute('name', 'Items[' + index + '].IngredientId');
-                if (quantityEl) quantityEl.setAttribute('name', 'Items[' + index + '].Quantity');
-                if (unitEl) unitEl.setAttribute('name', 'Items[' + index + '].UnitCode');
-                if (notesEl) notesEl.setAttribute('name', 'Items[' + index + '].Notes');
-            });
-        }
-
-        function wireRemoveButtons() {
-            document.querySelectorAll('.remove-item-row').forEach(function (btn) {
-                btn.onclick = function () {
-                    var rows = document.querySelectorAll('#recipeItemsBody .recipe-item-row');
-                    if (rows.length <= 1) {
-                        return;
-                    }
-                    btn.closest('tr').remove();
-                    reindexRecipeItems();
-                };
-            });
-        }
-
-        function wireIngredientChange() {
-            document.querySelectorAll('#recipeItemsBody .recipe-item-row').forEach(function (row) {
-                var select = row.querySelector('[name$=".IngredientId"]');
-                var unitSelect = row.querySelector('[name$=".UnitCode"]');
-                if (select && unitSelect && !select.dataset.wired) {
-                    select.dataset.wired = 'true';
-                    select.addEventListener('change', function () {
-                        var option = select.options[select.selectedIndex];
-                        var baseUnit = option ? option.getAttribute('data-base-unit') : null;
-                        if (baseUnit) {
-                            unitSelect.value = baseUnit;
-                        }
-                    });
-                }
-            });
-        }
-
-        document.getElementById('addItemRow').addEventListener('click', function () {
-            var template = document.getElementById('recipeItemRowTemplate');
-            var clone = template.content.cloneNode(true);
-            document.getElementById('recipeItemsBody').appendChild(clone);
-            reindexRecipeItems();
-            wireRemoveButtons();
-            wireIngredientChange();
-        });
-
-        reindexRecipeItems();
-        wireRemoveButtons();
-        wireIngredientChange();
-    </script>
+    <script src="~/Pages/Recipes/Edit.js"></script>
 }
