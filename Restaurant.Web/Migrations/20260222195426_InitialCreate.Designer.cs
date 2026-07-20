@@ -12,7 +12,7 @@ using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Web.Migrations
 {
-    [DbContext(typeof(WebMigrationDbContext))]
+    [DbContext(typeof(WebDbContext))]
     [Migration("20260222195426_InitialCreate")]
     partial class InitialCreate
     {

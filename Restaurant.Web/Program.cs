@@ -32,11 +32,11 @@ public class Program
                     else
                     {
                         loggerConfiguration
-                        #if DEBUG
+#if DEBUG
                             .MinimumLevel.Debug()
-                        #else
+#else
                             .MinimumLevel.Information()
-                        #endif
+#endif
                             .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
                             .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
                             .Enrich.FromLogContext()
@@ -55,15 +55,11 @@ public class Program
             var app = builder.Build();
             await app.InitializeApplicationAsync();
 
-            if (IsMigrateDatabase(args))
-            {
-                await app.Services.GetRequiredService<WebDbMigrationService>().MigrateAsync();
-                var previous = Console.ForegroundColor;
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine("Migration completed.");
-                Console.ForegroundColor = previous;
-                return 0;
-            }
+            await app.Services.GetRequiredService<WebDbMigrationService>().MigrateAsync();
+            var previous = Console.ForegroundColor;
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("Migration completed.");
+            Console.ForegroundColor = previous;
 
             Log.Information("Starting Restaurant.Web.");
             await app.RunAsync();
