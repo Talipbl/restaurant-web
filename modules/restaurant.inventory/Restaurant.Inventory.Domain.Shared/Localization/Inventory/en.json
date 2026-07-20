@@ -67,6 +67,17 @@
     "TypeSale": "Sale",
     "TypeAdjustment": "Adjustment",
     "TypeWaste": "Waste",
-    "TypeReturn": "Return"
+    "TypeReturn": "Return",
+
+    "UnitConversions": "Unit Conversions",
+    "ConversionFactor": "Conversion Factor",
+    "IsForPurchase": "For Purchase",
+    "IsForRecipe": "For Recipe",
+    "AddConversion": "Add Conversion",
+    "Add": "Add",
+    "NoConversionsFound": "No unit conversions defined for this ingredient.",
+    "AutoCalculatedHint": "Auto-calculated for kg/g, lt/ml",
+    "Close": "Close",
+    "AllUnitsAlreadyAdded": "All available units have already been added."
   }
 }

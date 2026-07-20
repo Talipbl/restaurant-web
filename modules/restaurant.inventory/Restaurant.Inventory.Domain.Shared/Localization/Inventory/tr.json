@@ -67,6 +67,17 @@
     "TypeSale": "Satış",
     "TypeAdjustment": "Düzeltme",
     "TypeWaste": "Fire",
-    "TypeReturn": "İade"
+    "TypeReturn": "İade",
+
+    "UnitConversions": "Birim Dönüşümleri",
+    "ConversionFactor": "Dönüşüm Faktörü",
+    "IsForPurchase": "Alışta Kullanılabilir",
+    "IsForRecipe": "Reçetede Kullanılabilir",
+    "AddConversion": "Dönüşüm Ekle",
+    "Add": "Ekle",
+    "NoConversionsFound": "Bu malzeme için tanımlı birim dönüşümü yok.",
+    "AutoCalculatedHint": "kg/g, lt/ml için otomatik hesaplanır",
+    "Close": "Kapat",
+    "AllUnitsAlreadyAdded": "Kullanılabilecek tüm birimler zaten eklenmiş."
   }
 }

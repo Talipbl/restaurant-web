@@ -230,6 +230,37 @@ namespace Restaurant.Inventory.Services
             return MapToIngredientDto(ingredient);
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.Update)]
+        public async Task<IngredientDto> AddUnitConversionAsync(Guid id, CreateIngredientUnitConversionDto input)
+        {
+            var ingredient = await _ingredientRepository.GetAsync(id);
+
+            var alternativeUnit = CreateUnitOfMeasure(input.UnitCode);
+
+            ingredient.AddUnitConversion(
+                alternativeUnit,
+                input.ConversionFactor,
+                input.IsForPurchase,
+                input.IsForRecipe
+            );
+
+            await _ingredientRepository.UpdateAsync(ingredient);
+
+            return MapToIngredientDto(ingredient);
+        }
+
+        [Authorize(Policy = InventoryPermissions.Ingredients.Update)]
+        public async Task<IngredientDto> RemoveUnitConversionAsync(Guid id, string unitCode)
+        {
+            var ingredient = await _ingredientRepository.GetAsync(id);
+
+            ingredient.RemoveUnitConversion(unitCode);
+
+            await _ingredientRepository.UpdateAsync(ingredient);
+
+            return MapToIngredientDto(ingredient);
+        }
+
         /* ========================================
          * PRIVATE HELPERS
          * ======================================== */

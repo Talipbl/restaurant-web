@@ -104,7 +104,7 @@ namespace Restaurant.Inventory.Entities
             if (wasteRate < 0)
             {
                 throw new BusinessException(
-                    code: "Inventory:InvalidWasteRate",
+                    code: InventoryErrorCodes.InvalidWasteRate,
                     message: "Waste rate cannot be negative"
                 );
             }
@@ -112,7 +112,7 @@ namespace Restaurant.Inventory.Entities
             if (wasteRate >= 100)
             {
                 throw new BusinessException(
-                    code: "Inventory:InvalidWasteRate",
+                    code: InventoryErrorCodes.InvalidWasteRate,
                     message: "Waste rate cannot be greater than or equal to 100"
                 );
             }
@@ -132,7 +132,7 @@ namespace Restaurant.Inventory.Entities
             if (alternativeUnit.Code == BaseUnit.Code)
             {
                 throw new BusinessException(
-                    code: "Inventory:ConversionUnitSameAsBaseUnit",
+                    code: InventoryErrorCodes.ConversionUnitSameAsBaseUnit,
                     message: $"'{alternativeUnit.Code}' is already the base unit of this ingredient; it cannot be added as an alternative unit conversion"
                 );
             }
@@ -142,7 +142,7 @@ namespace Restaurant.Inventory.Entities
             if (existing != null)
             {
                 throw new BusinessException(
-                    code: "Inventory:UnitConversionAlreadyExists",
+                    code: InventoryErrorCodes.UnitConversionAlreadyExists,
                     message: $"Unit conversion for '{alternativeUnit.Code}' already exists on ingredient '{Name}'"
                 );
             }
@@ -159,7 +159,7 @@ namespace Restaurant.Inventory.Entities
             else
             {
                 throw new BusinessException(
-                    code: "Inventory:ConversionFactorRequired",
+                    code: InventoryErrorCodes.ConversionFactorRequired,
                     message: $"'{alternativeUnit.Code}' -> '{BaseUnit.Code}' dönüşümü otomatik hesaplanamıyor " +
                              "(farklı ölçü tipi). Lütfen ConversionFactor değerini elle girin."
                 );
@@ -194,7 +194,7 @@ namespace Restaurant.Inventory.Entities
             if (conversion == null)
             {
                 throw new BusinessException(
-                    code: "Inventory:UnitConversionNotFound",
+                    code: InventoryErrorCodes.UnitConversionNotFound,
                     message: $"No conversion found for unit '{unitCode}' on ingredient '{Name}'"
                 );
             }
@@ -214,7 +214,7 @@ namespace Restaurant.Inventory.Entities
             if (conversion == null)
             {
                 throw new BusinessException(
-                    code: "Inventory:UnitConversionNotFound",
+                    code: InventoryErrorCodes.UnitConversionNotFound,
                     message: $"No conversion found for unit '{targetUnitCode}' on ingredient '{Name}'"
                 );
             }

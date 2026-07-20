@@ -98,5 +98,26 @@ namespace Restaurant.Inventory.DTOs
         {
             return await _ingredientAppService.DeactivateAsync(id);
         }
+
+        /// <summary>
+        /// Add a unit conversion to an ingredient
+        /// </summary>
+        /// <param name="id">Ingredient ID</param>
+        [HttpPost("{id}/unit-conversions")]
+        public async Task<IngredientDto> AddUnitConversionAsync(Guid id, [FromBody] CreateIngredientUnitConversionDto input)
+        {
+            return await _ingredientAppService.AddUnitConversionAsync(id, input);
+        }
+
+        /// <summary>
+        /// Remove a unit conversion from an ingredient
+        /// </summary>
+        /// <param name="id">Ingredient ID</param>
+        /// <param name="unitCode">Unit code to remove</param>
+        [HttpDelete("{id}/unit-conversions/{unitCode}")]
+        public async Task<IngredientDto> RemoveUnitConversionAsync(Guid id, string unitCode)
+        {
+            return await _ingredientAppService.RemoveUnitConversionAsync(id, unitCode);
+        }
     }
 }

@@ -24,6 +24,13 @@ public class IndexModel : InventoryPageModel
         new SelectListItem("Adet (pcs)", "pcs")
     };
 
+    public List<SelectListItem> CurrencyItems { get; } = new()
+    {
+        new SelectListItem("TRY", "TRY"),
+        new SelectListItem("USD", "USD"),
+        new SelectListItem("EUR", "EUR")
+    };
+
     [BindProperty(SupportsGet = true)]
     public string Filter { get; set; }
 
@@ -41,6 +48,12 @@ public class IndexModel : InventoryPageModel
 
     [BindProperty]
     public UpdateIngredientDto EditingIngredient { get; set; } = new();
+
+    [BindProperty]
+    public Guid ConversionIngredientId { get; set; }
+
+    [BindProperty]
+    public CreateIngredientUnitConversionDto NewConversion { get; set; } = new();
 
     private readonly IIngredientAppService _ingredientAppService;
     private readonly ISupplierAppService _supplierAppService;
@@ -100,6 +113,26 @@ public class IndexModel : InventoryPageModel
     public async Task<IActionResult> OnPostDeactivateAsync(Guid id)
     {
         await _ingredientAppService.DeactivateAsync(id);
+        return RedirectToPage(new { Filter, FilterIsActive, FilterIsBelowReorderPoint });
+    }
+
+    public async Task<IActionResult> OnPostAddConversionAsync()
+    {
+        ModelState.Clear();
+        if (!TryValidateModel(NewConversion, nameof(NewConversion)))
+        {
+            await LoadSupplierItemsAsync();
+            await LoadIngredientsAsync();
+            return Page();
+        }
+
+        await _ingredientAppService.AddUnitConversionAsync(ConversionIngredientId, NewConversion);
+        return RedirectToPage(new { Filter, FilterIsActive, FilterIsBelowReorderPoint });
+    }
+
+    public async Task<IActionResult> OnPostRemoveConversionAsync(Guid id, string unitCode)
+    {
+        await _ingredientAppService.RemoveUnitConversionAsync(id, unitCode);
         return RedirectToPage(new { Filter, FilterIsActive, FilterIsBelowReorderPoint });
     }
 

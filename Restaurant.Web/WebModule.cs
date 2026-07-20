@@ -245,6 +245,11 @@ public class WebModule : AbpModule
         Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
         {
             options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+
+            // HTML5 number inputs always post period-decimal values; under the "tr" request
+            // culture the default binder would otherwise misparse them (see
+            // InvariantNumberModelBinderProvider for details).
+            options.ModelBinderProviders.Insert(0, new Restaurant.Web.ModelBinding.InvariantNumberModelBinderProvider());
         });
     }
 
