@@ -24,5 +24,9 @@ namespace Restaurant.Inventory.Services
         Task<IngredientDto> ActivateAsync(Guid id);
 
         Task<IngredientDto> DeactivateAsync(Guid id);
+
+        Task<IngredientDto> AddUnitConversionAsync(Guid id, CreateIngredientUnitConversionDto input);
+
+        Task<IngredientDto> RemoveUnitConversionAsync(Guid id, string unitCode);
     }
 }

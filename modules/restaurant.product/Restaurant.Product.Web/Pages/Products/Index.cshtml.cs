@@ -15,6 +15,22 @@ public class IndexModel : ProductPageModel
 
     public List<SelectListItem> CategoryItems { get; set; } = new();
 
+    public List<SelectListItem> UnitItems { get; } = new()
+    {
+        new SelectListItem("Kilogram (kg)", "kg"),
+        new SelectListItem("Gram (g)", "g"),
+        new SelectListItem("Litre (lt)", "lt"),
+        new SelectListItem("Mililitre (ml)", "ml"),
+        new SelectListItem("Adet (pcs)", "pcs")
+    };
+
+    public List<SelectListItem> CurrencyItems { get; } = new()
+    {
+        new SelectListItem("TRY", "TRY"),
+        new SelectListItem("USD", "USD"),
+        new SelectListItem("EUR", "EUR")
+    };
+
     [BindProperty(SupportsGet = true)]
     public string Filter { get; set; }
 

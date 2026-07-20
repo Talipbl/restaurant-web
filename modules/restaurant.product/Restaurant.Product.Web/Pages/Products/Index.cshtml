@@ -109,14 +109,14 @@
                                             data-name="@product.Name"
                                             data-description="@product.Description"
                                             data-category-id="@product.CategoryId"
-                                            data-price="@product.Price"
+                                            data-price="@product.Price.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
                                             data-unit="@product.Unit"
                                             data-image-url="@product.ImageUrl"
                                             data-is-available-in-menu="@product.IsAvailableInMenu.ToString().ToLowerInvariant()"
                                             data-display-order="@product.DisplayOrder">
                                     <i class="fa fa-edit"></i>
                                 </abp-button>
-                                <form method="post" asp-page-handler="@(product.IsActive ? "Deactivate" : "Activate")" class="d-inline">
+                                <form method="post" asp-page-handler="@(product.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@product.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
@@ -126,7 +126,7 @@
                                         <i class="fa @(product.IsActive ? "fa-ban" : "fa-check")"></i>
                                     </abp-button>
                                 </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline">
+                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@product.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
@@ -156,7 +156,7 @@
 <div class="modal fade" id="createProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create">
+            <form method="post" asp-page-handler="Create" class="ajax-form">
                 <input type="hidden" name="Filter" value="@Model.Filter" />
                 <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
                 <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
@@ -173,8 +173,8 @@
                         <option value="">@L["SelectCategory"]</option>
                     </abp-select>
                     <abp-input asp-for="NewProduct.Price" />
-                    <abp-input asp-for="NewProduct.Currency" />
-                    <abp-input asp-for="NewProduct.Unit" />
+                    <abp-select asp-for="NewProduct.Currency" asp-items="Model.CurrencyItems" />
+                    <abp-select asp-for="NewProduct.Unit" asp-items="Model.UnitItems" />
                     <abp-input asp-for="NewProduct.ImageUrl" />
                     <abp-input asp-for="NewProduct.IsAvailableInMenu" />
                     <abp-input asp-for="NewProduct.DisplayOrder" />
@@ -192,7 +192,7 @@
 <div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Update">
+            <form method="post" asp-page-handler="Update" class="ajax-form">
                 <input type="hidden" name="Filter" value="@Model.Filter" />
                 <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
                 <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
@@ -209,7 +209,7 @@
                         <option value="">@L["SelectCategory"]</option>
                     </abp-select>
                     <abp-input asp-for="EditingProduct.Price" />
-                    <abp-input asp-for="EditingProduct.Unit" />
+                    <abp-select asp-for="EditingProduct.Unit" asp-items="Model.UnitItems" />
                     <abp-input asp-for="EditingProduct.ImageUrl" />
                     <abp-input asp-for="EditingProduct.IsAvailableInMenu" />
                     <abp-input asp-for="EditingProduct.DisplayOrder" />
