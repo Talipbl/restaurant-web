@@ -1,0 +1,233 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Inventory.Localization
+@using Restaurant.Inventory.Web.Pages.Ingredients
+@model Restaurant.Inventory.Web.Pages.Ingredients.IndexModel
+@inject IStringLocalizer<InventoryResource> L
+
+@{
+}
+<abp-card>
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h2>@L["Ingredients"]</h2>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createIngredientModal">
+                    <i class="fa fa-plus"></i> @L["NewIngredient"]
+                </abp-button>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <form method="get" class="row g-2 mb-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">@L["Filter"]</label>
+                <input type="text" class="form-control" name="Filter" value="@Model.Filter" placeholder="@L["SearchByNameOrCode"]" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@L["Status"]</label>
+                <select class="form-select" name="FilterIsActive">
+                    <option value="">@L["All"]</option>
+                    <option value="true" selected="@(Model.FilterIsActive == true ? "selected" : null)">@L["Active"]</option>
+                    <option value="false" selected="@(Model.FilterIsActive == false ? "selected" : null)">@L["Passive"]</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["StockStatus"]</label>
+                <select class="form-select" name="FilterIsBelowReorderPoint">
+                    <option value="">@L["All"]</option>
+                    <option value="true" selected="@(Model.FilterIsBelowReorderPoint == true ? "selected" : null)">@L["BelowReorderPoint"]</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> @L["Filter"]</button>
+                <a href="@Url.Page("./Index")" class="btn btn-outline-secondary">@L["Clear"]</a>
+            </div>
+        </form>
+        @if (Model.Ingredients.Any())
+        {
+            <abp-table striped-rows="true" hoverable-rows="true">
+                <thead>
+                    <tr>
+                        <th>@L["Name"]</th>
+                        <th>@L["Code"]</th>
+                        <th>@L["Unit"]</th>
+                        <th>@L["CurrentStock"]</th>
+                        <th>@L["UnitCost"]</th>
+                        <th>@L["Supplier"]</th>
+                        <th>@L["Status"]</th>
+                        <th style="width: 220px;">@L["Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Ingredients)
+                    {
+                        var ingredient = row.Ingredient;
+                        <tr>
+                            <td>@ingredient.Name</td>
+                            <td>@ingredient.Code</td>
+                            <td>@ingredient.BaseUnitCode</td>
+                            <td>
+                                @ingredient.CurrentStock.ToString("0.##")
+                                @if (ingredient.IsBelowReorderPoint)
+                                {
+                                    <span class="badge bg-warning text-dark" title="@L["BelowReorderPoint"]">
+                                        <i class="fa fa-exclamation-triangle"></i>
+                                    </span>
+                                }
+                            </td>
+                            <td>@ingredient.Currency @ingredient.UnitCost.ToString("F2")</td>
+                            <td>@row.SupplierName</td>
+                            <td>
+                                @if (ingredient.IsActive)
+                                {
+                                    <span class="badge bg-success">@L["Active"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@L["Passive"]</span>
+                                }
+                            </td>
+                            <td>
+                                <abp-button button-type="Primary" size="Small"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editIngredientModal"
+                                            data-id="@ingredient.Id"
+                                            data-name="@ingredient.Name"
+                                            data-description="@ingredient.Description"
+                                            data-unit-cost="@ingredient.UnitCost"
+                                            data-currency="@ingredient.Currency"
+                                            data-reorder-point="@ingredient.ReorderPoint"
+                                            data-target-stock-level="@ingredient.TargetStockLevel"
+                                            data-preferred-supplier-id="@ingredient.PreferredSupplierId"
+                                            data-lead-time-days="@ingredient.LeadTimeDays"
+                                            data-waste-percentage="@ingredient.WastePercentage">
+                                    <i class="fa fa-edit"></i>
+                                </abp-button>
+                                <form method="post" asp-page-handler="@(ingredient.IsActive ? "Deactivate" : "Activate")" class="d-inline">
+                                    <input type="hidden" name="id" value="@ingredient.Id" />
+                                    <input type="hidden" name="Filter" value="@Model.Filter" />
+                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                                    <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
+                                    <abp-button button-type="@(ingredient.IsActive ? Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Secondary : Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Success)" size="Small" type="submit">
+                                        <i class="fa @(ingredient.IsActive ? "fa-ban" : "fa-check")"></i>
+                                    </abp-button>
+                                </form>
+                                <form method="post" asp-page-handler="Delete" class="d-inline">
+                                    <input type="hidden" name="id" value="@ingredient.Id" />
+                                    <input type="hidden" name="Filter" value="@Model.Filter" />
+                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                                    <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
+                                    <abp-button button-type="Danger" size="Small" type="submit"
+                                                onclick="return confirm('@L["AreYouSureToDelete"]');">
+                                        <i class="fa fa-trash"></i>
+                                    </abp-button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </abp-table>
+        }
+        else
+        {
+            <div class="alert alert-info">
+                <i class="fa fa-info-circle"></i> @L["NoIngredientsFound"]
+            </div>
+        }
+    </abp-card-body>
+</abp-card>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createIngredientModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <input type="hidden" name="Filter" value="@Model.Filter" />
+                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["NewIngredient"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <abp-input asp-for="NewIngredient.Name" />
+                    <abp-input asp-for="NewIngredient.Code" />
+                    <abp-input asp-for="NewIngredient.Description" />
+                    <abp-select asp-for="NewIngredient.BaseUnitCode" asp-items="Model.BaseUnitItems">
+                        <option value="">@L["SelectUnit"]</option>
+                    </abp-select>
+                    <abp-input asp-for="NewIngredient.UnitCost" />
+                    <abp-input asp-for="NewIngredient.Currency" />
+                    <abp-input asp-for="NewIngredient.ReorderPoint" />
+                    <abp-input asp-for="NewIngredient.TargetStockLevel" />
+                    <abp-select asp-for="NewIngredient.PreferredSupplierId" asp-items="Model.SupplierItems">
+                        <option value="">@L["NoSupplier"]</option>
+                    </abp-select>
+                    <abp-input asp-for="NewIngredient.LeadTimeDays" />
+                    <abp-input asp-for="NewIngredient.WastePercentage" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editIngredientModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Update">
+                <input type="hidden" name="Filter" value="@Model.Filter" />
+                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+                <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["EditIngredient"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" asp-for="EditingIngredientId" />
+                    <abp-input asp-for="EditingIngredient.Name" />
+                    <abp-input asp-for="EditingIngredient.Description" />
+                    <abp-input asp-for="EditingIngredient.UnitCost" />
+                    <abp-input asp-for="EditingIngredient.Currency" />
+                    <abp-input asp-for="EditingIngredient.ReorderPoint" />
+                    <abp-input asp-for="EditingIngredient.TargetStockLevel" />
+                    <abp-select asp-for="EditingIngredient.PreferredSupplierId" asp-items="Model.SupplierItems">
+                        <option value="">@L["NoSupplier"]</option>
+                    </abp-select>
+                    <abp-input asp-for="EditingIngredient.LeadTimeDays" />
+                    <abp-input asp-for="EditingIngredient.WastePercentage" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script>
+        document.getElementById('editIngredientModal').addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            document.getElementById('EditingIngredientId').value = button.getAttribute('data-id');
+            document.getElementById('EditingIngredient_Name').value = button.getAttribute('data-name');
+            document.getElementById('EditingIngredient_Description').value = button.getAttribute('data-description');
+            document.getElementById('EditingIngredient_UnitCost').value = button.getAttribute('data-unit-cost');
+            document.getElementById('EditingIngredient_Currency').value = button.getAttribute('data-currency');
+            document.getElementById('EditingIngredient_ReorderPoint').value = button.getAttribute('data-reorder-point');
+            document.getElementById('EditingIngredient_TargetStockLevel').value = button.getAttribute('data-target-stock-level');
+            document.getElementById('EditingIngredient_PreferredSupplierId').value = button.getAttribute('data-preferred-supplier-id') || '';
+            document.getElementById('EditingIngredient_LeadTimeDays').value = button.getAttribute('data-lead-time-days');
+            document.getElementById('EditingIngredient_WastePercentage').value = button.getAttribute('data-waste-percentage');
+        });
+    </script>
+}

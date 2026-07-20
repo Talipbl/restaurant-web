@@ -1,4 +1,6 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
+using Restaurant.Recipes.Localization;
+using Restaurant.Recipes.Permissions;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.UI.Navigation;
 
@@ -16,12 +18,16 @@ public class RecipeMenuContributor : IMenuContributor
 
     private Task ConfigureMainMenuAsync(MenuConfigurationContext context)
     {
-        //Add main menu items.
+        var l = context.GetLocalizer<RecipeResource>();
+
         context.Menu.AddItem(
             new ApplicationMenuItem(
-                RecipeMenus.Prefix, 
-                displayName: "Recipe", "~/Recipe", icon: "fa fa-globe")
-            .RequireAuthenticated());
+                RecipeMenus.Recipes,
+                displayName: l["Menu:Recipe"],
+                "~/Recipes",
+                icon: "fa fa-utensils"
+            )
+            .RequirePermissions(RecipePermissions.Recipes.Default));
 
         return Task.CompletedTask;
     }

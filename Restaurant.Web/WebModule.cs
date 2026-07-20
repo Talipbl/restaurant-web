@@ -237,6 +237,15 @@ public class WebModule : AbpModule
         Configure<RazorPagesOptions>(options =>
         {
         });
+
+        // DTO properties without [Required] (e.g. optional string/List fields such as
+        // Description, ImageUrl, UnitConversions) would otherwise be treated as implicitly
+        // required by MVC because Nullable is enabled project-wide, causing "field is
+        // required" validation errors for fields that were never meant to be mandatory.
+        Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
+        {
+            options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+        });
     }
 
     private static void ConfigureCookie(ServiceConfigurationContext context)
@@ -466,7 +475,7 @@ public class WebModule : AbpModule
          * No default repositories are added here; runtime queries always go
          * through WebDbContext (which owns the OU query-filter logic).
          */
-        context.Services.AddAbpDbContext<WebMigrationDbContext>();
+        context.Services.AddAbpDbContext<WebDbContext>();
 
         Configure<AbpDbContextOptions>(options =>
         {

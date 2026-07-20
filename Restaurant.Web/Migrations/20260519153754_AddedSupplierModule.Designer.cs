@@ -12,7 +12,7 @@ using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Web.Migrations
 {
-    [DbContext(typeof(WebMigrationDbContext))]
+    [DbContext(typeof(WebDbContext))]
     [Migration("20260519153754_AddedSupplierModule")]
     partial class AddedSupplierModule
     {

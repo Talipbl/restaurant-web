@@ -1,10 +1,12 @@
-﻿namespace Restaurant.Inventory.Web.Menus;
+namespace Restaurant.Inventory.Web.Menus;
 
 public class InventoryMenus
 {
     public const string Prefix = "Inventory";
 
-    //Add your menu items here...
-    //public const string Home = Prefix + ".MyNewMenuItem";
+    public const string Ingredients = Prefix + ".Ingredients";
 
+    public const string Suppliers = Prefix + ".Suppliers";
+
+    public const string StockTransactions = Prefix + ".StockTransactions";
 }

@@ -12,7 +12,7 @@ using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Web.Migrations
 {
-    [DbContext(typeof(WebMigrationDbContext))]
+    [DbContext(typeof(WebDbContext))]
     [Migration("20260326154042_configure_OpenIddict")]
     partial class configure_OpenIddict
     {

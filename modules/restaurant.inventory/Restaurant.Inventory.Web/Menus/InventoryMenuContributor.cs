@@ -1,4 +1,6 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
+using Restaurant.Inventory.Localization;
+using Restaurant.Inventory.Permissions;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.UI.Navigation;
 
@@ -16,12 +18,43 @@ public class InventoryMenuContributor : IMenuContributor
 
     private Task ConfigureMainMenuAsync(MenuConfigurationContext context)
     {
-        //Add main menu items.
-        context.Menu.AddItem(
+        var l = context.GetLocalizer<InventoryResource>();
+
+        var inventoryMenu = new ApplicationMenuItem(
+                InventoryMenus.Prefix,
+                displayName: l["Menu:Inventory"],
+                icon: "fa fa-warehouse"
+            )
+            .RequireAuthenticated();
+
+        inventoryMenu.AddItem(
             new ApplicationMenuItem(
-                InventoryMenus.Prefix, 
-                displayName: "Inventory", "~/Inventory", icon: "fa fa-globe")
-            .RequireAuthenticated());
+                InventoryMenus.Ingredients,
+                displayName: l["Ingredients"],
+                "~/Ingredients",
+                icon: "fa fa-carrot"
+            )
+            .RequirePermissions(InventoryPermissions.Ingredients.Default));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.Suppliers,
+                displayName: l["Suppliers"],
+                "~/Suppliers",
+                icon: "fa fa-truck"
+            )
+            .RequirePermissions(InventoryPermissions.Suppliers.Default));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.StockTransactions,
+                displayName: l["StockTransactions"],
+                "~/StockTransactions",
+                icon: "fa fa-arrow-right-arrow-left"
+            )
+            .RequirePermissions(InventoryPermissions.StockTransactions.Default));
+
+        context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;
     }

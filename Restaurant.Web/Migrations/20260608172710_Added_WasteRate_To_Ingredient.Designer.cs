@@ -12,7 +12,7 @@ using Volo.Abp.EntityFrameworkCore;
 
 namespace Restaurant.Web.Migrations
 {
-    [DbContext(typeof(WebMigrationDbContext))]
+    [DbContext(typeof(WebDbContext))]
     [Migration("20260608172710_Added_WasteRate_To_Ingredient")]
     partial class Added_WasteRate_To_Ingredient
     {
