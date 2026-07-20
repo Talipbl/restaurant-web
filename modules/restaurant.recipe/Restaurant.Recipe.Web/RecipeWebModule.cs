@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory;
+using Restaurant.Products;
 using Restaurant.Recipes.Localization;
 using Restaurant.Recipes.Web.Menus;
 using Volo.Abp.AspNetCore.Mvc.Localization;
@@ -14,6 +16,8 @@ namespace Restaurant.Recipes.Web;
 
 [DependsOn(
     typeof(RecipeApplicationContractsModule),
+    typeof(ProductApplicationContractsModule),
+    typeof(InventoryApplicationContractsModule),
     typeof(AbpAspNetCoreMvcUiThemeSharedModule),
     typeof(AbpMapperlyModule)
 )]

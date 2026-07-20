@@ -27,6 +27,12 @@ public class InventoryPermissions
         public const string Deactivate = Default + ".Deactivate";
     }
 
+    public static class StockTransactions
+    {
+        public const string Default = GroupName + ".StockTransactions";
+        public const string Create = Default + ".Create";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(InventoryPermissions));

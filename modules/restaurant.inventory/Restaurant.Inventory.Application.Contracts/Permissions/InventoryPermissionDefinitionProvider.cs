@@ -24,6 +24,9 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         suppliers.AddChild(InventoryPermissions.Suppliers.Delete, L("Permission:Delete"));
         suppliers.AddChild(InventoryPermissions.Suppliers.Activate, L("Permission:Activate"));
         suppliers.AddChild(InventoryPermissions.Suppliers.Deactivate, L("Permission:Deactivate"));
+
+        var stockTransactions = myGroup.AddPermission(InventoryPermissions.StockTransactions.Default, L("Permission:StockTransactions"));
+        stockTransactions.AddChild(InventoryPermissions.StockTransactions.Create, L("Permission:Create"));
     }
 
     private static LocalizableString L(string name)

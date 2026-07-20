@@ -18,7 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Restaurant.Recipe.Application\Restaurant.Recipe.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Recipe.Application.Contracts\Restaurant.Recipe.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
