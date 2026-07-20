@@ -93,7 +93,7 @@
                                 <a href="@Url.Page("./Edit", new { id = recipe.Id })" class="btn btn-primary btn-sm">
                                     <i class="fa fa-edit"></i>
                                 </a>
-                                <form method="post" asp-page-handler="@(recipe.IsActive ? "Deactivate" : "Activate")" class="d-inline">
+                                <form method="post" asp-page-handler="@(recipe.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@recipe.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterProductId" value="@Model.FilterProductId" />
@@ -102,7 +102,7 @@
                                         <i class="fa @(recipe.IsActive ? "fa-ban" : "fa-check")"></i>
                                     </abp-button>
                                 </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline">
+                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@recipe.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterProductId" value="@Model.FilterProductId" />

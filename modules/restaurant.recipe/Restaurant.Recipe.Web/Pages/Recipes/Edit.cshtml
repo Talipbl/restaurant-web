@@ -169,7 +169,7 @@
                     &nbsp;|&nbsp;
                     <strong>@L["CostPerPortion"]:</strong> @Model.Cost.Currency @Model.Cost.CostPerPortion.ToString("F2")
                 </p>
-                <form method="post" asp-page-handler="UpdateProductCost">
+                <form method="post" asp-page-handler="UpdateProductCost" class="ajax-form">
                     <input type="hidden" name="id" value="@Model.Id" />
                     <button type="submit" class="btn btn-outline-success btn-sm">
                         <i class="fa fa-sync"></i> @L["ApplyCostToProduct"]

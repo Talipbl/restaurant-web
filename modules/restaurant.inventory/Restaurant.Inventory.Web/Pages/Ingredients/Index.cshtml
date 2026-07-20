@@ -112,7 +112,7 @@
                                         title="@L["UnitConversions"]">
                                     <i class="fa fa-right-left"></i>
                                 </button>
-                                <form method="post" asp-page-handler="@(ingredient.IsActive ? "Deactivate" : "Activate")" class="d-inline">
+                                <form method="post" asp-page-handler="@(ingredient.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@ingredient.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
@@ -121,7 +121,7 @@
                                         <i class="fa @(ingredient.IsActive ? "fa-ban" : "fa-check")"></i>
                                     </abp-button>
                                 </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline">
+                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@ingredient.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
@@ -150,7 +150,7 @@
 <div class="modal fade" id="createIngredientModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create">
+            <form method="post" asp-page-handler="Create" class="ajax-form">
                 <input type="hidden" name="Filter" value="@Model.Filter" />
                 <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
                 <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
@@ -188,7 +188,7 @@
 <div class="modal fade" id="editIngredientModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Update">
+            <form method="post" asp-page-handler="Update" class="ajax-form">
                 <input type="hidden" name="Filter" value="@Model.Filter" />
                 <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
                 <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
@@ -256,7 +256,7 @@
                                         <td>@(conversion.IsForPurchase ? "✓" : "-")</td>
                                         <td>@(conversion.IsForRecipe ? "✓" : "-")</td>
                                         <td>
-                                            <form method="post" asp-page-handler="RemoveConversion" class="d-inline">
+                                            <form method="post" asp-page-handler="RemoveConversion" class="d-inline ajax-form">
                                                 <input type="hidden" name="id" value="@ingredient.Id" />
                                                 <input type="hidden" name="unitCode" value="@conversion.UnitCode" />
                                                 <input type="hidden" name="Filter" value="@Model.Filter" />
@@ -281,7 +281,7 @@
                     <h6>@L["AddConversion"]</h6>
                     @if (availableUnits.Any())
                     {
-                        <form method="post" asp-page-handler="AddConversion" class="row g-2 align-items-end">
+                        <form method="post" asp-page-handler="AddConversion" class="row g-2 align-items-end ajax-form">
                             <input type="hidden" name="ConversionIngredientId" value="@ingredient.Id" />
                             <input type="hidden" name="Filter" value="@Model.Filter" />
                             <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />

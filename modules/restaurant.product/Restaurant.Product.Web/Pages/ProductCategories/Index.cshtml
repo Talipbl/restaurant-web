@@ -113,7 +113,7 @@
                                             data-display-order="@category.DisplayOrder">
                                     <i class="fa fa-edit"></i>
                                 </abp-button>
-                                <form method="post" asp-page-handler="@(category.IsActive ? "Deactivate" : "Activate")" class="d-inline">
+                                <form method="post" asp-page-handler="@(category.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@category.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
@@ -122,7 +122,7 @@
                                         <i class="fa @(category.IsActive ? "fa-ban" : "fa-check")"></i>
                                     </abp-button>
                                 </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline">
+                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
                                     <input type="hidden" name="id" value="@category.Id" />
                                     <input type="hidden" name="Filter" value="@Model.Filter" />
                                     <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
@@ -151,7 +151,7 @@
 <div class="modal fade" id="createCategoryModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create">
+            <form method="post" asp-page-handler="Create" class="ajax-form">
                 <input type="hidden" name="Filter" value="@Model.Filter" />
                 <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
                 <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
@@ -183,7 +183,7 @@
 <div class="modal fade" id="editCategoryModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Update">
+            <form method="post" asp-page-handler="Update" class="ajax-form">
                 <input type="hidden" name="Filter" value="@Model.Filter" />
                 <input type="hidden" name="FilterParentCategoryId" value="@Model.FilterParentCategoryId" />
                 <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />

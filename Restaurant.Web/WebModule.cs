@@ -251,6 +251,11 @@ public class WebModule : AbpModule
             // InvariantNumberModelBinderProvider for details).
             options.ModelBinderProviders.Insert(0, new Restaurant.Web.ModelBinding.InvariantNumberModelBinderProvider());
         });
+
+        Configure<Volo.Abp.AspNetCore.ExceptionHandling.AbpExceptionHandlingOptions>(options =>
+        {
+            options.SendExceptionsDetailsToClients = true;
+        });
     }
 
     private static void ConfigureCookie(ServiceConfigurationContext context)
@@ -347,6 +352,7 @@ public class WebModule : AbpModule
                 bundle =>
                 {
                     bundle.AddFiles("/global-scripts.js");
+                    bundle.AddFiles("/js/ajax-forms.js");
                 }
             );
         });
