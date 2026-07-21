@@ -10,7 +10,7 @@ namespace Restaurant.Shared.Organizations
         {
             if (!currentOu.Id.HasValue)
             {
-                throw new BusinessException("Shared:OrganizationUnit:CurrentNotSelected")
+                throw new BusinessException(SharedErrorCodes.CurrentNotSelected)
                     .WithData("Header", "X-OrganizationUnitId");
             }
 

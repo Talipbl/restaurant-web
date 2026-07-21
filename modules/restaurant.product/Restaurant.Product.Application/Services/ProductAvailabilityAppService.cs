@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Permissions;
+using Restaurant.Products.Repositories;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -25,13 +26,13 @@ namespace Restaurant.Products.Services
     {
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
-        private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IProductOrganizationUnitRepository _productOrganizationUnitRepository;
         private readonly ProductManager _productManager;
 
         public ProductAvailabilityAppService(
             IRepository<Product, Guid> productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
-            IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IProductOrganizationUnitRepository productOrganizationUnitRepository,
             ProductManager productManager)
         {
             _productRepository = productRepository;
@@ -111,46 +112,21 @@ namespace Restaurant.Products.Services
 
         public async Task<PagedResultDto<ProductDto>> GetAvailableProductsAsync(Guid organizationUnitId, GetProductListInput input)
         {
-            using var _ = DataFilter.Disable<IMultiOrganizationUnit>();
+            var totalCount = await _productOrganizationUnitRepository.GetAvailableProductsCountAsync(
+                organizationUnitId: organizationUnitId,
+                categoryId: input.CategoryId,
+                isActive: input.IsActive,
+                isAvailableInMenu: input.IsAvailableInMenu,
+                filter: input.Filter);
 
-            var linkQuery = await _productOrganizationUnitRepository.GetQueryableAsync();
-            var productQuery = await _productRepository.GetQueryableAsync();
-
-            var query =
-                from link in linkQuery
-                where link.OrganizationUnitId == organizationUnitId
-                join product in productQuery on link.ProductId equals product.Id
-                select product;
-
-            if (input.CategoryId.HasValue)
-            {
-                query = query.Where(p => p.CategoryId == input.CategoryId.Value);
-            }
-
-            if (input.IsActive.HasValue)
-            {
-                query = query.Where(p => p.IsActive == input.IsActive.Value);
-            }
-
-            if (input.IsAvailableInMenu.HasValue)
-            {
-                query = query.Where(p => p.IsAvailableInMenu == input.IsAvailableInMenu.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                query = query.Where(p =>
-                    p.Name.Contains(input.Filter) ||
-                    p.Code.Contains(input.Filter));
-            }
-
-            var totalCount = query.Count();
-
-            query = query.OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name)
-                .Skip(input.SkipCount)
-                .Take(input.MaxResultCount);
-
-            var products = query.ToList();
+            var products = await _productOrganizationUnitRepository.GetAvailableProductsAsync(
+                organizationUnitId: organizationUnitId,
+                categoryId: input.CategoryId,
+                isActive: input.IsActive,
+                isAvailableInMenu: input.IsAvailableInMenu,
+                filter: input.Filter,
+                skipCount: input.SkipCount,
+                maxResultCount: input.MaxResultCount);
 
             var dtos = new List<ProductDto>();
             foreach (var product in products)

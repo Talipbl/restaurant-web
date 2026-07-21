@@ -1,6 +1,7 @@
 using Restaurant.Products;
 using Restaurant.Inventory;
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Recipes.EntityFrameworkCore.Repositories;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Modularity;
@@ -21,9 +22,7 @@ public class RecipeEntityFrameworkCoreModule : AbpModule
         context.Services.AddAbpDbContext<RecipeDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
-            /* Add custom repositories here. Example:
-             * options.AddRepository<Question, EfCoreQuestionRepository>();
-             */
+            options.AddRepository<Recipe, EfCoreRecipeRepository>();
         });
         
         Configure<AbpDbContextOptions>(options =>

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Restaurant.Recipes;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
@@ -11,16 +12,13 @@ using Volo.Abp.Domain.Services;
 
 namespace Restaurant.Recipes.Services
 {
-    /// <summary>
-    /// Reçete yönetimi domain service
-    /// Cross-module bağımlılık YOK - sadece Recipe aggregate ile çalışır
-    /// </summary>
     public class RecipeManager : DomainService, ITransientDependency
     {
         public RecipeManager()
         {
             
         }
+
         /// <summary>
         /// Verilen ingredient maliyet bilgileri ile reçete maliyetini hesapla
         /// </summary>
@@ -47,20 +45,15 @@ namespace Restaurant.Recipes.Services
             {
                 if (!ingredientCosts.TryGetValue(item.IngredientId, out var costInfo))
                 {
-                    throw new BusinessException(
-                        code: "Recipe:IngredientCostNotProvided",
-                        message: $"Cost info not provided for ingredient {item.IngredientId}"
-                    );
+                    throw new BusinessException(RecipeErrorCodes.IngredientCostNotProvided)
+                        .WithData("IngredientId", item.IngredientId);
                 }
 
                 // Para birimi kontrolü
                 currency ??= costInfo.Currency;
                 if (costInfo.Currency != currency)
                 {
-                    throw new BusinessException(
-                        code: "Recipe:MixedCurrency",
-                        message: "All ingredients must have same currency"
-                    );
+                    throw new BusinessException(RecipeErrorCodes.MixedCurrency);
                 }
 
                 // Maliyet hesaplama
@@ -71,10 +64,8 @@ namespace Restaurant.Recipes.Services
                 var yieldFactor = 1 - (costInfo.WastePercentage / 100m);
                 if (yieldFactor <= 0)
                 {
-                    throw new BusinessException(
-                        code: "Recipe:InvalidWastePercentage",
-                        message: $"Waste percentage must be less than 100 for ingredient {costInfo.IngredientName}"
-                    );
+                    throw new BusinessException(RecipeErrorCodes.InvalidWastePercentage)
+                        .WithData("IngredientName", costInfo.IngredientName);
                 }
 
                 var itemCost = baseCost / yieldFactor;
@@ -122,18 +113,12 @@ namespace Restaurant.Recipes.Services
         {
             if (!recipe.HasItems())
             {
-                throw new BusinessException(
-                    code: "Recipe:NoItems",
-                    message: "Recipe must have at least one item"
-                );
+                throw new BusinessException(RecipeErrorCodes.NoItems);
             }
 
             if (recipe.PortionSize <= 0)
             {
-                throw new BusinessException(
-                    code: "Recipe:InvalidPortionSize",
-                    message: "Portion size must be positive"
-                );
+                throw new BusinessException(RecipeErrorCodes.InvalidPortionSize);
             }
 
             // Duplicate ingredient kontrolü
@@ -145,10 +130,8 @@ namespace Restaurant.Recipes.Services
 
             if (duplicates.Any())
             {
-                throw new BusinessException(
-                    code: "Recipe:DuplicateIngredients",
-                    message: $"Recipe contains duplicate ingredients: {string.Join(", ", duplicates)}"
-                );
+                throw new BusinessException(RecipeErrorCodes.DuplicateIngredients)
+                    .WithData("Ingredients", string.Join(", ", duplicates));
             }
 
             var subrecipeIds = string.IsNullOrWhiteSpace(recipe.Subrecipes)
@@ -163,10 +146,8 @@ namespace Restaurant.Recipes.Services
 
             if (dublicateSubrecipes.Any())
             {
-                throw new BusinessException(
-                    code: "Recipe:DuplicateSubrecipes",
-                    message: $"Recipe contains duplicate subrecipes: {string.Join(", ", dublicateSubrecipes)}"
-                );
+                throw new BusinessException(RecipeErrorCodes.DuplicateSubrecipes)
+                    .WithData("Subrecipes", string.Join(", ", dublicateSubrecipes));
             }
         }
 

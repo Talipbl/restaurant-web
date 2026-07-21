@@ -12,9 +12,6 @@ using Volo.Abp.Guids;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// Ürün yönetimi domain service
-    /// </summary>
     public class ProductManager : DomainService, ITransientDependency
     {
         private readonly IRepository<Product, Guid> _productRepository;
@@ -46,20 +43,16 @@ namespace Restaurant.Products.Services
             var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId && c.IsActive);
             if (!categoryExists)
             {
-                throw new BusinessException(
-                    code: "Product:CategoryNotFound",
-                    message: $"Active category with ID {categoryId} not found"
-                );
+                throw new BusinessException(ProductErrorCodes.CategoryNotFound)
+                    .WithData("CategoryId", categoryId);
             }
 
             // Code unique mi kontrol
             var codeExists = await _productRepository.AnyAsync(p => p.Code == code);
             if (codeExists)
             {
-                throw new BusinessException(
-                    code: "Product:DuplicateCode",
-                    message: $"Product with code '{code}' already exists"
-                );
+                throw new BusinessException(ProductErrorCodes.DuplicateCode)
+                    .WithData("Code", code);
             }
 
             var product = new Product(
@@ -167,11 +160,10 @@ namespace Restaurant.Products.Services
 
             if (validateMargin && !IsPriceReasonable(product, minimumMarginPercentage))
             {
-                throw new BusinessException(
-                    code: "Product:InsufficientProfitMargin",
-                    message: $"Price {newPrice} results in profit margin of {product.ProfitMarginPercentage:F2}%, " +
-                             $"which is below minimum {minimumMarginPercentage}%"
-                );
+                throw new BusinessException(ProductErrorCodes.InsufficientProfitMargin)
+                    .WithData("Price", newPrice)
+                    .WithData("ProfitMargin", product.ProfitMarginPercentage?.ToString("F2"))
+                    .WithData("MinimumMargin", minimumMarginPercentage);
             }
         }
     }

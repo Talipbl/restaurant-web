@@ -43,6 +43,14 @@
     "SearchByNameOrCode": "Ad veya koda göre ara",
     "All": "Tümü",
     "Clear": "Temizle",
-    "Branches": "Şubeler"
+    "Branches": "Şubeler",
+
+    "Product:CategoryNotFound": "{CategoryId} numaralı aktif kategori bulunamadı",
+    "Product:DuplicateCode": "'{Code}' kodlu ürün zaten mevcut",
+    "Product:InsufficientProfitMargin": "{Price} fiyatı %{ProfitMargin} kâr marjı ile sonuçlanıyor, bu ise asgari %{MinimumMargin} değerinin altında",
+    "Product:DuplicateCategoryCode": "'{Code}' kodlu kategori zaten mevcut",
+    "Product:ParentCategoryNotFound": "Üst kategori bulunamadı",
+    "Product:SelfReferencingCategory": "Bir kategori kendi üst kategorisi olamaz",
+    "Product:CategoryHasChildren": "Alt kategorileri olan bir kategori silinemez"
   }
 }

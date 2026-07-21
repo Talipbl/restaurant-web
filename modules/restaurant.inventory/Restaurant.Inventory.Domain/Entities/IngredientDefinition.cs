@@ -72,19 +72,16 @@ namespace Restaurant.Inventory.Entities
         {
             if (alternativeUnit.Code == BaseUnit.Code)
             {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.ConversionUnitSameAsBaseUnit,
-                    message: $"'{alternativeUnit.Code}' is already the base unit of this ingredient; it cannot be added as an alternative unit conversion"
-                );
+                throw new BusinessException(InventoryErrorCodes.ConversionUnitSameAsBaseUnit)
+                    .WithData("UnitCode", alternativeUnit.Code);
             }
 
             var existing = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == alternativeUnit.Code);
             if (existing != null)
             {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.UnitConversionAlreadyExists,
-                    message: $"Unit conversion for '{alternativeUnit.Code}' already exists on ingredient '{Name}'"
-                );
+                throw new BusinessException(InventoryErrorCodes.UnitConversionAlreadyExists)
+                    .WithData("UnitCode", alternativeUnit.Code)
+                    .WithData("IngredientName", Name);
             }
 
             decimal factor;
@@ -98,11 +95,9 @@ namespace Restaurant.Inventory.Entities
             }
             else
             {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.ConversionFactorRequired,
-                    message: $"'{alternativeUnit.Code}' -> '{BaseUnit.Code}' dönüşümü otomatik hesaplanamıyor " +
-                             "(farklı ölçü tipi). Lütfen ConversionFactor değerini elle girin."
-                );
+                throw new BusinessException(InventoryErrorCodes.ConversionFactorRequired)
+                    .WithData("UnitCode", alternativeUnit.Code)
+                    .WithData("BaseUnitCode", BaseUnit.Code);
             }
 
             UnitConversions.Add(new IngredientUnitConversion(
@@ -133,10 +128,9 @@ namespace Restaurant.Inventory.Entities
             var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
             if (conversion == null)
             {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.UnitConversionNotFound,
-                    message: $"No conversion found for unit '{unitCode}' on ingredient '{Name}'"
-                );
+                throw new BusinessException(InventoryErrorCodes.UnitConversionNotFound)
+                    .WithData("UnitCode", unitCode)
+                    .WithData("IngredientName", Name);
             }
 
             return quantity * conversion.ConversionFactor;
@@ -153,10 +147,9 @@ namespace Restaurant.Inventory.Entities
             var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == targetUnitCode);
             if (conversion == null)
             {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.UnitConversionNotFound,
-                    message: $"No conversion found for unit '{targetUnitCode}' on ingredient '{Name}'"
-                );
+                throw new BusinessException(InventoryErrorCodes.UnitConversionNotFound)
+                    .WithData("UnitCode", targetUnitCode)
+                    .WithData("IngredientName", Name);
             }
 
             return baseQuantity / conversion.ConversionFactor;

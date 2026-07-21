@@ -79,20 +79,10 @@ namespace Restaurant.Inventory.Entities
 
         public void SetWasteRate(decimal wasteRate)
         {
-            if (wasteRate < 0)
+            if (wasteRate < 0 || wasteRate >= 100)
             {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.InvalidWasteRate,
-                    message: "Waste rate cannot be negative"
-                );
-            }
-
-            if (wasteRate >= 100)
-            {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.InvalidWasteRate,
-                    message: "Waste rate cannot be greater than or equal to 100"
-                );
+                throw new BusinessException(InventoryErrorCodes.InvalidWasteRate)
+                    .WithData("WasteRate", wasteRate);
             }
 
             WasteRate = wasteRate;

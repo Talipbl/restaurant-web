@@ -1,4 +1,5 @@
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Repositories;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,12 +17,12 @@ namespace Restaurant.Inventory.Services
     /// </summary>
     public class InventoryManager : DomainService
     {
-        private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+        private readonly IIngredientRepository _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
 
         public InventoryManager(
-            IRepository<Ingredient, Guid> ingredientRepository,
+            IIngredientRepository ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
             IRepository<StockTransaction, Guid> stockTransactionRepository)
         {
@@ -128,12 +129,11 @@ namespace Restaurant.Inventory.Services
             // Stok yeterli mi kontrol
             if (ingredient.CurrentStock < quantityInBase)
             {
-                throw new BusinessException(
-                    code: "Inventory:InsufficientStock",
-                    message: $"Insufficient stock for '{definition.Name}'. " +
-                             $"Required: {quantityInBase} {definition.BaseUnit.Code}, " +
-                             $"Available: {ingredient.CurrentStock} {definition.BaseUnit.Code}"
-                );
+                throw new BusinessException(InventoryErrorCodes.InsufficientStock)
+                    .WithData("IngredientName", definition.Name)
+                    .WithData("Required", quantityInBase)
+                    .WithData("Available", ingredient.CurrentStock)
+                    .WithData("UnitCode", definition.BaseUnit.Code);
             }
 
             // Stok düşür (entity metodu kullan)
@@ -178,20 +178,10 @@ namespace Restaurant.Inventory.Services
 
             if (insufficientItems.Any())
             {
-                var ingredientQuery = await _ingredientRepository.GetQueryableAsync();
-                var definitionQuery = await _definitionRepository.GetQueryableAsync();
+                var ingredientNames = await _ingredientRepository.GetDefinitionNamesAsync(insufficientItems);
 
-                var ingredientNames =
-                    (from i in ingredientQuery
-                     where insufficientItems.Contains(i.Id)
-                     join d in definitionQuery on i.IngredientDefinitionId equals d.Id
-                     select d.Name)
-                    .ToList();
-
-                throw new BusinessException(
-                    code: "Inventory:BulkInsufficientStock",
-                    message: $"Insufficient stock for: {string.Join(", ", ingredientNames)}"
-                );
+                throw new BusinessException(InventoryErrorCodes.BulkInsufficientStock)
+                    .WithData("Ingredients", string.Join(", ", ingredientNames));
             }
 
             // Hepsi yeterliyse düşüm yap

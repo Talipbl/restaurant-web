@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
+using Restaurant.Inventory.Repositories;
 using Restaurant.Shared.Data;
 using System;
 using System.Collections.Generic;
@@ -16,13 +17,13 @@ namespace Restaurant.Inventory.Services
 {
     public class StockTransactionAppService : AppService, IStockTransactionAppService
     {
-        private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
+        private readonly IStockTransactionRepository _stockTransactionRepository;
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly InventoryManager _inventoryManager;
 
         public StockTransactionAppService(
-            IRepository<StockTransaction, Guid> stockTransactionRepository,
+            IStockTransactionRepository stockTransactionRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
             InventoryManager inventoryManager)
@@ -35,36 +36,21 @@ namespace Restaurant.Inventory.Services
 
         public async Task<PagedResultDto<StockTransactionDto>> GetListAsync(GetStockTransactionListDto input)
         {
-            var query = await _stockTransactionRepository.GetQueryableAsync();
+            StockTransactionType? type = input.Type.HasValue ? (StockTransactionType)input.Type.Value : null;
 
-            if (input.IngredientId.HasValue)
-            {
-                query = query.Where(t => t.IngredientId == input.IngredientId.Value);
-            }
+            var totalCount = await _stockTransactionRepository.GetCountAsync(
+                ingredientId: input.IngredientId,
+                type: type,
+                startDate: input.StartDate,
+                endDate: input.EndDate);
 
-            if (input.Type.HasValue)
-            {
-                var type = (StockTransactionType)input.Type.Value;
-                query = query.Where(t => t.Type == type);
-            }
-
-            if (input.StartDate.HasValue)
-            {
-                query = query.Where(t => t.CreationTime >= input.StartDate.Value);
-            }
-
-            if (input.EndDate.HasValue)
-            {
-                query = query.Where(t => t.CreationTime <= input.EndDate.Value);
-            }
-
-            var totalCount = query.Count();
-
-            query = query.OrderByDescending(t => t.CreationTime);
-
-            query = query.Skip(input.SkipCount).Take(input.MaxResultCount);
-
-            var transactions = query.ToList();
+            var transactions = await _stockTransactionRepository.GetListAsync(
+                ingredientId: input.IngredientId,
+                type: type,
+                startDate: input.StartDate,
+                endDate: input.EndDate,
+                skipCount: input.SkipCount,
+                maxResultCount: input.MaxResultCount);
 
             var ingredientIds = transactions.Select(t => t.IngredientId).Distinct().ToList();
             var ingredientNames = await GetIngredientNamesAsync(ingredientIds);
@@ -79,12 +65,12 @@ namespace Restaurant.Inventory.Services
         {
             if (!Enum.IsDefined(typeof(StockTransactionType), input.Type))
             {
-                throw new BusinessException("Inventory:InvalidTransactionType");
+                throw new BusinessException(InventoryErrorCodes.InvalidTransactionType);
             }
 
             if (input.Quantity == 0)
             {
-                throw new BusinessException("Inventory:QuantityCannotBeZero");
+                throw new BusinessException(InventoryErrorCodes.QuantityCannotBeZero);
             }
 
             var type = (StockTransactionType)input.Type;
@@ -97,7 +83,7 @@ namespace Restaurant.Inventory.Services
                 case StockTransactionType.Return:
                     if (input.Quantity < 0)
                     {
-                        throw new BusinessException("Inventory:QuantityMustBePositive");
+                        throw new BusinessException(InventoryErrorCodes.QuantityMustBePositive);
                     }
 
                     transaction = await _inventoryManager.AddStockAsync(
@@ -114,7 +100,7 @@ namespace Restaurant.Inventory.Services
                 case StockTransactionType.Waste:
                     if (input.Quantity < 0)
                     {
-                        throw new BusinessException("Inventory:QuantityMustBePositive");
+                        throw new BusinessException(InventoryErrorCodes.QuantityMustBePositive);
                     }
 
                     transaction = await _inventoryManager.ConsumeStockAsync(
@@ -146,7 +132,7 @@ namespace Restaurant.Inventory.Services
                     break;
 
                 default:
-                    throw new BusinessException("Inventory:InvalidTransactionType");
+                    throw new BusinessException(InventoryErrorCodes.InvalidTransactionType);
             }
 
             var ingredientNames = await GetIngredientNamesAsync(new List<Guid> { transaction.IngredientId });

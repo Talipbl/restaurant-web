@@ -4,6 +4,7 @@ using Restaurant.Products.Entities;
 using Restaurant.Products.Services;
 using Restaurant.Recipes.Dtos;
 using Restaurant.Recipes.Permissions;
+using Restaurant.Recipes.Repositories;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,14 +20,10 @@ namespace Restaurant.Recipes.Services
 {
     public class RecipeAppService : AppService, IRecipeAppService
     {
-        private readonly IRepository<Recipe, Guid> _recipeRepository;
+        private readonly IRecipeRepository _recipeRepository;
         private readonly RecipeManager _recipeManager;
 
         // ✅ Cross-module repositories (Application layer'da)
-        // IngredientDefinition: tenant geneli, şube bağlamından bağımsız her zaman çözülür
-        // (isim/kod gösterimi ve birim doğrulaması için). Ingredient: o anki/erişilebilir
-        // şubenin stok+maliyet kaydı (global OU filtresiyle otomatik daralır) - sadece maliyet
-        // hesaplaması için gerekir.
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
         private readonly IRepository<Product, Guid> _productRepository;
@@ -36,7 +33,7 @@ namespace Restaurant.Recipes.Services
         private readonly ProductManager _productManager;
 
         public RecipeAppService(
-            IRepository<Recipe, Guid> recipeRepository,
+            IRecipeRepository recipeRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<Product, Guid> productRepository,
@@ -62,41 +59,19 @@ namespace Restaurant.Recipes.Services
 
         public async Task<PagedResultDto<RecipeDto>> GetListAsync(GetRecipeListDto input)
         {
-            var query = await _recipeRepository.GetQueryableAsync();
+            var totalCount = await _recipeRepository.GetCountAsync(
+                productId: input.ProductId,
+                isActive: input.IsActive,
+                organizationUnitId: input.OrganizationUnitId,
+                filter: input.Filter);
 
-            // Filters
-            if (input.ProductId.HasValue)
-            {
-                query = query.Where(r => r.ProductId == input.ProductId.Value);
-            }
-
-            if (input.IsActive.HasValue)
-            {
-                query = query.Where(r => r.IsActive == input.IsActive.Value);
-            }
-
-            if (input.OrganizationUnitId.HasValue)
-            {
-                // "Bu şubede kullanılabilir" = tenant geneli (null) + tam olarak bu şubeye özel
-                var ouId = input.OrganizationUnitId.Value;
-                query = query.Where(r => r.OrganizationUnitId == null || r.OrganizationUnitId == ouId);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                query = query.Where(r => r.Name.Contains(input.Filter));
-            }
-
-            // Count
-            var totalCount = query.Count();
-
-            // Sorting
-            query = query.OrderBy(r => r.CreationTime);
-
-            // Paging
-            query = query.Skip(input.SkipCount).Take(input.MaxResultCount);
-
-            var recipes = query.ToList();
+            var recipes = await _recipeRepository.GetListAsync(
+                productId: input.ProductId,
+                isActive: input.IsActive,
+                organizationUnitId: input.OrganizationUnitId,
+                filter: input.Filter,
+                skipCount: input.SkipCount,
+                maxResultCount: input.MaxResultCount);
 
             // Map to DTO with cross-module data
             var recipeDtos = new List<RecipeDto>();
@@ -131,10 +106,9 @@ namespace Restaurant.Recipes.Services
 
                 if (!validUnits.Contains(itemDto.UnitCode))
                 {
-                    throw new Volo.Abp.BusinessException(
-                        code: "Recipe:InvalidUnit",
-                        message: $"Unit '{itemDto.UnitCode}' is not valid for '{definition.Name}'"
-                    );
+                    throw new BusinessException(RecipeErrorCodes.InvalidUnit)
+                        .WithData("UnitCode", itemDto.UnitCode)
+                        .WithData("IngredientName", definition.Name);
                 }
             }
 
@@ -313,10 +287,7 @@ namespace Restaurant.Recipes.Services
 
             if (recipe.OrganizationUnitId != null)
             {
-                throw new BusinessException(
-                    code: "Recipe:CannotSyncBranchSpecificRecipeCost",
-                    message: "Only the tenant-wide recipe's cost can be applied to the shared Product cost"
-                );
+                throw new BusinessException(RecipeErrorCodes.CannotSyncBranchSpecificRecipeCost);
             }
 
             var costDto = await CalculateCostAsync(recipeId);
@@ -343,10 +314,8 @@ namespace Restaurant.Recipes.Services
                 var ouExists = await _organizationUnitRepository.AnyAsync(ou => ou.Id == organizationUnitId.Value);
                 if (!ouExists)
                 {
-                    throw new BusinessException(
-                        code: "Recipe:OrganizationUnitNotFound",
-                        message: $"Organization unit {organizationUnitId.Value} not found"
-                    );
+                    throw new BusinessException(RecipeErrorCodes.OrganizationUnitNotFound)
+                        .WithData("OrganizationUnitId", organizationUnitId.Value);
                 }
             }
 
@@ -358,12 +327,8 @@ namespace Restaurant.Recipes.Services
 
             if (duplicateExists)
             {
-                throw new BusinessException(
-                    code: "Recipe:DuplicateActiveRecipeForScope",
-                    message: organizationUnitId.HasValue
-                        ? "This branch already has an active recipe for this product"
-                        : "This product already has an active tenant-wide recipe"
-                );
+                throw new BusinessException(RecipeErrorCodes.DuplicateActiveRecipeForScope)
+                    .WithData("Scope", organizationUnitId.HasValue ? L["BranchSpecific"] : L["TenantWide"]);
             }
         }
 
@@ -378,10 +343,7 @@ namespace Restaurant.Recipes.Services
 
             if (definitions.Count != ids.Count)
             {
-                throw new BusinessException(
-                    code: "Recipe:InvalidIngredients",
-                    message: "Some ingredients do not exist"
-                );
+                throw new BusinessException(RecipeErrorCodes.InvalidIngredients);
             }
 
             return definitions.ToDictionary(d => d.Id);
@@ -412,10 +374,8 @@ namespace Restaurant.Recipes.Services
                 var missingNames = missingIds.Select(missingId =>
                     definitionDict.TryGetValue(missingId, out var d) ? d.Name : missingId.ToString());
 
-                throw new BusinessException(
-                    code: "Recipe:IngredientNotStockedInCurrentBranch",
-                    message: $"The following ingredients are not stocked in the current organization unit: {string.Join(", ", missingNames)}"
-                );
+                throw new BusinessException(RecipeErrorCodes.IngredientNotStockedInCurrentBranch)
+                    .WithData("Ingredients", string.Join(", ", missingNames));
             }
 
             var inactiveStock = stockByDefinitionId.Values.FirstOrDefault(s => !s.IsActive);
@@ -423,10 +383,8 @@ namespace Restaurant.Recipes.Services
             {
                 var name = definitionDict.TryGetValue(inactiveStock.IngredientDefinitionId, out var d) ? d.Name : inactiveStock.IngredientDefinitionId.ToString();
 
-                throw new BusinessException(
-                    code: "Recipe:InactiveIngredient",
-                    message: $"Ingredient '{name}' is inactive"
-                );
+                throw new BusinessException(RecipeErrorCodes.InactiveIngredient)
+                    .WithData("IngredientName", name);
             }
 
             var costMap = new Dictionary<Guid, IngredientCostInfo>();
@@ -505,10 +463,9 @@ namespace Restaurant.Recipes.Services
                 {
                     if (!definitionDict.TryGetValue(item.IngredientId, out var definition))
                     {
-                        throw new BusinessException(
-                            code: "Recipe:IngredientDefinitionNotFound",
-                            message: $"Ingredient definition {item.IngredientId} referenced by recipe item {item.Id} no longer exists"
-                        );
+                        throw new BusinessException(RecipeErrorCodes.IngredientDefinitionNotFound)
+                            .WithData("IngredientId", item.IngredientId)
+                            .WithData("RecipeItemId", item.Id);
                     }
 
                     return new RecipeItemDto

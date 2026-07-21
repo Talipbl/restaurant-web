@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Permissions;
+using Restaurant.Products.Repositories;
 using Restaurant.Shared.Data;
 using System;
 using System.Collections.Generic;
@@ -9,19 +11,18 @@ using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Repositories;
-using Restaurant.Products.Permissions;
 
 namespace Restaurant.Products.Services
 {
     public class ProductsAppService : AppService, IProductsAppService
     {
-        private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IProductRepository _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
 
         public ProductsAppService(
-            IRepository<Product, Guid> productRepository,
+            IProductRepository productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu)
@@ -40,55 +41,20 @@ namespace Restaurant.Products.Services
 
         public async Task<PagedResultDto<ProductDto>> GetListAsync(GetProductListInput input)
         {
-            var query = await _productRepository.GetQueryableAsync();
+            var totalCount = await _productRepository.GetCountAsync(
+                categoryId: input.CategoryId,
+                isActive: input.IsActive,
+                isAvailableInMenu: input.IsAvailableInMenu,
+                filter: input.Filter);
 
-            // Filters
-            if (input.CategoryId.HasValue)
-            {
-                query = query.Where(p => p.CategoryId == input.CategoryId.Value);
-            }
-
-            if (input.IsActive.HasValue)
-            {
-                query = query.Where(p => p.IsActive == input.IsActive.Value);
-            }
-
-            if (input.IsAvailableInMenu.HasValue)
-            {
-                query = query.Where(p => p.IsAvailableInMenu == input.IsAvailableInMenu.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                query = query.Where(p =>
-                    p.Name.Contains(input.Filter) ||
-                    p.Code.Contains(input.Filter));
-            }
-
-            // Count
-            var totalCount = query.Count();
-
-            // Sorting
-            if (!string.IsNullOrWhiteSpace(input.Sorting))
-            {
-                query = input.Sorting switch
-                {
-                    "Name" => query.OrderBy(p => p.Name),
-                    "Name DESC" => query.OrderByDescending(p => p.Name),
-                    "Price" => query.OrderBy(p => p.Price),
-                    "Price DESC" => query.OrderByDescending(p => p.Price),
-                    _ => query.OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name)
-                };
-            }
-            else
-            {
-                query = query.OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name);
-            }
-
-            // Paging
-            query = query.Skip(input.SkipCount).Take(input.MaxResultCount);
-
-            var products = query.ToList();
+            var products = await _productRepository.GetListAsync(
+                categoryId: input.CategoryId,
+                isActive: input.IsActive,
+                isAvailableInMenu: input.IsAvailableInMenu,
+                filter: input.Filter,
+                sorting: input.Sorting,
+                skipCount: input.SkipCount,
+                maxResultCount: input.MaxResultCount);
 
             var dtos = new List<ProductDto>();
             foreach (var product in products)
@@ -101,11 +67,7 @@ namespace Restaurant.Products.Services
 
         public async Task<List<ProductLookupDto>> GetLookupAsync()
         {
-            var query = await _productRepository.GetQueryableAsync();
-            var products = query
-                .Where(p => p.IsActive)
-                .OrderBy(p => p.Name)
-                .ToList();
+            var products = await _productRepository.GetActiveListAsync();
             return ObjectMapper.Map<List<Product>, List<ProductLookupDto>>(products);
         }
 
@@ -157,10 +119,8 @@ namespace Restaurant.Products.Services
                 var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == input.CategoryId && c.IsActive);
                 if (!categoryExists)
                 {
-                    throw new BusinessException(
-                        code: "Product:CategoryNotFound",
-                        message: "Active category not found"
-                    );
+                    throw new BusinessException(ProductErrorCodes.CategoryNotFound)
+                        .WithData("CategoryId", input.CategoryId);
                 }
                 product.SetCategory(input.CategoryId);
             }

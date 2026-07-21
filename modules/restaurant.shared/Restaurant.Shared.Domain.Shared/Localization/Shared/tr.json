@@ -35,6 +35,11 @@
     "Permission:OrganizationUnits.Edit": "Düzenle",
     "Permission:OrganizationUnits.Delete": "Sil",
     "Permission:OrganizationUnits.ManageUsers": "Kullanıcıları Yönet",
-    "Permission:OrganizationUnits.ViewAll": "Tümünü Gör (Yönetici)"
+    "Permission:OrganizationUnits.ViewAll": "Tümünü Gör (Yönetici)",
+
+    "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
+    "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
+    "Shared:OrganizationUnit:CannotMoveToSelf": "Bir organizasyon birimi kendi altına taşınamaz",
+    "Shared:OrganizationUnit:CannotMoveToDescendant": "Bir organizasyon birimi kendi alt birimlerinden birinin altına taşınamaz"
   }
 }

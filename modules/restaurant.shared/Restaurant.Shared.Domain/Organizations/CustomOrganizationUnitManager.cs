@@ -95,7 +95,7 @@ namespace Restaurant.Shared.Organizations
 
             if (childCount > 0)
             {
-                throw new BusinessException("Shared:OrganizationUnit:HasChildren")
+                throw new BusinessException(SharedErrorCodes.HasChildren)
                     .WithData("DisplayName", organizationUnit.DisplayName);
             }
 
@@ -162,14 +162,14 @@ namespace Restaurant.Shared.Organizations
             // Kendisine taşınamaz
             if (organizationUnit.Id == newParentId)
             {
-                throw new BusinessException("Shared:OrganizationUnit:CannotMoveToSelf");
+                throw new BusinessException(SharedErrorCodes.CannotMoveToSelf);
             }
 
             // Alt birimlerine taşınamaz
             var parent = await _organizationUnitRepository.GetAsync(newParentId);
             if (parent.Code.StartsWith(organizationUnit.Code + "."))
             {
-                throw new BusinessException("Shared:OrganizationUnit:CannotMoveToDescendant");
+                throw new BusinessException(SharedErrorCodes.CannotMoveToDescendant);
             }
         }
 

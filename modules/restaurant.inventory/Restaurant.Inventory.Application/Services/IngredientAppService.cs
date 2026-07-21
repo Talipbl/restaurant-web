@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
+using Restaurant.Inventory.Repositories;
+using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using System;
 using System.Collections.Generic;
@@ -21,14 +23,14 @@ namespace Restaurant.Inventory.Services
     /// </summary>
     public class IngredientAppService : AppService, IIngredientAppService
     {
-        private readonly IRepository<Ingredient, Guid> _ingredientRepository;
-        private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
+        private readonly IIngredientRepository _ingredientRepository;
+        private readonly IIngredientDefinitionRepository _definitionRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
 
         public IngredientAppService(
-            IRepository<Ingredient, Guid> ingredientRepository,
-            IRepository<IngredientDefinition, Guid> definitionRepository,
+            IIngredientRepository ingredientRepository,
+            IIngredientDefinitionRepository definitionRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             ICurrentOrganizationUnit currentOu)
         {
@@ -47,52 +49,18 @@ namespace Restaurant.Inventory.Services
 
         public async Task<PagedResultDto<IngredientDto>> GetListAsync(GetIngredientListDto input)
         {
-            var ingredientQuery = await _ingredientRepository.GetQueryableAsync();
-            var definitionQuery = await _definitionRepository.GetQueryableAsync();
+            var totalCount = await _ingredientRepository.GetCountWithDefinitionAsync(
+                isActive: input.IsActive,
+                isBelowReorderPoint: input.IsBelowReorderPoint,
+                filter: input.Filter);
 
-            var query =
-                from i in ingredientQuery
-                join d in definitionQuery on i.IngredientDefinitionId equals d.Id
-                select new { Ingredient = i, Definition = d };
-
-            // Filters
-            if (input.IsActive.HasValue)
-            {
-                query = query.Where(x => x.Ingredient.IsActive == input.IsActive.Value);
-            }
-
-            if (input.IsBelowReorderPoint.HasValue && input.IsBelowReorderPoint.Value)
-            {
-                query = query.Where(x => x.Ingredient.CurrentStock <= x.Ingredient.ReorderPoint);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                query = query.Where(x =>
-                    x.Definition.Name.Contains(input.Filter) ||
-                    x.Definition.Code.Contains(input.Filter));
-            }
-
-            // Count
-            var totalCount = query.Count();
-
-            // Sorting
-            query = !string.IsNullOrWhiteSpace(input.Sorting)
-                ? input.Sorting switch
-                {
-                    "Name" => query.OrderBy(x => x.Definition.Name),
-                    "Name DESC" => query.OrderByDescending(x => x.Definition.Name),
-                    "Code" => query.OrderBy(x => x.Definition.Code),
-                    "CurrentStock" => query.OrderBy(x => x.Ingredient.CurrentStock),
-                    "CurrentStock DESC" => query.OrderByDescending(x => x.Ingredient.CurrentStock),
-                    _ => query.OrderBy(x => x.Definition.Name)
-                }
-                : query.OrderBy(x => x.Definition.Name);
-
-            // Paging
-            query = query.Skip(input.SkipCount).Take(input.MaxResultCount);
-
-            var results = query.ToList();
+            var results = await _ingredientRepository.GetListWithDefinitionAsync(
+                isActive: input.IsActive,
+                isBelowReorderPoint: input.IsBelowReorderPoint,
+                filter: input.Filter,
+                sorting: input.Sorting,
+                skipCount: input.SkipCount,
+                maxResultCount: input.MaxResultCount);
 
             var dtos = results.Select(x => MapToIngredientDto(x.Ingredient, x.Definition)).ToList();
 
@@ -101,16 +69,7 @@ namespace Restaurant.Inventory.Services
 
         public async Task<List<IngredientLookupDto>> GetLookupAsync()
         {
-            var ingredientQuery = await _ingredientRepository.GetQueryableAsync();
-            var definitionQuery = await _definitionRepository.GetQueryableAsync();
-
-            var results =
-                (from i in ingredientQuery
-                 where i.IsActive
-                 join d in definitionQuery on i.IngredientDefinitionId equals d.Id
-                 orderby d.Name
-                 select new { Ingredient = i, Definition = d })
-                .ToList();
+            var results = await _ingredientRepository.GetActiveListWithDefinitionAsync();
 
             return results.Select(x => new IngredientLookupDto
             {
@@ -125,9 +84,7 @@ namespace Restaurant.Inventory.Services
 
         public async Task<List<IngredientDefinitionLookupDto>> GetDefinitionLookupAsync()
         {
-            var query = await _definitionRepository.GetQueryableAsync();
-
-            var definitions = query.OrderBy(d => d.Name).ToList();
+            var definitions = await _definitionRepository.GetLookupListAsync();
 
             return definitions.Select(d => new IngredientDefinitionLookupDto
             {
@@ -144,10 +101,8 @@ namespace Restaurant.Inventory.Services
             // Code unique kontrolü (tenant geneli tanım)
             if (await _definitionRepository.AnyAsync(d => d.Code == input.Code))
             {
-                throw new BusinessException(
-                    code: "Inventory:DuplicateIngredientCode",
-                    message: $"Ingredient with code '{input.Code}' already exists"
-                );
+                throw new BusinessException(InventoryErrorCodes.DuplicateIngredientCode)
+                    .WithData("Code", input.Code);
             }
 
             // Base unit oluştur
@@ -195,10 +150,7 @@ namespace Restaurant.Inventory.Services
                     ou => targetOrganizationUnitIds.Contains(ou.Id));
                 if (existingCount != targetOrganizationUnitIds.Count)
                 {
-                    throw new BusinessException(
-                        code: "Inventory:OrganizationUnitNotFound",
-                        message: "One or more selected organization units do not exist"
-                    );
+                    throw new BusinessException(InventoryErrorCodes.OrganizationUnitNotFound);
                 }
             }
             else if (_currentOu.Id.HasValue)
@@ -207,7 +159,7 @@ namespace Restaurant.Inventory.Services
             }
             else
             {
-                throw new BusinessException("Shared:OrganizationUnit:CurrentNotSelected")
+                throw new BusinessException(SharedErrorCodes.CurrentNotSelected)
                     .WithData("Header", "X-OrganizationUnitId");
             }
 
@@ -425,10 +377,8 @@ namespace Restaurant.Inventory.Services
                 "lt" => UnitOfMeasure.Liter,
                 "ml" => UnitOfMeasure.Milliliter,
                 "pcs" => UnitOfMeasure.Piece,
-                _ => throw new BusinessException(
-                    code: "Inventory:InvalidUnit",
-                    message: $"Unit '{unitCode}' is not supported. Supported units: kg, g, lt, ml, pcs"
-                )
+                _ => throw new BusinessException(InventoryErrorCodes.InvalidUnit)
+                    .WithData("UnitCode", unitCode)
             };
         }
     }

@@ -1,0 +1,23 @@
+{
+  "culture": "ru",
+  "texts": {
+    "MyAccount": "Мой аккаунт",
+    "SamplePageMessage": "Пример страницы для модуля Inventory",
+
+    "Inventory:InvalidWasteRate": "Процент отходов должен быть от 0 до 100 (не включая 100). Введено: {WasteRate}",
+    "Inventory:ConversionUnitSameAsBaseUnit": "'{UnitCode}' уже является базовой единицей этого ингредиента; её нельзя добавить как альтернативную единицу",
+    "Inventory:UnitConversionAlreadyExists": "Преобразование для единицы '{UnitCode}' уже существует у ингредиента '{IngredientName}'",
+    "Inventory:ConversionFactorRequired": "Преобразование '{UnitCode}' -> '{BaseUnitCode}' невозможно рассчитать автоматически (другой тип измерения). Пожалуйста, введите коэффициент преобразования вручную.",
+    "Inventory:UnitConversionNotFound": "Преобразование для единицы '{UnitCode}' не найдено у ингредиента '{IngredientName}'",
+    "Inventory:InsufficientStock": "Недостаточно запасов для '{IngredientName}'. Требуется: {Required} {UnitCode}, Доступно: {Available} {UnitCode}",
+    "Inventory:BulkInsufficientStock": "Недостаточно запасов для: {Ingredients}",
+    "Inventory:DuplicateIngredientCode": "Ингредиент с кодом '{Code}' уже существует",
+    "Inventory:OrganizationUnitNotFound": "Один или несколько выбранных филиалов не существуют",
+    "Inventory:InvalidUnit": "Единица '{UnitCode}' не поддерживается. Поддерживаемые единицы: kg, g, lt, ml, pcs",
+    "Inventory:DuplicateSupplierCode": "Поставщик с кодом '{Code}' уже существует",
+    "Inventory:DuplicateSupplierVknTckn": "Поставщик с ИНН '{IdentityNumber}' уже существует",
+    "Inventory:InvalidTransactionType": "Недопустимый тип складской операции",
+    "Inventory:QuantityCannotBeZero": "Количество не может быть равно нулю",
+    "Inventory:QuantityMustBePositive": "Количество должно быть положительным для этого типа операции"
+  }
+}

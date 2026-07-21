@@ -14,4 +14,30 @@ public static class InventoryErrorCodes
     public const string UnitConversionAlreadyExists = "Inventory:UnitConversionAlreadyExists";
     public const string ConversionFactorRequired = "Inventory:ConversionFactorRequired";
     public const string UnitConversionNotFound = "Inventory:UnitConversionNotFound";
+
+    /* ========================================
+     * INVENTORY MANAGER
+     * ======================================== */
+    public const string InsufficientStock = "Inventory:InsufficientStock";
+    public const string BulkInsufficientStock = "Inventory:BulkInsufficientStock";
+
+    /* ========================================
+     * INGREDIENT APP SERVICE
+     * ======================================== */
+    public const string DuplicateIngredientCode = "Inventory:DuplicateIngredientCode";
+    public const string OrganizationUnitNotFound = "Inventory:OrganizationUnitNotFound";
+    public const string InvalidUnit = "Inventory:InvalidUnit";
+
+    /* ========================================
+     * SUPPLIER APP SERVICE
+     * ======================================== */
+    public const string DuplicateSupplierCode = "Inventory:DuplicateSupplierCode";
+    public const string DuplicateSupplierVknTckn = "Inventory:DuplicateSupplierVknTckn";
+
+    /* ========================================
+     * STOCK TRANSACTION APP SERVICE
+     * ======================================== */
+    public const string InvalidTransactionType = "Inventory:InvalidTransactionType";
+    public const string QuantityCannotBeZero = "Inventory:QuantityCannotBeZero";
+    public const string QuantityMustBePositive = "Inventory:QuantityMustBePositive";
 }
