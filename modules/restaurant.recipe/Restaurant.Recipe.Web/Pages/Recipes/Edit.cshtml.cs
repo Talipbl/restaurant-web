@@ -119,7 +119,7 @@ public class EditModel : RecipePageModel
 
             SubrecipeIds = recipe.Subrecipes?.Select(sr => sr.Id).ToList() ?? new List<Guid>();
 
-            ExistingScopeDisplayName = recipe.OrganizationUnitId.HasValue
+            ExistingScopeDisplayName = recipe.OrganizationUnitId.HasValue && recipe.OrganizationUnitId != Guid.Empty
                 ? recipe.OrganizationUnitName ?? recipe.OrganizationUnitId.ToString()
                 : null;
 

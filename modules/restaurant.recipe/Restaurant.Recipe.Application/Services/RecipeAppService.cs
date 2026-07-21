@@ -435,9 +435,9 @@ namespace Restaurant.Recipes.Services
 
             // ✅ Cross-module (Identity): şubeye özel reçeteler için şube adı
             string? organizationUnitName = null;
-            if (recipe.OrganizationUnitId.HasValue)
+            if (recipe.OrganizationUnitId != Guid.Empty)
             {
-                var organizationUnit = await _organizationUnitRepository.FindAsync(recipe.OrganizationUnitId.Value);
+                var organizationUnit = await _organizationUnitRepository.FindAsync(recipe.OrganizationUnitId);
                 organizationUnitName = organizationUnit?.DisplayName;
             }
 

@@ -72,13 +72,15 @@ public abstract class OrganizationUnitFilteredDbContext<TDbContext> : AbpDbConte
             return e => true;
         }
 
-        // Not: dallardan biri ".Value" ile unwrap etseydi, EF Core'un parametre çıkarma adımı
-        // ternary'nin hangi dalın çalışacağına bakmaksızın HER İKİ dalı da eager değerlendirip
-        // null bir Nullable<Guid> üzerinde ".Value" çağırarak "Nullable object must have a value"
-        // hatası fırlatıyordu. Guid? == Guid karşılaştırması ise ".Value" gerektirmeden (HasValue
-        // false ise otomatik false döner) doğru SQL'e çevriliyor.
+        // Guid.Empty istisnası: Herhangi bir sebeple hiçbir
+        // şubeye atanmamış kayıtlar, OrganizationUnitId = Guid.Empty ile saklanıyor. Bu satırlar
+        // normal eşleşme mantığına (current OU / erişilebilir OU listesi) hiçbir zaman giremez -
+        // aksi halde tüm kullanıcılardan gizli kalırlar. Bu yüzden Guid.Empty, "hiçbir şubeye özel
+        // değil / herkese açık" anlamına gelen bir sentinel olarak ele alınıp filtreden bağımsız
+        // her zaman dahil ediliyor.
         return e =>
             !IsOrganizationUnitFilterEnabled()
+            || ((IMultiOrganizationUnit)e).OrganizationUnitId == Guid.Empty
             || (GetCurrentOrganizationUnitId().HasValue
                 ? GetCurrentOrganizationUnitId() == ((IMultiOrganizationUnit)e).OrganizationUnitId
                 : GetAccessibleOrganizationUnitIds().Contains(((IMultiOrganizationUnit)e).OrganizationUnitId));

@@ -1,9 +1,8 @@
-﻿using System;
+﻿using Restaurant.Shared.Organizations;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
@@ -14,7 +13,7 @@ namespace Restaurant.Recipes
     /// <summary>
     /// Bir ürünün nasıl yapıldığını tanımlayan reçete
     /// </summary>
-    public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant
+    public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
         /// <summary>
         /// Hangi ürün için reçete (Product modülünden referans)
@@ -64,12 +63,7 @@ namespace Restaurant.Recipes
         public string Subrecipes { get; private set; }
 
         public Guid? TenantId {  get; private set; }
-
-        /// <summary>
-        /// Null ise reçete tenant genelinde tanımlıdır ve tüm şubeler kullanabilir. Dolu ise
-        /// reçete yalnızca bu şubeye özeldir (o şube, ürün için kendi reçetesini tanımlamış demektir).
-        /// </summary>
-        public Guid? OrganizationUnitId { get; private set; }
+        public Guid OrganizationUnitId { get; set; }
 
         private Recipe()
         {
@@ -89,7 +83,7 @@ namespace Restaurant.Recipes
             ProductId = productId;
             SetPortionSize(portionSize, portionUnit);
             Name = name;
-            OrganizationUnitId = organizationUnitId;
+            OrganizationUnitId = organizationUnitId ?? Guid.Empty;
             IsActive = true;
             Items = new List<RecipeItem>();
             Subrecipes = string.Empty;

@@ -81,7 +81,7 @@
                                 }
                             </td>
                             <td>
-                                @if (recipe.OrganizationUnitId.HasValue)
+                                @if (recipe.OrganizationUnitId.HasValue && recipe.OrganizationUnitId != Guid.Empty)
                                 {
                                     <span class="badge bg-secondary">@(recipe.OrganizationUnitName ?? L["BranchSpecific"].Value)</span>
                                 }

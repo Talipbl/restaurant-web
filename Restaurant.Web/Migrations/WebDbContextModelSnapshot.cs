@@ -764,7 +764,7 @@ namespace Restaurant.Web.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid?>("OrganizationUnitId")
+                    b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("PortionSize")

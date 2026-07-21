@@ -100,7 +100,7 @@
                                    id="IsBranchSpecific" disabled="@(!Model.CurrentOrganizationUnitId.HasValue ? "disabled" : null)" />
                             <label class="form-check-label" for="IsBranchSpecific">
                                 @L["MakeBranchSpecific"]
-                                @if (Model.CurrentOrganizationUnitId.HasValue)
+                                @if (Model.CurrentOrganizationUnitId.HasValue && Model.CurrentOrganizationUnitId != Guid.Empty)
                                 {
                                     <text> (@Model.CurrentOrganizationUnitDisplayName)</text>
                                 }
