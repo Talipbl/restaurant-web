@@ -35,12 +35,14 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public const string DbSchema = null;
 
     // Define a DbSet for each entity of the application
+    public DbSet<IngredientDefinition> IngredientDefinitions { get; set; }
     public DbSet<Ingredient> Ingredients { get; set; }
     public DbSet<StockTransaction> StockTransactions { get; set; }
 
     public DbSet<Recipe> Recipes { get; set; }
 
     public DbSet<Product> Products { get; set; }
+    public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }
 

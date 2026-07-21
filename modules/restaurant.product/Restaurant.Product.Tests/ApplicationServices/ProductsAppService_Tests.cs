@@ -18,6 +18,7 @@ namespace Restaurant.Products.Tests.ApplicationServices;
 public class ProductsAppService_Tests : ProductIntegrationTestBase
 {
     private readonly IProductsAppService _productsAppService;
+    private readonly IProductAvailabilityAppService _availabilityAppService;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
@@ -26,6 +27,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     public ProductsAppService_Tests()
     {
         _productsAppService = GetRequiredService<IProductsAppService>();
+        _availabilityAppService = GetRequiredService<IProductAvailabilityAppService>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
@@ -57,34 +59,40 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             dto.Id.ShouldNotBe(Guid.Empty);
             dto.Name.ShouldBe("Margherita Pizza");
             dto.Code.ShouldBe("PZ-001");
-            dto.OrganizationUnitId.ShouldBe(ouId);
             dto.CategoryId.ShouldBe(category.Id);
             dto.CategoryName.ShouldBe(category.Name);
             dto.IsActive.ShouldBeTrue();
             dto.IsAvailableInMenu.ShouldBeTrue();
+
+            var enabledOuIds = await _availabilityAppService.GetOrganizationUnitIdsAsync(dto.Id);
+            enabledOuIds.ShouldContain(ouId);
         });
     }
 
+    /// <summary>
+    /// Product artık tenant geneli bir katalog kaydı; oluşturmak için seçili bir current OU
+    /// zorunlu değil. Current OU seçili değilse ürün hiçbir şubede otomatik açılmaz.
+    /// </summary>
     [Fact]
-    public async Task Should_Throw_When_Creating_Product_Without_Current_OrganizationUnit_Selected()
+    public async Task Should_Create_Product_Without_Any_Branch_When_No_Current_OrganizationUnit_Selected()
     {
         await WithUnitOfWorkAsync(async () =>
         {
             _currentOu.Change(null);
             var category = await CreateTestCategoryAsync();
 
-            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            var dto = await _productsAppService.CreateAsync(new CreateProductDto
             {
-                await _productsAppService.CreateAsync(new CreateProductDto
-                {
-                    Name = "No OU Product",
-                    Code = "NOOU-001",
-                    CategoryId = category.Id,
-                    Price = 10m
-                });
+                Name = "No OU Product",
+                Code = "NOOU-001",
+                CategoryId = category.Id,
+                Price = 10m
             });
 
-            exception.Code.ShouldBe("Shared:OrganizationUnit:CurrentNotSelected");
+            dto.ShouldNotBeNull();
+
+            var enabledOuIds = await _availabilityAppService.GetOrganizationUnitIdsAsync(dto.Id);
+            enabledOuIds.ShouldBeEmpty();
         });
     }
 
@@ -484,17 +492,15 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
 
     #endregion
 
-    #region Organization Unit isolation
+    #region Organization Unit availability
 
     /// <summary>
-    /// İzolasyon, ProductsAppService'te değil, production'daki WebDbContext ile birebir aynı
-    /// mantığı kullanan ProductTestDbContext'teki global query filter'da (bkz.
-    /// OrganizationUnitFilteredDbContext) sağlanıyor. IMultiOrganizationUnit filtresi bu modül
-    /// testlerinde varsayılan kapalı (ConfigureOrganizationUnitDataFilter), bu yüzden burada
-    /// açıkça devreye alınıyor - tıpkı production'da middleware'in yaptığı gibi.
+    /// Product artık tenant geneli bir katalog kaydı; IMultiOrganizationUnit filtresi açık olsa
+    /// bile Product'ın kendisi başka bir şube bağlamından görünür/erişilir olmalı. Şubeye özel
+    /// görünürlük artık ProductOrganizationUnit ara tablosu (bkz. aşağıdaki testler) üzerinden.
     /// </summary>
     [Fact]
-    public async Task Should_Not_List_Products_Belonging_To_Other_OrganizationUnit()
+    public async Task Should_List_And_Get_Product_Regardless_Of_Current_OrganizationUnit()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -505,26 +511,24 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 var category = await CreateTestCategoryAsync();
 
                 _currentOu.Change(ou1);
-                var ou1Product = await _productsAppService.CreateAsync(NewProduct("OU1 Product", "OU1-001", category.Id));
+                var product = await _productsAppService.CreateAsync(NewProduct("Tenant Wide Product", "TW-001", category.Id));
 
                 _currentOu.Change(ou2);
-                var ou2Product = await _productsAppService.CreateAsync(NewProduct("OU2 Product", "OU2-001", category.Id));
-
-                _currentOu.Change(ou1);
                 var result = await _productsAppService.GetListAsync(new GetProductListInput());
+                result.Items.ShouldContain(p => p.Id == product.Id);
 
-                result.Items.ShouldContain(p => p.Id == ou1Product.Id);
-                result.Items.ShouldNotContain(p => p.Id == ou2Product.Id);
+                var fetched = await Record.ExceptionAsync(async () => await _productsAppService.GetAsync(product.Id));
+                fetched.ShouldBeNull();
             }
         });
     }
 
     /// <summary>
-    /// ProductTestDbContext'teki global query filter, farklı bir OU'ya ait ürünü sorgu
-    /// sonucundan tamamen çıkarır; repository.GetAsync bu durumda EntityNotFoundException fırlatır.
+    /// GetAvailableProductsAsync, ProductOrganizationUnit ara tablosu üzerinden yalnızca
+    /// verilen şubede satışa açık ürünleri döndürmeli.
     /// </summary>
     [Fact]
-    public async Task Should_Not_Get_Product_Belonging_To_Other_OrganizationUnit()
+    public async Task Should_Only_Return_Products_Enabled_For_Given_OrganizationUnit()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -534,18 +538,49 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 var ou2 = Guid.NewGuid();
                 var category = await CreateTestCategoryAsync();
 
-                _currentOu.Change(ou2);
-                var otherOuProduct = await _productsAppService.CreateAsync(NewProduct("Foreign Product", "FOREIGN-001", category.Id));
+                _currentOu.Change(ou1);
+                var product = await _productsAppService.CreateAsync(NewProduct("OU1 Only Product", "OU1-ONLY-001", category.Id));
+
+                var ou1Result = await _availabilityAppService.GetAvailableProductsAsync(ou1, new GetProductListInput());
+                ou1Result.Items.ShouldContain(p => p.Id == product.Id);
+
+                var ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
+                ou2Result.Items.ShouldNotContain(p => p.Id == product.Id);
+
+                await _availabilityAppService.EnableAsync(product.Id, ou2);
+
+                ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
+                ou2Result.Items.ShouldContain(p => p.Id == product.Id);
+
+                await _availabilityAppService.DisableAsync(product.Id, ou2);
+
+                ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
+                ou2Result.Items.ShouldNotContain(p => p.Id == product.Id);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Set_OrganizationUnits_As_Replace_All()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (_dataFilter.Enable<IMultiOrganizationUnit>())
+            {
+                var ou1 = Guid.NewGuid();
+                var ou2 = Guid.NewGuid();
+                var ou3 = Guid.NewGuid();
+                var category = await CreateTestCategoryAsync();
 
                 _currentOu.Change(ou1);
+                var product = await _productsAppService.CreateAsync(NewProduct("Matrix Product", "MATRIX-001", category.Id));
 
-                var exception = await Record.ExceptionAsync(async () =>
-                {
-                    await _productsAppService.GetAsync(otherOuProduct.Id);
-                });
+                await _availabilityAppService.SetOrganizationUnitsAsync(product.Id, new() { ou2, ou3 });
 
-                exception.ShouldNotBeNull();
-                exception.ShouldBeAssignableTo<EntityNotFoundException>();
+                var enabledIds = await _availabilityAppService.GetOrganizationUnitIdsAsync(product.Id);
+                enabledIds.ShouldContain(ou2);
+                enabledIds.ShouldContain(ou3);
+                enabledIds.ShouldNotContain(ou1);
             }
         });
     }

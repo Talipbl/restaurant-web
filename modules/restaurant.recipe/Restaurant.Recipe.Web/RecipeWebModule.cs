@@ -4,6 +4,7 @@ using Restaurant.Inventory;
 using Restaurant.Products;
 using Restaurant.Recipes.Localization;
 using Restaurant.Recipes.Web.Menus;
+using Restaurant.Shared;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.Mapperly;
@@ -18,6 +19,7 @@ namespace Restaurant.Recipes.Web;
     typeof(RecipeApplicationContractsModule),
     typeof(ProductApplicationContractsModule),
     typeof(InventoryApplicationContractsModule),
+    typeof(SharedApplicationContractsModule),
     typeof(AbpAspNetCoreMvcUiThemeSharedModule),
     typeof(AbpMapperlyModule)
 )]

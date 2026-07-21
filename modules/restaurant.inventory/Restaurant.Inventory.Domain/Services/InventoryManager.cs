@@ -1,4 +1,4 @@
-﻿using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,20 +17,23 @@ namespace Restaurant.Inventory.Services
     public class InventoryManager : DomainService
     {
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+        private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
 
         public InventoryManager(
             IRepository<Ingredient, Guid> ingredientRepository,
+            IRepository<IngredientDefinition, Guid> definitionRepository,
             IRepository<StockTransaction, Guid> stockTransactionRepository)
         {
             _ingredientRepository = ingredientRepository;
+            _definitionRepository = definitionRepository;
             _stockTransactionRepository = stockTransactionRepository;
         }
 
         /// <summary>
         /// Tek bir ingredient için stok yeterliliğini kontrol et
         /// </summary>
-        /// <param name="ingredientId">Ingredient ID</param>
+        /// <param name="ingredientId">Ingredient (stok) ID</param>
         /// <param name="requiredQuantity">Gerekli miktar</param>
         /// <param name="unitCode">Birim kodu (örn: "kg", "g")</param>
         /// <returns>Stok yeterli mi?</returns>
@@ -40,9 +43,10 @@ namespace Restaurant.Inventory.Services
             string unitCode)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
+            var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
             // Birim dönüşümü (BaseUnit'e çevir)
-            var requiredInBaseUnit = ingredient.ConvertToBaseUnit(requiredQuantity, unitCode);
+            var requiredInBaseUnit = definition.ConvertToBaseUnit(requiredQuantity, unitCode);
 
             return ingredient.CurrentStock >= requiredInBaseUnit;
         }
@@ -50,13 +54,17 @@ namespace Restaurant.Inventory.Services
         /// <summary>
         /// Toplu ingredient stok kontrolü (reçete veya sipariş için)
         /// </summary>
-        /// <param name="requirements">IngredientId -> (Quantity, UnitCode) map</param>
+        /// <param name="requirements">IngredientId (stok) -> (Quantity, UnitCode) map</param>
         /// <returns>Her ingredient için yeterlilik durumu</returns>
         public async Task<Dictionary<Guid, StockAvailabilityResult>> CheckStockAvailabilityAsync(
             Dictionary<Guid, (decimal Quantity, string UnitCode)> requirements)
         {
             var ingredientIds = requirements.Keys.ToList();
             var ingredients = await _ingredientRepository.GetListAsync(i => ingredientIds.Contains(i.Id));
+
+            var definitionIds = ingredients.Select(i => i.IngredientDefinitionId).Distinct().ToList();
+            var definitions = await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id));
+            var definitionDict = definitions.ToDictionary(d => d.Id);
 
             var result = new Dictionary<Guid, StockAvailabilityResult>();
 
@@ -76,7 +84,8 @@ namespace Restaurant.Inventory.Services
                     continue;
                 }
 
-                var requiredInBase = ingredient.ConvertToBaseUnit(quantity, unitCode);
+                var definition = definitionDict[ingredient.IngredientDefinitionId];
+                var requiredInBase = definition.ConvertToBaseUnit(quantity, unitCode);
                 var isAvailable = ingredient.CurrentStock >= requiredInBase;
 
                 result[ingredientId] = new StockAvailabilityResult
@@ -84,7 +93,7 @@ namespace Restaurant.Inventory.Services
                     IsAvailable = isAvailable,
                     CurrentStock = ingredient.CurrentStock,
                     RequiredStock = requiredInBase,
-                    BaseUnitCode = ingredient.BaseUnit.Code,
+                    BaseUnitCode = definition.BaseUnit.Code,
                     Reason = isAvailable ? null : "Insufficient stock"
                 };
             }
@@ -95,7 +104,7 @@ namespace Restaurant.Inventory.Services
         /// <summary>
         /// Stok düşür ve transaction oluştur
         /// </summary>
-        /// <param name="ingredientId">Ingredient ID</param>
+        /// <param name="ingredientId">Ingredient (stok) ID</param>
         /// <param name="quantity">Miktar (pozitif değer - düşüm için)</param>
         /// <param name="unitCode">Birim kodu</param>
         /// <param name="type">Transaction tipi</param>
@@ -111,18 +120,19 @@ namespace Restaurant.Inventory.Services
             string? notes = null)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
+            var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
             // Birim dönüşümü
-            var quantityInBase = ingredient.ConvertToBaseUnit(quantity, unitCode);
+            var quantityInBase = definition.ConvertToBaseUnit(quantity, unitCode);
 
             // Stok yeterli mi kontrol
             if (ingredient.CurrentStock < quantityInBase)
             {
                 throw new BusinessException(
                     code: "Inventory:InsufficientStock",
-                    message: $"Insufficient stock for '{ingredient.Name}'. " +
-                             $"Required: {quantityInBase} {ingredient.BaseUnit.Code}, " +
-                             $"Available: {ingredient.CurrentStock} {ingredient.BaseUnit.Code}"
+                    message: $"Insufficient stock for '{definition.Name}'. " +
+                             $"Required: {quantityInBase} {definition.BaseUnit.Code}, " +
+                             $"Available: {ingredient.CurrentStock} {definition.BaseUnit.Code}"
                 );
             }
 
@@ -136,6 +146,7 @@ namespace Restaurant.Inventory.Services
                 -quantityInBase, // Negatif (çıkış)
                 type,
                 ingredient.UnitCost,
+                ingredient.OrganizationUnitId,
                 referenceNumber
             );
 
@@ -148,7 +159,7 @@ namespace Restaurant.Inventory.Services
         /// Toplu stok düşümü (sipariş için kullanılır)
         /// Tüm stoklar yeterli değilse HATA verir, hiçbiri düşülmez (transaction garantisi için)
         /// </summary>
-        /// <param name="requirements">IngredientId -> (Quantity, UnitCode) map</param>
+        /// <param name="requirements">IngredientId (stok) -> (Quantity, UnitCode) map</param>
         /// <param name="type">Transaction tipi</param>
         /// <param name="referenceNumber">Referans numara</param>
         /// <returns>Oluşturulan transaction listesi</returns>
@@ -167,10 +178,14 @@ namespace Restaurant.Inventory.Services
 
             if (insufficientItems.Any())
             {
-                var queryable = await _ingredientRepository.GetQueryableAsync();
-                var ingredientNames = queryable
-                    .Where(i => insufficientItems.Contains(i.Id))
-                    .Select(i => i.Name)
+                var ingredientQuery = await _ingredientRepository.GetQueryableAsync();
+                var definitionQuery = await _definitionRepository.GetQueryableAsync();
+
+                var ingredientNames =
+                    (from i in ingredientQuery
+                     where insufficientItems.Contains(i.Id)
+                     join d in definitionQuery on i.IngredientDefinitionId equals d.Id
+                     select d.Name)
                     .ToList();
 
                 throw new BusinessException(
@@ -212,9 +227,10 @@ namespace Restaurant.Inventory.Services
             string? notes = null)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
+            var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
             // Birim dönüşümü
-            var quantityInBase = ingredient.ConvertToBaseUnit(quantity, unitCode);
+            var quantityInBase = definition.ConvertToBaseUnit(quantity, unitCode);
 
             // Ağırlıklı ortalama maliyet, stok artırılmadan ÖNCEKİ miktar üzerinden hesaplanmalı;
             // aksi halde quantityInBase hem eski (güncellenmiş) stokta hem de ayrıca eklenen
@@ -242,6 +258,7 @@ namespace Restaurant.Inventory.Services
                 quantityInBase, // Pozitif (giriş)
                 type,
                 unitCost ?? ingredient.UnitCost,
+                ingredient.OrganizationUnitId,
                 referenceNumber
             );
 

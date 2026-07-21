@@ -35,5 +35,6 @@
          projelerine de (yalnızca test projesinde) referans veriliyor. -->
     <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />
   </ItemGroup>
 </Project>

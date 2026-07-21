@@ -50,6 +50,8 @@
     "BelowReorderPoint": "Below Reorder Point",
     "SearchByNameOrCode": "Search by name or code",
     "NoIngredientsFound": "No ingredients found.",
+    "Branches": "Branches",
+    "BranchesHint": "Leave unchecked to only open this in your current branch. Select multiple branches to stock this ingredient directly in those branches.",
 
     "StockTransactions": "Stock Transactions",
     "NewTransaction": "New Transaction",

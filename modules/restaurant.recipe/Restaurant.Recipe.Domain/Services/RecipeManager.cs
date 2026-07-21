@@ -185,48 +185,4 @@ namespace Restaurant.Recipes.Services
             );
         }
     }
-
-    /// <summary>
-    /// Ingredient maliyet bilgisi (Application layer'dan gelecek)
-    /// </summary>
-    public class IngredientCostInfo
-    {
-        public Guid IngredientId { get; set; }
-        public string IngredientName { get; set; }
-        public string BaseUnitCode { get; set; }
-        public decimal UnitCost { get; set; }
-
-        /// <summary>
-        /// Birim dönüşüm faktörü: 1 item.UnitCode = ConversionFactor * BaseUnit
-        /// Örn: item.UnitCode="g", BaseUnit="kg" => ConversionFactor=0.001
-        /// </summary>
-        public decimal ConversionFactor { get; set; }
-
-        public string Currency { get; set; }
-        public decimal WastePercentage { get; set; }
-    }
-
-    /// <summary>
-    /// Reçete maliyet hesaplama sonucu
-    /// </summary>
-    public class RecipeCostResult
-    {
-        public decimal TotalCost { get; set; }
-        public decimal CostPerPortion { get; set; }
-        public string Currency { get; set; }
-        public List<RecipeItemCost> ItemCosts { get; set; }
-    }
-
-    public class RecipeItemCost
-    {
-        public Guid IngredientId { get; set; }
-        public string IngredientName { get; set; }
-        public decimal Quantity { get; set; }
-        public string UnitCode { get; set; }
-        public decimal QuantityInBaseUnit { get; set; }
-        public string BaseUnitCode { get; set; }
-        public decimal UnitCost { get; set; }
-        public decimal TotalCost { get; set; }
-        public decimal WastePercentage { get; set; }
-    }
 }

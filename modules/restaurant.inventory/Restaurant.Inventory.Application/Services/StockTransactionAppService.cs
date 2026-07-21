@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
+using Restaurant.Shared.Data;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,15 +18,18 @@ namespace Restaurant.Inventory.Services
     {
         private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+        private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly InventoryManager _inventoryManager;
 
         public StockTransactionAppService(
             IRepository<StockTransaction, Guid> stockTransactionRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
+            IRepository<IngredientDefinition, Guid> definitionRepository,
             InventoryManager inventoryManager)
         {
             _stockTransactionRepository = stockTransactionRepository;
             _ingredientRepository = ingredientRepository;
+            _definitionRepository = definitionRepository;
             _inventoryManager = inventoryManager;
         }
 
@@ -63,10 +67,9 @@ namespace Restaurant.Inventory.Services
             var transactions = query.ToList();
 
             var ingredientIds = transactions.Select(t => t.IngredientId).Distinct().ToList();
-            var ingredients = await _ingredientRepository.GetListAsync(i => ingredientIds.Contains(i.Id));
-            var ingredientDict = ingredients.ToDictionary(i => i.Id);
+            var ingredientNames = await GetIngredientNamesAsync(ingredientIds);
 
-            var dtos = transactions.Select(t => MapToDto(t, ingredientDict)).ToList();
+            var dtos = transactions.Select(t => MapToDto(t, ingredientNames)).ToList();
 
             return new PagedResultDto<StockTransactionDto>(totalCount, dtos);
         }
@@ -146,20 +149,31 @@ namespace Restaurant.Inventory.Services
                     throw new BusinessException("Inventory:InvalidTransactionType");
             }
 
-            var ingredient = await _ingredientRepository.GetAsync(transaction.IngredientId);
+            var ingredientNames = await GetIngredientNamesAsync(new List<Guid> { transaction.IngredientId });
 
-            return MapToDto(transaction, new Dictionary<Guid, Ingredient> { [ingredient.Id] = ingredient });
+            return MapToDto(transaction, ingredientNames);
         }
 
-        private static StockTransactionDto MapToDto(StockTransaction transaction, Dictionary<Guid, Ingredient> ingredientDict)
+        private async Task<Dictionary<Guid, string>> GetIngredientNamesAsync(List<Guid> ingredientIds)
         {
-            ingredientDict.TryGetValue(transaction.IngredientId, out var ingredient);
+            var ingredients = await _ingredientRepository.GetListAsync(i => ingredientIds.Contains(i.Id));
+
+            var definitionIds = ingredients.Select(i => i.IngredientDefinitionId).Distinct().ToList();
+            var definitions = await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id));
+            var definitionNames = definitions.ToDictionary(d => d.Id, d => d.Name);
+
+            return ingredients.ToDictionary(i => i.Id, i => definitionNames.GetValueOrDefault(i.IngredientDefinitionId));
+        }
+
+        private static StockTransactionDto MapToDto(StockTransaction transaction, Dictionary<Guid, string> ingredientNames)
+        {
+            ingredientNames.TryGetValue(transaction.IngredientId, out var ingredientName);
 
             return new StockTransactionDto
             {
                 Id = transaction.Id,
                 IngredientId = transaction.IngredientId,
-                IngredientName = ingredient?.Name,
+                IngredientName = ingredientName,
                 Quantity = transaction.Quantity,
                 Type = (int)transaction.Type,
                 ReferenceNumber = transaction.ReferenceNumber,

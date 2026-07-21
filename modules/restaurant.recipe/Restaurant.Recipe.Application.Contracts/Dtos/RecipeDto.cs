@@ -14,6 +14,16 @@ namespace Restaurant.Recipes.Dtos
         public string PortionUnit { get; set; }
         public bool IsActive { get; set; }
 
+        /// <summary>
+        /// Null ise tenant geneli (herkese açık) reçete; dolu ise yalnızca bu şubeye özel.
+        /// </summary>
+        public Guid? OrganizationUnitId { get; set; }
+
+        /// <summary>
+        /// Cross-module (Identity) - OrganizationUnitId doluysa şube adı.
+        /// </summary>
+        public string? OrganizationUnitName { get; set; }
+
         public List<RecipeItemDto> Items { get; set; }
 
         public List<RecipeDto> Subrecipes {  get; set; }

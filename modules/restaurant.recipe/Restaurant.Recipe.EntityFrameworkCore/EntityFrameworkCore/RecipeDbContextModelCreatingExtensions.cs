@@ -49,6 +49,9 @@ public static class RecipeDbContextModelCreatingExtensions
             b.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 
+            b.Property(x => x.OrganizationUnitId)
+                .IsRequired(false);
+
             b.Property(x => x.Subrecipes);
 
             /* ========================================
@@ -95,8 +98,13 @@ public static class RecipeDbContextModelCreatingExtensions
                     .HasMaxLength(RecipeConsts.MaxItemNotesLength)
                     .IsRequired(false);
 
-                // ✅ RecipeItem -> Ingredient (many-to-one)
-                item.HasOne<Ingredient>()
+                // ✅ RecipeItem -> IngredientDefinition (many-to-one)
+                // NOT: IngredientId adı tarihsel olarak korundu ama artık şubeye özel Ingredient
+                // (stok) kaydına değil, tenant geneli IngredientDefinition'a işaret ediyor (bkz.
+                // RecipeAppService). FK de buna göre IngredientDefinition tablosuna kurulmalı -
+                // eskiden yanlışlıkla Ingredient'a kurulmuştu, bu da gerçek (FK kontrolü açık)
+                // veritabanlarında INSERT sırasında constraint ihlaline yol açıyordu.
+                item.HasOne<IngredientDefinition>()
                     .WithMany()
                     .HasForeignKey(i => i.IngredientId)
                     .OnDelete(DeleteBehavior.Restrict);
@@ -132,6 +140,11 @@ public static class RecipeDbContextModelCreatingExtensions
             // Composite: ProductId + IsActive (aktif reçete bulma için)
             b.HasIndex(x => new { x.ProductId, x.IsActive })
                 .HasDatabaseName("IX_Recipes_ProductId_IsActive");
+
+            // Composite: ProductId + OrganizationUnitId + IsActive (bir ürün için tenant geneli/
+            // şubeye özel aktif reçeteyi bulmak için)
+            b.HasIndex(x => new { x.ProductId, x.OrganizationUnitId, x.IsActive })
+                .HasDatabaseName("IX_Recipes_ProductId_OrganizationUnitId_IsActive");
 
             // Soft delete filtresi
             //b.HasQueryFilter(x => !x.IsDeleted);

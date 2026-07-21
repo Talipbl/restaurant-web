@@ -12,10 +12,10 @@ public static class InventoryDbContextModelCreatingExtensions
     {
         Check.NotNull(builder, nameof(builder));
 
-        builder.Entity<Ingredient>(b =>
+        builder.Entity<IngredientDefinition>(b =>
         {
             //Configure table & schema name
-            b.ToTable(InventoryDbProperties.DbTablePrefix + "Ingredients", InventoryDbProperties.DbSchema);
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "IngredientDefinitions", InventoryDbProperties.DbSchema);
 
             b.ConfigureByConvention();
 
@@ -34,52 +34,19 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.Description)
                 .HasMaxLength(IngredientConsts.MaxDescriptionLength);
 
-            b.Property(x => x.CurrentStock)
-                .HasPrecision(18, 4)
-                .HasDefaultValue(0);
-
-            b.Property(x => x.ReorderPoint)
-                .HasPrecision(18, 4)
-                .HasDefaultValue(0);
-
-            b.Property(x => x.TargetStockLevel)
-                .HasPrecision(18, 4)
-                .IsRequired(false);
-
-            b.Property(x => x.UnitCost)
-                .HasPrecision(18, 4);
-
-            b.Property(x => x.Currency)
-                .IsRequired()
-                .HasMaxLength(3)
-                .HasDefaultValue("TRY");
-
-            b.Property(x => x.PreferredSupplierId)
-                .IsRequired(false);
-
-            b.Property(x => x.LeadTimeDays)
-                .IsRequired(false);
-
-            b.Property(x => x.IsActive)
-                .HasDefaultValue(true);
-
             /* ========================================
              * INDEXES
              * ======================================== */
-            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+            b.HasIndex(x => x.TenantId);
 
-            // Code unique olmalı
+            // Code unique olmalı (tenant geneli katalog)
             b.HasIndex(x => x.Code)
                 .IsUnique()
-                .HasDatabaseName("IX_Ingredients_Code");
+                .HasDatabaseName("IX_IngredientDefinitions_Code");
 
             // Name üzerinde arama için index
             b.HasIndex(x => x.Name)
-                .HasDatabaseName("IX_Ingredients_Name");
-
-            // IsActive filtresi için index
-            b.HasIndex(x => x.IsActive)
-                .HasDatabaseName("IX_Ingredients_IsActive");
+                .HasDatabaseName("IX_IngredientDefinitions_Name");
 
             /* ========================================
              * VALUE OBJECT: BaseUnit (Owned Type)
@@ -113,7 +80,7 @@ public static class InventoryDbContextModelCreatingExtensions
                     InventoryDbProperties.DbSchema
                 );
 
-                conversion.WithOwner().HasForeignKey("IngredientId");
+                conversion.WithOwner().HasForeignKey("IngredientDefinitionId");
 
                 conversion.HasKey(x => x.Id);
                 conversion.Property(x => x.Id).ValueGeneratedOnAdd();
@@ -142,9 +109,79 @@ public static class InventoryDbContextModelCreatingExtensions
                         .IsRequired();
                 });
 
-                conversion.HasIndex("IngredientId")
-                    .HasDatabaseName("IX_IngredientUnitConversions_IngredientId");
+                conversion.HasIndex("IngredientDefinitionId")
+                    .HasDatabaseName("IX_IngredientUnitConversions_IngredientDefinitionId");
             });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<Ingredient>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "Ingredients", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.IngredientDefinitionId)
+                .IsRequired();
+
+            b.Property(x => x.CurrentStock)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.ReorderPoint)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.TargetStockLevel)
+                .HasPrecision(18, 4)
+                .IsRequired(false);
+
+            b.Property(x => x.UnitCost)
+                .HasPrecision(18, 4);
+
+            b.Property(x => x.Currency)
+                .IsRequired()
+                .HasMaxLength(3)
+                .HasDefaultValue("TRY");
+
+            b.Property(x => x.PreferredSupplierId)
+                .IsRequired(false);
+
+            b.Property(x => x.LeadTimeDays)
+                .IsRequired(false);
+
+            b.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            b.HasOne<IngredientDefinition>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            // Aynı tanımın aynı şubede yalnızca bir stok kaydı olabilir
+            b.HasIndex(x => new { x.IngredientDefinitionId, x.OrganizationUnitId })
+                .IsUnique()
+                .HasDatabaseName("IX_Ingredients_IngredientDefinitionId_OrganizationUnitId");
+
+            // IsActive filtresi için index
+            b.HasIndex(x => x.IsActive)
+                .HasDatabaseName("IX_Ingredients_IsActive");
 
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);

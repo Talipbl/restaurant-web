@@ -112,18 +112,10 @@ namespace Restaurant.Products.Services
         [Authorize(Policy = ProductPermissions.Products.Create)]
         public async Task<ProductDto> CreateAsync(CreateProductDto input)
         {
-            if (!_currentOu.Id.HasValue)
-            {
-                throw new BusinessException("Shared:OrganizationUnit:CurrentNotSelected")
-                    .WithData("Header", "X-OrganizationUnitId");
-            }
-
             // ProductManager ile oluştur (validation dahil)
             var product = await _productManager.CreateProductAsync(
-
                 input.Name,
                 input.Code,
-                _currentOu.Id.Value,
                 input.CategoryId,
                 input.Price,
                 input.Unit,
@@ -140,6 +132,16 @@ namespace Restaurant.Products.Services
             }
 
             await _productRepository.InsertAsync(product);
+
+            // Şube seçilmemişse, oluşturan kullanıcının o anki şubesinde otomatik aç.
+            var organizationUnitIds = input.OrganizationUnitIds != null && input.OrganizationUnitIds.Any()
+                ? input.OrganizationUnitIds
+                : (_currentOu.Id.HasValue ? new List<Guid> { _currentOu.Id.Value } : new List<Guid>());
+
+            foreach (var organizationUnitId in organizationUnitIds)
+            {
+                await _productManager.EnableForOrganizationUnitAsync(product.Id, organizationUnitId);
+            }
 
             return await MapToProductDtoAsync(product);
         }

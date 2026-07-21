@@ -19,13 +19,16 @@ namespace Restaurant.Products.Services
     {
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+        private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
 
         public ProductManager(
             IRepository<Product, Guid> productRepository,
-            IRepository<ProductCategory, Guid> categoryRepository)
+            IRepository<ProductCategory, Guid> categoryRepository,
+            IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
+            _productOrganizationUnitRepository = productOrganizationUnitRepository;
         }
 
         /// <summary>
@@ -34,7 +37,6 @@ namespace Restaurant.Products.Services
         public async Task<Product> CreateProductAsync(
             string name,
             string code,
-            Guid organizationUnitId,
             Guid categoryId,
             decimal price,
             string unit = "pcs",
@@ -64,7 +66,6 @@ namespace Restaurant.Products.Services
                 GuidGenerator.Create(),
                 name,
                 code,
-                organizationUnitId,
                 categoryId,
                 price,
                 unit,
@@ -72,6 +73,39 @@ namespace Restaurant.Products.Services
             );
 
             return product;
+        }
+
+        /// <summary>
+        /// Ürünü belirtilen şubede satışa açar. Zaten açıksa no-op.
+        /// </summary>
+        public async Task EnableForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
+        {
+            var alreadyEnabled = await _productOrganizationUnitRepository.AnyAsync(
+                x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+            if (alreadyEnabled)
+            {
+                return;
+            }
+
+            await _productOrganizationUnitRepository.InsertAsync(
+                new ProductOrganizationUnit(GuidGenerator.Create(), productId, organizationUnitId));
+        }
+
+        /// <summary>
+        /// Ürünü belirtilen şubede satıştan kaldırır. Zaten kapalıysa no-op.
+        /// </summary>
+        public async Task DisableForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
+        {
+            var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+            if (link == null)
+            {
+                return;
+            }
+
+            await _productOrganizationUnitRepository.DeleteAsync(link);
         }
 
         /// <summary>

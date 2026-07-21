@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Products.Localization;
 using Restaurant.Products.Web.Menus;
+using Restaurant.Shared;
+using Restaurant.Shared.Samples;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AutoMapper;
@@ -13,6 +15,7 @@ namespace Restaurant.Products.Web;
 
 [DependsOn(
     typeof(ProductApplicationContractsModule),
+    typeof(SharedApplicationContractsModule),
     typeof(AbpAspNetCoreMvcUiThemeSharedModule),
     typeof(AbpAutoMapperModule)
 )]

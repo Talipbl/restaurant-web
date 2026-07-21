@@ -174,6 +174,17 @@
                     </abp-select>
                     <abp-input asp-for="NewIngredient.LeadTimeDays" />
                     <abp-input asp-for="NewIngredient.WastePercentage" />
+                    <label class="form-label mt-2">@L["Branches"]</label>
+                    <div class="form-text mb-1">@L["BranchesHint"]</div>
+                    <div class="border rounded p-2">
+                        @foreach (var item in Model.OrganizationUnitItems)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="NewIngredient.OrganizationUnitIds" value="@item.Value" id="NewIngredient_OU_@item.Value" />
+                                <label class="form-check-label" for="NewIngredient_OU_@item.Value">@item.Text</label>
+                            </div>
+                        }
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>

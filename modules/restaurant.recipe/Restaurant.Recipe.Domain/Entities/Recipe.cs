@@ -65,6 +65,12 @@ namespace Restaurant.Recipes
 
         public Guid? TenantId {  get; private set; }
 
+        /// <summary>
+        /// Null ise reçete tenant genelinde tanımlıdır ve tüm şubeler kullanabilir. Dolu ise
+        /// reçete yalnızca bu şubeye özeldir (o şube, ürün için kendi reçetesini tanımlamış demektir).
+        /// </summary>
+        public Guid? OrganizationUnitId { get; private set; }
+
         private Recipe()
         {
             Items = new List<RecipeItem>();
@@ -76,12 +82,14 @@ namespace Restaurant.Recipes
             Guid productId,
             decimal portionSize = 1,
             string portionUnit = "pcs",
-            string? name = null
+            string? name = null,
+            Guid? organizationUnitId = null
         ) : base(id)
         {
             ProductId = productId;
             SetPortionSize(portionSize, portionUnit);
             Name = name;
+            OrganizationUnitId = organizationUnitId;
             IsActive = true;
             Items = new List<RecipeItem>();
             Subrecipes = string.Empty;

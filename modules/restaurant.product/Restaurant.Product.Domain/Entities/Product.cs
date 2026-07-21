@@ -1,5 +1,4 @@
 ﻿using Restaurant.Products.Constants;
-using Restaurant.Shared.Organizations;
 using System;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
@@ -8,9 +7,10 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Satılabilir ürün (menü öğesi)
+    /// Satılabilir ürün (menü öğesi). Tenant geneli katalog kaydı - hangi şubelerde
+    /// satışa açık olduğu <see cref="ProductOrganizationUnit"/> ara tablosuyla yönetilir.
     /// </summary>
-    public class Product : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
+    public class Product : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         /// <summary>
         /// Ürün adı
@@ -89,15 +89,12 @@ namespace Restaurant.Products.Entities
 
         public Guid? TenantId { get; set; }
 
-        public Guid OrganizationUnitId { get; set; }
-
         protected Product() { }
 
         public Product(
             Guid id,
             string name,
             string code,
-            Guid organizationUnitId,
             Guid categoryId,
             decimal price,
             string unit = "pcs",
@@ -106,7 +103,6 @@ namespace Restaurant.Products.Entities
         {
             SetName(name);
             SetCode(code);
-            SetOUId(organizationUnitId);
             SetCategory(categoryId);
             SetPrice(price, currency);
             SetUnit(unit);
@@ -114,11 +110,6 @@ namespace Restaurant.Products.Entities
             IsActive = true;
             IsAvailableInMenu = true;
             DisplayOrder = 0;
-        }
-
-        private void SetOUId(Guid organizationUnitId)
-        {
-            OrganizationUnitId = organizationUnitId;
         }
 
         public void SetName(string name)

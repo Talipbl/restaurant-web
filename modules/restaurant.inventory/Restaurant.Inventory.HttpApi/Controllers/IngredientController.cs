@@ -50,6 +50,15 @@ namespace Restaurant.Inventory.DTOs
         }
 
         /// <summary>
+        /// Get tenant-wide ingredient definition lookup (branch stock/active durumundan bağımsız)
+        /// </summary>
+        [HttpGet("definitions/lookup")]
+        public async Task<List<IngredientDefinitionLookupDto>> GetDefinitionLookupAsync()
+        {
+            return await _ingredientAppService.GetDefinitionLookupAsync();
+        }
+
+        /// <summary>
         /// Create new ingredient
         /// </summary>
         [HttpPost]

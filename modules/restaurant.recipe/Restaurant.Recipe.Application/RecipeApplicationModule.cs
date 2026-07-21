@@ -3,6 +3,7 @@ using Restaurant.Inventory;
 using Restaurant.Products;
 using Volo.Abp.Application;
 using Volo.Abp.AutoMapper;
+using Volo.Abp.Identity;
 using Volo.Abp.Modularity;
 
 namespace Restaurant.Recipes;
@@ -12,7 +13,8 @@ namespace Restaurant.Recipes;
     typeof(RecipeDomainModule),
     typeof(RecipeApplicationContractsModule),
     typeof(AbpAutoMapperModule),
-    typeof(AbpDddApplicationModule)
+    typeof(AbpDddApplicationModule),
+    typeof(AbpIdentityDomainModule)
 )]
 public class RecipeApplicationModule : AbpModule
 {

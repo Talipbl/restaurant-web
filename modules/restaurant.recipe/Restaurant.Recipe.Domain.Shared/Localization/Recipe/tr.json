@@ -55,6 +55,11 @@
     "CostCalculationUnavailable": "Bu reçete için maliyet hesaplanamadı.",
     "ProductIsRequired": "Ürün seçimi zorunludur.",
     "PortionSizeMustBeGreaterThanZero": "Porsiyon büyüklüğü sıfırdan büyük olmalıdır.",
-    "AtLeastOneIngredientRequired": "En az bir malzeme eklenmelidir."
+    "AtLeastOneIngredientRequired": "En az bir malzeme eklenmelidir.",
+    "Scope": "Kapsam",
+    "TenantWide": "Tenant Geneli",
+    "BranchSpecific": "Şubeye Özel",
+    "MakeBranchSpecific": "Sadece bu şubeye özel yap",
+    "SelectBranchToMakeSpecific": "Şubeye özel yapmak için önce bir şube seçili olmalı."
   }
 }

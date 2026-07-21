@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Services;
+using Restaurant.Shared.Samples;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +14,11 @@ public class IndexModel : ProductPageModel
 {
     public List<ProductDto> Products { get; set; } = new();
 
+    public Dictionary<Guid, List<Guid>> ProductOrganizationUnitIds { get; set; } = new();
+
     public List<SelectListItem> CategoryItems { get; set; } = new();
+
+    public List<SelectListItem> OrganizationUnitItems { get; set; } = new();
 
     public List<SelectListItem> UnitItems { get; } = new()
     {
@@ -52,19 +57,32 @@ public class IndexModel : ProductPageModel
     [BindProperty]
     public UpdateProductDto EditingProduct { get; set; } = new();
 
+    [BindProperty]
+    public List<Guid> EditingProductOrganizationUnitIds { get; set; } = new();
+
     private readonly IProductsAppService _productsAppService;
     private readonly IProductCategoryAppService _categoryAppService;
+    private readonly IProductAvailabilityAppService _availabilityAppService;
+    private readonly IOrganizationUnitContextAppService _organizationUnitContextAppService;
 
-    public IndexModel(IProductsAppService productsAppService, IProductCategoryAppService categoryAppService)
+    public IndexModel(
+        IProductsAppService productsAppService,
+        IProductCategoryAppService categoryAppService,
+        IProductAvailabilityAppService availabilityAppService,
+        IOrganizationUnitContextAppService organizationUnitContextAppService)
     {
         _productsAppService = productsAppService;
         _categoryAppService = categoryAppService;
+        _availabilityAppService = availabilityAppService;
+        _organizationUnitContextAppService = organizationUnitContextAppService;
     }
 
     public async Task OnGetAsync()
     {
         await LoadProductsAsync();
         await LoadCategoryItemsAsync();
+        await LoadOrganizationUnitItemsAsync();
+        await LoadProductOrganizationUnitIdsAsync();
     }
 
     public async Task<IActionResult> OnPostCreateAsync()
@@ -74,6 +92,8 @@ public class IndexModel : ProductPageModel
         {
             await LoadProductsAsync();
             await LoadCategoryItemsAsync();
+            await LoadOrganizationUnitItemsAsync();
+            await LoadProductOrganizationUnitIdsAsync();
             return Page();
         }
 
@@ -88,10 +108,13 @@ public class IndexModel : ProductPageModel
         {
             await LoadProductsAsync();
             await LoadCategoryItemsAsync();
+            await LoadOrganizationUnitItemsAsync();
+            await LoadProductOrganizationUnitIdsAsync();
             return Page();
         }
 
         await _productsAppService.UpdateAsync(EditingProductId, EditingProduct);
+        await _availabilityAppService.SetOrganizationUnitsAsync(EditingProductId, EditingProductOrganizationUnitIds);
         return RedirectToPage(new { Filter, FilterCategoryId, FilterIsActive, FilterIsAvailableInMenu });
     }
 
@@ -138,5 +161,24 @@ public class IndexModel : ProductPageModel
                 Text = c.Name
             })
             .ToList();
+    }
+
+    private async Task LoadOrganizationUnitItemsAsync()
+    {
+        var context = await _organizationUnitContextAppService.GetAsync();
+
+        OrganizationUnitItems = context.AccessibleOrganizationUnits
+            .Select(ou => new SelectListItem
+            {
+                Value = ou.Id.ToString(),
+                Text = ou.DisplayName
+            })
+            .ToList();
+    }
+
+    private async Task LoadProductOrganizationUnitIdsAsync()
+    {
+        var productIds = Products.Select(p => p.Id).ToList();
+        ProductOrganizationUnitIds = await _availabilityAppService.GetOrganizationUnitIdsByProductIdsAsync(productIds);
     }
 }

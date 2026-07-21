@@ -6,6 +6,8 @@ namespace Restaurant.Inventory.DTOs
 {
     public class IngredientDto : EntityDto<Guid>
     {
+        public Guid IngredientDefinitionId { get; set; }
+
         public string Name { get; set; }
 
         public string Code { get; set; }

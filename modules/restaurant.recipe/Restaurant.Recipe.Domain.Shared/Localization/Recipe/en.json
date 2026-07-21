@@ -54,6 +54,11 @@
     "CostCalculationUnavailable": "Cost could not be calculated for this recipe.",
     "ProductIsRequired": "Product is required.",
     "PortionSizeMustBeGreaterThanZero": "Portion size must be greater than zero.",
-    "AtLeastOneIngredientRequired": "At least one ingredient is required."
+    "AtLeastOneIngredientRequired": "At least one ingredient is required.",
+    "Scope": "Scope",
+    "TenantWide": "Tenant-Wide",
+    "BranchSpecific": "Branch-Specific",
+    "MakeBranchSpecific": "Make this specific to the current branch",
+    "SelectBranchToMakeSpecific": "You must select a branch first to make this branch-specific."
   }
 }

@@ -113,7 +113,8 @@
                                             data-unit="@product.Unit"
                                             data-image-url="@product.ImageUrl"
                                             data-is-available-in-menu="@product.IsAvailableInMenu.ToString().ToLowerInvariant()"
-                                            data-display-order="@product.DisplayOrder">
+                                            data-display-order="@product.DisplayOrder"
+                                            data-organization-unit-ids="@string.Join(",", Model.ProductOrganizationUnitIds.GetValueOrDefault(product.Id) ?? new())">
                                     <i class="fa fa-edit"></i>
                                 </abp-button>
                                 <form method="post" asp-page-handler="@(product.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
@@ -178,6 +179,16 @@
                     <abp-input asp-for="NewProduct.ImageUrl" />
                     <abp-input asp-for="NewProduct.IsAvailableInMenu" />
                     <abp-input asp-for="NewProduct.DisplayOrder" />
+                    <label class="form-label mt-2">@L["Branches"]</label>
+                    <div class="border rounded p-2">
+                        @foreach (var item in Model.OrganizationUnitItems)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="NewProduct.OrganizationUnitIds" value="@item.Value" id="NewProduct_OU_@item.Value" />
+                                <label class="form-check-label" for="NewProduct_OU_@item.Value">@item.Text</label>
+                            </div>
+                        }
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
@@ -213,6 +224,16 @@
                     <abp-input asp-for="EditingProduct.ImageUrl" />
                     <abp-input asp-for="EditingProduct.IsAvailableInMenu" />
                     <abp-input asp-for="EditingProduct.DisplayOrder" />
+                    <label class="form-label mt-2">@L["Branches"]</label>
+                    <div class="border rounded p-2" id="editProductOrganizationUnits">
+                        @foreach (var item in Model.OrganizationUnitItems)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input editing-ou-checkbox" type="checkbox" name="EditingProductOrganizationUnitIds" value="@item.Value" id="EditingProduct_OU_@item.Value" />
+                                <label class="form-check-label" for="EditingProduct_OU_@item.Value">@item.Text</label>
+                            </div>
+                        }
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
@@ -237,6 +258,11 @@
             document.getElementById('EditingProduct_ImageUrl').value = button.getAttribute('data-image-url');
             document.getElementById('EditingProduct_IsAvailableInMenu').checked = button.getAttribute('data-is-available-in-menu') === 'true';
             document.getElementById('EditingProduct_DisplayOrder').value = button.getAttribute('data-display-order');
+
+            var ouIds = (button.getAttribute('data-organization-unit-ids') || '').split(',').filter(Boolean);
+            document.querySelectorAll('.editing-ou-checkbox').forEach(function (checkbox) {
+                checkbox.checked = ouIds.indexOf(checkbox.value) !== -1;
+            });
         });
     </script>
 }

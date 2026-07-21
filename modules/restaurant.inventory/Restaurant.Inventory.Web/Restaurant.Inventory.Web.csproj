@@ -20,10 +20,11 @@
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Inventory.Domain.Shared\Restaurant.Inventory.Domain.Shared.csproj" />
     <ProjectReference Include="..\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Application.Contracts\Restaurant.Shared.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.*" />
   </ItemGroup>
 
   <ItemGroup>

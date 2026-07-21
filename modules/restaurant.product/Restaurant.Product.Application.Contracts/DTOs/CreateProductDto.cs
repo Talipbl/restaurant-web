@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Products.Dtos
@@ -35,5 +36,11 @@ namespace Restaurant.Products.Dtos
         public bool IsAvailableInMenu { get; set; } = true;
 
         public int DisplayOrder { get; set; } = 0;
+
+        /// <summary>
+        /// Ürünün oluşturulurken satışa açılacağı şubeler. Boş bırakılırsa yalnızca
+        /// o anki (current) şubede açılır.
+        /// </summary>
+        public List<Guid> OrganizationUnitIds { get; set; } = new();
     }
 }

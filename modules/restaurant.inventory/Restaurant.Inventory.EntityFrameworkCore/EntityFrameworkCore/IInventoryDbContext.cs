@@ -8,6 +8,8 @@ namespace Restaurant.Inventory.EntityFrameworkCore;
 [ConnectionStringName(InventoryDbProperties.ConnectionStringName)]
 public interface IInventoryDbContext : IEfCoreDbContext
 {
+    DbSet<IngredientDefinition> IngredientDefinitions { get; set; }
+
     DbSet<Ingredient> Ingredients { get; set; }
 
     DbSet<StockTransaction> StockTransactions { get; set; }

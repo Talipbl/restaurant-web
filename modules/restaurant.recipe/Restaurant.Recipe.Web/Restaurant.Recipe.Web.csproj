@@ -21,6 +21,7 @@
     <ProjectReference Include="..\Restaurant.Recipe.Application.Contracts\Restaurant.Recipe.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Application.Contracts\Restaurant.Shared.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

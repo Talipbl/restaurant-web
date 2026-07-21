@@ -50,6 +50,8 @@
     "BelowReorderPoint": "Kritik Stok Seviyesinin Altında",
     "SearchByNameOrCode": "Ad veya koda göre ara",
     "NoIngredientsFound": "Malzeme bulunamadı.",
+    "Branches": "Şubeler",
+    "BranchesHint": "Seçmezseniz yalnızca o anki şubenizde açılır. Birden fazla şube seçerek o hammaddeyi doğrudan seçtiğiniz şubelerde stoklu hale getirebilirsiniz.",
 
     "StockTransactions": "Stok Hareketleri",
     "NewTransaction": "Yeni Hareket",

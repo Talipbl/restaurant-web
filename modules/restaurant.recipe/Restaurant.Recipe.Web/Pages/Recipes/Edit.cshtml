@@ -78,6 +78,40 @@
                         }
                     </select>
                 </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L["Scope"]</label>
+                    @if (Model.IsEditMode)
+                    {
+                        <div class="form-control-plaintext">
+                            @if (string.IsNullOrEmpty(Model.ExistingScopeDisplayName))
+                            {
+                                <span class="badge bg-info">@L["TenantWide"]</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@L["BranchSpecific"]: @Model.ExistingScopeDisplayName</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="IsBranchSpecific" value="true"
+                                   id="IsBranchSpecific" disabled="@(!Model.CurrentOrganizationUnitId.HasValue ? "disabled" : null)" />
+                            <label class="form-check-label" for="IsBranchSpecific">
+                                @L["MakeBranchSpecific"]
+                                @if (Model.CurrentOrganizationUnitId.HasValue)
+                                {
+                                    <text> (@Model.CurrentOrganizationUnitDisplayName)</text>
+                                }
+                            </label>
+                            @if (!Model.CurrentOrganizationUnitId.HasValue)
+                            {
+                                <div class="form-text">@L["SelectBranchToMakeSpecific"]</div>
+                            }
+                        </div>
+                    }
+                </div>
             </div>
 
             <h5 class="mt-4">@L["Ingredients"]</h5>
