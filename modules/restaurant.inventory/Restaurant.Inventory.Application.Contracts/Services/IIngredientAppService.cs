@@ -15,6 +15,12 @@ namespace Restaurant.Inventory.Services
 
         Task<List<IngredientLookupDto>> GetLookupAsync();
 
+        /// <summary>
+        /// Tenant geneli ingredient tanımlarını (şube stok/aktiflik durumundan bağımsız) döner.
+        /// Reçete gibi tenant geneli ekranların ingredient seçicisinde kullanılır.
+        /// </summary>
+        Task<List<IngredientDefinitionLookupDto>> GetDefinitionLookupAsync();
+
         Task<IngredientDto> CreateAsync(CreateIngredientDto input);
 
         Task<IngredientDto> UpdateAsync(Guid id, UpdateIngredientDto input);

@@ -35,6 +35,11 @@
     "Permission:OrganizationUnits.Edit": "Edit",
     "Permission:OrganizationUnits.Delete": "Delete",
     "Permission:OrganizationUnits.ManageUsers": "Manage Users",
-    "Permission:OrganizationUnits.ViewAll": "View All (Admin)"
+    "Permission:OrganizationUnits.ViewAll": "View All (Admin)",
+
+    "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
+    "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
+    "Shared:OrganizationUnit:CannotMoveToSelf": "An organization unit cannot be moved to itself",
+    "Shared:OrganizationUnit:CannotMoveToDescendant": "An organization unit cannot be moved to one of its own descendants"
   }
 }

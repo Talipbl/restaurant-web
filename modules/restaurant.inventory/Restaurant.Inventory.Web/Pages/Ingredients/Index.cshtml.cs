@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.Services;
+using Restaurant.Shared.Samples;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,6 +15,8 @@ public class IndexModel : InventoryPageModel
     public List<IngredientRow> Ingredients { get; set; } = new();
 
     public List<SelectListItem> SupplierItems { get; set; } = new();
+
+    public List<SelectListItem> OrganizationUnitItems { get; set; } = new();
 
     public List<SelectListItem> BaseUnitItems { get; } = new()
     {
@@ -57,16 +60,22 @@ public class IndexModel : InventoryPageModel
 
     private readonly IIngredientAppService _ingredientAppService;
     private readonly ISupplierAppService _supplierAppService;
+    private readonly IOrganizationUnitContextAppService _organizationUnitContextAppService;
 
-    public IndexModel(IIngredientAppService ingredientAppService, ISupplierAppService supplierAppService)
+    public IndexModel(
+        IIngredientAppService ingredientAppService,
+        ISupplierAppService supplierAppService,
+        IOrganizationUnitContextAppService organizationUnitContextAppService)
     {
         _ingredientAppService = ingredientAppService;
         _supplierAppService = supplierAppService;
+        _organizationUnitContextAppService = organizationUnitContextAppService;
     }
 
     public async Task OnGetAsync()
     {
         await LoadSupplierItemsAsync();
+        await LoadOrganizationUnitItemsAsync();
         await LoadIngredientsAsync();
     }
 
@@ -76,6 +85,7 @@ public class IndexModel : InventoryPageModel
         if (!TryValidateModel(NewIngredient, nameof(NewIngredient)))
         {
             await LoadSupplierItemsAsync();
+            await LoadOrganizationUnitItemsAsync();
             await LoadIngredientsAsync();
             return Page();
         }
@@ -90,6 +100,7 @@ public class IndexModel : InventoryPageModel
         if (!TryValidateModel(EditingIngredient, nameof(EditingIngredient)))
         {
             await LoadSupplierItemsAsync();
+            await LoadOrganizationUnitItemsAsync();
             await LoadIngredientsAsync();
             return Page();
         }
@@ -122,6 +133,7 @@ public class IndexModel : InventoryPageModel
         if (!TryValidateModel(NewConversion, nameof(NewConversion)))
         {
             await LoadSupplierItemsAsync();
+            await LoadOrganizationUnitItemsAsync();
             await LoadIngredientsAsync();
             return Page();
         }
@@ -166,6 +178,15 @@ public class IndexModel : InventoryPageModel
 
         SupplierItems = suppliers
             .Select(s => new SelectListItem { Value = s.Id.ToString(), Text = s.Title })
+            .ToList();
+    }
+
+    private async Task LoadOrganizationUnitItemsAsync()
+    {
+        var context = await _organizationUnitContextAppService.GetAsync();
+
+        OrganizationUnitItems = context.AccessibleOrganizationUnits
+            .Select(ou => new SelectListItem { Value = ou.Id.ToString(), Text = ou.DisplayName })
             .ToList();
     }
 

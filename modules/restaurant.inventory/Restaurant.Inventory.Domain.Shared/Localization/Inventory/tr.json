@@ -50,6 +50,8 @@
     "BelowReorderPoint": "Kritik Stok Seviyesinin Altında",
     "SearchByNameOrCode": "Ad veya koda göre ara",
     "NoIngredientsFound": "Malzeme bulunamadı.",
+    "Branches": "Şubeler",
+    "BranchesHint": "Seçmezseniz yalnızca o anki şubenizde açılır. Birden fazla şube seçerek o hammaddeyi doğrudan seçtiğiniz şubelerde stoklu hale getirebilirsiniz.",
 
     "StockTransactions": "Stok Hareketleri",
     "NewTransaction": "Yeni Hareket",
@@ -78,6 +80,22 @@
     "NoConversionsFound": "Bu malzeme için tanımlı birim dönüşümü yok.",
     "AutoCalculatedHint": "kg/g, lt/ml için otomatik hesaplanır",
     "Close": "Kapat",
-    "AllUnitsAlreadyAdded": "Kullanılabilecek tüm birimler zaten eklenmiş."
+    "AllUnitsAlreadyAdded": "Kullanılabilecek tüm birimler zaten eklenmiş.",
+
+    "Inventory:InvalidWasteRate": "Fire oranı 0 ile 100 arasında olmalıdır (100 hariç). Girilen: {WasteRate}",
+    "Inventory:ConversionUnitSameAsBaseUnit": "'{UnitCode}' bu malzemenin zaten temel birimi; alternatif birim dönüşümü olarak eklenemez",
+    "Inventory:UnitConversionAlreadyExists": "'{IngredientName}' malzemesinde '{UnitCode}' için birim dönüşümü zaten mevcut",
+    "Inventory:ConversionFactorRequired": "'{UnitCode}' -> '{BaseUnitCode}' dönüşümü otomatik hesaplanamıyor (farklı ölçü tipi). Lütfen dönüşüm faktörünü elle girin.",
+    "Inventory:UnitConversionNotFound": "'{IngredientName}' malzemesinde '{UnitCode}' birimi için dönüşüm bulunamadı",
+    "Inventory:InsufficientStock": "'{IngredientName}' için stok yetersiz. Gerekli: {Required} {UnitCode}, Mevcut: {Available} {UnitCode}",
+    "Inventory:BulkInsufficientStock": "Şunlar için stok yetersiz: {Ingredients}",
+    "Inventory:DuplicateIngredientCode": "'{Code}' kodlu malzeme zaten mevcut",
+    "Inventory:OrganizationUnitNotFound": "Seçilen şubelerden biri veya birden fazlası mevcut değil",
+    "Inventory:InvalidUnit": "'{UnitCode}' birimi desteklenmiyor. Desteklenen birimler: kg, g, lt, ml, pcs",
+    "Inventory:DuplicateSupplierCode": "'{Code}' kodlu tedarikçi zaten mevcut",
+    "Inventory:DuplicateSupplierVknTckn": "'{IdentityNumber}' VKN/TCKN'li tedarikçi zaten mevcut",
+    "Inventory:InvalidTransactionType": "Geçersiz stok hareket türü",
+    "Inventory:QuantityCannotBeZero": "Miktar sıfır olamaz",
+    "Inventory:QuantityMustBePositive": "Bu hareket türü için miktar pozitif olmalıdır"
   }
 }

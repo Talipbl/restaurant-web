@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -20,9 +21,17 @@ using Volo.Abp.Uow;
 
 namespace Restaurant.Inventory.Tests;
 
+/// <summary>
+/// IngredientAppService.CreateAsync artık tenant'ın tüm OrganizationUnit'ları için stok kaydı
+/// açtığından (bkz. Faz B), IRepository&lt;OrganizationUnit, Guid&gt;'e ihtiyaç var. Bu entity
+/// Identity modülüne ait ve SharedDbContext (restaurant.shared) tarafından ConfigureIdentity()
+/// ile modele dahil ediliyor - Recipe.Tests'teki Product/Inventory DbContext paylaşımıyla aynı
+/// desen: SharedDbContext de aynı SQLite bağlantısına eklenip tabloları oluşturuluyor.
+/// </summary>
 [DependsOn(
     typeof(InventoryApplicationModule),
     typeof(InventoryEntityFrameworkCoreModule),
+    typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -97,6 +106,11 @@ public class InventoryTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<SharedDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         Configure<AbpDbContextOptions>(options =>
         {
             options.PreConfigure<InventoryDbContext>(opts =>
@@ -108,28 +122,64 @@ public class InventoryTestsModule : AbpModule
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
+
+            options.PreConfigure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            // Identity/SettingManagement modülleri kendi dahili DbContext tiplerini kullanıyor
+            // (bu izole modül testinde host'taki [ReplaceDbContext] yok); bu global fallback
+            // tip-özel bir override'ı olmayan HERHANGİ bir DbContext'i aynı SQLite bağlantısına
+            // yönlendiriyor (Shared.Tests'teki aynı desen).
+            options.Configure(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
         });
     }
-    
+
     private void ConfigureDatabaseTransactions(ServiceConfigurationContext context)
     {
+        // Artık aynı SQLite bağlantısını paylaşan iki DbContext var (InventoryDbContext +
+        // SharedDbContext); Recipe.Tests'teki aynı desen: TransactionBehavior=Disabled TEK
+        // BAŞINA yeterli değil çünkü WithUnitOfWorkAsync'in kullandığı `new AbpUnitOfWorkOptions()`
+        // IsTransactional'ı zaten true isteyebiliyor - AddAlwaysDisableUnitOfWorkTransaction bunu
+        // manuel açılan UOW'lar için de zorunlu olarak kapatıyor (SqliteConnection iç içe
+        // transaction desteklemediğinden gerekli).
+        context.Services.AddAlwaysDisableUnitOfWorkTransaction();
+
         Configure<AbpUnitOfWorkDefaultOptions>(options =>
         {
-            options.TransactionBehavior = UnitOfWorkTransactionBehavior.Auto;
+            options.TransactionBehavior = UnitOfWorkTransactionBehavior.Disabled;
         });
     }
-    
-    
+
+
     private static SqliteConnection CreateDatabaseAndGetConnection()
     {
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
-        var options = new DbContextOptionsBuilder<InventoryDbContext>()
+        var inventoryOptions = new DbContextOptionsBuilder<InventoryDbContext>()
             .UseSqlite(connection)
             .Options;
 
-        using (var context = new InventoryDbContext(options))
+        using (var context = new InventoryDbContext(inventoryOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var sharedOptions = new DbContextOptionsBuilder<SharedDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new SharedDbContext(sharedOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

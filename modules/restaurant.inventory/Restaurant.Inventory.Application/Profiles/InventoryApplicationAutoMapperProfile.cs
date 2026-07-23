@@ -13,22 +13,31 @@ namespace Restaurant.Inventory.Profiles
              * INGREDIENT MAPPINGS
              * ======================================== */
 
-            // Ingredient -> IngredientDto
+            // Ingredient (stok) -> IngredientDto
+            // Name/Code/BaseUnit/UnitConversions artık IngredientDefinition'da; bu alanlar
+            // AppService'te tanım entity'siyle birleştirilerek manuel dolduruluyor (bkz.
+            // IngredientAppService.MapToIngredientDto).
             CreateMap<Ingredient, IngredientDto>()
-                .ForMember(dest => dest.BaseUnitCode, opt => opt.MapFrom(src => src.BaseUnit.Code))
-                .ForMember(dest => dest.BaseUnitName, opt => opt.MapFrom(src => src.BaseUnit.Name))
-                .ForMember(dest => dest.BaseUnitType, opt => opt.MapFrom(src => (int)src.BaseUnit.Type))
+                .ForMember(dest => dest.Name, opt => opt.Ignore())
+                .ForMember(dest => dest.Code, opt => opt.Ignore())
+                .ForMember(dest => dest.Description, opt => opt.Ignore())
+                .ForMember(dest => dest.BaseUnitCode, opt => opt.Ignore())
+                .ForMember(dest => dest.BaseUnitName, opt => opt.Ignore())
+                .ForMember(dest => dest.BaseUnitType, opt => opt.Ignore())
+                .ForMember(dest => dest.UnitConversions, opt => opt.Ignore())
                 .ForMember(dest => dest.TotalValue, opt => opt.MapFrom(src => src.CalculateTotalValue()))
                 .ForMember(dest => dest.IsBelowReorderPoint, opt => opt.MapFrom(src => src.IsBelowReorderPoint()))
-                .ForMember(dest => dest.UnitConversions, opt => opt.MapFrom(src => src.UnitConversions))
                 .ForMember(dest => dest.WastePercentage, opt => opt.MapFrom(src => src.WasteRate));
 
             // CreateIngredientDto -> Ingredient (constructor kullanılacak, sadece referans)
             // UpdateIngredientDto -> Ingredient (setter metodları kullanılacak)
 
             // Ingredient -> IngredientLookupDto (dropdown/lookup için basit DTO)
+            // Name/Code/BaseUnitCode tanımdan geldiği için AppService'te manuel dolduruluyor.
             CreateMap<Ingredient, IngredientLookupDto>()
-                .ForMember(dest => dest.BaseUnitCode, opt => opt.MapFrom(src => src.BaseUnit.Code));
+                .ForMember(dest => dest.Name, opt => opt.Ignore())
+                .ForMember(dest => dest.Code, opt => opt.Ignore())
+                .ForMember(dest => dest.BaseUnitCode, opt => opt.Ignore());
 
             /* ========================================
              * UNIT CONVERSION MAPPINGS
@@ -80,15 +89,15 @@ namespace Restaurant.Inventory.Profiles
                     opt => opt.MapFrom(src => src.Ingredients));
 
             // SupplierIngredient -> SupplierIngredientDto
+            // IngredientName/IngredientCode/BaseUnitCode artık IngredientDefinition'da;
+            // bu alanları dolduran kod tanım entity'siyle birleştirmelidir (şu an hiçbir
+            // AppService bu mapping'i kullanmıyor).
             CreateMap<Ingredient, SupplierIngredientDto>()
                 .ForMember(dest => dest.IngredientId,
                     opt => opt.MapFrom(src => src.Id))
-                .ForMember(dest => dest.IngredientName,
-                    opt => opt.MapFrom(src => src.Name))
-                .ForMember(dest => dest.IngredientCode,
-                    opt => opt.MapFrom(src => src.Code))
-                .ForMember(dest => dest.BaseUnitCode,
-                    opt => opt.MapFrom(src => src.BaseUnit.Code))
+                .ForMember(dest => dest.IngredientName, opt => opt.Ignore())
+                .ForMember(dest => dest.IngredientCode, opt => opt.Ignore())
+                .ForMember(dest => dest.BaseUnitCode, opt => opt.Ignore())
                 .ForMember(dest => dest.CurrentStock,
                     opt => opt.MapFrom(src => src.CurrentStock))
                 .ForMember(dest => dest.UnitCost,

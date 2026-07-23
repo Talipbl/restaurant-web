@@ -5,6 +5,7 @@ using Restaurant.Inventory.Services;
 using Restaurant.Products.Services;
 using Restaurant.Recipes.Dtos;
 using Restaurant.Recipes.Services;
+using Restaurant.Shared.Samples;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,7 +22,16 @@ public class EditModel : RecipePageModel
 
     public List<SelectListItem> ProductItems { get; set; } = new();
 
-    public List<IngredientLookupDto> Ingredients { get; set; } = new();
+    public List<IngredientDefinitionLookupDto> Ingredients { get; set; } = new();
+
+    public Guid? CurrentOrganizationUnitId { get; set; }
+
+    public string CurrentOrganizationUnitDisplayName { get; set; }
+
+    /// <summary>
+    /// Düzenleme modunda mevcut reçetenin kapsamını salt-okunur göstermek için.
+    /// </summary>
+    public string ExistingScopeDisplayName { get; set; }
 
     public List<SelectListItem> UnitItems { get; } = new()
     {
@@ -57,18 +67,28 @@ public class EditModel : RecipePageModel
     [BindProperty]
     public List<Guid> SubrecipeIds { get; set; } = new();
 
+    /// <summary>
+    /// Yalnızca oluşturma sırasında kullanılır (kapsam oluşturulduktan sonra değiştirilemez).
+    /// İşaretlenirse reçete o anki şubeye özel olur; boşsa tenant geneli (herkese açık) olur.
+    /// </summary>
+    [BindProperty]
+    public bool IsBranchSpecific { get; set; }
+
     private readonly IRecipeAppService _recipeAppService;
     private readonly IProductsAppService _productsAppService;
     private readonly IIngredientAppService _ingredientAppService;
+    private readonly IOrganizationUnitContextAppService _organizationUnitContextAppService;
 
     public EditModel(
         IRecipeAppService recipeAppService,
         IProductsAppService productsAppService,
-        IIngredientAppService ingredientAppService)
+        IIngredientAppService ingredientAppService,
+        IOrganizationUnitContextAppService organizationUnitContextAppService)
     {
         _recipeAppService = recipeAppService;
         _productsAppService = productsAppService;
         _ingredientAppService = ingredientAppService;
+        _organizationUnitContextAppService = organizationUnitContextAppService;
     }
 
     public async Task<IActionResult> OnGetAsync()
@@ -98,6 +118,10 @@ public class EditModel : RecipePageModel
                 .ToList();
 
             SubrecipeIds = recipe.Subrecipes?.Select(sr => sr.Id).ToList() ?? new List<Guid>();
+
+            ExistingScopeDisplayName = recipe.OrganizationUnitId.HasValue && recipe.OrganizationUnitId != Guid.Empty
+                ? recipe.OrganizationUnitName ?? recipe.OrganizationUnitId.ToString()
+                : null;
 
             Cost = await TryCalculateCostAsync(Id!.Value);
         }
@@ -158,6 +182,13 @@ public class EditModel : RecipePageModel
         }
         else
         {
+            Guid? organizationUnitId = null;
+            if (IsBranchSpecific)
+            {
+                var context = await _organizationUnitContextAppService.GetAsync();
+                organizationUnitId = context.CurrentOrganizationUnitId;
+            }
+
             await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
                 ProductId = ProductId,
@@ -166,7 +197,8 @@ public class EditModel : RecipePageModel
                 PortionSize = PortionSize,
                 PortionUnit = PortionUnit,
                 Items = Items,
-                SubrecipeIds = SubrecipeIds ?? new List<Guid>()
+                SubrecipeIds = SubrecipeIds ?? new List<Guid>(),
+                OrganizationUnitId = organizationUnitId
             });
         }
 
@@ -198,7 +230,11 @@ public class EditModel : RecipePageModel
             .Select(p => new SelectListItem { Value = p.Id.ToString(), Text = p.Name })
             .ToList();
 
-        Ingredients = await _ingredientAppService.GetLookupAsync();
+        Ingredients = await _ingredientAppService.GetDefinitionLookupAsync();
+
+        var organizationUnitContext = await _organizationUnitContextAppService.GetAsync();
+        CurrentOrganizationUnitId = organizationUnitContext.CurrentOrganizationUnitId;
+        CurrentOrganizationUnitDisplayName = organizationUnitContext.CurrentOrganizationUnitDisplayName;
 
         var recipes = await _recipeAppService.GetListAsync(new GetRecipeListDto { MaxResultCount = 1000 });
         SubrecipeItems = recipes.Items

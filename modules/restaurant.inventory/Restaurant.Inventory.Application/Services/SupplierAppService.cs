@@ -2,6 +2,7 @@
 using Restaurant.Inventory.DTOs.SupplierDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
+using Restaurant.Inventory.Repositories;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,10 +15,10 @@ namespace Restaurant.Inventory.Services
 {
     public class SupplierAppService : AppService, ISupplierAppService
     {
-        private readonly IRepository<Supplier, Guid> _supplierRepository;
+        private readonly ISupplierRepository _supplierRepository;
 
         public SupplierAppService(
-            IRepository<Supplier, Guid> supplierRepository)
+            ISupplierRepository supplierRepository)
         {
             _supplierRepository = supplierRepository;
         }
@@ -31,86 +32,22 @@ namespace Restaurant.Inventory.Services
 
         public async Task<PagedResultDto<SupplierDto>> GetListAsync(GetSupplierListDto input)
         {
-            var query = await _supplierRepository.GetQueryableAsync();
+            var totalCount = await _supplierRepository.GetCountAsync(
+                isActive: input.IsActive,
+                filter: input.Filter,
+                title: input.Title,
+                code: input.Code,
+                identityNumber: input.IdentityNumber);
 
-            /* =========================
-             * FILTERS
-             * ========================= */
-
-            if (input.IsActive.HasValue)
-            {
-                query = query.Where(x => x.IsActive == input.IsActive.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                query = query.Where(x =>
-                    x.Title.Contains(input.Filter) ||
-                    x.Code.Contains(input.Filter) ||
-                    x.IdentityNumber.Contains(input.Filter));
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Title))
-            {
-                query = query.Where(x =>
-                    x.Title.Contains(input.Title));
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Code))
-            {
-                query = query.Where(x =>
-                    x.Code.Contains(input.Code));
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.IdentityNumber))
-            {
-                query = query.Where(x =>
-                    x.IdentityNumber.Contains(input.IdentityNumber));
-            }
-
-            /* =========================
-             * COUNT
-             * ========================= */
-
-            var totalCount = query.Count();
-
-            /* =========================
-             * SORTING
-             * ========================= */
-
-            if (!string.IsNullOrWhiteSpace(input.Sorting))
-            {
-                query = input.Sorting switch
-                {
-                    "Title" => query.OrderBy(x => x.Title),
-
-                    "Title DESC" => query.OrderByDescending(x => x.Title),
-
-                    "Code" => query.OrderBy(x => x.Code),
-
-                    "Code DESC" => query.OrderByDescending(x => x.Code),
-
-                    "CreationTime" => query.OrderBy(x => x.CreationTime),
-
-                    "CreationTime DESC" => query.OrderByDescending(x => x.CreationTime),
-
-                    _ => query.OrderBy(x => x.Title)
-                };
-            }
-            else
-            {
-                query = query.OrderBy(x => x.Title);
-            }
-
-            /* =========================
-             * PAGING
-             * ========================= */
-
-            query = query
-                .Skip(input.SkipCount)
-                .Take(input.MaxResultCount);
-
-            var suppliers = query.ToList();
+            var suppliers = await _supplierRepository.GetListAsync(
+                isActive: input.IsActive,
+                filter: input.Filter,
+                title: input.Title,
+                code: input.Code,
+                identityNumber: input.IdentityNumber,
+                sorting: input.Sorting,
+                skipCount: input.SkipCount,
+                maxResultCount: input.MaxResultCount);
 
             var dtos = suppliers
                 .Select(MapToSupplierDto)
@@ -124,12 +61,7 @@ namespace Restaurant.Inventory.Services
 
         public async Task<List<SupplierLookupDto>> GetLookupAsync()
         {
-            var query = await _supplierRepository.GetQueryableAsync();
-
-            var suppliers = query
-                .Where(x => x.IsActive)
-                .OrderBy(x => x.Title)
-                .ToList();
+            var suppliers = await _supplierRepository.GetActiveListAsync();
 
             return ObjectMapper.Map<
                 List<Supplier>,
@@ -147,19 +79,15 @@ namespace Restaurant.Inventory.Services
             if (await _supplierRepository.AnyAsync(x =>
                     x.Code == input.Code))
             {
-                throw new BusinessException(
-                    code: "Inventory:DuplicateSupplierCode",
-                    message: $"Supplier code '{input.Code}' already exists"
-                );
+                throw new BusinessException(InventoryErrorCodes.DuplicateSupplierCode)
+                    .WithData("Code", input.Code);
             }
 
             if (await _supplierRepository.AnyAsync(x =>
                     x.IdentityNumber == input.IdentityNumber))
             {
-                throw new BusinessException(
-                    code: "Inventory:DuplicateSupplierVknTckn",
-                    message: $"Supplier VKN/TCKN '{input.IdentityNumber}' already exists"
-                );
+                throw new BusinessException(InventoryErrorCodes.DuplicateSupplierVknTckn)
+                    .WithData("IdentityNumber", input.IdentityNumber);
             }
 
             /* =========================
@@ -193,20 +121,16 @@ namespace Restaurant.Inventory.Services
                     x.Id != id &&
                     x.Code == input.Code))
             {
-                throw new BusinessException(
-                    code: "Inventory:DuplicateSupplierCode",
-                    message: $"Supplier code '{input.Code}' already exists"
-                );
+                throw new BusinessException(InventoryErrorCodes.DuplicateSupplierCode)
+                    .WithData("Code", input.Code);
             }
 
             if (await _supplierRepository.AnyAsync(x =>
                     x.Id != id &&
                     x.IdentityNumber == input.IdentityNumber))
             {
-                throw new BusinessException(
-                    code: "Inventory:DuplicateSupplierVknTckn",
-                    message: $"Supplier VKN/TCKN '{input.IdentityNumber}' already exists"
-                );
+                throw new BusinessException(InventoryErrorCodes.DuplicateSupplierVknTckn)
+                    .WithData("IdentityNumber", input.IdentityNumber);
             }
 
             /* =========================

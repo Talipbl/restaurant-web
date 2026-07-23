@@ -16,10 +16,12 @@ namespace Restaurant.Products.Controllers
     public class ProductController : AbpControllerBase
     {
         private readonly IProductsAppService _productAppService;
+        private readonly IProductAvailabilityAppService _productAvailabilityAppService;
 
-        public ProductController(IProductsAppService productAppService)
+        public ProductController(IProductsAppService productAppService, IProductAvailabilityAppService productAvailabilityAppService)
         {
             _productAppService = productAppService;
+            _productAvailabilityAppService = productAvailabilityAppService;
         }
 
         /// <summary>
@@ -47,6 +49,15 @@ namespace Restaurant.Products.Controllers
         public async Task<List<ProductLookupDto>> GetLookupAsync()
         {
             return await _productAppService.GetLookupAsync();
+        }
+
+        /// <summary>
+        /// Get products available (satışa açık) in the given organization unit
+        /// </summary>
+        [HttpGet("available/{organizationUnitId}")]
+        public async Task<PagedResultDto<ProductDto>> GetAvailableProductsAsync(Guid organizationUnitId, [FromQuery] GetProductListInput input)
+        {
+            return await _productAvailabilityAppService.GetAvailableProductsAsync(organizationUnitId, input);
         }
 
         /// <summary>

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
@@ -12,20 +13,23 @@ using Volo.Abp.Guids;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// Ürün yönetimi domain service
-    /// </summary>
     public class ProductManager : DomainService, ITransientDependency
     {
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+        private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IDataFilter _dataFilter;
 
         public ProductManager(
             IRepository<Product, Guid> productRepository,
-            IRepository<ProductCategory, Guid> categoryRepository)
+            IRepository<ProductCategory, Guid> categoryRepository,
+            IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IDataFilter dataFilter)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
+            _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _dataFilter = dataFilter;
         }
 
         /// <summary>
@@ -34,7 +38,6 @@ namespace Restaurant.Products.Services
         public async Task<Product> CreateProductAsync(
             string name,
             string code,
-            Guid organizationUnitId,
             Guid categoryId,
             decimal price,
             string unit = "pcs",
@@ -43,28 +46,19 @@ namespace Restaurant.Products.Services
             // Kategori mevcut mu kontrol
             var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId && c.IsActive);
             if (!categoryExists)
-            {
-                throw new BusinessException(
-                    code: "Product:CategoryNotFound",
-                    message: $"Active category with ID {categoryId} not found"
-                );
-            }
+                throw new BusinessException(ProductErrorCodes.CategoryNotFound)
+                    .WithData("CategoryId", categoryId);
 
             // Code unique mi kontrol
             var codeExists = await _productRepository.AnyAsync(p => p.Code == code);
             if (codeExists)
-            {
-                throw new BusinessException(
-                    code: "Product:DuplicateCode",
-                    message: $"Product with code '{code}' already exists"
-                );
-            }
+                throw new BusinessException(ProductErrorCodes.DuplicateCode)
+                    .WithData("Code", code);
 
             var product = new Product(
                 GuidGenerator.Create(),
                 name,
                 code,
-                organizationUnitId,
                 categoryId,
                 price,
                 unit,
@@ -72,6 +66,44 @@ namespace Restaurant.Products.Services
             );
 
             return product;
+        }
+
+        /// <summary>
+        /// Ürünü belirtilen şubede satışa açar. Zaten açıksa no-op.
+        /// </summary>
+        public async Task EnableForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
+        {
+            using (_dataFilter.Disable<ISoftDelete>())
+            {
+                var existingLink = await _productOrganizationUnitRepository.GetAsync(
+                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+                if (existingLink != null)
+                {
+                    existingLink.IsDeleted = false;
+                    await _productOrganizationUnitRepository.UpdateAsync(existingLink);
+                    return;
+                }
+
+                await _productOrganizationUnitRepository.InsertAsync(
+                    new ProductOrganizationUnit(GuidGenerator.Create(), productId, organizationUnitId));
+            }
+        }
+
+        /// <summary>
+        /// Ürünü belirtilen şubede satıştan kaldırır. Zaten kapalıysa no-op.
+        /// </summary>
+        public async Task DisableForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
+        {
+            var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+            if (link == null)
+            {
+                return;
+            }
+
+            await _productOrganizationUnitRepository.DeleteAsync(link);
         }
 
         /// <summary>
@@ -133,11 +165,10 @@ namespace Restaurant.Products.Services
 
             if (validateMargin && !IsPriceReasonable(product, minimumMarginPercentage))
             {
-                throw new BusinessException(
-                    code: "Product:InsufficientProfitMargin",
-                    message: $"Price {newPrice} results in profit margin of {product.ProfitMarginPercentage:F2}%, " +
-                             $"which is below minimum {minimumMarginPercentage}%"
-                );
+                throw new BusinessException(ProductErrorCodes.InsufficientProfitMargin)
+                    .WithData("Price", newPrice)
+                    .WithData("ProfitMargin", product.ProfitMarginPercentage?.ToString("F2"))
+                    .WithData("MinimumMargin", minimumMarginPercentage);
             }
         }
     }

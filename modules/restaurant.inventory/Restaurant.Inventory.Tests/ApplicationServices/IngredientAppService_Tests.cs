@@ -10,6 +10,7 @@ using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Xunit;
 
 namespace Restaurant.Inventory.Tests.ApplicationServices;
@@ -18,17 +19,41 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
 {
     private readonly IIngredientAppService _ingredientAppService;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+    private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
 
     public IngredientAppService_Tests()
     {
         _ingredientAppService = GetRequiredService<IIngredientAppService>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
+        _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
 
-        // CreateAsync artık bir OU seçili olmasını zorunlu kılıyor (Product modülüyle aynı desen);
-        // OU izolasyonunu özel olarak test etmeyen testler için varsayılan bir OU seçili tutuluyor.
-        _currentOu.Change(Guid.NewGuid());
+        // CreateAsync artık tenant'a ait TÜM OrganizationUnit'lar için stok kaydı açıyor (Faz B);
+        // bu yüzden testlerde gerçek bir OrganizationUnit satırı olması gerekiyor (eskiden
+        // rastgele bir Guid yeterliydi, çünkü OU varlığı hiç kontrol edilmiyordu).
+        var defaultOu = CreateOrganizationUnitInstance("Test Branch", "1");
+        _organizationUnitRepository.InsertAsync(defaultOu, autoSave: true).GetAwaiter().GetResult();
+
+        _currentOu.Change(defaultOu.Id);
+    }
+
+    private static readonly System.Reflection.PropertyInfo CodePropertyInfo =
+        typeof(OrganizationUnit).GetProperty(nameof(OrganizationUnit.Code))!;
+
+    private static OrganizationUnit CreateOrganizationUnitInstance(string displayName, string code)
+    {
+        var ou = new OrganizationUnit(Guid.NewGuid(), displayName);
+        CodePropertyInfo.SetValue(ou, code);
+        return ou;
+    }
+
+    private int _nextOuCode = 2;
+
+    private async Task<OrganizationUnit> CreateAdditionalOrganizationUnitAsync(string displayName = "Second Branch")
+    {
+        var ou = CreateOrganizationUnitInstance(displayName, (_nextOuCode++).ToString());
+        return await _organizationUnitRepository.InsertAsync(ou, autoSave: true);
     }
 
     #region Create
@@ -296,13 +321,78 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     {
         await WithUnitOfWorkAsync(async () =>
         {
-            var expectedOuId = Guid.NewGuid();
-            _currentOu.Change(expectedOuId);
+            var secondOu = await CreateAdditionalOrganizationUnitAsync();
+            _currentOu.Change(secondOu.Id);
 
             var created = await _ingredientAppService.CreateAsync(NewIngredient("OU Ingredient", "ING-OU"));
 
             var entity = await _ingredientRepository.GetAsync(created.Id);
-            entity.OrganizationUnitId.ShouldBe(expectedOuId);
+            entity.OrganizationUnitId.ShouldBe(secondOu.Id);
+        });
+    }
+
+    /// <summary>
+    /// Varsayılan davranış: OrganizationUnitIds belirtilmezse stok kaydı SADECE oluşturanın o anki
+    /// şubesinde açılır - bir şube kendi hammaddesini eklerken bu otomatik olarak başka hiçbir
+    /// şubeye yayılmaz.
+    /// </summary>
+    [Fact]
+    public async Task Should_Only_Create_Stock_Record_In_Current_Branch_By_Default()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var secondOu = await CreateAdditionalOrganizationUnitAsync();
+
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Single Branch Ingredient", "ING-SINGLE"));
+
+            var stockRecords = await _ingredientRepository.GetListAsync(
+                i => i.IngredientDefinitionId == created.IngredientDefinitionId);
+
+            stockRecords.Count.ShouldBe(1);
+            stockRecords.ShouldContain(s => s.OrganizationUnitId == _currentOu.Id!.Value);
+            stockRecords.ShouldNotContain(s => s.OrganizationUnitId == secondOu.Id);
+        });
+    }
+
+    /// <summary>
+    /// OrganizationUnitIds açıkça birden fazla şube ile verilirse (ör. merkez operatör), stok
+    /// kaydı TAM OLARAK o seçilen şubelerde açılır.
+    /// </summary>
+    [Fact]
+    public async Task Should_Create_Stock_Record_In_Explicitly_Selected_OrganizationUnits()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var secondOu = await CreateAdditionalOrganizationUnitAsync();
+
+            var input = NewIngredient("Multi Branch Ingredient", "ING-MULTI");
+            input.OrganizationUnitIds = new List<Guid> { _currentOu.Id!.Value, secondOu.Id };
+
+            var created = await _ingredientAppService.CreateAsync(input);
+
+            var stockRecords = await _ingredientRepository.GetListAsync(
+                i => i.IngredientDefinitionId == created.IngredientDefinitionId);
+
+            stockRecords.Count.ShouldBe(2);
+            stockRecords.ShouldContain(s => s.OrganizationUnitId == _currentOu.Id!.Value);
+            stockRecords.ShouldContain(s => s.OrganizationUnitId == secondOu.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Explicit_OrganizationUnitIds_Contains_NonExistent_Id()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var input = NewIngredient("Bad OU Ingredient", "ING-BADOU");
+            input.OrganizationUnitIds = new List<Guid> { Guid.NewGuid() };
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _ingredientAppService.CreateAsync(input);
+            });
+
+            exception.Code.ShouldBe("Inventory:OrganizationUnitNotFound");
         });
     }
 

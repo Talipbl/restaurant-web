@@ -1,25 +1,20 @@
-﻿using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Inventory.Entities
 {
+    /// <summary>
+    /// Bir <see cref="IngredientDefinition"/>'ın belirli bir şubedeki stok/maliyet kaydı.
+    /// İsim/kod/temel birim/birim dönüşümleri gibi tanım bilgileri artık burada değil,
+    /// <see cref="IngredientDefinition"/> üzerinde tutulur.
+    /// </summary>
     public class Ingredient : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
-        public string Name { get; private set; }
-        public string Code { get; private set; }
-        public string? Description { get; private set; }
-
-        // Temel birim - tüm stok bu birimde tutulur
-        public UnitOfMeasure BaseUnit { get; private set; }
-
-        // Alternatif birimler ve dönüşüm oranları
-        public ICollection<IngredientUnitConversion> UnitConversions { get; private set; }
+        public Guid IngredientDefinitionId { get; private set; }
 
         // Stok seviyeleri (BaseUnit cinsinden)
         public decimal CurrentStock { get; private set; }
@@ -50,24 +45,18 @@ namespace Restaurant.Inventory.Entities
 
         protected Ingredient()
         {
-            UnitConversions = new List<IngredientUnitConversion>();
             StockTransactions = new List<StockTransaction>();
         }
 
         public Ingredient(
             Guid id,
-            string name,
-            string code,
-            UnitOfMeasure baseUnit,
+            Guid ingredientDefinitionId,
             decimal unitCost,
             string currency = "TRY",
             decimal wasteRate = 0
         ) : base(id)
-                {
-            SetName(name);
-            SetCode(code);
-
-            BaseUnit = baseUnit;
+        {
+            IngredientDefinitionId = ingredientDefinitionId;
 
             SetUnitCost(unitCost, currency);
             SetWasteRate(wasteRate);
@@ -76,18 +65,7 @@ namespace Restaurant.Inventory.Entities
             ReorderPoint = 0;
             IsActive = true;
 
-            UnitConversions = new List<IngredientUnitConversion>();
             StockTransactions = new List<StockTransaction>();
-        }
-
-        public void SetName(string name)
-        {
-            Name = Check.NotNullOrWhiteSpace(name, nameof(name), IngredientConsts.MaxNameLength);
-        }
-
-        public void SetCode(string code)
-        {
-            Code = Check.NotNullOrWhiteSpace(code, nameof(code), IngredientConsts.MaxCodeLength);
         }
 
         public void SetUnitCost(decimal cost, string currency)
@@ -101,129 +79,19 @@ namespace Restaurant.Inventory.Entities
 
         public void SetWasteRate(decimal wasteRate)
         {
-            if (wasteRate < 0)
+            if (wasteRate < 0 || wasteRate >= 100)
             {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.InvalidWasteRate,
-                    message: "Waste rate cannot be negative"
-                );
-            }
-
-            if (wasteRate >= 100)
-            {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.InvalidWasteRate,
-                    message: "Waste rate cannot be greater than or equal to 100"
-                );
+                throw new BusinessException(InventoryErrorCodes.InvalidWasteRate)
+                    .WithData("WasteRate", wasteRate);
             }
 
             WasteRate = wasteRate;
         }
 
         /// <summary>
-        /// Alternatif birim tanımlama (örn: kg -> gr dönüşümü).
-        /// Aynı UnitType içindeki standart metrik birimler (kg/g, lt/ml) arası dönüşüm fiziksel
-        /// bir sabit olduğundan otomatik hesaplanır; conversionFactor bu durumda opsiyoneldir ve
-        /// verilse dahi doğru sabit ile değiştirilir. Farklı ölçü tipleri (örn. pcs -> kg) ise
-        /// ingredient'e özgüdür (adet ağırlığı, yoğunluk vb.) ve manuel conversionFactor gerektirir.
-        /// </summary>
-        public void AddUnitConversion(UnitOfMeasure alternativeUnit, decimal? conversionFactor = null, bool isForPurchase = false, bool isForRecipe = false)
-        {
-            if (alternativeUnit.Code == BaseUnit.Code)
-            {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.ConversionUnitSameAsBaseUnit,
-                    message: $"'{alternativeUnit.Code}' is already the base unit of this ingredient; it cannot be added as an alternative unit conversion"
-                );
-            }
-
-            // Zaten var mı kontrol et
-            var existing = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == alternativeUnit.Code);
-            if (existing != null)
-            {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.UnitConversionAlreadyExists,
-                    message: $"Unit conversion for '{alternativeUnit.Code}' already exists on ingredient '{Name}'"
-                );
-            }
-
-            decimal factor;
-            if (StandardMetricUnits.TryGetConversionFactor(alternativeUnit, BaseUnit, out var standardFactor))
-            {
-                factor = standardFactor;
-            }
-            else if (conversionFactor.HasValue)
-            {
-                factor = conversionFactor.Value;
-            }
-            else
-            {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.ConversionFactorRequired,
-                    message: $"'{alternativeUnit.Code}' -> '{BaseUnit.Code}' dönüşümü otomatik hesaplanamıyor " +
-                             "(farklı ölçü tipi). Lütfen ConversionFactor değerini elle girin."
-                );
-            }
-
-            UnitConversions.Add(new IngredientUnitConversion(
-                alternativeUnit,
-                factor,
-                isForPurchase,
-                isForRecipe
-            ));
-        }
-
-        public void RemoveUnitConversion(string unitCode)
-        {
-            var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
-            if (conversion != null)
-            {
-                UnitConversions.Remove(conversion);
-            }
-        }
-
-        /// <summary>
-        /// Verilen miktarı base unit'e dönüştür
-        /// </summary>
-        public decimal ConvertToBaseUnit(decimal quantity, string unitCode)
-        {
-            if (unitCode == BaseUnit.Code)
-                return quantity;
-
-            var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == unitCode);
-            if (conversion == null)
-            {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.UnitConversionNotFound,
-                    message: $"No conversion found for unit '{unitCode}' on ingredient '{Name}'"
-                );
-            }
-
-            return quantity * conversion.ConversionFactor;
-        }
-
-        /// <summary>
-        /// Base unit'ten başka birime dönüştür
-        /// </summary>
-        public decimal ConvertFromBaseUnit(decimal baseQuantity, string targetUnitCode)
-        {
-            if (targetUnitCode == BaseUnit.Code)
-                return baseQuantity;
-
-            var conversion = UnitConversions.FirstOrDefault(x => x.AlternativeUnit.Code == targetUnitCode);
-            if (conversion == null)
-            {
-                throw new BusinessException(
-                    code: InventoryErrorCodes.UnitConversionNotFound,
-                    message: $"No conversion found for unit '{targetUnitCode}' on ingredient '{Name}'"
-                );
-            }
-
-            return baseQuantity / conversion.ConversionFactor;
-        }
-
-        /// <summary>
-        /// Stok düzeltme (BaseUnit cinsinden)
+        /// Stok düzeltme (BaseUnit cinsinden). Birim dönüşümü gerekiyorsa çağıran taraf
+        /// (bkz. InventoryManager), ilgili IngredientDefinition üzerinden miktarı önce
+        /// BaseUnit'e çevirmelidir.
         /// </summary>
         public void AdjustStock(decimal quantityInBaseUnit, string reason)
         {
@@ -234,26 +102,6 @@ namespace Restaurant.Inventory.Entities
             {
                 throw new InvalidOperationException($"Stock cannot be negative. Current: {previousStock}, Adjustment: {quantityInBaseUnit}");
             }
-
-            // Domain event
-            //AddDistributedEvent(new IngredientStockAdjustedEto
-            //{
-            //    IngredientId = Id,
-            //    PreviousStock = previousStock,
-            //    AdjustmentQuantity = quantityInBaseUnit,
-            //    NewStockLevel = CurrentStock,
-            //    Reason = reason,
-            //    Unit = BaseUnit.Code
-            //});
-        }
-
-        /// <summary>
-        /// Farklı birimde stok düzeltme
-        /// </summary>
-        public void AdjustStockInUnit(decimal quantity, string unitCode, string reason)
-        {
-            var quantityInBase = ConvertToBaseUnit(quantity, unitCode);
-            AdjustStock(quantityInBase, reason);
         }
 
         public bool IsBelowReorderPoint()
@@ -264,37 +112,6 @@ namespace Restaurant.Inventory.Entities
         public decimal CalculateTotalValue()
         {
             return CurrentStock * UnitCost;
-        }
-
-        /// <summary>
-        /// Alış için kullanılabilir birimleri getir
-        /// </summary>
-        public IEnumerable<UnitOfMeasure> GetPurchaseUnits()
-        {
-            yield return BaseUnit;
-
-            foreach (var conversion in UnitConversions.Where(x => x.IsForPurchase))
-            {
-                yield return conversion.AlternativeUnit;
-            }
-        }
-
-        /// <summary>
-        /// Reçete için kullanılabilir birimleri getir
-        /// </summary>
-        public IEnumerable<UnitOfMeasure> GetRecipeUnits()
-        {
-            yield return BaseUnit;
-
-            foreach (var conversion in UnitConversions.Where(x => x.IsForRecipe))
-            {
-                yield return conversion.AlternativeUnit;
-            }
-        }
-
-        public void SetDescription(string description)
-        {
-            Description = description;
         }
 
         public void SetReorderPoint(decimal reorderPoint)

@@ -84,10 +84,21 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasForeignKey(x => x.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Product -> ProductOrganizationUnit (one-to-many). Bu ilişki YALNIZCA burada
+            // tanımlanmalı - ProductOrganizationUnit tarafında aynı ProductId FK'sı için
+            // ikinci bir HasOne/HasMany çağrısı yapılırsa (isimsiz WithMany() ile), EF Core
+            // bunu farklı bir ilişki sanıp ikinci, kullanılmayan bir "shadow" FK kolonu
+            // (ör. "ProductId1") üretir; ProductOrganizationUnits.Any(...) sorguları da o
+            // hayalet kolonu kullanıp hep boş sonuç döner.
+            b.HasMany(x => x.ProductOrganizationUnits)
+                .WithOne()
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             /* ========================================
              * INDEXES
              * ======================================== */
-            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+            b.HasIndex(x => x.TenantId);
 
             b.HasIndex(x => x.Code)
                 .IsUnique()
@@ -110,6 +121,36 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Products_CategoryId_IsActive_DisplayOrder");
 
             //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<ProductOrganizationUnit>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(ProductDbProperties.DbTablePrefix + "ProductOrganizationUnits", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.ProductId)
+                .IsRequired();
+
+            // Product -> ProductOrganizationUnit ilişkisi Product entity'sinin konfigürasyonunda
+            // (HasMany(x => x.ProductOrganizationUnits)) tanımlanıyor; burada tekrar tanımlanırsa
+            // EF Core aynı ProductId FK'sı için ikinci, adsız bir ilişki daha oluşturuyor
+            // (shadow "ProductId1" kolonu - bkz. geçmiş migration hatası).
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // Aynı ürün aynı şubede yalnızca bir kez açık olabilir
+            b.HasIndex(x => new { x.ProductId, x.OrganizationUnitId })
+                .IsUnique()
+                .HasDatabaseName("IX_Product_ProductOrganizationUnits_ProductId_OrganizationUnitId");
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
+                .HasDatabaseName("IX_Product_ProductOrganizationUnits_TenantId_OrganizationUnitId");
         });
 
         builder.Entity<ProductCategory>(b =>

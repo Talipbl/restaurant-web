@@ -29,6 +29,7 @@ namespace Restaurant.Inventory.Entities
             decimal quantity,
             StockTransactionType type,
             decimal unitCost,
+            Guid organizationUnitId,
             string? referenceNumber = null
         ) : base(id)
         {
@@ -36,6 +37,7 @@ namespace Restaurant.Inventory.Entities
             Quantity = quantity;
             Type = type;
             UnitCost = unitCost;
+            OrganizationUnitId = organizationUnitId;
             ReferenceNumber = referenceNumber;
         }
     }

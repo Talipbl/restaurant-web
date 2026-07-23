@@ -58,6 +58,7 @@
                         <th>@L["Product"]</th>
                         <th>@L["Portion"]</th>
                         <th>@L["Cost"]</th>
+                        <th>@L["Scope"]</th>
                         <th>@L["Status"]</th>
                         <th style="width: 220px;">@L["Actions"]</th>
                     </tr>
@@ -77,6 +78,16 @@
                                 else
                                 {
                                     <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                @if (recipe.OrganizationUnitId.HasValue && recipe.OrganizationUnitId != Guid.Empty)
+                                {
+                                    <span class="badge bg-secondary">@(recipe.OrganizationUnitName ?? L["BranchSpecific"].Value)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-info">@L["TenantWide"]</span>
                                 }
                             </td>
                             <td>

@@ -42,6 +42,26 @@
     "Filter": "Filtre",
     "SearchByNameOrCode": "Ad veya koda göre ara",
     "All": "Tümü",
-    "Clear": "Temizle"
+    "Clear": "Temizle",
+    "Branches": "Şubeler",
+    "ManageBranches": "Şube Yönetimi",
+    "OpenToAllBranches": "Tüm Şubelere Aç",
+    "NoBranchesFound": "Şube bulunamadı.",
+    "NoCategoriesFound": "Kategori bulunamadı.",
+    "SelectedCount": "{0} seçili",
+    "Edit": "Düzenle",
+    "Delete": "Sil",
+    "Activate": "Aktifleştir",
+    "Deactivate": "Pasifleştir",
+    "UnexpectedErrorOccurred": "Beklenmeyen bir hata oluştu.",
+    "SuccessfullyDeleted": "Başarıyla silindi.",
+
+    "Product:CategoryNotFound": "{CategoryId} numaralı aktif kategori bulunamadı",
+    "Product:DuplicateCode": "'{Code}' kodlu ürün zaten mevcut",
+    "Product:InsufficientProfitMargin": "{Price} fiyatı %{ProfitMargin} kâr marjı ile sonuçlanıyor, bu ise asgari %{MinimumMargin} değerinin altında",
+    "Product:DuplicateCategoryCode": "'{Code}' kodlu kategori zaten mevcut",
+    "Product:ParentCategoryNotFound": "Üst kategori bulunamadı",
+    "Product:SelfReferencingCategory": "Bir kategori kendi üst kategorisi olamaz",
+    "Product:CategoryHasChildren": "Alt kategorileri olan bir kategori silinemez"
   }
 }

@@ -26,5 +26,11 @@ namespace Restaurant.Recipes.Dtos
         public List<CreateRecipeItemDto> Items { get; set; }
 
         public List<Guid> SubrecipeIds { get; set; }
+
+        /// <summary>
+        /// Null bırakılırsa reçete tenant genelinde oluşturulur (tüm şubeler kullanabilir).
+        /// Belirli bir OrganizationUnitId verilirse reçete yalnızca o şubeye özel olur.
+        /// </summary>
+        public Guid? OrganizationUnitId { get; set; }
     }
 }

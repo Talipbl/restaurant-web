@@ -46,5 +46,13 @@ namespace Restaurant.Inventory.DTOs
         public decimal WastePercentage { get; set; }
 
         public List<CreateIngredientUnitConversionDto> UnitConversions { get; set; }
+
+        /// <summary>
+        /// Bu tanımın stok kaydı açılacağı şubeler. Boş/null bırakılırsa yalnızca oluşturanın
+        /// o anki (current) şubesinde açılır - bir şube kendi hammaddesini eklerken bunun
+        /// otomatik olarak diğer şubelere de açılmasını beklemez. Birden fazla (veya tüm) şubede
+        /// açmak isteyen taraf (ör. merkez operatör) bunu açıkça seçmelidir.
+        /// </summary>
+        public List<Guid> OrganizationUnitIds { get; set; } = new();
     }
 }

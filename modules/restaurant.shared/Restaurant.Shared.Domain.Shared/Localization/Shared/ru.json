@@ -1,0 +1,9 @@
+{
+  "Culture": "ru",
+  "Texts": {
+    "Shared:OrganizationUnit:HasChildren": "Невозможно удалить организационную единицу '{DisplayName}', так как у неё есть дочерние подразделения",
+    "Shared:OrganizationUnit:CurrentNotSelected": "Необходимо выбрать организационную единицу. Укажите её через заголовок '{Header}'.",
+    "Shared:OrganizationUnit:CannotMoveToSelf": "Организационную единицу нельзя переместить саму в себя",
+    "Shared:OrganizationUnit:CannotMoveToDescendant": "Организационную единицу нельзя переместить в одно из её собственных дочерних подразделений"
+  }
+}

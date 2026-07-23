@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -27,11 +28,14 @@ namespace Restaurant.Recipes.Tests;
 /// ProductEntityFrameworkCoreModule'e (ve onun transitif bağımlılığı olan
 /// InventoryEntityFrameworkCoreModule'e) DependsOn eklendi - böylece bu modüllerin
 /// gerçek AppService/repository davranışları izole modül testinde çalıştırılabiliyor.
+/// SharedEntityFrameworkCoreModule ise RecipeAppService'in artık kullandığı
+/// IRepository&lt;OrganizationUnit, Guid&gt; için gerekli (bkz. Faz C, Inventory.Tests'teki aynı desen).
 /// </summary>
 [DependsOn(
     typeof(RecipeApplicationModule),
     typeof(RecipeEntityFrameworkCoreModule),
     typeof(ProductEntityFrameworkCoreModule),
+    typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -104,6 +108,11 @@ public class RecipeTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<SharedDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         Configure<AbpDbContextOptions>(options =>
         {
             options.Configure<RecipeDbContext>(opts =>
@@ -117,6 +126,18 @@ public class RecipeTestsModule : AbpModule
             });
 
             options.Configure<InventoryDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            // Identity/SettingManagement modüllerinin kendi dahili DbContext'leri için global
+            // fallback (Shared.Tests'teki aynı desen).
+            options.Configure(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
@@ -162,6 +183,10 @@ public class RecipeTestsModule : AbpModule
 
         new InventoryDbContext(
             new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(connection).Options
+        ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+        new SharedDbContext(
+            new DbContextOptionsBuilder<SharedDbContext>().UseSqlite(connection).Options
         ).GetService<IRelationalDatabaseCreator>().CreateTables();
 
         return connection;

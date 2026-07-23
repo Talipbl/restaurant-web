@@ -50,6 +50,8 @@
     "BelowReorderPoint": "Below Reorder Point",
     "SearchByNameOrCode": "Search by name or code",
     "NoIngredientsFound": "No ingredients found.",
+    "Branches": "Branches",
+    "BranchesHint": "Leave unchecked to only open this in your current branch. Select multiple branches to stock this ingredient directly in those branches.",
 
     "StockTransactions": "Stock Transactions",
     "NewTransaction": "New Transaction",
@@ -78,6 +80,22 @@
     "NoConversionsFound": "No unit conversions defined for this ingredient.",
     "AutoCalculatedHint": "Auto-calculated for kg/g, lt/ml",
     "Close": "Close",
-    "AllUnitsAlreadyAdded": "All available units have already been added."
+    "AllUnitsAlreadyAdded": "All available units have already been added.",
+
+    "Inventory:InvalidWasteRate": "Waste rate must be between 0 and 100 (exclusive). Provided: {WasteRate}",
+    "Inventory:ConversionUnitSameAsBaseUnit": "'{UnitCode}' is already the base unit of this ingredient; it cannot be added as an alternative unit conversion",
+    "Inventory:UnitConversionAlreadyExists": "Unit conversion for '{UnitCode}' already exists on ingredient '{IngredientName}'",
+    "Inventory:ConversionFactorRequired": "'{UnitCode}' -> '{BaseUnitCode}' conversion cannot be calculated automatically (different measure type). Please enter the conversion factor manually.",
+    "Inventory:UnitConversionNotFound": "No conversion found for unit '{UnitCode}' on ingredient '{IngredientName}'",
+    "Inventory:InsufficientStock": "Insufficient stock for '{IngredientName}'. Required: {Required} {UnitCode}, Available: {Available} {UnitCode}",
+    "Inventory:BulkInsufficientStock": "Insufficient stock for: {Ingredients}",
+    "Inventory:DuplicateIngredientCode": "Ingredient with code '{Code}' already exists",
+    "Inventory:OrganizationUnitNotFound": "One or more selected organization units do not exist",
+    "Inventory:InvalidUnit": "Unit '{UnitCode}' is not supported. Supported units: kg, g, lt, ml, pcs",
+    "Inventory:DuplicateSupplierCode": "Supplier code '{Code}' already exists",
+    "Inventory:DuplicateSupplierVknTckn": "Supplier VKN/TCKN '{IdentityNumber}' already exists",
+    "Inventory:InvalidTransactionType": "Invalid stock transaction type",
+    "Inventory:QuantityCannotBeZero": "Quantity cannot be zero",
+    "Inventory:QuantityMustBePositive": "Quantity must be positive for this transaction type"
   }
 }

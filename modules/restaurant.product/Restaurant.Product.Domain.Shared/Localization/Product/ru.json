@@ -1,0 +1,15 @@
+{
+  "culture": "ru",
+  "texts": {
+    "MyAccount": "Мой аккаунт",
+    "SamplePageMessage": "Пример страницы для модуля Product",
+
+    "Product:CategoryNotFound": "Активная категория с ID {CategoryId} не найдена",
+    "Product:DuplicateCode": "Товар с кодом '{Code}' уже существует",
+    "Product:InsufficientProfitMargin": "Цена {Price} приводит к марже прибыли {ProfitMargin}%, что ниже минимального значения {MinimumMargin}%",
+    "Product:DuplicateCategoryCode": "Категория с кодом '{Code}' уже существует",
+    "Product:ParentCategoryNotFound": "Родительская категория не найдена",
+    "Product:SelfReferencingCategory": "Категория не может быть родительской для самой себя",
+    "Product:CategoryHasChildren": "Невозможно удалить категорию, имеющую дочерние категории"
+  }
+}

@@ -21,6 +21,7 @@ public class ProductDbContext : OrganizationUnitFilteredDbContext<ProductDbConte
 
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
+    public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
 
     public ProductDbContext(DbContextOptions<ProductDbContext> options)
         : base(options)

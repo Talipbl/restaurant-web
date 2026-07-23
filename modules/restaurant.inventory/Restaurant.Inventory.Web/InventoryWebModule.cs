@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory;
 using Restaurant.Inventory.Localization;
 using Restaurant.Inventory.Web.Menus;
+using Restaurant.Shared;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.Mapperly;
@@ -15,6 +16,7 @@ namespace Restaurant.Inventory.Web;
 [DependsOn(
     typeof(InventoryDomainSharedModule),
     typeof(InventoryApplicationContractsModule),
+    typeof(SharedApplicationContractsModule),
     typeof(AbpAspNetCoreMvcUiThemeSharedModule),
     typeof(AbpMapperlyModule)
 )]

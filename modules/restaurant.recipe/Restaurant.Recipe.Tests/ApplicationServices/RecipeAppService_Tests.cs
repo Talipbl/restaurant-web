@@ -7,10 +7,14 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Products.Entities;
 using Restaurant.Recipes.Dtos;
 using Restaurant.Recipes.Services;
+using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Xunit;
 
 namespace Restaurant.Recipes.Tests.ApplicationServices;
@@ -27,6 +31,10 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+    private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
+    private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+    private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly IDataFilter _dataFilter;
 
     public RecipeAppService_Tests()
     {
@@ -35,6 +43,10 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
+        _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
+        _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
+        _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _dataFilter = GetRequiredService<IDataFilter>();
     }
 
     #region Create
@@ -127,8 +139,9 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         {
             var product = await CreateTestProductAsync();
             var ingredient = await CreateTestIngredientAsync("Inactive Ingredient", "ING-INACT", unitCost: 2m);
-            ingredient.Deactivate();
-            await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+            var stock = await GetStockAsync(ingredient.Id);
+            stock.Deactivate();
+            await _ingredientRepository.UpdateAsync(stock, autoSave: true);
 
             var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
             {
@@ -535,7 +548,234 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
     #endregion
 
+    #region Çapraz-şube reçete/stok senaryosu (regresyon)
+
+    /// <summary>
+    /// Kök sorun: Recipe tenant geneli (OU filtresiz), ama RecipeItem.IngredientId eskiden
+    /// doğrudan şubeye özel bir Ingredient.Id'ye işaret ediyordu. Product çok şubeli hale
+    /// gelince (bkz. ProductOrganizationUnit), aynı ürün/reçete başka bir şubeden açılabilir
+    /// olacak ve bu, Ingredient'ın ambient OU filtresiyle çözülemediği durumlarda
+    /// KeyNotFoundException/InvalidOperationException'a yol açıyordu.
+    ///
+    /// Çözüm: RecipeItem.IngredientId artık tenant geneli IngredientDefinition'ı işaret ediyor
+    /// (her zaman çözülür, şube bağlamından bağımsız); sadece MALİYET hesaplaması o anki OU'nun
+    /// stok kaydını arıyor ve bulunamazsa ham exception yerine anlamlı bir BusinessException
+    /// fırlatıyor.
+    /// </summary>
+    [Fact]
+    public async Task Should_Resolve_Recipe_Details_From_Other_Branch_But_Give_Clear_Error_When_Not_Stocked_There()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (_dataFilter.Enable<IMultiOrganizationUnit>())
+            {
+                var ou1 = Guid.NewGuid();
+                var ou2 = Guid.NewGuid();
+
+                _currentOu.Change(ou1);
+                var product = await CreateTestProductAsync();
+                var definition = await CreateTestIngredientAsync("Cross Branch Ingredient", "ING-XBR", unitCost: 4m);
+                // CreateTestIngredientAsync stok kaydını current OU (ou1) altında oluşturur.
+
+                var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+                {
+                    ProductId = product.Id,
+                    PortionSize = 1,
+                    PortionUnit = "pcs",
+                    Items = new List<CreateRecipeItemDto>
+                    {
+                        new() { IngredientId = definition.Id, Quantity = 10, UnitCode = "g" }
+                    }
+                });
+
+                // Şube 2 bağlamına geç - burada bu ingredient hiç stoklanmıyor.
+                _currentOu.Change(ou2);
+
+                // Reçete/ürün bilgisi hâlâ görünür ve isim/kod tenant geneli tanımdan çözülür
+                // (eskiden bu noktada KeyNotFoundException fırlardı).
+                var fetched = await _recipeAppService.GetAsync(recipe.Id);
+                fetched.Items.Single().IngredientName.ShouldBe("Cross Branch Ingredient");
+
+                // Maliyet hesaplama ise OU2'de stok olmadığı için anlamlı bir hata vermeli
+                // (eskiden InvalidOperationException: "Sequence contains no matching element").
+                var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                {
+                    await _recipeAppService.CalculateCostAsync(recipe.Id);
+                });
+                exception.Code.ShouldBe("Recipe:IngredientNotStockedInCurrentBranch");
+
+                // OU2'de de stok açılınca maliyet doğru şekilde OU2'nin verisiyle hesaplanmalı.
+                var ou2Stock = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 9m, currency: "TRY");
+                ou2Stock.OrganizationUnitId = ou2;
+                await _ingredientRepository.InsertAsync(ou2Stock, autoSave: true);
+
+                var costDto = await _recipeAppService.CalculateCostAsync(recipe.Id);
+                costDto.TotalCost.ShouldBe(90m); // 10g * 9 TRY/g (OU2 maliyeti, OU1'in 4 TRY'si değil)
+            }
+        });
+    }
+
+    #endregion
+
+    #region Şubeye özel reçete (Faz C)
+
+    [Fact]
+    public async Task Should_Create_Branch_Specific_Recipe_And_Not_Affect_Product_Cost()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateTestOrganizationUnitAsync();
+            var product = await CreateTestProductAsync();
+            var ingredient = await CreateTestIngredientAsync("Branch Recipe Ingredient", "ING-BRANCH", unitCost: 5m);
+
+            var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                },
+                OrganizationUnitId = branch.Id
+            });
+
+            dto.OrganizationUnitId.ShouldBe(branch.Id);
+
+            // Şubeye özel reçete Product.Cost'u ETKİLEMEMELİ.
+            var reloadedProduct = await _productRepository.GetAsync(product.Id);
+            reloadedProduct.Cost.ShouldBeNull();
+
+            // Ama kendi maliyeti CalculateCostAsync ile doğru hesaplanabilmeli.
+            var costDto = await _recipeAppService.CalculateCostAsync(dto.Id);
+            costDto.TotalCost.ShouldBe(50m); // 10g * 5 TRY/g
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Creating_Second_Active_TenantWide_Recipe_For_Same_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await CreateTestProductAsync();
+            var ingredient = await CreateTestIngredientAsync("Dup Scope Ingredient", "ING-DUPSCOPE", unitCost: 1m);
+
+            await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+            });
+
+            exception.Code.ShouldBe("Recipe:DuplicateActiveRecipeForScope");
+        });
+    }
+
+    [Fact]
+    public async Task Should_Allow_TenantWide_And_BranchSpecific_Recipe_To_Coexist_For_Same_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateTestOrganizationUnitAsync();
+            var product = await CreateTestProductAsync();
+            var ingredient = await CreateTestIngredientAsync("Coexist Ingredient", "ING-COEXIST", unitCost: 1m);
+
+            var tenantWide = await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+
+            var branchSpecific = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                },
+                OrganizationUnitId = branch.Id
+            });
+
+            tenantWide.OrganizationUnitId.ShouldBeNull();
+            branchSpecific.OrganizationUnitId.ShouldBe(branch.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Filter_List_By_OrganizationUnit_Returning_TenantWide_And_Own_Branch_Recipes()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch1 = await CreateTestOrganizationUnitAsync();
+            var branch2 = await CreateTestOrganizationUnitAsync();
+            var product = await CreateTestProductAsync();
+            var ingredient = await CreateTestIngredientAsync("Scope Filter Ingredient", "ING-SCOPEFLT", unitCost: 1m);
+
+            var tenantWide = await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+
+            var branch1Product = await CreateTestProductAsync("Branch1 Product", "BR1-PRD");
+            var branch1Recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = branch1Product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                },
+                OrganizationUnitId = branch1.Id
+            });
+
+            var result = await _recipeAppService.GetListAsync(new GetRecipeListDto { OrganizationUnitId = branch2.Id });
+
+            result.Items.ShouldContain(r => r.Id == tenantWide.Id);
+            result.Items.ShouldNotContain(r => r.Id == branch1Recipe.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Applying_BranchSpecific_Recipe_Cost_To_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateTestOrganizationUnitAsync();
+            var product = await CreateTestProductAsync();
+            var ingredient = await CreateTestIngredientAsync("Sync Guard Ingredient", "ING-SYNCGUARD", unitCost: 1m);
+
+            var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                },
+                OrganizationUnitId = branch.Id
+            });
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _recipeAppService.UpdateProductCostFromRecipeAsync(recipe.Id);
+            });
+
+            exception.Code.ShouldBe("Recipe:CannotSyncBranchSpecificRecipeCost");
+        });
+    }
+
+    #endregion
+
     #region Helpers
+
+    private static readonly System.Reflection.PropertyInfo OuCodePropertyInfo =
+        typeof(OrganizationUnit).GetProperty(nameof(OrganizationUnit.Code))!;
+
+    private int _nextOuCode = 1;
+
+    private async Task<OrganizationUnit> CreateTestOrganizationUnitAsync(string displayName = "Test Branch")
+    {
+        var ou = new OrganizationUnit(Guid.NewGuid(), displayName);
+        OuCodePropertyInfo.SetValue(ou, (_nextOuCode++).ToString());
+        return await _organizationUnitRepository.InsertAsync(ou, autoSave: true);
+    }
 
     private static CreateRecipeDto NewRecipe(Guid productId, Guid ingredientId, decimal quantity = 10)
     {
@@ -561,11 +801,16 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     {
         var category = await CreateTestCategoryAsync();
         code ??= $"PRD-{Guid.NewGuid():N}".Substring(0, 15);
-        var product = new Product(Guid.NewGuid(), name, code, Guid.NewGuid(), category.Id, price, "pcs", "TRY");
+        var product = new Product(Guid.NewGuid(), name, code, category.Id, price, "pcs", "TRY");
         return await _productRepository.InsertAsync(product, autoSave: true);
     }
 
-    private async Task<Ingredient> CreateTestIngredientAsync(
+    /// <summary>
+    /// Tenant geneli IngredientDefinition (isim/kod/temel birim) + o anki (current) OU
+    /// bağlamı için bir stok kaydı (Ingredient) birlikte oluşturur. RecipeItem.IngredientId
+    /// artık Definition'ı işaret ettiği için testler bu metodun döndürdüğü Definition.Id'yi kullanır.
+    /// </summary>
+    private async Task<IngredientDefinition> CreateTestIngredientAsync(
         string name,
         string code,
         decimal unitCost,
@@ -573,12 +818,26 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         string currency = "TRY")
     {
         // Not: UnitOfMeasure.Gram gibi paylaşılan static örnekler yeniden kullanılmamalı - aynı
-        // .NET nesne referansı birden fazla Ingredient'a (owned type) bağlanınca EF Core change
+        // .NET nesne referansı birden fazla entity'ye (owned type) bağlanınca EF Core change
         // tracker'ı "key alanı değiştirilemez" hatası veriyor. Her ingredient için yeni bir
         // UnitOfMeasure örneği oluşturuluyor.
         var baseUnit = new UnitOfMeasure("g", "Gram", UnitType.Weight);
-        var ingredient = new Ingredient(Guid.NewGuid(), name, code, baseUnit, unitCost, currency, wasteRate);
-        return await _ingredientRepository.InsertAsync(ingredient, autoSave: true);
+        var definition = new IngredientDefinition(Guid.NewGuid(), name, code, baseUnit);
+        await _ingredientDefinitionRepository.InsertAsync(definition, autoSave: true);
+
+        var stock = new Ingredient(Guid.NewGuid(), definition.Id, unitCost, currency, wasteRate);
+        if (_currentOu.Id.HasValue)
+        {
+            stock.OrganizationUnitId = _currentOu.Id.Value;
+        }
+        await _ingredientRepository.InsertAsync(stock, autoSave: true);
+
+        return definition;
+    }
+
+    private async Task<Ingredient> GetStockAsync(Guid ingredientDefinitionId)
+    {
+        return (await _ingredientRepository.GetListAsync(i => i.IngredientDefinitionId == ingredientDefinitionId)).Single();
     }
 
     #endregion

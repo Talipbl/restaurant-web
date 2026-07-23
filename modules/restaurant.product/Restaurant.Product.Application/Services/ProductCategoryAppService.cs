@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Repositories;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,9 +16,9 @@ namespace Restaurant.Products.Services
 {
     public class ProductCategoryAppService : AppService, IProductCategoryAppService
     {
-        private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+        private readonly IProductCategoryRepository _categoryRepository;
 
-        public ProductCategoryAppService(IRepository<ProductCategory, Guid> categoryRepository)
+        public ProductCategoryAppService(IProductCategoryRepository categoryRepository)
         {
             _categoryRepository = categoryRepository;
         }
@@ -30,34 +31,17 @@ namespace Restaurant.Products.Services
 
         public async Task<PagedResultDto<ProductCategoryDto>> GetListAsync(GetProductCategoryListInput input)
         {
-            var query = await _categoryRepository.GetQueryableAsync();
+            var totalCount = await _categoryRepository.GetCountAsync(
+                parentCategoryId: input.ParentCategoryId,
+                isActive: input.IsActive,
+                filter: input.Filter);
 
-            // Filters
-            if (input.ParentCategoryId.HasValue)
-            {
-                query = query.Where(c => c.ParentCategoryId == input.ParentCategoryId.Value);
-            }
-
-            if (input.IsActive.HasValue)
-            {
-                query = query.Where(c => c.IsActive == input.IsActive.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                query = query.Where(c => c.Name.Contains(input.Filter) || c.Code.Contains(input.Filter));
-            }
-
-            // Count
-            var totalCount = query.Count();
-
-            // Sorting
-            query = query.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name);
-
-            // Paging
-            query = query.Skip(input.SkipCount).Take(input.MaxResultCount);
-
-            var categories = query.ToList();
+            var categories = await _categoryRepository.GetListAsync(
+                parentCategoryId: input.ParentCategoryId,
+                isActive: input.IsActive,
+                filter: input.Filter,
+                skipCount: input.SkipCount,
+                maxResultCount: input.MaxResultCount);
 
             var dtos = new List<ProductCategoryDto>();
             foreach (var category in categories)
@@ -70,10 +54,7 @@ namespace Restaurant.Products.Services
 
         public async Task<List<ProductCategoryLookupDto>> GetLookupAsync()
         {
-            var categories = (await _categoryRepository.GetQueryableAsync())
-                .Where(c => c.IsActive)
-                .OrderBy(c => c.Name)
-                .ToList();
+            var categories = await _categoryRepository.GetActiveListAsync();
 
             return ObjectMapper.Map<List<ProductCategory>, List<ProductCategoryLookupDto>>(categories);
         }
@@ -84,10 +65,8 @@ namespace Restaurant.Products.Services
             // Code unique kontrolü
             if (await _categoryRepository.AnyAsync(c => c.Code == input.Code))
             {
-                throw new BusinessException(
-                    code: "Product:DuplicateCategoryCode",
-                    message: $"Category with code '{input.Code}' already exists"
-                );
+                throw new BusinessException(ProductErrorCodes.DuplicateCategoryCode)
+                    .WithData("Code", input.Code);
             }
 
             // Parent category kontrolü
@@ -96,10 +75,7 @@ namespace Restaurant.Products.Services
                 var parentExists = await _categoryRepository.AnyAsync(c => c.Id == input.ParentCategoryId.Value);
                 if (!parentExists)
                 {
-                    throw new BusinessException(
-                        code: "Product:ParentCategoryNotFound",
-                        message: "Parent category not found"
-                    );
+                    throw new BusinessException(ProductErrorCodes.ParentCategoryNotFound);
                 }
             }
 
@@ -130,19 +106,13 @@ namespace Restaurant.Products.Services
             {
                 if (input.ParentCategoryId.Value == id)
                 {
-                    throw new BusinessException(
-                        code: "Product:SelfReferencingCategory",
-                        message: "Category cannot be its own parent"
-                    );
+                    throw new BusinessException(ProductErrorCodes.SelfReferencingCategory);
                 }
 
                 var parentExists = await _categoryRepository.AnyAsync(c => c.Id == input.ParentCategoryId.Value);
                 if (!parentExists)
                 {
-                    throw new BusinessException(
-                        code: "Product:ParentCategoryNotFound",
-                        message: "Parent category not found"
-                    );
+                    throw new BusinessException(ProductErrorCodes.ParentCategoryNotFound);
                 }
             }
 
@@ -165,10 +135,7 @@ namespace Restaurant.Products.Services
             var hasChildren = await _categoryRepository.AnyAsync(c => c.ParentCategoryId == id);
             if (hasChildren)
             {
-                throw new BusinessException(
-                    code: "Product:CategoryHasChildren",
-                    message: "Cannot delete category with child categories"
-                );
+                throw new BusinessException(ProductErrorCodes.CategoryHasChildren);
             }
 
             await _categoryRepository.DeleteAsync(id);

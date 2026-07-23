@@ -20,11 +20,13 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
 {
     private readonly InventoryManager _inventoryManager;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+    private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
 
     public InventoryManager_Tests()
     {
         _inventoryManager = GetRequiredService<InventoryManager>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
+        _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
     }
 
     [Fact]
@@ -41,6 +43,26 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
 
             var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
             reloaded.CurrentStock.ShouldBe(50m);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Set_OrganizationUnitId_On_Transaction_From_Ingredient()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            var ingredient = await CreateTestIngredientAsync(initialStock: 100, unitCost: 10m, organizationUnitId: organizationUnitId);
+
+            var addTransaction = await _inventoryManager.AddStockAsync(
+                ingredient.Id, quantity: 50, unitCode: "kg", type: StockTransactionType.Purchase);
+
+            addTransaction.OrganizationUnitId.ShouldBe(organizationUnitId);
+
+            var consumeTransaction = await _inventoryManager.ConsumeStockAsync(
+                ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale);
+
+            consumeTransaction.OrganizationUnitId.ShouldBe(organizationUnitId);
         });
     }
 
@@ -128,11 +150,24 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     private async Task<Ingredient> CreateTestIngredientAsync(
         decimal initialStock,
         decimal unitCost,
-        decimal reorderPoint = 0)
+        decimal reorderPoint = 0,
+        Guid? organizationUnitId = null)
     {
         var baseUnit = new UnitOfMeasure("kg", "Kilogram", UnitType.Weight);
-        var ingredient = new Ingredient(Guid.NewGuid(), $"Ingredient-{Guid.NewGuid():N}", $"ING-{Guid.NewGuid():N}".Substring(0, 15), baseUnit, unitCost, "TRY");
+        var definition = new IngredientDefinition(
+            Guid.NewGuid(),
+            $"Ingredient-{Guid.NewGuid():N}",
+            $"ING-{Guid.NewGuid():N}".Substring(0, 15),
+            baseUnit);
+        await _definitionRepository.InsertAsync(definition, autoSave: true);
+
+        var ingredient = new Ingredient(Guid.NewGuid(), definition.Id, unitCost, "TRY");
         ingredient.SetReorderPoint(reorderPoint);
+
+        if (organizationUnitId.HasValue)
+        {
+            ingredient.OrganizationUnitId = organizationUnitId.Value;
+        }
 
         if (initialStock > 0)
         {

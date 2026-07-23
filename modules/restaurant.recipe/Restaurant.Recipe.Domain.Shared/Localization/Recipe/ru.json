@@ -2,6 +2,26 @@
   "culture": "ru",
   "texts": {
     "MyAccount": "Мой аккаунт",
-    "SamplePageMessage": "Пример страницы для модуля Recipe"
+    "SamplePageMessage": "Пример страницы для модуля Recipe",
+
+    "Recipe:IngredientCostNotProvided": "Не предоставлена информация о стоимости для ингредиента {IngredientId}",
+    "Recipe:MixedCurrency": "Все ингредиенты должны иметь одинаковую валюту",
+    "Recipe:InvalidWastePercentage": "Процент отходов должен быть меньше 100 для ингредиента {IngredientName}",
+    "Recipe:NoItems": "Рецепт должен содержать хотя бы один ингредиент",
+    "Recipe:InvalidPortionSize": "Размер порции должен быть положительным",
+    "Recipe:DuplicateIngredients": "Рецепт содержит повторяющиеся ингредиенты: {Ingredients}",
+    "Recipe:DuplicateSubrecipes": "Рецепт содержит повторяющиеся вложенные рецепты: {Subrecipes}",
+
+    "TenantWide": "Общий для всех точек",
+    "BranchSpecific": "Для конкретного филиала",
+
+    "Recipe:InvalidUnit": "Единица '{UnitCode}' недопустима для '{IngredientName}'",
+    "Recipe:OrganizationUnitNotFound": "Филиал {OrganizationUnitId} не найден",
+    "Recipe:DuplicateActiveRecipeForScope": "У этого товара уже есть активный рецепт в области: {Scope}",
+    "Recipe:InvalidIngredients": "Некоторые ингредиенты не существуют",
+    "Recipe:IngredientNotStockedInCurrentBranch": "Следующие ингредиенты не хранятся на складе текущего филиала: {Ingredients}",
+    "Recipe:InactiveIngredient": "Ингредиент '{IngredientName}' неактивен",
+    "Recipe:IngredientDefinitionNotFound": "Определение ингредиента {IngredientId}, на которое ссылается позиция рецепта {RecipeItemId}, больше не существует",
+    "Recipe:CannotSyncBranchSpecificRecipeCost": "Только стоимость общего рецепта (для всей организации) может быть применена к общей стоимости товара"
   }
 }
