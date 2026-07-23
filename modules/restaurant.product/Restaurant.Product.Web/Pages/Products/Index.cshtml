@@ -111,6 +111,7 @@
                     <abp-input asp-for="NewProduct.IsAvailableInMenu" />
                     <abp-input asp-for="NewProduct.DisplayOrder" />
                     <label class="form-label mt-2">@L["Branches"]</label>
+                    <div class="form-text mb-1">@L["BranchesHint"]</div>
                     <div class="border rounded p-2">
                         @if (!Model.OrganizationUnitItems.Any())
                         {

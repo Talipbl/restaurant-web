@@ -133,9 +133,9 @@ namespace Restaurant.Shared.Organizations
 
             var isInOrganizationUnit = user.OrganizationUnits.Any(ou => ou.OrganizationUnitId == organizationUnitId);
             if (isInOrganizationUnit)
-            {
-                return;
-            }
+                throw new BusinessException(SharedErrorCodes.UserAlreadyInOrganizationUnit)
+                    .WithData("UserName", user.UserName)
+                    .WithData("OrganizationUnitName", organizationUnit.DisplayName);
 
             user.AddOrganizationUnit(organizationUnitId);
 

@@ -20,49 +20,34 @@
         </abp-row>
     </abp-card-header>
     <abp-card-body>
-        @if (!ViewData.ModelState.IsValid)
-        {
-            <div class="alert alert-danger">
-                <ul class="mb-0">
-                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-                    {
-                        <li>@error.ErrorMessage</li>
-                    }
-                </ul>
-            </div>
-        }
-
-        <form method="post" asp-page-handler="Save" id="recipeEditForm">
+        <form id="recipeEditForm">
+            <input type="hidden" id="RecipeId" value="@Model.Id" />
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
                     <label class="form-label">@L["Product"]</label>
-                    <select class="form-select" name="ProductId" disabled="@(Model.IsEditMode ? "disabled" : null)">
+                    <select class="form-select" id="ProductId" disabled="@(Model.IsEditMode ? "disabled" : null)">
                         <option value="">@L["SelectProduct"]</option>
                         @foreach (var item in Model.ProductItems)
                         {
                             <option value="@item.Value" selected="@(Model.ProductId.ToString() == item.Value ? "selected" : null)">@item.Text</option>
                         }
                     </select>
-                    @if (Model.IsEditMode)
-                    {
-                        <input type="hidden" name="ProductId" value="@Model.ProductId" />
-                    }
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">@L["Name"]</label>
-                    <input type="text" class="form-control" name="Name" value="@Model.Name" />
+                    <input type="text" class="form-control" id="Name" value="@Model.Name" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">@L["Description"]</label>
-                    <input type="text" class="form-control" name="Description" value="@Model.Description" />
+                    <input type="text" class="form-control" id="Description" value="@Model.Description" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">@L["PortionSize"]</label>
-                    <input type="number" step="0.01" class="form-control" name="PortionSize" value="@Model.PortionSize.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" />
+                    <input type="number" step="0.01" class="form-control" id="PortionSize" value="@Model.PortionSize.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">@L["PortionUnit"]</label>
-                    <select class="form-select" name="PortionUnit">
+                    <select class="form-select" id="PortionUnit">
                         @foreach (var item in Model.UnitItems)
                         {
                             <option value="@item.Value" selected="@(Model.PortionUnit == item.Value ? "selected" : null)">@item.Text</option>
@@ -71,7 +56,7 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">@L["Subrecipes"]</label>
-                    <select class="form-select" name="SubrecipeIds" multiple size="3">
+                    <select class="form-select" id="SubrecipeIds" multiple size="3">
                         @foreach (var item in Model.SubrecipeItems)
                         {
                             <option value="@item.Value" selected="@(Model.SubrecipeIds.Any(id => id.ToString() == item.Value) ? "selected" : null)">@item.Text</option>
@@ -96,8 +81,9 @@
                     else
                     {
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="IsBranchSpecific" value="true"
-                                   id="IsBranchSpecific" disabled="@(!Model.CurrentOrganizationUnitId.HasValue ? "disabled" : null)" />
+                            <input class="form-check-input" type="checkbox" id="IsBranchSpecific"
+                                   data-ou-id="@Model.CurrentOrganizationUnitId"
+                                   disabled="@(!Model.CurrentOrganizationUnitId.HasValue ? "disabled" : null)" />
                             <label class="form-check-label" for="IsBranchSpecific">
                                 @L["MakeBranchSpecific"]
                                 @if (Model.CurrentOrganizationUnitId.HasValue && Model.CurrentOrganizationUnitId != Guid.Empty)
@@ -126,12 +112,11 @@
                     </tr>
                 </thead>
                 <tbody id="recipeItemsBody">
-                    @for (var i = 0; i < Model.Items.Count; i++)
+                    @foreach (var item in Model.Items)
                     {
-                        var item = Model.Items[i];
                         <tr class="recipe-item-row">
                             <td>
-                                <select class="form-select" name="Items[@i].IngredientId">
+                                <select class="form-select item-ingredient">
                                     <option value="">@L["SelectIngredient"]</option>
                                     @foreach (var ingredient in Model.Ingredients)
                                     {
@@ -140,10 +125,10 @@
                                 </select>
                             </td>
                             <td>
-                                <input type="number" step="0.01" class="form-control" name="Items[@i].Quantity" value="@item.Quantity.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" />
+                                <input type="number" step="0.01" class="form-control item-quantity" value="@item.Quantity.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" />
                             </td>
                             <td>
-                                <select class="form-select" name="Items[@i].UnitCode">
+                                <select class="form-select item-unit">
                                     @foreach (var unit in Model.UnitItems)
                                     {
                                         <option value="@unit.Value" selected="@(item.UnitCode == unit.Value ? "selected" : null)">@unit.Text</option>
@@ -151,7 +136,7 @@
                                 </select>
                             </td>
                             <td>
-                                <input type="text" class="form-control" name="Items[@i].Notes" value="@item.Notes" />
+                                <input type="text" class="form-control item-notes" value="@item.Notes" />
                             </td>
                             <td>
                                 <button type="button" class="btn btn-danger btn-sm remove-item-row"><i class="fa fa-trash"></i></button>
@@ -202,12 +187,9 @@
                     &nbsp;|&nbsp;
                     <strong>@L["CostPerPortion"]:</strong> @Model.Cost.Currency @Model.Cost.CostPerPortion.ToString("F2")
                 </p>
-                <form method="post" asp-page-handler="UpdateProductCost" class="ajax-form">
-                    <input type="hidden" name="id" value="@Model.Id" />
-                    <button type="submit" class="btn btn-outline-success btn-sm">
-                        <i class="fa fa-sync"></i> @L["ApplyCostToProduct"]
-                    </button>
-                </form>
+                <button type="button" class="btn btn-outline-success btn-sm" id="applyCostToProductButton">
+                    <i class="fa fa-sync"></i> @L["ApplyCostToProduct"]
+                </button>
             }
             else
             {
@@ -244,5 +226,6 @@
         </tr>
     </template>
 
+    <script src="~/client-proxies/recipe-proxy.js"></script>
     <script src="~/Pages/Recipes/Edit.js"></script>
 }

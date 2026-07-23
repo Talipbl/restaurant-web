@@ -14,135 +14,52 @@
                 <h2>@L["Ingredients"]</h2>
             </abp-column>
             <abp-column size-md="_6" class="text-end">
-                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createIngredientModal">
+                <abp-button id="newIngredientButton" button-type="Primary" data-bs-toggle="modal" data-bs-target="#createIngredientModal">
                     <i class="fa fa-plus"></i> @L["NewIngredient"]
                 </abp-button>
             </abp-column>
         </abp-row>
     </abp-card-header>
     <abp-card-body>
-        <form method="get" class="row g-2 mb-3 align-items-end">
+        <div class="row g-2 mb-3 align-items-end">
             <div class="col-md-4">
                 <label class="form-label">@L["Filter"]</label>
-                <input type="text" class="form-control" name="Filter" value="@Model.Filter" placeholder="@L["SearchByNameOrCode"]" />
+                <input type="text" class="form-control" id="IngredientsFilterText" placeholder="@L["SearchByNameOrCode"]" />
             </div>
             <div class="col-md-2">
                 <label class="form-label">@L["Status"]</label>
-                <select class="form-select" name="FilterIsActive">
+                <select class="form-select" id="IngredientsFilterIsActive">
                     <option value="">@L["All"]</option>
-                    <option value="true" selected="@(Model.FilterIsActive == true ? "selected" : null)">@L["Active"]</option>
-                    <option value="false" selected="@(Model.FilterIsActive == false ? "selected" : null)">@L["Passive"]</option>
+                    <option value="true">@L["Active"]</option>
+                    <option value="false">@L["Passive"]</option>
                 </select>
             </div>
             <div class="col-md-3">
                 <label class="form-label">@L["StockStatus"]</label>
-                <select class="form-select" name="FilterIsBelowReorderPoint">
+                <select class="form-select" id="IngredientsFilterBelowReorder">
                     <option value="">@L["All"]</option>
-                    <option value="true" selected="@(Model.FilterIsBelowReorderPoint == true ? "selected" : null)">@L["BelowReorderPoint"]</option>
+                    <option value="true">@L["BelowReorderPoint"]</option>
                 </select>
             </div>
             <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> @L["Filter"]</button>
-                <a href="@Url.Page("./Index")" class="btn btn-outline-secondary">@L["Clear"]</a>
+                <button type="button" id="IngredientsFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
             </div>
-        </form>
-        @if (Model.Ingredients.Any())
-        {
-            <abp-table striped-rows="true" hoverable-rows="true">
-                <thead>
-                    <tr>
-                        <th>@L["Name"]</th>
-                        <th>@L["Code"]</th>
-                        <th>@L["Unit"]</th>
-                        <th>@L["CurrentStock"]</th>
-                        <th>@L["UnitCost"]</th>
-                        <th>@L["Supplier"]</th>
-                        <th>@L["Status"]</th>
-                        <th style="width: 220px;">@L["Actions"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var row in Model.Ingredients)
-                    {
-                        var ingredient = row.Ingredient;
-                        <tr>
-                            <td>@ingredient.Name</td>
-                            <td>@ingredient.Code</td>
-                            <td>@ingredient.BaseUnitCode</td>
-                            <td>
-                                @ingredient.CurrentStock.ToString("0.##")
-                                @if (ingredient.IsBelowReorderPoint)
-                                {
-                                    <span class="badge bg-warning text-dark" title="@L["BelowReorderPoint"]">
-                                        <i class="fa fa-exclamation-triangle"></i>
-                                    </span>
-                                }
-                            </td>
-                            <td>@ingredient.Currency @ingredient.UnitCost.ToString("F2")</td>
-                            <td>@row.SupplierName</td>
-                            <td>
-                                @if (ingredient.IsActive)
-                                {
-                                    <span class="badge bg-success">@L["Active"]</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@L["Passive"]</span>
-                                }
-                            </td>
-                            <td>
-                                <abp-button button-type="Primary" size="Small"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#editIngredientModal"
-                                            data-id="@ingredient.Id"
-                                            data-name="@ingredient.Name"
-                                            data-description="@ingredient.Description"
-                                            data-unit-cost="@ingredient.UnitCost.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
-                                            data-currency="@ingredient.Currency"
-                                            data-reorder-point="@ingredient.ReorderPoint.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
-                                            data-target-stock-level="@(ingredient.TargetStockLevel?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "")"
-                                            data-preferred-supplier-id="@ingredient.PreferredSupplierId"
-                                            data-lead-time-days="@ingredient.LeadTimeDays"
-                                            data-waste-percentage="@ingredient.WastePercentage.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)">
-                                    <i class="fa fa-edit"></i>
-                                </abp-button>
-                                <button type="button" class="btn btn-secondary btn-sm"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#conversionsModal-@ingredient.Id"
-                                        title="@L["UnitConversions"]">
-                                    <i class="fa fa-right-left"></i>
-                                </button>
-                                <form method="post" asp-page-handler="@(ingredient.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@ingredient.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
-                                    <abp-button button-type="@(ingredient.IsActive ? Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Secondary : Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Success)" size="Small" type="submit">
-                                        <i class="fa @(ingredient.IsActive ? "fa-ban" : "fa-check")"></i>
-                                    </abp-button>
-                                </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@ingredient.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
-                                    <abp-button button-type="Danger" size="Small" type="submit"
-                                                onclick="return confirm('@L["AreYouSureToDelete"]');">
-                                        <i class="fa fa-trash"></i>
-                                    </abp-button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </abp-table>
-        }
-        else
-        {
-            <div class="alert alert-info">
-                <i class="fa fa-info-circle"></i> @L["NoIngredientsFound"]
-            </div>
-        }
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="ingredientsTable">
+            <thead>
+                <tr>
+                    <th>@L["Name"]</th>
+                    <th>@L["Code"]</th>
+                    <th>@L["Unit"]</th>
+                    <th>@L["CurrentStock"]</th>
+                    <th>@L["UnitCost"]</th>
+                    <th>@L["Supplier"]</th>
+                    <th>@L["Status"]</th>
+                    <th style="width: 220px;">@L["Actions"]</th>
+                </tr>
+            </thead>
+        </abp-table>
     </abp-card-body>
 </abp-card>
 
@@ -150,10 +67,7 @@
 <div class="modal fade" id="createIngredientModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create" class="ajax-form">
-                <input type="hidden" name="Filter" value="@Model.Filter" />
-                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
+            <form id="createIngredientForm">
                 <div class="modal-header">
                     <h5 class="modal-title">@L["NewIngredient"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -177,12 +91,22 @@
                     <label class="form-label mt-2">@L["Branches"]</label>
                     <div class="form-text mb-1">@L["BranchesHint"]</div>
                     <div class="border rounded p-2">
-                        @foreach (var item in Model.OrganizationUnitItems)
+                        @if (!Model.OrganizationUnitItems.Any())
                         {
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="NewIngredient.OrganizationUnitIds" value="@item.Value" id="NewIngredient_OU_@item.Value" />
-                                <label class="form-check-label" for="NewIngredient_OU_@item.Value">@item.Text</label>
-                            </div>
+                            <div class="text-muted">@L["NoBranchesFound"]</div>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary mb-2" id="createOpenAllBranchesBtn">
+                                <i class="fa fa-globe"></i> @L["OpenToAllBranches"]
+                            </button>
+                            @foreach (var item in Model.OrganizationUnitItems)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input create-branch-checkbox" type="checkbox" value="@item.Value" id="NewProduct_OU_@item.Value" />
+                                    <label class="form-check-label" for="NewProduct_OU_@item.Value">@item.Text</label>
+                                </div>
+                            }
                         }
                     </div>
                 </div>
@@ -199,16 +123,13 @@
 <div class="modal fade" id="editIngredientModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Update" class="ajax-form">
-                <input type="hidden" name="Filter" value="@Model.Filter" />
-                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
+            <form id="editIngredientForm">
+                <input type="hidden" id="EditingIngredientId" />
                 <div class="modal-header">
                     <h5 class="modal-title">@L["EditIngredient"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="hidden" asp-for="EditingIngredientId" />
                     <abp-input asp-for="EditingIngredient.Name" />
                     <abp-input asp-for="EditingIngredient.Description" />
                     <abp-input asp-for="EditingIngredient.UnitCost" />
@@ -230,129 +151,54 @@
     </div>
 </div>
 
-@* Unit Conversions Modals (one per ingredient) *@
-@foreach (var row in Model.Ingredients)
-{
-    var ingredient = row.Ingredient;
-    var usedCodes = new HashSet<string>((ingredient.UnitConversions ?? new List<Restaurant.Inventory.DTOs.IngredientUnitConversionDto>()).Select(c => c.UnitCode));
-    usedCodes.Add(ingredient.BaseUnitCode);
-    var availableUnits = Model.BaseUnitItems.Where(u => !usedCodes.Contains(u.Value)).ToList();
+<!-- Unit Conversions Modal (shared, populated dynamically per ingredient) -->
+<div class="modal fade" id="conversionsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L["UnitConversions"] &mdash; <span id="ConversionsModal_IngredientName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ConversionsModal_IngredientId" />
+                <div id="ConversionsModal_List"></div>
 
-    <div class="modal fade" id="conversionsModal-@ingredient.Id" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">@L["UnitConversions"] &mdash; @ingredient.Name</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <hr />
+                <h6>@L["AddConversion"]</h6>
+                <div id="ConversionsModal_AddForm" class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label">@L["Unit"]</label>
+                        <select class="form-select" id="ConversionsModal_UnitCode"></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">@L["ConversionFactor"]</label>
+                        <input type="number" step="0.000001" class="form-control" id="ConversionsModal_ConversionFactor" placeholder="@L["AutoCalculatedHint"]" />
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" checked id="ConversionsModal_IsForPurchase" />
+                            <label class="form-check-label" for="ConversionsModal_IsForPurchase">@L["IsForPurchase"]</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" checked id="ConversionsModal_IsForRecipe" />
+                            <label class="form-check-label" for="ConversionsModal_IsForRecipe">@L["IsForRecipe"]</label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button type="button" class="btn btn-primary btn-sm" id="ConversionsModal_AddButton"><i class="fa fa-plus"></i> @L["Add"]</button>
+                    </div>
                 </div>
-                <div class="modal-body">
-                    @if (ingredient.UnitConversions != null && ingredient.UnitConversions.Any())
-                    {
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>@L["Unit"]</th>
-                                    <th>@L["ConversionFactor"]</th>
-                                    <th>@L["IsForPurchase"]</th>
-                                    <th>@L["IsForRecipe"]</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var conversion in ingredient.UnitConversions)
-                                {
-                                    <tr>
-                                        <td>@conversion.UnitName (@conversion.UnitCode)</td>
-                                        <td>1 @conversion.UnitCode = @conversion.ConversionFactor @ingredient.BaseUnitCode</td>
-                                        <td>@(conversion.IsForPurchase ? "✓" : "-")</td>
-                                        <td>@(conversion.IsForRecipe ? "✓" : "-")</td>
-                                        <td>
-                                            <form method="post" asp-page-handler="RemoveConversion" class="d-inline ajax-form">
-                                                <input type="hidden" name="id" value="@ingredient.Id" />
-                                                <input type="hidden" name="unitCode" value="@conversion.UnitCode" />
-                                                <input type="hidden" name="Filter" value="@Model.Filter" />
-                                                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                                <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
-                                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('@L["AreYouSureToDelete"]');">
-                                                    <i class="fa fa-trash"></i>
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    }
-                    else
-                    {
-                        <p class="text-muted">@L["NoConversionsFound"]</p>
-                    }
-
-                    <hr />
-                    <h6>@L["AddConversion"]</h6>
-                    @if (availableUnits.Any())
-                    {
-                        <form method="post" asp-page-handler="AddConversion" class="row g-2 align-items-end ajax-form">
-                            <input type="hidden" name="ConversionIngredientId" value="@ingredient.Id" />
-                            <input type="hidden" name="Filter" value="@Model.Filter" />
-                            <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                            <input type="hidden" name="FilterIsBelowReorderPoint" value="@Model.FilterIsBelowReorderPoint" />
-                            <div class="col-md-5">
-                                <label class="form-label">@L["Unit"]</label>
-                                <select class="form-select" name="NewConversion.UnitCode">
-                                    @foreach (var unit in availableUnits)
-                                    {
-                                        <option value="@unit.Value">@unit.Text</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">@L["ConversionFactor"]</label>
-                                <input type="number" step="0.000001" class="form-control" name="NewConversion.ConversionFactor" placeholder="@L["AutoCalculatedHint"]" />
-                            </div>
-                            <div class="col-md-3">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="NewConversion.IsForPurchase" value="true" checked id="ifp-@ingredient.Id" />
-                                    <label class="form-check-label" for="ifp-@ingredient.Id">@L["IsForPurchase"]</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="NewConversion.IsForRecipe" value="true" checked id="ifr-@ingredient.Id" />
-                                    <label class="form-check-label" for="ifr-@ingredient.Id">@L["IsForRecipe"]</label>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> @L["Add"]</button>
-                            </div>
-                        </form>
-                    }
-                    else
-                    {
-                        <p class="text-muted">@L["AllUnitsAlreadyAdded"]</p>
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
-                </div>
+                <p class="text-muted d-none" id="ConversionsModal_AllUnitsAddedMessage">@L["AllUnitsAlreadyAdded"]</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
             </div>
         </div>
     </div>
-}
+</div>
 
 @section scripts
 {
-    <script>
-        document.getElementById('editIngredientModal').addEventListener('show.bs.modal', function (event) {
-            var button = event.relatedTarget;
-            document.getElementById('EditingIngredientId').value = button.getAttribute('data-id');
-            document.getElementById('EditingIngredient_Name').value = button.getAttribute('data-name');
-            document.getElementById('EditingIngredient_Description').value = button.getAttribute('data-description');
-            document.getElementById('EditingIngredient_UnitCost').value = button.getAttribute('data-unit-cost');
-            document.getElementById('EditingIngredient_Currency').value = button.getAttribute('data-currency');
-            document.getElementById('EditingIngredient_ReorderPoint').value = button.getAttribute('data-reorder-point');
-            document.getElementById('EditingIngredient_TargetStockLevel').value = button.getAttribute('data-target-stock-level');
-            document.getElementById('EditingIngredient_PreferredSupplierId').value = button.getAttribute('data-preferred-supplier-id') || '';
-            document.getElementById('EditingIngredient_LeadTimeDays').value = button.getAttribute('data-lead-time-days');
-            document.getElementById('EditingIngredient_WastePercentage').value = button.getAttribute('data-waste-percentage');
-        });
-    </script>
+    <script src="~/client-proxies/inventory-proxy.js"></script>
+    <script src="~/Pages/Ingredients/Index.js"></script>
 }

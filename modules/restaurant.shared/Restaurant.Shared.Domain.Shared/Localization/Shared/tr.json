@@ -12,9 +12,18 @@
     "ChildCount": "Alt Birimler",
     "Actions": "Eylemler",
     "Root": "Kök",
+    "Parent": "Üst Birim",
     "AreYouSureToDelete": "Bunu silmek istediğinizden emin misiniz?",
+    "SuccessfullyDeleted": "Başarıyla silindi.",
+    "Edit": "Düzenle",
+    "Delete": "Sil",
+    "Filter": "Filtre",
+    "Clear": "Temizle",
+    "SearchByName": "Ada göre ara",
+    "NoOrganizationUnitsFound": "Organizasyon birimi bulunamadı.",
     "Save": "Kaydet",
     "Cancel": "İptal",
+    "Close": "Kapat",
     "Users": "Kullanıcılar",
     "ManageUsers": "Kullanıcıları Yönet",
     "AddUser": "Kullanıcı Ekle",
@@ -40,6 +49,7 @@
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
     "Shared:OrganizationUnit:CannotMoveToSelf": "Bir organizasyon birimi kendi altına taşınamaz",
-    "Shared:OrganizationUnit:CannotMoveToDescendant": "Bir organizasyon birimi kendi alt birimlerinden birinin altına taşınamaz"
+    "Shared:OrganizationUnit:CannotMoveToDescendant": "Bir organizasyon birimi kendi alt birimlerinden birinin altına taşınamaz",
+    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'"
   }
 }

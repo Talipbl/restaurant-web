@@ -12,9 +12,18 @@
     "ChildCount": "Children",
     "Actions": "Actions",
     "Root": "Root",
+    "Parent": "Parent",
     "AreYouSureToDelete": "Are you sure you want to delete this?",
+    "SuccessfullyDeleted": "Successfully deleted.",
+    "Edit": "Edit",
+    "Delete": "Delete",
+    "Filter": "Filter",
+    "Clear": "Clear",
+    "SearchByName": "Search by name",
+    "NoOrganizationUnitsFound": "No organization units found.",
     "Save": "Save",
     "Cancel": "Cancel",
+    "Close": "Close",
     "Users": "Users",
     "ManageUsers": "Manage Users",
     "AddUser": "Add User",
@@ -40,6 +49,7 @@
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
     "Shared:OrganizationUnit:CannotMoveToSelf": "An organization unit cannot be moved to itself",
-    "Shared:OrganizationUnit:CannotMoveToDescendant": "An organization unit cannot be moved to one of its own descendants"
+    "Shared:OrganizationUnit:CannotMoveToDescendant": "An organization unit cannot be moved to one of its own descendants",
+    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "User '{UserName}' is already a member of the organization unit '{OrganizationUnitName}'"
   }
 }

@@ -35,6 +35,11 @@
     "Save": "Save",
     "Cancel": "Cancel",
     "AreYouSureToDelete": "Are you sure you want to delete this item?",
+    "SuccessfullyDeleted": "Successfully deleted.",
+    "Edit": "Edit",
+    "Delete": "Delete",
+    "Activate": "Activate",
+    "Deactivate": "Deactivate",
     "NoRecipesFound": "No recipes found.",
 
     "BackToList": "Back to list",

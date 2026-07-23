@@ -36,6 +36,11 @@
     "Save": "Kaydet",
     "Cancel": "İptal",
     "AreYouSureToDelete": "Bu kaydı silmek istediğinize emin misiniz?",
+    "SuccessfullyDeleted": "Başarıyla silindi.",
+    "Edit": "Düzenle",
+    "Delete": "Sil",
+    "Activate": "Aktifleştir",
+    "Deactivate": "Pasifleştir",
     "NoRecipesFound": "Reçete bulunamadı.",
 
     "BackToList": "Listeye dön",

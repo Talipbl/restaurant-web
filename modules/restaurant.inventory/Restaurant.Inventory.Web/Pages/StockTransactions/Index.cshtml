@@ -23,92 +23,60 @@
                 <h2>@L["StockTransactions"]</h2>
             </abp-column>
             <abp-column size-md="_6" class="text-end">
-                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createTransactionModal">
+                <abp-button id="newTransactionButton" button-type="Primary" data-bs-toggle="modal" data-bs-target="#createTransactionModal">
                     <i class="fa fa-plus"></i> @L["NewTransaction"]
                 </abp-button>
             </abp-column>
         </abp-row>
     </abp-card-header>
     <abp-card-body>
-        <form method="get" class="row g-2 mb-3 align-items-end">
+        <div class="row g-2 mb-3 align-items-end">
             <div class="col-md-3">
                 <label class="form-label">@L["Ingredient"]</label>
-                <select class="form-select" name="FilterIngredientId">
+                <select class="form-select" id="TransactionsFilterIngredient">
                     <option value="">@L["All"]</option>
                     @foreach (var ingredient in Model.Ingredients)
                     {
-                        <option value="@ingredient.Id" selected="@(Model.FilterIngredientId?.ToString() == ingredient.Id.ToString() ? "selected" : null)">@ingredient.Name</option>
+                        <option value="@ingredient.Id">@ingredient.Name</option>
                     }
                 </select>
             </div>
             <div class="col-md-2">
                 <label class="form-label">@L["Type"]</label>
-                <select class="form-select" name="FilterType">
+                <select class="form-select" id="TransactionsFilterType">
                     <option value="">@L["All"]</option>
                     @foreach (var item in Model.TypeItems)
                     {
-                        <option value="@item.Value" selected="@(Model.FilterType?.ToString() == item.Value ? "selected" : null)">@TypeName(int.Parse(item.Value))</option>
+                        <option value="@item.Value">@TypeName(int.Parse(item.Value))</option>
                     }
                 </select>
             </div>
             <div class="col-md-2">
                 <label class="form-label">@L["StartDate"]</label>
-                <input type="date" class="form-control" name="FilterStartDate" value="@(Model.FilterStartDate?.ToString("yyyy-MM-dd"))" />
+                <input type="date" class="form-control" id="TransactionsFilterStartDate" />
             </div>
             <div class="col-md-2">
                 <label class="form-label">@L["EndDate"]</label>
-                <input type="date" class="form-control" name="FilterEndDate" value="@(Model.FilterEndDate?.ToString("yyyy-MM-dd"))" />
+                <input type="date" class="form-control" id="TransactionsFilterEndDate" />
             </div>
             <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> @L["Filter"]</button>
-                <a href="@Url.Page("./Index")" class="btn btn-outline-secondary">@L["Clear"]</a>
+                <button type="button" id="TransactionsFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
             </div>
-        </form>
-        @if (Model.Transactions.Any())
-        {
-            <abp-table striped-rows="true" hoverable-rows="true">
-                <thead>
-                    <tr>
-                        <th>@L["Date"]</th>
-                        <th>@L["Ingredient"]</th>
-                        <th>@L["Type"]</th>
-                        <th>@L["Quantity"]</th>
-                        <th>@L["UnitCost"]</th>
-                        <th>@L["ReferenceNumber"]</th>
-                        <th>@L["Notes"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var transaction in Model.Transactions)
-                    {
-                        <tr>
-                            <td>@transaction.CreationTime.ToString("g")</td>
-                            <td>@transaction.IngredientName</td>
-                            <td>@TypeName(transaction.Type)</td>
-                            <td>
-                                @if (transaction.Quantity >= 0)
-                                {
-                                    <span class="text-success">+@transaction.Quantity.ToString("0.##")</span>
-                                }
-                                else
-                                {
-                                    <span class="text-danger">@transaction.Quantity.ToString("0.##")</span>
-                                }
-                            </td>
-                            <td>@transaction.UnitCost.ToString("F2")</td>
-                            <td>@transaction.ReferenceNumber</td>
-                            <td>@transaction.Notes</td>
-                        </tr>
-                    }
-                </tbody>
-            </abp-table>
-        }
-        else
-        {
-            <div class="alert alert-info">
-                <i class="fa fa-info-circle"></i> @L["NoTransactionsFound"]
-            </div>
-        }
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="transactionsTable">
+            <thead>
+                <tr>
+                    <th>@L["Date"]</th>
+                    <th>@L["Ingredient"]</th>
+                    <th>@L["Type"]</th>
+                    <th>@L["Quantity"]</th>
+                    <th>@L["UnitCost"]</th>
+                    <th>@L["ReferenceNumber"]</th>
+                    <th>@L["Notes"]</th>
+                </tr>
+            </thead>
+        </abp-table>
     </abp-card-body>
 </abp-card>
 
@@ -116,11 +84,7 @@
 <div class="modal fade" id="createTransactionModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create" class="ajax-form">
-                <input type="hidden" name="FilterIngredientId" value="@Model.FilterIngredientId" />
-                <input type="hidden" name="FilterType" value="@Model.FilterType" />
-                <input type="hidden" name="FilterStartDate" value="@Model.FilterStartDate" />
-                <input type="hidden" name="FilterEndDate" value="@Model.FilterEndDate" />
+            <form id="createTransactionForm">
                 <div class="modal-header">
                     <h5 class="modal-title">@L["NewTransaction"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -128,7 +92,7 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">@L["Type"]</label>
-                        <select class="form-select" id="NewTransaction_Type" name="NewTransaction.Type">
+                        <select class="form-select" id="NewTransaction_Type">
                             @foreach (var item in Model.TypeItems)
                             {
                                 <option value="@item.Value">@TypeName(int.Parse(item.Value))</option>
@@ -137,7 +101,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">@L["Ingredient"]</label>
-                        <select class="form-select" id="NewTransaction_IngredientId" name="NewTransaction.IngredientId">
+                        <select class="form-select" id="NewTransaction_IngredientId">
                             <option value="">@L["SelectIngredient"]</option>
                             @foreach (var ingredient in Model.Ingredients)
                             {
@@ -147,11 +111,11 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">@L["Quantity"]</label>
-                        <input type="number" step="0.01" class="form-control" name="NewTransaction.Quantity" />
+                        <input type="number" step="0.01" class="form-control" id="NewTransaction_Quantity" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label">@L["Unit"]</label>
-                        <select class="form-select" id="NewTransaction_UnitCode" name="NewTransaction.UnitCode">
+                        <select class="form-select" id="NewTransaction_UnitCode">
                             @foreach (var item in Model.UnitItems)
                             {
                                 <option value="@item.Value">@item.Text</option>
@@ -160,15 +124,15 @@
                     </div>
                     <div class="mb-3" id="unitCostGroup">
                         <label class="form-label">@L["UnitCost"]</label>
-                        <input type="number" step="0.01" class="form-control" name="NewTransaction.UnitCost" />
+                        <input type="number" step="0.01" class="form-control" id="NewTransaction_UnitCost" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label">@L["ReferenceNumber"]</label>
-                        <input type="text" class="form-control" name="NewTransaction.ReferenceNumber" />
+                        <input type="text" class="form-control" id="NewTransaction_ReferenceNumber" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label">@L["Notes"]</label>
-                        <input type="text" class="form-control" name="NewTransaction.Notes" />
+                        <input type="text" class="form-control" id="NewTransaction_Notes" />
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -182,22 +146,6 @@
 
 @section scripts
 {
-    <script>
-        function toggleUnitCostVisibility() {
-            var typeSelect = document.getElementById('NewTransaction_Type');
-            var unitCostGroup = document.getElementById('unitCostGroup');
-            unitCostGroup.style.display = typeSelect.value === '1' ? '' : 'none';
-        }
-
-        document.getElementById('NewTransaction_Type').addEventListener('change', toggleUnitCostVisibility);
-        toggleUnitCostVisibility();
-
-        document.getElementById('NewTransaction_IngredientId').addEventListener('change', function () {
-            var option = this.options[this.selectedIndex];
-            var baseUnit = option ? option.getAttribute('data-base-unit') : null;
-            if (baseUnit) {
-                document.getElementById('NewTransaction_UnitCode').value = baseUnit;
-            }
-        });
-    </script>
+    <script src="~/client-proxies/inventory-proxy.js"></script>
+    <script src="~/Pages/StockTransactions/Index.js"></script>
 }

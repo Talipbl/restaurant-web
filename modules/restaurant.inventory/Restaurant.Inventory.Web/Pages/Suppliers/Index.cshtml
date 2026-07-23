@@ -14,102 +14,43 @@
                 <h2>@L["Suppliers"]</h2>
             </abp-column>
             <abp-column size-md="_6" class="text-end">
-                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createSupplierModal">
+                <abp-button id="newSupplierButton" button-type="Primary" data-bs-toggle="modal" data-bs-target="#createSupplierModal">
                     <i class="fa fa-plus"></i> @L["NewSupplier"]
                 </abp-button>
             </abp-column>
         </abp-row>
     </abp-card-header>
     <abp-card-body>
-        <form method="get" class="row g-2 mb-3 align-items-end">
+        <div class="row g-2 mb-3 align-items-end">
             <div class="col-md-5">
                 <label class="form-label">@L["Filter"]</label>
-                <input type="text" class="form-control" name="Filter" value="@Model.Filter" placeholder="@L["SearchSuppliers"]" />
+                <input type="text" class="form-control" id="SuppliersFilterText" placeholder="@L["SearchSuppliers"]" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">@L["Status"]</label>
-                <select class="form-select" name="FilterIsActive">
+                <select class="form-select" id="SuppliersFilterIsActive">
                     <option value="">@L["All"]</option>
-                    <option value="true" selected="@(Model.FilterIsActive == true ? "selected" : null)">@L["Active"]</option>
-                    <option value="false" selected="@(Model.FilterIsActive == false ? "selected" : null)">@L["Passive"]</option>
+                    <option value="true">@L["Active"]</option>
+                    <option value="false">@L["Passive"]</option>
                 </select>
             </div>
             <div class="col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> @L["Filter"]</button>
-                <a href="@Url.Page("./Index")" class="btn btn-outline-secondary">@L["Clear"]</a>
+                <button type="button" id="SuppliersFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
             </div>
-        </form>
-        @if (Model.Suppliers.Any())
-        {
-            <abp-table striped-rows="true" hoverable-rows="true">
-                <thead>
-                    <tr>
-                        <th>@L["Title"]</th>
-                        <th>@L["Code"]</th>
-                        <th>@L["IdentityNumber"]</th>
-                        <th>@L["IngredientCount"]</th>
-                        <th>@L["Status"]</th>
-                        <th style="width: 220px;">@L["Actions"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var supplier in Model.Suppliers)
-                    {
-                        <tr>
-                            <td>@supplier.Title</td>
-                            <td>@supplier.Code</td>
-                            <td>@supplier.IdentityNumber</td>
-                            <td>@supplier.IngredientCount</td>
-                            <td>
-                                @if (supplier.IsActive)
-                                {
-                                    <span class="badge bg-success">@L["Active"]</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@L["Passive"]</span>
-                                }
-                            </td>
-                            <td>
-                                <abp-button button-type="Primary" size="Small"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#editSupplierModal"
-                                            data-id="@supplier.Id"
-                                            data-title="@supplier.Title"
-                                            data-identity-number="@supplier.IdentityNumber"
-                                            data-description="@supplier.Description"
-                                            data-is-active="@supplier.IsActive.ToString().ToLowerInvariant()">
-                                    <i class="fa fa-edit"></i>
-                                </abp-button>
-                                <form method="post" asp-page-handler="@(supplier.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@supplier.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <abp-button button-type="@(supplier.IsActive ? Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Secondary : Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Success)" size="Small" type="submit">
-                                        <i class="fa @(supplier.IsActive ? "fa-ban" : "fa-check")"></i>
-                                    </abp-button>
-                                </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@supplier.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <abp-button button-type="Danger" size="Small" type="submit"
-                                                onclick="return confirm('@L["AreYouSureToDelete"]');">
-                                        <i class="fa fa-trash"></i>
-                                    </abp-button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </abp-table>
-        }
-        else
-        {
-            <div class="alert alert-info">
-                <i class="fa fa-info-circle"></i> @L["NoSuppliersFound"]
-            </div>
-        }
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="suppliersTable">
+            <thead>
+                <tr>
+                    <th>@L["Title"]</th>
+                    <th>@L["Code"]</th>
+                    <th>@L["IdentityNumber"]</th>
+                    <th>@L["IngredientCount"]</th>
+                    <th>@L["Status"]</th>
+                    <th style="width: 220px;">@L["Actions"]</th>
+                </tr>
+            </thead>
+        </abp-table>
     </abp-card-body>
 </abp-card>
 
@@ -117,9 +58,7 @@
 <div class="modal fade" id="createSupplierModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create" class="ajax-form">
-                <input type="hidden" name="Filter" value="@Model.Filter" />
-                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+            <form id="createSupplierForm">
                 <div class="modal-header">
                     <h5 class="modal-title">@L["NewSupplier"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -143,16 +82,15 @@
 <div class="modal fade" id="editSupplierModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Update" class="ajax-form">
-                <input type="hidden" name="Filter" value="@Model.Filter" />
-                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
+            <form id="editSupplierForm">
+                <input type="hidden" id="EditingSupplierId" />
+                <input type="hidden" id="EditingSupplier_Code" />
+                <input type="hidden" id="EditingSupplier_IsActive" />
                 <div class="modal-header">
                     <h5 class="modal-title">@L["EditSupplier"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="hidden" asp-for="EditingSupplierId" />
-                    <input type="hidden" asp-for="EditingSupplier.IsActive" />
                     <abp-input asp-for="EditingSupplier.Title" />
                     <abp-input asp-for="EditingSupplier.IdentityNumber" />
                     <abp-input asp-for="EditingSupplier.Description" />
@@ -168,14 +106,6 @@
 
 @section scripts
 {
-    <script>
-        document.getElementById('editSupplierModal').addEventListener('show.bs.modal', function (event) {
-            var button = event.relatedTarget;
-            document.getElementById('EditingSupplierId').value = button.getAttribute('data-id');
-            document.getElementById('EditingSupplier_Title').value = button.getAttribute('data-title');
-            document.getElementById('EditingSupplier_IdentityNumber').value = button.getAttribute('data-identity-number');
-            document.getElementById('EditingSupplier_Description').value = button.getAttribute('data-description');
-            document.getElementById('EditingSupplier_IsActive').value = button.getAttribute('data-is-active');
-        });
-    </script>
+    <script src="~/client-proxies/inventory-proxy.js"></script>
+    <script src="~/Pages/Suppliers/Index.js"></script>
 }

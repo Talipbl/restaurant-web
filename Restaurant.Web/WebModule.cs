@@ -252,10 +252,11 @@ public class WebModule : AbpModule
             options.ModelBinderProviders.Insert(0, new Restaurant.Web.ModelBinding.InvariantNumberModelBinderProvider());
         });
 
-        Configure<Volo.Abp.AspNetCore.ExceptionHandling.AbpExceptionHandlingOptions>(options =>
-        {
-            options.SendExceptionsDetailsToClients = true;
-        });
+        // BusinessException.Message is always sent to the client regardless of this setting -
+        // ABP treats it as a user-friendly exception by design. Leave this at its default (false)
+        // so raw exception details (stack traces) are never leaked to the browser; ABP's default
+        // AJAX error popup (abp.jquery.js showError) displays error.details verbatim when present,
+        // and this option is what populates that field for every exception, not just unhandled ones.
     }
 
     private static void ConfigureCookie(ServiceConfigurationContext context)
