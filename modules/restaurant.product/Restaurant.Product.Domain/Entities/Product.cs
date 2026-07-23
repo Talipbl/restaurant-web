@@ -1,5 +1,6 @@
 ﻿using Restaurant.Products.Constants;
 using System;
+using System.Collections.Generic;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
@@ -88,6 +89,15 @@ namespace Restaurant.Products.Entities
         public int DisplayOrder { get; private set; }
 
         public Guid? TenantId { get; set; }
+
+        /// <summary>
+        /// Ürünün satışa açık olduğu şubeler (ara tablo). EF konfigürasyonu için
+        /// bkz. ProductDbContextModelCreatingExtensions - bu ilişki YALNIZCA orada,
+        /// tek bir yerde tanımlanmalı; aynı ProductId FK'sı için ikinci bir
+        /// HasOne/HasMany çağrısı EF Core'un ayrı bir "shadow" ilişki (ör. ProductId1
+        /// kolonu) üretmesine yol açar.
+        /// </summary>
+        public virtual List<ProductOrganizationUnit> ProductOrganizationUnits { get; private set; } = new();
 
         protected Product() { }
 

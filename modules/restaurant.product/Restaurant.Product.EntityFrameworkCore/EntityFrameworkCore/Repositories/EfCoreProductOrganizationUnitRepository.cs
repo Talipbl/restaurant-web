@@ -21,7 +21,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
         public async Task<List<Product>> GetAvailableProductsAsync(
             Guid organizationUnitId,
-            Guid? categoryId = null,
+            List<Guid>? categoryIds = null,
             bool? isActive = null,
             bool? isAvailableInMenu = null,
             string? filter = null,
@@ -33,7 +33,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
             // Sorgu deferred execution olduğundan, filtre disable/enable kapsamı ToListAsync'i de kapsamalı.
             using (DataFilter.Disable<IMultiOrganizationUnit>())
             {
-                var query = await BuildQueryAsync(organizationUnitId, categoryId, isActive, isAvailableInMenu, filter);
+                var query = await BuildQueryAsync(organizationUnitId, categoryIds, isActive, isAvailableInMenu, filter);
 
                 return await query
                     .OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name)
@@ -45,7 +45,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
         public async Task<long> GetAvailableProductsCountAsync(
             Guid organizationUnitId,
-            Guid? categoryId = null,
+            List<Guid>? categoryIds = null,
             bool? isActive = null,
             bool? isAvailableInMenu = null,
             string? filter = null,
@@ -53,7 +53,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
         {
             using (DataFilter.Disable<IMultiOrganizationUnit>())
             {
-                var query = await BuildQueryAsync(organizationUnitId, categoryId, isActive, isAvailableInMenu, filter);
+                var query = await BuildQueryAsync(organizationUnitId, categoryIds, isActive, isAvailableInMenu, filter);
 
                 return await query.LongCountAsync(GetCancellationToken(cancellationToken));
             }
@@ -61,7 +61,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
         private async Task<IQueryable<Product>> BuildQueryAsync(
             Guid organizationUnitId,
-            Guid? categoryId,
+            List<Guid>? categoryIds,
             bool? isActive,
             bool? isAvailableInMenu,
             string? filter)
@@ -74,9 +74,9 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
                 join product in dbContext.Products on link.ProductId equals product.Id
                 select product;
 
-            if (categoryId.HasValue)
+            if (categoryIds != null && categoryIds.Count > 0)
             {
-                query = query.Where(p => p.CategoryId == categoryId.Value);
+                query = query.Where(p => categoryIds.Contains(p.CategoryId));
             }
 
             if (isActive.HasValue)

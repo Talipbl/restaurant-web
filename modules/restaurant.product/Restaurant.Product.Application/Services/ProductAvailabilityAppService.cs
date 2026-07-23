@@ -114,14 +114,14 @@ namespace Restaurant.Products.Services
         {
             var totalCount = await _productOrganizationUnitRepository.GetAvailableProductsCountAsync(
                 organizationUnitId: organizationUnitId,
-                categoryId: input.CategoryId,
+                categoryIds: input.CategoryIds,
                 isActive: input.IsActive,
                 isAvailableInMenu: input.IsAvailableInMenu,
                 filter: input.Filter);
 
             var products = await _productOrganizationUnitRepository.GetAvailableProductsAsync(
                 organizationUnitId: organizationUnitId,
-                categoryId: input.CategoryId,
+                categoryIds: input.CategoryIds,
                 isActive: input.IsActive,
                 isAvailableInMenu: input.IsAvailableInMenu,
                 filter: input.Filter,

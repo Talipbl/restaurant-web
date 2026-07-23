@@ -263,3 +263,5 @@ Restaurant.Web/Logs/*
 
 # Use abp install-libs to restore.
 **/wwwroot/libs/*
+# CocoIndex Code (ccc)
+/.cocoindex_code/

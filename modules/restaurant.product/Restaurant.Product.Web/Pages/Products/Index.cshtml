@@ -14,142 +14,77 @@
                 <h2>@L["Products"]</h2>
             </abp-column>
             <abp-column size-md="_6" class="text-end">
-                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createProductModal">
+                <abp-button id="newProductButton" button-type="Primary" data-bs-toggle="modal" data-bs-target="#createProductModal">
                     <i class="fa fa-plus"></i> @L["NewProduct"]
                 </abp-button>
             </abp-column>
         </abp-row>
     </abp-card-header>
     <abp-card-body>
-        <form method="get" class="row g-2 mb-3 align-items-end">
+        <div class="row g-2 mb-3 align-items-end">
             <div class="col-md-3">
                 <label class="form-label">@L["Filter"]</label>
-                <input type="text" class="form-control" name="Filter" value="@Model.Filter" placeholder="@L["SearchByNameOrCode"]" />
+                <input type="text" class="form-control" id="ProductsFilterText" placeholder="@L["SearchByNameOrCode"]" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">@L["Category"]</label>
-                <select class="form-select" name="FilterCategoryId">
-                    <option value="">@L["All"]</option>
-                    @foreach (var item in Model.CategoryItems)
-                    {
-                        <option value="@item.Value" selected="@(Model.FilterCategoryId?.ToString() == item.Value ? "selected" : null)">@item.Text</option>
-                    }
-                </select>
+                <div class="dropdown" id="ProductsFilterCategoryDropdown">
+                    <button type="button" class="form-select text-start" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="ProductsFilterCategoryButton">
+                        @L["All"]
+                    </button>
+                    <div class="dropdown-menu p-2" style="max-height: 300px; overflow-y: auto; width: 100%;" aria-labelledby="ProductsFilterCategoryButton">
+                        @if (!Model.CategoryRows.Any())
+                        {
+                            <div class="text-muted px-2">@L["NoCategoriesFound"]</div>
+                        }
+                        else
+                        {
+                            @foreach (var row in Model.CategoryRows)
+                            {
+                                <div class="form-check" style="padding-left: @((row.Level * 1.25) + 1.5)rem;">
+                                    <input class="form-check-input products-filter-category-checkbox" type="checkbox" value="@row.Category.Id" id="ProductsFilterCategory_@row.Category.Id" />
+                                    <label class="form-check-label" for="ProductsFilterCategory_@row.Category.Id">@row.Category.Name</label>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
             </div>
             <div class="col-md-2">
                 <label class="form-label">@L["Status"]</label>
-                <select class="form-select" name="FilterIsActive">
+                <select class="form-select" id="ProductsFilterIsActive">
                     <option value="">@L["All"]</option>
-                    <option value="true" selected="@(Model.FilterIsActive == true ? "selected" : null)">@L["Active"]</option>
-                    <option value="false" selected="@(Model.FilterIsActive == false ? "selected" : null)">@L["Passive"]</option>
+                    <option value="true">@L["Active"]</option>
+                    <option value="false">@L["Passive"]</option>
                 </select>
             </div>
             <div class="col-md-2">
                 <label class="form-label">@L["InMenu"]</label>
-                <select class="form-select" name="FilterIsAvailableInMenu">
+                <select class="form-select" id="ProductsFilterInMenu">
                     <option value="">@L["All"]</option>
-                    <option value="true" selected="@(Model.FilterIsAvailableInMenu == true ? "selected" : null)">@L["Yes"]</option>
-                    <option value="false" selected="@(Model.FilterIsAvailableInMenu == false ? "selected" : null)">@L["No"]</option>
+                    <option value="true">@L["Yes"]</option>
+                    <option value="false">@L["No"]</option>
                 </select>
             </div>
             <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> @L["Filter"]</button>
-                <a href="@Url.Page("./Index")" class="btn btn-outline-secondary">@L["Clear"]</a>
+                <button type="button" id="ProductsFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
             </div>
-        </form>
-        @if (Model.Products.Any())
-        {
-            <abp-table striped-rows="true" hoverable-rows="true">
-                <thead>
-                    <tr>
-                        <th>@L["Name"]</th>
-                        <th>@L["Code"]</th>
-                        <th>@L["Category"]</th>
-                        <th>@L["Price"]</th>
-                        <th>@L["Unit"]</th>
-                        <th>@L["InMenu"]</th>
-                        <th>@L["Status"]</th>
-                        <th style="width: 240px;">@L["Actions"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var product in Model.Products)
-                    {
-                        <tr>
-                            <td>@product.Name</td>
-                            <td>@product.Code</td>
-                            <td>@product.CategoryName</td>
-                            <td>@product.Currency @product.Price.ToString("F2")</td>
-                            <td>@product.Unit</td>
-                            <td>
-                                @if (product.IsAvailableInMenu)
-                                {
-                                    <span class="badge bg-info">@L["Yes"]</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@L["No"]</span>
-                                }
-                            </td>
-                            <td>
-                                @if (product.IsActive)
-                                {
-                                    <span class="badge bg-success">@L["Active"]</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@L["Passive"]</span>
-                                }
-                            </td>
-                            <td>
-                                <abp-button button-type="Primary" size="Small"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#editProductModal"
-                                            data-id="@product.Id"
-                                            data-name="@product.Name"
-                                            data-description="@product.Description"
-                                            data-category-id="@product.CategoryId"
-                                            data-price="@product.Price.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
-                                            data-unit="@product.Unit"
-                                            data-image-url="@product.ImageUrl"
-                                            data-is-available-in-menu="@product.IsAvailableInMenu.ToString().ToLowerInvariant()"
-                                            data-display-order="@product.DisplayOrder"
-                                            data-organization-unit-ids="@string.Join(",", Model.ProductOrganizationUnitIds.GetValueOrDefault(product.Id) ?? new())">
-                                    <i class="fa fa-edit"></i>
-                                </abp-button>
-                                <form method="post" asp-page-handler="@(product.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@product.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <input type="hidden" name="FilterIsAvailableInMenu" value="@Model.FilterIsAvailableInMenu" />
-                                    <abp-button button-type="@(product.IsActive ? Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Secondary : Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Success)" size="Small" type="submit">
-                                        <i class="fa @(product.IsActive ? "fa-ban" : "fa-check")"></i>
-                                    </abp-button>
-                                </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@product.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <input type="hidden" name="FilterIsAvailableInMenu" value="@Model.FilterIsAvailableInMenu" />
-                                    <abp-button button-type="Danger" size="Small" type="submit"
-                                                onclick="return confirm('@L["AreYouSureToDelete"]');">
-                                        <i class="fa fa-trash"></i>
-                                    </abp-button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </abp-table>
-        }
-        else
-        {
-            <div class="alert alert-info">
-                <i class="fa fa-info-circle"></i> @L["NoProductsFound"]
-            </div>
-        }
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="ProductsTable">
+            <thead>
+                <tr>
+                    <th>@L["Name"]</th>
+                    <th>@L["Code"]</th>
+                    <th>@L["Category"]</th>
+                    <th>@L["Price"]</th>
+                    <th>@L["Unit"]</th>
+                    <th>@L["InMenu"]</th>
+                    <th>@L["Status"]</th>
+                    <th>@L["Actions"]</th>
+                </tr>
+            </thead>
+        </abp-table>
     </abp-card-body>
 </abp-card>
 
@@ -157,11 +92,7 @@
 <div class="modal fade" id="createProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create" class="ajax-form">
-                <input type="hidden" name="Filter" value="@Model.Filter" />
-                <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
-                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                <input type="hidden" name="FilterIsAvailableInMenu" value="@Model.FilterIsAvailableInMenu" />
+            <form id="createProductForm">
                 <div class="modal-header">
                     <h5 class="modal-title">@L["NewProduct"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -181,12 +112,22 @@
                     <abp-input asp-for="NewProduct.DisplayOrder" />
                     <label class="form-label mt-2">@L["Branches"]</label>
                     <div class="border rounded p-2">
-                        @foreach (var item in Model.OrganizationUnitItems)
+                        @if (!Model.OrganizationUnitItems.Any())
                         {
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="NewProduct.OrganizationUnitIds" value="@item.Value" id="NewProduct_OU_@item.Value" />
-                                <label class="form-check-label" for="NewProduct_OU_@item.Value">@item.Text</label>
-                            </div>
+                            <div class="text-muted">@L["NoBranchesFound"]</div>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary mb-2" id="createOpenAllBranchesBtn">
+                                <i class="fa fa-globe"></i> @L["OpenToAllBranches"]
+                            </button>
+                            @foreach (var item in Model.OrganizationUnitItems)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input create-branch-checkbox" type="checkbox" value="@item.Value" id="NewProduct_OU_@item.Value" />
+                                    <label class="form-check-label" for="NewProduct_OU_@item.Value">@item.Text</label>
+                                </div>
+                            }
                         }
                     </div>
                 </div>
@@ -203,17 +144,13 @@
 <div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Update" class="ajax-form">
-                <input type="hidden" name="Filter" value="@Model.Filter" />
-                <input type="hidden" name="FilterCategoryId" value="@Model.FilterCategoryId" />
-                <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                <input type="hidden" name="FilterIsAvailableInMenu" value="@Model.FilterIsAvailableInMenu" />
+            <form id="editProductForm">
+                <input type="hidden" id="EditingProductId" />
                 <div class="modal-header">
                     <h5 class="modal-title">@L["EditProduct"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="hidden" asp-for="EditingProductId" />
                     <abp-input asp-for="EditingProduct.Name" />
                     <abp-input asp-for="EditingProduct.Description" />
                     <abp-select asp-for="EditingProduct.CategoryId" asp-items="Model.CategoryItems">
@@ -224,14 +161,41 @@
                     <abp-input asp-for="EditingProduct.ImageUrl" />
                     <abp-input asp-for="EditingProduct.IsAvailableInMenu" />
                     <abp-input asp-for="EditingProduct.DisplayOrder" />
-                    <label class="form-label mt-2">@L["Branches"]</label>
-                    <div class="border rounded p-2" id="editProductOrganizationUnits">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Branches Modal -->
+<div class="modal fade" id="manageBranchesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="manageBranchesForm">
+                <input type="hidden" id="ManageBranches_ProductId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["ManageBranches"] <small class="text-muted" id="ManageBranches_ProductName"></small></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <button type="button" class="btn btn-sm btn-outline-primary mb-2" id="manageOpenAllBranchesBtn">
+                        <i class="fa fa-globe"></i> @L["OpenToAllBranches"]
+                    </button>
+                    <div class="border rounded p-2">
                         @foreach (var item in Model.OrganizationUnitItems)
                         {
                             <div class="form-check">
-                                <input class="form-check-input editing-ou-checkbox" type="checkbox" name="EditingProductOrganizationUnitIds" value="@item.Value" id="EditingProduct_OU_@item.Value" />
-                                <label class="form-check-label" for="EditingProduct_OU_@item.Value">@item.Text</label>
+                                <input class="form-check-input manage-branch-checkbox" type="checkbox" value="@item.Value" id="ManageBranches_OU_@item.Value" />
+                                <label class="form-check-label" for="ManageBranches_OU_@item.Value">@item.Text</label>
                             </div>
+                        }
+                        @if (!Model.OrganizationUnitItems.Any())
+                        {
+                            <div class="text-muted">@L["NoBranchesFound"]</div>
                         }
                     </div>
                 </div>
@@ -246,23 +210,6 @@
 
 @section scripts
 {
-    <script>
-        document.getElementById('editProductModal').addEventListener('show.bs.modal', function (event) {
-            var button = event.relatedTarget;
-            document.getElementById('EditingProductId').value = button.getAttribute('data-id');
-            document.getElementById('EditingProduct_Name').value = button.getAttribute('data-name');
-            document.getElementById('EditingProduct_Description').value = button.getAttribute('data-description');
-            document.getElementById('EditingProduct_CategoryId').value = button.getAttribute('data-category-id') || '';
-            document.getElementById('EditingProduct_Price').value = button.getAttribute('data-price');
-            document.getElementById('EditingProduct_Unit').value = button.getAttribute('data-unit');
-            document.getElementById('EditingProduct_ImageUrl').value = button.getAttribute('data-image-url');
-            document.getElementById('EditingProduct_IsAvailableInMenu').checked = button.getAttribute('data-is-available-in-menu') === 'true';
-            document.getElementById('EditingProduct_DisplayOrder').value = button.getAttribute('data-display-order');
-
-            var ouIds = (button.getAttribute('data-organization-unit-ids') || '').split(',').filter(Boolean);
-            document.querySelectorAll('.editing-ou-checkbox').forEach(function (checkbox) {
-                checkbox.checked = ouIds.indexOf(checkbox.value) !== -1;
-            });
-        });
-    </script>
+    <script src="~/client-proxies/product-proxy.js"></script>
+    <script src="~/Pages/Products/Index.js"></script>
 }

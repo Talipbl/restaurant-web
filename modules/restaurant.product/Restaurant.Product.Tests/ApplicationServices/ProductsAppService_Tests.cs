@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Products.Dtos;
@@ -253,7 +254,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
 
             var result = await _productsAppService.GetListAsync(new GetProductListInput
             {
-                CategoryId = category1.Id
+                CategoryIds = new List<Guid> { category1.Id }
             });
 
             result.Items.ShouldAllBe(p => p.CategoryId == category1.Id);
@@ -313,7 +314,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var result = await _productsAppService.GetListAsync(new GetProductListInput
             {
                 Sorting = "Price DESC",
-                CategoryId = category.Id
+                CategoryIds = new List<Guid> { category.Id }
             });
 
             result.Items.First().Code.ShouldBe("SORT-002");
@@ -335,7 +336,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
 
             var result = await _productsAppService.GetListAsync(new GetProductListInput
             {
-                CategoryId = category.Id,
+                CategoryIds = new List<Guid> { category.Id },
                 SkipCount = 0,
                 MaxResultCount = 2
             });

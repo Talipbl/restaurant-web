@@ -84,6 +84,17 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasForeignKey(x => x.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Product -> ProductOrganizationUnit (one-to-many). Bu ilişki YALNIZCA burada
+            // tanımlanmalı - ProductOrganizationUnit tarafında aynı ProductId FK'sı için
+            // ikinci bir HasOne/HasMany çağrısı yapılırsa (isimsiz WithMany() ile), EF Core
+            // bunu farklı bir ilişki sanıp ikinci, kullanılmayan bir "shadow" FK kolonu
+            // (ör. "ProductId1") üretir; ProductOrganizationUnits.Any(...) sorguları da o
+            // hayalet kolonu kullanıp hep boş sonuç döner.
+            b.HasMany(x => x.ProductOrganizationUnits)
+                .WithOne()
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             /* ========================================
              * INDEXES
              * ======================================== */
@@ -124,14 +135,10 @@ public static class ProductDbContextModelCreatingExtensions
             b.Property(x => x.ProductId)
                 .IsRequired();
 
-            /* ========================================
-             * RELATIONSHIPS
-             * ======================================== */
-
-            b.HasOne<Product>()
-                .WithMany()
-                .HasForeignKey(x => x.ProductId)
-                .OnDelete(DeleteBehavior.Cascade);
+            // Product -> ProductOrganizationUnit ilişkisi Product entity'sinin konfigürasyonunda
+            // (HasMany(x => x.ProductOrganizationUnits)) tanımlanıyor; burada tekrar tanımlanırsa
+            // EF Core aynı ProductId FK'sı için ikinci, adsız bir ilişki daha oluşturuyor
+            // (shadow "ProductId1" kolonu - bkz. geçmiş migration hatası).
 
             /* ========================================
              * INDEXES

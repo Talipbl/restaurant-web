@@ -147,7 +147,7 @@ namespace Restaurant.Recipes.Services
             // 8. ✅ Product maliyetini güncelle (cross-module) - SADECE tenant geneli reçete için.
             // Şubeye özel bir reçetenin maliyeti, tüm şubelerin paylaştığı tek Product.Cost alanını
             // ezmemeli; o reçetenin kendi maliyeti yalnızca CalculateCostAsync ile görüntülenir.
-            if (recipe.OrganizationUnitId == null)
+            if (recipe.OrganizationUnitId == null || recipe.OrganizationUnitId == Guid.Empty)
             {
                 await _productManager.UpdateProductCostAsync(product.Id, costResult.CostPerPortion);
             }

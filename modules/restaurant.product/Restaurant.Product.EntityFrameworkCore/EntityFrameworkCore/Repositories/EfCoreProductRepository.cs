@@ -19,16 +19,17 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
         }
 
         public async Task<List<Product>> GetListAsync(
-            Guid? categoryId = null,
+            List<Guid>? categoryIds = null,
             bool? isActive = null,
             bool? isAvailableInMenu = null,
             string? filter = null,
+            Guid? organizationUnitId = null,
             string? sorting = null,
             int skipCount = 0,
             int maxResultCount = int.MaxValue,
             CancellationToken cancellationToken = default)
         {
-            var query = await ApplyFilterAsync(categoryId, isActive, isAvailableInMenu, filter);
+            var query = await ApplyFilterAsync(categoryIds, isActive, isAvailableInMenu, filter, organizationUnitId);
 
             query = !string.IsNullOrWhiteSpace(sorting)
                 ? sorting switch
@@ -48,13 +49,14 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
         }
 
         public async Task<long> GetCountAsync(
-            Guid? categoryId = null,
+            List<Guid>? categoryIds = null,
             bool? isActive = null,
             bool? isAvailableInMenu = null,
             string? filter = null,
+            Guid? organizationUnitId = null,
             CancellationToken cancellationToken = default)
         {
-            var query = await ApplyFilterAsync(categoryId, isActive, isAvailableInMenu, filter);
+            var query = await ApplyFilterAsync(categoryIds, isActive, isAvailableInMenu, filter, organizationUnitId);
 
             return await query.LongCountAsync(GetCancellationToken(cancellationToken));
         }
@@ -70,16 +72,17 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
         }
 
         private async Task<IQueryable<Product>> ApplyFilterAsync(
-            Guid? categoryId,
+            List<Guid>? categoryIds,
             bool? isActive,
             bool? isAvailableInMenu,
-            string? filter)
+            string? filter,
+            Guid? organizationUnitId)
         {
             var query = await GetQueryableAsync();
 
-            if (categoryId.HasValue)
+            if (categoryIds != null && categoryIds.Count > 0)
             {
-                query = query.Where(p => p.CategoryId == categoryId.Value);
+                query = query.Where(p => categoryIds.Contains(p.CategoryId));
             }
 
             if (isActive.HasValue)
@@ -97,6 +100,11 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
                 query = query.Where(p =>
                     p.Name.Contains(filter) ||
                     p.Code.Contains(filter));
+            }
+
+            if (organizationUnitId.HasValue)
+            {
+                query = query.Where(p => p.ProductOrganizationUnits.Any(po => po.OrganizationUnitId == organizationUnitId.Value));
             }
 
             return query;

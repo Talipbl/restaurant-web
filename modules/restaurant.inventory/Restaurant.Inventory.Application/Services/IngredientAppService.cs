@@ -100,10 +100,8 @@ namespace Restaurant.Inventory.Services
         {
             // Code unique kontrolü (tenant geneli tanım)
             if (await _definitionRepository.AnyAsync(d => d.Code == input.Code))
-            {
                 throw new BusinessException(InventoryErrorCodes.DuplicateIngredientCode)
                     .WithData("Code", input.Code);
-            }
 
             // Base unit oluştur
             var baseUnit = CreateUnitOfMeasure(input.BaseUnitCode);

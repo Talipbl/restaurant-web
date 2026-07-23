@@ -42,16 +42,18 @@ namespace Restaurant.Products.Services
         public async Task<PagedResultDto<ProductDto>> GetListAsync(GetProductListInput input)
         {
             var totalCount = await _productRepository.GetCountAsync(
-                categoryId: input.CategoryId,
-                isActive: input.IsActive,
-                isAvailableInMenu: input.IsAvailableInMenu,
-                filter: input.Filter);
-
-            var products = await _productRepository.GetListAsync(
-                categoryId: input.CategoryId,
+                categoryIds: input.CategoryIds,
                 isActive: input.IsActive,
                 isAvailableInMenu: input.IsAvailableInMenu,
                 filter: input.Filter,
+                organizationUnitId: _currentOu.Id);
+
+            var products = await _productRepository.GetListAsync(
+                categoryIds: input.CategoryIds,
+                isActive: input.IsActive,
+                isAvailableInMenu: input.IsAvailableInMenu,
+                filter: input.Filter,
+                organizationUnitId: _currentOu.Id,
                 sorting: input.Sorting,
                 skipCount: input.SkipCount,
                 maxResultCount: input.MaxResultCount);
@@ -89,9 +91,7 @@ namespace Restaurant.Products.Services
             product.SetDisplayOrder(input.DisplayOrder);
 
             if (!input.IsAvailableInMenu)
-            {
                 product.HideFromMenu();
-            }
 
             await _productRepository.InsertAsync(product);
 

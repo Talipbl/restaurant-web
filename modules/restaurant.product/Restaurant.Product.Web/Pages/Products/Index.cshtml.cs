@@ -12,11 +12,9 @@ namespace Restaurant.Products.Web.Pages.Products;
 
 public class IndexModel : ProductPageModel
 {
-    public List<ProductDto> Products { get; set; } = new();
-
-    public Dictionary<Guid, List<Guid>> ProductOrganizationUnitIds { get; set; } = new();
-
     public List<SelectListItem> CategoryItems { get; set; } = new();
+
+    public List<CategoryRow> CategoryRows { get; set; } = new();
 
     public List<SelectListItem> OrganizationUnitItems { get; set; } = new();
 
@@ -36,131 +34,86 @@ public class IndexModel : ProductPageModel
         new SelectListItem("EUR", "EUR")
     };
 
-    [BindProperty(SupportsGet = true)]
-    public string Filter { get; set; }
-
-    [BindProperty(SupportsGet = true)]
-    public Guid? FilterCategoryId { get; set; }
-
-    [BindProperty(SupportsGet = true)]
-    public bool? FilterIsActive { get; set; }
-
-    [BindProperty(SupportsGet = true)]
-    public bool? FilterIsAvailableInMenu { get; set; }
-
     [BindProperty]
     public CreateProductDto NewProduct { get; set; } = new();
 
     [BindProperty]
-    public Guid EditingProductId { get; set; }
-
-    [BindProperty]
     public UpdateProductDto EditingProduct { get; set; } = new();
 
-    [BindProperty]
-    public List<Guid> EditingProductOrganizationUnitIds { get; set; } = new();
-
-    private readonly IProductsAppService _productsAppService;
     private readonly IProductCategoryAppService _categoryAppService;
-    private readonly IProductAvailabilityAppService _availabilityAppService;
     private readonly IOrganizationUnitContextAppService _organizationUnitContextAppService;
 
     public IndexModel(
-        IProductsAppService productsAppService,
         IProductCategoryAppService categoryAppService,
-        IProductAvailabilityAppService availabilityAppService,
         IOrganizationUnitContextAppService organizationUnitContextAppService)
     {
-        _productsAppService = productsAppService;
         _categoryAppService = categoryAppService;
-        _availabilityAppService = availabilityAppService;
         _organizationUnitContextAppService = organizationUnitContextAppService;
     }
 
     public async Task OnGetAsync()
     {
-        await LoadProductsAsync();
         await LoadCategoryItemsAsync();
         await LoadOrganizationUnitItemsAsync();
-        await LoadProductOrganizationUnitIdsAsync();
-    }
-
-    public async Task<IActionResult> OnPostCreateAsync()
-    {
-        ModelState.Clear();
-        if (!TryValidateModel(NewProduct, nameof(NewProduct)))
-        {
-            await LoadProductsAsync();
-            await LoadCategoryItemsAsync();
-            await LoadOrganizationUnitItemsAsync();
-            await LoadProductOrganizationUnitIdsAsync();
-            return Page();
-        }
-
-        await _productsAppService.CreateAsync(NewProduct);
-        return RedirectToPage(new { Filter, FilterCategoryId, FilterIsActive, FilterIsAvailableInMenu });
-    }
-
-    public async Task<IActionResult> OnPostUpdateAsync()
-    {
-        ModelState.Clear();
-        if (!TryValidateModel(EditingProduct, nameof(EditingProduct)))
-        {
-            await LoadProductsAsync();
-            await LoadCategoryItemsAsync();
-            await LoadOrganizationUnitItemsAsync();
-            await LoadProductOrganizationUnitIdsAsync();
-            return Page();
-        }
-
-        await _productsAppService.UpdateAsync(EditingProductId, EditingProduct);
-        await _availabilityAppService.SetOrganizationUnitsAsync(EditingProductId, EditingProductOrganizationUnitIds);
-        return RedirectToPage(new { Filter, FilterCategoryId, FilterIsActive, FilterIsAvailableInMenu });
-    }
-
-    public async Task<IActionResult> OnPostDeleteAsync(Guid id)
-    {
-        await _productsAppService.DeleteAsync(id);
-        return RedirectToPage(new { Filter, FilterCategoryId, FilterIsActive, FilterIsAvailableInMenu });
-    }
-
-    public async Task<IActionResult> OnPostActivateAsync(Guid id)
-    {
-        await _productsAppService.ActivateAsync(id);
-        return RedirectToPage(new { Filter, FilterCategoryId, FilterIsActive, FilterIsAvailableInMenu });
-    }
-
-    public async Task<IActionResult> OnPostDeactivateAsync(Guid id)
-    {
-        await _productsAppService.DeactivateAsync(id);
-        return RedirectToPage(new { Filter, FilterCategoryId, FilterIsActive, FilterIsAvailableInMenu });
-    }
-
-    private async Task LoadProductsAsync()
-    {
-        var result = await _productsAppService.GetListAsync(new GetProductListInput
-        {
-            MaxResultCount = 1000,
-            Filter = Filter,
-            CategoryId = FilterCategoryId,
-            IsActive = FilterIsActive,
-            IsAvailableInMenu = FilterIsAvailableInMenu
-        });
-
-        Products = result.Items.ToList();
     }
 
     private async Task LoadCategoryItemsAsync()
     {
-        var categories = await _categoryAppService.GetLookupAsync();
+        var result = await _categoryAppService.GetListAsync(new GetProductCategoryListInput
+        {
+            MaxResultCount = 1000,
+            IsActive = true
+        });
+
+        var categories = result.Items.ToList();
+
+        CategoryRows = BuildCategoryRows(categories);
 
         CategoryItems = categories
+            .OrderBy(c => c.DisplayOrder)
+            .ThenBy(c => c.Name)
             .Select(c => new SelectListItem
             {
                 Value = c.Id.ToString(),
                 Text = c.Name
             })
             .ToList();
+    }
+
+    private static List<CategoryRow> BuildCategoryRows(List<ProductCategoryDto> categories)
+    {
+        var childrenLookup = categories.ToLookup(c => c.ParentCategoryId);
+        var rows = new List<CategoryRow>();
+
+        void AddNodes(Guid? parentId, int level)
+        {
+            var children = childrenLookup[parentId]
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.Name);
+
+            foreach (var category in children)
+            {
+                rows.Add(new CategoryRow
+                {
+                    Category = category,
+                    Level = level,
+                    HasChildren = childrenLookup.Contains(category.Id)
+                });
+
+                AddNodes(category.Id, level + 1);
+            }
+        }
+
+        AddNodes(null, 0);
+
+        return rows;
+    }
+
+    public class CategoryRow
+    {
+        public ProductCategoryDto Category { get; set; }
+        public int Level { get; set; }
+        public bool HasChildren { get; set; }
     }
 
     private async Task LoadOrganizationUnitItemsAsync()
@@ -174,11 +127,5 @@ public class IndexModel : ProductPageModel
                 Text = ou.DisplayName
             })
             .ToList();
-    }
-
-    private async Task LoadProductOrganizationUnitIdsAsync()
-    {
-        var productIds = Products.Select(p => p.Id).ToList();
-        ProductOrganizationUnitIds = await _availabilityAppService.GetOrganizationUnitIdsByProductIdsAsync(productIds);
     }
 }

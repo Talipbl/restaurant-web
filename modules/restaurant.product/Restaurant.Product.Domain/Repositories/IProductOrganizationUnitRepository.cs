@@ -16,7 +16,7 @@ namespace Restaurant.Products.Repositories
         /// </summary>
         Task<List<Product>> GetAvailableProductsAsync(
             Guid organizationUnitId,
-            Guid? categoryId = null,
+            List<Guid>? categoryIds = null,
             bool? isActive = null,
             bool? isAvailableInMenu = null,
             string? filter = null,
@@ -26,7 +26,7 @@ namespace Restaurant.Products.Repositories
 
         Task<long> GetAvailableProductsCountAsync(
             Guid organizationUnitId,
-            Guid? categoryId = null,
+            List<Guid>? categoryIds = null,
             bool? isActive = null,
             bool? isAvailableInMenu = null,
             string? filter = null,

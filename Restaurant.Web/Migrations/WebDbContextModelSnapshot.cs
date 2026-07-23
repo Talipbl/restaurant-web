@@ -2835,7 +2835,7 @@ namespace Restaurant.Web.Migrations
             modelBuilder.Entity("Restaurant.Products.Entities.ProductOrganizationUnit", b =>
                 {
                     b.HasOne("Restaurant.Products.Entities.Product", null)
-                        .WithMany()
+                        .WithMany("ProductOrganizationUnits")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -3057,6 +3057,11 @@ namespace Restaurant.Web.Migrations
             modelBuilder.Entity("Restaurant.Inventory.Entities.Supplier", b =>
                 {
                     b.Navigation("Ingredients");
+                });
+
+            modelBuilder.Entity("Restaurant.Products.Entities.Product", b =>
+                {
+                    b.Navigation("ProductOrganizationUnits");
                 });
 
             modelBuilder.Entity("Volo.Abp.AuditLogging.AuditLog", b =>

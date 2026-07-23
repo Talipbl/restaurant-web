@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
@@ -17,15 +18,18 @@ namespace Restaurant.Products.Services
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IDataFilter _dataFilter;
 
         public ProductManager(
             IRepository<Product, Guid> productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
-            IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository)
+            IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IDataFilter dataFilter)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _dataFilter = dataFilter;
         }
 
         /// <summary>
@@ -42,18 +46,14 @@ namespace Restaurant.Products.Services
             // Kategori mevcut mu kontrol
             var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId && c.IsActive);
             if (!categoryExists)
-            {
                 throw new BusinessException(ProductErrorCodes.CategoryNotFound)
                     .WithData("CategoryId", categoryId);
-            }
 
             // Code unique mi kontrol
             var codeExists = await _productRepository.AnyAsync(p => p.Code == code);
             if (codeExists)
-            {
                 throw new BusinessException(ProductErrorCodes.DuplicateCode)
                     .WithData("Code", code);
-            }
 
             var product = new Product(
                 GuidGenerator.Create(),
@@ -73,16 +73,21 @@ namespace Restaurant.Products.Services
         /// </summary>
         public async Task EnableForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
         {
-            var alreadyEnabled = await _productOrganizationUnitRepository.AnyAsync(
-                x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
-
-            if (alreadyEnabled)
+            using (_dataFilter.Disable<ISoftDelete>())
             {
-                return;
-            }
+                var existingLink = await _productOrganizationUnitRepository.GetAsync(
+                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
 
-            await _productOrganizationUnitRepository.InsertAsync(
-                new ProductOrganizationUnit(GuidGenerator.Create(), productId, organizationUnitId));
+                if (existingLink != null)
+                {
+                    existingLink.IsDeleted = false;
+                    await _productOrganizationUnitRepository.UpdateAsync(existingLink);
+                    return;
+                }
+
+                await _productOrganizationUnitRepository.InsertAsync(
+                    new ProductOrganizationUnit(GuidGenerator.Create(), productId, organizationUnitId));
+            }
         }
 
         /// <summary>
