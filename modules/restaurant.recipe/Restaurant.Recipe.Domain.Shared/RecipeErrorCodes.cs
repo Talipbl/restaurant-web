@@ -23,5 +23,4 @@ public static class RecipeErrorCodes
     public const string IngredientNotStockedInCurrentBranch = "Recipe:IngredientNotStockedInCurrentBranch";
     public const string InactiveIngredient = "Recipe:InactiveIngredient";
     public const string IngredientDefinitionNotFound = "Recipe:IngredientDefinitionNotFound";
-    public const string CannotSyncBranchSpecificRecipeCost = "Recipe:CannotSyncBranchSpecificRecipeCost";
 }

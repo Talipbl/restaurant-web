@@ -21,7 +21,6 @@
     "Recipe:InvalidIngredients": "Некоторые ингредиенты не существуют",
     "Recipe:IngredientNotStockedInCurrentBranch": "Следующие ингредиенты не хранятся на складе текущего филиала: {Ingredients}",
     "Recipe:InactiveIngredient": "Ингредиент '{IngredientName}' неактивен",
-    "Recipe:IngredientDefinitionNotFound": "Определение ингредиента {IngredientId}, на которое ссылается позиция рецепта {RecipeItemId}, больше не существует",
-    "Recipe:CannotSyncBranchSpecificRecipeCost": "Только стоимость общего рецепта (для всей организации) может быть применена к общей стоимости товара"
+    "Recipe:IngredientDefinitionNotFound": "Определение ингредиента {IngredientId}, на которое ссылается позиция рецепта {RecipeItemId}, больше не существует"
   }
 }

@@ -14,61 +14,33 @@
                 <h2>@L["OrganizationUnits"]</h2>
             </abp-column>
             <abp-column size-md="_6" class="text-end">
-                <abp-button button-type="Primary" data-bs-toggle="modal" data-bs-target="#createModal">
+                <abp-button id="newOuButton" button-type="Primary" data-bs-toggle="modal" data-bs-target="#createModal">
                     <i class="fa fa-plus"></i> @L["NewOrganizationUnit"]
                 </abp-button>
             </abp-column>
         </abp-row>
     </abp-card-header>
     <abp-card-body>
-        <abp-table striped-rows="true" id="organizationUnitsTable">
+        <div class="row g-2 mb-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label">@L["Filter"]</label>
+                <input type="text" class="form-control" id="OuFilterText" placeholder="@L["SearchByName"]" />
+            </div>
+            <div class="col-md-6 d-flex gap-2">
+                <button type="button" id="OuFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
+            </div>
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="organizationUnitsTable">
             <thead>
                 <tr>
                     <th>@L["DisplayName"]</th>
                     <th>@L["Code"]</th>
                     <th>@L["MemberCount"]</th>
                     <th>@L["ChildCount"]</th>
-                    <th>@L["Actions"]</th>
+                    <th style="width: 220px;">@L["Actions"]</th>
                 </tr>
             </thead>
-            <tbody>
-                @foreach (var ou in Model.OrganizationUnits)
-                {
-                    <tr>
-                        <td>
-                            @{
-                                var level = ou.Code.Split('.').Length - 1;
-                                var indent = new string('—', level * 2);
-                            }
-                            @indent @ou.DisplayName
-                        </td>
-                        <td>@ou.Code</td>
-                        <td>@ou.MemberCount</td>
-                        <td>@ou.ChildCount</td>
-                        <td>
-                            <a abp-button="Info"
-                                        size="Small"
-                                        href="/Shared/OrganizationUnits/@ou.Id/Users">
-                                <i class="fa fa-users"></i> @L["Users"]
-                            </a>
-                            <abp-button button-type="Primary" size="Small"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#editModal"
-                                        data-id="@ou.Id"
-                                        data-name="@ou.DisplayName">
-                                <i class="fa fa-edit"></i>
-                            </abp-button>
-                            <form method="post" asp-page-handler="Delete" class="d-inline">
-                                <input type="hidden" name="id" value="@ou.Id" />
-                                <abp-button button-type="Danger" size="Small" type="submit"
-                                            onclick="return confirm('@L["AreYouSureToDelete"]');">
-                                    <i class="fa fa-trash"></i>
-                                </abp-button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
         </abp-table>
     </abp-card-body>
 </abp-card>
@@ -77,19 +49,21 @@
 <div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" asp-page-handler="Create">
+            <form id="createOuForm">
                 <div class="modal-header">
                     <h5 class="modal-title">@L["NewOrganizationUnit"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <abp-input asp-for="NewOrganizationUnit.DisplayName" />
-                    <abp-select asp-for="NewOrganizationUnit.ParentId" asp-items="Model.ParentOrganizationUnitItems">
-                        @foreach (var ou in Model.OrganizationUnits)
+                    <label class="form-label mt-2">@L["Parent"]</label>
+                    <select class="form-select" id="NewOrganizationUnit_ParentId">
+                        <option value="">@L["Root"]</option>
+                        @foreach (var item in Model.ParentOrganizationUnitItems)
                         {
-                            <option value="@ou.Id">@ou.DisplayName</option>
+                            <option value="@item.Value">@item.Text</option>
                         }
-                    </abp-select>
+                    </select>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
@@ -99,3 +73,112 @@
         </div>
     </div>
 </div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="editOuForm">
+                <input type="hidden" id="EditingOrganizationUnitId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["NewOrganizationUnit"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <abp-input asp-for="EditingOrganizationUnit.DisplayName" />
+                    <label class="form-label mt-2">@L["Parent"]</label>
+                    <select class="form-select" id="EditingOrganizationUnit_ParentId">
+                        <option value="">@L["Root"]</option>
+                        @foreach (var item in Model.ParentOrganizationUnitItems)
+                        {
+                            <option value="@item.Value" data-ou-option-id="@item.Value">@item.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Users Modal -->
+<div class="modal fade" id="manageUsersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa fa-users"></i> <span id="ManageUsersModal_OuName"></span>
+                    <small class="text-muted" id="ManageUsersModal_OuCode"></small>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ManageUsersModal_OuId" />
+
+                <div class="mb-4 p-3 border rounded bg-light" id="addUserSection">
+                    <h5>@L["AddUser"]</h5>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-9">
+                            <select class="form-select" id="AvailableUsersSelect">
+                                <option value="">@L["SelectUser"]</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" id="AddUserButton" class="btn btn-primary w-100">
+                                <i class="fa fa-plus"></i> @L["Add"]
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-muted mt-2 d-none" id="AllUsersAlreadyAddedMessage">
+                        <i class="fa fa-info-circle"></i> @L["AllUsersAlreadyAdded"]
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3 align-items-end">
+                    <div class="col-md-6">
+                        <label class="form-label">@L["Filter"]</label>
+                        <input type="text" class="form-control" id="UsersFilterText" />
+                    </div>
+                    <div class="col-md-6 d-flex gap-2">
+                        <button type="button" id="UsersFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
+                    </div>
+                </div>
+
+                <abp-table striped-rows="true" hoverable-rows="true" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>@L["UserName"]</th>
+                            <th>@L["Name"]</th>
+                            <th>@L["Email"]</th>
+                            <th>@L["PhoneNumber"]</th>
+                            <th>@L["AddedTime"]</th>
+                            <th style="width: 100px;">@L["Actions"]</th>
+                        </tr>
+                    </thead>
+                </abp-table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <style>
+        .ou-toggle .fa-chevron-right {
+            transition: transform 0.15s ease;
+        }
+
+        .ou-toggle.expanded .fa-chevron-right {
+            transform: rotate(90deg);
+        }
+    </style>
+
+    <script src="~/client-proxies/shared-proxy.js"></script>
+    <script src="~/Pages/Shared/OrganizationUnits/Index.js"></script>
+}

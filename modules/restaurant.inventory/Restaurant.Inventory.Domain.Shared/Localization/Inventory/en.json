@@ -34,6 +34,11 @@
     "Save": "Save",
     "Cancel": "Cancel",
     "AreYouSureToDelete": "Are you sure you want to delete this item?",
+    "SuccessfullyDeleted": "Successfully deleted.",
+    "Edit": "Edit",
+    "Delete": "Delete",
+    "Activate": "Activate",
+    "Deactivate": "Deactivate",
     "NoSuppliersFound": "No suppliers found.",
 
     "Ingredients": "Ingredients",
@@ -52,6 +57,7 @@
     "NoIngredientsFound": "No ingredients found.",
     "Branches": "Branches",
     "BranchesHint": "Leave unchecked to only open this in your current branch. Select multiple branches to stock this ingredient directly in those branches.",
+    "NoBranchesFound": "No branches found.",
 
     "StockTransactions": "Stock Transactions",
     "NewTransaction": "New Transaction",

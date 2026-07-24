@@ -104,7 +104,8 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
             if (organizationUnitId.HasValue)
             {
-                query = query.Where(p => p.ProductOrganizationUnits.Any(po => po.OrganizationUnitId == organizationUnitId.Value));
+                query = query.Where(p => p.ProductOrganizationUnits.Any(
+                    po => po.OrganizationUnitId == organizationUnitId.Value && po.IsAvailableForSale));
             }
 
             return query;

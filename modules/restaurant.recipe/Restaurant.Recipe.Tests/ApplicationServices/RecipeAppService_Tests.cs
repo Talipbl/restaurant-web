@@ -29,6 +29,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     private readonly IRecipeAppService _recipeAppService;
     private readonly IRepository<Recipe, Guid> _recipeRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
@@ -41,12 +42,22 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         _recipeAppService = GetRequiredService<IRecipeAppService>();
         _recipeRepository = GetRequiredService<IRepository<Recipe, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
+
+        // CreateAsync artık (ApplyToAllOrganizationUnits=false iken) bir OU seçili olmasını VE bu
+        // OU'nun gerçekten var olmasını zorunlu kılıyor (bkz. ValidateRecipeScopeAsync); rastgele
+        // bir Guid yeterli değil, OrganizationUnit tablosunda gerçekten kayıtlı olmalı. OU
+        // izolasyonunu özel olarak test etmeyen testler için varsayılan bir şube burada oluşturulup
+        // seçili tutuluyor.
+        var defaultOu = WithUnitOfWorkAsync(() => CreateTestOrganizationUnitAsync("Default Test Branch"))
+            .GetAwaiter().GetResult();
+        _currentOu.Change(defaultOu.Id);
     }
 
     #region Create
@@ -132,8 +143,13 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// Madde 1: Reçete oluşturma yalnızca IngredientDefinition üzerinden yapısal doğrulama
+    /// yapar, şube stok kaydının aktif/pasif durumuna bakmaz - bu artık yalnızca maliyet
+    /// hesaplanırken (CalculateCostAsync) kontrol edilir.
+    /// </summary>
     [Fact]
-    public async Task Should_Throw_When_Creating_Recipe_With_Inactive_Ingredient()
+    public async Task Should_Create_Recipe_With_Inactive_Ingredient_But_Throw_When_Calculating_Cost()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -143,18 +159,22 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             stock.Deactivate();
             await _ingredientRepository.UpdateAsync(stock, autoSave: true);
 
+            var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                }
+            });
+
+            dto.ShouldNotBeNull();
+
             var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
             {
-                await _recipeAppService.CreateAsync(new CreateRecipeDto
-                {
-                    ProductId = product.Id,
-                    PortionSize = 1,
-                    PortionUnit = "pcs",
-                    Items = new List<CreateRecipeItemDto>
-                    {
-                        new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
-                    }
-                });
+                await _recipeAppService.CalculateCostAsync(dto.Id);
             });
 
             exception.Code.ShouldBe("Recipe:InactiveIngredient");
@@ -187,8 +207,12 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// Madde 1: Karışık para birimi kontrolü bir maliyet hesaplama kuralı - reçete oluşturmayı
+    /// engellemez, yalnızca CalculateCostAsync sırasında tetiklenir.
+    /// </summary>
     [Fact]
-    public async Task Should_Throw_When_Ingredients_Have_Mixed_Currency()
+    public async Task Should_Create_Recipe_With_Mixed_Currency_But_Throw_When_Calculating_Cost()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -196,19 +220,23 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var tryIngredient = await CreateTestIngredientAsync("TRY Ingredient", "ING-TRY", unitCost: 5m, currency: "TRY");
             var usdIngredient = await CreateTestIngredientAsync("USD Ingredient", "ING-USD", unitCost: 5m, currency: "USD");
 
+            var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = tryIngredient.Id, Quantity = 10, UnitCode = "g" },
+                    new() { IngredientId = usdIngredient.Id, Quantity = 10, UnitCode = "g" }
+                }
+            });
+
+            dto.ShouldNotBeNull();
+
             var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
             {
-                await _recipeAppService.CreateAsync(new CreateRecipeDto
-                {
-                    ProductId = product.Id,
-                    PortionSize = 1,
-                    PortionUnit = "pcs",
-                    Items = new List<CreateRecipeItemDto>
-                    {
-                        new() { IngredientId = tryIngredient.Id, Quantity = 10, UnitCode = "g" },
-                        new() { IngredientId = usdIngredient.Id, Quantity = 10, UnitCode = "g" }
-                    }
-                });
+                await _recipeAppService.CalculateCostAsync(dto.Id);
             });
 
             exception.Code.ShouldBe("Recipe:MixedCurrency");
@@ -246,8 +274,13 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// Madde 1: Reçete oluşturma artık Product.Cost'u OTOMATİK güncellemiyor - maliyet
+    /// hesaplama/senkronizasyon açıkça CalculateCostAsync/UpdateProductCostFromRecipeAsync
+    /// ile tetiklenmeli (bkz. Should_Update_Product_Cost_From_Recipe_Endpoint).
+    /// </summary>
     [Fact]
-    public async Task Should_Update_Product_Cost_When_Creating_Recipe()
+    public async Task Should_Not_Update_Product_Cost_When_Creating_Recipe()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -265,9 +298,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 }
             });
 
-            var reloadedProduct = await _productRepository.GetAsync(product.Id);
-            reloadedProduct.Cost.ShouldNotBeNull();
-            reloadedProduct.Cost.ShouldBe(100m); // 50g * 2 TRY/g, fire yok
+            var cost = await GetProductCostAsync(product.Id, _currentOu.Id!.Value);
+            cost.ShouldBeNull();
         });
     }
 
@@ -360,8 +392,12 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
     #region Update
 
+    /// <summary>
+    /// Madde 1: Reçete güncelleme de tıpkı oluşturma gibi artık Product.Cost'u otomatik
+    /// hesaplamıyor/güncellemiyor - bkz. Should_Not_Update_Product_Cost_When_Creating_Recipe.
+    /// </summary>
     [Fact]
-    public async Task Should_Update_Recipe_Fields_And_Recalculate_Cost()
+    public async Task Should_Update_Recipe_Fields_Without_Touching_Product_Cost()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -395,8 +431,11 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             updated.Name.ShouldBe("Renamed Recipe");
             updated.Items.Single().IngredientId.ShouldBe(ingredient2.Id);
 
-            var reloadedProduct = await _productRepository.GetAsync(product.Id);
-            reloadedProduct.Cost.ShouldBe(100m); // 25g * 4 TRY/g
+            var cost = await GetProductCostAsync(product.Id, _currentOu.Id!.Value);
+            cost.ShouldBeNull();
+
+            var costDto = await _recipeAppService.CalculateCostAsync(updated.Id);
+            costDto.TotalCost.ShouldBe(100m); // 25g * 4 TRY/g
         });
     }
 
@@ -459,18 +498,17 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Items = new List<CreateRecipeItemDto>
                 {
                     new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
-                }
+                },
+                ApplyToAllOrganizationUnits = true
             });
 
-            // Maliyeti manuel olarak bozup endpoint'in senkronize ettiğini doğrula
-            var product2 = await _productRepository.GetAsync(product.Id);
-            product2.UpdateCost(0m);
-            await _productRepository.UpdateAsync(product2, autoSave: true);
-
+            // Tenant geneli reçete: stoku uygun olan HER şubede ayrı hesaplanır - burada tek
+            // şube (constructor'daki varsayılan test şubesi) stoklu olduğu için sadece o
+            // şubenin ProductOrganizationUnit.Cost'u güncellenir.
             await _recipeAppService.UpdateProductCostFromRecipeAsync(created.Id);
 
-            var reloadedProduct = await _productRepository.GetAsync(product.Id);
-            reloadedProduct.Cost.ShouldBe(30m); // 10g * 3 TRY/g
+            var cost = await GetProductCostAsync(product.Id, _currentOu.Id!.Value);
+            cost.ShouldBe(30m); // 10g * 3 TRY/g
         });
     }
 
@@ -516,12 +554,11 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// DeleteAsync, sildiği recipe'ye bağlı Product.Cost alanını sıfırlamıyor/güncellemiyor;
-    /// recipe silindikten sonra ürünün maliyet bilgisi bayat (stale) kalıyor.
-    /// Bu test şu anki kodda BAŞARISIZ olması beklenir.
+    /// Madde 3: DeleteAsync artık şubeye özel reçetenin kendi şubesindeki
+    /// ProductOrganizationUnit.Cost'unu temizliyor.
     /// </summary>
     [Fact]
-    public async Task Should_Reset_Product_Cost_When_Recipe_Is_Deleted()
+    public async Task Should_Reset_Product_Cost_When_Branch_Specific_Recipe_Is_Deleted()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -539,10 +576,13 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 }
             });
 
+            await _recipeAppService.UpdateProductCostFromRecipeAsync(created.Id);
+            (await GetProductCostAsync(product.Id, _currentOu.Id!.Value)).ShouldBe(50m); // 10g * 5 TRY/g
+
             await _recipeAppService.DeleteAsync(created.Id);
 
-            var reloadedProduct = await _productRepository.GetAsync(product.Id);
-            reloadedProduct.Cost.ShouldBeNull();
+            var cost = await GetProductCostAsync(product.Id, _currentOu.Id!.Value);
+            cost.ShouldBeNull();
         });
     }
 
@@ -585,7 +625,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     Items = new List<CreateRecipeItemDto>
                     {
                         new() { IngredientId = definition.Id, Quantity = 10, UnitCode = "g" }
-                    }
+                    },
+                    ApplyToAllOrganizationUnits = true
                 });
 
                 // Şube 2 bağlamına geç - burada bu ingredient hiç stoklanmıyor.
@@ -626,6 +667,10 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         {
             var branch = await CreateTestOrganizationUnitAsync();
             var product = await CreateTestProductAsync();
+
+            // Maliyet artık reçetenin kendi şubesinden (ambient'ten değil) açıkça okunuyor - stok
+            // bu yüzden branch.Id'ye geçildikten SONRA oluşturulmalı.
+            _currentOu.Change(branch.Id);
             var ingredient = await CreateTestIngredientAsync("Branch Recipe Ingredient", "ING-BRANCH", unitCost: 5m);
 
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
@@ -636,15 +681,14 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Items = new List<CreateRecipeItemDto>
                 {
                     new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
-                },
-                OrganizationUnitId = branch.Id
+                }
             });
 
             dto.OrganizationUnitId.ShouldBe(branch.Id);
 
-            // Şubeye özel reçete Product.Cost'u ETKİLEMEMELİ.
-            var reloadedProduct = await _productRepository.GetAsync(product.Id);
-            reloadedProduct.Cost.ShouldBeNull();
+            // Reçete oluşturma hâlâ maliyet hesaplamıyor/yazmıyor (bkz. Madde 1).
+            var cost = await GetProductCostAsync(product.Id, branch.Id);
+            cost.ShouldBeNull();
 
             // Ama kendi maliyeti CalculateCostAsync ile doğru hesaplanabilmeli.
             var costDto = await _recipeAppService.CalculateCostAsync(dto.Id);
@@ -660,11 +704,11 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var product = await CreateTestProductAsync();
             var ingredient = await CreateTestIngredientAsync("Dup Scope Ingredient", "ING-DUPSCOPE", unitCost: 1m);
 
-            await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+            await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id, applyToAllOrganizationUnits: true));
 
             var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
             {
-                await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+                await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id, applyToAllOrganizationUnits: true));
             });
 
             exception.Code.ShouldBe("Recipe:DuplicateActiveRecipeForScope");
@@ -680,7 +724,10 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var product = await CreateTestProductAsync();
             var ingredient = await CreateTestIngredientAsync("Coexist Ingredient", "ING-COEXIST", unitCost: 1m);
 
-            var tenantWide = await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+            var tenantWide = await _recipeAppService.CreateAsync(
+                NewRecipe(product.Id, ingredient.Id, applyToAllOrganizationUnits: true));
+
+            _currentOu.Change(branch.Id);
 
             var branchSpecific = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
@@ -690,8 +737,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Items = new List<CreateRecipeItemDto>
                 {
                     new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
-                },
-                OrganizationUnitId = branch.Id
+                }
             });
 
             tenantWide.OrganizationUnitId.ShouldBeNull();
@@ -709,9 +755,13 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var product = await CreateTestProductAsync();
             var ingredient = await CreateTestIngredientAsync("Scope Filter Ingredient", "ING-SCOPEFLT", unitCost: 1m);
 
-            var tenantWide = await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+            var tenantWide = await _recipeAppService.CreateAsync(
+                NewRecipe(product.Id, ingredient.Id, applyToAllOrganizationUnits: true));
 
             var branch1Product = await CreateTestProductAsync("Branch1 Product", "BR1-PRD");
+
+            _currentOu.Change(branch1.Id);
+
             var branch1Recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
                 ProductId = branch1Product.Id,
@@ -720,8 +770,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Items = new List<CreateRecipeItemDto>
                 {
                     new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
-                },
-                OrganizationUnitId = branch1.Id
+                }
             });
 
             var result = await _recipeAppService.GetListAsync(new GetRecipeListDto { OrganizationUnitId = branch2.Id });
@@ -731,13 +780,23 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// Madde 3: Maliyet artık şubeye özel (ProductOrganizationUnit) olduğundan, şubeye özel bir
+    /// reçetenin maliyetini kendi şubesine senkronize etmek artık güvenli - eskiden tek bir
+    /// paylaşılan Product.Cost'u yanlışlıkla ezme riski vardı, o risk artık yok.
+    /// </summary>
     [Fact]
-    public async Task Should_Throw_When_Applying_BranchSpecific_Recipe_Cost_To_Product()
+    public async Task Should_Sync_BranchSpecific_Recipe_Cost_To_Its_Own_Branch_Only()
     {
         await WithUnitOfWorkAsync(async () =>
         {
             var branch = await CreateTestOrganizationUnitAsync();
+            var otherBranch = await CreateTestOrganizationUnitAsync();
             var product = await CreateTestProductAsync();
+
+            // Maliyet artık reçetenin kendi şubesinden (ambient'ten değil) açıkça okunuyor - stok
+            // bu yüzden branch.Id'ye geçildikten SONRA oluşturulmalı.
+            _currentOu.Change(branch.Id);
             var ingredient = await CreateTestIngredientAsync("Sync Guard Ingredient", "ING-SYNCGUARD", unitCost: 1m);
 
             var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
@@ -748,16 +807,14 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Items = new List<CreateRecipeItemDto>
                 {
                     new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
-                },
-                OrganizationUnitId = branch.Id
+                }
             });
 
-            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
-            {
-                await _recipeAppService.UpdateProductCostFromRecipeAsync(recipe.Id);
-            });
+            await _recipeAppService.UpdateProductCostFromRecipeAsync(recipe.Id);
 
-            exception.Code.ShouldBe("Recipe:CannotSyncBranchSpecificRecipeCost");
+            (await GetProductCostAsync(product.Id, branch.Id)).ShouldBe(10m); // 10g * 1 TRY/g
+            // Diğer şubede bu ingredient hiç stoklanmadığı için etkilenmemeli.
+            (await GetProductCostAsync(product.Id, otherBranch.Id)).ShouldBeNull();
         });
     }
 
@@ -777,7 +834,11 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         return await _organizationUnitRepository.InsertAsync(ou, autoSave: true);
     }
 
-    private static CreateRecipeDto NewRecipe(Guid productId, Guid ingredientId, decimal quantity = 10)
+    private static CreateRecipeDto NewRecipe(
+        Guid productId,
+        Guid ingredientId,
+        decimal quantity = 10,
+        bool applyToAllOrganizationUnits = false)
     {
         return new CreateRecipeDto
         {
@@ -787,7 +848,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             Items = new List<CreateRecipeItemDto>
             {
                 new() { IngredientId = ingredientId, Quantity = quantity, UnitCode = "g" }
-            }
+            },
+            ApplyToAllOrganizationUnits = applyToAllOrganizationUnits
         };
     }
 
@@ -803,6 +865,17 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         code ??= $"PRD-{Guid.NewGuid():N}".Substring(0, 15);
         var product = new Product(Guid.NewGuid(), name, code, category.Id, price, "pcs", "TRY");
         return await _productRepository.InsertAsync(product, autoSave: true);
+    }
+
+    /// <summary>
+    /// Madde 3: Maliyet artık Product üzerinde değil, şubeye özel ProductOrganizationUnit
+    /// üzerinde (bkz. RecipeAppService.UpdateProductCostFromRecipeAsync).
+    /// </summary>
+    private async Task<decimal?> GetProductCostAsync(Guid productId, Guid organizationUnitId)
+    {
+        var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+            x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+        return link?.Cost;
     }
 
     /// <summary>

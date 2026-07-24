@@ -44,26 +44,6 @@ namespace Restaurant.Products.Entities
         public string Currency { get; private set; }
 
         /// <summary>
-        /// Maliyet (reçeteden hesaplanır, cache olarak tutulabilir)
-        /// </summary>
-        public decimal? Cost { get; private set; }
-
-        /// <summary>
-        /// Kar marjı (%) - hesaplanan değer
-        /// </summary>
-        public decimal? ProfitMarginPercentage
-        {
-            get
-            {
-                if (Cost.HasValue && Cost.Value > 0)
-                {
-                    return ((Price - Cost.Value) / Cost.Value) * 100;
-                }
-                return null;
-            }
-        }
-
-        /// <summary>
         /// Birim (adet, porsiyon vs.)
         /// </summary>
         public string Unit { get; private set; }
@@ -177,26 +157,6 @@ namespace Restaurant.Products.Entities
             DisplayOrder = order;
         }
 
-        /// <summary>
-        /// Maliyeti güncelle (reçete maliyeti hesaplandığında)
-        /// </summary>
-        public void UpdateCost(decimal cost)
-        {
-            if (cost < 0)
-                throw new ArgumentException("Cost cannot be negative");
-
-            Cost = cost;
-        }
-
-        /// <summary>
-        /// Maliyeti bilinmez duruma getir (ör. ürüne bağlı son reçete silindiğinde).
-        /// 0 ile karıştırılmamalı: 0 "ücretsiz" anlamına gelir, null ise "hesaplanmamış/geçersiz" demektir.
-        /// </summary>
-        public void ClearCost()
-        {
-            Cost = null;
-        }
-
         public void Activate()
         {
             IsActive = true;
@@ -215,18 +175,6 @@ namespace Restaurant.Products.Entities
         public void HideFromMenu()
         {
             IsAvailableInMenu = false;
-        }
-
-        /// <summary>
-        /// Kar miktarı (birim başına)
-        /// </summary>
-        public decimal? CalculateProfitAmount()
-        {
-            if (Cost.HasValue)
-            {
-                return Price - Cost.Value;
-            }
-            return null;
         }
     }
 }

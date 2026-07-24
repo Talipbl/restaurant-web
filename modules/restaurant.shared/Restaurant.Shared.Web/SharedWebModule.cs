@@ -51,7 +51,6 @@ public class SharedWebModule : AbpModule
         Configure<RazorPagesOptions>(options =>
         {
             options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
-            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/{organizationUnitId}/Users");
         });
     }
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.Services;
 using System;
 using System.Collections.Generic;
@@ -7,7 +8,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.AspNetCore.Mvc;
 
-namespace Restaurant.Inventory.DTOs
+namespace Restaurant.Inventory.Controllers
 {
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]

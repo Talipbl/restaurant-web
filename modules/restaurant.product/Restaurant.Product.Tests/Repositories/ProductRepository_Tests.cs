@@ -12,11 +12,13 @@ namespace Restaurant.Products.Tests.Repositories
     {
         private readonly IRepository<Entities.Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+        private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
 
         public ProductRepository_Tests()
         {
             _productRepository = GetRequiredService<IRepository<Entities.Product, Guid>>();
             _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
+            _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         }
 
         [Fact]
@@ -287,24 +289,31 @@ namespace Restaurant.Products.Tests.Repositories
             });
         }
 
+        /// <summary>
+        /// Maliyet artık Product üzerinde değil, şubeye özel ProductOrganizationUnit üzerinde
+        /// tutuluyor (bkz. RecipeAppService.UpdateProductCostFromRecipeAsync).
+        /// </summary>
         [Fact]
-        public async Task Should_Update_Product_Cost()
+        public async Task Should_Update_Product_Cost_For_OrganizationUnit()
         {
             await WithUnitOfWorkAsync(async () =>
             {
                 // Arrange
                 var category = await CreateTestCategoryAsync();
                 var product = await CreateTestProductAsync(category.Id);
+                var organizationUnitId = Guid.NewGuid();
+                var link = new ProductOrganizationUnit(Guid.NewGuid(), product.Id, organizationUnitId);
+                await _productOrganizationUnitRepository.InsertAsync(link, autoSave: true);
                 var newCost = 15.75m;
 
                 // Act
-                product.UpdateCost(newCost);
-                await _productRepository.UpdateAsync(product, autoSave: true);
+                link.UpdateCost(newCost, "TRY");
+                await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
 
                 // Assert
-                var updatedProduct = await _productRepository.GetAsync(product.Id);
-                updatedProduct.Cost.ShouldBe(newCost);
-                updatedProduct.ProfitMarginPercentage.ShouldNotBeNull();
+                var updatedLink = await _productOrganizationUnitRepository.GetAsync(link.Id);
+                updatedLink.Cost.ShouldBe(newCost);
+                updatedLink.Currency.ShouldBe("TRY");
             });
         }
 

@@ -14,126 +14,59 @@
                 <h2>@L["Recipes"]</h2>
             </abp-column>
             <abp-column size-md="_6" class="text-end">
-                <a href="@Url.Page("./Edit")" class="btn btn-primary">
+                <a id="newRecipeButton" href="@Url.Page("./Edit")" class="btn btn-primary">
                     <i class="fa fa-plus"></i> @L["NewRecipe"]
                 </a>
             </abp-column>
         </abp-row>
     </abp-card-header>
     <abp-card-body>
-        <form method="get" class="row g-2 mb-3 align-items-end">
+        <div class="row g-2 mb-3 align-items-end">
             <div class="col-md-4">
                 <label class="form-label">@L["Filter"]</label>
-                <input type="text" class="form-control" name="Filter" value="@Model.Filter" placeholder="@L["SearchByName"]" />
+                <input type="text" class="form-control" id="RecipesFilterText" placeholder="@L["SearchByName"]" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">@L["Product"]</label>
-                <select class="form-select" name="FilterProductId">
+                <select class="form-select" id="RecipesFilterProduct">
                     <option value="">@L["All"]</option>
                     @foreach (var item in Model.ProductItems)
                     {
-                        <option value="@item.Value" selected="@(Model.FilterProductId?.ToString() == item.Value ? "selected" : null)">@item.Text</option>
+                        <option value="@item.Value">@item.Text</option>
                     }
                 </select>
             </div>
             <div class="col-md-2">
                 <label class="form-label">@L["Status"]</label>
-                <select class="form-select" name="FilterIsActive">
+                <select class="form-select" id="RecipesFilterIsActive">
                     <option value="">@L["All"]</option>
-                    <option value="true" selected="@(Model.FilterIsActive == true ? "selected" : null)">@L["Active"]</option>
-                    <option value="false" selected="@(Model.FilterIsActive == false ? "selected" : null)">@L["Passive"]</option>
+                    <option value="true">@L["Active"]</option>
+                    <option value="false">@L["Passive"]</option>
                 </select>
             </div>
             <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> @L["Filter"]</button>
-                <a href="@Url.Page("./Index")" class="btn btn-outline-secondary">@L["Clear"]</a>
+                <button type="button" id="RecipesFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
             </div>
-        </form>
-        @if (Model.Recipes.Any())
-        {
-            <abp-table striped-rows="true" hoverable-rows="true">
-                <thead>
-                    <tr>
-                        <th>@L["Name"]</th>
-                        <th>@L["Product"]</th>
-                        <th>@L["Portion"]</th>
-                        <th>@L["Cost"]</th>
-                        <th>@L["Scope"]</th>
-                        <th>@L["Status"]</th>
-                        <th style="width: 220px;">@L["Actions"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var recipe in Model.Recipes)
-                    {
-                        <tr>
-                            <td>@recipe.Name</td>
-                            <td>@recipe.ProductName</td>
-                            <td>@recipe.PortionSize.ToString("0.##") @recipe.PortionUnit</td>
-                            <td>
-                                @if (recipe.CostPerPortion.HasValue)
-                                {
-                                    @recipe.Currency @recipe.CostPerPortion.Value.ToString("F2")
-                                }
-                                else
-                                {
-                                    <span class="text-muted">-</span>
-                                }
-                            </td>
-                            <td>
-                                @if (recipe.OrganizationUnitId.HasValue && recipe.OrganizationUnitId != Guid.Empty)
-                                {
-                                    <span class="badge bg-secondary">@(recipe.OrganizationUnitName ?? L["BranchSpecific"].Value)</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-info">@L["TenantWide"]</span>
-                                }
-                            </td>
-                            <td>
-                                @if (recipe.IsActive)
-                                {
-                                    <span class="badge bg-success">@L["Active"]</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@L["Passive"]</span>
-                                }
-                            </td>
-                            <td>
-                                <a href="@Url.Page("./Edit", new { id = recipe.Id })" class="btn btn-primary btn-sm">
-                                    <i class="fa fa-edit"></i>
-                                </a>
-                                <form method="post" asp-page-handler="@(recipe.IsActive ? "Deactivate" : "Activate")" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@recipe.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterProductId" value="@Model.FilterProductId" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <abp-button button-type="@(recipe.IsActive ? Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Secondary : Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Button.AbpButtonType.Success)" size="Small" type="submit">
-                                        <i class="fa @(recipe.IsActive ? "fa-ban" : "fa-check")"></i>
-                                    </abp-button>
-                                </form>
-                                <form method="post" asp-page-handler="Delete" class="d-inline ajax-form">
-                                    <input type="hidden" name="id" value="@recipe.Id" />
-                                    <input type="hidden" name="Filter" value="@Model.Filter" />
-                                    <input type="hidden" name="FilterProductId" value="@Model.FilterProductId" />
-                                    <input type="hidden" name="FilterIsActive" value="@Model.FilterIsActive" />
-                                    <abp-button button-type="Danger" size="Small" type="submit"
-                                                onclick="return confirm('@L["AreYouSureToDelete"]');">
-                                        <i class="fa fa-trash"></i>
-                                    </abp-button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </abp-table>
-        }
-        else
-        {
-            <div class="alert alert-info">
-                <i class="fa fa-info-circle"></i> @L["NoRecipesFound"]
-            </div>
-        }
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="recipesTable">
+            <thead>
+                <tr>
+                    <th>@L["Name"]</th>
+                    <th>@L["Product"]</th>
+                    <th>@L["Portion"]</th>
+                    <th>@L["Cost"]</th>
+                    <th>@L["Scope"]</th>
+                    <th>@L["Status"]</th>
+                    <th style="width: 220px;">@L["Actions"]</th>
+                </tr>
+            </thead>
+        </abp-table>
     </abp-card-body>
 </abp-card>
+
+@section scripts
+{
+    <script src="~/client-proxies/recipe-proxy.js"></script>
+    <script src="~/Pages/Recipes/Index.js"></script>
+}

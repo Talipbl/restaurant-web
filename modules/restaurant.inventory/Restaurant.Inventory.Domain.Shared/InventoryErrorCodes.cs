@@ -20,6 +20,7 @@ public static class InventoryErrorCodes
      * ======================================== */
     public const string InsufficientStock = "Inventory:InsufficientStock";
     public const string BulkInsufficientStock = "Inventory:BulkInsufficientStock";
+    public const string IngredientDefinitionNotFound = "Inventory:IngredientDefinitionNotFound";
 
     /* ========================================
      * INGREDIENT APP SERVICE

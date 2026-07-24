@@ -8,6 +8,7 @@
     "Permission:Recipe": "Reçete",
     "Permission:Recipes": "Reçeteler",
     "Permission:Create": "Oluştur",
+    "Permission:CreateForAllOrganizationUnits": "Tenant geneli oluştur (tüm şubeler)",
     "Permission:Edit": "Düzenle",
     "Permission:Delete": "Sil",
     "Permission:Activate": "Aktifleştir",
@@ -36,6 +37,11 @@
     "Save": "Kaydet",
     "Cancel": "İptal",
     "AreYouSureToDelete": "Bu kaydı silmek istediğinize emin misiniz?",
+    "SuccessfullyDeleted": "Başarıyla silindi.",
+    "Edit": "Düzenle",
+    "Delete": "Sil",
+    "Activate": "Aktifleştir",
+    "Deactivate": "Pasifleştir",
     "NoRecipesFound": "Reçete bulunamadı.",
 
     "BackToList": "Listeye dön",
@@ -59,8 +65,9 @@
     "Scope": "Kapsam",
     "TenantWide": "Tenant Geneli",
     "BranchSpecific": "Şubeye Özel",
-    "MakeBranchSpecific": "Sadece bu şubeye özel yap",
-    "SelectBranchToMakeSpecific": "Şubeye özel yapmak için önce bir şube seçili olmalı.",
+    "ApplyToAllOrganizationUnits": "Tüm şubelerde geçerli olsun (tenant geneli)",
+    "WillBeCreatedForCurrentBranch": "Bu reçete şu şube için oluşturulacak",
+    "NoBranchSelectedWarning": "Şube seçili değil. Bir şube seçin ya da (yetkiniz varsa) 'Tüm şubelerde geçerli olsun' seçeneğini işaretleyin.",
 
     "Recipe:IngredientCostNotProvided": "{IngredientId} numaralı malzeme için maliyet bilgisi sağlanmadı",
     "Recipe:MixedCurrency": "Tüm malzemeler aynı para birimine sahip olmalıdır",
@@ -76,7 +83,6 @@
     "Recipe:InvalidIngredients": "Bazı malzemeler mevcut değil",
     "Recipe:IngredientNotStockedInCurrentBranch": "Aşağıdaki malzemeler mevcut şubede stoklanmıyor: {Ingredients}",
     "Recipe:InactiveIngredient": "'{IngredientName}' malzemesi pasif",
-    "Recipe:IngredientDefinitionNotFound": "Reçete kalemi {RecipeItemId} tarafından referans verilen {IngredientId} numaralı malzeme tanımı artık mevcut değil",
-    "Recipe:CannotSyncBranchSpecificRecipeCost": "Sadece tenant geneli reçetenin maliyeti paylaşılan Ürün maliyetine uygulanabilir"
+    "Recipe:IngredientDefinitionNotFound": "Reçete kalemi {RecipeItemId} tarafından referans verilen {IngredientId} numaralı malzeme tanımı artık mevcut değil"
   }
 }

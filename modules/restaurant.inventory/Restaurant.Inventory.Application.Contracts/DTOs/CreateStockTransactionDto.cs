@@ -5,8 +5,13 @@ namespace Restaurant.Inventory.DTOs
 {
     public class CreateStockTransactionDto
     {
+        /// <summary>
+        /// Tenant geneli malzeme tanımı (IngredientDefinition) ID'si - şubeye özel stok kaydı
+        /// (Ingredient) değil. O anki (ambient) şubede bu tanım için henüz stok kaydı yoksa
+        /// otomatik oluşturulur (bkz. InventoryManager.GetOrCreateIngredientAsync).
+        /// </summary>
         [Required]
-        public Guid IngredientId { get; set; }
+        public Guid IngredientDefinitionId { get; set; }
 
         /// <summary>
         /// Miktar. Alış/İade/Satış/Fire için pozitif olmalı.

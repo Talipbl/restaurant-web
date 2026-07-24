@@ -65,7 +65,10 @@ namespace Restaurant.Products.Services
             {
                 await _productRepository.GetAsync(productId);
 
-                var links = await _productOrganizationUnitRepository.GetListAsync(x => x.ProductId == productId);
+                // Satır varlığı artık "satışa açık" anlamına gelmiyor (bkz. IsAvailableForSale) -
+                // maliyet-yalnızca kayıtlar burada listelenmemeli.
+                var links = await _productOrganizationUnitRepository.GetListAsync(
+                    x => x.ProductId == productId && x.IsAvailableForSale);
                 return links.Select(x => x.OrganizationUnitId).ToList();
             }
         }
@@ -76,7 +79,8 @@ namespace Restaurant.Products.Services
             {
                 productIds ??= new List<Guid>();
 
-                var links = await _productOrganizationUnitRepository.GetListAsync(x => productIds.Contains(x.ProductId));
+                var links = await _productOrganizationUnitRepository.GetListAsync(
+                    x => productIds.Contains(x.ProductId) && x.IsAvailableForSale);
 
                 return links
                     .GroupBy(x => x.ProductId)
@@ -92,7 +96,10 @@ namespace Restaurant.Products.Services
 
                 organizationUnitIds ??= new List<Guid>();
 
-                var existingLinks = await _productOrganizationUnitRepository.GetListAsync(x => x.ProductId == productId);
+                // Yalnızca hâlihazırda satışa açık olanlar "existing" sayılmalı - maliyet-yalnızca
+                // (henüz satışa açılmamış) kayıtlar bu diff'e dahil edilmemeli.
+                var existingLinks = await _productOrganizationUnitRepository.GetListAsync(
+                    x => x.ProductId == productId && x.IsAvailableForSale);
                 var existingIds = existingLinks.Select(x => x.OrganizationUnitId).ToList();
 
                 var toAdd = organizationUnitIds.Except(existingIds);
@@ -134,6 +141,22 @@ namespace Restaurant.Products.Services
                 var dto = ObjectMapper.Map<Product, ProductDto>(product);
                 var category = await _categoryRepository.GetAsync(product.CategoryId);
                 dto.CategoryName = category.Name;
+
+                // Maliyet, açıkça verilen organizationUnitId'ye göre (ambient değil - bkz. sınıf
+                // üstü açıklama) doldurulur.
+                using (DataFilter.Disable<IMultiOrganizationUnit>())
+                {
+                    var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                        x => x.ProductId == product.Id && x.OrganizationUnitId == organizationUnitId);
+
+                    dto.Cost = link?.Cost;
+                    if (link?.Cost is > 0)
+                    {
+                        dto.ProfitMargin = ((product.Price - link.Cost.Value) / link.Cost.Value) * 100;
+                        dto.ProfitAmount = product.Price - link.Cost.Value;
+                    }
+                }
+
                 dtos.Add(dto);
             }
 

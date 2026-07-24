@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Products.Entities;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -69,105 +70,139 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// Ürünü belirtilen şubede satışa açar. Zaten açıksa no-op.
+        /// Ürünü belirtilen şubede satışa açar. Zaten açıksa no-op. Satır zaten (yalnızca maliyet
+        /// için) var olsa bile o satır korunur, sadece IsAvailableForSale set edilir.
         /// </summary>
         public async Task EnableForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
         {
-            using (_dataFilter.Disable<ISoftDelete>())
-            {
-                var existingLink = await _productOrganizationUnitRepository.GetAsync(
-                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
-
-                if (existingLink != null)
-                {
-                    existingLink.IsDeleted = false;
-                    await _productOrganizationUnitRepository.UpdateAsync(existingLink);
-                    return;
-                }
-
-                await _productOrganizationUnitRepository.InsertAsync(
-                    new ProductOrganizationUnit(GuidGenerator.Create(), productId, organizationUnitId));
-            }
+            var link = await GetOrCreateProductOrganizationUnitAsync(productId, organizationUnitId);
+            link.Enable();
+            await _productOrganizationUnitRepository.UpdateAsync(link);
         }
 
         /// <summary>
-        /// Ürünü belirtilen şubede satıştan kaldırır. Zaten kapalıysa no-op.
+        /// Ürünü belirtilen şubede satıştan kaldırır. Satır (maliyet geçmişi için) silinmez,
+        /// yalnızca IsAvailableForSale kapatılır. Hiç kayıt yoksa no-op.
         /// </summary>
         public async Task DisableForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
         {
-            var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
-
-            if (link == null)
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
-                return;
+                var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+                if (link == null)
+                {
+                    return;
+                }
+
+                link.Disable();
+                await _productOrganizationUnitRepository.UpdateAsync(link);
             }
-
-            await _productOrganizationUnitRepository.DeleteAsync(link);
         }
 
         /// <summary>
-        /// Ürün maliyetini güncelle (reçete maliyetinden)
+        /// Belirtilen şubedeki ürün maliyetini günceller (reçete maliyet hesaplamasından,
+        /// Ingredient.UnitCost üzerinden - bkz. RecipeAppService). Satır yoksa oluşturulur
+        /// (satışa açık olmadan - yalnızca maliyet kaydı için).
         /// </summary>
-        public async Task UpdateProductCostAsync(Guid productId, decimal cost)
+        public async Task UpdateProductCostForOrganizationUnitAsync(
+            Guid productId,
+            Guid organizationUnitId,
+            decimal cost,
+            string currency)
         {
-            var product = await _productRepository.GetAsync(productId);
-            product.UpdateCost(cost);
+            var link = await GetOrCreateProductOrganizationUnitAsync(productId, organizationUnitId);
+            link.UpdateCost(cost, currency);
+            await _productOrganizationUnitRepository.UpdateAsync(link);
         }
 
         /// <summary>
-        /// Ürün maliyetini bilinmez duruma getir (ör. ürüne bağlı son reçete silindiğinde).
+        /// Belirtilen şubedeki ürün maliyetini bilinmez duruma getirir (ör. o şubede bu ürünü
+        /// hesaplayan son reçete silindiğinde). Hiç kayıt yoksa no-op.
         /// </summary>
-        public async Task ClearProductCostAsync(Guid productId)
+        public async Task ClearProductCostForOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
         {
-            var product = await _productRepository.GetAsync(productId);
-            product.ClearCost();
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+                if (link == null)
+                {
+                    return;
+                }
+
+                link.ClearCost();
+                await _productOrganizationUnitRepository.UpdateAsync(link);
+            }
+        }
+
+        private async Task<ProductOrganizationUnit> GetOrCreateProductOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var existing = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+                if (existing != null)
+                {
+                    return existing;
+                }
+
+                var link = new ProductOrganizationUnit(GuidGenerator.Create(), productId, organizationUnitId);
+                await _productOrganizationUnitRepository.InsertAsync(link);
+                return link;
+            }
         }
 
         /// <summary>
-        /// Fiyat makul mu kontrol et (kar marjı kontrolü)
+        /// Fiyat makul mu kontrol et (kar marjı kontrolü). Maliyet artık şubeye özel olduğundan
+        /// (bkz. ProductOrganizationUnit), çağıran taraf hangi şubenin maliyetiyle
+        /// karşılaştırılacağını açıkça belirtmeli.
         /// </summary>
-        public bool IsPriceReasonable(Product product, decimal minimumMarginPercentage = 20)
+        public bool IsPriceReasonable(decimal? cost, decimal price, decimal minimumMarginPercentage = 20)
         {
-            if (!product.Cost.HasValue)
+            if (!cost.HasValue || cost.Value <= 0)
                 return true; // Maliyet henüz hesaplanmamışsa validate etme
 
-            var profitMargin = product.ProfitMarginPercentage ?? 0;
+            var profitMargin = ((price - cost.Value) / cost.Value) * 100;
 
             return profitMargin >= minimumMarginPercentage;
         }
 
         /// <summary>
-        /// Ürün fiyatını güncelle (kar marjı kontrolü ile)
+        /// Zaten yüklenmiş bir ürün üzerinde fiyatı ayarlar. organizationUnitId verilirse o
+        /// şubenin güncel maliyetine göre kar marjı doğrulanır; verilmezse (veya o şubede henüz
+        /// maliyet hesaplanmamışsa) doğrulama atlanır.
         /// </summary>
-        public async Task UpdateProductPriceAsync(
-            Guid productId,
-            decimal newPrice,
-            bool validateMargin = true,
-            decimal minimumMarginPercentage = 20)
-        {
-            var product = await _productRepository.GetAsync(productId);
-
-            SetProductPrice(product, newPrice, validateMargin, minimumMarginPercentage);
-        }
-
-        /// <summary>
-        /// Zaten yüklenmiş bir ürün üzerinde fiyatı ayarlar ve kar marjını doğrular.
-        /// AppService katmanının SetPrice'ı doğrudan çağırıp bu doğrulamayı bypass etmesini önlemek için kullanılır.
-        /// </summary>
-        public void SetProductPrice(
+        public async Task SetProductPriceAsync(
             Product product,
             decimal newPrice,
+            Guid? organizationUnitId = null,
             bool validateMargin = true,
             decimal minimumMarginPercentage = 20)
         {
+            decimal? cost = null;
+            if (validateMargin && organizationUnitId.HasValue)
+            {
+                using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                {
+                    var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                        x => x.ProductId == product.Id && x.OrganizationUnitId == organizationUnitId.Value);
+                    cost = link?.Cost;
+                }
+            }
+
             product.SetPrice(newPrice);
 
-            if (validateMargin && !IsPriceReasonable(product, minimumMarginPercentage))
+            if (validateMargin && !IsPriceReasonable(cost, newPrice, minimumMarginPercentage))
             {
+                var profitMargin = cost.HasValue && cost.Value > 0 ? ((newPrice - cost.Value) / cost.Value) * 100 : (decimal?)null;
+
                 throw new BusinessException(ProductErrorCodes.InsufficientProfitMargin)
                     .WithData("Price", newPrice)
-                    .WithData("ProfitMargin", product.ProfitMarginPercentage?.ToString("F2"))
+                    .WithData("ProfitMargin", profitMargin?.ToString("F2"))
                     .WithData("MinimumMargin", minimumMarginPercentage);
             }
         }

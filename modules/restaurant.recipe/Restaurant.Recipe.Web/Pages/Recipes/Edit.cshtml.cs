@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Volo.Abp;
 
 namespace Restaurant.Recipes.Web.Pages.Recipes;
 
@@ -46,33 +47,19 @@ public class EditModel : RecipePageModel
 
     public RecipeCostDto Cost { get; set; }
 
-    [BindProperty]
     public Guid ProductId { get; set; }
 
-    [BindProperty]
     public string Name { get; set; }
 
-    [BindProperty]
     public string Description { get; set; }
 
-    [BindProperty]
     public decimal PortionSize { get; set; } = 1;
 
-    [BindProperty]
     public string PortionUnit { get; set; } = "pcs";
 
-    [BindProperty]
     public List<CreateRecipeItemDto> Items { get; set; } = new();
 
-    [BindProperty]
     public List<Guid> SubrecipeIds { get; set; } = new();
-
-    /// <summary>
-    /// Yalnızca oluşturma sırasında kullanılır (kapsam oluşturulduktan sonra değiştirilemez).
-    /// İşaretlenirse reçete o anki şubeye özel olur; boşsa tenant geneli (herkese açık) olur.
-    /// </summary>
-    [BindProperty]
-    public bool IsBranchSpecific { get; set; }
 
     private readonly IRecipeAppService _recipeAppService;
     private readonly IProductsAppService _productsAppService;
@@ -134,90 +121,13 @@ public class EditModel : RecipePageModel
         return Page();
     }
 
-    public async Task<IActionResult> OnPostSaveAsync()
-    {
-        Items = (Items ?? new List<CreateRecipeItemDto>())
-            .Where(i => i.IngredientId != Guid.Empty)
-            .ToList();
-
-        ModelState.Clear();
-
-        if (ProductId == Guid.Empty)
-        {
-            ModelState.AddModelError(string.Empty, L["ProductIsRequired"]);
-        }
-
-        if (PortionSize <= 0)
-        {
-            ModelState.AddModelError(string.Empty, L["PortionSizeMustBeGreaterThanZero"]);
-        }
-
-        if (Items.Count == 0)
-        {
-            ModelState.AddModelError(string.Empty, L["AtLeastOneIngredientRequired"]);
-        }
-
-        if (!ModelState.IsValid)
-        {
-            await LoadLookupsAsync();
-            if (IsEditMode)
-            {
-                Cost = await TryCalculateCostAsync(Id!.Value);
-            }
-            Response.Headers["X-Validation-Failed"] = "true";
-            return Page();
-        }
-
-        if (IsEditMode)
-        {
-            await _recipeAppService.UpdateAsync(Id!.Value, new UpdateRecipeDto
-            {
-                Name = Name,
-                Description = Description,
-                PortionSize = PortionSize,
-                PortionUnit = PortionUnit,
-                Items = Items,
-                SubrecipeIds = SubrecipeIds ?? new List<Guid>()
-            });
-        }
-        else
-        {
-            Guid? organizationUnitId = null;
-            if (IsBranchSpecific)
-            {
-                var context = await _organizationUnitContextAppService.GetAsync();
-                organizationUnitId = context.CurrentOrganizationUnitId;
-            }
-
-            await _recipeAppService.CreateAsync(new CreateRecipeDto
-            {
-                ProductId = ProductId,
-                Name = Name,
-                Description = Description,
-                PortionSize = PortionSize,
-                PortionUnit = PortionUnit,
-                Items = Items,
-                SubrecipeIds = SubrecipeIds ?? new List<Guid>(),
-                OrganizationUnitId = organizationUnitId
-            });
-        }
-
-        return RedirectToPage("./Index");
-    }
-
-    public async Task<IActionResult> OnPostUpdateProductCostAsync(Guid id)
-    {
-        await _recipeAppService.UpdateProductCostFromRecipeAsync(id);
-        return RedirectToPage(new { Id = id });
-    }
-
     private async Task<RecipeCostDto> TryCalculateCostAsync(Guid id)
     {
         try
         {
             return await _recipeAppService.CalculateCostAsync(id);
         }
-        catch (Volo.Abp.BusinessException)
+        catch (BusinessException)
         {
             return null;
         }
