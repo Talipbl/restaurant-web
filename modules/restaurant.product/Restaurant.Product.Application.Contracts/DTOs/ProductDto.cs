@@ -14,10 +14,16 @@ namespace Restaurant.Products.Dtos
 
         public decimal Price { get; set; }
         public string Currency { get; set; }
+
+        /// <summary>
+        /// Maliyet artık şubeye özel (bkz. ProductOrganizationUnit); bu alan her zaman ilgili
+        /// çağrının şube bağlamına (ambient current OU veya açıkça verilen organizationUnitId)
+        /// göre doldurulur - tek bir "tenant geneli" maliyet yoktur.
+        /// </summary>
         public decimal? Cost { get; set; }
         public string Unit { get; set; }
 
-        // Calculated
+        // Calculated (Cost ile aynı şube bağlamına göre)
         public decimal? ProfitMargin { get; set; } // Percentage
         public decimal? ProfitAmount { get; set; }
 

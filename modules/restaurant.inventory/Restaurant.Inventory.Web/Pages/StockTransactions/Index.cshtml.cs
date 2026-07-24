@@ -9,7 +9,14 @@ namespace Restaurant.Inventory.Web.Pages.StockTransactions;
 
 public class IndexModel : InventoryPageModel
 {
+    /// <summary>Filtre dropdown'ı için - yalnızca bu şubede stoklu (transaction'ı olabilecek) malzemeler.</summary>
     public List<IngredientLookupDto> Ingredients { get; set; } = new();
+
+    /// <summary>
+    /// "Yeni hareket" modalı için - tenant geneli TÜM malzeme tanımları (bkz. Madde 4).
+    /// Şubede henüz stoklanmamış bir tanım seçilirse, hareket kaydedilirken stok otomatik açılır.
+    /// </summary>
+    public List<IngredientDefinitionLookupDto> IngredientDefinitions { get; set; } = new();
 
     public List<SelectListItem> TypeItems { get; } = new()
     {
@@ -42,5 +49,6 @@ public class IndexModel : InventoryPageModel
     public async Task OnGetAsync()
     {
         Ingredients = await _ingredientAppService.GetLookupAsync();
+        IngredientDefinitions = await _ingredientAppService.GetDefinitionLookupAsync();
     }
 }

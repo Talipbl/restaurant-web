@@ -75,6 +75,10 @@ namespace Restaurant.Inventory.Services
 
             var type = (StockTransactionType)input.Type;
 
+            // Malzeme seçimi tenant geneli tanım üzerinden yapılıyor; o anki şubede bu tanım için
+            // henüz stok kaydı yoksa burada otomatik açılıyor (bkz. Madde 4).
+            var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(input.IngredientDefinitionId);
+
             StockTransaction transaction;
 
             switch (type)
@@ -87,7 +91,7 @@ namespace Restaurant.Inventory.Services
                     }
 
                     transaction = await _inventoryManager.AddStockAsync(
-                        input.IngredientId,
+                        ingredient.Id,
                         input.Quantity,
                         input.UnitCode,
                         type,
@@ -104,7 +108,7 @@ namespace Restaurant.Inventory.Services
                     }
 
                     transaction = await _inventoryManager.ConsumeStockAsync(
-                        input.IngredientId,
+                        ingredient.Id,
                         input.Quantity,
                         input.UnitCode,
                         type,
@@ -115,7 +119,7 @@ namespace Restaurant.Inventory.Services
                 case StockTransactionType.Adjustment:
                     transaction = input.Quantity > 0
                         ? await _inventoryManager.AddStockAsync(
-                            input.IngredientId,
+                            ingredient.Id,
                             input.Quantity,
                             input.UnitCode,
                             type,
@@ -123,7 +127,7 @@ namespace Restaurant.Inventory.Services
                             input.ReferenceNumber,
                             input.Notes)
                         : await _inventoryManager.ConsumeStockAsync(
-                            input.IngredientId,
+                            ingredient.Id,
                             Math.Abs(input.Quantity),
                             input.UnitCode,
                             type,

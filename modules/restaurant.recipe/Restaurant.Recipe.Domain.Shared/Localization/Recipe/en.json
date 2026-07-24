@@ -7,6 +7,7 @@
     "Permission:Recipe": "Recipe",
     "Permission:Recipes": "Recipes",
     "Permission:Create": "Create",
+    "Permission:CreateForAllOrganizationUnits": "Create tenant-wide (all branches)",
     "Permission:Edit": "Edit",
     "Permission:Delete": "Delete",
     "Permission:Activate": "Activate",
@@ -63,8 +64,9 @@
     "Scope": "Scope",
     "TenantWide": "Tenant-Wide",
     "BranchSpecific": "Branch-Specific",
-    "MakeBranchSpecific": "Make this specific to the current branch",
-    "SelectBranchToMakeSpecific": "You must select a branch first to make this branch-specific.",
+    "ApplyToAllOrganizationUnits": "Apply to all branches (tenant-wide)",
+    "WillBeCreatedForCurrentBranch": "This recipe will be created for",
+    "NoBranchSelectedWarning": "No branch is selected. Select a branch, or (if you have permission) check 'Apply to all branches'.",
 
     "Recipe:IngredientCostNotProvided": "Cost info not provided for ingredient {IngredientId}",
     "Recipe:MixedCurrency": "All ingredients must have the same currency",
@@ -80,7 +82,6 @@
     "Recipe:InvalidIngredients": "Some ingredients do not exist",
     "Recipe:IngredientNotStockedInCurrentBranch": "The following ingredients are not stocked in the current organization unit: {Ingredients}",
     "Recipe:InactiveIngredient": "Ingredient '{IngredientName}' is inactive",
-    "Recipe:IngredientDefinitionNotFound": "Ingredient definition {IngredientId} referenced by recipe item {RecipeItemId} no longer exists",
-    "Recipe:CannotSyncBranchSpecificRecipeCost": "Only the tenant-wide recipe's cost can be applied to the shared Product cost"
+    "Recipe:IngredientDefinitionNotFound": "Ingredient definition {IngredientId} referenced by recipe item {RecipeItemId} no longer exists"
   }
 }

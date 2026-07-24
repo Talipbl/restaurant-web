@@ -1,5 +1,7 @@
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
+using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,15 +22,18 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientRepository _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
+        private readonly ICurrentOrganizationUnit _currentOu;
 
         public InventoryManager(
             IIngredientRepository ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
-            IRepository<StockTransaction, Guid> stockTransactionRepository)
+            IRepository<StockTransaction, Guid> stockTransactionRepository,
+            ICurrentOrganizationUnit currentOu)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
             _stockTransactionRepository = stockTransactionRepository;
+            _currentOu = currentOu;
         }
 
         /// <summary>
@@ -255,6 +260,44 @@ namespace Restaurant.Inventory.Services
             await _stockTransactionRepository.InsertAsync(transaction);
 
             return transaction;
+        }
+
+        /// <summary>
+        /// O anki (ambient) şubede verilen tanım için stok kaydını getirir; yoksa sıfır stoklu
+        /// olarak otomatik oluşturur. Bu sayede bir reçetede tanımlı ama şubede henüz hiç
+        /// stoklanmamış bir malzeme, ilk stok hareketiyle (alış, düzeltme, hatta satış/fire -
+        /// bu durumda doğal olarak InsufficientStock ile reddedilir) şubeye bağlanabilir.
+        /// </summary>
+        public async Task<Ingredient> GetOrCreateIngredientAsync(Guid ingredientDefinitionId)
+        {
+            var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var existing = await _ingredientRepository.FirstOrDefaultAsync(
+                i => i.IngredientDefinitionId == ingredientDefinitionId && i.OrganizationUnitId == organizationUnitId);
+
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var definitionExists = await _definitionRepository.AnyAsync(d => d.Id == ingredientDefinitionId);
+            if (!definitionExists)
+            {
+                throw new BusinessException(InventoryErrorCodes.IngredientDefinitionNotFound)
+                    .WithData("IngredientDefinitionId", ingredientDefinitionId);
+            }
+
+            var ingredient = new Ingredient(GuidGenerator.Create(), ingredientDefinitionId, unitCost: 0)
+            {
+                OrganizationUnitId = organizationUnitId
+            };
+
+            // autoSave: true - çağıranlar (bkz. StockTransactionAppService) genellikle bu Id'yi
+            // hemen ayrı bir GetAsync ile tekrar okuyor (AddStockAsync/ConsumeStockAsync); satır
+            // DB'ye yazılmadan bu sorgu EntityNotFoundException fırlatır.
+            await _ingredientRepository.InsertAsync(ingredient, autoSave: true);
+
+            return ingredient;
         }
 
         /// <summary>

@@ -1,17 +1,34 @@
 using Restaurant.Shared.Organizations;
 using System;
+using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Product ile OrganizationUnit arasındaki ara tablo. Bir satırın varlığı,
-    /// ilgili ürünün ilgili şubede satışa açık olduğu anlamına gelir.
+    /// Product ile OrganizationUnit arasındaki şubeye özel kayıt. Bir satırın varlığı tek başına
+    /// "satışa açık" anlamına gelmez (bkz. IsAvailableForSale) - maliyet (Cost) o şubede henüz
+    /// satışa açılmamış bir ürün için de hesaplanıp saklanabilir (bkz. RecipeAppService).
     /// </summary>
     public class ProductOrganizationUnit : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
         public Guid ProductId { get; private set; }
+
+        /// <summary>
+        /// Bu ürün bu şubede satışa açık mı? Eskiden satır varlığı (+ soft-delete) bu anlama
+        /// geliyordu; Cost artık satırın varlığından bağımsız da set edilebildiğinden ayrı bir
+        /// alanla temsil ediliyor.
+        /// </summary>
+        public bool IsAvailableForSale { get; private set; }
+
+        /// <summary>
+        /// Bu şubedeki reçete(ler)den hesaplanan birim maliyet (bkz. RecipeAppService,
+        /// Ingredient.UnitCost üzerinden - IngredientDefinition'da maliyet tutulmaz).
+        /// </summary>
+        public decimal? Cost { get; private set; }
+
+        public string? Currency { get; private set; }
 
         public Guid? TenantId { get; set; }
 
@@ -27,6 +44,35 @@ namespace Restaurant.Products.Entities
         {
             ProductId = productId;
             OrganizationUnitId = organizationUnitId;
+            IsAvailableForSale = false;
+        }
+
+        public void Enable()
+        {
+            IsAvailableForSale = true;
+        }
+
+        public void Disable()
+        {
+            IsAvailableForSale = false;
+        }
+
+        public void UpdateCost(decimal cost, string currency)
+        {
+            if (cost < 0)
+                throw new ArgumentException("Cost cannot be negative");
+
+            Cost = cost;
+            Currency = currency;
+        }
+
+        /// <summary>
+        /// Maliyeti bilinmez duruma getir (ör. bu şubede bu ürünü hesaplayan son reçete silindiğinde).
+        /// 0 ile karıştırılmamalı: 0 "ücretsiz" anlamına gelir, null ise "hesaplanmamış/geçersiz" demektir.
+        /// </summary>
+        public void ClearCost()
+        {
+            Cost = null;
         }
     }
 }

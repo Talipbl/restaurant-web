@@ -70,7 +70,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
             var query =
                 from link in dbContext.ProductOrganizationUnits
-                where link.OrganizationUnitId == organizationUnitId
+                where link.OrganizationUnitId == organizationUnitId && link.IsAvailableForSale
                 join product in dbContext.Products on link.ProductId equals product.Id
                 select product;
 

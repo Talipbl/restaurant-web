@@ -80,21 +80,25 @@
                     }
                     else
                     {
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="IsBranchSpecific"
-                                   data-ou-id="@Model.CurrentOrganizationUnitId"
-                                   disabled="@(!Model.CurrentOrganizationUnitId.HasValue ? "disabled" : null)" />
-                            <label class="form-check-label" for="IsBranchSpecific">
-                                @L["MakeBranchSpecific"]
-                                @if (Model.CurrentOrganizationUnitId.HasValue && Model.CurrentOrganizationUnitId != Guid.Empty)
-                                {
-                                    <text> (@Model.CurrentOrganizationUnitDisplayName)</text>
-                                }
-                            </label>
-                            @if (!Model.CurrentOrganizationUnitId.HasValue)
+                        <div>
+                            @if (Model.CurrentOrganizationUnitId.HasValue && Model.CurrentOrganizationUnitId != Guid.Empty)
                             {
-                                <div class="form-text">@L["SelectBranchToMakeSpecific"]</div>
+                                <div class="form-text" id="branchScopeInfo">
+                                    @L["WillBeCreatedForCurrentBranch"]: <strong>@Model.CurrentOrganizationUnitDisplayName</strong>
+                                </div>
                             }
+                            else
+                            {
+                                <div class="alert alert-warning py-2 px-2 mb-2" id="noBranchSelectedWarning">
+                                    @L["NoBranchSelectedWarning"]
+                                </div>
+                            }
+                            <div class="form-check" id="applyToAllOrganizationUnitsGroup" hidden>
+                                <input class="form-check-input" type="checkbox" id="ApplyToAllOrganizationUnits" />
+                                <label class="form-check-label" for="ApplyToAllOrganizationUnits">
+                                    @L["ApplyToAllOrganizationUnits"]
+                                </label>
+                            </div>
                         </div>
                     }
                 </div>

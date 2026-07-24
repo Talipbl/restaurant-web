@@ -13,10 +13,14 @@ namespace Restaurant.Products.Profiles
              * ======================================== */
 
             // Product -> ProductDto
+            // Cost/ProfitMargin/ProfitAmount artık şubeye özel (ProductOrganizationUnit) - AppService
+            // katmanında ilgili şube bağlamına göre manuel dolduruluyor (bkz. ProductsAppService,
+            // ProductAvailabilityAppService).
             CreateMap<Product, ProductDto>()
-                .ForMember(dest => dest.CategoryName, opt => opt.Ignore()) // Manuel set edilecek
-                .ForMember(dest => dest.ProfitMargin, opt => opt.MapFrom(src => src.ProfitMarginPercentage))
-                .ForMember(dest => dest.ProfitAmount, opt => opt.MapFrom(src => src.CalculateProfitAmount()));
+                .ForMember(dest => dest.CategoryName, opt => opt.Ignore())
+                .ForMember(dest => dest.Cost, opt => opt.Ignore())
+                .ForMember(dest => dest.ProfitMargin, opt => opt.Ignore())
+                .ForMember(dest => dest.ProfitAmount, opt => opt.Ignore());
 
             // CreateProductDto -> Product (constructor kullanılacak)
             // UpdateProductDto -> Product (setter metodları kullanılacak)

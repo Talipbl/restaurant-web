@@ -22,6 +22,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     private readonly IProductAvailabilityAppService _availabilityAppService;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+    private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
 
@@ -31,6 +32,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         _availabilityAppService = GetRequiredService<IProductAvailabilityAppService>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
+        _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
     }
@@ -421,24 +423,26 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// ProductManager.UpdateProductPriceAsync kar marjı doğrulaması yapıyor, ancak
-    /// ProductsAppService.UpdateAsync bu metodu çağırmıyor; doğrudan SetPrice çağırıyor.
-    /// Bu test bu bypass'ı belgeliyor ve şu anki kodda BAŞARISIZ olması bekleniyor:
-    /// margin doğrulaması hiç tetiklenmediği için exception fırlatılmıyor.
-    /// Fix sonrasında bu test yeşile dönmeli.
+    /// Maliyet artık o anki (ambient) şubenin ProductOrganizationUnit kaydından geliyor
+    /// (bkz. ProductManager.SetProductPriceAsync); ProductsAppService.UpdateAsync bunu
+    /// _currentOu.Id ile açıkça geçiyor.
     /// </summary>
     [Fact]
     public async Task Should_Enforce_Minimum_Profit_Margin_When_Updating_Price()
     {
         await WithUnitOfWorkAsync(async () =>
         {
-            _currentOu.Change(Guid.NewGuid());
+            var ouId = Guid.NewGuid();
+            _currentOu.Change(ouId);
             var category = await CreateTestCategoryAsync();
             var created = await _productsAppService.CreateAsync(NewProduct("Margin Product", "MARGIN-001", category.Id, 100m));
 
-            var product = await _productRepository.GetAsync(created.Id);
-            product.UpdateCost(90m); // %20 altında marj gerektirecek bir maliyet
-            await _productRepository.UpdateAsync(product, autoSave: true);
+            // CreateAsync ürünü ambient şubede otomatik açtığı için satır zaten var.
+            var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                x => x.ProductId == created.Id && x.OrganizationUnitId == ouId);
+            link.ShouldNotBeNull();
+            link!.UpdateCost(90m, "TRY"); // %20 altında marj gerektirecek bir maliyet
+            await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
 
             // 95 fiyat -> ~%5.5 kar marjı, minimum %20'nin altında -> reddedilmeli
             await Assert.ThrowsAsync<BusinessException>(async () =>

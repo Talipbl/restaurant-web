@@ -49,10 +49,6 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasMaxLength(3)
                 .HasDefaultValue("TRY");
 
-            b.Property(x => x.Cost)
-                .HasPrecision(18, 4)
-                .IsRequired(false);
-
             b.Property(x => x.Unit)
                 .IsRequired()
                 .HasMaxLength(ProductConsts.MaxUnitLength)
@@ -70,9 +66,6 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.Property(x => x.DisplayOrder)
                 .HasDefaultValue(0);
-
-            // ProfitMarginPercentage hesaplanan property - DB'ye maplenmesin
-            b.Ignore(x => x.ProfitMarginPercentage);
 
             /* ========================================
              * RELATIONSHIPS
@@ -134,6 +127,17 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.Property(x => x.ProductId)
                 .IsRequired();
+
+            b.Property(x => x.IsAvailableForSale)
+                .HasDefaultValue(false);
+
+            b.Property(x => x.Cost)
+                .HasPrecision(18, 4)
+                .IsRequired(false);
+
+            b.Property(x => x.Currency)
+                .HasMaxLength(3)
+                .IsRequired(false);
 
             // Product -> ProductOrganizationUnit ilişkisi Product entity'sinin konfigürasyonunda
             // (HasMany(x => x.ProductOrganizationUnits)) tanımlanıyor; burada tekrar tanımlanırsa

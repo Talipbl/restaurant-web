@@ -148,7 +148,7 @@
         var unitCost = document.getElementById('NewTransaction_UnitCost').value;
 
         return {
-            ingredientId: document.getElementById('NewTransaction_IngredientId').value,
+            ingredientDefinitionId: document.getElementById('NewTransaction_IngredientId').value,
             quantity: parseFloat(document.getElementById('NewTransaction_Quantity').value) || 0,
             unitCode: document.getElementById('NewTransaction_UnitCode').value,
             type: parseInt(document.getElementById('NewTransaction_Type').value, 10),

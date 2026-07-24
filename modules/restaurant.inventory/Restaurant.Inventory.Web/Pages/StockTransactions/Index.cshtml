@@ -103,9 +103,9 @@
                         <label class="form-label">@L["Ingredient"]</label>
                         <select class="form-select" id="NewTransaction_IngredientId">
                             <option value="">@L["SelectIngredient"]</option>
-                            @foreach (var ingredient in Model.Ingredients)
+                            @foreach (var definition in Model.IngredientDefinitions)
                             {
-                                <option value="@ingredient.Id" data-base-unit="@ingredient.BaseUnitCode">@ingredient.Name (@ingredient.Code)</option>
+                                <option value="@definition.Id" data-base-unit="@definition.BaseUnitCode">@definition.Name (@definition.Code)</option>
                             }
                         </select>
                     </div>

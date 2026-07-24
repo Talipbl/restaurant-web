@@ -9,6 +9,17 @@
     var recipeId = document.getElementById('RecipeId').value;
     var isEditMode = !!recipeId;
 
+    // Tüm şubelerde geçerli (tenant geneli) reçete oluşturma yetkiye bağlı - yoksa checkbox hiç
+    // gösterilmiyor ve reçete her zaman o anki (ambient) şubeye özel oluşturulur. Sunucu tarafı
+    // yetkiyi zaten ayrıca doğruluyor (bkz. RecipeAppService.ResolveOrganizationUnitScopeAsync);
+    // burası sadece UX.
+    if (!isEditMode) {
+        var applyToAllGroup = document.getElementById('applyToAllOrganizationUnitsGroup');
+        if (applyToAllGroup && abp.auth.isGranted('Recipe.Recipes.CreateForAllOrganizationUnits')) {
+            applyToAllGroup.hidden = false;
+        }
+    }
+
     function wireRemoveButtons() {
         document.querySelectorAll('.remove-item-row').forEach(function (btn) {
             btn.onclick = function () {
@@ -98,6 +109,15 @@
             return;
         }
 
+        var applyToAllCheckbox = document.getElementById('ApplyToAllOrganizationUnits');
+        var applyToAllOrganizationUnits = !!(applyToAllCheckbox && applyToAllCheckbox.checked);
+        var noBranchSelectedWarning = document.getElementById('noBranchSelectedWarning');
+
+        if (!isEditMode && !applyToAllOrganizationUnits && noBranchSelectedWarning) {
+            abp.message.error(l('NoBranchSelectedWarning'));
+            return;
+        }
+
         var dto = {
             name: document.getElementById('Name').value,
             description: document.getElementById('Description').value,
@@ -117,11 +137,7 @@
             request = recipeApi.update(recipeId, dto);
         } else {
             dto.productId = productId;
-
-            var isBranchSpecificCheckbox = document.getElementById('IsBranchSpecific');
-            dto.organizationUnitId = (isBranchSpecificCheckbox && isBranchSpecificCheckbox.checked)
-                ? isBranchSpecificCheckbox.getAttribute('data-ou-id')
-                : null;
+            dto.applyToAllOrganizationUnits = applyToAllOrganizationUnits;
 
             request = recipeApi.create(dto);
         }

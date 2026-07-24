@@ -4,12 +4,14 @@ using Restaurant.Products.Entities;
 using Restaurant.Products.Permissions;
 using Restaurant.Products.Repositories;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Products.Services
@@ -18,19 +20,25 @@ namespace Restaurant.Products.Services
     {
         private readonly IProductRepository _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+        private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
+        private readonly IDataFilter _dataFilter;
 
         public ProductsAppService(
             IProductRepository productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
+            IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             ProductManager productManager,
-            ICurrentOrganizationUnit currentOu)
+            ICurrentOrganizationUnit currentOu,
+            IDataFilter dataFilter)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
+            _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _productManager = productManager;
             _currentOu = currentOu;
+            _dataFilter = dataFilter;
         }
 
         public async Task<ProductDto> GetAsync(Guid id)
@@ -132,8 +140,8 @@ namespace Restaurant.Products.Services
             product.SetImageUrl(input.ImageUrl);
             product.SetDisplayOrder(input.DisplayOrder);
 
-            // Kar marjı doğrulaması dahil fiyat güncellemesi
-            _productManager.SetProductPrice(product, input.Price);
+            // Kar marjı doğrulaması dahil fiyat güncellemesi (o anki şubenin maliyetine göre)
+            await _productManager.SetProductPriceAsync(product, input.Price, _currentOu.Id);
 
             if (input.IsAvailableInMenu)
             {
@@ -183,7 +191,31 @@ namespace Restaurant.Products.Services
             var category = await _categoryRepository.GetAsync(product.CategoryId);
             dto.CategoryName = category.Name;
 
+            // Maliyet o anki (ambient) şubenin ProductOrganizationUnit kaydından geliyor - tek bir
+            // tenant geneli maliyet artık yok (bkz. Recipe modülü, Ingredient.UnitCost).
+            if (_currentOu.Id.HasValue)
+            {
+                using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                {
+                    var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                        x => x.ProductId == product.Id && x.OrganizationUnitId == _currentOu.Id.Value);
+
+                    ApplyCost(dto, product.Price, link?.Cost);
+                }
+            }
+
             return dto;
+        }
+
+        private static void ApplyCost(ProductDto dto, decimal price, decimal? cost)
+        {
+            dto.Cost = cost;
+
+            if (cost.HasValue && cost.Value > 0)
+            {
+                dto.ProfitMargin = ((price - cost.Value) / cost.Value) * 100;
+                dto.ProfitAmount = price - cost.Value;
+            }
         }
     }
 }

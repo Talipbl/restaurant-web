@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Volo.Abp;
 
 namespace Restaurant.Recipes.Web.Pages.Recipes;
 
@@ -126,7 +127,7 @@ public class EditModel : RecipePageModel
         {
             return await _recipeAppService.CalculateCostAsync(id);
         }
-        catch (Volo.Abp.BusinessException)
+        catch (BusinessException)
         {
             return null;
         }

@@ -12,6 +12,7 @@ public class RecipePermissionDefinitionProvider : PermissionDefinitionProvider
 
         var recipes = myGroup.AddPermission(RecipePermissions.Recipes.Default, L("Permission:Recipes"));
         recipes.AddChild(RecipePermissions.Recipes.Create, L("Permission:Create"));
+        recipes.AddChild(RecipePermissions.Recipes.CreateForAllOrganizationUnits, L("Permission:CreateForAllOrganizationUnits"));
         recipes.AddChild(RecipePermissions.Recipes.Update, L("Permission:Edit"));
         recipes.AddChild(RecipePermissions.Recipes.Delete, L("Permission:Delete"));
         recipes.AddChild(RecipePermissions.Recipes.Activate, L("Permission:Activate"));

@@ -67,9 +67,13 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
 
             if (organizationUnitId.HasValue)
             {
-                // "Bu şubede kullanılabilir" = tenant geneli (null) + tam olarak bu şubeye özel
+                // "Bu şubede kullanılabilir" = tenant geneli + tam olarak bu şubeye özel.
+                // Recipe.OrganizationUnitId non-nullable Guid - tenant geneli Guid.Empty ile temsil
+                // ediliyor (bkz. Recipe ctor). "== null" EF Core'da "IS NULL" SQL'ine çevrilip
+                // Guid.Empty'ye hiç eşleşmediğinden tenant geneli reçeteler bu filtreden hep
+                // dışlanıyordu - Guid.Empty ile karşılaştırıyoruz.
                 var ouId = organizationUnitId.Value;
-                query = query.Where(r => r.OrganizationUnitId == null || r.OrganizationUnitId == ouId);
+                query = query.Where(r => r.OrganizationUnitId == Guid.Empty || r.OrganizationUnitId == ouId);
             }
 
             if (!string.IsNullOrWhiteSpace(filter))
