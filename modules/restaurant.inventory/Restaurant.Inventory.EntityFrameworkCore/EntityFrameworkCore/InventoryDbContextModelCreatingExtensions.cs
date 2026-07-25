@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
+using System;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
@@ -39,10 +40,19 @@ public static class InventoryDbContextModelCreatingExtensions
              * ======================================== */
             b.HasIndex(x => x.TenantId);
 
-            // Code unique olmalı (tenant geneli katalog)
-            b.HasIndex(x => x.Code)
+            // Code, tenant sınırları İÇİNDE benzersiz olmalı - tek başına global unique index
+            // farklı tenant'ların aynı kodu kullanmasını (yanlışlıkla) engelliyordu. TenantId
+            // nullable (host = null) olduğundan SQL Server'ın "NULL != NULL" davranışı host'a ait
+            // birden fazla satırın aynı kodu almasına izin verirdi - hesaplanan bir sütunla
+            // (COALESCE) normalize ediyoruz. Soft-delete edilmiş kayıtlar filtreden hariç tutulur,
+            // aksi halde silinmiş bir kayıt kodu kalıcı olarak kilitler.
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(IngredientDefinition.Code))
                 .IsUnique()
-                .HasDatabaseName("IX_IngredientDefinitions_Code");
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_IngredientDefinitions_TenantId_Code");
 
             // Name üzerinde arama için index
             b.HasIndex(x => x.Name)
@@ -177,6 +187,7 @@ public static class InventoryDbContextModelCreatingExtensions
             // Aynı tanımın aynı şubede yalnızca bir stok kaydı olabilir
             b.HasIndex(x => new { x.IngredientDefinitionId, x.OrganizationUnitId })
                 .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Ingredients_IngredientDefinitionId_OrganizationUnitId");
 
             // IsActive filtresi için index
@@ -297,10 +308,15 @@ public static class InventoryDbContextModelCreatingExtensions
             // ABP multi-tenant query performansı için sık kullanılan index
             b.HasIndex(x => x.TenantId);
 
-            // Code unique olmalı (tenant bazlı unique istiyorsan aşağıdaki alternatifi kullan)
-            b.HasIndex(x => x.Code)
+            // Code, tenant sınırları içinde benzersiz - bkz. IngredientDefinition'daki aynı desen
+            // (COALESCE ile hesaplanan sütun + soft-delete filtresi) için gerekçe.
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(Supplier.Code))
                 .IsUnique()
-                .HasDatabaseName("IX_Suppliers_Code");
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Suppliers_TenantId_Code");
 
             // Title üzerinde arama için
             b.HasIndex(x => x.Title)

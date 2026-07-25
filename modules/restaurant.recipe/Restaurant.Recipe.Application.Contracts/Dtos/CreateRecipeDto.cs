@@ -28,12 +28,15 @@ namespace Restaurant.Recipes.Dtos
         public List<Guid> SubrecipeIds { get; set; }
 
         /// <summary>
-        /// Varsayılan (false): reçete o anki (ambient, X-OrganizationUnitId header'ı ile seçili)
-        /// şubeye özel oluşturulur - client'ın hangi OU'yu hedeflediğini belirtmesine gerek yoktur/
-        /// izin verilmez, sunucu her zaman ambient OU'yu kullanır.
-        /// true: reçete tüm şubelerde geçerli (tenant geneli) oluşturulur - bu,
-        /// RecipePermissions.Recipes.CreateForAllOrganizationUnits yetkisi gerektirir.
+        /// null (varsayılan): reçete o anki (ambient, X-OrganizationUnitId header'ı ile seçili)
+        /// tek şubeye özel oluşturulur - client'ın hangi OU'yu hedeflediğini belirtmesine gerek
+        /// yoktur, sunucu her zaman ambient OU'yu kullanır; ek yetki gerekmez.
+        /// Boş liste ([]): reçete tüm şubelerde geçerli (tenant geneli) oluşturulur.
+        /// Dolu liste: reçete yalnızca listelenen şube(ler)de geçerli olur.
+        /// null dışındaki her durum RecipePermissions.Recipes.CreateForAllOrganizationUnits
+        /// yetkisi gerektirir (kendi ambient şubenden başka/daha fazla şube belirtmek, tek
+        /// şubeli varsayılanın ötesine geçen bir yetkidir).
         /// </summary>
-        public bool ApplyToAllOrganizationUnits { get; set; }
+        public List<Guid>? OrganizationUnitIds { get; set; }
     }
 }

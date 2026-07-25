@@ -2,6 +2,7 @@
 using Restaurant.Recipes.Dtos;
 using Restaurant.Recipes.Services;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -100,6 +101,15 @@ namespace Restaurant.Recipes.Controllers
         public async Task UpdateProductCostFromRecipeAsync(Guid id)
         {
             await _recipeAppService.UpdateProductCostFromRecipeAsync(id);
+        }
+
+        /// <summary>
+        /// Reçetenin atandığı şube listesini günceller (boş liste = tenant geneli)
+        /// </summary>
+        [HttpPut("{id}/organization-units")]
+        public async Task<RecipeDto> SetOrganizationUnitsAsync(Guid id, [FromBody] List<Guid> organizationUnitIds)
+        {
+            return await _recipeAppService.SetOrganizationUnitsAsync(id, organizationUnitIds);
         }
     }
 }

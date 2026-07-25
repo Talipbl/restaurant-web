@@ -102,12 +102,12 @@ namespace Restaurant.Recipes.Services
             var product = await _productRepository.GetAsync(input.ProductId);
 
             // 1a. Reçete kapsamını belirle: varsayılan olarak o anki (ambient) şubeye özel;
-            // tüm şubelerde geçerli (tenant geneli) istenirse ayrı bir yetki gerekir.
-            var organizationUnitId = await ResolveOrganizationUnitScopeAsync(input.ApplyToAllOrganizationUnits);
+            // birden çok/tüm şubelerde geçerli olması istenirse ayrı bir yetki gerekir.
+            var organizationUnitIds = await ResolveOrganizationUnitIdsAsync(input.OrganizationUnitIds);
 
-            // 1b. Aynı kapsamda (tenant geneli veya aynı şube) zaten aktif bir reçete var mı
-            // kontrol et - bir ürün için "hangi reçete geçerli" belirsizliğini önler.
-            await ValidateRecipeScopeAsync(input.ProductId, organizationUnitId);
+            // 1b. Kapsamı kesişen (tenant geneli veya ortak bir şube) zaten aktif bir reçete
+            // var mı kontrol et - bir ürün için "hangi reçete geçerli" belirsizliğini önler.
+            await ValidateRecipeScopeAsync(input.ProductId, organizationUnitIds);
 
             // 2. ✅ Cross-module: Ingredient TANIMLARINI (tenant geneli) validate et
             var definitionDict = await GetIngredientDefinitionsAsync(
@@ -135,7 +135,7 @@ namespace Restaurant.Recipes.Services
                 input.PortionSize,
                 input.PortionUnit,
                 input.Name,
-                organizationUnitId
+                organizationUnitIds
             );
 
             recipe.SetDescription(input.Description);
@@ -206,13 +206,17 @@ namespace Restaurant.Recipes.Services
 
             await _recipeRepository.DeleteAsync(recipe);
 
-            // Şubeye özel bir reçete silindiğinde o şubenin hesaplanan maliyeti artık geçersiz
-            // (bayat) kalmasın. Tenant geneli reçete silindiğinde ise hangi şube(ler)in maliyeti bu
-            // reçeteden geldiği izlenmediğinden güvenle temizlenemiyor - bilinen bir sınırlama;
-            // gerekirse UpdateProductCostFromRecipeAsync başka bir reçeteyle yeniden senkronize edilmeli.
-            if (recipe.OrganizationUnitId != Guid.Empty)
+            // Şubeye özel bir reçete silindiğinde, atandığı şube(ler)in hesaplanan maliyeti artık
+            // geçersiz (bayat) kalmasın. Tenant geneli reçete silindiğinde ise hangi şube(ler)in,
+            // maliyeti bu reçeteden geldiği izlenmediğinden güvenle temizlenemiyor - bilinen bir
+            // sınırlama; gerekirse UpdateProductCostFromRecipeAsync başka bir reçeteyle yeniden
+            // senkronize edilmeli.
+            if (!recipe.IsTenantWide)
             {
-                await _productManager.ClearProductCostForOrganizationUnitAsync(recipe.ProductId, recipe.OrganizationUnitId);
+                foreach (var organizationUnitId in recipe.OrganizationUnitIds)
+                {
+                    await _productManager.ClearProductCostForOrganizationUnitAsync(recipe.ProductId, organizationUnitId);
+                }
             }
         }
 
@@ -246,39 +250,28 @@ namespace Restaurant.Recipes.Services
 
         /// <summary>
         /// Reçetenin maliyetini ilgili şube(ler)in ProductOrganizationUnit.Cost alanına yazar.
-        /// - Şubeye özel reçete: yalnızca kendi şubesine senkronize edilir.
+        /// - Şubeye özel reçete: yalnızca kendi atandığı şube(ler)e senkronize edilir.
         /// - Tenant geneli reçete: stoku uygun olan HER şubede AYRI AYRI hesaplanır ve o şubenin
-        ///   kaydına yazılır; stoku eksik/pasif olan şubeler hatasız atlanır (o şube daha sonra
-        ///   stoklandığında tekrar senkronize edilebilir) - tek bir "referans şube" seçimi
-        ///   belirsizliğini ortadan kaldırır.
+        ///   kaydına yazılır.
+        /// Her iki durumda da stoku eksik/pasif olan şubeler hatasız atlanır (o şube daha sonra
+        /// stoklandığında tekrar senkronize edilebilir) - tek bir hedef şubenin eksik stoku,
+        /// reçetenin atandığı diğer şubelerin senkronizasyonunu engellememeli.
         /// </summary>
         [Authorize(Policy = RecipePermissions.Recipes.UpdateProductCostFromRecipe)]
         public async Task UpdateProductCostFromRecipeAsync(Guid recipeId)
         {
             var recipe = await _recipeRepository.GetAsync(recipeId);
 
-            if (recipe.OrganizationUnitId != Guid.Empty)
-            {
-                var costDto = await CalculateCostInternalAsync(recipe, recipe.OrganizationUnitId);
+            var targetOrganizationUnitIds = recipe.IsTenantWide
+                ? (await _organizationUnitRepository.GetListAsync()).Select(ou => ou.Id).ToList()
+                : recipe.OrganizationUnitIds.ToList();
 
-                await _productManager.UpdateProductCostForOrganizationUnitAsync(
-                    costDto.ProductId,
-                    recipe.OrganizationUnitId,
-                    costDto.CostPerPortion,
-                    costDto.Currency
-                );
-
-                return;
-            }
-
-            var organizationUnits = await _organizationUnitRepository.GetListAsync();
-
-            foreach (var organizationUnit in organizationUnits)
+            foreach (var organizationUnitId in targetOrganizationUnitIds)
             {
                 RecipeCostDto costDto;
                 try
                 {
-                    costDto = await CalculateCostInternalAsync(recipe, organizationUnit.Id);
+                    costDto = await CalculateCostInternalAsync(recipe, organizationUnitId);
                 }
                 catch (BusinessException ex) when (
                     ex.Code == RecipeErrorCodes.IngredientNotStockedInCurrentBranch ||
@@ -289,11 +282,32 @@ namespace Restaurant.Recipes.Services
 
                 await _productManager.UpdateProductCostForOrganizationUnitAsync(
                     costDto.ProductId,
-                    organizationUnit.Id,
+                    organizationUnitId,
                     costDto.CostPerPortion,
                     costDto.Currency
                 );
             }
+        }
+
+        /// <summary>
+        /// Reçetenin atandığı şube listesini değiştirir (boş liste = tenant geneli). Bu, Create'teki
+        /// ambient-varsayılan yoldan farklı olarak her zaman açık bir kapsam belirleme eylemidir,
+        /// bu yüzden her zaman CreateForAllOrganizationUnits yetkisi ister (null/ambient varsayılan
+        /// kaçış yolu burada yok).
+        /// </summary>
+        [Authorize(Policy = RecipePermissions.Recipes.CreateForAllOrganizationUnits)]
+        public async Task<RecipeDto> SetOrganizationUnitsAsync(Guid id, List<Guid> organizationUnitIds)
+        {
+            var recipe = await _recipeRepository.GetAsync(id);
+
+            var distinctIds = (organizationUnitIds ?? new List<Guid>()).Distinct().ToList();
+
+            await ValidateRecipeScopeAsync(recipe.ProductId, distinctIds, excludeRecipeId: id);
+
+            recipe.SetOrganizationUnits(distinctIds);
+            await _recipeRepository.UpdateAsync(recipe);
+
+            return await MapToRecipeDtoWithDetailsAsync(recipe);
         }
 
         /* ========================================
@@ -301,55 +315,76 @@ namespace Restaurant.Recipes.Services
          * ======================================== */
 
         /// <summary>
-        /// Reçete kapsamını (scope) belirler. Varsayılan: o anki (ambient) şube - client'ın
-        /// başka bir şube belirtmesine izin verilmez, sunucu her zaman ambient OU'yu kullanır.
-        /// Tüm şubelerde geçerli (tenant geneli, Guid.Empty) istenirse ayrı bir yetki gerekir.
+        /// Reçete kapsamını (scope) belirler. Varsayılan (null): o anki (ambient) tek şube -
+        /// client'ın başka bir şube belirtmesine gerek yoktur, sunucu her zaman ambient OU'yu
+        /// kullanır, ek yetki gerekmez. Açıkça bir liste verilmişse (boş = tenant geneli, dolu =
+        /// belirli şube(ler)) bu, kendi ambient şubenin ötesine geçen bir yetki gerektirir.
         /// </summary>
-        private async Task<Guid?> ResolveOrganizationUnitScopeAsync(bool applyToAllOrganizationUnits)
+        private async Task<List<Guid>> ResolveOrganizationUnitIdsAsync(List<Guid>? organizationUnitIds)
         {
-            if (applyToAllOrganizationUnits)
+            if (organizationUnitIds == null)
             {
-                await AuthorizationService.CheckAsync(RecipePermissions.Recipes.CreateForAllOrganizationUnits);
-                return null;
+                var ambientOrganizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+                return new List<Guid> { ambientOrganizationUnitId };
             }
 
-            return OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+            await AuthorizationService.CheckAsync(RecipePermissions.Recipes.CreateForAllOrganizationUnits);
+
+            return organizationUnitIds.Distinct().ToList();
         }
 
         /// <summary>
-        /// Şubeye özel reçete isteniyorsa OU'nun var olduğunu doğrular; ardından aynı kapsamda
-        /// (tenant geneli veya aynı şube) zaten aktif bir reçete olup olmadığını kontrol eder -
-        /// bir ürün için "hangi reçete geçerli" belirsizliğini önler.
+        /// Verilen şube(ler)in var olduğunu doğrular; ardından kapsamı kesişen (tenant geneli
+        /// veya ortak bir şube) zaten aktif bir reçete olup olmadığını kontrol eder - bir ürün
+        /// için "hangi reçete geçerli" belirsizliğini önler. Boş liste = tenant geneli, ki bu her
+        /// zaman diğer TÜM kapsamlarla çakışır (tenant geneli reçete tüm şubeleri kapsar).
         /// </summary>
-        private async Task ValidateRecipeScopeAsync(Guid productId, Guid? organizationUnitId, Guid? excludeRecipeId = null)
+        private async Task ValidateRecipeScopeAsync(Guid productId, List<Guid> organizationUnitIds, Guid? excludeRecipeId = null)
         {
-            if (organizationUnitId.HasValue)
+            foreach (var organizationUnitId in organizationUnitIds)
             {
-                var ouExists = await _organizationUnitRepository.AnyAsync(ou => ou.Id == organizationUnitId.Value);
+                var ouExists = await _organizationUnitRepository.AnyAsync(ou => ou.Id == organizationUnitId);
                 if (!ouExists)
                 {
                     throw new BusinessException(RecipeErrorCodes.OrganizationUnitNotFound)
-                        .WithData("OrganizationUnitId", organizationUnitId.Value);
+                        .WithData("OrganizationUnitId", organizationUnitId);
                 }
             }
 
-            // Recipe.OrganizationUnitId non-nullable Guid - tenant geneli Guid.Empty ile temsil
-            // ediliyor (bkz. Recipe ctor). "== organizationUnitId" (Guid? null) karşılaştırması
-            // EF Core'da "IS NULL" SQL'ine çevrilip Guid.Empty'ye hiç eşleşmediğinden tenant geneli
-            // reçeteler için duplicate kontrolü hiçbir zaman tetiklenmiyordu - normalize edilmiş
-            // Guid ile karşılaştırıyoruz.
-            var normalizedOrganizationUnitId = organizationUnitId ?? Guid.Empty;
+            var isNewTenantWide = organizationUnitIds.Count == 0;
 
-            var duplicateExists = await _recipeRepository.AnyAsync(r =>
-                r.ProductId == productId &&
-                r.OrganizationUnitId == normalizedOrganizationUnitId &&
-                r.IsActive &&
-                (excludeRecipeId == null || r.Id != excludeRecipeId));
+            var existingActiveRecipes = await _recipeRepository.GetListAsync(productId: productId, isActive: true);
 
-            if (duplicateExists)
+            foreach (var existingRecipe in existingActiveRecipes)
             {
-                throw new BusinessException(RecipeErrorCodes.DuplicateActiveRecipeForScope)
-                    .WithData("Scope", organizationUnitId.HasValue ? L["BranchSpecific"] : L["TenantWide"]);
+                if (excludeRecipeId.HasValue && existingRecipe.Id == excludeRecipeId.Value)
+                {
+                    continue;
+                }
+
+                // Tenant geneli ile şubeye özel bir reçete AYNI ürün için birlikte var olabilir
+                // (bkz. Should_Allow_TenantWide_And_BranchSpecific_Recipe_To_Coexist_For_Same_Product) -
+                // çakışma yalnızca aynı "seviyede" ve örtüşen kapsamlar arasında olur: iki tenant
+                // geneli reçete, ya da ortak bir şubeyi paylaşan iki şubeye özel reçete.
+                bool conflicts;
+                if (isNewTenantWide && existingRecipe.IsTenantWide)
+                {
+                    conflicts = true;
+                }
+                else if (!isNewTenantWide && !existingRecipe.IsTenantWide)
+                {
+                    conflicts = organizationUnitIds.Intersect(existingRecipe.OrganizationUnitIds).Any();
+                }
+                else
+                {
+                    conflicts = false;
+                }
+
+                if (conflicts)
+                {
+                    throw new BusinessException(RecipeErrorCodes.DuplicateActiveRecipeForScope)
+                        .WithData("Scope", isNewTenantWide ? L["TenantWide"] : L["BranchSpecific"]);
+                }
             }
         }
 
@@ -414,12 +449,43 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
+        /// Şubeye özel (tenant geneli olmayan) bir reçete için hangi şubenin stok/maliyet
+        /// verisinin kullanılacağını belirler. Sıra: (1) çağıranın verdiği targetOrganizationUnitId
+        /// reçetenin kendi atandığı şubelerden biriyse o (senkronizasyon senaryosu, bkz.
+        /// UpdateProductCostFromRecipeAsync - çağıran zaten reçetenin şubelerini tek tek geziyor);
+        /// (2) o anki (ambient) şube reçetenin atandığı şubelerden biriyse ambient şube
+        /// (görüntüleme senaryosu - kullanıcı nerede duruyorsa oradan bakar); (3) hiçbiri
+        /// eşleşmezse reçeteye atanmış İLK şube (deterministik varsayılan - örn. tek şubeli bir
+        /// reçete başka bir şubeden görüntülenirse hep kendi şubesini gösterir).
+        /// Tenant geneli reçetede targetOrganizationUnitId'nin kendisi (verilmişse) ya da
+        /// (verilmemişse) ambient bağlam kullanılır - bkz. BuildIngredientCostMapAsync.
+        /// </summary>
+        private Guid? ResolveEffectiveOrganizationUnitId(Recipe recipe, Guid? targetOrganizationUnitId)
+        {
+            if (recipe.IsTenantWide)
+            {
+                return targetOrganizationUnitId;
+            }
+
+            if (targetOrganizationUnitId.HasValue && recipe.OrganizationUnitIds.Contains(targetOrganizationUnitId.Value))
+            {
+                return targetOrganizationUnitId;
+            }
+
+            if (_currentOu.Id.HasValue && recipe.OrganizationUnitIds.Contains(_currentOu.Id.Value))
+            {
+                return _currentOu.Id;
+            }
+
+            return recipe.OrganizationUnitIds.First();
+        }
+
+        /// <summary>
         /// ✅ Cross-module orchestration: Recipe -> Ingredient cost map.
-        /// Hedef şube belirleme sırası: (1) reçete şubeye özelse HER ZAMAN kendi
-        /// OrganizationUnitId'si - ambient bağlamdan bağımsız; (2) tenant geneli reçetede
-        /// çağıranın verdiği targetOrganizationUnitId (senkronizasyon senaryosu); (3) hiçbiri
-        /// yoksa o anki (ambient) OrganizationUnit bağlamı - IMultiOrganizationUnit global filtresi
-        /// sayesinde sorgu otomatik daralır (bkz. OrganizationUnitFilteredDbContext).
+        /// Hedef şube, şubeye özel reçetelerde ResolveEffectiveOrganizationUnitId ile belirlenir;
+        /// tenant geneli reçetede ise hiçbiri yoksa o anki (ambient) OrganizationUnit bağlamı -
+        /// IMultiOrganizationUnit global filtresi sayesinde sorgu otomatik daralır (bkz.
+        /// OrganizationUnitFilteredDbContext).
         /// İlgili şubede stoklanmayan malzemeler için ham exception yerine anlamlı bir
         /// BusinessException fırlatılır (önceki davranış: KeyNotFoundException/InvalidOperationException).
         /// </summary>
@@ -430,9 +496,7 @@ namespace Restaurant.Recipes.Services
         {
             var definitionIds = recipe.Items.Select(i => i.IngredientId).Distinct().ToList();
 
-            var effectiveOrganizationUnitId = recipe.OrganizationUnitId != Guid.Empty
-                ? recipe.OrganizationUnitId
-                : targetOrganizationUnitId;
+            var effectiveOrganizationUnitId = ResolveEffectiveOrganizationUnitId(recipe, targetOrganizationUnitId);
 
             List<Ingredient> stockItems;
             if (effectiveOrganizationUnitId.HasValue)
@@ -518,20 +582,23 @@ namespace Restaurant.Recipes.Services
 
             var definitionDict = definitions.ToDictionary(d => d.Id);
 
-            // ✅ Cross-module (Identity): şubeye özel reçeteler için şube adı
-            string? organizationUnitName = null;
-            if (recipe.OrganizationUnitId != Guid.Empty)
+            // ✅ Cross-module (Identity): şubeye özel reçeteler için şube adları
+            var organizationUnitNames = new List<string>();
+            if (!recipe.IsTenantWide)
             {
-                var organizationUnit = await _organizationUnitRepository.FindAsync(recipe.OrganizationUnitId);
-                organizationUnitName = organizationUnit?.DisplayName;
+                var organizationUnits = await _organizationUnitRepository.GetListAsync(
+                    ou => recipe.OrganizationUnitIds.Contains(ou.Id));
+                var nameById = organizationUnits.ToDictionary(ou => ou.Id, ou => ou.DisplayName);
+
+                organizationUnitNames = recipe.OrganizationUnitIds
+                    .Select(id => nameById.TryGetValue(id, out var name) ? name : id.ToString())
+                    .ToList();
             }
 
-            // ✅ Cross-module: gösterilecek maliyet, reçete şubeye özelse kendi şubesinden,
-            // tenant geneliyse o anki (ambient) şubenin ProductOrganizationUnit kaydından gelir -
-            // artık tek bir paylaşılan Product.Cost yok, her şubenin kendi maliyeti var.
-            var costOrganizationUnitId = recipe.OrganizationUnitId != Guid.Empty
-                ? recipe.OrganizationUnitId
-                : _currentOu.Id;
+            // ✅ Cross-module: gösterilecek maliyet, reçete şubeye özelse ResolveEffectiveOrganizationUnitId
+            // ile belirlenen şubeden, tenant geneliyse o anki (ambient) şubenin ProductOrganizationUnit
+            // kaydından gelir - artık tek bir paylaşılan Product.Cost yok, her şubenin kendi maliyeti var.
+            var costOrganizationUnitId = ResolveEffectiveOrganizationUnitId(recipe, targetOrganizationUnitId: null);
 
             decimal? costPerPortion = null;
             var currency = product.Currency;
@@ -561,10 +628,8 @@ namespace Restaurant.Recipes.Services
                 PortionSize = recipe.PortionSize,
                 PortionUnit = recipe.PortionUnit,
                 IsActive = recipe.IsActive,
-                // recipe.OrganizationUnitId non-nullable Guid - tenant geneli Guid.Empty ile
-                // temsil ediliyor; DTO'da null olarak normalize ediyoruz (bkz. ValidateRecipeScopeAsync).
-                OrganizationUnitId = recipe.OrganizationUnitId == Guid.Empty ? (Guid?)null : recipe.OrganizationUnitId,
-                OrganizationUnitName = organizationUnitName,
+                OrganizationUnitIds = recipe.OrganizationUnitIds.ToList(),
+                OrganizationUnitNames = organizationUnitNames,
                 CostPerPortion = costPerPortion,
                 Currency = currency,
                 CreationTime = recipe.CreationTime,

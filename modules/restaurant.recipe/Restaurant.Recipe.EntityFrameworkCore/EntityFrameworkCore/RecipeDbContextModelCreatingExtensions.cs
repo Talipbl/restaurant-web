@@ -121,6 +121,39 @@ public static class RecipeDbContextModelCreatingExtensions
             });
 
             /* ========================================
+             * OWNED COLLECTION: OrganizationUnits (RecipeOrganizationUnit)
+             * Boş koleksiyon = tenant geneli (tüm şubeler); dolu ise yalnızca listelenen
+             * şube(ler)de geçerli - bkz. Recipe.IsTenantWide/IsAvailableIn.
+             * ======================================== */
+
+            b.OwnsMany(x => x.OrganizationUnits, ou =>
+            {
+                ou.ToTable(RecipeDbProperties.DbTablePrefix + "RecipeOrganizationUnits", RecipeDbProperties.DbSchema);
+
+                ou.WithOwner()
+                    .HasForeignKey("RecipeId"); // Shadow property
+
+                ou.HasKey(x => x.Id);
+
+                ou.Property(x => x.Id)
+                    .ValueGeneratedNever();
+
+                ou.Property(x => x.OrganizationUnitId)
+                    .IsRequired();
+
+                ou.HasIndex("RecipeId")
+                    .HasDatabaseName("IX_RecipeOrganizationUnits_RecipeId");
+
+                ou.HasIndex(x => x.OrganizationUnitId)
+                    .HasDatabaseName("IX_RecipeOrganizationUnits_OrganizationUnitId");
+
+                // Aynı reçete aynı şubede yalnızca bir kez listelenebilir
+                ou.HasIndex("RecipeId", nameof(RecipeOrganizationUnit.OrganizationUnitId))
+                    .IsUnique()
+                    .HasDatabaseName("IX_RecipeOrganizationUnits_RecipeId_OrganizationUnitId");
+            });
+
+            /* ========================================
              * INDEXES (Recipe)
              * ======================================== */
 
@@ -134,14 +167,11 @@ public static class RecipeDbContextModelCreatingExtensions
             b.HasIndex(x => x.IsActive)
                 .HasDatabaseName("IX_Recipes_IsActive");
 
-            // Composite: ProductId + IsActive (aktif reçete bulma için)
+            // Composite: ProductId + IsActive (aktif reçete bulma için; şube eşleşmesi artık
+            // OrganizationUnits ara tablosu üzerinden uygulama katmanında kontrol ediliyor -
+            // bkz. RecipeAppService.ValidateRecipeScopeAsync)
             b.HasIndex(x => new { x.ProductId, x.IsActive })
                 .HasDatabaseName("IX_Recipes_ProductId_IsActive");
-
-            // Composite: ProductId + OrganizationUnitId + IsActive (bir ürün için tenant geneli/
-            // şubeye özel aktif reçeteyi bulmak için)
-            b.HasIndex(x => new { x.ProductId, x.OrganizationUnitId, x.IsActive })
-                .HasDatabaseName("IX_Recipes_ProductId_OrganizationUnitId_IsActive");
 
             // Soft delete filtresi
             //b.HasQueryFilter(x => !x.IsDeleted);
