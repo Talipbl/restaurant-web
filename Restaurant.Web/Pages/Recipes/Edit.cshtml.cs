@@ -29,6 +29,8 @@ public class EditModel : RecipePageModel
 
     public string CurrentOrganizationUnitDisplayName { get; set; }
 
+    public List<SelectListItem> OrganizationUnitItems { get; set; } = new();
+
     /// <summary>
     /// Düzenleme modunda mevcut reçetenin kapsamını salt-okunur göstermek için.
     /// </summary>
@@ -106,8 +108,8 @@ public class EditModel : RecipePageModel
 
             SubrecipeIds = recipe.Subrecipes?.Select(sr => sr.Id).ToList() ?? new List<Guid>();
 
-            ExistingScopeDisplayName = recipe.OrganizationUnitId.HasValue && recipe.OrganizationUnitId != Guid.Empty
-                ? recipe.OrganizationUnitName ?? recipe.OrganizationUnitId.ToString()
+            ExistingScopeDisplayName = recipe.OrganizationUnitIds.Any()
+                ? string.Join(", ", recipe.OrganizationUnitNames)
                 : null;
 
             Cost = await TryCalculateCostAsync(Id!.Value);
@@ -145,6 +147,10 @@ public class EditModel : RecipePageModel
         var organizationUnitContext = await _organizationUnitContextAppService.GetAsync();
         CurrentOrganizationUnitId = organizationUnitContext.CurrentOrganizationUnitId;
         CurrentOrganizationUnitDisplayName = organizationUnitContext.CurrentOrganizationUnitDisplayName;
+
+        OrganizationUnitItems = organizationUnitContext.AccessibleOrganizationUnits
+            .Select(ou => new SelectListItem { Value = ou.Id.ToString(), Text = ou.DisplayName })
+            .ToList();
 
         var recipes = await _recipeAppService.GetListAsync(new GetRecipeListDto { MaxResultCount = 1000 });
         SubrecipeItems = recipes.Items

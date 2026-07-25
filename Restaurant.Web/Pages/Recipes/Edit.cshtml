@@ -81,23 +81,42 @@
                     else
                     {
                         <div>
-                            @if (Model.CurrentOrganizationUnitId.HasValue && Model.CurrentOrganizationUnitId != Guid.Empty)
-                            {
-                                <div class="form-text" id="branchScopeInfo">
-                                    @L["WillBeCreatedForCurrentBranch"]: <strong>@Model.CurrentOrganizationUnitDisplayName</strong>
+                            <div id="ambientScopeInfo">
+                                @if (Model.CurrentOrganizationUnitId.HasValue && Model.CurrentOrganizationUnitId != Guid.Empty)
+                                {
+                                    <div class="form-text" id="branchScopeInfo">
+                                        @L["WillBeCreatedForCurrentBranch"]: <strong>@Model.CurrentOrganizationUnitDisplayName</strong>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="alert alert-warning py-2 px-2 mb-2" id="noBranchSelectedWarning">
+                                        @L["NoBranchSelectedWarning"]
+                                    </div>
+                                }
+                            </div>
+                            <div id="organizationUnitsGroup" data-ambient-ou-id="@Model.CurrentOrganizationUnitId" hidden>
+                                <div class="form-text mb-1">@L["BranchesHint"]</div>
+                                <button type="button" class="btn btn-sm btn-outline-primary mb-2" id="recipeOpenAllBranchesBtn">
+                                    <i class="fa fa-globe"></i> @L["OpenToAllBranches"]
+                                </button>
+                                <span class="badge bg-info ms-2" id="recipeTenantWideBadge" hidden>@L["TenantWide"]</span>
+                                <div class="border rounded p-2">
+                                    @if (!Model.OrganizationUnitItems.Any())
+                                    {
+                                        <div class="text-muted">@L["NoBranchesFound"]</div>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var item in Model.OrganizationUnitItems)
+                                        {
+                                            <div class="form-check">
+                                                <input class="form-check-input recipe-branch-checkbox" type="checkbox" value="@item.Value" id="RecipeBranch_@item.Value" />
+                                                <label class="form-check-label" for="RecipeBranch_@item.Value">@item.Text</label>
+                                            </div>
+                                        }
+                                    }
                                 </div>
-                            }
-                            else
-                            {
-                                <div class="alert alert-warning py-2 px-2 mb-2" id="noBranchSelectedWarning">
-                                    @L["NoBranchSelectedWarning"]
-                                </div>
-                            }
-                            <div class="form-check" id="applyToAllOrganizationUnitsGroup" hidden>
-                                <input class="form-check-input" type="checkbox" id="ApplyToAllOrganizationUnits" />
-                                <label class="form-check-label" for="ApplyToAllOrganizationUnits">
-                                    @L["ApplyToAllOrganizationUnits"]
-                                </label>
                             </div>
                         </div>
                     }

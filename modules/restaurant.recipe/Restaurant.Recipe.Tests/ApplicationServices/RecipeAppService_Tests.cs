@@ -499,7 +499,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 {
                     new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 },
-                ApplyToAllOrganizationUnits = true
+                OrganizationUnitIds = new List<Guid>()
             });
 
             // Tenant geneli reçete: stoku uygun olan HER şubede ayrı hesaplanır - burada tek
@@ -626,7 +626,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     {
                         new() { IngredientId = definition.Id, Quantity = 10, UnitCode = "g" }
                     },
-                    ApplyToAllOrganizationUnits = true
+                    OrganizationUnitIds = new List<Guid>()
                 });
 
                 // Şube 2 bağlamına geç - burada bu ingredient hiç stoklanmıyor.
@@ -684,7 +684,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 }
             });
 
-            dto.OrganizationUnitId.ShouldBe(branch.Id);
+            dto.OrganizationUnitIds.ShouldBe(new List<Guid> { branch.Id });
 
             // Reçete oluşturma hâlâ maliyet hesaplamıyor/yazmıyor (bkz. Madde 1).
             var cost = await GetProductCostAsync(product.Id, branch.Id);
@@ -740,8 +740,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 }
             });
 
-            tenantWide.OrganizationUnitId.ShouldBeNull();
-            branchSpecific.OrganizationUnitId.ShouldBe(branch.Id);
+            tenantWide.OrganizationUnitIds.ShouldBeEmpty();
+            branchSpecific.OrganizationUnitIds.ShouldBe(new List<Guid> { branch.Id });
         });
     }
 
@@ -777,6 +777,94 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             result.Items.ShouldContain(r => r.Id == tenantWide.Id);
             result.Items.ShouldNotContain(r => r.Id == branch1Recipe.Id);
+        });
+    }
+
+    /// <summary>
+    /// Bir reçete birden fazla (ama tümü değil) belirli şubeye açıkça atanabilmeli: yalnızca o
+    /// şubelerde listelenmeli/geçerli olmalı, diğer şubelerde görünmemeli; maliyet senkronizasyonu
+    /// da yalnızca atandığı şubelere yazılmalı.
+    /// </summary>
+    [Fact]
+    public async Task Should_Assign_Recipe_To_Multiple_Specific_Branches()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch1 = await CreateTestOrganizationUnitAsync();
+            var branch2 = await CreateTestOrganizationUnitAsync();
+            var branch3 = await CreateTestOrganizationUnitAsync();
+            var product = await CreateTestProductAsync();
+
+            // Aynı tanım (IngredientDefinition) iki şubede de stoklu olsun - RecipeItem tek bir
+            // tanıma işaret eder, maliyet ise her şubenin kendi Ingredient (stok) kaydından gelir.
+            _currentOu.Change(branch1.Id);
+            var definition = await CreateTestIngredientAsync("Multi Branch Ingredient", "ING-MB", unitCost: 2m);
+
+            var branch3Stock = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 2m, currency: "TRY");
+            branch3Stock.OrganizationUnitId = branch3.Id;
+            await _ingredientRepository.InsertAsync(branch3Stock, autoSave: true);
+
+            var multiBranchRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = definition.Id, Quantity = 10, UnitCode = "g" }
+                },
+                OrganizationUnitIds = new List<Guid> { branch1.Id, branch3.Id }
+            });
+
+            multiBranchRecipe.OrganizationUnitIds.ShouldBe(new List<Guid> { branch1.Id, branch3.Id }, ignoreOrder: true);
+
+            // Listeleme: yalnızca atandığı şubelerde görünmeli.
+            var branch1List = await _recipeAppService.GetListAsync(new GetRecipeListDto { OrganizationUnitId = branch1.Id });
+            branch1List.Items.ShouldContain(r => r.Id == multiBranchRecipe.Id);
+
+            var branch3List = await _recipeAppService.GetListAsync(new GetRecipeListDto { OrganizationUnitId = branch3.Id });
+            branch3List.Items.ShouldContain(r => r.Id == multiBranchRecipe.Id);
+
+            var branch2List = await _recipeAppService.GetListAsync(new GetRecipeListDto { OrganizationUnitId = branch2.Id });
+            branch2List.Items.ShouldNotContain(r => r.Id == multiBranchRecipe.Id);
+
+            // Maliyet senkronizasyonu yalnızca atandığı iki şubeye yazılmalı, branch2'ye değil.
+            await _recipeAppService.UpdateProductCostFromRecipeAsync(multiBranchRecipe.Id);
+
+            (await GetProductCostAsync(product.Id, branch1.Id)).ShouldBe(20m); // 10g * 2 TRY/g
+            (await GetProductCostAsync(product.Id, branch3.Id)).ShouldBe(20m);
+            (await GetProductCostAsync(product.Id, branch2.Id)).ShouldBeNull();
+
+            // branch2 hâlâ boşta - aynı ürün için branch2'ye özel yeni bir reçete çakışmamalı.
+            _currentOu.Change(branch2.Id);
+            var branch2Recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientId = definition.Id, Quantity = 5, UnitCode = "g" }
+                }
+            });
+            branch2Recipe.OrganizationUnitIds.ShouldBe(new List<Guid> { branch2.Id });
+
+            // Ama branch1 ile örtüşen bir çoklu-şube reçetesi (branch1 + branch2) çakışmalı.
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _recipeAppService.CreateAsync(new CreateRecipeDto
+                {
+                    ProductId = product.Id,
+                    PortionSize = 1,
+                    PortionUnit = "pcs",
+                    Items = new List<CreateRecipeItemDto>
+                    {
+                        new() { IngredientId = definition.Id, Quantity = 5, UnitCode = "g" }
+                    },
+                    OrganizationUnitIds = new List<Guid> { branch1.Id, branch2.Id }
+                });
+            });
+            exception.Code.ShouldBe("Recipe:DuplicateActiveRecipeForScope");
         });
     }
 
@@ -849,7 +937,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             {
                 new() { IngredientId = ingredientId, Quantity = quantity, UnitCode = "g" }
             },
-            ApplyToAllOrganizationUnits = applyToAllOrganizationUnits
+            OrganizationUnitIds = applyToAllOrganizationUnits ? new List<Guid>() : null
         };
     }
 

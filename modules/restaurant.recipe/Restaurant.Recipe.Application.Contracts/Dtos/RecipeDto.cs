@@ -15,14 +15,15 @@ namespace Restaurant.Recipes.Dtos
         public bool IsActive { get; set; }
 
         /// <summary>
-        /// Null ise tenant geneli (herkese açık) reçete; dolu ise yalnızca bu şubeye özel.
+        /// Boşsa tenant geneli (tüm şubelerde geçerli) reçete; dolu ise yalnızca listelenen
+        /// şube(ler)de geçerli.
         /// </summary>
-        public Guid? OrganizationUnitId { get; set; }
+        public List<Guid> OrganizationUnitIds { get; set; } = new();
 
         /// <summary>
-        /// Cross-module (Identity) - OrganizationUnitId doluysa şube adı.
+        /// Cross-module (Identity) - OrganizationUnitIds'e karşılık gelen şube adları (aynı sırada).
         /// </summary>
-        public string? OrganizationUnitName { get; set; }
+        public List<string> OrganizationUnitNames { get; set; } = new();
 
         public List<RecipeItemDto> Items { get; set; }
 

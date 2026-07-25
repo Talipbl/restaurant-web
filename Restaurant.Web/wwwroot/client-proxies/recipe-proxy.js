@@ -78,6 +78,14 @@
       }, ajaxParams));
     };
 
+    restaurant.recipes.controllers.recipe.setOrganizationUnits = function(id, organizationUnitIds, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/recipes/' + id + '/organization-units',
+        type: 'PUT',
+        data: JSON.stringify(organizationUnitIds)
+      }, ajaxParams));
+    };
+
   })();
 
 })();

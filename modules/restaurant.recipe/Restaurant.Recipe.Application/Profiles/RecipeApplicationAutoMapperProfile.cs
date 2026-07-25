@@ -18,7 +18,7 @@ namespace Restaurant.Recipes.Profiles
                 .ForMember(dest => dest.CostPerPortion, opt => opt.Ignore()) // Manuel set edilecek
                 .ForMember(dest => dest.Currency, opt => opt.Ignore()) // Manuel set edilecek
                 .ForMember(dest => dest.Subrecipes, opt => opt.Ignore()) // Manuel set edilecek
-                .ForMember(dest => dest.OrganizationUnitName, opt => opt.Ignore());
+                .ForMember(dest => dest.OrganizationUnitNames, opt => opt.Ignore()); // Manuel set edilecek (cross-module)
 
             // CreateRecipeDto -> Recipe (entity oluşturma için değil, sadece referans)
             // Not: Entity oluşturma constructor ile yapılır, bu mapping kullanılmayacak

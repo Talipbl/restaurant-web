@@ -9,15 +9,49 @@
     var recipeId = document.getElementById('RecipeId').value;
     var isEditMode = !!recipeId;
 
-    // Tüm şubelerde geçerli (tenant geneli) reçete oluşturma yetkiye bağlı - yoksa checkbox hiç
-    // gösterilmiyor ve reçete her zaman o anki (ambient) şubeye özel oluşturulur. Sunucu tarafı
-    // yetkiyi zaten ayrıca doğruluyor (bkz. RecipeAppService.ResolveOrganizationUnitScopeAsync);
+    // Belirli/birden çok şube seçimi ve tenant geneli oluşturma yetkiye bağlı - yoksa şube listesi
+    // hiç gösterilmiyor ve reçete her zaman o anki (ambient) şubeye özel oluşturulur. Sunucu tarafı
+    // yetkiyi zaten ayrıca doğruluyor (bkz. RecipeAppService.ResolveOrganizationUnitIdsAsync);
     // burası sadece UX.
-    if (!isEditMode) {
-        var applyToAllGroup = document.getElementById('applyToAllOrganizationUnitsGroup');
-        if (applyToAllGroup && abp.auth.isGranted('Recipe.Recipes.CreateForAllOrganizationUnits')) {
-            applyToAllGroup.hidden = false;
+    var canCreateForAllOrganizationUnits = abp.auth.isGranted('Recipe.Recipes.CreateForAllOrganizationUnits');
+    var recipeTenantWideMode = false;
+
+    if (!isEditMode && canCreateForAllOrganizationUnits) {
+        var organizationUnitsGroup = document.getElementById('organizationUnitsGroup');
+        var ambientScopeInfo = document.getElementById('ambientScopeInfo');
+        if (organizationUnitsGroup) {
+            organizationUnitsGroup.hidden = false;
         }
+        if (ambientScopeInfo) {
+            ambientScopeInfo.hidden = true;
+        }
+
+        // Varsayılan: o anki (ambient) şube işaretli gelsin - eski tekil davranışla aynı varsayılanı korur.
+        var ambientId = organizationUnitsGroup.dataset.ambientOuId;
+        var ambientCheckbox = ambientId && document.getElementById('RecipeBranch_' + ambientId);
+        if (ambientCheckbox) {
+            ambientCheckbox.checked = true;
+        }
+
+        var recipeOpenAllBranchesBtn = document.getElementById('recipeOpenAllBranchesBtn');
+        var recipeTenantWideBadge = document.getElementById('recipeTenantWideBadge');
+
+        function updateRecipeTenantWideUI() {
+            document.querySelectorAll('.recipe-branch-checkbox').forEach(function (cb) {
+                cb.disabled = recipeTenantWideMode;
+                if (recipeTenantWideMode) {
+                    cb.checked = false;
+                }
+            });
+            recipeTenantWideBadge.hidden = !recipeTenantWideMode;
+            recipeOpenAllBranchesBtn.classList.toggle('btn-outline-primary', !recipeTenantWideMode);
+            recipeOpenAllBranchesBtn.classList.toggle('btn-primary', recipeTenantWideMode);
+        }
+
+        recipeOpenAllBranchesBtn.addEventListener('click', function () {
+            recipeTenantWideMode = !recipeTenantWideMode;
+            updateRecipeTenantWideUI();
+        });
     }
 
     function wireRemoveButtons() {
@@ -109,13 +143,31 @@
             return;
         }
 
-        var applyToAllCheckbox = document.getElementById('ApplyToAllOrganizationUnits');
-        var applyToAllOrganizationUnits = !!(applyToAllCheckbox && applyToAllCheckbox.checked);
-        var noBranchSelectedWarning = document.getElementById('noBranchSelectedWarning');
+        // null = ambient (o anki) tek şube (varsayılan, yetki gerekmez); [] = tenant geneli;
+        // dolu liste = seçilen şube(ler) - ikisi de CreateForAllOrganizationUnits yetkisi ister
+        // (bkz. RecipeAppService.ResolveOrganizationUnitIdsAsync).
+        var organizationUnitIds = null;
 
-        if (!isEditMode && !applyToAllOrganizationUnits && noBranchSelectedWarning) {
-            abp.message.error(l('NoBranchSelectedWarning'));
-            return;
+        if (!isEditMode && canCreateForAllOrganizationUnits) {
+            if (recipeTenantWideMode) {
+                organizationUnitIds = [];
+            } else {
+                organizationUnitIds = [];
+                document.querySelectorAll('.recipe-branch-checkbox:checked').forEach(function (cb) {
+                    organizationUnitIds.push(cb.value);
+                });
+
+                if (organizationUnitIds.length === 0) {
+                    abp.message.error(l('NoBranchSelectedWarning'));
+                    return;
+                }
+            }
+        } else if (!isEditMode) {
+            var noBranchSelectedWarning = document.getElementById('noBranchSelectedWarning');
+            if (noBranchSelectedWarning) {
+                abp.message.error(l('NoBranchSelectedWarning'));
+                return;
+            }
         }
 
         var dto = {
@@ -137,7 +189,7 @@
             request = recipeApi.update(recipeId, dto);
         } else {
             dto.productId = productId;
-            dto.applyToAllOrganizationUnits = applyToAllOrganizationUnits;
+            dto.organizationUnitIds = organizationUnitIds;
 
             request = recipeApi.create(dto);
         }

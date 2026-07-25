@@ -131,7 +131,8 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("IngredientDefinitionId", "OrganizationUnitId")
                         .IsUnique()
-                        .HasDatabaseName("IX_Ingredients_IngredientDefinitionId_OrganizationUnitId");
+                        .HasDatabaseName("IX_Ingredients_IngredientDefinitionId_OrganizationUnitId")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("TenantId", "OrganizationUnitId");
 
@@ -203,16 +204,22 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("TenantIdForUniqueness")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("IX_IngredientDefinitions_Code");
+                    b.HasKey("Id");
 
                     b.HasIndex("Name")
                         .HasDatabaseName("IX_IngredientDefinitions_Name");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantIdForUniqueness", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_IngredientDefinitions_TenantId_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Inventory_IngredientDefinitions", (string)null);
                 });
@@ -366,16 +373,17 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
+                    b.Property<Guid>("TenantIdForUniqueness")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Suppliers_Code");
 
                     b.HasIndex("IdentityNumber")
                         .HasDatabaseName("IX_Suppliers_IdentityNumber");
@@ -387,6 +395,11 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("Title")
                         .HasDatabaseName("IX_Suppliers_Title");
+
+                    b.HasIndex("TenantIdForUniqueness", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Suppliers_TenantId_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Inventory_Suppliers", (string)null);
                 });
@@ -489,6 +502,11 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
+                    b.Property<Guid>("TenantIdForUniqueness")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -501,10 +519,6 @@ namespace Restaurant.Web.Migrations
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("IX_Products_CategoryId");
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Products_Code");
-
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_Products_IsActive");
 
@@ -515,6 +529,11 @@ namespace Restaurant.Web.Migrations
                         .HasDatabaseName("IX_Products_Name");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantIdForUniqueness", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Products_TenantId_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("CategoryId", "IsActive", "DisplayOrder")
                         .HasDatabaseName("IX_Products_CategoryId_IsActive_DisplayOrder");
@@ -608,11 +627,12 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("TenantIdForUniqueness")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("IX_ProductCategories_Code");
+                    b.HasKey("Id");
 
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_ProductCategories_IsActive");
@@ -627,6 +647,11 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("IsActive", "DisplayOrder")
                         .HasDatabaseName("IX_ProductCategories_IsActive_DisplayOrder");
+
+                    b.HasIndex("TenantIdForUniqueness", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProductCategories_TenantId_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Product_ProductCategories", (string)null);
                 });
@@ -773,9 +798,6 @@ namespace Restaurant.Web.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid>("OrganizationUnitId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<decimal>("PortionSize")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 4)
@@ -812,9 +834,6 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("ProductId", "IsActive")
                         .HasDatabaseName("IX_Recipes_ProductId_IsActive");
-
-                    b.HasIndex("ProductId", "OrganizationUnitId", "IsActive")
-                        .HasDatabaseName("IX_Recipes_ProductId_OrganizationUnitId_IsActive");
 
                     b.ToTable("Recipe_Recipes", (string)null);
                 });
@@ -2904,7 +2923,38 @@ namespace Restaurant.Web.Migrations
                                 .HasForeignKey("RecipeId");
                         });
 
+                    b.OwnsMany("Restaurant.Recipes.RecipeOrganizationUnit", "OrganizationUnits", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("OrganizationUnitId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("RecipeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("OrganizationUnitId")
+                                .HasDatabaseName("IX_RecipeOrganizationUnits_OrganizationUnitId");
+
+                            b1.HasIndex("RecipeId")
+                                .HasDatabaseName("IX_RecipeOrganizationUnits_RecipeId");
+
+                            b1.HasIndex("RecipeId", "OrganizationUnitId")
+                                .IsUnique()
+                                .HasDatabaseName("IX_RecipeOrganizationUnits_RecipeId_OrganizationUnitId");
+
+                            b1.ToTable("Recipe_RecipeOrganizationUnits", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RecipeId");
+                        });
+
                     b.Navigation("Items");
+
+                    b.Navigation("OrganizationUnits");
                 });
 
             modelBuilder.Entity("Volo.Abp.AuditLogging.AuditLogAction", b =>

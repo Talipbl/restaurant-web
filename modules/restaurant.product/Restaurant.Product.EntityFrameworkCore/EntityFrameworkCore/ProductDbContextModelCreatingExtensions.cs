@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Products.Constants;
 using Restaurant.Products.Entities;
+using System;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
@@ -93,9 +94,15 @@ public static class ProductDbContextModelCreatingExtensions
              * ======================================== */
             b.HasIndex(x => x.TenantId);
 
-            b.HasIndex(x => x.Code)
+            // Code, tenant sınırları içinde benzersiz olmalı - bkz. ProductCategory'deki aynı
+            // desen (COALESCE ile hesaplanan sütun + soft-delete filtresi) için gerekçe.
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(Product.Code))
                 .IsUnique()
-                .HasDatabaseName("IX_Products_Code");
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Products_TenantId_Code");
 
             b.HasIndex(x => x.Name)
                 .HasDatabaseName("IX_Products_Name");
@@ -213,9 +220,18 @@ public static class ProductDbContextModelCreatingExtensions
              * ======================================== */
             b.HasIndex(x => x.TenantId);
 
-            b.HasIndex(x => x.Code)
+            // Code, tenant sınırları içinde benzersiz olmalı - tek başına global unique index
+            // farklı tenant'ların aynı kodu kullanmasını (yanlışlıkla) engelliyordu. TenantId
+            // nullable (host = null) olduğundan SQL Server'ın "NULL != NULL" davranışı host'a ait
+            // birden fazla satırın aynı kodu almasına izin verirdi - hesaplanan bir sütunla
+            // (COALESCE) normalize ediyoruz.
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(ProductCategory.Code))
                 .IsUnique()
-                .HasDatabaseName("IX_ProductCategories_Code");
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_ProductCategories_TenantId_Code");
 
             b.HasIndex(x => x.Name)
                 .HasDatabaseName("IX_ProductCategories_Name");

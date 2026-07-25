@@ -33,5 +33,12 @@ namespace Restaurant.Recipes.Services
         /// Reçete maliyetini hesapla ve Product'a kaydet
         /// </summary>
         Task UpdateProductCostFromRecipeAsync(Guid recipeId);
+
+        /// <summary>
+        /// Reçetenin atandığı şube listesini verilen listeyle birebir eşleşecek şekilde günceller.
+        /// Boş liste = tenant geneli. RecipePermissions.Recipes.CreateForAllOrganizationUnits
+        /// yetkisi gerektirir - bkz. RecipeAppService.SetOrganizationUnitsAsync.
+        /// </summary>
+        Task<RecipeDto> SetOrganizationUnitsAsync(Guid id, List<Guid> organizationUnitIds);
     }
 }

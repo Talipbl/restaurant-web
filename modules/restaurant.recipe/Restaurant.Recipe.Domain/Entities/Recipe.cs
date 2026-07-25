@@ -1,5 +1,4 @@
-﻿using Restaurant.Shared.Organizations;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -13,7 +12,7 @@ namespace Restaurant.Recipes
     /// <summary>
     /// Bir ürünün nasıl yapıldığını tanımlayan reçete
     /// </summary>
-    public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
+    public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         /// <summary>
         /// Hangi ürün için reçete (Product modülünden referans)
@@ -63,11 +62,24 @@ namespace Restaurant.Recipes
         public string Subrecipes { get; private set; }
 
         public Guid? TenantId {  get; private set; }
-        public Guid OrganizationUnitId { get; set; }
+
+        /// <summary>
+        /// Reçetenin geçerli olduğu şubeler. Boşsa tenant geneli (tüm şubelerde geçerli);
+        /// dolu ise yalnızca listelenen şube(ler)de geçerli - bkz. IsTenantWide/IsAvailableIn.
+        /// </summary>
+        public List<RecipeOrganizationUnit> OrganizationUnits { get; private set; }
+
+        /// <summary>
+        /// Hiçbir şubeye özel değil - tüm şubelerde geçerli.
+        /// </summary>
+        public bool IsTenantWide => !OrganizationUnits.Any();
+
+        public IReadOnlyList<Guid> OrganizationUnitIds => OrganizationUnits.Select(x => x.OrganizationUnitId).ToList();
 
         private Recipe()
         {
             Items = new List<RecipeItem>();
+            OrganizationUnits = new List<RecipeOrganizationUnit>();
             Subrecipes = string.Empty;
         }
 
@@ -77,16 +89,36 @@ namespace Restaurant.Recipes
             decimal portionSize = 1,
             string portionUnit = "pcs",
             string? name = null,
-            Guid? organizationUnitId = null
+            IEnumerable<Guid>? organizationUnitIds = null
         ) : base(id)
         {
             ProductId = productId;
             SetPortionSize(portionSize, portionUnit);
             Name = name;
-            OrganizationUnitId = organizationUnitId ?? Guid.Empty;
             IsActive = true;
             Items = new List<RecipeItem>();
+            OrganizationUnits = new List<RecipeOrganizationUnit>();
+            SetOrganizationUnits(organizationUnitIds ?? Enumerable.Empty<Guid>());
             Subrecipes = string.Empty;
+        }
+
+        /// <summary>
+        /// Reçetenin geçerli olduğu şube listesini değiştirir. Boş liste = tenant geneli.
+        /// </summary>
+        public void SetOrganizationUnits(IEnumerable<Guid> organizationUnitIds)
+        {
+            OrganizationUnits = organizationUnitIds
+                .Distinct()
+                .Select(ouId => new RecipeOrganizationUnit(Guid.NewGuid(), ouId))
+                .ToList();
+        }
+
+        /// <summary>
+        /// Bu reçete verilen şubede geçerli mi? Tenant geneli reçeteler her şubede geçerlidir.
+        /// </summary>
+        public bool IsAvailableIn(Guid organizationUnitId)
+        {
+            return IsTenantWide || OrganizationUnits.Any(x => x.OrganizationUnitId == organizationUnitId);
         }
 
         public void SetPortionSize(decimal size, string unit)
