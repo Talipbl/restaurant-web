@@ -11,6 +11,9 @@
     var canDelete = abp.auth.isGranted('Recipe.Recipes.Delete');
     var canActivate = abp.auth.isGranted('Recipe.Recipes.Activate');
     var canDeactivate = abp.auth.isGranted('Recipe.Recipes.Deactivate');
+    // Şube ataması değiştirme her zaman açık bir kapsam belirleme eylemi olduğundan sunucu
+    // tarafında da her zaman bu yetkiyi ister (bkz. RecipeAppService.SetOrganizationUnitsAsync).
+    var canManageBranches = abp.auth.isGranted('Recipe.Recipes.CreateForAllOrganizationUnits');
 
     var newRecipeButton = document.getElementById('newRecipeButton');
     if (newRecipeButton && !canCreate) {
@@ -65,10 +68,10 @@
                 },
                 {
                     title: l('Scope'),
-                    data: 'organizationUnitId',
+                    data: 'organizationUnitIds',
                     render: function (data, type, row) {
-                        return data
-                            ? '<span class="badge bg-secondary">' + (row.organizationUnitName || l('BranchSpecific')) + '</span>'
+                        return data && data.length > 0
+                            ? '<span class="badge bg-secondary">' + (row.organizationUnitNames || []).join(', ') + '</span>'
                             : '<span class="badge bg-info">' + l('TenantWide') + '</span>';
                     }
                 },
@@ -91,6 +94,10 @@
 
                         if (canUpdate) {
                             html += '<a href="' + abp.appPath + 'Recipes/Edit?id=' + row.id + '" class="btn btn-primary btn-sm" title="' + l('Edit') + '"><i class="fa fa-edit"></i></a>';
+                        }
+
+                        if (canManageBranches) {
+                            html += '<button type="button" class="btn btn-secondary btn-sm action-branches" title="' + l('Branches') + '"><i class="fa fa-code-branch"></i></button>';
                         }
 
                         if (row.isActive) {
@@ -166,4 +173,68 @@
             }
         });
     });
+
+    // --- Manage Branches modal ---
+
+    if (canManageBranches) {
+        var manageRecipeBranchesModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('manageRecipeBranchesModal'));
+        var manageRecipeOpenAllBranchesBtn = document.getElementById('manageRecipeOpenAllBranchesBtn');
+        var manageRecipeTenantWideBadge = document.getElementById('manageRecipeTenantWideBadge');
+        var manageRecipeTenantWideMode = false;
+
+        function updateManageRecipeTenantWideUI() {
+            document.querySelectorAll('.manage-recipe-branch-checkbox').forEach(function (cb) {
+                cb.disabled = manageRecipeTenantWideMode;
+                if (manageRecipeTenantWideMode) {
+                    cb.checked = false;
+                }
+            });
+            manageRecipeTenantWideBadge.hidden = !manageRecipeTenantWideMode;
+            manageRecipeOpenAllBranchesBtn.classList.toggle('btn-outline-primary', !manageRecipeTenantWideMode);
+            manageRecipeOpenAllBranchesBtn.classList.toggle('btn-primary', manageRecipeTenantWideMode);
+        }
+
+        manageRecipeOpenAllBranchesBtn.addEventListener('click', function () {
+            manageRecipeTenantWideMode = !manageRecipeTenantWideMode;
+            updateManageRecipeTenantWideUI();
+        });
+
+        recipesTableBody.on('click', '.action-branches', function () {
+            var record = dataTable.row($(this).closest('tr')).data();
+
+            document.getElementById('ManageRecipeBranches_RecipeId').value = record.id;
+            document.getElementById('ManageRecipeBranches_RecipeName').textContent = record.name || record.productName || '';
+
+            var ids = (record.organizationUnitIds || []).map(String);
+            manageRecipeTenantWideMode = ids.length === 0;
+            document.querySelectorAll('.manage-recipe-branch-checkbox').forEach(function (checkbox) {
+                checkbox.checked = ids.indexOf(checkbox.value) !== -1;
+            });
+            updateManageRecipeTenantWideUI();
+
+            manageRecipeBranchesModal.show();
+        });
+
+        document.getElementById('manageRecipeBranchesForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var recipeId = document.getElementById('ManageRecipeBranches_RecipeId').value;
+
+            var organizationUnitIds = [];
+            if (!manageRecipeTenantWideMode) {
+                document.querySelectorAll('.manage-recipe-branch-checkbox:checked').forEach(function (cb) {
+                    organizationUnitIds.push(cb.value);
+                });
+
+                if (organizationUnitIds.length === 0) {
+                    abp.message.error(l('NoBranchSelectedWarning'));
+                    return;
+                }
+            }
+
+            recipeApi.setOrganizationUnits(recipeId, organizationUnitIds).then(function () {
+                manageRecipeBranchesModal.hide();
+                dataTable.ajax.reload();
+            });
+        });
+    }
 })();

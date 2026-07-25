@@ -66,7 +66,12 @@
     "BranchSpecific": "Branch-Specific",
     "ApplyToAllOrganizationUnits": "Apply to all branches (tenant-wide)",
     "WillBeCreatedForCurrentBranch": "This recipe will be created for",
-    "NoBranchSelectedWarning": "No branch is selected. Select a branch, or (if you have permission) check 'Apply to all branches'.",
+    "NoBranchSelectedWarning": "No branch is selected. Select at least one branch, or open to all branches.",
+    "Branches": "Branches",
+    "BranchesHint": "If you don't select any branch, the recipe applies only where you explicitly assign it. Select multiple branches to make it available in exactly those; open to all branches for a tenant-wide recipe.",
+    "OpenToAllBranches": "Open to all branches",
+    "ManageBranches": "Manage Branches",
+    "NoBranchesFound": "No branches found.",
 
     "Recipe:IngredientCostNotProvided": "Cost info not provided for ingredient {IngredientId}",
     "Recipe:MixedCurrency": "All ingredients must have the same currency",

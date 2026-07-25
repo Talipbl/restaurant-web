@@ -67,7 +67,12 @@
     "BranchSpecific": "Şubeye Özel",
     "ApplyToAllOrganizationUnits": "Tüm şubelerde geçerli olsun (tenant geneli)",
     "WillBeCreatedForCurrentBranch": "Bu reçete şu şube için oluşturulacak",
-    "NoBranchSelectedWarning": "Şube seçili değil. Bir şube seçin ya da (yetkiniz varsa) 'Tüm şubelerde geçerli olsun' seçeneğini işaretleyin.",
+    "NoBranchSelectedWarning": "Şube seçili değil. En az bir şube seçin ya da tüm şubelere açın.",
+    "Branches": "Şubeler",
+    "BranchesHint": "Hiç şube seçmezseniz reçete yalnızca açıkça atadığınız yer(ler)de geçerli olur. Birden çok şube seçerek tam olarak o şubelerde kullanılabilir hale getirebilir, ya da tüm şubelere açarak tenant geneli bir reçete oluşturabilirsiniz.",
+    "OpenToAllBranches": "Tüm Şubelere Aç",
+    "ManageBranches": "Şube Yönetimi",
+    "NoBranchesFound": "Şube bulunamadı.",
 
     "Recipe:IngredientCostNotProvided": "{IngredientId} numaralı malzeme için maliyet bilgisi sağlanmadı",
     "Recipe:MixedCurrency": "Tüm malzemeler aynı para birimine sahip olmalıdır",

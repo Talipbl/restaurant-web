@@ -65,6 +65,44 @@
     </abp-card-body>
 </abp-card>
 
+<!-- Manage Branches Modal -->
+<div class="modal fade" id="manageRecipeBranchesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="manageRecipeBranchesForm">
+                <input type="hidden" id="ManageRecipeBranches_RecipeId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["ManageBranches"] <small class="text-muted" id="ManageRecipeBranches_RecipeName"></small></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <button type="button" class="btn btn-sm btn-outline-primary mb-2" id="manageRecipeOpenAllBranchesBtn">
+                        <i class="fa fa-globe"></i> @L["OpenToAllBranches"]
+                    </button>
+                    <span class="badge bg-info ms-2" id="manageRecipeTenantWideBadge" hidden>@L["TenantWide"]</span>
+                    <div class="border rounded p-2 mt-2">
+                        @foreach (var item in Model.OrganizationUnitItems)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input manage-recipe-branch-checkbox" type="checkbox" value="@item.Value" id="ManageRecipeBranches_OU_@item.Value" />
+                                <label class="form-check-label" for="ManageRecipeBranches_OU_@item.Value">@item.Text</label>
+                            </div>
+                        }
+                        @if (!Model.OrganizationUnitItems.Any())
+                        {
+                            <div class="text-muted">@L["NoBranchesFound"]</div>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section scripts
 {
     <script src="~/client-proxies/recipe-proxy.js"></script>
