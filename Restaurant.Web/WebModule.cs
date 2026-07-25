@@ -535,7 +535,7 @@ public class WebModule : AbpModule
         app.UseDynamicClaims();
         app.UseAuthorization();
 
-        app.UseMiddleware<CurrentOrganizationUnitFromSettingMiddleware>();
+        app.UseMiddleware<CurrentOrganizationUnitMiddleware>();
 
         app.UseSwagger();
         app.UseAbpSwaggerUI(options =>

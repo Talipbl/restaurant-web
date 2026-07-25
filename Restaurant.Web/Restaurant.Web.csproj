@@ -35,6 +35,7 @@
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.Application/Restaurant.Shared.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.HttpApi/Restaurant.Shared.HttpApi.csproj" />
+    <ProjectReference Include= "../modules/restaurant.shared/Restaurant.Shared.Core/Restaurant.Shared.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />

@@ -23,6 +23,9 @@
     },
     "Restaurant.Shared.EntityFrameworkCore": {
       "path": "Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.abppkg"
+    },
+    "Restaurant.Shared.Core": {
+      "path": "Restaurant.Shared.Core/Restaurant.Shared.Core.abppkg"
     }
   }
 }
