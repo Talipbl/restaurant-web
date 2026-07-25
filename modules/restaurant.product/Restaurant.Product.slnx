@@ -6,5 +6,4 @@
   <Project Path="Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
   <Project Path="Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
   <Project Path="Restaurant.Product.Tests/Restaurant.Product.Tests.csproj" />
-  <Project Path="Restaurant.Product.Web/Restaurant.Product.Web.csproj" />
 </Solution>

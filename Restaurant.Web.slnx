@@ -13,7 +13,6 @@
         <Project Path="modules/restaurant.product/Restaurant.Product.Tests/Restaurant.Product.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>
-        <Project Path="modules/restaurant.product/Restaurant.Product.Web/Restaurant.Product.Web.csproj" />
     </Folder>
     <Folder Name="/modules/recipe/">
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Application.Contracts/Restaurant.Recipe.Application.Contracts.csproj" />
@@ -25,7 +24,6 @@
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Tests/Restaurant.Recipe.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>
-        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Web/Restaurant.Recipe.Web.csproj" />
     </Folder>
 	<Folder Name="/modules/inventory/">
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Application.Contracts/Restaurant.Inventory.Application.Contracts.csproj" />
@@ -37,7 +35,6 @@
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Tests/Restaurant.Inventory.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
 	    </Project>
-	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Web/Restaurant.Inventory.Web.csproj" />
 	</Folder>
 	<Folder Name="/modules/order/">
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Application.Contracts/Restaurant.Order.Application.Contracts.csproj" />
@@ -56,6 +53,5 @@
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Tests/Restaurant.Shared.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
 	    </Project>
-	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Web/Restaurant.Shared.Web.csproj" />
 	</Folder>
 </Solution>

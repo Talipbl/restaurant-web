@@ -10,6 +10,5 @@ public abstract class RecipePageModel : AbpPageModel
     protected RecipePageModel()
     {
         LocalizationResourceType = typeof(RecipeResource);
-        ObjectMapperContext = typeof(RecipeWebModule);
     }
 }

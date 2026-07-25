@@ -10,6 +10,5 @@ public abstract class SharedPageModel : AbpPageModel
     protected SharedPageModel()
     {
         LocalizationResourceType = typeof(SharedResource);
-        ObjectMapperContext = typeof(SharedWebModule);
     }
 }
