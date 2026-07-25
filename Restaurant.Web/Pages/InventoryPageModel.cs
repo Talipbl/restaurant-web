@@ -10,6 +10,5 @@ public abstract class InventoryPageModel : AbpPageModel
     protected InventoryPageModel()
     {
         LocalizationResourceType = typeof(InventoryResource);
-        ObjectMapperContext = typeof(InventoryWebModule);
     }
 }

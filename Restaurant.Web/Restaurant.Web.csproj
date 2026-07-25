@@ -17,18 +17,15 @@
     <PackageReference Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0" />
     <PackageReference Include="AspNetCore.HealthChecks.UI.InMemory.Storage" Version="9.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.0" />
-    <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.Web/Restaurant.Product.Web.csproj" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.Application.Contracts/Restaurant.Product.Application.Contracts.csproj" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.Application/Restaurant.Product.Application.csproj" />
-    <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.Web/Restaurant.Inventory.Web.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.Application.Contracts/Restaurant.Inventory.Application.Contracts.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.Application/Restaurant.Inventory.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../modules/restaurant.inventory/Restaurant.Inventory.HttpApi/Restaurant.Inventory.HttpApi.csproj" />
     <ProjectReference Include="../modules/restaurant.product/Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
-    <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.Web/Restaurant.Recipe.Web.csproj" />
     <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.Application.Contracts/Restaurant.Recipe.Application.Contracts.csproj" />
     <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.Application/Restaurant.Recipe.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
@@ -38,7 +35,7 @@
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.Application/Restaurant.Shared.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.HttpApi/Restaurant.Shared.HttpApi.csproj" />
-    <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.Web/Restaurant.Shared.Web.csproj" />
+    <ProjectReference Include= "../modules/restaurant.shared/Restaurant.Shared.Core/Restaurant.Shared.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />
@@ -131,8 +128,5 @@
     <None Remove="**\*.abppkg" />
     <None Remove="**\*.abppkg.analyze.json" />
     <Content Remove="$(UserProfile)\.nuget\packages\*\*\contentFiles\any\*\*.abppkg*" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Middlewares\" />
   </ItemGroup>
 </Project>

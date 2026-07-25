@@ -10,6 +10,5 @@ public abstract class ProductPageModel : AbpPageModel
     protected ProductPageModel()
     {
         LocalizationResourceType = typeof(ProductResource);
-        ObjectMapperContext = typeof(ProductWebModule);
     }
 }
