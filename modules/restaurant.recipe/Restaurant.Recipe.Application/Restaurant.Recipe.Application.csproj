@@ -11,9 +11,7 @@
     <None Remove="Restaurant.Recipe.Application.csproj.Backup.tmp" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.AutoMapper" Version="10.1.0" />
     <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.*" />
-    <PackageReference Include="Volo.Abp.Mapperly" Version="10.0.3" />
     <PackageReference Include="Volo.Abp.Identity.Domain" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
@@ -21,5 +19,6 @@
     <ProjectReference Include="..\Restaurant.Recipe.Domain\Restaurant.Recipe.Domain.csproj" />
     <ProjectReference Include="../../restaurant.inventory/Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.csproj" />
     <ProjectReference Include="../../restaurant.product/Restaurant.Product.Domain/Restaurant.Product.Domain.csproj" />
+    <ProjectReference Include="../../restaurant.shared/Restaurant.Shared.Core/Restaurant.Shared.Core.csproj" />
   </ItemGroup>
 </Project>
