@@ -11,7 +11,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Volo.Abp.AutoMapper" Version="10.0.2" />
+        <PackageReference Include="Mapster" Version="10.0.3" />
         <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.2" />
         <PackageReference Include="Volo.Abp.Identity.Domain" Version="10.0.3" />
     </ItemGroup>
@@ -19,6 +19,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
         <ProjectReference Include="..\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
+        <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
     </ItemGroup>
 
 </Project>

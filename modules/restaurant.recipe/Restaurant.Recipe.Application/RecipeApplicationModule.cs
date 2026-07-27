@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory;
 using Restaurant.Products;
+using Restaurant.Shared.Core;
 using Volo.Abp.Application;
-using Volo.Abp.AutoMapper;
 using Volo.Abp.Identity;
 using Volo.Abp.Modularity;
 
@@ -12,7 +12,7 @@ namespace Restaurant.Recipes;
     typeof(ProductDomainModule),
     typeof(RecipeDomainModule),
     typeof(RecipeApplicationContractsModule),
-    typeof(AbpAutoMapperModule),
+    typeof(SharedCoreModule),
     typeof(AbpDddApplicationModule),
     typeof(AbpIdentityDomainModule)
 )]
@@ -20,11 +20,8 @@ public class RecipeApplicationModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-        context.Services.AddAutoMapperObjectMapper<RecipeApplicationModule>();
-
-        Configure<AbpAutoMapperOptions>(options =>
-        {
-            options.AddMaps<RecipeApplicationModule>(validate: true);
-        });
+        // RecipeAppService DTO'ları elle kuruyor; burada hiçbir eşleme tanımı yok. Kayıt yine de
+        // yapılıyor ki ileride ObjectMapper kullanılmak istendiğinde hazır olsun.
+        context.Services.AddMapsterObjectMapper<RecipeApplicationModule>();
     }
 }

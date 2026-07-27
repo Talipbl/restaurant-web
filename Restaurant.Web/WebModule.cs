@@ -82,6 +82,8 @@ namespace Restaurant.Web;
     // ABP Framework packages
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpAutofacModule),
+    // ABP'nin hazır modülleri (Identity, Account, TenantManagement...) kendi iç eşlemeleri için
+    // AutoMapper kullanmaya devam eder; bu çözümün kendi modülleri Mapster'a geçti.
     typeof(AbpAutoMapperModule),
     typeof(AbpCachingModule),
     typeof(AbpSwashbuckleModule),
