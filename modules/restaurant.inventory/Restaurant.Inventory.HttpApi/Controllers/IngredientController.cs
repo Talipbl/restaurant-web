@@ -51,6 +51,15 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
+        /// Get ambient branch's low-stock (below reorder point) ingredients with suggested order quantity
+        /// </summary>
+        [HttpGet("low-stock")]
+        public async Task<List<LowStockIngredientDto>> GetLowStockListAsync()
+        {
+            return await _ingredientAppService.GetLowStockListAsync();
+        }
+
+        /// <summary>
         /// Get tenant-wide ingredient definition lookup (branch stock/active durumundan bağımsız)
         /// </summary>
         [HttpGet("definitions/lookup")]

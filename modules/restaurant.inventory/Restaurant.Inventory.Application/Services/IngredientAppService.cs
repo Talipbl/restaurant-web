@@ -25,21 +25,28 @@ namespace Restaurant.Inventory.Services
     {
         private readonly IIngredientRepository _ingredientRepository;
         private readonly IIngredientDefinitionRepository _definitionRepository;
+        private readonly ISupplierRepository _supplierRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
+        private readonly InventoryManager _inventoryManager;
 
         public IngredientAppService(
             IIngredientRepository ingredientRepository,
             IIngredientDefinitionRepository definitionRepository,
+            ISupplierRepository supplierRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
-            ICurrentOrganizationUnit currentOu)
+            ICurrentOrganizationUnit currentOu,
+            InventoryManager inventoryManager)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
+            _supplierRepository = supplierRepository;
             _organizationUnitRepository = organizationUnitRepository;
             _currentOu = currentOu;
+            _inventoryManager = inventoryManager;
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.View)]
         public async Task<IngredientDto> GetAsync(Guid id)
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
@@ -47,6 +54,7 @@ namespace Restaurant.Inventory.Services
             return MapToIngredientDto(ingredient, definition);
         }
 
+        [Authorize(Policy = InventoryPermissions.Ingredients.View)]
         public async Task<PagedResultDto<IngredientDto>> GetListAsync(GetIngredientListDto input)
         {
             var totalCount = await _ingredientRepository.GetCountWithDefinitionAsync(
@@ -79,6 +87,55 @@ namespace Restaurant.Inventory.Services
                 Code = x.Definition.Code,
                 BaseUnitCode = x.Definition.BaseUnit.Code,
                 UnitCost = x.Ingredient.UnitCost
+            }).ToList();
+        }
+
+        [Authorize(Policy = InventoryPermissions.Ingredients.View)]
+        public async Task<List<LowStockIngredientDto>> GetLowStockListAsync()
+        {
+            var lowStockIngredients = await _inventoryManager.GetLowStockIngredientsAsync();
+
+            if (!lowStockIngredients.Any())
+            {
+                return new List<LowStockIngredientDto>();
+            }
+
+            var definitionIds = lowStockIngredients.Select(i => i.IngredientDefinitionId).Distinct().ToList();
+            var definitions = await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id));
+            var definitionDict = definitions.ToDictionary(d => d.Id);
+
+            var supplierIds = lowStockIngredients
+                .Where(i => i.PreferredSupplierId.HasValue)
+                .Select(i => i.PreferredSupplierId!.Value)
+                .Distinct()
+                .ToList();
+            var supplierDict = supplierIds.Any()
+                ? (await _supplierRepository.GetListAsync(s => supplierIds.Contains(s.Id))).ToDictionary(s => s.Id)
+                : new Dictionary<Guid, Supplier>();
+
+            return lowStockIngredients.Select(ingredient =>
+            {
+                var definition = definitionDict[ingredient.IngredientDefinitionId];
+                var supplierName = ingredient.PreferredSupplierId.HasValue &&
+                                    supplierDict.TryGetValue(ingredient.PreferredSupplierId.Value, out var supplier)
+                    ? supplier.Title
+                    : null;
+
+                return new LowStockIngredientDto
+                {
+                    Id = ingredient.Id,
+                    IngredientDefinitionId = definition.Id,
+                    Name = definition.Name,
+                    Code = definition.Code,
+                    BaseUnitCode = definition.BaseUnit.Code,
+                    CurrentStock = ingredient.CurrentStock,
+                    ReorderPoint = ingredient.ReorderPoint,
+                    TargetStockLevel = ingredient.TargetStockLevel,
+                    SuggestedOrderQuantity = ingredient.CalculateSuggestedOrderQuantity(),
+                    PreferredSupplierId = ingredient.PreferredSupplierId,
+                    PreferredSupplierName = supplierName,
+                    LeadTimeDays = ingredient.LeadTimeDays
+                };
             }).ToList();
         }
 

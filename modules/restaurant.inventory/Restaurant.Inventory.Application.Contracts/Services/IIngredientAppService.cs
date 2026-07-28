@@ -16,6 +16,12 @@ namespace Restaurant.Inventory.Services
         Task<List<IngredientLookupDto>> GetLookupAsync();
 
         /// <summary>
+        /// Ambient şubede kritik seviyenin (ReorderPoint) altındaki ingredient'leri, önerilen
+        /// sipariş miktarı ve tercih edilen tedarikçi bilgisiyle birlikte döner.
+        /// </summary>
+        Task<List<LowStockIngredientDto>> GetLowStockListAsync();
+
+        /// <summary>
         /// Tenant geneli ingredient tanımlarını (şube stok/aktiflik durumundan bağımsız) döner.
         /// Reçete gibi tenant geneli ekranların ingredient seçicisinde kullanılır.
         /// </summary>

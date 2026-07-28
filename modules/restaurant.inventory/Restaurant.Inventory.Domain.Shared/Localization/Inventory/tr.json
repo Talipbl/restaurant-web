@@ -8,6 +8,7 @@
     "Permission:Ingredients": "Malzemeler",
     "Permission:Suppliers": "Tedarikçiler",
     "Permission:StockTransactions": "Stok Hareketleri",
+    "Permission:View": "Görüntüle",
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
     "Permission:Delete": "Sil",
@@ -58,6 +59,14 @@
     "Branches": "Şubeler",
     "BranchesHint": "Seçmezseniz yalnızca o anki şubenizde açılır. Birden fazla şube seçerek o hammaddeyi doğrudan seçtiğiniz şubelerde stoklu hale getirebilirsiniz.",
     "NoBranchesFound": "Şube bulunamadı.",
+
+    "LowStockIngredients": "Kritik Stok",
+    "ReorderPoint": "Kritik Seviye",
+    "TargetStockLevel": "Hedef Stok",
+    "SuggestedOrderQuantity": "Önerilen Sipariş Miktarı",
+    "LeadTimeDays": "Tedarik Süresi (gün)",
+    "Refresh": "Yenile",
+    "NoLowStockIngredientsFound": "Kritik seviyenin altında malzeme yok.",
 
     "StockTransactions": "Stok Hareketleri",
     "NewTransaction": "Yeni Hareket",

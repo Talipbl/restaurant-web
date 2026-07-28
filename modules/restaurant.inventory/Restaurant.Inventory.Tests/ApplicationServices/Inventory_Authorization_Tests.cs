@@ -9,9 +9,9 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// InventoryPermissions.Ingredients içinde Create/Update/Delete/Activate/Deactivate izinleri
-/// tanımlı, ancak IngredientAppService'teki hiçbir metotta [Authorize] uygulanmamış durumda.
-/// Bu testler şu anki kodda TAMAMI FAIL verir.
+/// InventoryPermissions.Ingredients içinde Create/Update/Delete/Activate/Deactivate/View izinleri
+/// tanımlı; bunlara karşılık gelen IngredientAppService metotlarının [Authorize] attribute'una
+/// sahip olduğunu doğrular.
 /// </summary>
 public class IngredientAppService_Authorization_Tests
 {
@@ -22,6 +22,29 @@ public class IngredientAppService_Authorization_Tests
     [InlineData(nameof(IngredientAppService.ActivateAsync), InventoryPermissions.Ingredients.Activate)]
     [InlineData(nameof(IngredientAppService.DeactivateAsync), InventoryPermissions.Ingredients.Deactivate)]
     public void IngredientAppService_Mutating_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(IngredientAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"IngredientAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"IngredientAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"IngredientAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+
+    /// <summary>
+    /// GetAsync/GetListAsync/GetLowStockListAsync ortak Ingredients.View politikasıyla korunuyor
+    /// (bkz. REST-73: kritik stok listesine yetkisiz kullanıcı erişemesin).
+    /// </summary>
+    [Theory]
+    [InlineData(nameof(IngredientAppService.GetAsync), InventoryPermissions.Ingredients.View)]
+    [InlineData(nameof(IngredientAppService.GetListAsync), InventoryPermissions.Ingredients.View)]
+    [InlineData(nameof(IngredientAppService.GetLowStockListAsync), InventoryPermissions.Ingredients.View)]
+    public void IngredientAppService_Read_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         var method = typeof(IngredientAppService).GetMethod(methodName);
         method.ShouldNotBeNull($"IngredientAppService.{methodName} bulunamadı.");

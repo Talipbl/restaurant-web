@@ -38,6 +38,15 @@ public class InventoryMenuContributor : IMenuContributor
 
         inventoryMenu.AddItem(
             new ApplicationMenuItem(
+                InventoryMenus.LowStockIngredients,
+                displayName: l["LowStockIngredients"],
+                "~/LowStockIngredients",
+                icon: "fa fa-triangle-exclamation"
+            )
+            .RequirePermissions(InventoryPermissions.Ingredients.View));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
                 InventoryMenus.Suppliers,
                 displayName: l["Suppliers"],
                 "~/Suppliers",
