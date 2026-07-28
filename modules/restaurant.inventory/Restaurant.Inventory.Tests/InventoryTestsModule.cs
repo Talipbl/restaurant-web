@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
@@ -27,10 +28,14 @@ namespace Restaurant.Inventory.Tests;
 /// Identity modülüne ait ve SharedDbContext (restaurant.shared) tarafından ConfigureIdentity()
 /// ile modele dahil ediliyor - Recipe.Tests'teki Product/Inventory DbContext paylaşımıyla aynı
 /// desen: SharedDbContext de aynı SQLite bağlantısına eklenip tabloları oluşturuluyor.
+/// RecipeEntityFrameworkCoreModule/RecipeDbContext ise IngredientAppService.DeleteAsync'in artık
+/// kullandığı IRecipeRepository için gerekli (bkz. REST-77 - malzeme aktif bir reçetede
+/// kullanılıyorsa silinemiyor).
 /// </summary>
 [DependsOn(
     typeof(InventoryApplicationModule),
     typeof(InventoryEntityFrameworkCoreModule),
+    typeof(RecipeEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
@@ -106,6 +111,11 @@ public class InventoryTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<RecipeDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         context.Services.AddAbpDbContext<SharedDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
@@ -119,6 +129,16 @@ public class InventoryTestsModule : AbpModule
             });
 
             options.Configure<InventoryDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.PreConfigure<RecipeDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<RecipeDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
@@ -166,11 +186,28 @@ public class InventoryTestsModule : AbpModule
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
+        // RecipeDbContext'in RecipeItems tablosu IngredientDefinitions'a FK kuruyor (bkz.
+        // RecipeDbContextModelCreatingExtensions); Recipe.Tests'teki aynı desen - iki ayrı
+        // DbContext'in aynı bağlantıda sırayla tablo oluşturmasıyla ilgili FK doğrulama
+        // sorunlarını önlemek için kapatılıyor.
+        var pragmaCommand = connection.CreateCommand();
+        pragmaCommand.CommandText = "PRAGMA foreign_keys = OFF;";
+        pragmaCommand.ExecuteNonQuery();
+
         var inventoryOptions = new DbContextOptionsBuilder<InventoryDbContext>()
             .UseSqlite(connection)
             .Options;
 
         using (var context = new InventoryDbContext(inventoryOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var recipeOptions = new DbContextOptionsBuilder<RecipeDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new RecipeDbContext(recipeOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

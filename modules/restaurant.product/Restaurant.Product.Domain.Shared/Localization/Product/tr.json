@@ -66,6 +66,7 @@
     "Product:CategoryNotFound": "{CategoryId} numaralı aktif kategori bulunamadı",
     "Product:DuplicateCode": "'{Code}' kodlu ürün zaten mevcut",
     "Product:InsufficientProfitMargin": "{Price} fiyatı %{ProfitMargin} kâr marjı ile sonuçlanıyor, bu ise asgari %{MinimumMargin} değerinin altında",
+    "Product:ProductHasActiveRecipe": "Bu ürün silinemez çünkü şu aktif reçete(ler)e sahip: {RecipeNames}",
     "Product:DuplicateCategoryCode": "'{Code}' kodlu kategori zaten mevcut",
     "Product:ParentCategoryNotFound": "Üst kategori bulunamadı",
     "Product:SelfReferencingCategory": "Bir kategori kendi üst kategorisi olamaz",

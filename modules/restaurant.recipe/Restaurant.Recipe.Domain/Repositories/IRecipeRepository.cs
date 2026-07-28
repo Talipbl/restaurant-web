@@ -23,5 +23,15 @@ namespace Restaurant.Recipes.Repositories
             Guid? organizationUnitId = null,
             string? filter = null,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Verilen IngredientDefinition'ı (RecipeItem.IngredientId üzerinden) kullanan reçeteleri
+        /// getirir - malzeme silinmeden önce referans bütünlüğü kontrolü için (bkz. REST-77).
+        /// </summary>
+        Task<List<Recipe>> GetListByIngredientDefinitionIdAsync(
+            Guid ingredientDefinitionId,
+            bool? isActive = null,
+            Guid? organizationUnitId = null,
+            CancellationToken cancellationToken = default);
     }
 }

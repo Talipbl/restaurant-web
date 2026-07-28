@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Recipes;
 using Restaurant.Shared;
 using Restaurant.Shared.Core;
 using Volo.Abp.Application;
@@ -9,6 +10,7 @@ namespace Restaurant.Products;
 [DependsOn(
     typeof(ProductDomainModule),
     typeof(ProductApplicationContractsModule),
+    typeof(RecipeDomainModule),
     typeof(SharedCoreModule),
     typeof(AbpDddApplicationModule)
 )]
