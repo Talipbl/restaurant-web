@@ -25,6 +25,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
+    private readonly QueryCountInterceptor _queryCounter;
 
     public ProductsAppService_Tests()
     {
@@ -35,6 +36,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
+        _queryCounter = GetRequiredService<QueryCountInterceptor>();
     }
 
     #region Create
@@ -561,6 +563,51 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
 
                 ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
                 ou2Result.Items.ShouldNotContain(p => p.Id == product.Id);
+            }
+        });
+    }
+
+    /// <summary>
+    /// REST-75: GetAvailableProductsAsync artık ürün başına ayrı kategori/ProductOrganizationUnit
+    /// sorgusu atmıyor - sayfa başına sorgu sayısı ürün sayısından bağımsız (sabit) olmalı.
+    /// </summary>
+    [Fact]
+    public async Task GetAvailableProductsAsync_Should_Use_Constant_Number_Of_Queries_Regardless_Of_Product_Count()
+    {
+        var ouId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (_dataFilter.Enable<IMultiOrganizationUnit>())
+            {
+                _currentOu.Change(ouId);
+                var category = await CreateTestCategoryAsync();
+
+                var first = await _productsAppService.CreateAsync(NewProduct("QCount Product 1", "QCOUNT-001", category.Id));
+                var firstLink = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                    x => x.ProductId == first.Id && x.OrganizationUnitId == ouId);
+                firstLink!.UpdateCost(10m, "TRY");
+                await _productOrganizationUnitRepository.UpdateAsync(firstLink, autoSave: true);
+
+                _queryCounter.Reset();
+                await _availabilityAppService.GetAvailableProductsAsync(ouId, new GetProductListInput());
+                var queriesForOneProduct = _queryCounter.Count;
+
+                for (var i = 2; i <= 5; i++)
+                {
+                    var product = await _productsAppService.CreateAsync(NewProduct($"QCount Product {i}", $"QCOUNT-00{i}", category.Id));
+                    var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                        x => x.ProductId == product.Id && x.OrganizationUnitId == ouId);
+                    link!.UpdateCost(10m, "TRY");
+                    await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
+                }
+
+                _queryCounter.Reset();
+                var fiveProductsResult = await _availabilityAppService.GetAvailableProductsAsync(ouId, new GetProductListInput());
+                var queriesForFiveProducts = _queryCounter.Count;
+
+                fiveProductsResult.Items.Count.ShouldBe(5);
+                queriesForFiveProducts.ShouldBe(queriesForOneProduct);
             }
         });
     }

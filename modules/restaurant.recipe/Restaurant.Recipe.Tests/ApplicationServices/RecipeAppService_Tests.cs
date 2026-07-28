@@ -36,6 +36,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
+    private readonly QueryCountInterceptor _queryCounter;
 
     public RecipeAppService_Tests()
     {
@@ -49,6 +50,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
+        _queryCounter = GetRequiredService<QueryCountInterceptor>();
 
         // CreateAsync artık (ApplyToAllOrganizationUnits=false iken) bir OU seçili olmasını VE bu
         // OU'nun gerçekten var olmasını zorunlu kılıyor (bkz. ValidateRecipeScopeAsync); rastgele
@@ -385,6 +387,40 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             result.Items.ShouldContain(r => r.Id == active.Id);
             result.Items.ShouldNotContain(r => r.Id == inactive.Id);
+        });
+    }
+
+    /// <summary>
+    /// REST-75: GetListAsync artık her reçete için ayrı ayrı Product/IngredientDefinition/
+    /// OrganizationUnit/ProductOrganizationUnit sorgusu atmıyor - sayfa başına sorgu sayısı
+    /// reçete sayısından bağımsız (sabit) olmalı.
+    /// </summary>
+    [Fact]
+    public async Task GetListAsync_Should_Use_Constant_Number_Of_Queries_Regardless_Of_Recipe_Count()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync("QCount Ingredient", "QCOUNT-ING", unitCost: 5m);
+
+            var firstProduct = await CreateTestProductAsync("QCount Product 1", "QCOUNT-PRD-1");
+            await _recipeAppService.CreateAsync(NewRecipe(firstProduct.Id, ingredient.Id));
+
+            _queryCounter.Reset();
+            await _recipeAppService.GetListAsync(new GetRecipeListDto { MaxResultCount = 100 });
+            var queriesForOneRecipe = _queryCounter.Count;
+
+            for (var i = 2; i <= 5; i++)
+            {
+                var product = await CreateTestProductAsync($"QCount Product {i}", $"QCOUNT-PRD-{i}");
+                await _recipeAppService.CreateAsync(NewRecipe(product.Id, ingredient.Id));
+            }
+
+            _queryCounter.Reset();
+            var fiveRecipesResult = await _recipeAppService.GetListAsync(new GetRecipeListDto { MaxResultCount = 100 });
+            var queriesForFiveRecipes = _queryCounter.Count;
+
+            fiveRecipesResult.Items.Count.ShouldBe(5);
+            queriesForFiveRecipes.ShouldBe(queriesForOneRecipe);
         });
     }
 

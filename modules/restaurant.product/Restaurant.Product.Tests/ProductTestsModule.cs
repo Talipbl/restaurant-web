@@ -35,6 +35,7 @@ public class ProductTestsModule : AbpModule
 {
     private SqliteConnection? _sqliteConnection;
     private SqliteConnection? _settingManagementSqliteConnection;
+    private QueryCountInterceptor? _queryCountInterceptor;
 
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
@@ -80,6 +81,8 @@ public class ProductTestsModule : AbpModule
     {
         _sqliteConnection = CreateDatabaseAndGetConnection();
         _settingManagementSqliteConnection = CreateSettingManagementDatabaseAndGetConnection();
+        _queryCountInterceptor = new QueryCountInterceptor();
+        context.Services.AddSingleton(_queryCountInterceptor);
 
         context.Services.AddAbpDbContext<ProductDbContext>(options =>
         {
@@ -99,6 +102,7 @@ public class ProductTestsModule : AbpModule
             options.Configure<ProductDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
             });
 
             // Restaurant.Shared.EntityFrameworkCore -> AbpSettingManagementEntityFrameworkCoreModule
