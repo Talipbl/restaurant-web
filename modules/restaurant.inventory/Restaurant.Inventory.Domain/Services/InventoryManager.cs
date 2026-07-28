@@ -135,7 +135,7 @@ namespace Restaurant.Inventory.Services
         /// <param name="referenceNumber">Referans numara (örn: sipariş no)</param>
         /// <param name="notes">Notlar</param>
         /// <returns>Oluşturulan StockTransaction</returns>
-        public async Task<StockTransaction> ConsumeStockAsync(
+        public Task<StockTransaction> ConsumeStockAsync(
             Guid ingredientId,
             decimal quantity,
             string unitCode,
@@ -143,23 +143,9 @@ namespace Restaurant.Inventory.Services
             string? referenceNumber = null,
             string? notes = null)
         {
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    return await ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes);
-                }
-                catch (AbpDbConcurrencyException ex)
-                {
-                    if (attempt >= MaxConcurrencyRetryCount)
-                    {
-                        throw new BusinessException(InventoryErrorCodes.StockConcurrencyConflict)
-                            .WithData("IngredientId", ingredientId);
-                    }
-
-                    await ReloadConflictingEntriesAsync(ex);
-                }
-            }
+            return ExecuteWithConcurrencyRetryAsync(
+                ingredientId,
+                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes));
         }
 
         private async Task<StockTransaction> ConsumeStockOnceAsync(
@@ -267,7 +253,7 @@ namespace Restaurant.Inventory.Services
         /// <summary>
         /// Stok ekle (alış, iade, düzeltme için)
         /// </summary>
-        public async Task<StockTransaction> AddStockAsync(
+        public Task<StockTransaction> AddStockAsync(
             Guid ingredientId,
             decimal quantity,
             string unitCode,
@@ -276,23 +262,9 @@ namespace Restaurant.Inventory.Services
             string? referenceNumber = null,
             string? notes = null)
         {
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    return await AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes);
-                }
-                catch (AbpDbConcurrencyException ex)
-                {
-                    if (attempt >= MaxConcurrencyRetryCount)
-                    {
-                        throw new BusinessException(InventoryErrorCodes.StockConcurrencyConflict)
-                            .WithData("IngredientId", ingredientId);
-                    }
-
-                    await ReloadConflictingEntriesAsync(ex);
-                }
-            }
+            return ExecuteWithConcurrencyRetryAsync(
+                ingredientId,
+                () => AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes));
         }
 
         private async Task<StockTransaction> AddStockOnceAsync(
@@ -349,6 +321,33 @@ namespace Restaurant.Inventory.Services
             await _stockTransactionRepository.InsertAsync(transaction);
 
             return transaction;
+        }
+
+        /// <summary>
+        /// REST-76: ConsumeStockAsync/AddStockAsync'in paylaştığı merkezi retry mekanizması.
+        /// AbpDbConcurrencyException'ı yakalayıp çakışan entry'leri taze veriyle yeniden yükler
+        /// (bkz. ReloadConflictingEntriesAsync) ve verilen işlemi baştan çalıştırır; deneme sayısı
+        /// MaxConcurrencyRetryCount'u aşarsa temiz bir BusinessException fırlatır.
+        /// </summary>
+        private async Task<T> ExecuteWithConcurrencyRetryAsync<T>(Guid ingredientId, Func<Task<T>> action)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await action();
+                }
+                catch (AbpDbConcurrencyException ex)
+                {
+                    if (attempt >= MaxConcurrencyRetryCount)
+                    {
+                        throw new BusinessException(InventoryErrorCodes.StockConcurrencyConflict)
+                            .WithData("IngredientId", ingredientId);
+                    }
+
+                    await ReloadConflictingEntriesAsync(ex);
+                }
+            }
         }
 
         /// <summary>
