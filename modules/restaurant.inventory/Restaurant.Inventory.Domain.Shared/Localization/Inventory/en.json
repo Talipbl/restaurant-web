@@ -110,6 +110,7 @@
     "Inventory:ConversionFactorRequired": "'{UnitCode}' -> '{BaseUnitCode}' conversion cannot be calculated automatically (different measure type). Please enter the conversion factor manually.",
     "Inventory:UnitConversionNotFound": "No conversion found for unit '{UnitCode}' on ingredient '{IngredientName}'",
     "Inventory:InsufficientStock": "Insufficient stock for '{IngredientName}'. Required: {Required} {UnitCode}, Available: {Available} {UnitCode}",
+    "Inventory:StockConcurrencyConflict": "This ingredient's stock was updated by another operation at the same time and could not be synchronized after several attempts. Please try again.",
     "Inventory:BulkInsufficientStock": "Insufficient stock for: {Ingredients}",
     "Inventory:DuplicateIngredientCode": "Ingredient with code '{Code}' already exists",
     "Inventory:OrganizationUnitNotFound": "One or more selected organization units do not exist",

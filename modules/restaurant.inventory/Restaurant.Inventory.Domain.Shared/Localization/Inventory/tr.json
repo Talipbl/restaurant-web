@@ -110,6 +110,7 @@
     "Inventory:ConversionFactorRequired": "'{UnitCode}' -> '{BaseUnitCode}' dönüşümü otomatik hesaplanamıyor (farklı ölçü tipi). Lütfen dönüşüm faktörünü elle girin.",
     "Inventory:UnitConversionNotFound": "'{IngredientName}' malzemesinde '{UnitCode}' birimi için dönüşüm bulunamadı",
     "Inventory:InsufficientStock": "'{IngredientName}' için stok yetersiz. Gerekli: {Required} {UnitCode}, Mevcut: {Available} {UnitCode}",
+    "Inventory:StockConcurrencyConflict": "Bu malzemenin stoğu başka bir işlem tarafından aynı anda güncellendi, birkaç deneme sonrasında da senkronize edilemedi. Lütfen tekrar deneyin.",
     "Inventory:BulkInsufficientStock": "Şunlar için stok yetersiz: {Ingredients}",
     "Inventory:DuplicateIngredientCode": "'{Code}' kodlu malzeme zaten mevcut",
     "Inventory:OrganizationUnitNotFound": "Seçilen şubelerden biri veya birden fazlası mevcut değil",

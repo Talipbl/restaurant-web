@@ -1,14 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
 using Shouldly;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.SettingManagement;
+using Volo.Abp.Uow;
 using Xunit;
 
 namespace Restaurant.Inventory.Tests.DomainServices;
@@ -26,6 +32,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly ISettingManager _settingManager;
+    private readonly IDbContextProvider<InventoryDbContext> _dbContextProvider;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public InventoryManager_Tests()
     {
@@ -34,6 +42,17 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _settingManager = GetRequiredService<ISettingManager>();
+        _dbContextProvider = GetRequiredService<IDbContextProvider<InventoryDbContext>>();
+        _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
+    }
+
+    /// <summary>
+    /// REST-76 eşzamanlılık testleri, entity'nin izlenen ConcurrencyStamp/OriginalValues'ını elle
+    /// bozabilmek için ambient Unit of Work'ün kullandığı gerçek InventoryDbContext'e erişmeli.
+    /// </summary>
+    private async Task<InventoryDbContext> GetDbContextAsync()
+    {
+        return await _dbContextProvider.GetDbContextAsync();
     }
 
     [Fact]
@@ -158,16 +177,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// AddStockAsync sırasında: önce ingredient.AdjustStock(quantityInBase, ...) çağrılıp
-    /// CurrentStock GÜNCELLENİYOR, ardından ağırlıklı ortalama maliyet
-    /// totalValue = (CurrentStock * UnitCost) + (quantityInBase * yeniMaliyet) formülüyle
-    /// hesaplanıyor. Bu noktada CurrentStock zaten yeni miktarı İÇERDİĞİNDEN quantityInBase
-    /// iki kez sayılıyor ve yeni birim maliyet olması gerekenden yüksek çıkıyor.
-    ///
-    /// Doğru hesap: (100*10 + 50*20) / 150 = 13.33
-    /// Buggy hesap: ((100+50)*10 + 50*20) / 150 = 16.67
-    ///
-    /// Bu test şu anki kodda BAŞARISIZ olması beklenir.
+    /// Ağırlıklı ortalama maliyet stok artırılmadan ÖNCEKİ miktar (stockBeforeAdd) üzerinden
+    /// hesaplanıyor (bkz. AddStockAsync), bu yüzden doğru sonuç veriyor: (100*10 + 50*20) / 150 = 13.33.
     /// </summary>
     [Fact]
     public async Task Should_Calculate_Weighted_Average_Cost_Correctly_On_Purchase()
@@ -187,6 +198,158 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
             Math.Round(reloaded.UnitCost, 2).ShouldBe(13.33m);
         });
     }
+
+    #region Eşzamanlılık koruması (REST-76)
+
+    /// <summary>
+    /// Ingredient (her ABP AggregateRoot gibi) bir ConcurrencyStamp taşıyor ve EF Core bunu
+    /// UPDATE'in WHERE koşuluna otomatik ekliyor. Test host'u tek bağlantılı SQLite kullandığından
+    /// ve transaction'lar kapalı olduğundan (bkz. InventoryTestsModule) gerçek iki thread'i
+    /// yarıştırmak mümkün değil; bunun yerine "başka bir işlem araya girip satırı değiştirdi"
+    /// senaryosu, izlenen entity'nin ConcurrencyStamp'ının orijinal (izlenen) değerini elle
+    /// güncel-olmayan bir değere ayarlayarak deterministik biçimde simüle ediliyor.
+    /// </summary>
+    [Fact]
+    public async Task Should_Throw_AbpDbConcurrencyException_When_ConcurrencyStamp_Is_Stale()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 100, unitCost: 10m);
+            var dbContext = await GetDbContextAsync();
+
+            // CreateTestIngredientAsync'in autoSave:true'su gerçekten kaydediyor olsa da, entry'nin
+            // durumunu (Unchanged + gerçek ConcurrencyStamp) burada AÇIKÇA doğrulayıp taze bir
+            // başlangıç noktası sağlıyoruz - aşağıdaki bayatlatma tekniğinin bir INSERT'e değil
+            // gerçek bir UPDATE'e karşı çalıştığından emin olmak için.
+            await _unitOfWorkManager.Current!.SaveChangesAsync();
+            dbContext.Entry(ingredient).State.ShouldBe(EntityState.Unchanged);
+
+            // SavingChanges, SaveChanges'in SQL üretmeden HEMEN ÖNCE tetiklendiği için, entry'yi
+            // burada bayatlatmak "başka bir işlem araya girip satırı az önce değiştirdi" senaryosunu
+            // deterministik biçimde simüle ediyor (bkz. sınıf üstü açıklama).
+            void StaleOnce(object? sender, SavingChangesEventArgs args)
+            {
+                dbContext.SavingChanges -= StaleOnce;
+                dbContext.Entry(ingredient).OriginalValues["ConcurrencyStamp"] = Guid.NewGuid().ToString();
+            }
+
+            dbContext.SavingChanges += StaleOnce;
+
+            ingredient.AdjustStock(-10, "concurrent write simulation");
+
+            await Should.ThrowAsync<AbpDbConcurrencyException>(async () =>
+                await _unitOfWorkManager.Current!.SaveChangesAsync());
+
+            // Başarısız bir SaveChanges, entity'yi "Modified" durumunda ve bozuk OriginalValues'la
+            // bırakır - temizlemezsek bu bloğu saran WithUnitOfWorkAsync'in kendi son
+            // CompleteAsync()'i de AYNI çakışmaya çarpıp testi (yanlış noktadan) patlatır.
+            await dbContext.Entry(ingredient).ReloadAsync();
+        });
+    }
+
+    /// <summary>
+    /// InventoryManager.ConsumeStockAsync/AddStockAsync, AbpDbConcurrencyException yakalayıp
+    /// çakışan entry'leri veritabanındaki güncel değerlerle yeniden yükleyip (ReloadAsync) iş
+    /// mantığını en baştan tekrar çalıştırıyor (bkz. ReloadConflictingEntriesAsync). Burada TEK
+    /// SEFERLİK bir bayatlatma kancasıyla sadece İLK deneme çakıştırılıyor; retry'ın hem başarıyla
+    /// tamamlandığını hem de ağırlıklı ortalama maliyetin çakışma sonrası tutarlı kaldığını doğruluyor.
+    /// </summary>
+    [Fact]
+    public async Task AddStockAsync_Should_Retry_And_Keep_Weighted_Average_Cost_Consistent_After_Concurrency_Conflict()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 100, unitCost: 10m);
+            var dbContext = await GetDbContextAsync();
+
+            void StaleOnce(object? sender, SavingChangesEventArgs args)
+            {
+                dbContext.SavingChanges -= StaleOnce;
+                var entry = dbContext.Entry(ingredient);
+                if (entry.State == EntityState.Modified)
+                {
+                    entry.OriginalValues["ConcurrencyStamp"] = Guid.NewGuid().ToString();
+                }
+            }
+
+            dbContext.SavingChanges += StaleOnce;
+
+            // İlk deneme AbpDbConcurrencyException'a çarpacak, InventoryManager entry'yi taze
+            // veriyle yeniden yükleyip (CurrentStock=100, UnitCost=10, taze ConcurrencyStamp) ikinci
+            // denemede baştan başlayacak (kanca zaten kendini abone iptal etti) - bu yüzden sonuç,
+            // hiç çakışma olmamış gibi doğru olmalı.
+            await _inventoryManager.AddStockAsync(
+                ingredient.Id,
+                quantity: 50,
+                unitCode: "kg",
+                type: StockTransactionType.Purchase,
+                unitCost: 20m);
+
+            var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+            reloaded.CurrentStock.ShouldBe(150m);
+            Math.Round(reloaded.UnitCost, 2).ShouldBe(13.33m);
+        });
+    }
+
+    /// <summary>
+    /// Retry sınırı (3 deneme) tükendiğinde çıplak DbUpdateConcurrencyException yerine temiz bir
+    /// BusinessException(StockConcurrencyConflict) fırlatılmalı. Her denemede entry'yi tekrar
+    /// bayatlatarak (ReloadAsync sonrası bile çakışmanın SÜREKLİ devam ettiği bir durum) tüm
+    /// denemelerin tükenmesi zorlanıyor.
+    /// </summary>
+    [Fact]
+    public async Task ConsumeStockAsync_Should_Throw_BusinessException_When_Retries_Exhausted()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 100, unitCost: 10m);
+
+            var dbContext = await GetDbContextAsync();
+
+            // Her SaveChanges denemesinden HEMEN ÖNCE entry'yi tekrar bayatlatan bir kanca:
+            // SavingChanges event'i, ReloadAsync'in entry'yi "temizlemesinden" SONRA ama bir sonraki
+            // SaveChanges'ten ÖNCE tekrar devreye girip çakışmanın kalıcı olmasını sağlıyor.
+            void KeepStale(object? sender, SavingChangesEventArgs args)
+            {
+                var trackedEntry = dbContext.ChangeTracker.Entries<Ingredient>()
+                    .FirstOrDefault(e => e.Entity.Id == ingredient.Id);
+                if (trackedEntry != null && trackedEntry.State == EntityState.Modified)
+                {
+                    trackedEntry.OriginalValues["ConcurrencyStamp"] = Guid.NewGuid().ToString();
+                }
+            }
+
+            dbContext.SavingChanges += KeepStale;
+            try
+            {
+                var exception = await Record.ExceptionAsync(async () =>
+                {
+                    await _inventoryManager.ConsumeStockAsync(
+                        ingredient.Id, quantity: 10, unitCode: "kg", type: StockTransactionType.Sale);
+                });
+
+                exception.ShouldNotBeNull();
+                exception.ShouldBeOfType<BusinessException>();
+                ((BusinessException)exception).Code.ShouldBe(InventoryErrorCodes.StockConcurrencyConflict);
+            }
+            finally
+            {
+                dbContext.SavingChanges -= KeepStale;
+
+                // Son (tükenmiş) deneme de "Modified" + bozuk OriginalValues durumunda kalmış olur -
+                // temizlemezsek bu bloğu saran WithUnitOfWorkAsync'in kendi son CompleteAsync()'i de
+                // AYNI çakışmaya çarpıp testi (yanlış noktadan) patlatır.
+                var trackedEntry = dbContext.ChangeTracker.Entries<Ingredient>()
+                    .FirstOrDefault(e => e.Entity.Id == ingredient.Id);
+                if (trackedEntry != null && trackedEntry.State == EntityState.Modified)
+                {
+                    await trackedEntry.ReloadAsync();
+                }
+            }
+        });
+    }
+
+    #endregion
 
     #region GetOrCreateIngredientAsync (Madde 4)
 

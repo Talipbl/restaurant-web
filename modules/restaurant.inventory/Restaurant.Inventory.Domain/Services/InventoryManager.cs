@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
@@ -9,6 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
@@ -21,6 +23,12 @@ namespace Restaurant.Inventory.Services
     /// </summary>
     public class InventoryManager : DomainService
     {
+        /// <summary>
+        /// REST-76: Ingredient.ConcurrencyStamp (her ABP AggregateRoot'ta otomatik gelir) üzerinden
+        /// eşzamanlı stok düşümü/eklemesi çakışmalarında yapılacak azami yeniden deneme sayısı.
+        /// </summary>
+        private const int MaxConcurrencyRetryCount = 3;
+
         private readonly IIngredientRepository _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
@@ -135,6 +143,33 @@ namespace Restaurant.Inventory.Services
             string? referenceNumber = null,
             string? notes = null)
         {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes);
+                }
+                catch (AbpDbConcurrencyException ex)
+                {
+                    if (attempt >= MaxConcurrencyRetryCount)
+                    {
+                        throw new BusinessException(InventoryErrorCodes.StockConcurrencyConflict)
+                            .WithData("IngredientId", ingredientId);
+                    }
+
+                    await ReloadConflictingEntriesAsync(ex);
+                }
+            }
+        }
+
+        private async Task<StockTransaction> ConsumeStockOnceAsync(
+            Guid ingredientId,
+            decimal quantity,
+            string unitCode,
+            StockTransactionType type,
+            string? referenceNumber,
+            string? notes)
+        {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
@@ -155,6 +190,11 @@ namespace Restaurant.Inventory.Services
 
             // Stok düşür (entity metodu kullan)
             ingredient.AdjustStock(-quantityInBase, notes ?? $"Consumed via {type}", allowNegativeStock);
+
+            // autoSave: Ingredient.ConcurrencyStamp üzerindeki çakışmayı (bkz. REST-76) ambient
+            // Unit of Work'ün sonunu beklemeden HEMEN burada tetikler - böylece dışarıdaki retry
+            // döngüsü AbpDbConcurrencyException'ı yakalayıp taze veriyle yeniden deneyebilir.
+            await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
 
             // Transaction kaydı oluştur
             var transaction = new StockTransaction(
@@ -236,6 +276,34 @@ namespace Restaurant.Inventory.Services
             string? referenceNumber = null,
             string? notes = null)
         {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes);
+                }
+                catch (AbpDbConcurrencyException ex)
+                {
+                    if (attempt >= MaxConcurrencyRetryCount)
+                    {
+                        throw new BusinessException(InventoryErrorCodes.StockConcurrencyConflict)
+                            .WithData("IngredientId", ingredientId);
+                    }
+
+                    await ReloadConflictingEntriesAsync(ex);
+                }
+            }
+        }
+
+        private async Task<StockTransaction> AddStockOnceAsync(
+            Guid ingredientId,
+            decimal quantity,
+            string unitCode,
+            StockTransactionType type,
+            decimal? unitCost,
+            string? referenceNumber,
+            string? notes)
+        {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
@@ -245,6 +313,8 @@ namespace Restaurant.Inventory.Services
             // Ağırlıklı ortalama maliyet, stok artırılmadan ÖNCEKİ miktar üzerinden hesaplanmalı;
             // aksi halde quantityInBase hem eski (güncellenmiş) stokta hem de ayrıca eklenen
             // kısımda olmak üzere iki kez sayılır ve yeni birim maliyet olması gerekenden yüksek çıkar.
+            // Her retry denemesi bu değeri TAZE ingredient'ten yeniden okuduğundan (bkz. AddStockAsync),
+            // çakışma sonrası da hesap tutarlı kalır.
             var stockBeforeAdd = ingredient.CurrentStock;
 
             // Stok artır
@@ -261,6 +331,10 @@ namespace Restaurant.Inventory.Services
                 ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
             }
 
+            // autoSave: Ingredient.ConcurrencyStamp üzerindeki çakışmayı (bkz. REST-76) ambient
+            // Unit of Work'ün sonunu beklemeden HEMEN burada tetikler.
+            await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+
             // Transaction kaydı
             var transaction = new StockTransaction(
                 GuidGenerator.Create(),
@@ -275,6 +349,27 @@ namespace Restaurant.Inventory.Services
             await _stockTransactionRepository.InsertAsync(transaction);
 
             return transaction;
+        }
+
+        /// <summary>
+        /// AbpDbContext.SaveChangesAsync, ham DbUpdateConcurrencyException'ı yakalayıp
+        /// Volo.Abp.Data.AbpDbConcurrencyException(message, ex) şeklinde InnerException olarak
+        /// sarıp yeniden fırlatıyor - bu yüzden EntityEntry listesine InnerException üzerinden
+        /// erişiyoruz. Her entry veritabanındaki GÜNCEL değerlerle (ConcurrencyStamp dahil) yeniden
+        /// yükleniyor - böylece çağıran taraf ingredient'i tekrar GetAsync ile çektiğinde artık
+        /// taze veriyi görür ve iş mantığını ondan itibaren güvenle yeniden çalıştırabilir.
+        /// </summary>
+        private static async Task ReloadConflictingEntriesAsync(AbpDbConcurrencyException exception)
+        {
+            if (exception.InnerException is not DbUpdateConcurrencyException concurrencyException)
+            {
+                return;
+            }
+
+            foreach (var entry in concurrencyException.Entries)
+            {
+                await entry.ReloadAsync();
+            }
         }
 
         /// <summary>
