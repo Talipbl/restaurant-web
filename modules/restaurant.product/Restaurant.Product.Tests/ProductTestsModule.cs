@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -21,9 +22,15 @@ using Volo.Abp.Uow;
 
 namespace Restaurant.Products.Tests;
 
+/// <summary>
+/// RecipeEntityFrameworkCoreModule/RecipeDbContext, ProductsAppService.DeleteAsync'in artık
+/// kullandığı IRecipeRepository için gerekli (bkz. REST-77 - reçetesi olan aktif bir ürün
+/// silinemiyor).
+/// </summary>
 [DependsOn(
     typeof(ProductApplicationModule),
     typeof(ProductEntityFrameworkCoreModule),
+    typeof(RecipeEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
@@ -89,6 +96,11 @@ public class ProductTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<RecipeDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         context.Services.AddAbpDbContext<SettingManagementDbContext>(options => { });
 
         // Override SQL Server configuration from ProductEntityFrameworkCoreModule
@@ -100,6 +112,17 @@ public class ProductTestsModule : AbpModule
             });
 
             options.Configure<ProductDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
+            });
+
+            options.PreConfigure<RecipeDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<RecipeDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
                 opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
@@ -152,11 +175,27 @@ public class ProductTestsModule : AbpModule
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
+        // RecipeDbContext'in RecipeItems tablosu IngredientDefinitions'a FK kuruyor, ancak bu
+        // izole modül testinde InventoryDbContext yok - Recipe.Tests'teki aynı desen (bkz.
+        // RecipeTestsModule) uyarınca cross-context FK doğrulaması testler için kapatılıyor.
+        var pragmaCommand = connection.CreateCommand();
+        pragmaCommand.CommandText = "PRAGMA foreign_keys = OFF;";
+        pragmaCommand.ExecuteNonQuery();
+
         var options = new DbContextOptionsBuilder<ProductDbContext>()
             .UseSqlite(connection)
             .Options;
 
         using (var context = new ProductDbContext(options))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var recipeOptions = new DbContextOptionsBuilder<RecipeDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new RecipeDbContext(recipeOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

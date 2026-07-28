@@ -20,6 +20,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
         <ProjectReference Include="..\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
+        <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.Domain\Restaurant.Recipe.Domain.csproj" />
         <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
     </ItemGroup>
 

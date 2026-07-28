@@ -4,6 +4,7 @@ using Restaurant.Products.Entities;
 using Restaurant.Products.Permissions;
 using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
+using Restaurant.Recipes.Repositories;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using System;
@@ -26,6 +27,7 @@ namespace Restaurant.Products.Services
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
+        private readonly IRecipeRepository _recipeRepository;
 
         public ProductsAppService(
             IProductRepository productRepository,
@@ -33,7 +35,8 @@ namespace Restaurant.Products.Services
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            IRecipeRepository recipeRepository)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
@@ -41,6 +44,7 @@ namespace Restaurant.Products.Services
             _productManager = productManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
+            _recipeRepository = recipeRepository;
         }
 
         public async Task<ProductDto> GetAsync(Guid id)
@@ -164,6 +168,15 @@ namespace Restaurant.Products.Services
         [Authorize(Policy = ProductPermissions.Products.Delete)]
         public async Task DeleteAsync(Guid id)
         {
+            var activeRecipes = await _recipeRepository.GetListAsync(productId: id, isActive: true);
+
+            if (activeRecipes.Count > 0)
+            {
+                throw new BusinessException(ProductErrorCodes.ProductHasActiveRecipe)
+                    .WithData("ProductId", id)
+                    .WithData("RecipeNames", string.Join(", ", activeRecipes.Select(r => r.Name ?? r.Id.ToString())));
+            }
+
             await _productRepository.DeleteAsync(id);
         }
 

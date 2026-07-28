@@ -6,6 +6,8 @@ using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.DTOs.SupplierDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
+using Restaurant.Recipes;
+using Restaurant.Recipes.Repositories;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Shouldly;
@@ -364,6 +366,60 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
 
             var reactivated = await _ingredientAppService.ActivateAsync(created.Id);
             reactivated.IsActive.ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// REST-77: RecipeItem.IngredientId aslında IngredientDefinition.Id'ye işaret ediyor - bu
+    /// tanımı kullanan aktif bir reçete varsa, o tanımın bu şubedeki stok kaydı (Ingredient)
+    /// silinemez; aksi halde reçete daha sonra IngredientDefinitionNotFound ile açılamaz hale gelir.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Delete_Ingredient_Used_In_Active_Recipe()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Flour For Recipe", "ING-RCP-ACT"));
+
+            var recipeRepository = GetRequiredService<IRecipeRepository>();
+            var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid(), name: "Pizza Dough");
+            recipe.AddItem(created.IngredientDefinitionId, 1, "kg");
+            await recipeRepository.InsertAsync(recipe, autoSave: true);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _ingredientAppService.DeleteAsync(created.Id);
+            });
+
+            exception.Code.ShouldBe(InventoryErrorCodes.IngredientUsedInActiveRecipe);
+            exception.Data["RecipeNames"].ShouldBe("Pizza Dough");
+
+            var stillExists = await _ingredientRepository.AnyAsync(i => i.Id == created.Id);
+            stillExists.ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// Reçete pasifleştirilmişse (versiyon değişmiş, artık kullanılmıyor) malzeme silme engeli
+    /// devreye girmemeli - yalnızca AKTİF reçeteler referans bütünlüğü açısından bağlayıcı.
+    /// </summary>
+    [Fact]
+    public async Task Should_Delete_Ingredient_When_Referencing_Recipe_Is_Inactive()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Flour Unused", "ING-RCP-INACT"));
+
+            var recipeRepository = GetRequiredService<IRecipeRepository>();
+            var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid(), name: "Old Dough");
+            recipe.AddItem(created.IngredientDefinitionId, 1, "kg");
+            recipe.Deactivate();
+            await recipeRepository.InsertAsync(recipe, autoSave: true);
+
+            await _ingredientAppService.DeleteAsync(created.Id);
+
+            var exists = await _ingredientRepository.AnyAsync(i => i.Id == created.Id);
+            exists.ShouldBeFalse();
         });
     }
 

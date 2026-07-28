@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Services;
+using Restaurant.Recipes;
+using Restaurant.Recipes.Repositories;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Shouldly;
@@ -494,6 +496,60 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
 
             var reactivated = await _productsAppService.ActivateAsync(created.Id);
             reactivated.IsActive.ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// REST-77: reçetesi olan bir ürün silinirse reçete "sahipsiz" (dangling ProductId) kalır -
+    /// bu yüzden ProductsAppService.DeleteAsync, ürüne bağlı aktif bir reçete varsa engelliyor.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Delete_Product_With_Active_Recipe()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(Guid.NewGuid());
+            var category = await CreateTestCategoryAsync();
+            var created = await _productsAppService.CreateAsync(NewProduct("Has Recipe", "REC-001", category.Id));
+
+            var recipeRepository = GetRequiredService<IRecipeRepository>();
+            var recipe = new Recipe(Guid.NewGuid(), created.Id, name: "Main Recipe");
+            await recipeRepository.InsertAsync(recipe, autoSave: true);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _productsAppService.DeleteAsync(created.Id);
+            });
+
+            exception.Code.ShouldBe(ProductErrorCodes.ProductHasActiveRecipe);
+            exception.Data["RecipeNames"].ShouldBe("Main Recipe");
+
+            var stillExists = await _productRepository.AnyAsync(p => p.Id == created.Id);
+            stillExists.ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// Reçete pasifleştirilmişse ürünü silme engeli devreye girmemeli.
+    /// </summary>
+    [Fact]
+    public async Task Should_Delete_Product_When_Recipe_Is_Inactive()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(Guid.NewGuid());
+            var category = await CreateTestCategoryAsync();
+            var created = await _productsAppService.CreateAsync(NewProduct("Has Inactive Recipe", "REC-002", category.Id));
+
+            var recipeRepository = GetRequiredService<IRecipeRepository>();
+            var recipe = new Recipe(Guid.NewGuid(), created.Id, name: "Old Recipe");
+            recipe.Deactivate();
+            await recipeRepository.InsertAsync(recipe, autoSave: true);
+
+            await _productsAppService.DeleteAsync(created.Id);
+
+            var exists = await _productRepository.AnyAsync(p => p.Id == created.Id);
+            exists.ShouldBeFalse();
         });
     }
 

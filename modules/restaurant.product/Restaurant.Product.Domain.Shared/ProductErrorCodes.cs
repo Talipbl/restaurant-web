@@ -8,6 +8,7 @@ public static class ProductErrorCodes
     public const string CategoryNotFound = "Product:CategoryNotFound";
     public const string DuplicateCode = "Product:DuplicateCode";
     public const string InsufficientProfitMargin = "Product:InsufficientProfitMargin";
+    public const string ProductHasActiveRecipe = "Product:ProductHasActiveRecipe";
 
     /* ========================================
      * PRODUCT CATEGORY APP SERVICE

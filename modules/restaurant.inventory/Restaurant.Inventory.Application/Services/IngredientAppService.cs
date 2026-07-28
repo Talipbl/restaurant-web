@@ -4,6 +4,7 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
+using Restaurant.Recipes.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using System;
@@ -31,6 +32,7 @@ namespace Restaurant.Inventory.Services
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly InventoryManager _inventoryManager;
+        private readonly IRecipeRepository _recipeRepository;
 
         public IngredientAppService(
             IIngredientRepository ingredientRepository,
@@ -38,7 +40,8 @@ namespace Restaurant.Inventory.Services
             ISupplierRepository supplierRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             ICurrentOrganizationUnit currentOu,
-            InventoryManager inventoryManager)
+            InventoryManager inventoryManager,
+            IRecipeRepository recipeRepository)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
@@ -46,6 +49,7 @@ namespace Restaurant.Inventory.Services
             _organizationUnitRepository = organizationUnitRepository;
             _currentOu = currentOu;
             _inventoryManager = inventoryManager;
+            _recipeRepository = recipeRepository;
         }
 
         [Authorize(Policy = InventoryPermissions.Ingredients.View)]
@@ -312,6 +316,22 @@ namespace Restaurant.Inventory.Services
         [Authorize(Policy = InventoryPermissions.Ingredients.Delete)]
         public async Task DeleteAsync(Guid id)
         {
+            var ingredient = await _ingredientRepository.GetAsync(id);
+
+            // RecipeItem.IngredientId aslında IngredientDefinition.Id'ye işaret ediyor (bkz.
+            // RecipeAppService) - bu yüzden bu şubede aktif olan reçeteler tanım üzerinden aranıyor.
+            var activeRecipes = await _recipeRepository.GetListByIngredientDefinitionIdAsync(
+                ingredient.IngredientDefinitionId,
+                isActive: true,
+                organizationUnitId: ingredient.OrganizationUnitId);
+
+            if (activeRecipes.Count > 0)
+            {
+                throw new BusinessException(InventoryErrorCodes.IngredientUsedInActiveRecipe)
+                    .WithData("IngredientId", id)
+                    .WithData("RecipeNames", string.Join(", ", activeRecipes.Select(r => r.Name ?? r.Id.ToString())));
+            }
+
             // Soft delete (ABP otomatik yapar) - yalnızca bu şubenin stok kaydı silinir,
             // tanım ve diğer şubelerin stok kayıtları etkilenmez.
             await _ingredientRepository.DeleteAsync(id);

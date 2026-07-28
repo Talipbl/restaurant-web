@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Recipes;
 using Restaurant.Shared.Core;
 using Volo.Abp.Application;
 using Volo.Abp.Identity;
@@ -9,6 +10,7 @@ namespace Restaurant.Inventory;
 [DependsOn(
     typeof(InventoryDomainModule),
     typeof(InventoryApplicationContractsModule),
+    typeof(RecipeDomainModule),
     typeof(SharedCoreModule),
     typeof(AbpDddApplicationModule),
     typeof(AbpIdentityDomainModule)

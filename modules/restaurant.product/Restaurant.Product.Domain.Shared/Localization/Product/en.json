@@ -66,6 +66,7 @@
     "Product:CategoryNotFound": "Active category with ID {CategoryId} not found",
     "Product:DuplicateCode": "Product with code '{Code}' already exists",
     "Product:InsufficientProfitMargin": "Price {Price} results in profit margin of {ProfitMargin}%, which is below minimum {MinimumMargin}%",
+    "Product:ProductHasActiveRecipe": "This product cannot be deleted because it has the following active recipe(s): {RecipeNames}",
     "Product:DuplicateCategoryCode": "Category with code '{Code}' already exists",
     "Product:ParentCategoryNotFound": "Parent category not found",
     "Product:SelfReferencingCategory": "Category cannot be its own parent",
