@@ -135,22 +135,37 @@ namespace Restaurant.Products.Services
                 skipCount: input.SkipCount,
                 maxResultCount: input.MaxResultCount);
 
+            if (products.Count == 0)
+            {
+                return new PagedResultDto<ProductDto>(totalCount, new List<ProductDto>());
+            }
+
+            // Sayfa başına sabit sayıda toplu sorgu (bkz. REST-75) - ürün başına ayrı kategori ve
+            // ProductOrganizationUnit sorgusu yerine, sayfadaki tüm ürünler için tek seferde çekilir.
+            var categoryIds = products.Select(p => p.CategoryId).Distinct().ToList();
+            var categoryNameById = (await _categoryRepository.GetListAsync(c => categoryIds.Contains(c.Id)))
+                .ToDictionary(c => c.Id, c => c.Name);
+
+            var productIds = products.Select(p => p.Id).ToList();
+            Dictionary<Guid, ProductOrganizationUnit> costLinkByProductId;
+            using (DataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var links = await _productOrganizationUnitRepository.GetListAsync(
+                    x => productIds.Contains(x.ProductId) && x.OrganizationUnitId == organizationUnitId);
+
+                costLinkByProductId = links.ToDictionary(x => x.ProductId);
+            }
+
             var dtos = new List<ProductDto>();
             foreach (var product in products)
             {
                 var dto = ObjectMapper.Map<Product, ProductDto>(product);
-                var category = await _categoryRepository.GetAsync(product.CategoryId);
-                dto.CategoryName = category.Name;
+                dto.CategoryName = categoryNameById.TryGetValue(product.CategoryId, out var categoryName) ? categoryName : null;
 
-                // Maliyet, açıkça verilen organizationUnitId'ye göre (ambient değil - bkz. sınıf
-                // üstü açıklama) doldurulur.
-                using (DataFilter.Disable<IMultiOrganizationUnit>())
+                if (costLinkByProductId.TryGetValue(product.Id, out var link))
                 {
-                    var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                        x => x.ProductId == product.Id && x.OrganizationUnitId == organizationUnitId);
-
-                    dto.Cost = link?.Cost;
-                    if (link?.Cost is > 0)
+                    dto.Cost = link.Cost;
+                    if (link.Cost is > 0)
                     {
                         dto.ProfitMargin = ((product.Price - link.Cost.Value) / link.Cost.Value) * 100;
                         dto.ProfitAmount = product.Price - link.Cost.Value;

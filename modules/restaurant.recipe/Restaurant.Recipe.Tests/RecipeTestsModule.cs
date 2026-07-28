@@ -47,6 +47,7 @@ namespace Restaurant.Recipes.Tests;
 public class RecipeTestsModule : AbpModule
 {
     private SqliteConnection? _sqliteConnection;
+    private QueryCountInterceptor? _queryCountInterceptor;
 
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
@@ -89,6 +90,8 @@ public class RecipeTestsModule : AbpModule
     private void ConfigureDatabase(ServiceConfigurationContext context)
     {
         _sqliteConnection = CreateDatabaseAndGetConnection();
+        _queryCountInterceptor = new QueryCountInterceptor();
+        context.Services.AddSingleton(_queryCountInterceptor);
 
         context.Services.AddAbpDbContext<RecipeDbContext>(options =>
         {
@@ -118,21 +121,25 @@ public class RecipeTestsModule : AbpModule
             options.Configure<RecipeDbContext>(opts =>
             {
                 opts.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
             });
 
             options.Configure<ProductDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
             });
 
             options.Configure<InventoryDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
             });
 
             options.Configure<SharedDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
             });
 
             // Identity/SettingManagement modüllerinin kendi dahili DbContext'leri için global

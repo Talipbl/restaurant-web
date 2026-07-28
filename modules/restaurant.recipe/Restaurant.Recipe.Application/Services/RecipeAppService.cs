@@ -85,12 +85,8 @@ namespace Restaurant.Recipes.Services
                 skipCount: input.SkipCount,
                 maxResultCount: input.MaxResultCount);
 
-            // Map to DTO with cross-module data
-            var recipeDtos = new List<RecipeDto>();
-            foreach (var recipe in recipes)
-            {
-                recipeDtos.Add(await MapToRecipeDtoWithDetailsAsync(recipe));
-            }
+            // Map to DTO with cross-module data - sayfa başına sabit sayıda toplu sorgu (bkz. REST-75)
+            var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes);
 
             return new PagedResultDto<RecipeDto>(totalCount, recipeDtos);
         }
@@ -568,104 +564,161 @@ namespace Restaurant.Recipes.Services
         /// </summary>
         private async Task<RecipeDto> MapToRecipeDtoWithDetailsAsync(Recipe recipe)
         {
-            // ✅ Cross-module: Product bilgisini çek
-            var product = await _productRepository.GetAsync(recipe.ProductId);
+            var dtos = await MapToRecipeDtoListWithDetailsAsync(new List<Recipe> { recipe });
+            return dtos[0];
+        }
 
-            // Reçetede bulunan alt reçete bilgilerini çek
-            var subrecipes = JsonSerializer.Deserialize<List<Guid>>(recipe.Subrecipes) ?? new List<Guid>();
-            var subrecipeItems = await _recipeRepository.GetListAsync(r => subrecipes.Contains(r.Id));
-
-            // ✅ Cross-module: Ingredient tanım bilgilerini çek (tenant geneli)
-            var ingredientDefinitionIds = recipe.Items.Select(i => i.IngredientId).ToList();
-            var definitions = await _ingredientDefinitionRepository
-                .GetListAsync(d => ingredientDefinitionIds.Contains(d.Id));
-
-            var definitionDict = definitions.ToDictionary(d => d.Id);
-
-            // ✅ Cross-module (Identity): şubeye özel reçeteler için şube adları
-            var organizationUnitNames = new List<string>();
-            if (!recipe.IsTenantWide)
+        /// <summary>
+        /// MapToRecipeDtoWithDetailsAsync'in toplu (batch) hali - REST-75: GetListAsync artık her
+        /// reçete için ayrı ayrı Product/Subrecipe/IngredientDefinition/OrganizationUnit/
+        /// ProductOrganizationUnit sorgusu atmak yerine, sayfadaki TÜM reçeteler için bu beş
+        /// sorguyu tek seferde (id listeleriyle) çalıştırıp sonucu bellekte eşleştiriyor - sayfa
+        /// başına sorgu sayısı artık kayıt sayısından bağımsız (sabit).
+        /// </summary>
+        private async Task<List<RecipeDto>> MapToRecipeDtoListWithDetailsAsync(List<Recipe> recipes)
+        {
+            if (recipes.Count == 0)
             {
-                var organizationUnits = await _organizationUnitRepository.GetListAsync(
-                    ou => recipe.OrganizationUnitIds.Contains(ou.Id));
-                var nameById = organizationUnits.ToDictionary(ou => ou.Id, ou => ou.DisplayName);
-
-                organizationUnitNames = recipe.OrganizationUnitIds
-                    .Select(id => nameById.TryGetValue(id, out var name) ? name : id.ToString())
-                    .ToList();
+                return new List<RecipeDto>();
             }
+
+            // ✅ Cross-module: Product bilgilerini toplu çek
+            var productIds = recipes.Select(r => r.ProductId).Distinct().ToList();
+            var products = await _productRepository.GetListAsync(p => productIds.Contains(p.Id));
+            var productDict = products.ToDictionary(p => p.Id);
+
+            // Reçetelerde bulunan tüm alt reçete ID'lerini toplu çek
+            var recipeSubrecipeIds = recipes.ToDictionary(
+                r => r.Id,
+                r => JsonSerializer.Deserialize<List<Guid>>(r.Subrecipes) ?? new List<Guid>());
+
+            var allSubrecipeIds = recipeSubrecipeIds.Values.SelectMany(ids => ids).Distinct().ToList();
+            var subrecipeDict = allSubrecipeIds.Any()
+                ? (await _recipeRepository.GetListAsync(r => allSubrecipeIds.Contains(r.Id))).ToDictionary(r => r.Id)
+                : new Dictionary<Guid, Recipe>();
+
+            // ✅ Cross-module: Ingredient tanım bilgilerini toplu çek (tenant geneli)
+            var allIngredientDefinitionIds = recipes.SelectMany(r => r.Items.Select(i => i.IngredientId)).Distinct().ToList();
+            var definitionDict = allIngredientDefinitionIds.Any()
+                ? (await _ingredientDefinitionRepository.GetListAsync(d => allIngredientDefinitionIds.Contains(d.Id))).ToDictionary(d => d.Id)
+                : new Dictionary<Guid, IngredientDefinition>();
+
+            // ✅ Cross-module (Identity): şubeye özel reçeteler için şube adlarını toplu çek
+            var allOrganizationUnitIds = recipes.Where(r => !r.IsTenantWide).SelectMany(r => r.OrganizationUnitIds).Distinct().ToList();
+            var organizationUnitNameById = allOrganizationUnitIds.Any()
+                ? (await _organizationUnitRepository.GetListAsync(ou => allOrganizationUnitIds.Contains(ou.Id)))
+                    .ToDictionary(ou => ou.Id, ou => ou.DisplayName)
+                : new Dictionary<Guid, string>();
 
             // ✅ Cross-module: gösterilecek maliyet, reçete şubeye özelse ResolveEffectiveOrganizationUnitId
             // ile belirlenen şubeden, tenant geneliyse o anki (ambient) şubenin ProductOrganizationUnit
             // kaydından gelir - artık tek bir paylaşılan Product.Cost yok, her şubenin kendi maliyeti var.
-            var costOrganizationUnitId = ResolveEffectiveOrganizationUnitId(recipe, targetOrganizationUnitId: null);
+            var effectiveOuByRecipeId = recipes.ToDictionary(
+                r => r.Id,
+                r => ResolveEffectiveOrganizationUnitId(r, targetOrganizationUnitId: null));
 
-            decimal? costPerPortion = null;
-            var currency = product.Currency;
+            var costLookupPairs = recipes
+                .Where(r => effectiveOuByRecipeId[r.Id].HasValue)
+                .Select(r => (ProductId: r.ProductId, OrganizationUnitId: effectiveOuByRecipeId[r.Id]!.Value))
+                .Distinct()
+                .ToList();
 
-            if (costOrganizationUnitId.HasValue)
+            var costDict = new Dictionary<(Guid ProductId, Guid OrganizationUnitId), ProductOrganizationUnit>();
+            if (costLookupPairs.Any())
             {
+                var costProductIds = costLookupPairs.Select(p => p.ProductId).Distinct().ToList();
+                var costOrganizationUnitIds = costLookupPairs.Select(p => p.OrganizationUnitId).Distinct().ToList();
+
                 using (_dataFilter.Disable<IMultiOrganizationUnit>())
                 {
-                    var productOrganizationUnit = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                        x => x.ProductId == product.Id && x.OrganizationUnitId == costOrganizationUnitId.Value);
+                    var productOrganizationUnits = await _productOrganizationUnitRepository.GetListAsync(
+                        x => costProductIds.Contains(x.ProductId) && costOrganizationUnitIds.Contains(x.OrganizationUnitId));
 
-                    costPerPortion = productOrganizationUnit?.Cost;
-                    if (productOrganizationUnit?.Currency != null)
+                    costDict = productOrganizationUnits.ToDictionary(x => (x.ProductId, x.OrganizationUnitId));
+                }
+            }
+
+            var result = new List<RecipeDto>();
+
+            foreach (var recipe in recipes)
+            {
+                var product = productDict[recipe.ProductId];
+
+                var organizationUnitNames = recipe.IsTenantWide
+                    ? new List<string>()
+                    : recipe.OrganizationUnitIds
+                        .Select(id => organizationUnitNameById.TryGetValue(id, out var name) ? name : id.ToString())
+                        .ToList();
+
+                var effectiveOu = effectiveOuByRecipeId[recipe.Id];
+                decimal? costPerPortion = null;
+                var currency = product.Currency;
+
+                if (effectiveOu.HasValue && costDict.TryGetValue((recipe.ProductId, effectiveOu.Value), out var productOrganizationUnit))
+                {
+                    costPerPortion = productOrganizationUnit.Cost;
+                    if (productOrganizationUnit.Currency != null)
                     {
                         currency = productOrganizationUnit.Currency;
                     }
                 }
+
+                var subrecipeItems = recipeSubrecipeIds[recipe.Id]
+                    .Where(id => subrecipeDict.ContainsKey(id))
+                    .Select(id => subrecipeDict[id])
+                    .ToList();
+
+                result.Add(new RecipeDto
+                {
+                    Id = recipe.Id,
+                    ProductId = recipe.ProductId,
+                    ProductName = product.Name, // Cross-module data
+                    Name = recipe.Name,
+                    Description = recipe.Description,
+                    PortionSize = recipe.PortionSize,
+                    PortionUnit = recipe.PortionUnit,
+                    IsActive = recipe.IsActive,
+                    OrganizationUnitIds = recipe.OrganizationUnitIds.ToList(),
+                    OrganizationUnitNames = organizationUnitNames,
+                    CostPerPortion = costPerPortion,
+                    Currency = currency,
+                    CreationTime = recipe.CreationTime,
+                    Items = recipe.Items.Select(item =>
+                    {
+                        if (!definitionDict.TryGetValue(item.IngredientId, out var definition))
+                        {
+                            throw new BusinessException(RecipeErrorCodes.IngredientDefinitionNotFound)
+                                .WithData("IngredientId", item.IngredientId)
+                                .WithData("RecipeItemId", item.Id);
+                        }
+
+                        return new RecipeItemDto
+                        {
+                            Id = item.Id,
+                            IngredientId = item.IngredientId,
+                            IngredientName = definition.Name, // Cross-module
+                            IngredientCode = definition.Code, // Cross-module
+                            Quantity = item.Quantity,
+                            UnitCode = item.UnitCode,
+                            DisplayOrder = item.DisplayOrder,
+                            Notes = item.Notes
+                        };
+                    }).ToList(),
+                    Subrecipes = subrecipeItems.Select(sr => new RecipeDto
+                    {
+                        Id = sr.Id,
+                        ProductId = sr.ProductId,
+                        Name = sr.Name,
+                        Description = sr.Description,
+                        PortionSize = sr.PortionSize,
+                        PortionUnit = sr.PortionUnit,
+                        IsActive = sr.IsActive,
+                        CreationTime = sr.CreationTime
+                    }).ToList()
+                });
             }
 
-            return new RecipeDto
-            {
-                Id = recipe.Id,
-                ProductId = recipe.ProductId,
-                ProductName = product.Name, // Cross-module data
-                Name = recipe.Name,
-                Description = recipe.Description,
-                PortionSize = recipe.PortionSize,
-                PortionUnit = recipe.PortionUnit,
-                IsActive = recipe.IsActive,
-                OrganizationUnitIds = recipe.OrganizationUnitIds.ToList(),
-                OrganizationUnitNames = organizationUnitNames,
-                CostPerPortion = costPerPortion,
-                Currency = currency,
-                CreationTime = recipe.CreationTime,
-                Items = recipe.Items.Select(item =>
-                {
-                    if (!definitionDict.TryGetValue(item.IngredientId, out var definition))
-                    {
-                        throw new BusinessException(RecipeErrorCodes.IngredientDefinitionNotFound)
-                            .WithData("IngredientId", item.IngredientId)
-                            .WithData("RecipeItemId", item.Id);
-                    }
-
-                    return new RecipeItemDto
-                    {
-                        Id = item.Id,
-                        IngredientId = item.IngredientId,
-                        IngredientName = definition.Name, // Cross-module
-                        IngredientCode = definition.Code, // Cross-module
-                        Quantity = item.Quantity,
-                        UnitCode = item.UnitCode,
-                        DisplayOrder = item.DisplayOrder,
-                        Notes = item.Notes
-                    };
-                }).ToList(),
-                Subrecipes = subrecipeItems.Select(sr => new RecipeDto
-                {
-                    Id = sr.Id,
-                    ProductId = sr.ProductId,
-                    Name = sr.Name,
-                    Description = sr.Description,
-                    PortionSize = sr.PortionSize,
-                    PortionUnit = sr.PortionUnit,
-                    IsActive = sr.IsActive,
-                    CreationTime = sr.CreationTime
-                }).ToList()
-            };
+            return result;
         }
     }
 }
