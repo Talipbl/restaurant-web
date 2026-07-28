@@ -8,6 +8,7 @@
     "Permission:Ingredients": "Ingredients",
     "Permission:Suppliers": "Suppliers",
     "Permission:StockTransactions": "Stock Transactions",
+    "Permission:View": "View",
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
     "Permission:Delete": "Delete",
@@ -58,6 +59,14 @@
     "Branches": "Branches",
     "BranchesHint": "Leave unchecked to only open this in your current branch. Select multiple branches to stock this ingredient directly in those branches.",
     "NoBranchesFound": "No branches found.",
+
+    "LowStockIngredients": "Low Stock",
+    "ReorderPoint": "Reorder Point",
+    "TargetStockLevel": "Target Stock",
+    "SuggestedOrderQuantity": "Suggested Order Quantity",
+    "LeadTimeDays": "Lead Time (days)",
+    "Refresh": "Refresh",
+    "NoLowStockIngredientsFound": "No ingredients below reorder point.",
 
     "StockTransactions": "Stock Transactions",
     "NewTransaction": "New Transaction",

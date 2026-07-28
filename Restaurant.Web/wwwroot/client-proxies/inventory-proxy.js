@@ -32,6 +32,13 @@
       }, ajaxParams));
     };
 
+    restaurant.inventory.controllers.ingredient.getLowStockList = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/ingredients/low-stock',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
     restaurant.inventory.controllers.ingredient.getDefinitionLookup = function(ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/inventory/ingredients/definitions/lookup',

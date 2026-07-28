@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Inventory.DTOs;
+using Restaurant.Inventory.DTOs.SupplierDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
@@ -18,16 +21,24 @@ namespace Restaurant.Inventory.Tests.ApplicationServices;
 public class IngredientAppService_Tests : InventoryIntegrationTestBase
 {
     private readonly IIngredientAppService _ingredientAppService;
+    private readonly ISupplierAppService _supplierAppService;
+    private readonly InventoryManager _inventoryManager;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly IDataFilter _dataFilter;
+
+    private static int _supplierIdentitySequence;
 
     public IngredientAppService_Tests()
     {
         _ingredientAppService = GetRequiredService<IIngredientAppService>();
+        _supplierAppService = GetRequiredService<ISupplierAppService>();
+        _inventoryManager = GetRequiredService<InventoryManager>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _dataFilter = GetRequiredService<IDataFilter>();
 
         // CreateAsync artık tenant'a ait TÜM OrganizationUnit'lar için stok kaydı açıyor (Faz B);
         // bu yüzden testlerde gerçek bir OrganizationUnit satırı olması gerekiyor (eskiden
@@ -224,6 +235,81 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
 
     #endregion
 
+    #region GetLowStockListAsync (REST-73)
+
+    [Fact]
+    public async Task Should_Return_Low_Stock_Ingredient_With_Suggested_Order_Quantity_And_Supplier()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var supplier = await _supplierAppService.CreateAsync(NewSupplier("Acme Foods", "SUP-LOWSTOCK"));
+
+            var input = NewIngredient("Low Stock Sup", "ING-LOWSUP");
+            input.ReorderPoint = 100;
+            input.TargetStockLevel = 150;
+            input.PreferredSupplierId = supplier.Id;
+            input.LeadTimeDays = 3;
+            var created = await _ingredientAppService.CreateAsync(input);
+
+            var result = await _ingredientAppService.GetLowStockListAsync();
+
+            var lowStockItem = result.Single(i => i.Id == created.Id);
+            lowStockItem.SuggestedOrderQuantity.ShouldBe(150m);
+            lowStockItem.PreferredSupplierId.ShouldBe(supplier.Id);
+            lowStockItem.PreferredSupplierName.ShouldBe("Acme Foods");
+            lowStockItem.LeadTimeDays.ShouldBe(3);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Not_Include_Well_Stocked_Ingredients_In_Low_Stock_List()
+    {
+        // Not: Create + AddStockAsync AYRI bir WithUnitOfWorkAsync bloğunda tamamlanıp
+        // kaydedilmeli; aksi halde AddStockAsync'in Ingredient üzerindeki mutasyonu (explicit
+        // UpdateAsync çağrısı yok, tracked entity + UoW sonu SaveChanges'e güveniyor) henüz DB'ye
+        // yansımadan aynı blok içindeki SQL tabanlı GetLowStockListAsync sorgusu eski (stale)
+        // CurrentStock değerini görür.
+        var wellStocked = await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Well Stocked Low", "ING-WELLLOW"));
+            await _inventoryManager.AddStockAsync(created.Id, quantity: 50, unitCode: "kg", type: StockTransactionType.Purchase);
+            return created;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _ingredientAppService.GetLowStockListAsync();
+
+            result.ShouldNotContain(i => i.Id == wellStocked.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Only_Return_Low_Stock_Ingredients_For_Ambient_OrganizationUnit()
+    {
+        // Test host'ta IMultiOrganizationUnit filtresi varsayılan kapalı (bkz. InventoryTestsModule);
+        // OU izolasyonunu doğrulayan testler bunu kendi içinde açar (Product/Recipe modül
+        // testleriyle aynı desen).
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (_dataFilter.Enable<IMultiOrganizationUnit>())
+            {
+                var input = NewIngredient("Current OU Low Stock", "ING-CUROU");
+                input.ReorderPoint = 10;
+                var currentOuIngredient = await _ingredientAppService.CreateAsync(input);
+
+                var secondOu = await CreateAdditionalOrganizationUnitAsync();
+                _currentOu.Change(secondOu.Id);
+
+                var result = await _ingredientAppService.GetLowStockListAsync();
+
+                result.ShouldNotContain(i => i.Id == currentOuIngredient.Id);
+            }
+        });
+    }
+
+    #endregion
+
     #region Update
 
     [Fact]
@@ -412,6 +498,22 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
             ReorderPoint = 0,
             WastePercentage = 0
         };
+    }
+
+    private static CreateSupplierDto NewSupplier(string title, string code)
+    {
+        return new CreateSupplierDto
+        {
+            Title = title,
+            Code = code,
+            IdentityNumber = NextSupplierIdentityNumber()
+        };
+    }
+
+    private static string NextSupplierIdentityNumber()
+    {
+        var sequence = System.Threading.Interlocked.Increment(ref _supplierIdentitySequence);
+        return (20000000000L + sequence).ToString();
     }
 
     #endregion

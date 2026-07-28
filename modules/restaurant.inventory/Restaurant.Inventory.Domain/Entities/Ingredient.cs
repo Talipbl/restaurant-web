@@ -109,6 +109,17 @@ namespace Restaurant.Inventory.Entities
             return CurrentStock <= ReorderPoint;
         }
 
+        /// <summary>
+        /// Kritik seviyenin altındayken önerilen sipariş miktarı: hedef stok seviyesine (tanımlı
+        /// değilse ReorderPoint'e) ulaşmak için gereken miktar. Zaten hedefin üzerindeyse 0 döner.
+        /// </summary>
+        public decimal CalculateSuggestedOrderQuantity()
+        {
+            var target = TargetStockLevel ?? ReorderPoint;
+            var suggested = target - CurrentStock;
+            return suggested > 0 ? suggested : 0;
+        }
+
         public decimal CalculateTotalValue()
         {
             return CurrentStock * UnitCost;

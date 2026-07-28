@@ -11,6 +11,7 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         var myGroup = context.AddGroup(InventoryPermissions.GroupName, L("Permission:Inventory"));
 
         var ingredients = myGroup.AddPermission(InventoryPermissions.Ingredients.Default, L("Permission:Ingredients"));
+        ingredients.AddChild(InventoryPermissions.Ingredients.View, L("Permission:View"));
         ingredients.AddChild(InventoryPermissions.Ingredients.Create, L("Permission:Create"));
         ingredients.AddChild(InventoryPermissions.Ingredients.Update, L("Permission:Edit"));
         ingredients.AddChild(InventoryPermissions.Ingredients.Delete, L("Permission:Delete"));

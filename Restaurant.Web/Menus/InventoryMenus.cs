@@ -6,6 +6,8 @@ public class InventoryMenus
 
     public const string Ingredients = Prefix + ".Ingredients";
 
+    public const string LowStockIngredients = Prefix + ".LowStockIngredients";
+
     public const string Suppliers = Prefix + ".Suppliers";
 
     public const string StockTransactions = Prefix + ".StockTransactions";
