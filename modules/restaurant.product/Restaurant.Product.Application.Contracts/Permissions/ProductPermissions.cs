@@ -22,6 +22,12 @@ public class ProductPermissions
         public const string Delete = Default + ".Delete";
     }
 
+    public static class Settings
+    {
+        public const string Default = GroupName + ".Settings";
+        public const string Manage = Default + ".Manage";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(ProductPermissions));

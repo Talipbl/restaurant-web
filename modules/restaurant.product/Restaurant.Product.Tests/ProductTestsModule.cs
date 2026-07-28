@@ -16,6 +16,7 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.EventBus;
 using Volo.Abp.Modularity;
+using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.Uow;
 
 namespace Restaurant.Products.Tests;
@@ -33,6 +34,7 @@ namespace Restaurant.Products.Tests;
 public class ProductTestsModule : AbpModule
 {
     private SqliteConnection? _sqliteConnection;
+    private SqliteConnection? _settingManagementSqliteConnection;
 
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
@@ -65,6 +67,7 @@ public class ProductTestsModule : AbpModule
     public override void OnApplicationShutdown(ApplicationShutdownContext context)
     {
         _sqliteConnection?.Dispose();
+        _settingManagementSqliteConnection?.Dispose();
     }
 
     private static void ConfigureAuthorization(ServiceConfigurationContext context)
@@ -76,11 +79,14 @@ public class ProductTestsModule : AbpModule
     private void ConfigureDatabase(ServiceConfigurationContext context)
     {
         _sqliteConnection = CreateDatabaseAndGetConnection();
+        _settingManagementSqliteConnection = CreateSettingManagementDatabaseAndGetConnection();
 
         context.Services.AddAbpDbContext<ProductDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
         });
+
+        context.Services.AddAbpDbContext<SettingManagementDbContext>(options => { });
 
         // Override SQL Server configuration from ProductEntityFrameworkCoreModule
         Configure<AbpDbContextOptions>(options =>
@@ -93,6 +99,20 @@ public class ProductTestsModule : AbpModule
             options.Configure<ProductDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            // Restaurant.Shared.EntityFrameworkCore -> AbpSettingManagementEntityFrameworkCoreModule
+            // bağımlılığı üzerinden ISettingProvider, DB tabanlı Tenant/Global setting value
+            // provider'ları da devreye sokuyor; bu izole modül testinde de bir bağlantı ve şema
+            // olmazsa "No configuration found for SettingManagementDbContext" hatası alınır.
+            options.PreConfigure<SettingManagementDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_settingManagementSqliteConnection);
+            });
+
+            options.Configure<SettingManagementDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_settingManagementSqliteConnection);
             });
         });
     }
@@ -133,6 +153,23 @@ public class ProductTestsModule : AbpModule
             .Options;
 
         using (var context = new ProductDbContext(options))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        return connection;
+    }
+
+    private static SqliteConnection CreateSettingManagementDatabaseAndGetConnection()
+    {
+        var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+
+        var options = new DbContextOptionsBuilder<SettingManagementDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new SettingManagementDbContext(options))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

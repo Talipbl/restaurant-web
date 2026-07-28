@@ -3,6 +3,7 @@ using Restaurant.Inventory.DTOs;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
+using Restaurant.Inventory.Settings;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using System;
@@ -13,6 +14,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Services
 {
@@ -191,6 +193,9 @@ namespace Restaurant.Inventory.Services
 
             await _definitionRepository.InsertAsync(definition);
 
+            var wastePercentage = input.WastePercentage
+                ?? await SettingProvider.GetAsync<decimal>(InventorySettings.DefaultWasteRate);
+
             // Stok kaydı hangi şube(ler)de açılacak?
             // - input.OrganizationUnitIds açıkça verilmişse (ör. merkez operatör birden fazla/tüm
             //   şubeyi seçmiştir) TAM OLARAK o şubelerde açılır.
@@ -234,7 +239,7 @@ namespace Restaurant.Inventory.Services
                 stock.SetTargetStockLevel(input.TargetStockLevel);
                 stock.SetPreferredSupplier(input.PreferredSupplierId);
                 stock.SetLeadTime(input.LeadTimeDays);
-                stock.SetWasteRate(input.WastePercentage);
+                stock.SetWasteRate(wastePercentage);
 
                 await _ingredientRepository.InsertAsync(stock);
 
@@ -250,7 +255,7 @@ namespace Restaurant.Inventory.Services
             {
                 // Buraya normalde düşülmez (yukarıda ya explicit liste ya current OU zorunlu
                 // kılınıyor) - yine de tanım-only DTO fallback'i korunuyor.
-                return BuildIngredientDtoWithoutStock(definition, input);
+                return BuildIngredientDtoWithoutStock(definition, input, wastePercentage);
             }
 
             return MapToIngredientDto(primaryStock, definition);
@@ -296,7 +301,8 @@ namespace Restaurant.Inventory.Services
             ingredient.SetTargetStockLevel(input.TargetStockLevel);
             ingredient.SetPreferredSupplier(input.PreferredSupplierId);
             ingredient.SetLeadTime(input.LeadTimeDays);
-            ingredient.SetWasteRate(input.WastePercentage);
+            ingredient.SetWasteRate(input.WastePercentage
+                ?? await SettingProvider.GetAsync<decimal>(InventorySettings.DefaultWasteRate));
 
             await _ingredientRepository.UpdateAsync(ingredient);
 
@@ -393,7 +399,7 @@ namespace Restaurant.Inventory.Services
         /// dolduruluyor, ancak Id/CreationTime gibi alanlar henüz var olmayan bir stok kaydına
         /// ait olamayacağından boş bırakılıyor.
         /// </summary>
-        private IngredientDto BuildIngredientDtoWithoutStock(IngredientDefinition definition, CreateIngredientDto input)
+        private IngredientDto BuildIngredientDtoWithoutStock(IngredientDefinition definition, CreateIngredientDto input, decimal wastePercentage)
         {
             return new IngredientDto
             {
@@ -412,7 +418,7 @@ namespace Restaurant.Inventory.Services
                 TargetStockLevel = input.TargetStockLevel,
                 UnitCost = input.UnitCost,
                 Currency = input.Currency,
-                WastePercentage = input.WastePercentage,
+                WastePercentage = wastePercentage,
                 TotalValue = 0,
                 IsBelowReorderPoint = false,
                 PreferredSupplierId = input.PreferredSupplierId,

@@ -93,12 +93,12 @@ namespace Restaurant.Inventory.Entities
         /// (bkz. InventoryManager), ilgili IngredientDefinition üzerinden miktarı önce
         /// BaseUnit'e çevirmelidir.
         /// </summary>
-        public void AdjustStock(decimal quantityInBaseUnit, string reason)
+        public void AdjustStock(decimal quantityInBaseUnit, string reason, bool allowNegative = false)
         {
             var previousStock = CurrentStock;
             CurrentStock += quantityInBaseUnit;
 
-            if (CurrentStock < 0)
+            if (!allowNegative && CurrentStock < 0)
             {
                 throw new InvalidOperationException($"Stock cannot be negative. Current: {previousStock}, Adjustment: {quantityInBaseUnit}");
             }

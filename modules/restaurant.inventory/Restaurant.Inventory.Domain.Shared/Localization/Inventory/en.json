@@ -8,6 +8,8 @@
     "Permission:Ingredients": "Ingredients",
     "Permission:Suppliers": "Suppliers",
     "Permission:StockTransactions": "Stock Transactions",
+    "Permission:Settings": "Settings",
+    "Permission:Manage": "Manage",
     "Permission:View": "View",
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
@@ -59,6 +61,11 @@
     "Branches": "Branches",
     "BranchesHint": "Leave unchecked to only open this in your current branch. Select multiple branches to stock this ingredient directly in those branches.",
     "NoBranchesFound": "No branches found.",
+
+    "Setting:AllowNegativeStock": "Allow Negative Stock",
+    "Setting:DefaultWasteRate": "Default Waste Rate (%)",
+    "InventorySettings": "Inventory Settings",
+    "SuccessfullySaved": "Settings saved successfully.",
 
     "LowStockIngredients": "Low Stock",
     "ReorderPoint": "Reorder Point",

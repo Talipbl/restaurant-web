@@ -227,6 +227,7 @@
     function buildUpdateIngredientDto() {
         var targetStockLevel = document.getElementById('EditingIngredient_TargetStockLevel').value;
         var leadTimeDays = document.getElementById('EditingIngredient_LeadTimeDays').value;
+        var wastePercentageRaw = document.getElementById('EditingIngredient_WastePercentage').value;
 
         return {
             name: document.getElementById('EditingIngredient_Name').value,
@@ -237,7 +238,7 @@
             targetStockLevel: targetStockLevel ? parseFloat(targetStockLevel) : null,
             preferredSupplierId: document.getElementById('EditingIngredient_PreferredSupplierId').value || null,
             leadTimeDays: leadTimeDays ? parseInt(leadTimeDays, 10) : null,
-            wastePercentage: parseFloat(document.getElementById('EditingIngredient_WastePercentage').value) || 0
+            wastePercentage: wastePercentageRaw ? parseFloat(wastePercentageRaw) : null
         };
     }
 
@@ -271,6 +272,7 @@
 
         var targetStockLevel = document.getElementById('NewIngredient_TargetStockLevel').value;
         var leadTimeDays = document.getElementById('NewIngredient_LeadTimeDays').value;
+        var wastePercentageRaw = document.getElementById('NewIngredient_WastePercentage').value;
 
         return {
             name: document.getElementById('NewIngredient_Name').value,
@@ -283,7 +285,7 @@
             targetStockLevel: targetStockLevel ? parseFloat(targetStockLevel) : null,
             preferredSupplierId: document.getElementById('NewIngredient_PreferredSupplierId').value || null,
             leadTimeDays: leadTimeDays ? parseInt(leadTimeDays, 10) : null,
-            wastePercentage: parseFloat(document.getElementById('NewIngredient_WastePercentage').value) || 0,
+            wastePercentage: wastePercentageRaw ? parseFloat(wastePercentageRaw) : null,
             organizationUnitIds: organizationUnitIds
         };
     }

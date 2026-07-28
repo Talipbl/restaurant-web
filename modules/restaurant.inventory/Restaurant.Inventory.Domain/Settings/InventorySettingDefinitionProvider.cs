@@ -1,4 +1,6 @@
-﻿using Volo.Abp.Settings;
+﻿using Restaurant.Inventory.Localization;
+using Volo.Abp.Localization;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Settings;
 
@@ -6,8 +8,27 @@ public class InventorySettingDefinitionProvider : SettingDefinitionProvider
 {
     public override void Define(ISettingDefinitionContext context)
     {
-        /* Define module settings here.
-         * Use names from InventorySettings class.
-         */
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.AllowNegativeStock,
+                defaultValue: "false",
+                displayName: L("Setting:AllowNegativeStock"),
+                isVisibleToClients: true
+            )
+        );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.DefaultWasteRate,
+                defaultValue: "0",
+                displayName: L("Setting:DefaultWasteRate"),
+                isVisibleToClients: true
+            )
+        );
+    }
+
+    private static LocalizableString L(string name)
+    {
+        return LocalizableString.Create<InventoryResource>(name);
     }
 }

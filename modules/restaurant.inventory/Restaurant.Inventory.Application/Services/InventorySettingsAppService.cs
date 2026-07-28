@@ -1,0 +1,43 @@
+using System.Globalization;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Restaurant.Inventory.DTOs;
+using Restaurant.Inventory.Permissions;
+using Restaurant.Inventory.Settings;
+using Volo.Abp.SettingManagement;
+using Volo.Abp.Settings;
+
+namespace Restaurant.Inventory.Services
+{
+    public class InventorySettingsAppService : AppService, IInventorySettingsAppService
+    {
+        private readonly ISettingManager _settingManager;
+
+        public InventorySettingsAppService(ISettingManager settingManager)
+        {
+            _settingManager = settingManager;
+        }
+
+        [Authorize(Policy = InventoryPermissions.Settings.Manage)]
+        public async Task<InventorySettingsDto> GetAsync()
+        {
+            return new InventorySettingsDto
+            {
+                AllowNegativeStock = await SettingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock),
+                DefaultWasteRate = await SettingProvider.GetAsync<decimal>(InventorySettings.DefaultWasteRate)
+            };
+        }
+
+        [Authorize(Policy = InventoryPermissions.Settings.Manage)]
+        public async Task UpdateAsync(UpdateInventorySettingsDto input)
+        {
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.AllowNegativeStock,
+                input.AllowNegativeStock.ToString());
+
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.DefaultWasteRate,
+                input.DefaultWasteRate.ToString(CultureInfo.InvariantCulture));
+        }
+    }
+}

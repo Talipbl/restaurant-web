@@ -39,11 +39,11 @@ namespace Restaurant.Inventory.DTOs
         public int? LeadTimeDays { get; set; }
 
         /// <summary>
-        /// Fire oranı (%)
+        /// Fire oranı (%). Belirtilmezse InventorySettings.DefaultWasteRate ayarından alınır.
         /// Örn: 10 => %10 fire
         /// </summary>
         [Range(0, 100)]
-        public decimal WastePercentage { get; set; }
+        public decimal? WastePercentage { get; set; }
 
         public List<CreateIngredientUnitConversionDto> UnitConversions { get; set; }
 

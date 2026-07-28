@@ -27,8 +27,11 @@ namespace Restaurant.Products.Dtos
         [StringLength(20)]
         public string Unit { get; set; } = "pcs";
 
+        /// <summary>
+        /// Belirtilmezse ProductSettings.DefaultCurrency ayarından alınır.
+        /// </summary>
         [StringLength(3)]
-        public string Currency { get; set; } = "TRY";
+        public string? Currency { get; set; }
 
         [StringLength(500)]
         public string ImageUrl { get; set; }

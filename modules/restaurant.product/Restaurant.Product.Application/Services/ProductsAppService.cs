@@ -3,6 +3,7 @@ using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Permissions;
 using Restaurant.Products.Repositories;
+using Restaurant.Products.Settings;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using System;
@@ -13,6 +14,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Products.Services
 {
@@ -84,6 +86,8 @@ namespace Restaurant.Products.Services
         [Authorize(Policy = ProductPermissions.Products.Create)]
         public async Task<ProductDto> CreateAsync(CreateProductDto input)
         {
+            var currency = input.Currency ?? await SettingProvider.GetOrNullAsync(ProductSettings.DefaultCurrency) ?? "TRY";
+
             // ProductManager ile oluştur (validation dahil)
             var product = await _productManager.CreateProductAsync(
                 input.Name,
@@ -91,7 +95,7 @@ namespace Restaurant.Products.Services
                 input.CategoryId,
                 input.Price,
                 input.Unit,
-                input.Currency
+                currency
             );
 
             product.SetDescription(input.Description);

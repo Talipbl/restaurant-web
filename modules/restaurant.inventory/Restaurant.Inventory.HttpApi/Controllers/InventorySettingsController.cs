@@ -1,0 +1,40 @@
+using Microsoft.AspNetCore.Mvc;
+using Restaurant.Inventory.DTOs;
+using Restaurant.Inventory.Services;
+using System.Threading.Tasks;
+using Volo.Abp;
+using Volo.Abp.AspNetCore.Mvc;
+
+namespace Restaurant.Inventory.Controllers
+{
+    [Area(InventoryRemoteServiceConsts.ModuleName)]
+    [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
+    [Route("api/inventory/settings")]
+    public class InventorySettingsController : AbpControllerBase
+    {
+        private readonly IInventorySettingsAppService _inventorySettingsAppService;
+
+        public InventorySettingsController(IInventorySettingsAppService inventorySettingsAppService)
+        {
+            _inventorySettingsAppService = inventorySettingsAppService;
+        }
+
+        /// <summary>
+        /// Get current inventory settings
+        /// </summary>
+        [HttpGet]
+        public async Task<InventorySettingsDto> GetAsync()
+        {
+            return await _inventorySettingsAppService.GetAsync();
+        }
+
+        /// <summary>
+        /// Update inventory settings
+        /// </summary>
+        [HttpPut]
+        public async Task UpdateAsync([FromBody] UpdateInventorySettingsDto input)
+        {
+            await _inventorySettingsAppService.UpdateAsync(input);
+        }
+    }
+}
