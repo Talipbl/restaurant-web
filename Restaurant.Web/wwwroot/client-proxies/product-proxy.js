@@ -186,6 +186,30 @@
 
   })();
 
+  // controller restaurant.products.controllers.productSettings
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.products.controllers.productSettings');
+
+    restaurant.products.controllers.productSettings.get = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/settings',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.productSettings.update = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/settings',
+        type: 'PUT',
+        dataType: null,
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

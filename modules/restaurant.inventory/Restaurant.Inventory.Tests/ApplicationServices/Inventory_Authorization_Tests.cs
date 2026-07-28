@@ -61,6 +61,31 @@ public class IngredientAppService_Authorization_Tests
 }
 
 /// <summary>
+/// InventorySettingsAppService metotlarının InventoryPermissions.Settings.Manage policy'siyle
+/// korunduğunu doğrular (bkz. REST-74: negatif stok izni/varsayılan fire oranı ayarları).
+/// </summary>
+public class InventorySettingsAppService_Authorization_Tests
+{
+    [Theory]
+    [InlineData(nameof(InventorySettingsAppService.GetAsync), InventoryPermissions.Settings.Manage)]
+    [InlineData(nameof(InventorySettingsAppService.UpdateAsync), InventoryPermissions.Settings.Manage)]
+    public void InventorySettingsAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(InventorySettingsAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"InventorySettingsAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"InventorySettingsAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"InventorySettingsAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}
+
+/// <summary>
 /// SupplierAppService için mutasyon metotlarının InventoryPermissions.Suppliers policy'leriyle
 /// korunduğunu doğrular.
 /// </summary>

@@ -43,6 +43,14 @@ public class ProductAppServices_Authorization_Tests
         AssertMethodIsAuthorized(typeof(ProductCategoryAppService), methodName, expectedPolicy);
     }
 
+    [Theory]
+    [InlineData(nameof(ProductSettingsAppService.GetAsync), ProductPermissions.Settings.Manage)]
+    [InlineData(nameof(ProductSettingsAppService.UpdateAsync), ProductPermissions.Settings.Manage)]
+    public void ProductSettingsAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        AssertMethodIsAuthorized(typeof(ProductSettingsAppService), methodName, expectedPolicy);
+    }
+
     private static void AssertMethodIsAuthorized(Type type, string methodName, string expectedPolicy)
     {
         var method = type.GetMethod(methodName);

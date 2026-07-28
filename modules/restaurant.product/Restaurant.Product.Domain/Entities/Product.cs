@@ -87,8 +87,8 @@ namespace Restaurant.Products.Entities
             string code,
             Guid categoryId,
             decimal price,
-            string unit = "pcs",
-            string currency = "TRY"
+            string unit,
+            string currency
         ) : base(id)
         {
             SetName(name);

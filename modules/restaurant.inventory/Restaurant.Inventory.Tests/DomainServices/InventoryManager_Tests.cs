@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
+using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace Restaurant.Inventory.Tests.DomainServices;
@@ -23,6 +25,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly ISettingManager _settingManager;
 
     public InventoryManager_Tests()
     {
@@ -30,6 +33,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _settingManager = GetRequiredService<ISettingManager>();
     }
 
     [Fact]
@@ -101,6 +105,42 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
 
             exception.Code.ShouldBe("Inventory:InsufficientStock");
         });
+    }
+
+    /// <summary>
+    /// REST-74: InventorySettings.AllowNegativeStock "true" iken ConsumeStockAsync artık
+    /// InsufficientStock fırlatmıyor, stok negatife düşebiliyor.
+    /// </summary>
+    [Fact]
+    public async Task Should_Allow_Negative_Stock_When_Setting_Enabled()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _settingManager.SetForCurrentTenantAsync(InventorySettings.AllowNegativeStock, "true");
+        });
+
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 10m);
+
+                var transaction = await _inventoryManager.ConsumeStockAsync(
+                    ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale);
+
+                transaction.Quantity.ShouldBe(-30m);
+
+                var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+                reloaded.CurrentStock.ShouldBe(-20m);
+            });
+        }
+        finally
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                await _settingManager.SetForCurrentTenantAsync(InventorySettings.AllowNegativeStock, "false");
+            });
+        }
     }
 
     [Fact]

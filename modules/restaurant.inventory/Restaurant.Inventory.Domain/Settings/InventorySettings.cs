@@ -4,7 +4,13 @@ public static class InventorySettings
 {
     public const string GroupName = "Inventory";
 
-    /* Add constants for setting names. Example:
-     * public const string MySettingName = GroupName + ".MySettingName";
-     */
+    /// <summary>
+    /// Stok düşümünün (ConsumeStockAsync) mevcut stoğun altına inmesine izin verilip verilmeyeceği.
+    /// </summary>
+    public const string AllowNegativeStock = GroupName + ".AllowNegativeStock";
+
+    /// <summary>
+    /// Yeni ingredient oluştururken fire oranı belirtilmezse kullanılacak varsayılan fire oranı (%).
+    /// </summary>
+    public const string DefaultWasteRate = GroupName + ".DefaultWasteRate";
 }

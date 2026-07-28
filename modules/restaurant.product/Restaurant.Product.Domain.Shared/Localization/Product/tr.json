@@ -6,6 +6,8 @@
     "Permission:Product": "Ürün",
     "Permission:Products": "Ürünler",
     "Permission:ProductCategories": "Ürün Kategorileri",
+    "Permission:Settings": "Ayarlar",
+    "Permission:Manage": "Yönet",
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
     "Permission:Delete": "Sil",
@@ -55,6 +57,11 @@
     "Deactivate": "Pasifleştir",
     "UnexpectedErrorOccurred": "Beklenmeyen bir hata oluştu.",
     "SuccessfullyDeleted": "Başarıyla silindi.",
+
+    "Setting:MinimumProfitMarginPercentage": "Asgari Kâr Marjı (%)",
+    "Setting:DefaultCurrency": "Varsayılan Para Birimi",
+    "ProductSettings": "Ürün Ayarları",
+    "SuccessfullySaved": "Ayarlar başarıyla kaydedildi.",
 
     "Product:CategoryNotFound": "{CategoryId} numaralı aktif kategori bulunamadı",
     "Product:DuplicateCode": "'{Code}' kodlu ürün zaten mevcut",

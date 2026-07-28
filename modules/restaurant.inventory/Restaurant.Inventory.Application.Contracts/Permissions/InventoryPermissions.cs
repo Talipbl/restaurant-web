@@ -34,6 +34,12 @@ public class InventoryPermissions
         public const string Create = Default + ".Create";
     }
 
+    public static class Settings
+    {
+        public const string Default = GroupName + ".Settings";
+        public const string Manage = Default + ".Manage";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(InventoryPermissions));

@@ -6,6 +6,8 @@
     "Permission:Product": "Product",
     "Permission:Products": "Products",
     "Permission:ProductCategories": "Product Categories",
+    "Permission:Settings": "Settings",
+    "Permission:Manage": "Manage",
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
     "Permission:Delete": "Delete",
@@ -55,6 +57,11 @@
     "Deactivate": "Deactivate",
     "UnexpectedErrorOccurred": "An unexpected error occurred.",
     "SuccessfullyDeleted": "Successfully deleted.",
+
+    "Setting:MinimumProfitMarginPercentage": "Minimum Profit Margin (%)",
+    "Setting:DefaultCurrency": "Default Currency",
+    "ProductSettings": "Product Settings",
+    "SuccessfullySaved": "Settings saved successfully.",
 
     "Product:CategoryNotFound": "Active category with ID {CategoryId} not found",
     "Product:DuplicateCode": "Product with code '{Code}' already exists",

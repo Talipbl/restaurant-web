@@ -1,5 +1,6 @@
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
+using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using System;
@@ -11,6 +12,7 @@ using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Services
 {
@@ -23,17 +25,25 @@ namespace Restaurant.Inventory.Services
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
+        private readonly ISettingProvider _settingProvider;
 
         public InventoryManager(
             IIngredientRepository ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
             IRepository<StockTransaction, Guid> stockTransactionRepository,
-            ICurrentOrganizationUnit currentOu)
+            ICurrentOrganizationUnit currentOu,
+            ISettingProvider settingProvider)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
             _stockTransactionRepository = stockTransactionRepository;
             _currentOu = currentOu;
+            _settingProvider = settingProvider;
+        }
+
+        private Task<bool> IsNegativeStockAllowedAsync()
+        {
+            return _settingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock);
         }
 
         /// <summary>
@@ -131,8 +141,10 @@ namespace Restaurant.Inventory.Services
             // Birim dönüşümü
             var quantityInBase = definition.ConvertToBaseUnit(quantity, unitCode);
 
-            // Stok yeterli mi kontrol
-            if (ingredient.CurrentStock < quantityInBase)
+            var allowNegativeStock = await IsNegativeStockAllowedAsync();
+
+            // Stok yeterli mi kontrol (tenant negatif stoğa izin vermiyorsa)
+            if (!allowNegativeStock && ingredient.CurrentStock < quantityInBase)
             {
                 throw new BusinessException(InventoryErrorCodes.InsufficientStock)
                     .WithData("IngredientName", definition.Name)
@@ -142,7 +154,7 @@ namespace Restaurant.Inventory.Services
             }
 
             // Stok düşür (entity metodu kullan)
-            ingredient.AdjustStock(-quantityInBase, notes ?? $"Consumed via {type}");
+            ingredient.AdjustStock(-quantityInBase, notes ?? $"Consumed via {type}", allowNegativeStock);
 
             // Transaction kaydı oluştur
             var transaction = new StockTransaction(
@@ -173,20 +185,23 @@ namespace Restaurant.Inventory.Services
             StockTransactionType type,
             string? referenceNumber = null)
         {
-            // Önce tüm stokları kontrol et
-            var availability = await CheckStockAvailabilityAsync(requirements);
-
-            var insufficientItems = availability
-                .Where(x => !x.Value.IsAvailable)
-                .Select(x => x.Key)
-                .ToList();
-
-            if (insufficientItems.Any())
+            // Önce tüm stokları kontrol et (tenant negatif stoğa izin vermiyorsa)
+            if (!await IsNegativeStockAllowedAsync())
             {
-                var ingredientNames = await _ingredientRepository.GetDefinitionNamesAsync(insufficientItems);
+                var availability = await CheckStockAvailabilityAsync(requirements);
 
-                throw new BusinessException(InventoryErrorCodes.BulkInsufficientStock)
-                    .WithData("Ingredients", string.Join(", ", ingredientNames));
+                var insufficientItems = availability
+                    .Where(x => !x.Value.IsAvailable)
+                    .Select(x => x.Key)
+                    .ToList();
+
+                if (insufficientItems.Any())
+                {
+                    var ingredientNames = await _ingredientRepository.GetDefinitionNamesAsync(insufficientItems);
+
+                    throw new BusinessException(InventoryErrorCodes.BulkInsufficientStock)
+                        .WithData("Ingredients", string.Join(", ", ingredientNames));
+                }
             }
 
             // Hepsi yeterliyse düşüm yap
@@ -233,7 +248,7 @@ namespace Restaurant.Inventory.Services
             var stockBeforeAdd = ingredient.CurrentStock;
 
             // Stok artır
-            ingredient.AdjustStock(quantityInBase, notes ?? $"Added via {type}");
+            ingredient.AdjustStock(quantityInBase, notes ?? $"Added via {type}", await IsNegativeStockAllowedAsync());
 
             // Maliyet güncelleme (alış işleminde varsa)
             if (unitCost.HasValue && type == StockTransactionType.Purchase)

@@ -124,6 +124,30 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.inventorySettings
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.inventorySettings');
+
+    restaurant.inventory.controllers.inventorySettings.get = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/settings',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.inventorySettings.update = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/settings',
+        type: 'PUT',
+        dataType: null,
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+  })();
+
   // controller restaurant.inventory.dTOs.supplier
 
   (function(){

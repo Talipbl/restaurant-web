@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Settings;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Products.Services
 {
@@ -20,17 +22,20 @@ namespace Restaurant.Products.Services
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
         private readonly IDataFilter _dataFilter;
+        private readonly ISettingProvider _settingProvider;
 
         public ProductManager(
             IRepository<Product, Guid> productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            ISettingProvider settingProvider)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _dataFilter = dataFilter;
+            _settingProvider = settingProvider;
         }
 
         /// <summary>
@@ -41,8 +46,8 @@ namespace Restaurant.Products.Services
             string code,
             Guid categoryId,
             decimal price,
-            string unit = "pcs",
-            string currency = "TRY")
+            string unit,
+            string currency)
         {
             // Kategori mevcut mu kontrol
             var categoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId && c.IsActive);
@@ -161,7 +166,7 @@ namespace Restaurant.Products.Services
         /// (bkz. ProductOrganizationUnit), çağıran taraf hangi şubenin maliyetiyle
         /// karşılaştırılacağını açıkça belirtmeli.
         /// </summary>
-        public bool IsPriceReasonable(decimal? cost, decimal price, decimal minimumMarginPercentage = 20)
+        public bool IsPriceReasonable(decimal? cost, decimal price, decimal minimumMarginPercentage)
         {
             if (!cost.HasValue || cost.Value <= 0)
                 return true; // Maliyet henüz hesaplanmamışsa validate etme
@@ -181,7 +186,7 @@ namespace Restaurant.Products.Services
             decimal newPrice,
             Guid? organizationUnitId = null,
             bool validateMargin = true,
-            decimal minimumMarginPercentage = 20)
+            decimal? minimumMarginPercentage = null)
         {
             decimal? cost = null;
             if (validateMargin && organizationUnitId.HasValue)
@@ -196,14 +201,20 @@ namespace Restaurant.Products.Services
 
             product.SetPrice(newPrice);
 
-            if (validateMargin && !IsPriceReasonable(cost, newPrice, minimumMarginPercentage))
+            if (validateMargin)
             {
-                var profitMargin = cost.HasValue && cost.Value > 0 ? ((newPrice - cost.Value) / cost.Value) * 100 : (decimal?)null;
+                var effectiveMinimumMargin = minimumMarginPercentage
+                    ?? await _settingProvider.GetAsync<decimal>(ProductSettings.MinimumProfitMarginPercentage);
 
-                throw new BusinessException(ProductErrorCodes.InsufficientProfitMargin)
-                    .WithData("Price", newPrice)
-                    .WithData("ProfitMargin", profitMargin?.ToString("F2"))
-                    .WithData("MinimumMargin", minimumMarginPercentage);
+                if (!IsPriceReasonable(cost, newPrice, effectiveMinimumMargin))
+                {
+                    var profitMargin = cost.HasValue && cost.Value > 0 ? ((newPrice - cost.Value) / cost.Value) * 100 : (decimal?)null;
+
+                    throw new BusinessException(ProductErrorCodes.InsufficientProfitMargin)
+                        .WithData("Price", newPrice)
+                        .WithData("ProfitMargin", profitMargin?.ToString("F2"))
+                        .WithData("MinimumMargin", effectiveMinimumMargin);
+                }
             }
         }
     }

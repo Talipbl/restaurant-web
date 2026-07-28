@@ -28,6 +28,9 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
 
         var stockTransactions = myGroup.AddPermission(InventoryPermissions.StockTransactions.Default, L("Permission:StockTransactions"));
         stockTransactions.AddChild(InventoryPermissions.StockTransactions.Create, L("Permission:Create"));
+
+        var settings = myGroup.AddPermission(InventoryPermissions.Settings.Default, L("Permission:Settings"));
+        settings.AddChild(InventoryPermissions.Settings.Manage, L("Permission:Manage"));
     }
 
     private static LocalizableString L(string name)

@@ -8,6 +8,8 @@
     "Permission:Ingredients": "Malzemeler",
     "Permission:Suppliers": "Tedarikçiler",
     "Permission:StockTransactions": "Stok Hareketleri",
+    "Permission:Settings": "Ayarlar",
+    "Permission:Manage": "Yönet",
     "Permission:View": "Görüntüle",
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
@@ -59,6 +61,11 @@
     "Branches": "Şubeler",
     "BranchesHint": "Seçmezseniz yalnızca o anki şubenizde açılır. Birden fazla şube seçerek o hammaddeyi doğrudan seçtiğiniz şubelerde stoklu hale getirebilirsiniz.",
     "NoBranchesFound": "Şube bulunamadı.",
+
+    "Setting:AllowNegativeStock": "Negatif Stoğa İzin Ver",
+    "Setting:DefaultWasteRate": "Varsayılan Fire Oranı (%)",
+    "InventorySettings": "Envanter Ayarları",
+    "SuccessfullySaved": "Ayarlar başarıyla kaydedildi.",
 
     "LowStockIngredients": "Kritik Stok",
     "ReorderPoint": "Kritik Seviye",
