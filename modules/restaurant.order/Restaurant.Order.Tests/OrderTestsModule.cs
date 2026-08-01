@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Order.EntityFrameworkCore;
+using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
@@ -28,6 +29,7 @@ namespace Restaurant.Order.Tests;
 /// </summary>
 [DependsOn(
     typeof(OrderEntityFrameworkCoreModule),
+    typeof(ProductEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
@@ -106,6 +108,11 @@ public class OrderTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<ProductDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         Configure<AbpDbContextOptions>(options =>
         {
             options.PreConfigure<OrderDbContext>(opts =>
@@ -124,6 +131,16 @@ public class OrderTestsModule : AbpModule
             });
 
             options.Configure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.PreConfigure<ProductDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<ProductDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
@@ -172,6 +189,15 @@ public class OrderTestsModule : AbpModule
             .Options;
 
         using (var context = new SharedDbContext(sharedOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var productOptions = new DbContextOptionsBuilder<ProductDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new ProductDbContext(productOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

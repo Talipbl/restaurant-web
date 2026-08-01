@@ -84,6 +84,10 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .IsRequired();
 
+                line.Property(x => x.UnitCost)
+                    .HasPrecision(18, 4)
+                    .IsRequired(false);
+
                 line.Property(x => x.LineTotal)
                     .HasPrecision(18, 4)
                     .IsRequired();

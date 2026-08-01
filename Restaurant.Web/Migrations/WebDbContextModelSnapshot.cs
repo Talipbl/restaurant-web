@@ -2997,6 +2997,10 @@ namespace Restaurant.Web.Migrations
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
 
+                            b1.Property<decimal?>("UnitCost")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)");
+
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");

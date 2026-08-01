@@ -56,11 +56,11 @@ namespace Restaurant.Order.Entities
             OrderNumber = Check.NotNullOrWhiteSpace(orderNumber, nameof(orderNumber), OrderConsts.MaxOrderNumberLength);
         }
 
-        public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice)
+        public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)
         {
             EnsureLinesAreModifiable();
 
-            var line = new OrderLine(productId, quantity, unitPrice);
+            var line = new OrderLine(productId, quantity, unitPrice, unitCost);
             Lines.Add(line);
             RecalculateTotal();
             return line;

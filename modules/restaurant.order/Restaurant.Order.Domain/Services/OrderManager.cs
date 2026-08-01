@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Order.Entities;
+using Restaurant.Products.Entities;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,19 +23,57 @@ namespace Restaurant.Order.Services
 
         private readonly IRepository<OrderSequence, Guid> _sequenceRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+        private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IDataFilter _dataFilter;
 
         public OrderManager(
             IRepository<OrderSequence, Guid> sequenceRepository,
-            IRepository<OrganizationUnit, Guid> organizationUnitRepository)
+            IRepository<OrganizationUnit, Guid> organizationUnitRepository,
+            IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IDataFilter dataFilter)
         {
             _sequenceRepository = sequenceRepository;
             _organizationUnitRepository = organizationUnitRepository;
+            _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _dataFilter = dataFilter;
         }
 
         public virtual async Task<Entities.Order> CreateOrderAsync(Guid organizationUnitId)
         {
             var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
             return new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber);
+        }
+
+        /// <summary>
+        /// Siparişe satır ekler; birim maliyet, siparişin açıldığı şubenin
+        /// ProductOrganizationUnit.Cost'undan otomatik okunup satıra donuk olarak yazılır (REST-99).
+        /// Şube için kayıt yoksa veya Cost hesaplanmamışsa (null), satır yine oluşur - maliyet null
+        /// kalır, 0 ile karıştırılmaz.
+        /// </summary>
+        public virtual async Task<OrderLine> AddLineAsync(
+            Entities.Order order,
+            Guid productId,
+            decimal quantity,
+            decimal unitPrice)
+        {
+            var unitCost = await GetProductCostAsync(productId, order.OrganizationUnitId);
+            return order.AddLine(productId, quantity, unitPrice, unitCost);
+        }
+
+        /// <summary>
+        /// Şube açıkça parametre olarak geldiğinden (order.OrganizationUnitId), ambient/current-OU'ya
+        /// göre çalışan global IMultiOrganizationUnit filtresi burada bilinçli olarak devre dışı
+        /// bırakılır (bkz. ProductManager - aynı desen).
+        /// </summary>
+        private async Task<decimal?> GetProductCostAsync(Guid productId, Guid organizationUnitId)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+
+                return link?.Cost;
+            }
         }
 
         public virtual async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)

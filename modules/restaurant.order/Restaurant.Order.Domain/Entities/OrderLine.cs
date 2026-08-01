@@ -17,15 +17,23 @@ namespace Restaurant.Order.Entities
 
         public decimal UnitPrice { get; private set; }
 
+        /// <summary>
+        /// Satış anında ProductOrganizationUnit.Cost'tan donmuş birim maliyet (bkz.
+        /// OrderManager.AddLineAsync). Null, "hesaplanmamış/geçersiz" anlamına gelir - 0 ile
+        /// karıştırılmamalı (ProductOrganizationUnit.Cost ile aynı gerekçe).
+        /// </summary>
+        public decimal? UnitCost { get; private set; }
+
         public decimal LineTotal { get; private set; }
 
         private OrderLine() { }
 
-        internal OrderLine(Guid productId, decimal quantity, decimal unitPrice)
+        internal OrderLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)
         {
             ProductId = productId;
             SetQuantityCore(quantity);
             SetUnitPriceCore(unitPrice);
+            UnitCost = unitCost;
             RecalculateLineTotal();
         }
 

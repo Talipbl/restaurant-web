@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Order.Services;
+using Restaurant.Products.Entities;
 using Restaurant.Shared.Data;
 using Shouldly;
 using Volo.Abp;
@@ -13,6 +14,7 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Identity;
 using Volo.Abp.Uow;
 using Xunit;
+using OrderEntity = Restaurant.Order.Entities.Order;
 using OrderSequenceEntity = Restaurant.Order.Entities.OrderSequence;
 
 namespace Restaurant.Order.Tests.DomainServices;
@@ -27,6 +29,8 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 {
     private readonly OrderManager _orderManager;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IDbContextProvider<OrderDbContext> _dbContextProvider;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
 
@@ -34,6 +38,8 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     {
         _orderManager = GetRequiredService<OrderManager>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _dbContextProvider = GetRequiredService<IDbContextProvider<OrderDbContext>>();
         _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
     }
@@ -48,6 +54,34 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         var branch = new OrganizationUnit(Guid.NewGuid(), "Test Branch");
         typeof(OrganizationUnit).GetProperty(nameof(OrganizationUnit.Code))!.SetValue(branch, code);
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
+    }
+
+    private async Task<Product> CreateProductAsync(decimal price = 50m)
+    {
+        var product = new Product(
+            Guid.NewGuid(),
+            $"Product-{Guid.NewGuid():N}",
+            $"SKU-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid(),
+            price,
+            "adet",
+            "TRY");
+
+        return await _productRepository.InsertAsync(product, autoSave: true);
+    }
+
+    private async Task<ProductOrganizationUnit> CreateProductOrganizationUnitAsync(
+        Guid productId,
+        Guid organizationUnitId,
+        decimal? cost = null)
+    {
+        var link = new ProductOrganizationUnit(Guid.NewGuid(), productId, organizationUnitId);
+        if (cost.HasValue)
+        {
+            link.UpdateCost(cost.Value, "TRY");
+        }
+
+        return await _productOrganizationUnitRepository.InsertAsync(link, autoSave: true);
     }
 
     [Fact]
@@ -241,6 +275,121 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             // "Diğer işlem" zaten 0001'i almış oldu; bizim retry'ımız sayaç satırının var
             // olduğunu görüp UPDATE ile 0002 üretmeli - çakışma olmadan, numara tekrar etmeden.
             orderNumber.ShouldEndWith("-0002");
+        });
+    }
+
+    #endregion
+
+    #region Fiyat/Maliyet Dondurma (REST-99)
+
+    [Fact]
+    public async Task AddLineAsync_Should_Freeze_UnitCost_From_ProductOrganizationUnit_Cost()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 50m);
+            await CreateProductOrganizationUnitAsync(product.Id, branch.Id, cost: 22.5m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 2, unitPrice: 50m);
+
+            line.UnitPrice.ShouldBe(50m);
+            line.UnitCost.ShouldBe(22.5m);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Leave_UnitCost_Null_When_No_ProductOrganizationUnit_For_Branch()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync();
+            // Bu üründen bu şube için hiç ProductOrganizationUnit kaydı yok.
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1, unitPrice: 50m);
+
+            line.UnitCost.ShouldBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Leave_UnitCost_Null_When_Cost_Not_Yet_Calculated()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync();
+            // Kayıt var ama Cost hiç hesaplanmamış (null) - 0 ile karıştırılmamalı.
+            await CreateProductOrganizationUnitAsync(product.Id, branch.Id, cost: null);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1, unitPrice: 50m);
+
+            line.UnitCost.ShouldBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Read_Cost_From_Orders_Own_Branch_Only()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchA = await CreateBranchAsync("00001");
+            var branchB = await CreateBranchAsync("00002");
+            var product = await CreateProductAsync();
+            await CreateProductOrganizationUnitAsync(product.Id, branchA.Id, cost: 10m);
+            await CreateProductOrganizationUnitAsync(product.Id, branchB.Id, cost: 99m);
+
+            var orderInBranchA = await _orderManager.CreateOrderAsync(branchA.Id);
+            var line = await _orderManager.AddLineAsync(orderInBranchA, product.Id, quantity: 1, unitPrice: 50m);
+
+            line.UnitCost.ShouldBe(10m);
+        });
+    }
+
+    /// <summary>
+    /// Kabul kriteri: "Ürün fiyatı sonradan değişse de geçmiş sipariş satırı değişmiyor."
+    /// UnitPrice zaten değer olarak kopyalanıyordu (REST-97); burada asıl doğrulanan, DB'den
+    /// yeniden okunan satırın da (ObjectMapper/EF üzerinden canlı referans OLMADIĞI için) donuk
+    /// kalması. Aynı doğrulama UnitCost için de yapılıyor.
+    /// </summary>
+    [Fact]
+    public async Task Existing_OrderLine_Should_Not_Change_When_Product_Price_Or_Cost_Changes_Later()
+    {
+        var orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
+
+        var orderId = await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 50m);
+            await CreateProductOrganizationUnitAsync(product.Id, branch.Id, cost: 20m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            await _orderManager.AddLineAsync(order, product.Id, quantity: 1, unitPrice: 50m);
+            await orderRepository.InsertAsync(order, autoSave: true);
+
+            // Ürünün fiyatı ve şubedeki maliyeti, sipariş açıldıktan SONRA değişiyor.
+            product.SetPrice(80m, "TRY");
+            await _productRepository.UpdateAsync(product, autoSave: true);
+
+            var productOrganizationUnit = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                x => x.ProductId == product.Id && x.OrganizationUnitId == branch.Id);
+            productOrganizationUnit!.UpdateCost(999m, "TRY");
+            await _productOrganizationUnitRepository.UpdateAsync(productOrganizationUnit, autoSave: true);
+
+            return order.Id;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var reloadedOrder = await orderRepository.GetAsync(orderId);
+            var reloadedLine = reloadedOrder.Lines.Single();
+
+            reloadedLine.UnitPrice.ShouldBe(50m);
+            reloadedLine.UnitCost.ShouldBe(20m);
         });
     }
 
