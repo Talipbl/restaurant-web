@@ -1,24 +1,34 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Order.Data;
-using Volo.Abp;
-using Volo.Abp.AspNetCore.TestBase;
-using Volo.Abp.Caching;
-using Volo.Abp.DistributedLocking;
-using Volo.Abp.EventBus;
-using Volo.Abp.Modularity;
-using Volo.Abp.Uow;
-using Volo.Abp.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Order.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.Organizations;
+using Volo.Abp;
+using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.Caching;
+using Volo.Abp.Data;
+using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
+using Volo.Abp.EventBus;
+using Volo.Abp.Modularity;
+using Volo.Abp.Uow;
 
 namespace Restaurant.Order.Tests;
 
+/// <summary>
+/// OrderManager, OrganizationUnit.Code'dan şube kodu okumak için IRepository&lt;OrganizationUnit, Guid&gt;'e
+/// ihtiyaç duyuyor - bu yüzden Inventory.Tests'teki aynı desen: SharedDbContext (ConfigureIdentity()
+/// içerir) de aynı SQLite bağlantısına eklenip tabloları oluşturuluyor.
+/// </summary>
 [DependsOn(
+    typeof(OrderEntityFrameworkCoreModule),
+    typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -26,7 +36,6 @@ namespace Restaurant.Order.Tests;
     typeof(AbpCachingModule),
     typeof(AbpDistributedLockingAbstractionsModule)
 )]
-[AdditionalAssembly(typeof(OrderModule))]
 public class OrderTestsModule : AbpModule
 {
     private SqliteConnection? _sqliteConnection;
@@ -35,7 +44,7 @@ public class OrderTestsModule : AbpModule
     {
         PreConfigure<AbpSqliteOptions>(x => x.BusyTimeout = null);
     }
-    
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         var configuration = context.Services.GetConfiguration();
@@ -43,6 +52,21 @@ public class OrderTestsModule : AbpModule
         ConfigureAuthorization(context);
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
+        ConfigureOrganizationUnitDataFilter();
+    }
+
+    /// <summary>
+    /// Diğer modül testlerindeki aynı desen: IMultiOrganizationUnit filtresi varsayılan kapalı;
+    /// bu izolasyonu doğrulayan testler kendi içinde IDataFilter.Enable&lt;IMultiOrganizationUnit&gt;()
+    /// ile açar.
+    /// </summary>
+    private void ConfigureOrganizationUnitDataFilter()
+    {
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IMultiOrganizationUnit)] =
+                new DataFilterState(isEnabled: false);
+        });
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
@@ -57,7 +81,6 @@ public class OrderTestsModule : AbpModule
         app.UseConfiguredEndpoints();
     }
 
-    
     public override void OnApplicationShutdown(ApplicationShutdownContext context)
     {
         _sqliteConnection?.Dispose();
@@ -71,44 +94,87 @@ public class OrderTestsModule : AbpModule
 
     private void ConfigureDatabase(ServiceConfigurationContext context)
     {
-
         _sqliteConnection = CreateDatabaseAndGetConnection();
-        
+
         context.Services.AddAbpDbContext<OrderDbContext>(options =>
         {
-            options.AddDefaultRepositories();
+            options.AddDefaultRepositories(includeAllEntities: true);
         });
-        
+
+        context.Services.AddAbpDbContext<SharedDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         Configure<AbpDbContextOptions>(options =>
         {
+            options.PreConfigure<OrderDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<OrderDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.PreConfigure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            // Identity/SettingManagement modülleri kendi dahili DbContext tiplerini kullanıyor
+            // (bu izole modül testinde host'taki [ReplaceDbContext] yok); bu global fallback
+            // tip-özel bir override'ı olmayan HERHANGİ bir DbContext'i aynı SQLite bağlantısına
+            // yönlendiriyor (Inventory.Tests/Shared.Tests'teki aynı desen).
             options.Configure(opts =>
             {
-                /* Use SQLite for all EF Core DbContexts in tests */
-                opts.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
         });
     }
-    
+
     private void ConfigureDatabaseTransactions(ServiceConfigurationContext context)
     {
         context.Services.AddAlwaysDisableUnitOfWorkTransaction();
-        
+
         Configure<AbpUnitOfWorkDefaultOptions>(options =>
         {
             options.TransactionBehavior = UnitOfWorkTransactionBehavior.Disabled;
         });
     }
-    
-    
+
     private static SqliteConnection CreateDatabaseAndGetConnection()
     {
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
-        // OrderDbContext ()
-        new OrderDbContext(
-            new DbContextOptionsBuilder<OrderDbContext>().UseSqlite(connection).Options
-        ).GetService<IRelationalDatabaseCreator>().CreateTables();
+        var pragmaCommand = connection.CreateCommand();
+        pragmaCommand.CommandText = "PRAGMA foreign_keys = OFF;";
+        pragmaCommand.ExecuteNonQuery();
+
+        var orderOptions = new DbContextOptionsBuilder<OrderDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new OrderDbContext(orderOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var sharedOptions = new DbContextOptionsBuilder<SharedDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new SharedDbContext(sharedOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
 
         return connection;
     }

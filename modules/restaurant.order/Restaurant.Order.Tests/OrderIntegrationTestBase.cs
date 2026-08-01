@@ -1,5 +1,4 @@
-﻿using System;
-using System.IO;
+using System;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -38,7 +37,7 @@ public abstract class OrderIntegrationTestBase : AbpWebApplicationFactoryIntegra
         response.StatusCode.ShouldBe(expectedStatusCode);
         return response;
     }
-    
+
     protected virtual Task WithUnitOfWorkAsync(Func<Task> func)
     {
         return WithUnitOfWorkAsync(new AbpUnitOfWorkOptions(), func);
@@ -76,16 +75,5 @@ public abstract class OrderIntegrationTestBase : AbpWebApplicationFactoryIntegra
                 return result;
             }
         }
-    }
-    
-    private static string GetContentRootFolder()
-    {
-        var assemblyDirectoryPath = Path.GetDirectoryName(typeof(OrderModule).Assembly.Location);
-        if (assemblyDirectoryPath == null)
-        {
-            throw new Exception($"Could not find location of {typeof(OrderModule).Assembly.FullName} assembly!");
-        }
-
-        return assemblyDirectoryPath;
     }
 }

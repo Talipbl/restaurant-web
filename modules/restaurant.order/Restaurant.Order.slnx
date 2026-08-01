@@ -3,6 +3,7 @@
   <Project Path="Restaurant.Order.Application/Restaurant.Order.Application.csproj" Id="2570485e-16c9-4aad-b94d-2bce6d33d5b6" />
   <Project Path="Restaurant.Order.Domain.Shared/Restaurant.Order.Domain.Shared.csproj" Id="bf76cf2b-6e8c-4d78-9bad-82c7f3de033a" />
   <Project Path="Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" Id="551c6a6d-eda6-48ea-a460-e18d11d83a37" />
+  <Project Path="Restaurant.Order.EntityFrameworkCore/Restaurant.Order.EntityFrameworkCore.csproj" />
   <Project Path="Restaurant.Order.Tests/Restaurant.Order.Tests.csproj" />
   <Project Path="Restaurant.Order.Web/Restaurant.Order.Web.csproj" />
 </Solution>

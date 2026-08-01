@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Order.EntityFrameworkCore;
+using OrderEntity = Restaurant.Order.Entities.Order;
+using OrderSequenceEntity = Restaurant.Order.Entities.OrderSequence;
 using Restaurant.Products.Entities;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes;
@@ -23,12 +26,14 @@ namespace Restaurant.Web.Data;
     typeof(IInventoryDbContext),
     typeof(IRecipeDbContext),
     typeof(IProductDbContext),
-    typeof(ISharedDbContext))]
+    typeof(ISharedDbContext),
+    typeof(IOrderDbContext))]
 public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     IInventoryDbContext,
     IRecipeDbContext,
     IProductDbContext,
-    ISharedDbContext
+    ISharedDbContext,
+    IOrderDbContext
 {
 
     public const string DbTablePrefix = "App";
@@ -46,6 +51,9 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }
 
+    public DbSet<OrderEntity> Orders { get; set; }
+    public DbSet<OrderSequenceEntity> OrderSequences { get; set; }
+
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)
     {
@@ -59,6 +67,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
         builder.ConfigureRecipe();
         builder.ConfigureProduct();
         builder.ConfigureShared();
+        builder.ConfigureOrder();
 
         /* Include modules to your migration db context */
 
