@@ -36,9 +36,12 @@ namespace Restaurant.Order.Entities
 
         public virtual ICollection<OrderLine> Lines { get; private set; }
 
+        public virtual ICollection<Payment> Payments { get; private set; }
+
         protected Order()
         {
             Lines = new List<OrderLine>();
+            Payments = new List<Payment>();
         }
 
         public Order(Guid id, Guid organizationUnitId, string orderNumber) : base(id)
@@ -47,6 +50,7 @@ namespace Restaurant.Order.Entities
             SetOrderNumber(orderNumber);
 
             Lines = new List<OrderLine>();
+            Payments = new List<Payment>();
             TotalAmount = 0;
             Status = OrderStatus.Open;
         }
@@ -58,7 +62,7 @@ namespace Restaurant.Order.Entities
 
         public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)
         {
-            EnsureLinesAreModifiable();
+            EnsureModifiable();
 
             var line = new OrderLine(productId, quantity, unitPrice, unitCost);
             Lines.Add(line);
@@ -68,7 +72,7 @@ namespace Restaurant.Order.Entities
 
         public void RemoveLine(OrderLine line)
         {
-            EnsureLinesAreModifiable();
+            EnsureModifiable();
 
             if (Lines.Remove(line))
             {
@@ -78,7 +82,7 @@ namespace Restaurant.Order.Entities
 
         public void UpdateLineQuantity(OrderLine line, decimal quantity)
         {
-            EnsureLinesAreModifiable();
+            EnsureModifiable();
 
             if (!Lines.Contains(line))
             {
@@ -91,7 +95,7 @@ namespace Restaurant.Order.Entities
 
         public void UpdateLineUnitPrice(OrderLine line, decimal unitPrice)
         {
-            EnsureLinesAreModifiable();
+            EnsureModifiable();
 
             if (!Lines.Contains(line))
             {
@@ -108,14 +112,45 @@ namespace Restaurant.Order.Entities
         /// <summary>Hazırlanıyor -> Teslim Edildi</summary>
         public void MarkDelivered() => TransitionTo(OrderStatus.Delivered);
 
-        /// <summary>Teslim Edildi -> Kapalı</summary>
-        public void Close() => TransitionTo(OrderStatus.Closed);
+        /// <summary>Teslim Edildi -> Kapalı. Yalnızca tam ödenmiş siparişler kapatılabilir.</summary>
+        public void Close()
+        {
+            EnsureFullyPaid();
+            TransitionTo(OrderStatus.Closed);
+        }
 
         /// <summary>
         /// Açık/Hazırlanıyor/Teslim Edildi -> İptal. Yalnızca Order'ın kendi durumunu değiştirir;
         /// stok geri alımı (varsa) çağıran tarafın (bkz. REST-137) sorumluluğunda.
         /// </summary>
         public void Cancel() => TransitionTo(OrderStatus.Cancelled);
+
+        /// <summary>
+        /// Siparişe ödeme kaydeder (kısmi ödeme dahil). Toplam ödeme TotalAmount'ı aşarsa reddedilir.
+        /// PaidAt çağıran taraftan gelir (bkz. sınıf üstü açıklama).
+        /// </summary>
+        public Payment AddPayment(PaymentType paymentType, decimal amount, DateTime paidAt)
+        {
+            EnsureModifiable();
+
+            var amountPaidAfter = CalculateAmountPaid() + amount;
+            if (amountPaidAfter > TotalAmount)
+            {
+                throw new BusinessException(OrderErrorCodes.PaymentExceedsOrderTotal)
+                    .WithData("TotalAmount", TotalAmount)
+                    .WithData("AmountPaid", CalculateAmountPaid())
+                    .WithData("Amount", amount);
+            }
+
+            var payment = new Payment(paymentType, amount, paidAt);
+            Payments.Add(payment);
+            return payment;
+        }
+
+        public decimal CalculateAmountPaid()
+        {
+            return Payments.Sum(p => p.Amount);
+        }
 
         private void TransitionTo(OrderStatus target)
         {
@@ -129,12 +164,22 @@ namespace Restaurant.Order.Entities
             Status = target;
         }
 
-        private void EnsureLinesAreModifiable()
+        private void EnsureModifiable()
         {
             if (Status is OrderStatus.Closed or OrderStatus.Cancelled)
             {
                 throw new BusinessException(OrderErrorCodes.OrderClosedOrCancelled)
                     .WithData("Status", Status);
+            }
+        }
+
+        private void EnsureFullyPaid()
+        {
+            if (CalculateAmountPaid() < TotalAmount)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderNotFullyPaid)
+                    .WithData("TotalAmount", TotalAmount)
+                    .WithData("AmountPaid", CalculateAmountPaid());
             }
         }
 

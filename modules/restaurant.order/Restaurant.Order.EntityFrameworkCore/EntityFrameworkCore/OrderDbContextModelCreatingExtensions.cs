@@ -98,6 +98,37 @@ public static class OrderDbContextModelCreatingExtensions
                 line.HasIndex(x => x.ProductId)
                     .HasDatabaseName("IX_OrderLines_ProductId");
             });
+
+            /* ========================================
+             * OWNED COLLECTION: Payments
+             * ======================================== */
+
+            b.OwnsMany(x => x.Payments, payment =>
+            {
+                payment.ToTable(
+                    OrderDbProperties.DbTablePrefix + "Payments",
+                    OrderDbProperties.DbSchema
+                );
+
+                payment.WithOwner().HasForeignKey("OrderId");
+
+                payment.HasKey(x => x.Id);
+                payment.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                payment.Property(x => x.Type)
+                    .HasConversion<int>()
+                    .IsRequired();
+
+                payment.Property(x => x.Amount)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                payment.Property(x => x.PaidAt)
+                    .IsRequired();
+
+                payment.HasIndex("OrderId")
+                    .HasDatabaseName("IX_Payments_OrderId");
+            });
         });
 
         builder.Entity<OrderSequence>(b =>

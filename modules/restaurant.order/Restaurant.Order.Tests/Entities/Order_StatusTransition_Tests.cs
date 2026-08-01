@@ -143,6 +143,7 @@ public class Order_StatusTransition_Tests
     {
         var order = CreateOrder();
         var line = order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m);
+        order.AddPayment(PaymentType.Cash, 10m, DateTime.Now); // REST-101: Close() artık tam ödeme istiyor
         AdvanceTo(order, OrderStatus.Closed);
 
         Assert.Throws<BusinessException>(() => order.RemoveLine(line))

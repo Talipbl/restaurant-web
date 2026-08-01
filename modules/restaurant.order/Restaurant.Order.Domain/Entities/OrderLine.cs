@@ -1,4 +1,5 @@
 using System;
+using Microsoft.EntityFrameworkCore;
 using Volo.Abp;
 
 namespace Restaurant.Order.Entities
@@ -6,7 +7,12 @@ namespace Restaurant.Order.Entities
     /// <summary>
     /// Order'ın owned koleksiyonu; kendi başına repository'si yok, yaşam döngüsü Order'a bağlı
     /// (bkz. IngredientUnitConversion - aynı desen). Id, DB tarafından üretilir (OwnsMany + ValueGeneratedOnAdd).
+    ///
+    /// [Owned]: bkz. Payment.cs üstündeki açıklama - Order'da birden fazla owned koleksiyon
+    /// (Lines + Payments) olduğunda EF Core'un convention-based keşfi non-deterministik biçimde
+    /// bunlardan birini "owned olmayan" sayabiliyor; [Owned] bunu kesin olarak engelliyor.
     /// </summary>
+    [Owned]
     public class OrderLine
     {
         public int Id { get; private set; }

@@ -24,5 +24,12 @@
          * ORDER APPLICATION SERVICE (REST-100)
          * ======================================== */
         public const string ProductNotAvailableForSale = "Order:ProductNotAvailableForSale";
+
+        /* ========================================
+         * PAYMENT (REST-101)
+         * ======================================== */
+        public const string PaymentAmountMustBePositive = "Order:PaymentAmountMustBePositive";
+        public const string PaymentExceedsOrderTotal = "Order:PaymentExceedsOrderTotal";
+        public const string OrderNotFullyPaid = "Order:OrderNotFullyPaid";
     }
 }

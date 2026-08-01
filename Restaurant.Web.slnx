@@ -43,7 +43,6 @@
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.EntityFrameworkCore/Restaurant.Order.EntityFrameworkCore.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.HttpApi/Restaurant.Order.HttpApi.csproj" />
-	    <Project Path="modules/restaurant.order/Restaurant.Order.Web/Restaurant.Order.Web.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Tests/Restaurant.Order.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
 	    </Project>
