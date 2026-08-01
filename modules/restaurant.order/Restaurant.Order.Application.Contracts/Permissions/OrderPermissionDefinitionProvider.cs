@@ -15,6 +15,12 @@ namespace Restaurant.Order
             orders.AddChild(OrderPermissions.Orders.Create, L("Permission:Create"));
             orders.AddChild(OrderPermissions.Orders.AddLine, L("Permission:AddLine"));
             orders.AddChild(OrderPermissions.Orders.RemoveLine, L("Permission:RemoveLine"));
+
+            var tables = myGroup.AddPermission(OrderPermissions.Tables.Default, L("Permission:Tables"));
+            tables.AddChild(OrderPermissions.Tables.View, L("Permission:View"));
+            tables.AddChild(OrderPermissions.Tables.Create, L("Permission:Create"));
+            tables.AddChild(OrderPermissions.Tables.Update, L("Permission:Update"));
+            tables.AddChild(OrderPermissions.Tables.Delete, L("Permission:Delete"));
         }
 
         private static LocalizableString L(string name)

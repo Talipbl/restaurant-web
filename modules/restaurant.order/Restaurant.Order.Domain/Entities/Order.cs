@@ -30,6 +30,11 @@ namespace Restaurant.Order.Entities
 
         public OrderStatus Status { get; private set; }
 
+        public ServiceType ServiceType { get; private set; }
+
+        /// <summary>Yalnızca ServiceType=DineIn iken set edilebilir (bkz. SetServiceType).</summary>
+        public Guid? TableId { get; private set; }
+
         public Guid? TenantId { get; set; }
 
         public Guid OrganizationUnitId { get; set; }
@@ -44,10 +49,17 @@ namespace Restaurant.Order.Entities
             Payments = new List<Payment>();
         }
 
-        public Order(Guid id, Guid organizationUnitId, string orderNumber) : base(id)
+        public Order(
+            Guid id,
+            Guid organizationUnitId,
+            string orderNumber,
+            ServiceType serviceType = ServiceType.Takeaway,
+            Guid? tableId = null
+        ) : base(id)
         {
             OrganizationUnitId = organizationUnitId;
             SetOrderNumber(orderNumber);
+            SetServiceType(serviceType, tableId);
 
             Lines = new List<OrderLine>();
             Payments = new List<Payment>();
@@ -58,6 +70,30 @@ namespace Restaurant.Order.Entities
         public void SetOrderNumber(string orderNumber)
         {
             OrderNumber = Check.NotNullOrWhiteSpace(orderNumber, nameof(orderNumber), OrderConsts.MaxOrderNumberLength);
+        }
+
+        /// <summary>
+        /// Salon (DineIn) siparişte masa zorunlu; diğer servis tiplerinde (Takeaway/PickUp)
+        /// masa set edilemez. Masa doluluk takibi (Occupy/Release) burada değil, ayrı bir
+        /// aggregate olan Table üzerinde, OrderManager tarafından koordine edilir (REST-128).
+        /// </summary>
+        private void SetServiceType(ServiceType serviceType, Guid? tableId)
+        {
+            if (serviceType == ServiceType.DineIn)
+            {
+                if (tableId == null)
+                {
+                    throw new BusinessException(OrderErrorCodes.TableRequiredForDineIn);
+                }
+            }
+            else if (tableId != null)
+            {
+                throw new BusinessException(OrderErrorCodes.TableNotAllowedForServiceType)
+                    .WithData("ServiceType", serviceType);
+            }
+
+            ServiceType = serviceType;
+            TableId = tableId;
         }
 
         public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)

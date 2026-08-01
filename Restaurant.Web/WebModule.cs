@@ -9,6 +9,7 @@ using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Inventory.Web.Menus;
 using Restaurant.Order;
 using Restaurant.Order.EntityFrameworkCore;
+using Restaurant.Order.Web.Menus;
 using Restaurant.Products;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Products.Web.Menus;
@@ -477,6 +478,7 @@ public class WebModule : AbpModule
             options.MenuContributors.Add(new InventoryMenuContributor());
             options.MenuContributors.Add(new RecipeMenuContributor());
             options.MenuContributors.Add(new SharedMenuContributor());
+            options.MenuContributors.Add(new OrderMenuContributor());
         });
 
         Configure<AbpToolbarOptions>(options =>

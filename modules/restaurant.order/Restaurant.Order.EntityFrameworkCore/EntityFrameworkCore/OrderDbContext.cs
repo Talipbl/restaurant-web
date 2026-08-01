@@ -13,6 +13,8 @@ public class OrderDbContext : OrganizationUnitFilteredDbContext<OrderDbContext>,
 
     public DbSet<OrderSequence> OrderSequences { get; set; }
 
+    public DbSet<Table> Tables { get; set; }
+
     public OrderDbContext(DbContextOptions<OrderDbContext> options)
         : base(options)
     {

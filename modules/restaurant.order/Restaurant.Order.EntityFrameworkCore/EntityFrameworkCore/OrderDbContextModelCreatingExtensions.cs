@@ -38,6 +38,14 @@ public static class OrderDbContextModelCreatingExtensions
                 .HasDefaultValue(OrderStatus.Open)
                 .IsRequired();
 
+            b.Property(x => x.ServiceType)
+                .HasConversion<int>()
+                .HasDefaultValue(ServiceType.Takeaway)
+                .IsRequired();
+
+            b.Property(x => x.TableId)
+                .IsRequired(false);
+
             /* ========================================
              * INDEXES
              * ======================================== */
@@ -56,6 +64,9 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Orders_OrganizationUnitId_OrderNumber");
+
+            b.HasIndex(x => x.TableId)
+                .HasDatabaseName("IX_Orders_TableId");
 
             /* ========================================
              * OWNED COLLECTION: Lines
@@ -161,6 +172,40 @@ public static class OrderDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.OrganizationUnitId, x.SequenceDate })
                 .IsUnique()
                 .HasDatabaseName("IX_OrderSequences_OrganizationUnitId_SequenceDate");
+        });
+
+        builder.Entity<Table>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(OrderDbProperties.DbTablePrefix + "Tables", OrderDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.Number)
+                .IsRequired()
+                .HasMaxLength(TableConsts.MaxNumberLength);
+
+            b.Property(x => x.IsOccupied)
+                .HasDefaultValue(false)
+                .IsRequired();
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.TenantId);
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            // Masa numarası, şube kapsamında benzersiz olmalı (bkz. OrderErrorCodes.DuplicateTableNumber).
+            b.HasIndex(x => new { x.OrganizationUnitId, x.Number })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Tables_OrganizationUnitId_Number");
         });
     }
 }

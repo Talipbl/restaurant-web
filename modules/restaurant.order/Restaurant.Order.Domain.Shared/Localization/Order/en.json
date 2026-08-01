@@ -3,14 +3,39 @@
   "texts": {
     "SamplePageMessage": "A sample page for the Order module",
     "Menu:Product": "Order",
+    "Menu:Order": "Order",
+
+    "Tables": "Tables",
+    "NewTable": "New Table",
+    "EditTable": "Edit Table",
+    "TableNumber": "Table Number",
+    "Occupied": "Occupied",
+    "Free": "Free",
+    "Status": "Status",
+    "All": "All",
+    "Actions": "Actions",
+    "Filter": "Filter",
+    "SearchTables": "Search by table number",
+    "Clear": "Clear",
+    "Save": "Save",
+    "Cancel": "Cancel",
+    "Edit": "Edit",
+    "AreYouSureToDelete": "Are you sure you want to delete this item?",
+    "SuccessfullyDeleted": "Successfully deleted.",
+    "NoTablesFound": "No tables found.",
 
     "Permission:Order": "Order",
     "Permission:Orders": "Orders",
+    "Permission:Tables": "Tables",
     "Permission:View": "View",
     "Permission:Create": "Create",
+    "Permission:Update": "Update",
+    "Permission:Delete": "Delete",
     "Permission:AddLine": "Add Line",
     "Permission:RemoveLine": "Remove Line",
 
-    "Order:ProductNotAvailableForSale": "This product is not available for sale in this branch."
+    "Order:ProductNotAvailableForSale": "This product is not available for sale in this branch.",
+    "Order:DuplicateTableNumber": "A table with this number already exists in this branch.",
+    "Order:OccupiedTableCannotBeDeleted": "An occupied table cannot be deleted."
   }
 }

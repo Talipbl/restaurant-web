@@ -1,0 +1,16 @@
+using System;
+using Volo.Abp.Application.Dtos;
+
+namespace Restaurant.Order.DTOs
+{
+    public class TableDto : EntityDto<Guid>
+    {
+        public string Number { get; set; }
+
+        public bool IsOccupied { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        public DateTime CreationTime { get; set; }
+    }
+}

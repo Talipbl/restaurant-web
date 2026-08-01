@@ -4,6 +4,7 @@ using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
 using OrderEntity = Restaurant.Order.Entities.Order;
 using OrderSequenceEntity = Restaurant.Order.Entities.OrderSequence;
+using OrderTableEntity = Restaurant.Order.Entities.Table;
 using Restaurant.Products.Entities;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes;
@@ -53,6 +54,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<OrderEntity> Orders { get; set; }
     public DbSet<OrderSequenceEntity> OrderSequences { get; set; }
+    public DbSet<OrderTableEntity> Tables { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

@@ -24,24 +24,73 @@ namespace Restaurant.Order.Services
         private readonly IRepository<OrderSequence, Guid> _sequenceRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IRepository<Table, Guid> _tableRepository;
         private readonly IDataFilter _dataFilter;
 
         public OrderManager(
             IRepository<OrderSequence, Guid> sequenceRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IRepository<Table, Guid> tableRepository,
             IDataFilter dataFilter)
         {
             _sequenceRepository = sequenceRepository;
             _organizationUnitRepository = organizationUnitRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _tableRepository = tableRepository;
             _dataFilter = dataFilter;
         }
 
-        public virtual async Task<Entities.Order> CreateOrderAsync(Guid organizationUnitId)
+        /// <summary>
+        /// DineIn siparişte masayı doldurulmuş işaretler (zaten doluysa reddeder) - REST-128.
+        /// Diğer servis tiplerinde tableId null olmalı (bkz. Order.SetServiceType).
+        /// </summary>
+        public virtual async Task<Entities.Order> CreateOrderAsync(
+            Guid organizationUnitId,
+            ServiceType serviceType = ServiceType.Takeaway,
+            Guid? tableId = null)
         {
             var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
-            return new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber);
+            var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId);
+
+            if (serviceType == ServiceType.DineIn)
+            {
+                var table = await _tableRepository.GetAsync(tableId!.Value);
+                table.Occupy();
+                await _tableRepository.UpdateAsync(table, autoSave: true);
+            }
+
+            return order;
+        }
+
+        /// <summary>
+        /// order.Close()'u masa serbest bırakma ile birlikte yürütür. DineIn siparişlerde
+        /// order.Close()'u DOĞRUDAN çağırmak yerine bu metod kullanılmalı - aksi halde masa
+        /// dolu kalır (bkz. REST-128).
+        /// </summary>
+        public virtual async Task CloseOrderAsync(Entities.Order order)
+        {
+            order.Close();
+            await ReleaseTableIfNeededAsync(order);
+        }
+
+        /// <summary>bkz. CloseOrderAsync - aynı gerekçeyle order.Cancel() yerine kullanılmalı.</summary>
+        public virtual async Task CancelOrderAsync(Entities.Order order)
+        {
+            order.Cancel();
+            await ReleaseTableIfNeededAsync(order);
+        }
+
+        private async Task ReleaseTableIfNeededAsync(Entities.Order order)
+        {
+            if (order.ServiceType != ServiceType.DineIn || order.TableId == null)
+            {
+                return;
+            }
+
+            var table = await _tableRepository.GetAsync(order.TableId.Value);
+            table.Release();
+            await _tableRepository.UpdateAsync(table, autoSave: true);
         }
 
         /// <summary>

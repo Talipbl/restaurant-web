@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Order.Entities;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Order.Services;
 using Restaurant.Products.Entities;
@@ -31,6 +32,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+    private readonly IRepository<Table, Guid> _tableRepository;
     private readonly IDbContextProvider<OrderDbContext> _dbContextProvider;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
 
@@ -40,8 +42,15 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+        _tableRepository = GetRequiredService<IRepository<Table, Guid>>();
         _dbContextProvider = GetRequiredService<IDbContextProvider<OrderDbContext>>();
         _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
+    }
+
+    private async Task<Table> CreateTableAsync(Guid organizationUnitId, string number = "1")
+    {
+        var table = new Table(Guid.NewGuid(), organizationUnitId, number);
+        return await _tableRepository.InsertAsync(table, autoSave: true);
     }
 
     private async Task<OrderDbContext> GetDbContextAsync()
@@ -390,6 +399,114 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
             reloadedLine.UnitPrice.ShouldBe(50m);
             reloadedLine.UnitCost.ShouldBe(20m);
+        });
+    }
+
+    #endregion
+
+    #region Masa Doluluk Koordinasyonu (REST-128)
+
+    [Fact]
+    public async Task CreateOrderAsync_Should_Occupy_Table_For_DineIn()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var table = await CreateTableAsync(branch.Id);
+
+            await _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id);
+
+            var reloadedTable = await _tableRepository.GetAsync(table.Id);
+            reloadedTable.IsOccupied.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_Should_Not_Touch_Table_For_Takeaway()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var table = await CreateTableAsync(branch.Id);
+
+            await _orderManager.CreateOrderAsync(branch.Id, ServiceType.Takeaway);
+
+            var reloadedTable = await _tableRepository.GetAsync(table.Id);
+            reloadedTable.IsOccupied.ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_Should_Throw_When_Table_Already_Occupied()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var table = await CreateTableAsync(branch.Id);
+            await _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id);
+
+            var exception = await Record.ExceptionAsync(() =>
+                _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id));
+
+            exception.ShouldNotBeNull();
+            exception.ShouldBeOfType<BusinessException>();
+            ((BusinessException)exception).Code.ShouldBe(OrderErrorCodes.TableAlreadyOccupied);
+        });
+    }
+
+    [Fact]
+    public async Task CloseOrderAsync_Should_Release_Table_For_DineIn()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var table = await CreateTableAsync(branch.Id);
+            var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id);
+            order.StartPreparing();
+            order.MarkDelivered();
+
+            await _orderManager.CloseOrderAsync(order);
+
+            var reloadedTable = await _tableRepository.GetAsync(table.Id);
+            reloadedTable.IsOccupied.ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_Should_Release_Table_For_DineIn()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var table = await CreateTableAsync(branch.Id);
+            var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id);
+
+            await _orderManager.CancelOrderAsync(order);
+
+            var reloadedTable = await _tableRepository.GetAsync(table.Id);
+            reloadedTable.IsOccupied.ShouldBeFalse();
+            order.Status.ShouldBe(OrderStatus.Cancelled);
+        });
+    }
+
+    /// <summary>
+    /// Table, DineIn olmayan bir siparişle hiç ilişkilendirilemediğinden (bkz. Order.SetServiceType),
+    /// CloseOrderAsync/CancelOrderAsync'in Takeaway/PickUp siparişlerde masa aramaya bile
+    /// çalışmaması gerekiyor - order.TableId zaten null olacağından bu örtük olarak doğrulanıyor.
+    /// </summary>
+    [Fact]
+    public async Task CloseOrderAsync_Should_Not_Throw_For_Non_DineIn_Order()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.Takeaway);
+            order.StartPreparing();
+            order.MarkDelivered();
+
+            await Should.NotThrowAsync(() => _orderManager.CloseOrderAsync(order));
+
+            order.Status.ShouldBe(OrderStatus.Closed);
         });
     }
 

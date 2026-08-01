@@ -4,4 +4,9 @@ namespace Restaurant.Order
     {
         public const int MaxOrderNumberLength = 40;
     }
+
+    public static class TableConsts
+    {
+        public const int MaxNumberLength = 20;
+    }
 }

@@ -3,14 +3,39 @@
   "texts": {
     "SamplePageMessage": "Order modülünden örnek bir sayfa",
     "Menu:Product": "Sipariş",
+    "Menu:Order": "Sipariş",
+
+    "Tables": "Masalar",
+    "NewTable": "Yeni Masa",
+    "EditTable": "Masa Düzenle",
+    "TableNumber": "Masa Numarası",
+    "Occupied": "Dolu",
+    "Free": "Boş",
+    "Status": "Durum",
+    "All": "Tümü",
+    "Actions": "İşlemler",
+    "Filter": "Filtre",
+    "SearchTables": "Masa numarasına göre ara",
+    "Clear": "Temizle",
+    "Save": "Kaydet",
+    "Cancel": "İptal",
+    "Edit": "Düzenle",
+    "AreYouSureToDelete": "Bu kaydı silmek istediğinize emin misiniz?",
+    "SuccessfullyDeleted": "Başarıyla silindi.",
+    "NoTablesFound": "Masa bulunamadı.",
 
     "Permission:Order": "Sipariş",
     "Permission:Orders": "Siparişler",
+    "Permission:Tables": "Masalar",
     "Permission:View": "Görüntüle",
     "Permission:Create": "Oluştur",
+    "Permission:Update": "Güncelle",
+    "Permission:Delete": "Sil",
     "Permission:AddLine": "Satır Ekle",
     "Permission:RemoveLine": "Satır Çıkar",
 
-    "Order:ProductNotAvailableForSale": "Bu ürün bu şubede satışa açık değil."
+    "Order:ProductNotAvailableForSale": "Bu ürün bu şubede satışa açık değil.",
+    "Order:DuplicateTableNumber": "Bu numarada bir masa bu şubede zaten mevcut.",
+    "Order:OccupiedTableCannotBeDeleted": "Dolu bir masa silinemez."
   }
 }

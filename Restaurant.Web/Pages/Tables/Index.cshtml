@@ -1,0 +1,101 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Order.Localization
+@using Restaurant.Order.Web.Pages.Tables
+@model Restaurant.Order.Web.Pages.Tables.IndexModel
+@inject IStringLocalizer<OrderResource> L
+
+@{
+}
+<abp-card>
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h2>@L["Tables"]</h2>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <abp-button id="newTableButton" button-type="Primary" data-bs-toggle="modal" data-bs-target="#createTableModal">
+                    <i class="fa fa-plus"></i> @L["NewTable"]
+                </abp-button>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <div class="row g-2 mb-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">@L["Filter"]</label>
+                <input type="text" class="form-control" id="TablesFilterText" placeholder="@L["SearchTables"]" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["Status"]</label>
+                <select class="form-select" id="TablesFilterIsOccupied">
+                    <option value="">@L["All"]</option>
+                    <option value="true">@L["Occupied"]</option>
+                    <option value="false">@L["Free"]</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="button" id="TablesFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
+            </div>
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="tablesTable">
+            <thead>
+                <tr>
+                    <th>@L["TableNumber"]</th>
+                    <th>@L["Status"]</th>
+                    <th style="width: 150px;">@L["Actions"]</th>
+                </tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createTableModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="createTableForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["NewTable"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <abp-input asp-for="NewTable.Number" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editTableModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="editTableForm">
+                <input type="hidden" id="EditingTableId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["EditTable"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <abp-input asp-for="EditingTable.Number" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script src="~/client-proxies/order-proxy.js"></script>
+    <script src="~/Pages/Tables/Index.js"></script>
+}

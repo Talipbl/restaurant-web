@@ -31,5 +31,14 @@
         public const string PaymentAmountMustBePositive = "Order:PaymentAmountMustBePositive";
         public const string PaymentExceedsOrderTotal = "Order:PaymentExceedsOrderTotal";
         public const string OrderNotFullyPaid = "Order:OrderNotFullyPaid";
+
+        /* ========================================
+         * TABLE / SERVICE TYPE (REST-102)
+         * ======================================== */
+        public const string TableAlreadyOccupied = "Order:TableAlreadyOccupied";
+        public const string TableRequiredForDineIn = "Order:TableRequiredForDineIn";
+        public const string TableNotAllowedForServiceType = "Order:TableNotAllowedForServiceType";
+        public const string DuplicateTableNumber = "Order:DuplicateTableNumber";
+        public const string OccupiedTableCannotBeDeleted = "Order:OccupiedTableCannotBeDeleted";
     }
 }

@@ -12,4 +12,6 @@ public interface IOrderDbContext : IEfCoreDbContext
     DbSet<Entities.Order> Orders { get; set; }
 
     DbSet<OrderSequence> OrderSequences { get; set; }
+
+    DbSet<Table> Tables { get; set; }
 }
