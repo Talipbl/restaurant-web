@@ -14,7 +14,6 @@ using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using OrderEntity = Restaurant.Order.Entities.Order;
-using OrderLineEntity = Restaurant.Order.Entities.OrderLine;
 
 namespace Restaurant.Order.Services
 {
@@ -44,7 +43,7 @@ namespace Restaurant.Order.Services
         public virtual async Task<OrderDto> GetAsync(Guid id)
         {
             var order = await _orderRepository.GetAsync(id);
-            return MapToDto(order);
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -72,7 +71,9 @@ namespace Restaurant.Order.Services
                 .Take(input.MaxResultCount)
                 .ToList();
 
-            return new PagedResultDto<OrderDto>(totalCount, orders.Select(MapToDto).ToList());
+            var dtos = orders.Select(x => ObjectMapper.Map<OrderEntity, OrderDto>(x)).ToList();
+
+            return new PagedResultDto<OrderDto>(totalCount, dtos);
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Create)]
@@ -83,7 +84,7 @@ namespace Restaurant.Order.Services
             var order = await _orderManager.CreateOrderAsync(organizationUnitId);
             await _orderRepository.InsertAsync(order, autoSave: true);
 
-            return MapToDto(order);
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
         [Authorize(Policy = OrderPermissions.Orders.AddLine)]
@@ -96,7 +97,7 @@ namespace Restaurant.Order.Services
             await _orderManager.AddLineAsync(order, input.ProductId, input.Quantity, input.UnitPrice);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
-            return MapToDto(order);
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
         [Authorize(Policy = OrderPermissions.Orders.RemoveLine)]
@@ -115,7 +116,7 @@ namespace Restaurant.Order.Services
             order.RemoveLine(line);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
-            return MapToDto(order);
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
         /// <summary>
@@ -137,38 +138,6 @@ namespace Restaurant.Order.Services
                         .WithData("OrganizationUnitId", organizationUnitId);
                 }
             }
-        }
-
-        /// <summary>
-        /// ObjectMapper/Mapster yerine elle eşleme: Lines koleksiyonundaki nullable UnitCost ve
-        /// enum Status alanlarının convention-based eşlemeye bırakılmadan, hatasız ve öngörülebilir
-        /// şekilde DTO'ya aktarılması için.
-        /// </summary>
-        private static OrderDto MapToDto(OrderEntity order)
-        {
-            return new OrderDto
-            {
-                Id = order.Id,
-                OrderNumber = order.OrderNumber,
-                TotalAmount = order.TotalAmount,
-                Status = (int)order.Status,
-                OrganizationUnitId = order.OrganizationUnitId,
-                CreationTime = order.CreationTime,
-                Lines = order.Lines.Select(MapToDto).ToList()
-            };
-        }
-
-        private static OrderLineDto MapToDto(OrderLineEntity line)
-        {
-            return new OrderLineDto
-            {
-                Id = line.Id,
-                ProductId = line.ProductId,
-                Quantity = line.Quantity,
-                UnitPrice = line.UnitPrice,
-                UnitCost = line.UnitCost,
-                LineTotal = line.LineTotal
-            };
         }
     }
 }
