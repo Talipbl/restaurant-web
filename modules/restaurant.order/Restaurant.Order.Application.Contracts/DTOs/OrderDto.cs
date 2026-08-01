@@ -1,0 +1,24 @@
+using System;
+using System.Collections.Generic;
+using Volo.Abp.Application.Dtos;
+
+namespace Restaurant.Order.DTOs
+{
+    public class OrderDto : EntityDto<Guid>
+    {
+        public string OrderNumber { get; set; }
+
+        public decimal TotalAmount { get; set; }
+
+        /// <summary>
+        /// OrderStatus enum değeri (Open=1, Preparing=2, Delivered=3, Closed=4, Cancelled=5).
+        /// </summary>
+        public int Status { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        public List<OrderLineDto> Lines { get; set; }
+
+        public DateTime CreationTime { get; set; }
+    }
+}

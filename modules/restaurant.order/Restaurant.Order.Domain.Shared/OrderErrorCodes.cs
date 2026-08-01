@@ -19,5 +19,10 @@
          * ======================================== */
         public const string InvalidStatusTransition = "Order:InvalidStatusTransition";
         public const string OrderClosedOrCancelled = "Order:OrderClosedOrCancelled";
+
+        /* ========================================
+         * ORDER APPLICATION SERVICE (REST-100)
+         * ======================================== */
+        public const string ProductNotAvailableForSale = "Order:ProductNotAvailableForSale";
     }
 }

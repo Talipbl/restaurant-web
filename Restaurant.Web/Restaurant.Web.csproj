@@ -40,6 +40,7 @@
     <ProjectReference Include="../modules/restaurant.order/Restaurant.Order.Application/Restaurant.Order.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.order/Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" />
     <ProjectReference Include="../modules/restaurant.order/Restaurant.Order.EntityFrameworkCore/Restaurant.Order.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="../modules/restaurant.order/Restaurant.Order.HttpApi/Restaurant.Order.HttpApi.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />

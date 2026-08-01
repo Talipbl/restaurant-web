@@ -4,6 +4,7 @@
   <Project Path="Restaurant.Order.Domain.Shared/Restaurant.Order.Domain.Shared.csproj" Id="bf76cf2b-6e8c-4d78-9bad-82c7f3de033a" />
   <Project Path="Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" Id="551c6a6d-eda6-48ea-a460-e18d11d83a37" />
   <Project Path="Restaurant.Order.EntityFrameworkCore/Restaurant.Order.EntityFrameworkCore.csproj" />
+  <Project Path="Restaurant.Order.HttpApi/Restaurant.Order.HttpApi.csproj" />
   <Project Path="Restaurant.Order.Tests/Restaurant.Order.Tests.csproj" />
   <Project Path="Restaurant.Order.Web/Restaurant.Order.Web.csproj" />
 </Solution>

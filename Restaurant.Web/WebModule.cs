@@ -160,6 +160,7 @@ namespace Restaurant.Web;
     typeof(OrderEntityFrameworkCoreModule),
     typeof(OrderApplicationModule),
     typeof(OrderApplicationContractsModule),
+    typeof(OrderHttpApiModule),
     typeof(SharedDomainModule),
     typeof(SharedApplicationContractsModule),
     typeof(SharedApplicationModule),
@@ -412,6 +413,7 @@ public class WebModule : AbpModule
                 options.FileSets.ReplaceEmbeddedByPhysical<OrderEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.EntityFrameworkCore", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Application", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.HttpApi", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<WebModule>(hostingEnvironment.ContentRootPath);
                 options.FileSets.ReplaceEmbeddedByPhysical<SharedDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Domain", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<SharedEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.EntityFrameworkCore", Path.DirectorySeparatorChar)));

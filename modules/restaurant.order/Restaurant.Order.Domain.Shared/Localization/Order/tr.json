@@ -1,0 +1,16 @@
+{
+  "culture": "tr",
+  "texts": {
+    "SamplePageMessage": "Order modülünden örnek bir sayfa",
+    "Menu:Product": "Sipariş",
+
+    "Permission:Order": "Sipariş",
+    "Permission:Orders": "Siparişler",
+    "Permission:View": "Görüntüle",
+    "Permission:Create": "Oluştur",
+    "Permission:AddLine": "Satır Ekle",
+    "Permission:RemoveLine": "Satır Çıkar",
+
+    "Order:ProductNotAvailableForSale": "Bu ürün bu şubede satışa açık değil."
+  }
+}

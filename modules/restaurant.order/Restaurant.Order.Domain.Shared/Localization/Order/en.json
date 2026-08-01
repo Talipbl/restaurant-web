@@ -2,6 +2,15 @@
   "culture": "en",
   "texts": {
     "SamplePageMessage": "A sample page for the Order module",
-    "Menu:Product": "Order"
+    "Menu:Product": "Order",
+
+    "Permission:Order": "Order",
+    "Permission:Orders": "Orders",
+    "Permission:View": "View",
+    "Permission:Create": "Create",
+    "Permission:AddLine": "Add Line",
+    "Permission:RemoveLine": "Remove Line",
+
+    "Order:ProductNotAvailableForSale": "This product is not available for sale in this branch."
   }
 }
