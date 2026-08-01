@@ -33,6 +33,11 @@ public static class OrderDbContextModelCreatingExtensions
                 .HasPrecision(18, 4)
                 .HasDefaultValue(0);
 
+            b.Property(x => x.Status)
+                .HasConversion<int>()
+                .HasDefaultValue(OrderStatus.Open)
+                .IsRequired();
+
             /* ========================================
              * INDEXES
              * ======================================== */
@@ -40,6 +45,10 @@ public static class OrderDbContextModelCreatingExtensions
             b.HasIndex(x => x.TenantId);
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            // Durum bazlı filtreleme için (ör. "açık siparişler" listesi).
+            b.HasIndex(x => x.Status)
+                .HasDatabaseName("IX_Orders_Status");
 
             // Sipariş numarası, şube kapsamında benzersiz olmalı (bkz. OrderManager - şube+gün
             // bazlı sayaçtan üretiliyor). Soft-delete edilmiş kayıtlar filtreden hariç tutulur.

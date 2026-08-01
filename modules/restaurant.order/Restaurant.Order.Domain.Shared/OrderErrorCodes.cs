@@ -13,5 +13,11 @@
          * ORDER NUMBER GENERATION
          * ======================================== */
         public const string OrderNumberConcurrencyConflict = "Order:OrderNumberConcurrencyConflict";
+
+        /* ========================================
+         * ORDER STATUS / LIFECYCLE (REST-98)
+         * ======================================== */
+        public const string InvalidStatusTransition = "Order:InvalidStatusTransition";
+        public const string OrderClosedOrCancelled = "Order:OrderClosedOrCancelled";
     }
 }

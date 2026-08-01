@@ -9,15 +9,26 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Order.Entities
 {
     /// <summary>
-    /// Sipariş aggregate root'u. Sipariş durumu/yaşam döngüsü kasıtlı olarak burada değil,
-    /// ayrı bir story'de (REST-98) ele alınıyor - bu sınıf yalnızca satırları ve toplamı yönetir.
-    /// TotalAmount her zaman satırlardan hesaplanır, dışarıdan set edilemez.
+    /// Sipariş aggregate root'u. TotalAmount her zaman satırlardan hesaplanır, dışarıdan set
+    /// edilemez. Durum geçişleri (REST-98) sabit bir tabloya göre doğrulanır; Cancel() yalnızca
+    /// Order tarafındaki durumu değiştirir - stok geri alımı REST-137'nin kapsamında.
     /// </summary>
     public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
+        private static readonly Dictionary<OrderStatus, OrderStatus[]> AllowedTransitions = new()
+        {
+            [OrderStatus.Open] = new[] { OrderStatus.Preparing, OrderStatus.Cancelled },
+            [OrderStatus.Preparing] = new[] { OrderStatus.Delivered, OrderStatus.Cancelled },
+            [OrderStatus.Delivered] = new[] { OrderStatus.Closed, OrderStatus.Cancelled },
+            [OrderStatus.Closed] = Array.Empty<OrderStatus>(),
+            [OrderStatus.Cancelled] = Array.Empty<OrderStatus>()
+        };
+
         public string OrderNumber { get; private set; }
 
         public decimal TotalAmount { get; private set; }
+
+        public OrderStatus Status { get; private set; }
 
         public Guid? TenantId { get; set; }
 
@@ -37,6 +48,7 @@ namespace Restaurant.Order.Entities
 
             Lines = new List<OrderLine>();
             TotalAmount = 0;
+            Status = OrderStatus.Open;
         }
 
         public void SetOrderNumber(string orderNumber)
@@ -46,6 +58,8 @@ namespace Restaurant.Order.Entities
 
         public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice)
         {
+            EnsureLinesAreModifiable();
+
             var line = new OrderLine(productId, quantity, unitPrice);
             Lines.Add(line);
             RecalculateTotal();
@@ -54,6 +68,8 @@ namespace Restaurant.Order.Entities
 
         public void RemoveLine(OrderLine line)
         {
+            EnsureLinesAreModifiable();
+
             if (Lines.Remove(line))
             {
                 RecalculateTotal();
@@ -62,6 +78,8 @@ namespace Restaurant.Order.Entities
 
         public void UpdateLineQuantity(OrderLine line, decimal quantity)
         {
+            EnsureLinesAreModifiable();
+
             if (!Lines.Contains(line))
             {
                 throw new BusinessException(OrderErrorCodes.OrderLineNotFound);
@@ -73,6 +91,8 @@ namespace Restaurant.Order.Entities
 
         public void UpdateLineUnitPrice(OrderLine line, decimal unitPrice)
         {
+            EnsureLinesAreModifiable();
+
             if (!Lines.Contains(line))
             {
                 throw new BusinessException(OrderErrorCodes.OrderLineNotFound);
@@ -80,6 +100,42 @@ namespace Restaurant.Order.Entities
 
             line.SetUnitPrice(unitPrice);
             RecalculateTotal();
+        }
+
+        /// <summary>Açık -> Hazırlanıyor</summary>
+        public void StartPreparing() => TransitionTo(OrderStatus.Preparing);
+
+        /// <summary>Hazırlanıyor -> Teslim Edildi</summary>
+        public void MarkDelivered() => TransitionTo(OrderStatus.Delivered);
+
+        /// <summary>Teslim Edildi -> Kapalı</summary>
+        public void Close() => TransitionTo(OrderStatus.Closed);
+
+        /// <summary>
+        /// Açık/Hazırlanıyor/Teslim Edildi -> İptal. Yalnızca Order'ın kendi durumunu değiştirir;
+        /// stok geri alımı (varsa) çağıran tarafın (bkz. REST-137) sorumluluğunda.
+        /// </summary>
+        public void Cancel() => TransitionTo(OrderStatus.Cancelled);
+
+        private void TransitionTo(OrderStatus target)
+        {
+            if (!AllowedTransitions[Status].Contains(target))
+            {
+                throw new BusinessException(OrderErrorCodes.InvalidStatusTransition)
+                    .WithData("CurrentStatus", Status)
+                    .WithData("TargetStatus", target);
+            }
+
+            Status = target;
+        }
+
+        private void EnsureLinesAreModifiable()
+        {
+            if (Status is OrderStatus.Closed or OrderStatus.Cancelled)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderClosedOrCancelled)
+                    .WithData("Status", Status);
+            }
         }
 
         private void RecalculateTotal()
