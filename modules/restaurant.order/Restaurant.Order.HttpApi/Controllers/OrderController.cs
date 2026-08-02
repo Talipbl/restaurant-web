@@ -43,9 +43,9 @@ namespace Restaurant.Order.Controllers
         /// Open a new order in the current (ambient) branch
         /// </summary>
         [HttpPost]
-        public async Task<OrderDto> CreateAsync()
+        public async Task<OrderDto> CreateAsync([FromBody] CreateOrderDto input)
         {
-            return await _orderAppService.CreateAsync();
+            return await _orderAppService.CreateAsync(input);
         }
 
         /// <summary>

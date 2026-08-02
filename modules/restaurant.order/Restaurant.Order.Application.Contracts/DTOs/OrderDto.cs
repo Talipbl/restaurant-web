@@ -15,6 +15,11 @@ namespace Restaurant.Order.DTOs
         /// </summary>
         public int Status { get; set; }
 
+        /// <summary>ServiceType enum değeri (DineIn=1, Takeaway=2, PickUp=3).</summary>
+        public int ServiceType { get; set; }
+
+        public Guid? TableId { get; set; }
+
         public Guid OrganizationUnitId { get; set; }
 
         public List<OrderLineDto> Lines { get; set; }

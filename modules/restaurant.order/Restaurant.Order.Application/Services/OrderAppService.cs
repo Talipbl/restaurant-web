@@ -61,9 +61,24 @@ namespace Restaurant.Order.Services
                 queryable = queryable.Where(x => (int)x.Status == input.Status.Value);
             }
 
+            if (input.ServiceType.HasValue)
+            {
+                queryable = queryable.Where(x => (int)x.ServiceType == input.ServiceType.Value);
+            }
+
             if (!string.IsNullOrWhiteSpace(input.Filter))
             {
                 queryable = queryable.Where(x => x.OrderNumber.Contains(input.Filter));
+            }
+
+            if (input.FromDate.HasValue)
+            {
+                queryable = queryable.Where(x => x.CreationTime >= input.FromDate.Value.Date);
+            }
+
+            if (input.ToDate.HasValue)
+            {
+                queryable = queryable.Where(x => x.CreationTime < input.ToDate.Value.Date.AddDays(1));
             }
 
             var totalCount = queryable.Count();
@@ -82,11 +97,12 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Create)]
-        public virtual async Task<OrderDto> CreateAsync()
+        public virtual async Task<OrderDto> CreateAsync(CreateOrderDto input)
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
-            var order = await _orderManager.CreateOrderAsync(organizationUnitId);
+            var order = await _orderManager.CreateOrderAsync(
+                organizationUnitId, (ServiceType)input.ServiceType, input.TableId);
             await _orderRepository.InsertAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);

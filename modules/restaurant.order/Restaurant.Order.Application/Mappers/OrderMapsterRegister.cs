@@ -16,7 +16,8 @@ namespace Restaurant.Order.Mappers
         public void Register(TypeAdapterConfig config)
         {
             config.NewConfig<Entities.Order, OrderDto>()
-                .Map(dest => dest.Status, src => (int)src.Status);
+                .Map(dest => dest.Status, src => (int)src.Status)
+                .Map(dest => dest.ServiceType, src => (int)src.ServiceType);
         }
     }
 }

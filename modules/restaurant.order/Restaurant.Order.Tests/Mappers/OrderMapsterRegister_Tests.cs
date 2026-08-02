@@ -39,6 +39,8 @@ public class OrderMapsterRegister_Tests
         dto.TotalAmount.ShouldBe(order.TotalAmount);
         dto.OrganizationUnitId.ShouldBe(order.OrganizationUnitId);
         dto.Status.ShouldBe((int)OrderStatus.Preparing);
+        dto.ServiceType.ShouldBe((int)ServiceType.Takeaway);
+        dto.TableId.ShouldBeNull();
 
         dto.Lines.Count.ShouldBe(2);
 

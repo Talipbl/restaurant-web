@@ -28,6 +28,15 @@ public class OrderMenuContributor : IMenuContributor
 
         orderMenu.AddItem(
             new ApplicationMenuItem(
+                OrderMenus.Orders,
+                displayName: l["Orders"],
+                "~/Orders",
+                icon: "fa fa-receipt"
+            )
+            .RequirePermissions(OrderPermissions.Orders.Default));
+
+        orderMenu.AddItem(
+            new ApplicationMenuItem(
                 OrderMenus.Tables,
                 displayName: l["Tables"],
                 "~/Tables",

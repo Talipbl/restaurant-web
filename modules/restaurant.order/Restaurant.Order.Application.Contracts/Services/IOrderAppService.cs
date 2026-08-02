@@ -15,7 +15,7 @@ namespace Restaurant.Order.Services
         /// <summary>
         /// O anki (ambient) şubede yeni, boş bir sipariş açar; sipariş numarası otomatik üretilir.
         /// </summary>
-        Task<OrderDto> CreateAsync();
+        Task<OrderDto> CreateAsync(CreateOrderDto input);
 
         Task<OrderDto> AddLineAsync(Guid id, AddOrderLineDto input);
 

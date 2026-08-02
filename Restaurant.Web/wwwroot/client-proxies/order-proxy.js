@@ -20,15 +20,16 @@
 
     restaurant.order.controllers.order.getList = function(input, ajaxParams) {
       return abp.ajax($.extend(true, {
-        url: abp.appPath + 'api/order/orders' + abp.utils.buildQueryString([{ name: 'status', value: input.status }, { name: 'filter', value: input.filter }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        url: abp.appPath + 'api/order/orders' + abp.utils.buildQueryString([{ name: 'status', value: input.status }, { name: 'serviceType', value: input.serviceType }, { name: 'filter', value: input.filter }, { name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
         type: 'GET'
       }, ajaxParams));
     };
 
-    restaurant.order.controllers.order.create = function(ajaxParams) {
+    restaurant.order.controllers.order.create = function(input, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/order/orders',
-        type: 'POST'
+        type: 'POST',
+        data: JSON.stringify(input)
       }, ajaxParams));
     };
 
@@ -45,6 +46,20 @@
         url: abp.appPath + 'api/order/orders/' + id + '/lines/' + lineId + '',
         type: 'DELETE',
         dataType: null
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.close = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/close',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.cancel = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/cancel',
+        type: 'POST'
       }, ajaxParams));
     };
 
