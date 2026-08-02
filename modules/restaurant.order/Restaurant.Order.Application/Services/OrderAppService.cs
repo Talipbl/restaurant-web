@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.DTOs;
+using Restaurant.Order.Etos;
 using Restaurant.Order.Services;
 using Restaurant.Products.Entities;
 using Restaurant.Shared.Data;
@@ -13,6 +14,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.EventBus.Local;
 using OrderEntity = Restaurant.Order.Entities.Order;
 
 namespace Restaurant.Order.Services
@@ -24,19 +26,22 @@ namespace Restaurant.Order.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly OrderManager _orderManager;
+        private readonly ILocalEventBus _localEventBus;
 
         public OrderAppService(
             IRepository<OrderEntity, Guid> orderRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
-            OrderManager orderManager)
+            OrderManager orderManager,
+            ILocalEventBus localEventBus)
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
             _orderManager = orderManager;
+            _localEventBus = localEventBus;
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -117,6 +122,53 @@ namespace Restaurant.Order.Services
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.Close)]
+        public virtual async Task<OrderDto> CloseAsync(Guid id)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            await _orderManager.CloseOrderAsync(order);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            await _localEventBus.PublishAsync(new OrderCompletedEto
+            {
+                OrderId = order.Id,
+                OrganizationUnitId = order.OrganizationUnitId,
+                OrderNumber = order.OrderNumber,
+                CompletedAt = Clock.Now,
+                Lines = MapLines(order)
+            });
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.Cancel)]
+        public virtual async Task<OrderDto> CancelAsync(Guid id)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            await _orderManager.CancelOrderAsync(order);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            await _localEventBus.PublishAsync(new OrderCancelledEto
+            {
+                OrderId = order.Id,
+                OrganizationUnitId = order.OrganizationUnitId,
+                OrderNumber = order.OrderNumber,
+                CancelledAt = Clock.Now,
+                Lines = MapLines(order)
+            });
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        private static List<OrderLineEto> MapLines(OrderEntity order)
+        {
+            return order.Lines
+                .Select(l => new OrderLineEto { ProductId = l.ProductId, Quantity = l.Quantity })
+                .ToList();
         }
 
         /// <summary>

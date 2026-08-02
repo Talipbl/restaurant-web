@@ -33,6 +33,8 @@
     "Permission:Delete": "Sil",
     "Permission:AddLine": "Satır Ekle",
     "Permission:RemoveLine": "Satır Çıkar",
+    "Permission:Close": "Kapat",
+    "Permission:Cancel": "İptal Et",
 
     "Order:ProductNotAvailableForSale": "Bu ürün bu şubede satışa açık değil.",
     "Order:DuplicateTableNumber": "Bu numarada bir masa bu şubede zaten mevcut.",

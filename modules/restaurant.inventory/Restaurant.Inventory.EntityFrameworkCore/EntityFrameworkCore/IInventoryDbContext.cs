@@ -14,5 +14,7 @@ public interface IInventoryDbContext : IEfCoreDbContext
 
     DbSet<StockTransaction> StockTransactions { get; set; }
 
-    DbSet<Supplier> Suppliers { get; set; } 
+    DbSet<Supplier> Suppliers { get; set; }
+
+    DbSet<ProcessedOrderEvent> ProcessedOrderEvents { get; set; }
 }

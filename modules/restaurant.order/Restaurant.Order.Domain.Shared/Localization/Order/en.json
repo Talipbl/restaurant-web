@@ -33,6 +33,8 @@
     "Permission:Delete": "Delete",
     "Permission:AddLine": "Add Line",
     "Permission:RemoveLine": "Remove Line",
+    "Permission:Close": "Close",
+    "Permission:Cancel": "Cancel",
 
     "Order:ProductNotAvailableForSale": "This product is not available for sale in this branch.",
     "Order:DuplicateTableNumber": "A table with this number already exists in this branch.",

@@ -19,6 +19,8 @@ public class OrderAppService_Authorization_Tests
     [InlineData(nameof(OrderAppService.CreateAsync), OrderPermissions.Orders.Create)]
     [InlineData(nameof(OrderAppService.AddLineAsync), OrderPermissions.Orders.AddLine)]
     [InlineData(nameof(OrderAppService.RemoveLineAsync), OrderPermissions.Orders.RemoveLine)]
+    [InlineData(nameof(OrderAppService.CloseAsync), OrderPermissions.Orders.Close)]
+    [InlineData(nameof(OrderAppService.CancelAsync), OrderPermissions.Orders.Cancel)]
     public void OrderAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         var method = typeof(OrderAppService).GetMethod(methodName);

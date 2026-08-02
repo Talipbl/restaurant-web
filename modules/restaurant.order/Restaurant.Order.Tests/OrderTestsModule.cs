@@ -28,6 +28,7 @@ namespace Restaurant.Order.Tests;
 /// içerir) de aynı SQLite bağlantısına eklenip tabloları oluşturuluyor.
 /// </summary>
 [DependsOn(
+    typeof(OrderApplicationModule),
     typeof(OrderEntityFrameworkCoreModule),
     typeof(ProductEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),

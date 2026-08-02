@@ -65,5 +65,23 @@ namespace Restaurant.Order.Controllers
         {
             return await _orderAppService.RemoveLineAsync(id, lineId);
         }
+
+        /// <summary>
+        /// Close an order
+        /// </summary>
+        [HttpPost("{id}/close")]
+        public async Task<OrderDto> CloseAsync(Guid id)
+        {
+            return await _orderAppService.CloseAsync(id);
+        }
+
+        /// <summary>
+        /// Cancel an order
+        /// </summary>
+        [HttpPost("{id}/cancel")]
+        public async Task<OrderDto> CancelAsync(Guid id)
+        {
+            return await _orderAppService.CancelAsync(id);
+        }
     }
 }

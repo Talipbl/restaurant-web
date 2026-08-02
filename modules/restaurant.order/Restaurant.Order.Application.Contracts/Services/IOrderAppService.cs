@@ -20,5 +20,16 @@ namespace Restaurant.Order.Services
         Task<OrderDto> AddLineAsync(Guid id, AddOrderLineDto input);
 
         Task<OrderDto> RemoveLineAsync(Guid id, int lineId);
+
+        /// <summary>
+        /// Siparişi kapatır (yalnızca tam ödenmiş siparişler kapatılabilir - bkz. Order.Close).
+        /// Başarılı olursa OrderCompletedEto yayınlanır.
+        /// </summary>
+        Task<OrderDto> CloseAsync(Guid id);
+
+        /// <summary>
+        /// Siparişi iptal eder. Başarılı olursa OrderCancelledEto yayınlanır.
+        /// </summary>
+        Task<OrderDto> CancelAsync(Guid id);
     }
 }

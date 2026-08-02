@@ -13,6 +13,8 @@ namespace Restaurant.Order
             public const string Create = Default + ".Create";
             public const string AddLine = Default + ".AddLine";
             public const string RemoveLine = Default + ".RemoveLine";
+            public const string Close = Default + ".Close";
+            public const string Cancel = Default + ".Cancel";
         }
 
         public static class Tables

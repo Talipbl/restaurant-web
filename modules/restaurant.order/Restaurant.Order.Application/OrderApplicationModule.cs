@@ -2,6 +2,7 @@
 using Restaurant.Products;
 using Restaurant.Shared.Core;
 using Volo.Abp.Application;
+using Volo.Abp.EventBus;
 using Volo.Abp.Modularity;
 
 namespace Restaurant.Order
@@ -11,7 +12,8 @@ namespace Restaurant.Order
     typeof(OrderDomainModule),
     typeof(ProductDomainModule),
     typeof(SharedCoreModule),
-    typeof(AbpDddApplicationModule)
+    typeof(AbpDddApplicationModule),
+    typeof(AbpEventBusModule)
 )]
     public class OrderApplicationModule : AbpModule
     {
