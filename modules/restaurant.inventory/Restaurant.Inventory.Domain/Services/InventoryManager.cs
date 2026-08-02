@@ -134,6 +134,7 @@ namespace Restaurant.Inventory.Services
         /// <param name="type">Transaction tipi</param>
         /// <param name="referenceNumber">Referans numara (örn: sipariş no)</param>
         /// <param name="notes">Notlar</param>
+        /// <param name="orderLineId">Sipariş satırı ID'si (bkz. StockTransaction.OrderLineId) - sipariş dışı hareketlerde null</param>
         /// <returns>Oluşturulan StockTransaction</returns>
         public Task<StockTransaction> ConsumeStockAsync(
             Guid ingredientId,
@@ -141,11 +142,12 @@ namespace Restaurant.Inventory.Services
             string unitCode,
             StockTransactionType type,
             string? referenceNumber = null,
-            string? notes = null)
+            string? notes = null,
+            int? orderLineId = null)
         {
             return ExecuteWithConcurrencyRetryAsync(
                 ingredientId,
-                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes));
+                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes, orderLineId));
         }
 
         private async Task<StockTransaction> ConsumeStockOnceAsync(
@@ -154,7 +156,8 @@ namespace Restaurant.Inventory.Services
             string unitCode,
             StockTransactionType type,
             string? referenceNumber,
-            string? notes)
+            string? notes,
+            int? orderLineId = null)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
@@ -190,10 +193,11 @@ namespace Restaurant.Inventory.Services
                 type,
                 ingredient.UnitCost,
                 ingredient.OrganizationUnitId,
-                referenceNumber
+                referenceNumber,
+                orderLineId
             );
 
-            await _stockTransactionRepository.InsertAsync(transaction);
+            await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
 
             return transaction;
         }
@@ -260,11 +264,12 @@ namespace Restaurant.Inventory.Services
             StockTransactionType type,
             decimal? unitCost = null,
             string? referenceNumber = null,
-            string? notes = null)
+            string? notes = null,
+            int? orderLineId = null)
         {
             return ExecuteWithConcurrencyRetryAsync(
                 ingredientId,
-                () => AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes));
+                () => AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes, orderLineId));
         }
 
         private async Task<StockTransaction> AddStockOnceAsync(
@@ -274,7 +279,8 @@ namespace Restaurant.Inventory.Services
             StockTransactionType type,
             decimal? unitCost,
             string? referenceNumber,
-            string? notes)
+            string? notes,
+            int? orderLineId = null)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
@@ -315,10 +321,11 @@ namespace Restaurant.Inventory.Services
                 type,
                 unitCost ?? ingredient.UnitCost,
                 ingredient.OrganizationUnitId,
-                referenceNumber
+                referenceNumber,
+                orderLineId
             );
 
-            await _stockTransactionRepository.InsertAsync(transaction);
+            await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
 
             return transaction;
         }

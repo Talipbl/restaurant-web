@@ -14,6 +14,14 @@ namespace Restaurant.Inventory.Entities
         public string? Notes { get; private set; }
         public decimal UnitCost { get; private set; } // İşlem anındaki birim maliyet
 
+        /// <summary>
+        /// Order.OrderLine.Id - ReferenceNumber (sipariş no) birden fazla satırı ayırt edemediğinden
+        /// (aynı siparişte aynı malzemeyi kullanan birden fazla satır olabilir), hangi hareketin
+        /// hangi satırdan kaynaklandığını izlemek için eklendi (bkz. REST-135/195). Sipariş dışı
+        /// hareketlerde (alış, manuel düzeltme vs.) null kalır.
+        /// </summary>
+        public int? OrderLineId { get; private set; }
+
         public Guid? TenantId { get; private set; }
 
         public Guid OrganizationUnitId { get; set; }
@@ -30,7 +38,8 @@ namespace Restaurant.Inventory.Entities
             StockTransactionType type,
             decimal unitCost,
             Guid organizationUnitId,
-            string? referenceNumber = null
+            string? referenceNumber = null,
+            int? orderLineId = null
         ) : base(id)
         {
             IngredientId = ingredientId;
@@ -39,6 +48,7 @@ namespace Restaurant.Inventory.Entities
             UnitCost = unitCost;
             OrganizationUnitId = organizationUnitId;
             ReferenceNumber = referenceNumber;
+            OrderLineId = orderLineId;
         }
     }
 }

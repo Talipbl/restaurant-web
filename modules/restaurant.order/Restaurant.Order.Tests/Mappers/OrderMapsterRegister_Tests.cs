@@ -30,7 +30,6 @@ public class OrderMapsterRegister_Tests
         var order = new OrderEntity(Guid.NewGuid(), Guid.NewGuid(), "00001-20260801-0001");
         order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m, unitCost: 6m);
         order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 15m); // unitCost yok -> null kalmalı
-        order.StartPreparing();
 
         var dto = order.Adapt<OrderDto>(CreateConfig());
 
@@ -38,7 +37,7 @@ public class OrderMapsterRegister_Tests
         dto.OrderNumber.ShouldBe(order.OrderNumber);
         dto.TotalAmount.ShouldBe(order.TotalAmount);
         dto.OrganizationUnitId.ShouldBe(order.OrganizationUnitId);
-        dto.Status.ShouldBe((int)OrderStatus.Preparing);
+        dto.Status.ShouldBe((int)OrderStatus.Open);
         dto.ServiceType.ShouldBe((int)ServiceType.Takeaway);
         dto.TableId.ShouldBeNull();
 

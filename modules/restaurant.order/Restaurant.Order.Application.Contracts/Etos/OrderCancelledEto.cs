@@ -1,12 +1,13 @@
 using System;
-using System.Collections.Generic;
 
 namespace Restaurant.Order.Etos
 {
     /// <summary>
-    /// Sipariş iptal edildiğinde (Status: Cancelled) yayınlanır (bkz. OrderCompletedEto - aynı
-    /// gerekçe). Lines, iptal anına kadar eklenmiş satırları taşır; daha önce hiç düşüm
-    /// yapılmamışsa (ör. Open aşamasında iptal) handler no-op davranmalı (bkz. REST-137).
+    /// Sipariş tümüyle iptal edildiğinde (Status: Cancelled) yayınlanır. Stok tarafındaki
+    /// sonuçlar (fired satırların Zayi'ye çevrilmesi) ayrıca, satır başına birer
+    /// OrderLineVoidedEto ile bildirilir (bkz. OrderManager.CancelOrderAsync) - bu event yalnızca
+    /// sipariş seviyesinde bilgilendirme amaçlıdır (ör. ileride KDS/bildirim gibi başka
+    /// abonelikler için).
     /// </summary>
     public class OrderCancelledEto
     {
@@ -18,11 +19,9 @@ namespace Restaurant.Order.Etos
 
         public DateTime CancelledAt { get; set; }
 
-        public List<OrderLineEto> Lines { get; set; }
-
         public OrderCancelledEto()
         {
-            Lines = new List<OrderLineEto>();
+            OrderNumber = string.Empty;
         }
     }
 }

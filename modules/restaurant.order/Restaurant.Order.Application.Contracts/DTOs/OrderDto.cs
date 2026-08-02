@@ -24,6 +24,8 @@ namespace Restaurant.Order.Dtos
 
         public List<OrderLineDto> Lines { get; set; }
 
+        public List<PaymentDto> Payments { get; set; }
+
         public DateTime CreationTime { get; set; }
     }
 }

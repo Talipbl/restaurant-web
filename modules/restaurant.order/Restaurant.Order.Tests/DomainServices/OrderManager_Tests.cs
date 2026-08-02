@@ -462,8 +462,11 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             var branch = await CreateBranchAsync();
             var table = await CreateTableAsync(branch.Id);
             var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id);
-            order.StartPreparing();
-            order.MarkDelivered();
+            var line = await _orderManager.AddLineAsync(order, Guid.NewGuid(), quantity: 1, unitPrice: 10m);
+            order.FireLines(new[] { line }, DateTime.Now);
+            order.MarkLineReady(line);
+            order.MarkLineDelivered(line);
+            order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
 
             await _orderManager.CloseOrderAsync(order);
 
@@ -481,7 +484,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             var table = await CreateTableAsync(branch.Id);
             var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id);
 
-            await _orderManager.CancelOrderAsync(order);
+            await _orderManager.CancelOrderAsync(order, wasteReason: null, wasteReasonNote: null);
 
             var reloadedTable = await _tableRepository.GetAsync(table.Id);
             reloadedTable.IsOccupied.ShouldBeFalse();
@@ -501,8 +504,11 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         {
             var branch = await CreateBranchAsync();
             var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.Takeaway);
-            order.StartPreparing();
-            order.MarkDelivered();
+            var line = await _orderManager.AddLineAsync(order, Guid.NewGuid(), quantity: 1, unitPrice: 10m);
+            order.FireLines(new[] { line }, DateTime.Now);
+            order.MarkLineReady(line);
+            order.MarkLineDelivered(line);
+            order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
 
             await Should.NotThrowAsync(() => _orderManager.CloseOrderAsync(order));
 

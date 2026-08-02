@@ -1,10 +1,16 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory;
+using Restaurant.Inventory.Entities;
+using Restaurant.Order.Dtos;
 using Restaurant.Order.Etos;
 using Restaurant.Order.Services;
+using Restaurant.Recipes;
 using Restaurant.Shared.Organizations;
 using Shouldly;
+using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus.Local;
 using Volo.Abp.Identity;
@@ -15,9 +21,11 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.ApplicationServices;
 
 /// <summary>
-/// OrderAppService.CloseAsync/CancelAsync'in OrderCompletedEto/OrderCancelledEto'yu gerçekten
-/// yayınladığını ve bu yayınlamanın sipariş işlemiyle AYNI unit of work içinde tutarlı olduğunu
-/// (yalnızca UOW başarıyla commit olursa event'in dispatch edildiğini) doğrular (bkz. REST-131).
+/// OrderAppService'in satır yaşam döngüsü Etos'larını (OrderLineFiredEto/OrderLineVoidedEto/
+/// OrderCancelledEto) gerçekten yayınladığını ve bu yayınlamanın onUnitOfWorkComplete:false ile
+/// SENKRON olduğunu (UOW commit'ini beklemeden hemen dispatch edildiğini) doğrular (bkz.
+/// REST-103/104/130/137). Close() artık hiçbir event yayınlamaz - stok düşümü mutfağa gönderme
+/// anında (Fire) zaten yapılmış olur.
 /// </summary>
 public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
 {
@@ -43,23 +51,19 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
     }
 
-    /// <summary>Order.Close() yalnızca tam ödenmiş + Delivered durumundaki siparişte çalışır.</summary>
-    private async Task<OrderEntity> CreateReadyToCloseOrderAsync(Guid branchId)
+    private async Task<OrderEntity> CreateOrderWithOneLineAsync(Guid branchId, Guid? productId = null)
     {
         var order = await _orderManager.CreateOrderAsync(branchId);
-        order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 25m);
-        order.AddPayment(PaymentType.Cash, 25m, DateTime.Now);
-        order.StartPreparing();
-        order.MarkDelivered();
+        order.AddLine(productId ?? Guid.NewGuid(), quantity: 1, unitPrice: 25m);
         await _orderRepository.InsertAsync(order, autoSave: true);
         return order;
     }
 
     [Fact]
-    public async Task CloseAsync_Should_Publish_OrderCompletedEto()
+    public async Task FireLinesAsync_Should_Publish_OrderLineFiredEto()
     {
-        OrderCompletedEto? captured = null;
-        using var subscription = _localEventBus.Subscribe<OrderCompletedEto>(e =>
+        OrderLineFiredEto? captured = null;
+        using var subscription = _localEventBus.Subscribe<OrderLineFiredEto>(e =>
         {
             captured = e;
             return Task.CompletedTask;
@@ -68,10 +72,10 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branch = await CreateBranchAsync();
-            var order = await CreateReadyToCloseOrderAsync(branch.Id);
+            var order = await CreateOrderWithOneLineAsync(branch.Id);
+            var lineId = order.Lines.Single().Id;
 
-            var dto = await _orderAppService.CloseAsync(order.Id);
-            dto.Status.ShouldBe((int)OrderStatus.Closed);
+            await _orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
         });
 
         captured.ShouldNotBeNull();
@@ -80,41 +84,108 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
     }
 
     [Fact]
-    public async Task CancelAsync_Should_Publish_OrderCancelledEto()
+    public async Task CloseAsync_Should_Not_Publish_Any_Event()
     {
-        OrderCancelledEto? captured = null;
-        using var subscription = _localEventBus.Subscribe<OrderCancelledEto>(e =>
+        object? captured = null;
+        using var fired = _localEventBus.Subscribe<OrderLineFiredEto>(e => { captured = e; return Task.CompletedTask; });
+        using var voided = _localEventBus.Subscribe<OrderLineVoidedEto>(e => { captured = e; return Task.CompletedTask; });
+        using var cancelled = _localEventBus.Subscribe<OrderCancelledEto>(e => { captured = e; return Task.CompletedTask; });
+
+        await WithUnitOfWorkAsync(async () =>
         {
-            captured = e;
+            var branch = await CreateBranchAsync();
+            var order = await CreateOrderWithOneLineAsync(branch.Id);
+            var lineId = order.Lines.Single().Id;
+
+            await _orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
+            captured = null; // Fire event'ini eledik, yalnızca Close sonrasını gözlemliyoruz.
+
+            var line = order.Lines.Single();
+            _orderManager.MarkLinesReady(order, new[] { line.Id });
+            _orderManager.MarkLinesDelivered(order, new[] { line.Id });
+            order.AddPayment(PaymentType.Cash, 25m, tip: 0, DateTime.Now);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            var dto = await _orderAppService.CloseAsync(order.Id);
+            dto.Status.ShouldBe((int)OrderStatus.Closed);
+        });
+
+        captured.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task CancelAsync_Should_Publish_OrderCancelledEto_And_OrderLineVoidedEto_For_Fired_Lines()
+    {
+        OrderCancelledEto? capturedCancelled = null;
+        OrderLineVoidedEto? capturedVoided = null;
+        using var cancelledSub = _localEventBus.Subscribe<OrderCancelledEto>(e =>
+        {
+            capturedCancelled = e;
+            return Task.CompletedTask;
+        });
+        using var voidedSub = _localEventBus.Subscribe<OrderLineVoidedEto>(e =>
+        {
+            capturedVoided = e;
             return Task.CompletedTask;
         });
 
         var orderId = await WithUnitOfWorkAsync(async () =>
         {
             var branch = await CreateBranchAsync();
-            var order = await _orderManager.CreateOrderAsync(branch.Id);
-            await _orderRepository.InsertAsync(order, autoSave: true);
+            var order = await CreateOrderWithOneLineAsync(branch.Id);
+            var lineId = order.Lines.Single().Id;
+            await _orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
 
-            var dto = await _orderAppService.CancelAsync(order.Id);
+            var dto = await _orderAppService.CancelAsync(
+                order.Id,
+                new CancelOrderDto { WasteReason = WasteReason.Dropped, WasteReasonNote = "test" });
             dto.Status.ShouldBe((int)OrderStatus.Cancelled);
 
             return order.Id;
         });
 
-        captured.ShouldNotBeNull();
-        captured!.OrderId.ShouldBe(orderId);
+        capturedCancelled.ShouldNotBeNull();
+        capturedCancelled!.OrderId.ShouldBe(orderId);
+
+        capturedVoided.ShouldNotBeNull();
+        capturedVoided!.Type.ShouldBe(OrderLineStatus.Waste);
+        capturedVoided.WasteReason.ShouldBe(WasteReason.Dropped);
+    }
+
+    [Fact]
+    public async Task CancelAsync_Should_Not_Publish_OrderLineVoidedEto_When_No_Line_Was_Fired()
+    {
+        OrderLineVoidedEto? captured = null;
+        using var subscription = _localEventBus.Subscribe<OrderLineVoidedEto>(e =>
+        {
+            captured = e;
+            return Task.CompletedTask;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var order = await CreateOrderWithOneLineAsync(branch.Id); // satır hiç mutfağa gönderilmedi
+
+            var dto = await _orderAppService.CancelAsync(
+                order.Id, new CancelOrderDto { WasteReason = null, WasteReasonNote = null });
+
+            dto.Status.ShouldBe((int)OrderStatus.Cancelled);
+        });
+
+        captured.ShouldBeNull();
     }
 
     /// <summary>
-    /// Unit of work tamamlanmadan (ör. sonraki bir adımda hata olup rollback olsaydı) event'in
-    /// GERÇEKTEN dispatch edilmediğini doğrular - "aynı UOW içinde tutarlılık" kriterinin asıl
-    /// kanıtı budur.
+    /// onUnitOfWorkComplete:false ile event, ambient UOW commit olmadan (hatta hiç edilmese bile)
+    /// SENKRON dispatch edilir - REST-103'ün asıl kanıtladığı davranış budur. Eski (default:true)
+    /// davranışta event, uow.CompleteAsync() çağrılana kadar kuyrukta beklerdi.
     /// </summary>
     [Fact]
-    public async Task Event_Should_Not_Be_Published_When_UnitOfWork_Does_Not_Complete()
+    public async Task Event_Should_Be_Published_Synchronously_Before_UnitOfWork_Completes()
     {
-        OrderCompletedEto? captured = null;
-        using var subscription = _localEventBus.Subscribe<OrderCompletedEto>(e =>
+        OrderLineFiredEto? captured = null;
+        using var subscription = _localEventBus.Subscribe<OrderLineFiredEto>(e =>
         {
             captured = e;
             return Task.CompletedTask;
@@ -127,15 +198,78 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
             using (uowManager.Begin(new AbpUnitOfWorkOptions()))
             {
                 var branch = await CreateBranchAsync();
-                var order = await CreateReadyToCloseOrderAsync(branch.Id);
+                var order = await CreateOrderWithOneLineAsync(branch.Id);
+                var lineId = order.Lines.Single().Id;
 
                 var orderAppService = scope.ServiceProvider.GetRequiredService<IOrderAppService>();
-                await orderAppService.CloseAsync(order.Id);
+                await orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
 
-                // uow.CompleteAsync() bilerek ÇAĞRILMADI - rollback simülasyonu.
+                // uow.CompleteAsync() bilerek ÇAĞRILMADI - yine de event zaten yayınlanmış olmalı.
+                captured.ShouldNotBeNull();
             }
         }
+    }
 
-        captured.ShouldBeNull();
+    /// <summary>
+    /// REST-103/131'in çekirdek iddiası: "Handler hata fırlatırsa satır geçişi de geri alınır."
+    /// Bunun GEREK koşulu, handler'ın fırlattığı istisnanın FireLinesAsync'e kadar SIZMASIDIR -
+    /// sızmazsa ambient UOW sorunsuz commit olur ve geri alma hiç tetiklenmez. Bu test tam olarak
+    /// bunu, GERÇEK OrderLineFiredEventHandler'ı (mock değil - OrderTestsModule artık Inventory.
+    /// Application/EntityFrameworkCore + Recipe.EntityFrameworkCore'a da bağımlı) yetersiz stokla
+    /// tetikleyerek kanıtlıyor.
+    ///
+    /// ⚠️ KAPSAM SINIRI: Bu test yalnızca istisnanın yukarı sızdığını doğrular - satırın DB'de
+    /// gerçekten "Yeni" durumuna geri döndüğünü DOĞRULAMAZ. Bu modül (Order.Tests) - tıpkı
+    /// Inventory/Recipe/Shared.Tests gibi - aynı SQLite bağlantısını paylaşan birden fazla
+    /// DbContext (Order/Inventory/Recipe/Shared/Product) içerdiğinden, SqliteConnection iç içe
+    /// transaction desteklemediği için TransactionBehavior=Disabled ile çalışıyor (bkz.
+    /// ConfigureDatabaseTransactions - AddAlwaysDisableUnitOfWorkTransaction manuel açılan UOW'lar
+    /// için de bunu zorluyor). Bu yüzden DB-seviyesi geri alma burada TEKNİK OLARAK test
+    /// edilemiyor. Production'da (Restaurant.Web) Order ve Inventory TEK bir WebDbContext ve
+    /// dolayısıyla TEK bir gerçek DB transaction'ı paylaştığından bu kısıt geçerli değildir; ancak
+    /// bunu otomatik testle kanıtlamak, gerçek bir ilişkisel DB test container'ı veya tüm
+    /// modülleri WebDbContext gibi birleştiren ayrı bir entegrasyon test host'u gerektirir - bu
+    /// oturumun kapsamı dışında bırakıldı.
+    /// </summary>
+    [Fact]
+    public async Task FireLinesAsync_Should_Propagate_Exception_When_Inventory_Handler_Fails()
+    {
+        var recipeRepository = GetRequiredService<IRepository<Recipe, Guid>>();
+        var definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
+        var ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var productId = Guid.NewGuid();
+
+            var baseUnit = new UnitOfMeasure("kg", "Kilogram", UnitType.Weight);
+            var definition = new IngredientDefinition(
+                Guid.NewGuid(),
+                $"Ingredient-{Guid.NewGuid():N}",
+                $"ING-{Guid.NewGuid():N}".Substring(0, 15),
+                baseUnit);
+            await definitionRepository.InsertAsync(definition, autoSave: true);
+
+            var ingredient = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 10m)
+            {
+                OrganizationUnitId = branch.Id
+            };
+            ingredient.AdjustStock(1, "test - yetersiz stok senaryosu"); // çok az stok
+            await ingredientRepository.InsertAsync(ingredient, autoSave: true);
+
+            var recipe = new Recipe(Guid.NewGuid(), productId, portionSize: 1);
+            recipe.AddItem(definition.Id, quantity: 5m, unitCode: "kg"); // mevcut stoktan fazla
+            await recipeRepository.InsertAsync(recipe, autoSave: true);
+
+            var order = await CreateOrderWithOneLineAsync(branch.Id, productId);
+            var lineId = order.Lines.Single().Id;
+
+            var exception = await Record.ExceptionAsync(() =>
+                _orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } }));
+
+            exception.ShouldNotBeNull();
+            exception.ShouldBeOfType<BusinessException>();
+        });
     }
 }

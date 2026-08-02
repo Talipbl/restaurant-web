@@ -16,18 +16,14 @@
 
     var statusLabels = {
         1: l('StatusOpen'),
-        2: l('StatusPreparing'),
-        3: l('StatusDelivered'),
-        4: l('StatusClosed'),
-        5: l('StatusCancelled')
+        2: l('StatusClosed'),
+        3: l('StatusCancelled')
     };
 
     var statusBadgeClasses = {
         1: 'bg-secondary',
-        2: 'bg-warning',
-        3: 'bg-info',
-        4: 'bg-success',
-        5: 'bg-danger'
+        2: 'bg-success',
+        3: 'bg-danger'
     };
 
     var serviceTypeLabels = {
@@ -104,7 +100,7 @@
 
                         html += '<a class="btn btn-primary btn-sm" href="' + abp.appPath + 'Orders/Detail?id=' + row.id + '" title="' + l('ViewDetail') + '"><i class="fa fa-eye"></i></a>';
 
-                        if (canCancel && row.status !== 4 && row.status !== 5) {
+                        if (canCancel && row.status === 1) {
                             html += '<button type="button" class="btn btn-danger btn-sm action-cancel" title="' + l('Cancel') + '"><i class="fa fa-ban"></i></button>';
                         }
 
@@ -150,7 +146,10 @@
         var record = dataTable.row($(this).closest('tr')).data();
         abp.message.confirm(l('AreYouSureToCancelOrder')).then(function (confirmed) {
             if (confirmed) {
-                orderApi.cancel(record.id).then(function () {
+                // Listeden hızlı iptal - satır bazlı zayi sebebi toplama arayüzü yok, bu yüzden
+                // yalnızca hiç mutfağa gönderilmemiş satırı olan siparişler için güvenli (fired
+                // satır varsa sunucu WasteReasonRequired ile reddeder - bkz. Order.Cancel).
+                orderApi.cancel(record.id, { wasteReason: null, wasteReasonNote: null }).then(function () {
                     abp.notify.success(l('SuccessfullyCancelled'));
                     dataTable.ajax.reload();
                 });

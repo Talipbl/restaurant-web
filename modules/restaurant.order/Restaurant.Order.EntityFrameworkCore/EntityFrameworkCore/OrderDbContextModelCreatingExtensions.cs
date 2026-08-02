@@ -103,11 +103,30 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .IsRequired();
 
+                line.Property(x => x.Status)
+                    .HasConversion<int>()
+                    .HasDefaultValue(OrderLineStatus.New)
+                    .IsRequired();
+
+                line.Property(x => x.FiredAt)
+                    .IsRequired(false);
+
+                line.Property(x => x.WasteReason)
+                    .HasConversion<int?>()
+                    .IsRequired(false);
+
+                line.Property(x => x.WasteReasonNote)
+                    .HasMaxLength(OrderLineConsts.MaxWasteReasonNoteLength)
+                    .IsRequired(false);
+
                 line.HasIndex("OrderId")
                     .HasDatabaseName("IX_OrderLines_OrderId");
 
                 line.HasIndex(x => x.ProductId)
                     .HasDatabaseName("IX_OrderLines_ProductId");
+
+                line.HasIndex(x => x.Status)
+                    .HasDatabaseName("IX_OrderLines_Status");
             });
 
             /* ========================================
@@ -132,6 +151,11 @@ public static class OrderDbContextModelCreatingExtensions
 
                 payment.Property(x => x.Amount)
                     .HasPrecision(18, 4)
+                    .IsRequired();
+
+                payment.Property(x => x.Tip)
+                    .HasPrecision(18, 4)
+                    .HasDefaultValue(0)
                     .IsRequired();
 
                 payment.Property(x => x.PaidAt)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Restaurant.Order.Entities;
 using Shouldly;
 using Volo.Abp;
@@ -8,12 +9,9 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// Order durum geçişlerini (REST-98) doğruluyor. "Open" hiçbir zaman bir hedef durum olarak
-/// AllowedTransitions tablosuna eklenmedi - yani "X -> Open" geçişini deneyecek bir public metod
-/// yok (StartPreparing/MarkDelivered/Close/Cancel'ın hiçbiri Open'a gitmiyor). Bu, çalışma zamanı
-/// kontrolünden daha güçlü bir garanti: derleme zamanında imkansız. Bu yüzden invalid-geçiş
-/// matrisinde yalnızca public API üzerinden GERÇEKTEN denenebilecek hedefler (Preparing, Delivered,
-/// Closed, Cancelled) yer alıyor.
+/// Order.Status'un satır bazlı yaşam döngüsünden (OrderLine.Status) ve ödeme durumundan nasıl
+/// türetildiğini doğrular (bkz. REST-98). Order.Status artık elle set edilemez - yalnızca
+/// Close()/Cancel() üzerinden, kendi iç koşulları sağlandığında değişir.
 /// </summary>
 public class Order_StatusTransition_Tests
 {
@@ -22,49 +20,11 @@ public class Order_StatusTransition_Tests
         return new OrderEntity(Guid.NewGuid(), Guid.NewGuid(), "00001-20260801-0001");
     }
 
-    private static void AdvanceTo(OrderEntity order, OrderStatus status)
+    private static OrderLine AddAndFireLine(OrderEntity order, decimal quantity = 1, decimal unitPrice = 10m)
     {
-        switch (status)
-        {
-            case OrderStatus.Open:
-                break;
-            case OrderStatus.Preparing:
-                order.StartPreparing();
-                break;
-            case OrderStatus.Delivered:
-                order.StartPreparing();
-                order.MarkDelivered();
-                break;
-            case OrderStatus.Closed:
-                order.StartPreparing();
-                order.MarkDelivered();
-                order.Close();
-                break;
-            case OrderStatus.Cancelled:
-                order.Cancel();
-                break;
-        }
-    }
-
-    private static void InvokeTransition(OrderEntity order, OrderStatus target)
-    {
-        switch (target)
-        {
-            case OrderStatus.Preparing:
-                order.StartPreparing();
-                break;
-            case OrderStatus.Delivered:
-                order.MarkDelivered();
-                break;
-            case OrderStatus.Closed:
-                order.Close();
-                break;
-            case OrderStatus.Cancelled:
-                order.Cancel();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(target));
-        }
+        var line = order.AddLine(Guid.NewGuid(), quantity, unitPrice);
+        order.FireLines(new[] { line }, DateTime.Now);
+        return line;
     }
 
     [Fact]
@@ -75,50 +35,141 @@ public class Order_StatusTransition_Tests
         order.Status.ShouldBe(OrderStatus.Open);
     }
 
-    [Theory]
-    [InlineData(OrderStatus.Open, OrderStatus.Preparing)]
-    [InlineData(OrderStatus.Preparing, OrderStatus.Delivered)]
-    [InlineData(OrderStatus.Delivered, OrderStatus.Closed)]
-    [InlineData(OrderStatus.Open, OrderStatus.Cancelled)]
-    [InlineData(OrderStatus.Preparing, OrderStatus.Cancelled)]
-    [InlineData(OrderStatus.Delivered, OrderStatus.Cancelled)]
-    public void Valid_Transitions_Should_Succeed(OrderStatus from, OrderStatus to)
+    [Fact]
+    public void FireLines_Should_Throw_When_No_Lines_Selected()
     {
         var order = CreateOrder();
-        AdvanceTo(order, from);
 
-        InvokeTransition(order, to);
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.FireLines(Array.Empty<OrderLine>(), DateTime.Now));
 
-        order.Status.ShouldBe(to);
+        exception.Code.ShouldBe(OrderErrorCodes.NoLinesSelected);
     }
 
-    [Theory]
-    [InlineData(OrderStatus.Open, OrderStatus.Delivered)]
-    [InlineData(OrderStatus.Open, OrderStatus.Closed)]
-    [InlineData(OrderStatus.Preparing, OrderStatus.Closed)]
-    [InlineData(OrderStatus.Delivered, OrderStatus.Preparing)]
-    [InlineData(OrderStatus.Closed, OrderStatus.Preparing)]
-    [InlineData(OrderStatus.Closed, OrderStatus.Delivered)]
-    [InlineData(OrderStatus.Closed, OrderStatus.Cancelled)]
-    [InlineData(OrderStatus.Cancelled, OrderStatus.Preparing)]
-    [InlineData(OrderStatus.Cancelled, OrderStatus.Delivered)]
-    [InlineData(OrderStatus.Cancelled, OrderStatus.Closed)]
-    public void Invalid_Transitions_Should_Throw_And_Leave_Status_Unchanged(OrderStatus from, OrderStatus to)
+    [Fact]
+    public void FireLines_Should_Move_Line_To_InKitchen_And_Stamp_FiredAt()
     {
         var order = CreateOrder();
-        AdvanceTo(order, from);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var firedAt = DateTime.Now;
 
-        var exception = Assert.Throws<BusinessException>(() => InvokeTransition(order, to));
+        order.FireLines(new[] { line }, firedAt);
 
-        exception.Code.ShouldBe(OrderErrorCodes.InvalidStatusTransition);
-        order.Status.ShouldBe(from);
+        line.Status.ShouldBe(OrderLineStatus.InKitchen);
+        line.FiredAt.ShouldBe(firedAt);
+    }
+
+    [Fact]
+    public void FireLines_Should_Throw_When_Line_Already_Fired()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order);
+
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.FireLines(new[] { line }, DateTime.Now));
+
+        exception.Code.ShouldBe(OrderErrorCodes.InvalidLineStatusTransition);
+    }
+
+    [Fact]
+    public void MarkLineReady_Then_MarkLineDelivered_Should_Advance_Status()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order);
+
+        order.MarkLineReady(line);
+        line.Status.ShouldBe(OrderLineStatus.Ready);
+
+        order.MarkLineDelivered(line);
+        line.Status.ShouldBe(OrderLineStatus.Delivered);
+    }
+
+    [Fact]
+    public void VoidLine_Should_Succeed_Only_For_New_Line()
+    {
+        var order = CreateOrder();
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+
+        order.VoidLine(line);
+
+        line.Status.ShouldBe(OrderLineStatus.Voided);
+        line.LineTotal.ShouldBe(0);
+    }
+
+    [Fact]
+    public void VoidLine_Should_Throw_When_Line_Already_Fired()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order);
+
+        var exception = Assert.Throws<BusinessException>(() => order.VoidLine(line));
+
+        exception.Code.ShouldBe(OrderErrorCodes.OnlyNewLineCanBeModified);
+    }
+
+    [Fact]
+    public void CompLine_Should_Throw_When_Line_Not_Fired_Yet()
+    {
+        var order = CreateOrder();
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+
+        var exception = Assert.Throws<BusinessException>(() => order.CompLine(line));
+
+        exception.Code.ShouldBe(OrderErrorCodes.LineNotFiredYet);
+    }
+
+    [Fact]
+    public void CompLine_Should_Zero_Out_LineTotal()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order, quantity: 2, unitPrice: 10m);
+
+        order.CompLine(line);
+
+        line.Status.ShouldBe(OrderLineStatus.Comp);
+        line.LineTotal.ShouldBe(0);
+        order.TotalAmount.ShouldBe(0);
+    }
+
+    [Fact]
+    public void WasteLine_Should_Require_Fired_Line_And_Zero_Out_LineTotal()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order, quantity: 2, unitPrice: 10m);
+
+        order.WasteLine(line, WasteReason.Dropped, note: null);
+
+        line.Status.ShouldBe(OrderLineStatus.Waste);
+        line.LineTotal.ShouldBe(0);
+        order.TotalAmount.ShouldBe(0);
+    }
+
+    /// <summary>
+    /// REST-194: "sebep verilmeden işlem reddedilir." WasteReason C#'ta non-nullable enum
+    /// olduğundan, istekte alan boş bırakılırsa (WasteReason)0 gibi TANIMSIZ bir değere düşebilir -
+    /// yalnızca Other özel durumunu değil, geçersiz her enum değerini de reddetmek gerekiyor.
+    /// </summary>
+    [Fact]
+    public void WasteLine_Should_Throw_When_Reason_Is_Undefined_Enum_Value()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order);
+
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.WasteLine(line, (WasteReason)0, note: null));
+
+        exception.Code.ShouldBe(OrderErrorCodes.InvalidWasteReason);
     }
 
     [Fact]
     public void AddLine_Should_Throw_When_Order_Is_Closed()
     {
         var order = CreateOrder();
-        AdvanceTo(order, OrderStatus.Closed);
+        var line = AddAndFireLine(order, unitPrice: 10m);
+        order.MarkLineReady(line);
+        order.MarkLineDelivered(line);
+        order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
+        order.Close();
 
         var exception = Assert.Throws<BusinessException>(() =>
             order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m));
@@ -130,7 +181,7 @@ public class Order_StatusTransition_Tests
     public void AddLine_Should_Throw_When_Order_Is_Cancelled()
     {
         var order = CreateOrder();
-        AdvanceTo(order, OrderStatus.Cancelled);
+        order.Cancel(wasteReason: null, wasteReasonNote: null);
 
         var exception = Assert.Throws<BusinessException>(() =>
             order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m));
@@ -139,60 +190,136 @@ public class Order_StatusTransition_Tests
     }
 
     [Fact]
-    public void RemoveLine_And_Update_Methods_Should_Throw_When_Order_Is_Closed()
+    public void RemoveLine_And_Update_Methods_Should_Throw_For_Fired_Line()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m);
-        order.AddPayment(PaymentType.Cash, 10m, DateTime.Now); // REST-101: Close() artık tam ödeme istiyor
-        AdvanceTo(order, OrderStatus.Closed);
+        var line = AddAndFireLine(order);
 
         Assert.Throws<BusinessException>(() => order.RemoveLine(line))
-            .Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
+            .Code.ShouldBe(OrderErrorCodes.OnlyNewLineCanBeModified);
 
         Assert.Throws<BusinessException>(() => order.UpdateLineQuantity(line, 2))
-            .Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
+            .Code.ShouldBe(OrderErrorCodes.OnlyNewLineCanBeModified);
 
         Assert.Throws<BusinessException>(() => order.UpdateLineUnitPrice(line, 20m))
-            .Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
+            .Code.ShouldBe(OrderErrorCodes.OnlyNewLineCanBeModified);
     }
 
-    /// <summary>
-    /// REST-113: iptal, siparişin AÇIK OLDUĞU her aşamadan (Open/Preparing/Delivered) mümkün
-    /// olmalı - kabul kriteri "yanlış sırayla ilerlemesini engellemek" diyor, iptali değil.
-    /// </summary>
-    [Theory]
-    [InlineData(OrderStatus.Open)]
-    [InlineData(OrderStatus.Preparing)]
-    [InlineData(OrderStatus.Delivered)]
-    public void Cancel_Should_Succeed_From_Any_Non_Terminal_Status(OrderStatus from)
+    [Fact]
+    public void Close_Should_Throw_When_Lines_Not_All_Terminal()
     {
         var order = CreateOrder();
-        AdvanceTo(order, from);
+        AddAndFireLine(order); // InKitchen - henüz terminal değil
 
-        order.Cancel();
+        var exception = Assert.Throws<BusinessException>(() => order.Close());
+
+        exception.Code.ShouldBe(OrderErrorCodes.OrderFulfillmentNotComplete);
+    }
+
+    [Fact]
+    public void Close_Should_Throw_When_Not_Fully_Paid()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order, unitPrice: 10m);
+        order.MarkLineReady(line);
+        order.MarkLineDelivered(line);
+
+        var exception = Assert.Throws<BusinessException>(() => order.Close());
+
+        exception.Code.ShouldBe(OrderErrorCodes.OrderNotFullyPaid);
+    }
+
+    [Fact]
+    public void Close_Should_Succeed_When_All_Lines_Terminal_And_Fully_Paid()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order, unitPrice: 10m);
+        order.MarkLineReady(line);
+        order.MarkLineDelivered(line);
+        order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
+
+        order.Close();
+
+        order.Status.ShouldBe(OrderStatus.Closed);
+    }
+
+    [Fact]
+    public void Close_Should_Throw_When_Order_Already_Closed()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order, unitPrice: 10m);
+        order.MarkLineReady(line);
+        order.MarkLineDelivered(line);
+        order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
+        order.Close();
+
+        var exception = Assert.Throws<BusinessException>(() => order.Close());
+
+        exception.Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
+    }
+
+    [Fact]
+    public void Cancel_With_Only_New_Lines_Should_Void_Them_Without_Waste_Reason()
+    {
+        var order = CreateOrder();
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+
+        order.Cancel(wasteReason: null, wasteReasonNote: null);
 
         order.Status.ShouldBe(OrderStatus.Cancelled);
+        line.Status.ShouldBe(OrderLineStatus.Voided);
+    }
+
+    [Fact]
+    public void Cancel_With_Fired_Line_Should_Require_WasteReason()
+    {
+        var order = CreateOrder();
+        AddAndFireLine(order);
+
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.Cancel(wasteReason: null, wasteReasonNote: null));
+
+        exception.Code.ShouldBe(OrderErrorCodes.WasteReasonRequired);
+    }
+
+    [Fact]
+    public void Cancel_With_Fired_Line_Should_Convert_It_To_Waste()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order);
+
+        order.Cancel(WasteReason.Dropped, "test");
+
+        order.Status.ShouldBe(OrderStatus.Cancelled);
+        line.Status.ShouldBe(OrderLineStatus.Waste);
+        line.WasteReason.ShouldBe(WasteReason.Dropped);
     }
 
     [Fact]
     public void Cancel_Should_Throw_When_Order_Already_Closed()
     {
         var order = CreateOrder();
-        AdvanceTo(order, OrderStatus.Closed);
+        var line = AddAndFireLine(order, unitPrice: 10m);
+        order.MarkLineReady(line);
+        order.MarkLineDelivered(line);
+        order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
+        order.Close();
 
-        var exception = Assert.Throws<BusinessException>(() => order.Cancel());
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.Cancel(wasteReason: null, wasteReasonNote: null));
 
-        exception.Code.ShouldBe(OrderErrorCodes.InvalidStatusTransition);
+        exception.Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
     }
 
     [Fact]
     public void Cancel_Should_Throw_When_Order_Already_Cancelled()
     {
         var order = CreateOrder();
-        AdvanceTo(order, OrderStatus.Cancelled);
+        order.Cancel(wasteReason: null, wasteReasonNote: null);
 
-        var exception = Assert.Throws<BusinessException>(() => order.Cancel());
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.Cancel(wasteReason: null, wasteReasonNote: null));
 
-        exception.Code.ShouldBe(OrderErrorCodes.InvalidStatusTransition);
+        exception.Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
     }
 }
