@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Restaurant.Order.DTOs;
+using Restaurant.Order.Dtos;
 using Restaurant.Order.Entities;
 using Restaurant.Order.Services;
 using Restaurant.Shared.Data;

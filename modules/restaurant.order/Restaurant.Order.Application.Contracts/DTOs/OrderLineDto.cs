@@ -1,6 +1,6 @@
 using System;
 
-namespace Restaurant.Order.DTOs
+namespace Restaurant.Order.Dtos
 {
     public class OrderLineDto
     {

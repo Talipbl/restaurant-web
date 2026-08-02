@@ -1,6 +1,6 @@
 using Mapster;
-using Restaurant.Inventory.DTOs;
-using Restaurant.Inventory.DTOs.SupplierDtos;
+using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Entities;
 
 namespace Restaurant.Inventory.Mappers

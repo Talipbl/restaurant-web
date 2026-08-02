@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using Restaurant.Order.DTOs;
+using Restaurant.Order.Dtos;
 using Restaurant.Order.Services;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;

@@ -1,4 +1,4 @@
-namespace Restaurant.Inventory.DTOs
+namespace Restaurant.Inventory.Dtos
 {
     public class InventorySettingsDto
     {

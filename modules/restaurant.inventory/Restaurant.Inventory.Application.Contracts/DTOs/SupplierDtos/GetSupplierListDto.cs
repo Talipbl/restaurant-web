@@ -1,6 +1,6 @@
 ﻿using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Inventory.DTOs.SupplierDtos
+namespace Restaurant.Inventory.Dtos.SupplierDtos
 {
     public class GetSupplierListDto : PagedAndSortedResultRequestDto
     {

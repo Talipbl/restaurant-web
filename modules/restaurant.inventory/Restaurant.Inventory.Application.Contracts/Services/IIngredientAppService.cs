@@ -1,4 +1,4 @@
-﻿using Restaurant.Inventory.DTOs;
+﻿using Restaurant.Inventory.Dtos;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;

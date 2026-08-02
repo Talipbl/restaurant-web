@@ -1,6 +1,6 @@
 using System;
 using System.Threading.Tasks;
-using Restaurant.Order.DTOs;
+using Restaurant.Order.Dtos;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 

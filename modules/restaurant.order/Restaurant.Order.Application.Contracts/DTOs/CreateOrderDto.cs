@@ -1,7 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace Restaurant.Order.DTOs
+namespace Restaurant.Order.Dtos
 {
     public class CreateOrderDto
     {

@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Restaurant.Inventory.DTOs;
+using Restaurant.Inventory.Dtos;
 using Restaurant.Inventory.Services;
 using System.Threading.Tasks;
 using Volo.Abp;

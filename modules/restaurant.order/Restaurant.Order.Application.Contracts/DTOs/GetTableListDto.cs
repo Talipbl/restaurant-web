@@ -1,6 +1,6 @@
 using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Order.DTOs
+namespace Restaurant.Order.Dtos
 {
     public class GetTableListDto : PagedAndSortedResultRequestDto
     {

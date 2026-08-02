@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
-using Restaurant.Inventory.DTOs;
+using Restaurant.Inventory.Dtos;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Settings;
 using Volo.Abp.SettingManagement;

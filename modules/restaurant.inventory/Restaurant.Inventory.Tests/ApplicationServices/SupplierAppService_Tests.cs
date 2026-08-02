@@ -1,6 +1,6 @@
 using System;
 using System.Threading.Tasks;
-using Restaurant.Inventory.DTOs.SupplierDtos;
+using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Shouldly;

@@ -1,6 +1,6 @@
 using System;
 
-namespace Restaurant.Inventory.DTOs
+namespace Restaurant.Inventory.Dtos
 {
     /// <summary>
     /// Ambient şubede kritik seviyenin (ReorderPoint) altındaki bir ingredient satırı.

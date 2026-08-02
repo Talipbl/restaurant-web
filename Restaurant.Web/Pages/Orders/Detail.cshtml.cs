@@ -1,6 +1,6 @@
 using System;
 using Microsoft.AspNetCore.Mvc;
-using Restaurant.Order.DTOs;
+using Restaurant.Order.Dtos;
 
 namespace Restaurant.Order.Web.Pages.Orders;
 

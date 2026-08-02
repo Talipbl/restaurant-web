@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Restaurant.Inventory.DTOs.SupplierDtos;
+using Restaurant.Inventory.Dtos.SupplierDtos;
 
 namespace Restaurant.Inventory.Web.Pages.Suppliers;
 

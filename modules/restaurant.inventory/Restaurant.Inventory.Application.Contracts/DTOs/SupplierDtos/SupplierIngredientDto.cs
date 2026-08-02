@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Restaurant.Inventory.DTOs.SupplierDtos
+namespace Restaurant.Inventory.Dtos.SupplierDtos
 {
     public class SupplierIngredientDto
     {

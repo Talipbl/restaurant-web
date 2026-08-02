@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Order.DTOs
+namespace Restaurant.Order.Dtos
 {
     public class OrderDto : EntityDto<Guid>
     {

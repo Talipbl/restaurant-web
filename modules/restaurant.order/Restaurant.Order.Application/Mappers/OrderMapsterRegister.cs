@@ -1,5 +1,5 @@
 using Mapster;
-using Restaurant.Order.DTOs;
+using Restaurant.Order.Dtos;
 
 namespace Restaurant.Order.Mappers
 {

@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Restaurant.Order.DTOs;
+using Restaurant.Order.Dtos;
 using Restaurant.Order.Services;
 using System;
 using System.Threading.Tasks;

@@ -1,6 +1,6 @@
 using System;
 using Mapster;
-using Restaurant.Order.DTOs;
+using Restaurant.Order.Dtos;
 using Restaurant.Order.Mappers;
 using Shouldly;
 using Xunit;
