@@ -18,6 +18,10 @@
                 <label class="form-label">@L["Setting:DefaultWasteRate"]</label>
                 <input type="number" step="0.01" min="0" max="100" class="form-control" id="InventorySettings_DefaultWasteRate" value="@Model.DefaultWasteRate" />
             </div>
+            <div class="mb-3 form-check form-switch">
+                <input type="checkbox" class="form-check-input" role="switch" id="InventorySettings_RejectSaleWithoutRecipe" @(Model.RejectSaleWithoutRecipe ? "checked" : "") />
+                <label class="form-check-label" for="InventorySettings_RejectSaleWithoutRecipe">@L["Setting:RejectSaleWithoutRecipe"]</label>
+            </div>
             <abp-button button-type="Primary" type="submit">
                 <i class="fa fa-save"></i> @L["Save"]
             </abp-button>

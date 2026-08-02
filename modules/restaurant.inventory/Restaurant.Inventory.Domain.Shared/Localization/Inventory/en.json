@@ -64,6 +64,7 @@
 
     "Setting:AllowNegativeStock": "Allow Negative Stock",
     "Setting:DefaultWasteRate": "Default Waste Rate (%)",
+    "Setting:RejectSaleWithoutRecipe": "Reject Sale When Product Has No Recipe",
     "InventorySettings": "Inventory Settings",
     "SuccessfullySaved": "Settings saved successfully.",
 
@@ -120,6 +121,7 @@
     "Inventory:DuplicateSupplierVknTckn": "Supplier VKN/TCKN '{IdentityNumber}' already exists",
     "Inventory:InvalidTransactionType": "Invalid stock transaction type",
     "Inventory:QuantityCannotBeZero": "Quantity cannot be zero",
-    "Inventory:QuantityMustBePositive": "Quantity must be positive for this transaction type"
+    "Inventory:QuantityMustBePositive": "Quantity must be positive for this transaction type",
+    "Inventory:ProductHasNoActiveRecipeForSale": "Product '{ProductId}' has no active recipe in this branch; the sale was rejected."
   }
 }

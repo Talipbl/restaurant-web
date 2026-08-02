@@ -13,7 +13,8 @@
 
             var input = {
                 allowNegativeStock: $('#InventorySettings_AllowNegativeStock').is(':checked'),
-                defaultWasteRate: parseFloat($('#InventorySettings_DefaultWasteRate').val()) || 0
+                defaultWasteRate: parseFloat($('#InventorySettings_DefaultWasteRate').val()) || 0,
+                rejectSaleWithoutRecipe: $('#InventorySettings_RejectSaleWithoutRecipe').is(':checked')
             };
 
             restaurant.inventory.controllers.inventorySettings.update(input).then(function () {

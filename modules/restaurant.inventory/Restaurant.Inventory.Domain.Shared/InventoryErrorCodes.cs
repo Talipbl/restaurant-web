@@ -25,6 +25,11 @@ public static class InventoryErrorCodes
     public const string IngredientUsedInActiveRecipe = "Inventory:IngredientUsedInActiveRecipe";
 
     /* ========================================
+     * ORDER COMPLETED EVENT HANDLER (REST-104/136)
+     * ======================================== */
+    public const string ProductHasNoActiveRecipeForSale = "Inventory:ProductHasNoActiveRecipeForSale";
+
+    /* ========================================
      * INGREDIENT APP SERVICE
      * ======================================== */
     public const string DuplicateIngredientCode = "Inventory:DuplicateIngredientCode";

@@ -25,6 +25,15 @@ public class InventorySettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true
             )
         );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.RejectSaleWithoutRecipe,
+                defaultValue: "false",
+                displayName: L("Setting:RejectSaleWithoutRecipe"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

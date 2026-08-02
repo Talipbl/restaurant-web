@@ -8,5 +8,7 @@ namespace Restaurant.Inventory.DTOs
 
         [Range(0, 100)]
         public decimal DefaultWasteRate { get; set; }
+
+        public bool RejectSaleWithoutRecipe { get; set; }
     }
 }

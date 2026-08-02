@@ -7,6 +7,9 @@ using OpenIddict.Validation.AspNetCore;
 using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Inventory.Web.Menus;
+using Restaurant.Order;
+using Restaurant.Order.EntityFrameworkCore;
+using Restaurant.Order.Web.Menus;
 using Restaurant.Products;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Products.Web.Menus;
@@ -153,6 +156,12 @@ namespace Restaurant.Web;
     typeof(ProductEntityFrameworkCoreModule),
     typeof(ProductApplicationContractsModule),
     typeof(ProductHttpApiModule),
+    typeof(OrderDomainSharedModule),
+    typeof(OrderDomainModule),
+    typeof(OrderEntityFrameworkCoreModule),
+    typeof(OrderApplicationModule),
+    typeof(OrderApplicationContractsModule),
+    typeof(OrderHttpApiModule),
     typeof(SharedDomainModule),
     typeof(SharedApplicationContractsModule),
     typeof(SharedApplicationModule),
@@ -401,6 +410,11 @@ public class WebModule : AbpModule
                 options.FileSets.ReplaceEmbeddedByPhysical<InventoryEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.EntityFrameworkCore", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<InventoryApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Application", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<InventoryApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Domain.Shared", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.EntityFrameworkCore", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Application", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.HttpApi", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<WebModule>(hostingEnvironment.ContentRootPath);
                 options.FileSets.ReplaceEmbeddedByPhysical<SharedDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Domain", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<SharedEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.EntityFrameworkCore", Path.DirectorySeparatorChar)));
@@ -464,6 +478,7 @@ public class WebModule : AbpModule
             options.MenuContributors.Add(new InventoryMenuContributor());
             options.MenuContributors.Add(new RecipeMenuContributor());
             options.MenuContributors.Add(new SharedMenuContributor());
+            options.MenuContributors.Add(new OrderMenuContributor());
         });
 
         Configure<AbpToolbarOptions>(options =>

@@ -1,0 +1,38 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
+using Restaurant.Order.Services;
+using Shouldly;
+using Xunit;
+
+namespace Restaurant.Order.Tests.ApplicationServices;
+
+/// <summary>
+/// OrderPermissions.Orders içinde View/Create/AddLine/RemoveLine izinleri tanımlı; bunlara
+/// karşılık gelen OrderAppService metotlarının [Authorize] attribute'una sahip olduğunu doğrular
+/// (bkz. Inventory_Authorization_Tests - aynı desen).
+/// </summary>
+public class OrderAppService_Authorization_Tests
+{
+    [Theory]
+    [InlineData(nameof(OrderAppService.GetAsync), OrderPermissions.Orders.View)]
+    [InlineData(nameof(OrderAppService.GetListAsync), OrderPermissions.Orders.View)]
+    [InlineData(nameof(OrderAppService.CreateAsync), OrderPermissions.Orders.Create)]
+    [InlineData(nameof(OrderAppService.AddLineAsync), OrderPermissions.Orders.AddLine)]
+    [InlineData(nameof(OrderAppService.RemoveLineAsync), OrderPermissions.Orders.RemoveLine)]
+    [InlineData(nameof(OrderAppService.CloseAsync), OrderPermissions.Orders.Close)]
+    [InlineData(nameof(OrderAppService.CancelAsync), OrderPermissions.Orders.Cancel)]
+    public void OrderAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(OrderAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"OrderAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"OrderAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"OrderAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}
