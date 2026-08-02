@@ -377,10 +377,20 @@ namespace Restaurant.Inventory.Services
         /// stoklanmamış bir malzeme, ilk stok hareketiyle (alış, düzeltme, hatta satış/fire -
         /// bu durumda doğal olarak InsufficientStock ile reddedilir) şubeye bağlanabilir.
         /// </summary>
-        public async Task<Ingredient> GetOrCreateIngredientAsync(Guid ingredientDefinitionId)
+        public Task<Ingredient> GetOrCreateIngredientAsync(Guid ingredientDefinitionId)
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+            return GetOrCreateIngredientAsync(ingredientDefinitionId, organizationUnitId);
+        }
 
+        /// <summary>
+        /// Ambient (o anki HTTP isteğinin) şubesi yerine EXPLICIT bir şube için stok kaydını
+        /// getirir/oluşturur - event handler gibi ambient organization unit context'i olmayan
+        /// çağrı yerleri için (bkz. Order modülünün OrganizationUnitId parametresini her yerde
+        /// açıkça geçmesiyle aynı desen; REST-104 - OrderCompletedEventHandler).
+        /// </summary>
+        public async Task<Ingredient> GetOrCreateIngredientAsync(Guid ingredientDefinitionId, Guid organizationUnitId)
+        {
             var existing = await _ingredientRepository.FirstOrDefaultAsync(
                 i => i.IngredientDefinitionId == ingredientDefinitionId && i.OrganizationUnitId == organizationUnitId);
 

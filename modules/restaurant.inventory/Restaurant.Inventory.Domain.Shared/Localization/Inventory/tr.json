@@ -64,6 +64,7 @@
 
     "Setting:AllowNegativeStock": "Negatif Stoğa İzin Ver",
     "Setting:DefaultWasteRate": "Varsayılan Fire Oranı (%)",
+    "Setting:RejectSaleWithoutRecipe": "Reçetesiz Ürünün Satışını Reddet",
     "InventorySettings": "Envanter Ayarları",
     "SuccessfullySaved": "Ayarlar başarıyla kaydedildi.",
 
@@ -120,6 +121,7 @@
     "Inventory:DuplicateSupplierVknTckn": "'{IdentityNumber}' VKN/TCKN'li tedarikçi zaten mevcut",
     "Inventory:InvalidTransactionType": "Geçersiz stok hareket türü",
     "Inventory:QuantityCannotBeZero": "Miktar sıfır olamaz",
-    "Inventory:QuantityMustBePositive": "Bu hareket türü için miktar pozitif olmalıdır"
+    "Inventory:QuantityMustBePositive": "Bu hareket türü için miktar pozitif olmalıdır",
+    "Inventory:ProductHasNoActiveRecipeForSale": "'{ProductId}' ürününün bu şubede aktif bir reçetesi yok; satış reddedildi."
   }
 }

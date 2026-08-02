@@ -24,7 +24,8 @@ namespace Restaurant.Inventory.Services
             return new InventorySettingsDto
             {
                 AllowNegativeStock = await SettingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock),
-                DefaultWasteRate = await SettingProvider.GetAsync<decimal>(InventorySettings.DefaultWasteRate)
+                DefaultWasteRate = await SettingProvider.GetAsync<decimal>(InventorySettings.DefaultWasteRate),
+                RejectSaleWithoutRecipe = await SettingProvider.GetAsync<bool>(InventorySettings.RejectSaleWithoutRecipe)
             };
         }
 
@@ -38,6 +39,10 @@ namespace Restaurant.Inventory.Services
             await _settingManager.SetForCurrentTenantAsync(
                 InventorySettings.DefaultWasteRate,
                 input.DefaultWasteRate.ToString(CultureInfo.InvariantCulture));
+
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.RejectSaleWithoutRecipe,
+                input.RejectSaleWithoutRecipe.ToString());
         }
     }
 }
