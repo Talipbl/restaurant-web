@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory;
+using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
@@ -26,12 +29,19 @@ namespace Restaurant.Order.Tests;
 /// OrderManager, OrganizationUnit.Code'dan şube kodu okumak için IRepository&lt;OrganizationUnit, Guid&gt;'e
 /// ihtiyaç duyuyor - bu yüzden Inventory.Tests'teki aynı desen: SharedDbContext (ConfigureIdentity()
 /// içerir) de aynı SQLite bağlantısına eklenip tabloları oluşturuluyor.
+/// Inventory.Application/EntityFrameworkCore + Recipe.EntityFrameworkCore, OrderLineFiredEto/
+/// OrderLineVoidedEto'nun GERÇEK handler'ları (OrderLineFiredEventHandler/OrderLineVoidedEventHandler)
+/// üzerinden uçtan uca (Order → event → Inventory) doğrulanabilmesi için eklendi (bkz.
+/// OrderAppService_EventPublishing_Tests - REST-103/131 hata durumunda geri alma testi).
 /// </summary>
 [DependsOn(
     typeof(OrderApplicationModule),
     typeof(OrderEntityFrameworkCoreModule),
     typeof(ProductEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
+    typeof(InventoryApplicationModule),
+    typeof(InventoryEntityFrameworkCoreModule),
+    typeof(RecipeEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -114,6 +124,16 @@ public class OrderTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<InventoryDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
+        context.Services.AddAbpDbContext<RecipeDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         Configure<AbpDbContextOptions>(options =>
         {
             options.PreConfigure<OrderDbContext>(opts =>
@@ -142,6 +162,26 @@ public class OrderTestsModule : AbpModule
             });
 
             options.Configure<ProductDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.PreConfigure<InventoryDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<InventoryDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.PreConfigure<RecipeDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<RecipeDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
@@ -199,6 +239,24 @@ public class OrderTestsModule : AbpModule
             .Options;
 
         using (var context = new ProductDbContext(productOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var inventoryOptions = new DbContextOptionsBuilder<InventoryDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new InventoryDbContext(inventoryOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var recipeOptions = new DbContextOptionsBuilder<RecipeDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new RecipeDbContext(recipeOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

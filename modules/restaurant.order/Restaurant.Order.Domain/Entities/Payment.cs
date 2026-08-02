@@ -26,11 +26,17 @@ namespace Restaurant.Order.Entities
 
         public decimal Amount { get; private set; }
 
+        /// <summary>
+        /// Bahşiş - sipariş tutarına (TotalAmount) DAHİL DEĞİL, fazla ödeme kontrolünü
+        /// (Order.AddPayment - Amount TotalAmount'ı aşamaz) bozmaz. Faz 5'te ayrı raporlanır (Ö5).
+        /// </summary>
+        public decimal Tip { get; private set; }
+
         public DateTime PaidAt { get; private set; }
 
         private Payment() { }
 
-        internal Payment(PaymentType paymentType, decimal amount, DateTime paidAt)
+        internal Payment(PaymentType paymentType, decimal amount, decimal tip, DateTime paidAt)
         {
             Type = paymentType;
 
@@ -40,7 +46,14 @@ namespace Restaurant.Order.Entities
                     .WithData("Amount", amount);
             }
 
+            if (tip < 0)
+            {
+                throw new BusinessException(OrderErrorCodes.TipCannotBeNegative)
+                    .WithData("Tip", tip);
+            }
+
             Amount = amount;
+            Tip = tip;
             PaidAt = paidAt;
         }
     }

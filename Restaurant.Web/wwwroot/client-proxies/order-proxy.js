@@ -11,6 +11,11 @@
 
     abp.utils.createNamespace(window, 'restaurant.order.controllers.order');
 
+    // NOT: Bu dosya normalde ABP CLI'nin `generate-proxy` komutuyla otomatik üretilir (çalışan bir
+    // host'a ihtiyaç duyar). fireLines/markLinesReady/markLinesDelivered/voidLine/compLine/
+    // wasteLine/addPayment fonksiyonları, OrderController'daki (REST-119/124/192/193/194) gerçek
+    // uç noktalarla birebir eşleşecek şekilde elle eklendi - imzalar/URL'ler OrderController.cs'teki
+    // [HttpPost] rotalarıyla doğrulanmıştır.
     restaurant.order.controllers.order.get = function(id, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/order/orders/' + id + '',
@@ -56,10 +61,65 @@
       }, ajaxParams));
     };
 
-    restaurant.order.controllers.order.cancel = function(id, ajaxParams) {
+    restaurant.order.controllers.order.cancel = function(id, input, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/order/orders/' + id + '/cancel',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.fireLines = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/lines/fire',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.markLinesReady = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/lines/ready',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.markLinesDelivered = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/lines/delivered',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.voidLine = function(id, lineId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/lines/' + lineId + '/void',
         type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.compLine = function(id, lineId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/lines/' + lineId + '/comp',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.wasteLine = function(id, lineId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/lines/' + lineId + '/waste',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.order.controllers.order.addPayment = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/payments',
+        type: 'POST',
+        data: JSON.stringify(input)
       }, ajaxParams));
     };
 

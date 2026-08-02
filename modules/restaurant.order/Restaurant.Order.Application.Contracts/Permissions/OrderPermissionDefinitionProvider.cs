@@ -17,6 +17,14 @@ namespace Restaurant.Order
             orders.AddChild(OrderPermissions.Orders.RemoveLine, L("Permission:RemoveLine"));
             orders.AddChild(OrderPermissions.Orders.Close, L("Permission:Close"));
             orders.AddChild(OrderPermissions.Orders.Cancel, L("Permission:Cancel"));
+            orders.AddChild(OrderPermissions.Orders.FireToKitchen, L("Permission:FireToKitchen"));
+            orders.AddChild(OrderPermissions.Orders.MarkReady, L("Permission:MarkReady"));
+            orders.AddChild(OrderPermissions.Orders.MarkDelivered, L("Permission:MarkDelivered"));
+            orders.AddChild(OrderPermissions.Orders.Void, L("Permission:Void"));
+            orders.AddChild(OrderPermissions.Orders.Comp, L("Permission:Comp"));
+            orders.AddChild(OrderPermissions.Orders.Waste, L("Permission:Waste"));
+            orders.AddChild(OrderPermissions.Orders.TakePayment, L("Permission:TakePayment"));
+            orders.AddChild(OrderPermissions.Orders.ManualReturn, L("Permission:ManualReturn"));
 
             var tables = myGroup.AddPermission(OrderPermissions.Tables.Default, L("Permission:Tables"));
             tables.AddChild(OrderPermissions.Tables.View, L("Permission:View"));

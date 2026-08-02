@@ -9,4 +9,9 @@ namespace Restaurant.Order
     {
         public const int MaxNumberLength = 20;
     }
+
+    public static class OrderLineConsts
+    {
+        public const int MaxWasteReasonNoteLength = 500;
+    }
 }

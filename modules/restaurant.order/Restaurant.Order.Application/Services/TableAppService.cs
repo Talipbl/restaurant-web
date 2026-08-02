@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Dtos;
+using Restaurant.Order.Repositories;
 using Restaurant.Order.Services;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Linq;
-using System.Linq.Dynamic.Core;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -16,11 +16,11 @@ namespace Restaurant.Order.Services
 {
     public class TableAppService : AppService, ITableAppService
     {
-        private readonly IRepository<TableEntity, Guid> _tableRepository;
+        private readonly ITableRepository _tableRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
 
         public TableAppService(
-            IRepository<TableEntity, Guid> tableRepository,
+            ITableRepository tableRepository,
             ICurrentOrganizationUnit currentOu)
         {
             _tableRepository = tableRepository;
@@ -37,27 +37,10 @@ namespace Restaurant.Order.Services
         [Authorize(Policy = OrderPermissions.Tables.View)]
         public virtual async Task<PagedResultDto<TableDto>> GetListAsync(GetTableListDto input)
         {
-            var queryable = await _tableRepository.GetQueryableAsync();
+            var totalCount = await _tableRepository.GetCountAsync(input.IsOccupied, input.Filter);
 
-            if (input.IsOccupied.HasValue)
-            {
-                queryable = queryable.Where(x => x.IsOccupied == input.IsOccupied.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                queryable = queryable.Where(x => x.Number.Contains(input.Filter));
-            }
-
-            var totalCount = queryable.Count();
-
-            var sorting = string.IsNullOrWhiteSpace(input.Sorting) ? nameof(TableEntity.Number) : input.Sorting;
-
-            var tables = queryable
-                .OrderBy(sorting)
-                .Skip(input.SkipCount)
-                .Take(input.MaxResultCount)
-                .ToList();
+            var tables = await _tableRepository.GetListAsync(
+                input.IsOccupied, input.Filter, input.Sorting, input.SkipCount, input.MaxResultCount);
 
             var dtos = tables.Select(x => ObjectMapper.Map<TableEntity, TableDto>(x)).ToList();
 

@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Etos;
+using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
-using System.Linq.Dynamic.Core;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
@@ -16,7 +16,7 @@ namespace Restaurant.Order.Services
 {
     public class OrderAppService : AppService, IOrderAppService
     {
-        private readonly IRepository<OrderEntity, Guid> _orderRepository;
+        private readonly IOrderRepository _orderRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
@@ -24,7 +24,7 @@ namespace Restaurant.Order.Services
         private readonly ILocalEventBus _localEventBus;
 
         public OrderAppService(
-            IRepository<OrderEntity, Guid> orderRepository,
+            IOrderRepository orderRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
@@ -49,42 +49,12 @@ namespace Restaurant.Order.Services
         [Authorize(Policy = OrderPermissions.Orders.View)]
         public virtual async Task<PagedResultDto<OrderDto>> GetListAsync(GetOrderListDto input)
         {
-            var queryable = await _orderRepository.GetQueryableAsync();
+            var totalCount = await _orderRepository.GetCountAsync(
+                input.Status, input.ServiceType, input.Filter, input.FromDate, input.ToDate);
 
-            if (input.Status.HasValue)
-            {
-                queryable = queryable.Where(x => (int)x.Status == input.Status.Value);
-            }
-
-            if (input.ServiceType.HasValue)
-            {
-                queryable = queryable.Where(x => (int)x.ServiceType == input.ServiceType.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(input.Filter))
-            {
-                queryable = queryable.Where(x => x.OrderNumber.Contains(input.Filter));
-            }
-
-            if (input.FromDate.HasValue)
-            {
-                queryable = queryable.Where(x => x.CreationTime >= input.FromDate.Value.Date);
-            }
-
-            if (input.ToDate.HasValue)
-            {
-                queryable = queryable.Where(x => x.CreationTime < input.ToDate.Value.Date.AddDays(1));
-            }
-
-            var totalCount = queryable.Count();
-
-            var sorting = string.IsNullOrWhiteSpace(input.Sorting) ? $"{nameof(OrderEntity.CreationTime)} DESC" : input.Sorting;
-
-            var orders = queryable
-                .OrderBy(sorting)
-                .Skip(input.SkipCount)
-                .Take(input.MaxResultCount)
-                .ToList();
+            var orders = await _orderRepository.GetListAsync(
+                input.Status, input.ServiceType, input.Filter, input.FromDate, input.ToDate,
+                input.Sorting, input.SkipCount, input.MaxResultCount);
 
             var dtos = orders.Select(x => ObjectMapper.Map<OrderEntity, OrderDto>(x)).ToList();
 
@@ -143,43 +113,145 @@ namespace Restaurant.Order.Services
             await _orderManager.CloseOrderAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
-            await _localEventBus.PublishAsync(new OrderCompletedEto
-            {
-                OrderId = order.Id,
-                OrganizationUnitId = order.OrganizationUnitId,
-                OrderNumber = order.OrderNumber,
-                CompletedAt = Clock.Now,
-                Lines = MapLines(order)
-            });
-
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Cancel)]
-        public virtual async Task<OrderDto> CancelAsync(Guid id)
+        public virtual async Task<OrderDto> CancelAsync(Guid id, CancelOrderDto input)
         {
             var order = await _orderRepository.GetAsync(id);
 
-            await _orderManager.CancelOrderAsync(order);
+            var linesBecomingWaste = await _orderManager.CancelOrderAsync(order, input.WasteReason, input.WasteReasonNote);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
-            await _localEventBus.PublishAsync(new OrderCancelledEto
+            await _localEventBus.PublishAsync(
+                new OrderCancelledEto
+                {
+                    OrderId = order.Id,
+                    OrganizationUnitId = order.OrganizationUnitId,
+                    OrderNumber = order.OrderNumber,
+                    CancelledAt = Clock.Now
+                },
+                onUnitOfWorkComplete: false);
+
+            foreach (var line in linesBecomingWaste)
             {
-                OrderId = order.Id, 
-                OrganizationUnitId = order.OrganizationUnitId,
-                OrderNumber = order.OrderNumber,
-                CancelledAt = Clock.Now,
-                Lines = MapLines(order)
-            });
+                await PublishLineVoidedEventAsync(order, line);
+            }
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
-        private static List<OrderLineEto> MapLines(OrderEntity order)
+        [Authorize(Policy = OrderPermissions.Orders.FireToKitchen)]
+        public virtual async Task<OrderDto> FireLinesAsync(Guid id, OrderLineIdsDto input)
         {
-            return order.Lines
-                .Select(l => new OrderLineEto { ProductId = l.ProductId, Quantity = l.Quantity })
-                .ToList();
+            var order = await _orderRepository.GetAsync(id);
+
+            var lines = _orderManager.FireLines(order, input.LineIds);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            await _localEventBus.PublishAsync(
+                new OrderLineFiredEto
+                {
+                    OrderId = order.Id,
+                    OrderNumber = order.OrderNumber,
+                    OrganizationUnitId = order.OrganizationUnitId,
+                    FiredAt = lines[0].FiredAt!.Value,
+                    Lines = lines.Select(l => new FiredOrderLineEto
+                    {
+                        OrderLineId = l.Id,
+                        ProductId = l.ProductId,
+                        Quantity = l.Quantity
+                    }).ToList()
+                },
+                onUnitOfWorkComplete: false);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
+        public virtual async Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            _orderManager.MarkLinesReady(order, input.LineIds);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.MarkDelivered)]
+        public virtual async Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            _orderManager.MarkLinesDelivered(order, input.LineIds);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.Void)]
+        public virtual async Task<OrderDto> VoidLineAsync(Guid id, int lineId)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            _orderManager.VoidLine(order, lineId);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.Comp)]
+        public virtual async Task<OrderDto> CompLineAsync(Guid id, int lineId)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            var line = _orderManager.CompLine(order, lineId);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            await PublishLineVoidedEventAsync(order, line);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.Waste)]
+        public virtual async Task<OrderDto> WasteLineAsync(Guid id, int lineId, WasteOrderLineDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            var line = _orderManager.WasteLine(order, lineId, input.Reason, input.Note);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            await PublishLineVoidedEventAsync(order, line);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.TakePayment)]
+        public virtual async Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            order.AddPayment(input.PaymentType, input.Amount, input.Tip, Clock.Now);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
+        {
+            await _localEventBus.PublishAsync(
+                new OrderLineVoidedEto
+                {
+                    OrderId = order.Id,
+                    OrderNumber = order.OrderNumber,
+                    OrganizationUnitId = order.OrganizationUnitId,
+                    OrderLineId = line.Id,
+                    Type = line.Status,
+                    WasteReason = line.WasteReason
+                },
+                onUnitOfWorkComplete: false);
         }
 
         /// <summary>

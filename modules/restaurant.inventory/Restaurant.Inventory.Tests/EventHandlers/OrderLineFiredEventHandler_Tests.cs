@@ -17,40 +17,40 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.EventHandlers;
 
 /// <summary>
-/// OrderCompletedEventHandler'ın idempotent olduğunu (bkz. REST-103/132) ve reçete bazlı gerçek
-/// stok düşümünü (REST-104/134/135/136) doğrular.
+/// OrderLineFiredEventHandler'ın reçete bazlı stok düşümünü (REST-104/134/135/136) ve satır
+/// bazlı iz sürülebilirliğini (StockTransaction.OrderLineId - REST-135/195) doğrular. Ayrı bir
+/// idempotency tablosu artık yok (bkz. sınıf üstü açıklama, OrderLineFiredEventHandler) - senkron
+/// (onUnitOfWorkComplete:false) çağrı deseninde yeniden teslimat söz konusu değil.
 /// </summary>
-public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
+public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 {
-    private readonly OrderCompletedEventHandler _handler;
-    private readonly IRepository<ProcessedOrderEvent, Guid> _processedOrderEventRepository;
+    private readonly OrderLineFiredEventHandler _handler;
     private readonly IRepository<Recipe, Guid> _recipeRepository;
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
-    private readonly InventoryManager _inventoryManager;
+    private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
     private readonly ISettingManager _settingManager;
 
-    public OrderCompletedEventHandler_Tests()
+    public OrderLineFiredEventHandler_Tests()
     {
-        _handler = GetRequiredService<OrderCompletedEventHandler>();
-        _processedOrderEventRepository = GetRequiredService<IRepository<ProcessedOrderEvent, Guid>>();
+        _handler = GetRequiredService<OrderLineFiredEventHandler>();
         _recipeRepository = GetRequiredService<IRepository<Recipe, Guid>>();
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
-        _inventoryManager = GetRequiredService<InventoryManager>();
+        _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
         _settingManager = GetRequiredService<ISettingManager>();
     }
 
-    private static OrderCompletedEto CreateEventData(
-        Guid orderId, Guid organizationUnitId, List<OrderLineEto>? lines = null, string orderNumber = "00001-20260801-0001")
+    private static OrderLineFiredEto CreateEventData(
+        Guid orderId, Guid organizationUnitId, List<FiredOrderLineEto>? lines = null, string orderNumber = "00001-20260801-0001")
     {
-        return new OrderCompletedEto
+        return new OrderLineFiredEto
         {
             OrderId = orderId,
             OrganizationUnitId = organizationUnitId,
             OrderNumber = orderNumber,
-            CompletedAt = DateTime.Now,
-            Lines = lines ?? new List<OrderLineEto>()
+            FiredAt = DateTime.Now,
+            Lines = lines ?? new List<FiredOrderLineEto>()
         };
     }
 
@@ -88,61 +88,6 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
         return await _recipeRepository.InsertAsync(recipe, autoSave: true);
     }
 
-    #region Idempotency (REST-132)
-
-    [Fact]
-    public async Task HandleEventAsync_Should_Create_ProcessedOrderEvent_Record()
-    {
-        var orderId = Guid.NewGuid();
-
-        await WithUnitOfWorkAsync(() => _handler.HandleEventAsync(CreateEventData(orderId, Guid.NewGuid())));
-
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var count = await _processedOrderEventRepository.CountAsync(x =>
-                x.OrderId == orderId && x.EventType == ProcessedOrderEventType.Completed);
-
-            count.ShouldBe(1);
-        });
-    }
-
-    [Fact]
-    public async Task HandleEventAsync_Should_Not_Create_Second_Record_When_Event_Processed_Twice()
-    {
-        var orderId = Guid.NewGuid();
-        var eventData = CreateEventData(orderId, Guid.NewGuid());
-
-        await WithUnitOfWorkAsync(() => _handler.HandleEventAsync(eventData));
-        await WithUnitOfWorkAsync(() => _handler.HandleEventAsync(eventData));
-
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var count = await _processedOrderEventRepository.CountAsync(x =>
-                x.OrderId == orderId && x.EventType == ProcessedOrderEventType.Completed);
-
-            count.ShouldBe(1);
-        });
-    }
-
-    /// <summary>Farklı sipariş id'leri için ayrı kayıt oluşmalı - idempotency kontrolü OrderId'ye özgü.</summary>
-    [Fact]
-    public async Task HandleEventAsync_Should_Create_Separate_Records_For_Different_Orders()
-    {
-        var firstOrderId = Guid.NewGuid();
-        var secondOrderId = Guid.NewGuid();
-
-        await WithUnitOfWorkAsync(() => _handler.HandleEventAsync(CreateEventData(firstOrderId, Guid.NewGuid())));
-        await WithUnitOfWorkAsync(() => _handler.HandleEventAsync(CreateEventData(secondOrderId, Guid.NewGuid())));
-
-        await WithUnitOfWorkAsync(async () =>
-        {
-            (await _processedOrderEventRepository.CountAsync(x => x.OrderId == firstOrderId)).ShouldBe(1);
-            (await _processedOrderEventRepository.CountAsync(x => x.OrderId == secondOrderId)).ShouldBe(1);
-        });
-    }
-
-    #endregion
-
     #region Reçete bazlı stok düşümü (REST-104/134/135)
 
     [Fact]
@@ -156,9 +101,9 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
             await CreateStockAsync(definition.Id, branchId, initialStock: 100);
             await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 2m); // tenant-geneli
 
-            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<OrderLineEto>
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
             {
-                new() { ProductId = productId, Quantity = 3m } // 3 porsiyon x 2kg = 6kg
+                new() { OrderLineId = 1, ProductId = productId, Quantity = 3m } // 3 porsiyon x 2kg = 6kg
             });
 
             await _handler.HandleEventAsync(eventData);
@@ -176,7 +121,6 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var otherBranchId = Guid.NewGuid();
             var productId = Guid.NewGuid();
             var definition = await CreateDefinitionAsync();
             await CreateStockAsync(definition.Id, branchId, initialStock: 100);
@@ -184,9 +128,9 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
             await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 2m); // tenant-geneli
             await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 5m, organizationUnitIds: new[] { branchId }); // şubeye özel
 
-            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<OrderLineEto>
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
             {
-                new() { ProductId = productId, Quantity = 1m }
+                new() { OrderLineId = 1, ProductId = productId, Quantity = 1m }
             });
 
             await _handler.HandleEventAsync(eventData);
@@ -200,7 +144,7 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     [Fact]
-    public async Task HandleEventAsync_Should_Aggregate_Same_Ingredient_Across_Multiple_Lines()
+    public async Task HandleEventAsync_Should_Aggregate_Same_Ingredient_Across_Multiple_Lines_For_Precheck()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -213,10 +157,10 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
             await CreateRecipeAsync(firstProductId, definition.Id, quantityPerPortion: 1m);
             await CreateRecipeAsync(secondProductId, definition.Id, quantityPerPortion: 2m);
 
-            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<OrderLineEto>
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
             {
-                new() { ProductId = firstProductId, Quantity = 2m },  // 2kg
-                new() { ProductId = secondProductId, Quantity = 3m }  // 6kg
+                new() { OrderLineId = 1, ProductId = firstProductId, Quantity = 2m },  // 2kg
+                new() { OrderLineId = 2, ProductId = secondProductId, Quantity = 3m }  // 6kg
             });
 
             await _handler.HandleEventAsync(eventData);
@@ -225,6 +169,43 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
                 x => x.IngredientDefinitionId == definition.Id && x.OrganizationUnitId == branchId)).Single();
 
             ingredient.CurrentStock.ShouldBe(92m); // 100 - (2 + 6)
+        });
+    }
+
+    /// <summary>
+    /// Ön kontrol TÜM satırların toplam ihtiyacına göre TEK seferde yapılsa da, gerçek düşüm
+    /// SATIR BAZINDA ayrı StockTransaction kayıtları üretmeli - her biri kendi OrderLineId'sini
+    /// taşımalı (bkz. REST-135/195). Aynı malzemeyi kullanan iki satır, TEK birleşik kayıt yerine
+    /// İKİ ayrı kayıt bırakmalı.
+    /// </summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Create_Separate_StockTransaction_Per_Line_With_OrderLineId()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var firstProductId = Guid.NewGuid();
+            var secondProductId = Guid.NewGuid();
+            var definition = await CreateDefinitionAsync();
+            await CreateStockAsync(definition.Id, branchId, initialStock: 100);
+
+            await CreateRecipeAsync(firstProductId, definition.Id, quantityPerPortion: 1m);
+            await CreateRecipeAsync(secondProductId, definition.Id, quantityPerPortion: 2m);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 11, ProductId = firstProductId, Quantity = 2m },  // 2kg
+                new() { OrderLineId = 22, ProductId = secondProductId, Quantity = 3m }  // 6kg
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var transactions = await _stockTransactionRepository.GetListAsync(
+                x => x.Type == StockTransactionType.Sale);
+
+            transactions.Count.ShouldBe(2);
+            transactions.ShouldContain(t => t.OrderLineId == 11 && t.Quantity == -2m);
+            transactions.ShouldContain(t => t.OrderLineId == 22 && t.Quantity == -6m);
         });
     }
 
@@ -239,15 +220,12 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
         {
             var branchId = Guid.NewGuid();
             var orderId = Guid.NewGuid();
-            var eventData = CreateEventData(orderId, branchId, new List<OrderLineEto>
+            var eventData = CreateEventData(orderId, branchId, new List<FiredOrderLineEto>
             {
-                new() { ProductId = Guid.NewGuid(), Quantity = 1m } // hiç reçetesi yok
+                new() { OrderLineId = 1, ProductId = Guid.NewGuid(), Quantity = 1m } // hiç reçetesi yok
             });
 
             await Should.NotThrowAsync(() => _handler.HandleEventAsync(eventData));
-
-            var processed = await _processedOrderEventRepository.AnyAsync(x => x.OrderId == orderId);
-            processed.ShouldBeTrue();
         });
     }
 
@@ -263,9 +241,9 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
             {
                 var branchId = Guid.NewGuid();
                 var orderId = Guid.NewGuid();
-                var eventData = CreateEventData(orderId, branchId, new List<OrderLineEto>
+                var eventData = CreateEventData(orderId, branchId, new List<FiredOrderLineEto>
                 {
-                    new() { ProductId = Guid.NewGuid(), Quantity = 1m }
+                    new() { OrderLineId = 1, ProductId = Guid.NewGuid(), Quantity = 1m }
                 });
 
                 var exception = await Record.ExceptionAsync(() => _handler.HandleEventAsync(eventData));
@@ -284,7 +262,7 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
 
     #endregion
 
-    #region Yetersiz stok (REST-136 - mevcut AllowNegativeStock ayarı üzerinden)
+    #region Yetersiz stok (batch ön kontrol)
 
     [Fact]
     public async Task HandleEventAsync_Should_Throw_When_Stock_Insufficient_And_NegativeStock_Not_Allowed()
@@ -297,9 +275,9 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
             await CreateStockAsync(definition.Id, branchId, initialStock: 1); // çok az stok
             await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 5m);
 
-            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<OrderLineEto>
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
             {
-                new() { ProductId = productId, Quantity = 1m }
+                new() { OrderLineId = 1, ProductId = productId, Quantity = 1m }
             });
 
             var exception = await Record.ExceptionAsync(() => _handler.HandleEventAsync(eventData));
@@ -310,34 +288,36 @@ public class OrderCompletedEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// Handler yetersiz stokta exception fırlatıp UOW'u tamamlamadan çıktığından, ProcessedOrderEvent
-    /// kaydı OLUŞMAMALI - aksi halde gerçek stok düşümü hiç yapılmadan "işlendi" işaretlenmiş olurdu.
+    /// Ön kontrol yetersiz stok bulduğunda HİÇBİR satır için düşüm yapılmamalı (hepsi ya da
+    /// hiçbiri) - aksi halde bazı satırlar düşülmüş, bazıları düşülmemiş yarım bir durumda kalırdı.
     /// </summary>
     [Fact]
-    public async Task HandleEventAsync_Should_Not_Create_ProcessedOrderEvent_When_Consumption_Fails()
+    public async Task HandleEventAsync_Should_Not_Consume_Any_Line_When_Precheck_Fails()
     {
-        var orderId = Guid.NewGuid();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var productId = Guid.NewGuid();
-            var definition = await CreateDefinitionAsync();
-            await CreateStockAsync(definition.Id, branchId, initialStock: 1);
-            await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 5m);
+            var sufficientProductId = Guid.NewGuid();
+            var insufficientProductId = Guid.NewGuid();
+            var sufficientDefinition = await CreateDefinitionAsync();
+            var insufficientDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(sufficientDefinition.Id, branchId, initialStock: 100);
+            await CreateStockAsync(insufficientDefinition.Id, branchId, initialStock: 1);
+            await CreateRecipeAsync(sufficientProductId, sufficientDefinition.Id, quantityPerPortion: 1m);
+            await CreateRecipeAsync(insufficientProductId, insufficientDefinition.Id, quantityPerPortion: 5m);
 
-            var eventData = CreateEventData(orderId, branchId, new List<OrderLineEto>
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
             {
-                new() { ProductId = productId, Quantity = 1m }
+                new() { OrderLineId = 1, ProductId = sufficientProductId, Quantity = 1m },
+                new() { OrderLineId = 2, ProductId = insufficientProductId, Quantity = 1m }
             });
 
             await Should.ThrowAsync<BusinessException>(() => _handler.HandleEventAsync(eventData));
-        });
 
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var processed = await _processedOrderEventRepository.AnyAsync(x => x.OrderId == orderId);
-            processed.ShouldBeFalse();
+            var sufficientIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == sufficientDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            sufficientIngredient.CurrentStock.ShouldBe(100m); // hiç dokunulmamalı
         });
     }
 
