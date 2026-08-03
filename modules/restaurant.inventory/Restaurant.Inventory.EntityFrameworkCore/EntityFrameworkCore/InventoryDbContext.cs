@@ -18,8 +18,6 @@ public class InventoryDbContext : OrganizationUnitFilteredDbContext<InventoryDbC
 
     public DbSet<SupplierIngredient> SupplierIngredients { get; set; }
 
-    public DbSet<ProcessedOrderEvent> ProcessedOrderEvents { get; set; }
-
     public InventoryDbContext(DbContextOptions<InventoryDbContext> options)
         : base(options)
     {

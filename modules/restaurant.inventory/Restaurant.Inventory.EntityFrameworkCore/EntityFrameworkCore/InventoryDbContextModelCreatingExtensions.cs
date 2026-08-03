@@ -437,36 +437,5 @@ public static class InventoryDbContextModelCreatingExtensions
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);
         });
-
-        builder.Entity<ProcessedOrderEvent>(b =>
-        {
-            //Configure table & schema name
-            b.ToTable(InventoryDbProperties.DbTablePrefix + "ProcessedOrderEvents", InventoryDbProperties.DbSchema);
-
-            b.ConfigureByConvention();
-
-            /* ========================================
-             * SCALAR PROPERTIES
-             * ======================================== */
-
-            b.Property(x => x.OrderId)
-                .IsRequired();
-
-            b.Property(x => x.EventType)
-                .HasConversion<int>()
-                .IsRequired();
-
-            /* ========================================
-             * INDEXES
-             * ======================================== */
-
-            b.HasIndex(x => x.TenantId);
-
-            // Aynı sipariş için aynı event türünün iki kez işlenmesini DB seviyesinde engeller
-            // (bkz. sınıf üstü açıklama - idempotency garantisi).
-            b.HasIndex(x => new { x.OrderId, x.EventType })
-                .IsUnique()
-                .HasDatabaseName("IX_ProcessedOrderEvents_OrderId_EventType");
-        });
     }
 }
