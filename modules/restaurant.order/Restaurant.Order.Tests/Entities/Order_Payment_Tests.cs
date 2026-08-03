@@ -8,7 +8,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// Order.AddPayment/Close'daki ödeme kurallarını (REST-101) doğruluyor - DB gerektirmiyor.
+/// Order.AddPayment/Close'daki ödeme kurallarını (REST-101/124) doğruluyor - DB gerektirmiyor.
 /// </summary>
 public class Order_Payment_Tests
 {
@@ -19,10 +19,15 @@ public class Order_Payment_Tests
         return order;
     }
 
-    private static void AdvanceToDelivered(OrderEntity order)
+    private static void AdvanceAllLinesToDelivered(OrderEntity order)
     {
-        order.StartPreparing();
-        order.MarkDelivered();
+        var lines = new System.Collections.Generic.List<OrderLine>(order.Lines);
+        order.FireLines(lines, DateTime.Now);
+        foreach (var line in lines)
+        {
+            order.MarkLineReady(line);
+            order.MarkLineDelivered(line);
+        }
     }
 
     [Fact]
@@ -30,9 +35,10 @@ public class Order_Payment_Tests
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
 
-        var payment = order.AddPayment(PaymentType.Cash, 40m, DateTime.Now);
+        var payment = order.AddPayment(PaymentType.Cash, 40m, tip: 5m, DateTime.Now);
 
         payment.Amount.ShouldBe(40m);
+        payment.Tip.ShouldBe(5m);
         payment.Type.ShouldBe(PaymentType.Cash);
         order.CalculateAmountPaid().ShouldBe(40m);
         order.Payments.Count.ShouldBe(1);
@@ -43,8 +49,8 @@ public class Order_Payment_Tests
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
 
-        order.AddPayment(PaymentType.Cash, 30m, DateTime.Now);
-        order.AddPayment(PaymentType.Card, 70m, DateTime.Now);
+        order.AddPayment(PaymentType.Cash, 30m, tip: 0, DateTime.Now);
+        order.AddPayment(PaymentType.Card, 70m, tip: 0, DateTime.Now);
 
         order.CalculateAmountPaid().ShouldBe(100m);
         order.Payments.Count.ShouldBe(2);
@@ -56,7 +62,7 @@ public class Order_Payment_Tests
         var order = CreateOrderWithLine(unitPrice: 100m);
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddPayment(PaymentType.Cash, 150m, DateTime.Now));
+            order.AddPayment(PaymentType.Cash, 150m, tip: 0, DateTime.Now));
 
         exception.Code.ShouldBe(OrderErrorCodes.PaymentExceedsOrderTotal);
         order.CalculateAmountPaid().ShouldBe(0m);
@@ -66,10 +72,10 @@ public class Order_Payment_Tests
     public void AddPayment_Should_Throw_When_Cumulative_Payments_Exceed_Total()
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
-        order.AddPayment(PaymentType.Cash, 60m, DateTime.Now);
+        order.AddPayment(PaymentType.Cash, 60m, tip: 0, DateTime.Now);
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddPayment(PaymentType.Card, 60m, DateTime.Now));
+            order.AddPayment(PaymentType.Card, 60m, tip: 0, DateTime.Now));
 
         exception.Code.ShouldBe(OrderErrorCodes.PaymentExceedsOrderTotal);
         order.CalculateAmountPaid().ShouldBe(60m);
@@ -81,21 +87,32 @@ public class Order_Payment_Tests
         var order = CreateOrderWithLine(unitPrice: 100m);
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddPayment(PaymentType.Cash, 0m, DateTime.Now));
+            order.AddPayment(PaymentType.Cash, 0m, tip: 0, DateTime.Now));
 
         exception.Code.ShouldBe(OrderErrorCodes.PaymentAmountMustBePositive);
+    }
+
+    [Fact]
+    public void AddPayment_Should_Throw_When_Tip_Is_Negative()
+    {
+        var order = CreateOrderWithLine(unitPrice: 100m);
+
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.AddPayment(PaymentType.Cash, 50m, tip: -1m, DateTime.Now));
+
+        exception.Code.ShouldBe(OrderErrorCodes.TipCannotBeNegative);
     }
 
     [Fact]
     public void AddPayment_Should_Throw_When_Order_Is_Closed()
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
-        order.AddPayment(PaymentType.Cash, 100m, DateTime.Now);
-        AdvanceToDelivered(order);
+        order.AddPayment(PaymentType.Cash, 100m, tip: 0, DateTime.Now);
+        AdvanceAllLinesToDelivered(order);
         order.Close();
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddPayment(PaymentType.Cash, 1m, DateTime.Now));
+            order.AddPayment(PaymentType.Cash, 1m, tip: 0, DateTime.Now));
 
         exception.Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
     }
@@ -104,10 +121,10 @@ public class Order_Payment_Tests
     public void AddPayment_Should_Throw_When_Order_Is_Cancelled()
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
-        order.Cancel();
+        order.Cancel(wasteReason: null, wasteReasonNote: null);
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddPayment(PaymentType.Cash, 1m, DateTime.Now));
+            order.AddPayment(PaymentType.Cash, 1m, tip: 0, DateTime.Now));
 
         exception.Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
     }
@@ -116,20 +133,20 @@ public class Order_Payment_Tests
     public void Close_Should_Throw_When_Not_Fully_Paid()
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
-        order.AddPayment(PaymentType.Cash, 60m, DateTime.Now);
-        AdvanceToDelivered(order);
+        order.AddPayment(PaymentType.Cash, 60m, tip: 0, DateTime.Now);
+        AdvanceAllLinesToDelivered(order);
 
         var exception = Assert.Throws<BusinessException>(() => order.Close());
 
         exception.Code.ShouldBe(OrderErrorCodes.OrderNotFullyPaid);
-        order.Status.ShouldBe(OrderStatus.Delivered);
+        order.Status.ShouldBe(OrderStatus.Open);
     }
 
     [Fact]
     public void Close_Should_Throw_When_No_Payment_At_All()
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
-        AdvanceToDelivered(order);
+        AdvanceAllLinesToDelivered(order);
 
         var exception = Assert.Throws<BusinessException>(() => order.Close());
 
@@ -140,8 +157,8 @@ public class Order_Payment_Tests
     public void Close_Should_Succeed_When_Fully_Paid_With_Single_Payment()
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
-        order.AddPayment(PaymentType.Card, 100m, DateTime.Now);
-        AdvanceToDelivered(order);
+        order.AddPayment(PaymentType.Card, 100m, tip: 10m, DateTime.Now);
+        AdvanceAllLinesToDelivered(order);
 
         order.Close();
 
@@ -152,9 +169,9 @@ public class Order_Payment_Tests
     public void Close_Should_Succeed_When_Fully_Paid_With_Split_Payments()
     {
         var order = CreateOrderWithLine(unitPrice: 100m);
-        order.AddPayment(PaymentType.Cash, 40m, DateTime.Now);
-        order.AddPayment(PaymentType.Card, 60m, DateTime.Now);
-        AdvanceToDelivered(order);
+        order.AddPayment(PaymentType.Cash, 40m, tip: 0, DateTime.Now);
+        order.AddPayment(PaymentType.Card, 60m, tip: 0, DateTime.Now);
+        AdvanceAllLinesToDelivered(order);
 
         order.Close();
 

@@ -17,8 +17,19 @@
         /* ========================================
          * ORDER STATUS / LIFECYCLE (REST-98)
          * ======================================== */
-        public const string InvalidStatusTransition = "Order:InvalidStatusTransition";
         public const string OrderClosedOrCancelled = "Order:OrderClosedOrCancelled";
+        public const string OrderFulfillmentNotComplete = "Order:OrderFulfillmentNotComplete";
+
+        /* ========================================
+         * ORDER LINE STATUS / LIFECYCLE (REST-98/112/113)
+         * ======================================== */
+        public const string InvalidLineStatusTransition = "Order:InvalidLineStatusTransition";
+        public const string OnlyNewLineCanBeModified = "Order:OnlyNewLineCanBeModified";
+        public const string LineNotFiredYet = "Order:LineNotFiredYet";
+        public const string NoLinesSelected = "Order:NoLinesSelected";
+        public const string WasteReasonRequired = "Order:WasteReasonRequired";
+        public const string WasteReasonNoteRequired = "Order:WasteReasonNoteRequired";
+        public const string InvalidWasteReason = "Order:InvalidWasteReason";
 
         /* ========================================
          * ORDER APPLICATION SERVICE (REST-100)
@@ -29,6 +40,7 @@
          * PAYMENT (REST-101)
          * ======================================== */
         public const string PaymentAmountMustBePositive = "Order:PaymentAmountMustBePositive";
+        public const string TipCannotBeNegative = "Order:TipCannotBeNegative";
         public const string PaymentExceedsOrderTotal = "Order:PaymentExceedsOrderTotal";
         public const string OrderNotFullyPaid = "Order:OrderNotFullyPaid";
 

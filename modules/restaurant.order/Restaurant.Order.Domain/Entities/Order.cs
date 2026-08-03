@@ -10,18 +10,28 @@ namespace Restaurant.Order.Entities
 {
     /// <summary>
     /// Sipariş aggregate root'u. TotalAmount her zaman satırlardan hesaplanır, dışarıdan set
-    /// edilemez. Durum geçişleri (REST-98) sabit bir tabloya göre doğrulanır; Cancel() yalnızca
-    /// Order tarafındaki durumu değiştirir - stok geri alımı REST-137'nin kapsamında.
+    /// edilemez. Asıl yaşam döngüsü satır bazında (OrderLine.Status) tutulur; Order.Status
+    /// (Açık/Kapalı/İptal) satırlardan ve ödeme durumundan TÜRETİLİR - elle set edilemez, yalnızca
+    /// Close()/Cancel() (her ikisi de koşulları kendi içinde doğrulayıp Status'u değiştirir)
+    /// üzerinden değişir (bkz. REST-98).
     /// </summary>
     public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
-        private static readonly Dictionary<OrderStatus, OrderStatus[]> AllowedTransitions = new()
+        /// <summary>Satır bazlı geçerli geçişler (bkz. REST-112).</summary>
+        private static readonly Dictionary<OrderLineStatus, OrderLineStatus[]> AllowedLineTransitions = new()
         {
-            [OrderStatus.Open] = new[] { OrderStatus.Preparing, OrderStatus.Cancelled },
-            [OrderStatus.Preparing] = new[] { OrderStatus.Delivered, OrderStatus.Cancelled },
-            [OrderStatus.Delivered] = new[] { OrderStatus.Closed, OrderStatus.Cancelled },
-            [OrderStatus.Closed] = Array.Empty<OrderStatus>(),
-            [OrderStatus.Cancelled] = Array.Empty<OrderStatus>()
+            [OrderLineStatus.New] = new[] { OrderLineStatus.InKitchen, OrderLineStatus.Voided },
+            [OrderLineStatus.InKitchen] = new[] { OrderLineStatus.Ready, OrderLineStatus.Comp, OrderLineStatus.Waste },
+            [OrderLineStatus.Ready] = new[] { OrderLineStatus.Delivered, OrderLineStatus.Comp, OrderLineStatus.Waste },
+            [OrderLineStatus.Delivered] = new[] { OrderLineStatus.Comp, OrderLineStatus.Waste },
+            [OrderLineStatus.Voided] = Array.Empty<OrderLineStatus>(),
+            [OrderLineStatus.Comp] = Array.Empty<OrderLineStatus>(),
+            [OrderLineStatus.Waste] = Array.Empty<OrderLineStatus>()
+        };
+
+        private static readonly OrderLineStatus[] TerminalLineStatuses =
+        {
+            OrderLineStatus.Delivered, OrderLineStatus.Voided, OrderLineStatus.Comp, OrderLineStatus.Waste
         };
 
         public string OrderNumber { get; private set; }
@@ -96,9 +106,11 @@ namespace Restaurant.Order.Entities
             TableId = tableId;
         }
 
+        #region Satır ekleme/çıkarma/güncelleme (yalnızca Yeni satırlar)
+
         public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)
         {
-            EnsureModifiable();
+            EnsureOpen();
 
             var line = new OrderLine(productId, quantity, unitPrice, unitCost);
             Lines.Add(line);
@@ -108,7 +120,9 @@ namespace Restaurant.Order.Entities
 
         public void RemoveLine(OrderLine line)
         {
-            EnsureModifiable();
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineIsNew(line);
 
             if (Lines.Remove(line))
             {
@@ -118,12 +132,9 @@ namespace Restaurant.Order.Entities
 
         public void UpdateLineQuantity(OrderLine line, decimal quantity)
         {
-            EnsureModifiable();
-
-            if (!Lines.Contains(line))
-            {
-                throw new BusinessException(OrderErrorCodes.OrderLineNotFound);
-            }
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineIsNew(line);
 
             line.SetQuantity(quantity);
             RecalculateTotal();
@@ -131,43 +142,166 @@ namespace Restaurant.Order.Entities
 
         public void UpdateLineUnitPrice(OrderLine line, decimal unitPrice)
         {
-            EnsureModifiable();
-
-            if (!Lines.Contains(line))
-            {
-                throw new BusinessException(OrderErrorCodes.OrderLineNotFound);
-            }
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineIsNew(line);
 
             line.SetUnitPrice(unitPrice);
             RecalculateTotal();
         }
 
-        /// <summary>Açık -> Hazırlanıyor</summary>
-        public void StartPreparing() => TransitionTo(OrderStatus.Preparing);
+        #endregion
 
-        /// <summary>Hazırlanıyor -> Teslim Edildi</summary>
-        public void MarkDelivered() => TransitionTo(OrderStatus.Delivered);
+        #region Satır yaşam döngüsü (REST-98/192/193/194)
 
-        /// <summary>Teslim Edildi -> Kapalı. Yalnızca tam ödenmiş siparişler kapatılabilir.</summary>
+        /// <summary>
+        /// Verilen satırları Mutfakta'ya alır ve FiredAt damgalar (bkz. REST-104 sorumluluk
+        /// dağılımı - stok düşümü Inventory tarafında, event handler'da yapılır; damgayı Order
+        /// kendisi atar). Tümü ya da hiçbiri: herhangi bir satır Yeni durumda değilse hiçbiri
+        /// geçmez.
+        /// </summary>
+        public void FireLines(IReadOnlyCollection<OrderLine> lines, DateTime firedAt)
+        {
+            EnsureOpen();
+
+            if (lines.Count == 0)
+            {
+                throw new BusinessException(OrderErrorCodes.NoLinesSelected);
+            }
+
+            foreach (var line in lines)
+            {
+                EnsureLineInOrder(line);
+                EnsureLineTransition(line.Status, OrderLineStatus.InKitchen);
+            }
+
+            foreach (var line in lines)
+            {
+                line.MarkFired(firedAt);
+            }
+        }
+
+        public void MarkLineReady(OrderLine line)
+        {
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineTransition(line.Status, OrderLineStatus.Ready);
+
+            line.MarkReady();
+        }
+
+        public void MarkLineDelivered(OrderLine line)
+        {
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineTransition(line.Status, OrderLineStatus.Delivered);
+
+            line.MarkDelivered();
+        }
+
+        /// <summary>Mutfağa gitmemiş (Yeni) satırı iptal eder - stok hareketi yok.</summary>
+        public void VoidLine(OrderLine line)
+        {
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineIsNew(line);
+
+            line.Void();
+            RecalculateTotal();
+        }
+
+        /// <summary>Mutfağa gönderilmiş (FiredAt dolu) satırı İkram olarak işaretler.</summary>
+        public void CompLine(OrderLine line)
+        {
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineFired(line);
+            EnsureLineTransition(line.Status, OrderLineStatus.Comp);
+
+            line.Comp();
+            RecalculateTotal();
+        }
+
+        /// <summary>Mutfağa gönderilmiş satırı Zayi olarak işaretler - sebep zorunlu.</summary>
+        public void WasteLine(OrderLine line, WasteReason reason, string? note)
+        {
+            EnsureOpen();
+            EnsureLineInOrder(line);
+            EnsureLineFired(line);
+            EnsureLineTransition(line.Status, OrderLineStatus.Waste);
+
+            line.MarkWaste(reason, note);
+            RecalculateTotal();
+        }
+
+        #endregion
+
+        #region Sipariş kapatma/iptal (REST-98/113/124)
+
+        /// <summary>
+        /// Yalnızca her iki koşul sağlandığında kapatılabilir: karşılama tamam (tüm satırlar
+        /// terminal - Teslim/İptal/İkram/Zayi, hiçbiri Yeni/Mutfakta/Hazır değil ve en az bir
+        /// satır var) VE tahsilat tamam (toplam ödeme = TotalAmount).
+        /// </summary>
         public void Close()
         {
+            EnsureOpen();
+
+            if (!IsFulfillmentComplete())
+            {
+                throw new BusinessException(OrderErrorCodes.OrderFulfillmentNotComplete);
+            }
+
             EnsureFullyPaid();
-            TransitionTo(OrderStatus.Closed);
+
+            Status = OrderStatus.Closed;
         }
 
         /// <summary>
-        /// Açık/Hazırlanıyor/Teslim Edildi -> İptal. Yalnızca Order'ın kendi durumunu değiştirir;
-        /// stok geri alımı (varsa) çağıran tarafın (bkz. REST-137) sorumluluğunda.
+        /// Tüm siparişi iptal eder. FiredAt=null (mutfağa gitmemiş) satırlar İptal'e; FiredAt dolu
+        /// (yemek yapılmış) satırlar Zayi'ye çevrilir - stok geri gelmez, otomatik Return
+        /// YAPILMAZ (bkz. REST-137). Fired satır yoksa wasteReason gerekmez.
         /// </summary>
-        public void Cancel() => TransitionTo(OrderStatus.Cancelled);
+        public void Cancel(WasteReason? wasteReason, string? wasteReasonNote)
+        {
+            EnsureOpen();
+
+            var nonTerminalLines = Lines.Where(l => !TerminalLineStatuses.Contains(l.Status)).ToList();
+            var firedLines = nonTerminalLines.Where(l => l.FiredAt != null).ToList();
+
+            if (firedLines.Count > 0 && wasteReason == null)
+            {
+                throw new BusinessException(OrderErrorCodes.WasteReasonRequired);
+            }
+
+            foreach (var line in nonTerminalLines)
+            {
+                if (line.FiredAt == null)
+                {
+                    line.Void();
+                }
+                else
+                {
+                    line.MarkWaste(wasteReason!.Value, wasteReasonNote);
+                }
+            }
+
+            RecalculateTotal();
+            Status = OrderStatus.Cancelled;
+        }
+
+        #endregion
+
+        #region Ödeme
 
         /// <summary>
-        /// Siparişe ödeme kaydeder (kısmi ödeme dahil). Toplam ödeme TotalAmount'ı aşarsa reddedilir.
-        /// PaidAt çağıran taraftan gelir (bkz. sınıf üstü açıklama).
+        /// Siparişe ödeme kaydeder (kısmi ödeme dahil). Toplam ödeme TotalAmount'ı aşarsa reddedilir
+        /// (bahşiş bu kontrole dahil değil - ayrı alan, bkz. Payment.Tip). PaidAt çağıran taraftan
+        /// gelir (bkz. sınıf üstü açıklama).
         /// </summary>
-        public Payment AddPayment(PaymentType paymentType, decimal amount, DateTime paidAt)
+        public Payment AddPayment(PaymentType paymentType, decimal amount, decimal tip, DateTime paidAt)
         {
-            EnsureModifiable();
+            EnsureOpen();
 
             var amountPaidAfter = CalculateAmountPaid() + amount;
             if (amountPaidAfter > TotalAmount)
@@ -178,7 +312,7 @@ namespace Restaurant.Order.Entities
                     .WithData("Amount", amount);
             }
 
-            var payment = new Payment(paymentType, amount, paidAt);
+            var payment = new Payment(paymentType, amount, tip, paidAt);
             Payments.Add(payment);
             return payment;
         }
@@ -188,24 +322,61 @@ namespace Restaurant.Order.Entities
             return Payments.Sum(p => p.Amount);
         }
 
-        private void TransitionTo(OrderStatus target)
-        {
-            if (!AllowedTransitions[Status].Contains(target))
-            {
-                throw new BusinessException(OrderErrorCodes.InvalidStatusTransition)
-                    .WithData("CurrentStatus", Status)
-                    .WithData("TargetStatus", target);
-            }
+        #endregion
 
-            Status = target;
+        #region Yardımcılar
+
+        private bool IsFulfillmentComplete()
+        {
+            return Lines.Count > 0 && Lines.All(l => TerminalLineStatuses.Contains(l.Status));
         }
 
-        private void EnsureModifiable()
+        private void EnsureOpen()
         {
-            if (Status is OrderStatus.Closed or OrderStatus.Cancelled)
+            if (Status != OrderStatus.Open)
             {
                 throw new BusinessException(OrderErrorCodes.OrderClosedOrCancelled)
                     .WithData("Status", Status);
+            }
+        }
+
+        private void EnsureLineInOrder(OrderLine line)
+        {
+            // Aggregate kendi bütünlüğünü çağırana güvenmeden korumalı: line, BAŞKA bir Order'a
+            // ait olabilir (ör. yanlışlıkla çapraz-order çağrı) - null kontrolü tek başına bunu
+            // yakalamaz.
+            if (line == null || !Lines.Contains(line))
+            {
+                throw new BusinessException(OrderErrorCodes.OrderLineNotFound);
+            }
+        }
+
+        private static void EnsureLineIsNew(OrderLine line)
+        {
+            if (line.Status != OrderLineStatus.New)
+            {
+                throw new BusinessException(OrderErrorCodes.OnlyNewLineCanBeModified)
+                    .WithData("LineId", line.Id)
+                    .WithData("Status", line.Status);
+            }
+        }
+
+        private static void EnsureLineFired(OrderLine line)
+        {
+            if (line.FiredAt == null)
+            {
+                throw new BusinessException(OrderErrorCodes.LineNotFiredYet)
+                    .WithData("LineId", line.Id);
+            }
+        }
+
+        private static void EnsureLineTransition(OrderLineStatus current, OrderLineStatus target)
+        {
+            if (!AllowedLineTransitions[current].Contains(target))
+            {
+                throw new BusinessException(OrderErrorCodes.InvalidLineStatusTransition)
+                    .WithData("CurrentStatus", current)
+                    .WithData("TargetStatus", target);
             }
         }
 
@@ -223,5 +394,7 @@ namespace Restaurant.Order.Entities
         {
             TotalAmount = Lines.Sum(l => l.LineTotal);
         }
+
+        #endregion
     }
 }

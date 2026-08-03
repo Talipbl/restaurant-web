@@ -26,11 +26,37 @@ namespace Restaurant.Order.Entities
         /// <summary>
         /// Satış anında ProductOrganizationUnit.Cost'tan donmuş birim maliyet (bkz.
         /// OrderManager.AddLineAsync). Null, "hesaplanmamış/geçersiz" anlamına gelir - 0 ile
-        /// karıştırılmamalı (ProductOrganizationUnit.Cost ile aynı gerekçe).
+        /// karıştırılmamalı (ProductOrganizationUnit.Cost ile aynı gerekçe). İkram/Zayi'de de
+        /// korunur - Faz 5 raporlaması için (bkz. REST-99).
         /// </summary>
         public decimal? UnitCost { get; private set; }
 
+        /// <summary>
+        /// Quantity * UnitPrice - ancak satır İkram/Zayi/İptal durumundaysa 0 (bkz. REST-99/124:
+        /// bu üç durumda ciro 0 sayılır).
+        /// </summary>
         public decimal LineTotal { get; private set; }
+
+        /// <summary>Satırın asıl yaşam döngüsü - bkz. OrderLineStatus.</summary>
+        public OrderLineStatus Status { get; private set; }
+
+        /// <summary>
+        /// Mutfağa gönderilme damgası. null = henüz gönderilmedi. Bu alan
+        /// "StockConsumedAt" DEĞİLDİR - Order, stoğun gerçekten düşüp düşmediğini bilmez, yalnızca
+        /// satırı mutfağa gönderdiğini bilir (bkz. REST-104/107). İkisi ayrışabilir: reçetesiz bir
+        /// ürün "uyarı ile geç" modunda mutfağa gider ama hiç stok hareketi oluşmaz (bkz. REST-136).
+        /// FiredAt üç soruyu cevaplar: (1) satır iki kez gönderildi mi (idempotency), (2) satır
+        /// İptal mi yoksa İkram/Zayi mi olmalı (belirleyici "yemek yapıldı mı", stoğun hareket edip
+        /// etmediği değil), (3) sınıflandırılacak bir stok hareketi var mı - bu soru
+        /// StockTransaction.OrderLineId üzerinden ayrıca sorgulanır (bkz. REST-195).
+        /// </summary>
+        public DateTime? FiredAt { get; private set; }
+
+        /// <summary>Yalnızca Status=Waste iken dolu (zorunlu) - bkz. REST-111/194.</summary>
+        public WasteReason? WasteReason { get; private set; }
+
+        /// <summary>Yalnızca WasteReason=Other iken dolu (zorunlu).</summary>
+        public string? WasteReasonNote { get; private set; }
 
         private OrderLine() { }
 
@@ -40,6 +66,7 @@ namespace Restaurant.Order.Entities
             SetQuantityCore(quantity);
             SetUnitPriceCore(unitPrice);
             UnitCost = unitCost;
+            Status = OrderLineStatus.New;
             RecalculateLineTotal();
         }
 
@@ -52,6 +79,69 @@ namespace Restaurant.Order.Entities
         internal void SetUnitPrice(decimal unitPrice)
         {
             SetUnitPriceCore(unitPrice);
+            RecalculateLineTotal();
+        }
+
+        /// <summary>Yeni -> Mutfakta. Damgayı Order atar (bkz. REST-104 sorumluluk dağılımı).</summary>
+        internal void MarkFired(DateTime firedAt)
+        {
+            Status = OrderLineStatus.InKitchen;
+            FiredAt = firedAt;
+        }
+
+        /// <summary>Mutfakta -> Hazır.</summary>
+        internal void MarkReady()
+        {
+            Status = OrderLineStatus.Ready;
+        }
+
+        /// <summary>Hazır -> Teslim.</summary>
+        internal void MarkDelivered()
+        {
+            Status = OrderLineStatus.Delivered;
+        }
+
+        /// <summary>Yeni -> İptal (mutfağa gitmeden). Stok hareketi yok.</summary>
+        internal void Void()
+        {
+            Status = OrderLineStatus.Voided;
+            RecalculateLineTotal();
+        }
+
+        /// <summary>Mutfakta/Hazır/Teslim -> İkram. Stok geri alınmaz, hareket Sale olarak kalır.</summary>
+        internal void Comp()
+        {
+            Status = OrderLineStatus.Comp;
+            RecalculateLineTotal();
+        }
+
+        /// <summary>
+        /// Mutfakta/Hazır/Teslim -> Zayi. Sebep zorunlu; Diğer seçilirse serbest metin de zorunlu
+        /// (bkz. REST-111/194).
+        /// </summary>
+        internal void MarkWaste(WasteReason reason, string? note)
+        {
+            // İstemci Reason alanını boş bırakırsa (JSON'da eksik/atlanmış) C#'ta non-nullable
+            // enum sessizce 0'a (tanımsız bir WasteReason değeri) düşer - "sebep verilmeden işlem
+            // reddedilir" kabul kriterini (REST-194) yalnızca Other özel durumu değil, GEÇERSİZ
+            // her enum değeri için de zorlamak gerekiyor.
+            if (!Enum.IsDefined(typeof(WasteReason), reason))
+            {
+                throw new BusinessException(OrderErrorCodes.InvalidWasteReason)
+                    .WithData("Reason", reason);
+            }
+
+            // global:: ile tam nitelenmiş: sınıfta aynı adda bir property (WasteReason) de
+            // olduğundan, niteliksiz "WasteReason.Other" derleyicinin property'yi mi yoksa enum
+            // tipini mi kastettiğimizi belirsiz bulmasına yol açabilir.
+            if (reason == global::Restaurant.Order.WasteReason.Other && string.IsNullOrWhiteSpace(note))
+            {
+                throw new BusinessException(OrderErrorCodes.WasteReasonNoteRequired);
+            }
+
+            WasteReason = reason;
+            WasteReasonNote = note;
+            Status = OrderLineStatus.Waste;
             RecalculateLineTotal();
         }
 
@@ -79,7 +169,9 @@ namespace Restaurant.Order.Entities
 
         private void RecalculateLineTotal()
         {
-            LineTotal = Quantity * UnitPrice;
+            LineTotal = Status is OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste
+                ? 0
+                : Quantity * UnitPrice;
         }
     }
 }

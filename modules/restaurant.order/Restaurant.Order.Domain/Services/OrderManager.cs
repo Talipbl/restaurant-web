@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Order.Entities;
+using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
 using Restaurant.Shared.Organizations;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
@@ -14,24 +16,34 @@ using Volo.Abp.Identity;
 namespace Restaurant.Order.Services
 {
     /// <summary>
-    /// Order oluşturma ve şube+gün bazlı benzersiz sipariş numarası üretimini yöneten domain servisi.
+    /// Order oluşturma, şube+gün bazlı benzersiz sipariş numarası üretimi ve satır yaşam döngüsü
+    /// (mutfağa gönderme, İkram/Zayi/İptal) koordinasyonunu yöneten domain servisi.
     /// Numara formatı: {ŞubeKodu}-{yyyyMMdd}-{Sıra} (ör. 00001-20260801-0001).
+    /// Bu sınıf saf domain katmanındadır - event publish etme sorumluluğu YOKTUR (Domain projesi
+    /// Application.Contracts'a veya event bus paketine bağımlı değildir); hangi satırların
+    /// mutfağa gittiğini/İkram-Zayi olduğunu geriye OrderLine listesi olarak döner, bu listeleri
+    /// Etos'a çevirip yayınlamak OrderAppService'in işidir (bkz. REST-103/104/130/192).
     /// </summary>
     public class OrderManager : DomainService
     {
         private const int MaxConcurrencyRetryCount = 3;
 
+        private static readonly OrderLineStatus[] NonTerminalLineStatuses =
+        {
+            OrderLineStatus.New, OrderLineStatus.InKitchen, OrderLineStatus.Ready, OrderLineStatus.Delivered
+        };
+
         private readonly IRepository<OrderSequence, Guid> _sequenceRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
-        private readonly IRepository<Table, Guid> _tableRepository;
+        private readonly ITableRepository _tableRepository;
         private readonly IDataFilter _dataFilter;
 
         public OrderManager(
             IRepository<OrderSequence, Guid> sequenceRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
-            IRepository<Table, Guid> tableRepository,
+            ITableRepository tableRepository,
             IDataFilter dataFilter)
         {
             _sequenceRepository = sequenceRepository;
@@ -74,11 +86,23 @@ namespace Restaurant.Order.Services
             await ReleaseTableIfNeededAsync(order);
         }
 
-        /// <summary>bkz. CloseOrderAsync - aynı gerekçeyle order.Cancel() yerine kullanılmalı.</summary>
-        public virtual async Task CancelOrderAsync(Entities.Order order)
+        /// <summary>
+        /// Tüm siparişi iptal eder ve mutfağa gönderilmiş (dolayısıyla stoktan düşülmüş olabilecek)
+        /// satırları Zayi'ye çevirir. Bu dönüşümün YENİ olarak hangi satırlarda gerçekleştiğini
+        /// (Cancel() çağrılmadan önceki duruma göre) geriye döner - çağıran taraf (OrderAppService)
+        /// bu satırlar için Inventory'ye stok telafi bildirimi yayınlar (bkz. REST-137).
+        /// </summary>
+        public virtual async Task<IReadOnlyList<OrderLine>> CancelOrderAsync(
+            Entities.Order order, WasteReason? wasteReason, string? wasteReasonNote)
         {
-            order.Cancel();
+            var linesBecomingWaste = order.Lines
+                .Where(l => l.FiredAt != null && NonTerminalLineStatuses.Contains(l.Status))
+                .ToList();
+
+            order.Cancel(wasteReason, wasteReasonNote);
             await ReleaseTableIfNeededAsync(order);
+
+            return linesBecomingWaste;
         }
 
         private async Task ReleaseTableIfNeededAsync(Entities.Order order)
@@ -124,6 +148,88 @@ namespace Restaurant.Order.Services
                 return link?.Cost;
             }
         }
+
+        #region Satır yaşam döngüsü (REST-104/119/192/193/194)
+
+        /// <summary>
+        /// Seçili satırları Mutfakta'ya alır; FiredAt damgasını Order kendisi atar (bkz. REST-104
+        /// sorumluluk dağılımı - Order, Inventory'nin stok düşümünün gerçekten başarılı olup
+        /// olmadığını bilemeyeceğinden, damga "mutfağa gönderildi" anlamına gelir, "stok düşüldü"
+        /// anlamına gelmez). Geriye dönen liste, OrderAppService'in OrderLineFiredEto yayınlaması
+        /// için kullanılır.
+        /// </summary>
+        public virtual IReadOnlyList<OrderLine> FireLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        {
+            var lines = ResolveLines(order, lineIds);
+            order.FireLines(lines, Clock.Now);
+            return lines;
+        }
+
+        public virtual void MarkLinesReady(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        {
+            foreach (var line in ResolveLines(order, lineIds))
+            {
+                order.MarkLineReady(line);
+            }
+        }
+
+        public virtual void MarkLinesDelivered(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        {
+            foreach (var line in ResolveLines(order, lineIds))
+            {
+                order.MarkLineDelivered(line);
+            }
+        }
+
+        /// <summary>Mutfağa gitmemiş (Yeni) satırı iptal eder - stok hiç hareket etmediğinden Inventory'ye bildirim gerekmez.</summary>
+        public virtual void VoidLine(Entities.Order order, int lineId)
+        {
+            order.VoidLine(ResolveLine(order, lineId));
+        }
+
+        /// <summary>Geriye dönen satır, OrderAppService'in OrderLineVoidedEto (Type=Comp) yayınlaması için kullanılır.</summary>
+        public virtual OrderLine CompLine(Entities.Order order, int lineId)
+        {
+            var line = ResolveLine(order, lineId);
+            order.CompLine(line);
+            return line;
+        }
+
+        /// <summary>Geriye dönen satır, OrderAppService'in OrderLineVoidedEto (Type=Waste) yayınlaması için kullanılır.</summary>
+        public virtual OrderLine WasteLine(Entities.Order order, int lineId, WasteReason reason, string? note)
+        {
+            var line = ResolveLine(order, lineId);
+            order.WasteLine(line, reason, note);
+            return line;
+        }
+
+        private static OrderLine ResolveLine(Entities.Order order, int lineId)
+        {
+            var line = order.Lines.FirstOrDefault(l => l.Id == lineId);
+            if (line == null)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderLineNotFound)
+                    .WithData("OrderId", order.Id)
+                    .WithData("LineId", lineId);
+            }
+
+            return line;
+        }
+
+        private static List<OrderLine> ResolveLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        {
+            var lines = order.Lines.Where(l => lineIds.Contains(l.Id)).ToList();
+
+            if (lines.Count != lineIds.Count)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderLineNotFound)
+                    .WithData("OrderId", order.Id);
+            }
+
+            return lines;
+        }
+
+        #endregion
 
         public virtual async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {

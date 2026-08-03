@@ -224,55 +224,6 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Inventory_IngredientDefinitions", (string)null);
                 });
 
-            modelBuilder.Entity("Restaurant.Inventory.Entities.ProcessedOrderEvent", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ConcurrencyStamp")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)")
-                        .HasColumnName("ConcurrencyStamp");
-
-                    b.Property<DateTime>("CreationTime")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("CreationTime");
-
-                    b.Property<Guid?>("CreatorId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("CreatorId");
-
-                    b.Property<int>("EventType")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ExtraProperties")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("ExtraProperties");
-
-                    b.Property<Guid>("OrderId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("OrganizationUnitId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("TenantId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("TenantId");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TenantId");
-
-                    b.HasIndex("OrderId", "EventType")
-                        .IsUnique()
-                        .HasDatabaseName("IX_ProcessedOrderEvents_OrderId_EventType");
-
-                    b.ToTable("Inventory_ProcessedOrderEvents", (string)null);
-                });
-
             modelBuilder.Entity("Restaurant.Inventory.Entities.StockTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -308,6 +259,9 @@ namespace Restaurant.Web.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("OrderLineId")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
@@ -339,6 +293,9 @@ namespace Restaurant.Web.Migrations
                         .HasDatabaseName("IX_StockTransactions_IngredientId");
 
                     b.HasIndex("IngredientId1");
+
+                    b.HasIndex("OrderLineId")
+                        .HasDatabaseName("IX_StockTransactions_OrderLineId");
 
                     b.HasIndex("ReferenceNumber")
                         .HasDatabaseName("IX_StockTransactions_ReferenceNumber");
@@ -3242,6 +3199,9 @@ namespace Restaurant.Web.Migrations
 
                             SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
 
+                            b1.Property<DateTime?>("FiredAt")
+                                .HasColumnType("datetime2");
+
                             b1.Property<decimal>("LineTotal")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
@@ -3256,6 +3216,11 @@ namespace Restaurant.Web.Migrations
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
 
+                            b1.Property<int>("Status")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasDefaultValue(1);
+
                             b1.Property<decimal?>("UnitCost")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
@@ -3264,6 +3229,13 @@ namespace Restaurant.Web.Migrations
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
 
+                            b1.Property<int?>("WasteReason")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("WasteReasonNote")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
+
                             b1.HasKey("Id");
 
                             b1.HasIndex("OrderId")
@@ -3271,6 +3243,9 @@ namespace Restaurant.Web.Migrations
 
                             b1.HasIndex("ProductId")
                                 .HasDatabaseName("IX_OrderLines_ProductId");
+
+                            b1.HasIndex("Status")
+                                .HasDatabaseName("IX_OrderLines_Status");
 
                             b1.ToTable("Order_OrderLines", (string)null);
 
@@ -3295,6 +3270,12 @@ namespace Restaurant.Web.Migrations
 
                             b1.Property<DateTime>("PaidAt")
                                 .HasColumnType("datetime2");
+
+                            b1.Property<decimal>("Tip")
+                                .ValueGeneratedOnAdd()
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)")
+                                .HasDefaultValue(0m);
 
                             b1.Property<int>("Type")
                                 .HasColumnType("int");

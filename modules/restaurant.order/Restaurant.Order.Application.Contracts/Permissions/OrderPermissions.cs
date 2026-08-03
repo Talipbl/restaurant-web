@@ -15,6 +15,24 @@ namespace Restaurant.Order
             public const string RemoveLine = Default + ".RemoveLine";
             public const string Close = Default + ".Close";
             public const string Cancel = Default + ".Cancel";
+            public const string FireToKitchen = Default + ".FireToKitchen";
+            public const string MarkReady = Default + ".MarkReady";
+            public const string MarkDelivered = Default + ".MarkDelivered";
+            public const string Void = Default + ".Void";
+            public const string Comp = Default + ".Comp";
+            public const string Waste = Default + ".Waste";
+            public const string TakePayment = Default + ".TakePayment";
+
+            /// <summary>
+            /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
+            /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel
+            /// amaçlı StockTransactionAppService.CreateAsync'i (Type=Return,
+            /// InventoryPermissions.StockTransactions.Create ile korunur) üzerinden, sipariş
+            /// numarası referans olarak girilerek yapılıyor. Bu izin, Order tarafında BU aksiyona
+            /// özel, olay tabanlı (Order→Inventory event) bir uç nokta eklendiğinde kullanılmak
+            /// üzere tanımlandı.
+            /// </summary>
+            public const string ManualReturn = Default + ".ManualReturn";
         }
 
         public static class Tables

@@ -79,9 +79,72 @@ namespace Restaurant.Order.Controllers
         /// Cancel an order
         /// </summary>
         [HttpPost("{id}/cancel")]
-        public async Task<OrderDto> CancelAsync(Guid id)
+        public async Task<OrderDto> CancelAsync(Guid id, [FromBody] CancelOrderDto input)
         {
-            return await _orderAppService.CancelAsync(id);
+            return await _orderAppService.CancelAsync(id, input);
+        }
+
+        /// <summary>
+        /// Fire selected lines to the kitchen
+        /// </summary>
+        [HttpPost("{id}/lines/fire")]
+        public async Task<OrderDto> FireLinesAsync(Guid id, [FromBody] OrderLineIdsDto input)
+        {
+            return await _orderAppService.FireLinesAsync(id, input);
+        }
+
+        /// <summary>
+        /// Mark selected lines as ready
+        /// </summary>
+        [HttpPost("{id}/lines/ready")]
+        public async Task<OrderDto> MarkLinesReadyAsync(Guid id, [FromBody] OrderLineIdsDto input)
+        {
+            return await _orderAppService.MarkLinesReadyAsync(id, input);
+        }
+
+        /// <summary>
+        /// Mark selected lines as delivered
+        /// </summary>
+        [HttpPost("{id}/lines/delivered")]
+        public async Task<OrderDto> MarkLinesDeliveredAsync(Guid id, [FromBody] OrderLineIdsDto input)
+        {
+            return await _orderAppService.MarkLinesDeliveredAsync(id, input);
+        }
+
+        /// <summary>
+        /// Void a line that has not been fired yet
+        /// </summary>
+        [HttpPost("{id}/lines/{lineId}/void")]
+        public async Task<OrderDto> VoidLineAsync(Guid id, int lineId)
+        {
+            return await _orderAppService.VoidLineAsync(id, lineId);
+        }
+
+        /// <summary>
+        /// Mark a fired line as complimentary
+        /// </summary>
+        [HttpPost("{id}/lines/{lineId}/comp")]
+        public async Task<OrderDto> CompLineAsync(Guid id, int lineId)
+        {
+            return await _orderAppService.CompLineAsync(id, lineId);
+        }
+
+        /// <summary>
+        /// Mark a fired line as waste
+        /// </summary>
+        [HttpPost("{id}/lines/{lineId}/waste")]
+        public async Task<OrderDto> WasteLineAsync(Guid id, int lineId, [FromBody] WasteOrderLineDto input)
+        {
+            return await _orderAppService.WasteLineAsync(id, lineId, input);
+        }
+
+        /// <summary>
+        /// Add a payment to an order
+        /// </summary>
+        [HttpPost("{id}/payments")]
+        public async Task<OrderDto> AddPaymentAsync(Guid id, [FromBody] AddPaymentDto input)
+        {
+            return await _orderAppService.AddPaymentAsync(id, input);
         }
     }
 }

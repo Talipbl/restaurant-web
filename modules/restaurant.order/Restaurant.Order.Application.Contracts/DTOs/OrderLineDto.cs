@@ -18,5 +18,13 @@ namespace Restaurant.Order.Dtos
         public decimal? UnitCost { get; set; }
 
         public decimal LineTotal { get; set; }
+
+        public OrderLineStatus Status { get; set; }
+
+        public DateTime? FiredAt { get; set; }
+
+        public WasteReason? WasteReason { get; set; }
+
+        public string? WasteReasonNote { get; set; }
     }
 }

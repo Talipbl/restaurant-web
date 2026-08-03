@@ -234,6 +234,9 @@ public static class InventoryDbContextModelCreatingExtensions
                 .HasPrecision(18, 4)
                 .IsRequired();
 
+            b.Property(x => x.OrderLineId)
+                .IsRequired(false);
+
             /* ========================================
              * RELATIONSHIPS
              * ======================================== */
@@ -251,6 +254,11 @@ public static class InventoryDbContextModelCreatingExtensions
             // IngredientId ile sorgu için
             b.HasIndex(x => x.IngredientId)
                 .HasDatabaseName("IX_StockTransactions_IngredientId");
+
+            // Bir sipariş satırına ait tüm hareketleri bulmak için (bkz. REST-137 - Comp/Waste
+            // reversal handler'ları)
+            b.HasIndex(x => x.OrderLineId)
+                .HasDatabaseName("IX_StockTransactions_OrderLineId");
 
             // Tarih bazlı raporlar için
             b.HasIndex(x => x.CreationTime)

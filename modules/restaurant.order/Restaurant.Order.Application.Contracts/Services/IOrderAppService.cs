@@ -22,14 +22,35 @@ namespace Restaurant.Order.Services
         Task<OrderDto> RemoveLineAsync(Guid id, int lineId);
 
         /// <summary>
-        /// Siparişi kapatır (yalnızca tam ödenmiş siparişler kapatılabilir - bkz. Order.Close).
-        /// Başarılı olursa OrderCompletedEto yayınlanır.
+        /// Siparişi kapatır - yalnızca tüm satırlar tamamlanmış (Teslim/İptal/İkram/Zayi) ve
+        /// sipariş tam ödenmişse mümkündür (bkz. Order.Close). Stok düşümü mutfağa gönderme
+        /// anında zaten yapıldığından, kapanışta ayrıca bir event yayınlanmaz.
         /// </summary>
         Task<OrderDto> CloseAsync(Guid id);
 
         /// <summary>
-        /// Siparişi iptal eder. Başarılı olursa OrderCancelledEto yayınlanır.
+        /// Siparişi iptal eder. Başarılı olursa bilgilendirme amaçlı OrderCancelledEto, mutfağa
+        /// gönderilmişken Zayi'ye dönüşen her satır için ayrıca bir OrderLineVoidedEto yayınlanır.
         /// </summary>
-        Task<OrderDto> CancelAsync(Guid id);
+        Task<OrderDto> CancelAsync(Guid id, CancelOrderDto input);
+
+        /// <summary>Seçili satırları Mutfakta'ya alır. Başarılı olursa OrderLineFiredEto yayınlanır.</summary>
+        Task<OrderDto> FireLinesAsync(Guid id, OrderLineIdsDto input);
+
+        Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input);
+
+        Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input);
+
+        /// <summary>Mutfağa hiç gönderilmemiş (Yeni) bir satırı iptal eder - stok hareketi olmadığından event yayınlanmaz.</summary>
+        Task<OrderDto> VoidLineAsync(Guid id, int lineId);
+
+        /// <summary>Fired bir satırı İkram olarak işaretler. Başarılı olursa OrderLineVoidedEto (Type=Comp) yayınlanır.</summary>
+        Task<OrderDto> CompLineAsync(Guid id, int lineId);
+
+        /// <summary>Fired bir satırı Zayi olarak işaretler. Başarılı olursa OrderLineVoidedEto (Type=Waste) yayınlanır.</summary>
+        Task<OrderDto> WasteLineAsync(Guid id, int lineId, WasteOrderLineDto input);
+
+        /// <summary>Siparişe ödeme ekler. Ödeme, kalan ödenmemiş tutarı aşamaz (bkz. Order.AddPayment).</summary>
+        Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input);
     }
 }
