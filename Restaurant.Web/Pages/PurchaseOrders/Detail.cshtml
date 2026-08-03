@@ -1,0 +1,204 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Inventory.Localization
+@using Restaurant.Inventory.Web.Pages.PurchaseOrders
+@model Restaurant.Inventory.Web.Pages.PurchaseOrders.DetailModel
+@inject IStringLocalizer<InventoryResource> L
+
+@{
+}
+<input type="hidden" id="PurchaseOrderId" value="@Model.Id" />
+
+<abp-card class="mb-3">
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h2 id="PurchaseOrderHeaderNumber">@L["PurchaseOrderDetail"]</h2>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <a href="@Url.Page("Index")" class="btn btn-outline-secondary">
+                    <i class="fa fa-arrow-left"></i> @L["Close"]
+                </a>
+                <button type="button" id="editHeaderButton" class="btn btn-outline-primary d-none" data-bs-toggle="modal" data-bs-target="#editHeaderModal">
+                    <i class="fa fa-edit"></i> @L["Edit"]
+                </button>
+                <button type="button" id="submitForApprovalButton" class="btn btn-primary d-none">
+                    <i class="fa fa-paper-plane"></i> @L["SubmitForApproval"]
+                </button>
+                <button type="button" id="approveButton" class="btn btn-success d-none">
+                    <i class="fa fa-check"></i> @L["Approve"]
+                </button>
+                <button type="button" id="revertToDraftButton" class="btn btn-outline-secondary d-none">
+                    <i class="fa fa-rotate-left"></i> @L["RevertToDraft"]
+                </button>
+                <button type="button" id="markAsSentButton" class="btn btn-info d-none">
+                    <i class="fa fa-truck"></i> @L["MarkAsSent"]
+                </button>
+                <button type="button" id="closePurchaseOrderButton" class="btn btn-success d-none">
+                    <i class="fa fa-box-archive"></i> @L["Close"]
+                </button>
+                <button type="button" id="cancelPurchaseOrderButton" class="btn btn-danger d-none">
+                    <i class="fa fa-ban"></i> @L["CancelPurchaseOrder"]
+                </button>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <div class="row g-2">
+            <div class="col-md-2">
+                <strong>@L["Status"]:</strong> <span id="PurchaseOrderStatusBadge"></span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["Supplier"]:</strong> <span id="PurchaseOrderSupplier"></span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["OrderDate"]:</strong> <span id="PurchaseOrderDate"></span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["ExpectedDeliveryDate"]:</strong> <span id="PurchaseOrderExpectedDeliveryDate">-</span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["ApprovedAt"]:</strong> <span id="PurchaseOrderApprovedAt">-</span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["Currency"]:</strong> <span id="PurchaseOrderCurrency"></span>
+            </div>
+        </div>
+        <div class="row g-2 mt-1">
+            <div class="col-md-3">
+                <strong>@L["TotalNetAmount"]:</strong> <span id="PurchaseOrderTotalNet"></span>
+            </div>
+            <div class="col-md-3">
+                <strong>@L["TotalTaxAmount"]:</strong> <span id="PurchaseOrderTotalTax"></span>
+            </div>
+            <div class="col-md-3">
+                <strong>@L["TotalAmount"]:</strong> <span id="PurchaseOrderTotalAmount"></span>
+            </div>
+            <div class="col-md-3">
+                <strong>@L["Notes"]:</strong> <span id="PurchaseOrderNotes">-</span>
+            </div>
+        </div>
+    </abp-card-body>
+</abp-card>
+
+<abp-card>
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h4>@L["Lines"]</h4>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <abp-button id="addLineButton" button-type="Primary" data-bs-toggle="modal" data-bs-target="#lineModal">
+                    <i class="fa fa-plus"></i> @L["AddLine"]
+                </abp-button>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <table class="table table-striped" id="linesTable">
+            <thead>
+                <tr>
+                    <th>@L["Ingredient"]</th>
+                    <th>@L["Quantity"]</th>
+                    <th>@L["PurchaseUnit"]</th>
+                    <th>@L["UnitPrice"]</th>
+                    <th>@L["TaxRate"]</th>
+                    <th>@L["LineNetAmount"]</th>
+                    <th>@L["LineTaxAmount"]</th>
+                    <th>@L["LineTotalAmount"]</th>
+                    <th style="width: 100px;">@L["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody id="linesTableBody"></tbody>
+        </table>
+        <p id="NoLinesMessage" class="text-muted d-none">@L["NoLinesFound"]</p>
+    </abp-card-body>
+</abp-card>
+
+<!-- Add/Edit Line Modal (shared) -->
+<div class="modal fade" id="lineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="lineForm">
+                <input type="hidden" id="Line_EditingId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="LineModal_Title">@L["AddLine"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L["Ingredient"]</label>
+                        <select class="form-select" id="Line_IngredientDefinitionId" asp-items="Model.IngredientDefinitionItems" required>
+                            <option value="">@L["SelectIngredient"]</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["PurchaseUnit"]</label>
+                        <select class="form-select" id="Line_PurchaseUnitCode" required>
+                            <option value="">@L["SelectPurchaseUnit"]</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["Quantity"]</label>
+                        <input type="number" step="0.0001" min="0.0001" class="form-control" id="Line_Quantity" value="1" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["UnitPrice"]</label>
+                        <input type="number" step="0.0001" min="0" class="form-control" id="Line_UnitPrice" required />
+                        <div class="form-text d-none text-warning" id="Line_PriceSuggestionWarning">@L["PriceSuggestionNotFound"]</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["TaxRate"]</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control" id="Line_TaxRate" value="0" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Header Modal -->
+<div class="modal fade" id="editHeaderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="editHeaderForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["Edit"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L["OrderDate"]</label>
+                        <input type="date" class="form-control" id="EditHeader_OrderDate" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["ExpectedDeliveryDate"]</label>
+                        <input type="date" class="form-control" id="EditHeader_ExpectedDeliveryDate" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["Currency"]</label>
+                        <select class="form-select" id="EditHeader_Currency" asp-items="Model.CurrencyItems"></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["Notes"]</label>
+                        <textarea class="form-control" id="EditHeader_Notes" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script src="~/client-proxies/inventory-proxy.js"></script>
+    <script src="~/Pages/PurchaseOrders/Detail.js"></script>
+}

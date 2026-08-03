@@ -57,4 +57,16 @@ public static class InventoryErrorCodes
     public const string MultipleCurrentSupplierIngredientPricesFound = "Inventory:MultipleCurrentSupplierIngredientPricesFound";
     public const string SupplierIngredientCurrencyMismatch = "Inventory:SupplierIngredientCurrencyMismatch";
     public const string SupplierIngredientValidToBeforeValidFrom = "Inventory:SupplierIngredientValidToBeforeValidFrom";
+
+    /* ========================================
+     * PURCHASE ORDER (REST-143)
+     * ======================================== */
+    public const string InvalidPurchaseOrderStatusTransition = "Inventory:InvalidPurchaseOrderStatusTransition";
+    public const string PurchaseOrderLineNotFound = "Inventory:PurchaseOrderLineNotFound";
+    public const string PurchaseOrderNotEditableInCurrentStatus = "Inventory:PurchaseOrderNotEditableInCurrentStatus";
+    public const string PurchaseOrderMustHaveAtLeastOneLine = "Inventory:PurchaseOrderMustHaveAtLeastOneLine";
+    public const string DuplicatePurchaseOrderNumber = "Inventory:DuplicatePurchaseOrderNumber";
+    public const string PurchaseOrderQuantityMustBePositive = "Inventory:PurchaseOrderQuantityMustBePositive";
+    public const string PurchaseOrderUnitPriceCannotBeNegative = "Inventory:PurchaseOrderUnitPriceCannotBeNegative";
+    public const string PurchaseOrderTaxRateInvalid = "Inventory:PurchaseOrderTaxRateInvalid";
 }

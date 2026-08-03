@@ -23,6 +23,14 @@
     "Inventory:OverlappingSupplierIngredientPriceRange": "Указанный период дат пересекается с существующей ценой для этого поставщика и ингредиента",
     "Inventory:MultipleCurrentSupplierIngredientPricesFound": "Найдено несколько действующих цен для поставщика '{SupplierId}' и ингредиента '{IngredientDefinitionId}' на одну и ту же дату; это указывает на несогласованность данных",
     "Inventory:SupplierIngredientCurrencyMismatch": "Валюта цены ('{PriceCurrency}') не совпадает с валютой ингредиента ('{IngredientCurrency}')",
-    "Inventory:SupplierIngredientValidToBeforeValidFrom": "Дата окончания действия ({ValidTo}) не может быть раньше даты начала ({ValidFrom})"
+    "Inventory:SupplierIngredientValidToBeforeValidFrom": "Дата окончания действия ({ValidTo}) не может быть раньше даты начала ({ValidFrom})",
+    "Inventory:InvalidPurchaseOrderStatusTransition": "Переход из статуса '{CurrentStatus}' в '{TargetStatus}' недопустим",
+    "Inventory:PurchaseOrderLineNotFound": "Строка заказа на закупку не найдена",
+    "Inventory:PurchaseOrderNotEditableInCurrentStatus": "Строки нельзя редактировать, пока заказ в статусе '{Status}'; сначала верните его в статус Черновик",
+    "Inventory:PurchaseOrderMustHaveAtLeastOneLine": "Перед отправкой на согласование заказ должен содержать хотя бы одну строку",
+    "Inventory:DuplicatePurchaseOrderNumber": "Заказ с номером '{OrderNumber}' уже существует",
+    "Inventory:PurchaseOrderQuantityMustBePositive": "Количество должно быть больше нуля. Введено: {Quantity}",
+    "Inventory:PurchaseOrderUnitPriceCannotBeNegative": "Цена за единицу не может быть отрицательной. Введено: {UnitPrice}",
+    "Inventory:PurchaseOrderTaxRateInvalid": "Ставка НДС должна быть от 0 до 100. Введено: {TaxRate}"
   }
 }

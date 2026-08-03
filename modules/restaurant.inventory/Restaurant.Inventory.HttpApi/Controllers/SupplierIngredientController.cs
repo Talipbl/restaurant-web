@@ -63,6 +63,19 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
+        /// Get the current price for a supplier + ingredient definition pair (used to suggest a
+        /// unit price when adding a purchase order line, REST-154)
+        /// </summary>
+        [HttpGet("current")]
+        public async Task<SupplierIngredientDto?> GetCurrentPriceAsync(
+            [FromQuery] Guid supplierId,
+            [FromQuery] Guid ingredientDefinitionId,
+            [FromQuery] DateTime? asOfDate = null)
+        {
+            return await _supplierIngredientAppService.GetCurrentPriceAsync(supplierId, ingredientDefinitionId, asOfDate);
+        }
+
+        /// <summary>
         /// Create new supplier ingredient price
         /// </summary>
         [HttpPost]

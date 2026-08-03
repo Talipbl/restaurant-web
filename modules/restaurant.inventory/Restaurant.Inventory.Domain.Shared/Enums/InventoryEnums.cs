@@ -19,4 +19,23 @@ namespace Restaurant.Inventory
         Waste = 4,         // Fire/kayıp
         Return = 5         // İade
     }
+
+    /// <summary>
+    /// Satın alma siparişinin (PurchaseOrder) asıl yaşam döngüsü (bkz. REST-143/153).
+    /// Geçerli geçişler (bkz. PurchaseOrder geçiş matrisi):
+    /// Taslak -> Onay Bekliyor | İptal
+    /// Onay Bekliyor -> Taslak | Onaylandı | İptal
+    /// Onaylandı -> Taslak | Gönderildi | İptal
+    /// Gönderildi -> Kapalı | İptal
+    /// Kapalı / İptal -> terminal, geçiş yok
+    /// </summary>
+    public enum PurchaseOrderStatus
+    {
+        Draft = 1,            // Taslak
+        PendingApproval = 2,  // Onay Bekliyor
+        Approved = 3,         // Onaylandı
+        Sent = 4,             // Gönderildi
+        Closed = 5,           // Kapalı
+        Cancelled = 6         // İptal
+    }
 }

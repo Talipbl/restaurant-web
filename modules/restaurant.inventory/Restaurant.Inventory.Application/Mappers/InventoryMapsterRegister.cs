@@ -1,5 +1,6 @@
 using Mapster;
 using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.PurchaseOrderDtos;
 using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Dtos.SupplierIngredientDtos;
 using Restaurant.Inventory.Entities;
@@ -40,6 +41,12 @@ namespace Restaurant.Inventory.Mappers
             // (fiyat listesi) alanı SupplierAppService.GetDetailAsync'te elle dolduruluyor.
             config.NewConfig<Supplier, SupplierDetailDto>()
                 .Map(dest => dest.IngredientCount, src => src.Ingredients == null ? 0 : src.Ingredients.Count);
+
+            // PurchaseOrderDto.Lines, PurchaseOrderAppService.MapToDto'da IngredientDefinition
+            // bilgisiyle birleştirilerek elle dolduruluyor (bkz. SupplierIngredientAppService ile
+            // aynı desen) - burada yalnızca enum -> int dönüşümü tanımlanır.
+            config.NewConfig<PurchaseOrder, PurchaseOrderDto>()
+                .Map(dest => dest.Status, src => (int)src.Status);
         }
     }
 }

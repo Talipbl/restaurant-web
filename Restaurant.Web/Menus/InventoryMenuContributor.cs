@@ -63,6 +63,15 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(InventoryPermissions.StockTransactions.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.PurchaseOrders,
+                displayName: l["PurchaseOrders"],
+                "~/PurchaseOrders",
+                icon: "fa fa-file-invoice"
+            )
+            .RequirePermissions(ProcurementPermissions.PurchaseOrders.Default));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

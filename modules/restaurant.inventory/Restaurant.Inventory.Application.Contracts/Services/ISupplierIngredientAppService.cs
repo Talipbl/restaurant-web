@@ -49,5 +49,14 @@ namespace Restaurant.Inventory.Services
         /// güncel bir fiyat yoksa null döner.
         /// </summary>
         Task<SupplierIngredientDto?> GetCurrentPriceForIngredientAsync(Guid ingredientId, DateTime? asOfDate = null);
+
+        /// <summary>
+        /// Verilen tedarikçi + malzeme tanımı için, verilen tarihteki (varsayılan bugün) güncel
+        /// fiyatı getirir - satın alma sipariş satırı eklenirken birim fiyatı önermek için
+        /// kullanılır (bkz. REST-154). Fiyat yoksa null döner (uygulama tarafı boş bırakıp uyarı
+        /// gösterir); bu metot Ingredient'e özgü para birimi kontrolü YAPMAZ (bkz.
+        /// GetCurrentPriceForIngredientAsync) - satın alma siparişi kendi para birimini taşır.
+        /// </summary>
+        Task<SupplierIngredientDto?> GetCurrentPriceAsync(Guid supplierId, Guid ingredientDefinitionId, DateTime? asOfDate = null);
     }
 }

@@ -231,6 +231,32 @@ namespace Restaurant.Inventory.Services
             return MapToDto(price, supplier, definition);
         }
 
+        [Authorize(Policy = InventoryPermissions.SupplierIngredients.View)]
+        public async Task<SupplierIngredientDto?> GetCurrentPriceAsync(Guid supplierId, Guid ingredientDefinitionId, DateTime? asOfDate = null)
+        {
+            var date = (asOfDate ?? Clock.Now).Date;
+
+            var currentPrices = await _supplierIngredientRepository.GetCurrentAsync(supplierId, ingredientDefinitionId, date);
+
+            if (currentPrices.Count == 0)
+            {
+                return null;
+            }
+
+            if (currentPrices.Count > 1)
+            {
+                throw new BusinessException(InventoryErrorCodes.MultipleCurrentSupplierIngredientPricesFound)
+                    .WithData("SupplierId", supplierId)
+                    .WithData("IngredientDefinitionId", ingredientDefinitionId);
+            }
+
+            var price = currentPrices[0];
+            var supplier = await _supplierRepository.GetAsync(price.SupplierId);
+            var definition = await _definitionRepository.GetAsync(price.IngredientDefinitionId);
+
+            return MapToDto(price, supplier, definition);
+        }
+
         /* ========================================
          * PRIVATE HELPERS
          * ======================================== */

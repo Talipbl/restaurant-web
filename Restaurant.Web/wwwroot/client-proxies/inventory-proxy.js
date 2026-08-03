@@ -256,6 +256,13 @@
       }, ajaxParams));
     };
 
+    restaurant.inventory.controllers.supplierIngredient.getCurrentPrice = function(supplierId, ingredientDefinitionId, asOfDate, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients/current' + abp.utils.buildQueryString([{ name: 'supplierId', value: supplierId }, { name: 'ingredientDefinitionId', value: ingredientDefinitionId }, { name: 'asOfDate', value: asOfDate }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
     restaurant.inventory.controllers.supplierIngredient.create = function(input, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/inventory/supplier-ingredients',
@@ -277,6 +284,117 @@
         url: abp.appPath + 'api/inventory/supplier-ingredients/' + id + '',
         type: 'DELETE',
         dataType: null
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.inventory.controllers.purchaseOrder
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.purchaseOrder');
+
+    restaurant.inventory.controllers.purchaseOrder.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.getList = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders' + abp.utils.buildQueryString([{ name: 'supplierId', value: input.supplierId }, { name: 'status', value: input.status }, { name: 'filter', value: input.filter }, { name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.updateHeader = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/header',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.addLine = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/lines',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.updateLine = function(id, lineId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/lines/' + lineId + '',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.removeLine = function(id, lineId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/lines/' + lineId + '',
+        type: 'DELETE'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder['delete'] = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.submitForApproval = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/submit-for-approval',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.approve = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/approve',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.revertToDraft = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/revert-to-draft',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.markAsSent = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/mark-as-sent',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.close = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/close',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.purchaseOrder.cancel = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/purchase-orders/' + id + '/cancel',
+        type: 'POST'
       }, ajaxParams));
     };
 
