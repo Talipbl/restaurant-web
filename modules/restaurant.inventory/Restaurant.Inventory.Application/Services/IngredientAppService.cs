@@ -154,7 +154,8 @@ namespace Restaurant.Inventory.Services
                 Id = d.Id,
                 Name = d.Name,
                 Code = d.Code,
-                BaseUnitCode = d.BaseUnit.Code
+                BaseUnitCode = d.BaseUnit.Code,
+                PurchaseUnitCodes = d.GetPurchaseUnits().Select(u => u.Code).ToList()
             }).ToList();
         }
 

@@ -18,6 +18,11 @@
     "Inventory:DuplicateSupplierVknTckn": "Поставщик с ИНН '{IdentityNumber}' уже существует",
     "Inventory:InvalidTransactionType": "Недопустимый тип складской операции",
     "Inventory:QuantityCannotBeZero": "Количество не может быть равно нулю",
-    "Inventory:QuantityMustBePositive": "Количество должно быть положительным для этого типа операции"
+    "Inventory:QuantityMustBePositive": "Количество должно быть положительным для этого типа операции",
+    "Inventory:InvalidPurchaseUnitForIngredient": "'{PurchaseUnitCode}' не является единицей закупки этого ингредиента",
+    "Inventory:OverlappingSupplierIngredientPriceRange": "Указанный период дат пересекается с существующей ценой для этого поставщика и ингредиента",
+    "Inventory:MultipleCurrentSupplierIngredientPricesFound": "Найдено несколько действующих цен для поставщика '{SupplierId}' и ингредиента '{IngredientDefinitionId}' на одну и ту же дату; это указывает на несогласованность данных",
+    "Inventory:SupplierIngredientCurrencyMismatch": "Валюта цены ('{PriceCurrency}') не совпадает с валютой ингредиента ('{IngredientCurrency}')",
+    "Inventory:SupplierIngredientValidToBeforeValidFrom": "Дата окончания действия ({ValidTo}) не может быть раньше даты начала ({ValidFrom})"
   }
 }

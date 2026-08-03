@@ -35,6 +35,16 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
+        /// Get supplier by ID with its ingredient price list
+        /// </summary>
+        /// <param name="id">Supplier ID</param>
+        [HttpGet("{id}/detail")]
+        public async Task<SupplierDetailDto> GetDetailAsync(Guid id)
+        {
+            return await _supplierAppService.GetDetailAsync(id);
+        }
+
+        /// <summary>
         /// Get supplier list with filtering and paging
         /// </summary>
         [HttpGet]

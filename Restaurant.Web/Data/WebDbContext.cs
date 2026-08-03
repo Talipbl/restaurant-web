@@ -51,6 +51,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }
+    public DbSet<SupplierIngredient> SupplierIngredients { get; set; }
     public DbSet<ProcessedOrderEvent> ProcessedOrderEvents { get; set; }
 
     public DbSet<OrderEntity> Orders { get; set; }

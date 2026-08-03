@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Restaurant.Inventory.Dtos
 {
@@ -12,5 +13,11 @@ namespace Restaurant.Inventory.Dtos
         public string Name { get; set; }
         public string Code { get; set; }
         public string BaseUnitCode { get; set; }
+
+        /// <summary>
+        /// Alış için kullanılabilir birim kodları (bkz. IngredientDefinition.GetPurchaseUnits).
+        /// Tedarikçi fiyatı girilirken PurchaseUnitCode bu listeden seçilmelidir.
+        /// </summary>
+        public List<string> PurchaseUnitCodes { get; set; } = new();
     }
 }

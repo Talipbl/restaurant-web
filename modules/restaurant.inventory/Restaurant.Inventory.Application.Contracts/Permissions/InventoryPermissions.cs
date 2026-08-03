@@ -28,6 +28,15 @@ public class InventoryPermissions
         public const string Deactivate = Default + ".Deactivate";
     }
 
+    public static class SupplierIngredients
+    {
+        public const string Default = GroupName + ".SupplierIngredients";
+        public const string View = Default + ".View";
+        public const string Create = Default + ".Create";
+        public const string Update = Default + ".Update";
+        public const string Delete = Default + ".Delete";
+    }
+
     public static class StockTransactions
     {
         public const string Default = GroupName + ".StockTransactions";

@@ -15,6 +15,11 @@ namespace Restaurant.Inventory.Services
         Task<SupplierDto> GetAsync(Guid id);
 
         /// <summary>
+        /// Id'ye göre tedarikçiyi, verdiği malzeme fiyat listesiyle birlikte getir
+        /// </summary>
+        Task<SupplierDetailDto> GetDetailAsync(Guid id);
+
+        /// <summary>
         /// Sayfalı tedarikçi listesi
         /// </summary>
         Task<PagedResultDto<SupplierDto>> GetListAsync(GetSupplierListDto input);

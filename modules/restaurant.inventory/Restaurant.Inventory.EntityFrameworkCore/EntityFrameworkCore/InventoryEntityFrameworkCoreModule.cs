@@ -22,6 +22,7 @@ public class InventoryEntityFrameworkCoreModule : AbpModule
             options.AddRepository<Ingredient, EfCoreIngredientRepository>();
             options.AddRepository<IngredientDefinition, EfCoreIngredientDefinitionRepository>();
             options.AddRepository<Supplier, EfCoreSupplierRepository>();
+            options.AddRepository<SupplierIngredient, EfCoreSupplierIngredientRepository>();
             options.AddRepository<StockTransaction, EfCoreStockTransactionRepository>();
         });
         

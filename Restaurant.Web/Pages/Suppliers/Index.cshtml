@@ -104,6 +104,79 @@
     </div>
 </div>
 
+<!-- Price List Modal (shared, populated dynamically per supplier) -->
+<div class="modal fade" id="priceListModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L["SupplierPriceList"] &mdash; <span id="PriceListModal_SupplierTitle"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="PriceListModal_SupplierId" />
+                <div id="PriceListModal_List"></div>
+
+                <hr />
+                <h6 id="PriceListModal_FormTitle">@L["NewPrice"]</h6>
+                <form id="PriceListModal_Form" class="row g-2 align-items-end">
+                    <input type="hidden" id="PriceListModal_EditingId" />
+                    <div class="col-md-6">
+                        <label class="form-label">@L["Ingredient"]</label>
+                        <select class="form-select" id="NewPrice_IngredientDefinitionId" asp-items="Model.IngredientDefinitionItems">
+                            <option value="">@L["SelectIngredient"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">@L["PurchaseUnit"]</label>
+                        <select class="form-select" id="NewPrice_PurchaseUnitCode">
+                            <option value="">@L["SelectPurchaseUnit"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">@L["Currency"]</label>
+                        <select class="form-select" id="NewPrice_Currency" asp-items="Model.CurrencyItems"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">@L["UnitPrice"]</label>
+                        <input type="number" step="0.0001" min="0" class="form-control" id="NewPrice_UnitPrice" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">@L["TaxRate"]</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control" id="NewPrice_TaxRate" value="0" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">@L["ValidFrom"]</label>
+                        <input type="date" class="form-control" id="NewPrice_ValidFrom" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">@L["ValidTo"]</label>
+                        <input type="date" class="form-control" id="NewPrice_ValidTo" />
+                        <div class="form-check mt-1">
+                            <input class="form-check-input" type="checkbox" checked id="NewPrice_OpenEnded" />
+                            <label class="form-check-label" for="NewPrice_OpenEnded">@L["OpenEnded"]</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">@L["MinimumOrderQuantity"]</label>
+                        <input type="number" step="0.0001" min="0" class="form-control" id="NewPrice_MinimumOrderQuantity" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">@L["LeadTimeDays"]</label>
+                        <input type="number" step="1" min="0" class="form-control" id="NewPrice_LeadTimeDays" />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary btn-sm" id="PriceListModal_SubmitButton"><i class="fa fa-plus"></i> @L["Add"]</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="PriceListModal_CancelEditButton">@L["Cancel"]</button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section scripts
 {
     <script src="~/client-proxies/inventory-proxy.js"></script>

@@ -26,6 +26,12 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         suppliers.AddChild(InventoryPermissions.Suppliers.Activate, L("Permission:Activate"));
         suppliers.AddChild(InventoryPermissions.Suppliers.Deactivate, L("Permission:Deactivate"));
 
+        var supplierIngredients = myGroup.AddPermission(InventoryPermissions.SupplierIngredients.Default, L("Permission:SupplierIngredients"));
+        supplierIngredients.AddChild(InventoryPermissions.SupplierIngredients.View, L("Permission:View"));
+        supplierIngredients.AddChild(InventoryPermissions.SupplierIngredients.Create, L("Permission:Create"));
+        supplierIngredients.AddChild(InventoryPermissions.SupplierIngredients.Update, L("Permission:Edit"));
+        supplierIngredients.AddChild(InventoryPermissions.SupplierIngredients.Delete, L("Permission:Delete"));
+
         var stockTransactions = myGroup.AddPermission(InventoryPermissions.StockTransactions.Default, L("Permission:StockTransactions"));
         stockTransactions.AddChild(InventoryPermissions.StockTransactions.Create, L("Permission:Create"));
 

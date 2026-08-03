@@ -48,4 +48,13 @@ public static class InventoryErrorCodes
     public const string InvalidTransactionType = "Inventory:InvalidTransactionType";
     public const string QuantityCannotBeZero = "Inventory:QuantityCannotBeZero";
     public const string QuantityMustBePositive = "Inventory:QuantityMustBePositive";
+
+    /* ========================================
+     * SUPPLIER INGREDIENT APP SERVICE (REST-142)
+     * ======================================== */
+    public const string InvalidPurchaseUnitForIngredient = "Inventory:InvalidPurchaseUnitForIngredient";
+    public const string OverlappingSupplierIngredientPriceRange = "Inventory:OverlappingSupplierIngredientPriceRange";
+    public const string MultipleCurrentSupplierIngredientPricesFound = "Inventory:MultipleCurrentSupplierIngredientPricesFound";
+    public const string SupplierIngredientCurrencyMismatch = "Inventory:SupplierIngredientCurrencyMismatch";
+    public const string SupplierIngredientValidToBeforeValidFrom = "Inventory:SupplierIngredientValidToBeforeValidFrom";
 }

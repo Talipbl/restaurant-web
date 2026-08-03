@@ -30,4 +30,11 @@ namespace Restaurant.Inventory
 
         public static int MaxDescriptionLength = 100;
     }
+
+    public static class SupplierIngredientConsts
+    {
+        public const int MaxCurrencyLength = 3;
+
+        public const int MaxPurchaseUnitCodeLength = 10;
+    }
 }

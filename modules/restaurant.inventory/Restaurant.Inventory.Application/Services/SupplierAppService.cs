@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Restaurant.Inventory.Dtos.SupplierDtos;
+using Restaurant.Inventory.Dtos.SupplierIngredientDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
@@ -16,11 +17,17 @@ namespace Restaurant.Inventory.Services
     public class SupplierAppService : AppService, ISupplierAppService
     {
         private readonly ISupplierRepository _supplierRepository;
+        private readonly ISupplierIngredientRepository _supplierIngredientRepository;
+        private readonly IIngredientDefinitionRepository _definitionRepository;
 
         public SupplierAppService(
-            ISupplierRepository supplierRepository)
+            ISupplierRepository supplierRepository,
+            ISupplierIngredientRepository supplierIngredientRepository,
+            IIngredientDefinitionRepository definitionRepository)
         {
             _supplierRepository = supplierRepository;
+            _supplierIngredientRepository = supplierIngredientRepository;
+            _definitionRepository = definitionRepository;
         }
 
         public async Task<SupplierDto> GetAsync(Guid id)
@@ -28,6 +35,40 @@ namespace Restaurant.Inventory.Services
             var supplier = await _supplierRepository.GetAsync(id);
 
             return MapToSupplierDto(supplier);
+        }
+
+        public async Task<SupplierDetailDto> GetDetailAsync(Guid id)
+        {
+            var supplier = await _supplierRepository.GetAsync(id);
+
+            var dto = ObjectMapper.Map<Supplier, SupplierDetailDto>(supplier);
+
+            var prices = await _supplierIngredientRepository.GetListAsync(supplierId: id);
+
+            if (prices.Count == 0)
+            {
+                dto.Ingredients = new List<SupplierIngredientDto>();
+                return dto;
+            }
+
+            var definitionIds = prices.Select(p => p.IngredientDefinitionId).Distinct().ToList();
+            var definitions = (await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id)))
+                .ToDictionary(d => d.Id);
+
+            dto.Ingredients = prices.Select(p =>
+            {
+                var definition = definitions[p.IngredientDefinitionId];
+                var priceDto = ObjectMapper.Map<SupplierIngredient, SupplierIngredientDto>(p);
+
+                priceDto.SupplierTitle = supplier.Title;
+                priceDto.IngredientName = definition.Name;
+                priceDto.IngredientCode = definition.Code;
+                priceDto.BaseUnitCode = definition.BaseUnit.Code;
+
+                return priceDto;
+            }).ToList();
+
+            return dto;
         }
 
         public async Task<PagedResultDto<SupplierDto>> GetListAsync(GetSupplierListDto input)
