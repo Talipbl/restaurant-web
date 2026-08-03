@@ -213,6 +213,73 @@
       }, ajaxParams));
     };
 
+    restaurant.inventory.dTOs.supplier.getDetail = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/suppliers/' + id + '/detail',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.inventory.controllers.supplierIngredient
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.supplierIngredient');
+
+    restaurant.inventory.controllers.supplierIngredient.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.supplierIngredient.getList = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients' + abp.utils.buildQueryString([{ name: 'supplierId', value: input.supplierId }, { name: 'ingredientDefinitionId', value: input.ingredientDefinitionId }, { name: 'isActive', value: input.isActive }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.supplierIngredient.getPriceComparison = function(ingredientDefinitionId, asOfDate, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients/comparison' + abp.utils.buildQueryString([{ name: 'ingredientDefinitionId', value: ingredientDefinitionId }, { name: 'asOfDate', value: asOfDate }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.supplierIngredient.getCurrentPriceForIngredient = function(ingredientId, asOfDate, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients/current-for-ingredient/' + ingredientId + '' + abp.utils.buildQueryString([{ name: 'asOfDate', value: asOfDate }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.supplierIngredient.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.supplierIngredient.update = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients/' + id + '',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.supplierIngredient['delete'] = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/supplier-ingredients/' + id + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
   })();
 
 })();

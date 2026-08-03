@@ -7,6 +7,7 @@
     "Permission:Inventory": "Inventory",
     "Permission:Ingredients": "Ingredients",
     "Permission:Suppliers": "Suppliers",
+    "Permission:SupplierIngredients": "Supplier Prices",
     "Permission:StockTransactions": "Stock Transactions",
     "Permission:Settings": "Settings",
     "Permission:Manage": "Manage",
@@ -105,6 +106,27 @@
     "Close": "Close",
     "AllUnitsAlreadyAdded": "All available units have already been added.",
 
+    "PriceList": "Price List",
+    "SupplierPriceList": "Supplier Price List",
+    "NewPrice": "New Price",
+    "EditPrice": "Edit Price",
+    "UnitPrice": "Unit Price (Excl. Tax)",
+    "TaxRate": "Tax Rate (%)",
+    "Currency": "Currency",
+    "PurchaseUnit": "Purchase Unit",
+    "SelectPurchaseUnit": "Select a purchase unit",
+    "ValidFrom": "Valid From",
+    "ValidTo": "Valid To",
+    "OpenEnded": "Open-Ended",
+    "MinimumOrderQuantity": "Minimum Order Quantity",
+    "NoPricesFound": "No prices defined for this supplier.",
+    "CompareSuppliers": "Compare Suppliers",
+    "SupplierPriceComparison": "Supplier Price Comparison",
+    "NormalizedPricePerBaseUnit": "Price per Base Unit",
+    "NoComparisonPricesFound": "No supplier has a current price for this ingredient.",
+    "AsOfDate": "As of Date",
+    "Today": "Today",
+
     "Inventory:InvalidWasteRate": "Waste rate must be between 0 and 100 (exclusive). Provided: {WasteRate}",
     "Inventory:ConversionUnitSameAsBaseUnit": "'{UnitCode}' is already the base unit of this ingredient; it cannot be added as an alternative unit conversion",
     "Inventory:UnitConversionAlreadyExists": "Unit conversion for '{UnitCode}' already exists on ingredient '{IngredientName}'",
@@ -122,6 +144,11 @@
     "Inventory:InvalidTransactionType": "Invalid stock transaction type",
     "Inventory:QuantityCannotBeZero": "Quantity cannot be zero",
     "Inventory:QuantityMustBePositive": "Quantity must be positive for this transaction type",
-    "Inventory:ProductHasNoActiveRecipeForSale": "Product '{ProductId}' has no active recipe in this branch; the sale was rejected."
+    "Inventory:ProductHasNoActiveRecipeForSale": "Product '{ProductId}' has no active recipe in this branch; the sale was rejected.",
+    "Inventory:InvalidPurchaseUnitForIngredient": "'{PurchaseUnitCode}' is not one of this ingredient's purchase units",
+    "Inventory:OverlappingSupplierIngredientPriceRange": "The given date range overlaps with an existing price for this supplier and ingredient",
+    "Inventory:MultipleCurrentSupplierIngredientPricesFound": "Multiple current prices were found for supplier '{SupplierId}' and ingredient '{IngredientDefinitionId}' at the same date; this indicates a data inconsistency",
+    "Inventory:SupplierIngredientCurrencyMismatch": "The price's currency ('{PriceCurrency}') does not match the ingredient's currency ('{IngredientCurrency}')",
+    "Inventory:SupplierIngredientValidToBeforeValidFrom": "Valid-to date ({ValidTo}) cannot be before valid-from date ({ValidFrom})"
   }
 }

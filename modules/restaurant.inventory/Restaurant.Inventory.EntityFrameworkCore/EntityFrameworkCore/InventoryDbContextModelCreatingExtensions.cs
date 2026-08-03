@@ -350,5 +350,123 @@ public static class InventoryDbContextModelCreatingExtensions
             // Soft delete filtresi (ABP otomatik ekler)
             // b.HasQueryFilter(x => !x.IsDeleted);
         });
+
+        builder.Entity<SupplierIngredient>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(
+                InventoryDbProperties.DbTablePrefix + "SupplierIngredients",
+                InventoryDbProperties.DbSchema
+            );
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.SupplierId)
+                .IsRequired();
+
+            b.Property(x => x.IngredientDefinitionId)
+                .IsRequired();
+
+            b.Property(x => x.UnitPrice)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.TaxRate)
+                .HasPrecision(5, 2)
+                .IsRequired();
+
+            b.Property(x => x.Currency)
+                .IsRequired()
+                .HasMaxLength(SupplierIngredientConsts.MaxCurrencyLength);
+
+            b.Property(x => x.PurchaseUnitCode)
+                .IsRequired()
+                .HasMaxLength(SupplierIngredientConsts.MaxPurchaseUnitCodeLength);
+
+            b.Property(x => x.ValidFrom)
+                .IsRequired();
+
+            b.Property(x => x.ValidTo)
+                .IsRequired(false);
+
+            b.Property(x => x.MinimumOrderQuantity)
+                .HasPrecision(18, 4)
+                .IsRequired(false);
+
+            b.Property(x => x.LeadTimeDays)
+                .IsRequired(false);
+
+            b.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // Tedarikçi veya malzeme tanımı silinemez - geçmiş fiyat kayıtları raporlama/mutabakat
+            // için korunmalı (bkz. IngredientDefinition ile aynı gerekçe, Ingredient.HasOne<IngredientDefinition>()).
+            b.HasOne<Supplier>()
+                .WithMany()
+                .HasForeignKey(x => x.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne<IngredientDefinition>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.TenantId);
+
+            // Geçerlilik çakışması sorgusu ve "güncel fiyat" seçimi bu index üzerinden çalışır.
+            // Çakışma yasağı tek bir SQL index ile ifade edilemediğinden domain kuralı olarak
+            // AppService'te doğrulanır (bkz. SupplierIngredientAppService).
+            b.HasIndex(x => new { x.SupplierId, x.IngredientDefinitionId, x.ValidFrom })
+                .HasDatabaseName("IX_SupplierIngredients_SupplierId_IngredientDefinitionId_ValidFrom");
+
+            b.HasIndex(x => x.IngredientDefinitionId)
+                .HasDatabaseName("IX_SupplierIngredients_IngredientDefinitionId");
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<ProcessedOrderEvent>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "ProcessedOrderEvents", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.OrderId)
+                .IsRequired();
+
+            b.Property(x => x.EventType)
+                .HasConversion<int>()
+                .IsRequired();
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.TenantId);
+
+            // Aynı sipariş için aynı event türünün iki kez işlenmesini DB seviyesinde engeller
+            // (bkz. sınıf üstü açıklama - idempotency garantisi).
+            b.HasIndex(x => new { x.OrderId, x.EventType })
+                .IsUnique()
+                .HasDatabaseName("IX_ProcessedOrderEvents_OrderId_EventType");
+        });
     }
 }

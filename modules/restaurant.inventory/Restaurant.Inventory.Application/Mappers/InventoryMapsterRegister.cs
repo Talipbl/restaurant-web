@@ -1,6 +1,7 @@
 using Mapster;
 using Restaurant.Inventory.Dtos;
 using Restaurant.Inventory.Dtos.SupplierDtos;
+using Restaurant.Inventory.Dtos.SupplierIngredientDtos;
 using Restaurant.Inventory.Entities;
 
 namespace Restaurant.Inventory.Mappers
@@ -32,6 +33,12 @@ namespace Restaurant.Inventory.Mappers
                 .Map(dest => dest.UnitType, src => (int)src.AlternativeUnit.Type);
 
             config.NewConfig<Supplier, SupplierDto>()
+                .Map(dest => dest.IngredientCount, src => src.Ingredients == null ? 0 : src.Ingredients.Count);
+
+            // SupplierDetailDto : SupplierDto ama Mapster, üst tip için yapılan eşlemeyi alt tipe
+            // otomatik uygulamaz - IngredientCount burada da ayrıca tanımlanmalı. Ingredients
+            // (fiyat listesi) alanı SupplierAppService.GetDetailAsync'te elle dolduruluyor.
+            config.NewConfig<Supplier, SupplierDetailDto>()
                 .Map(dest => dest.IngredientCount, src => src.Ingredients == null ? 0 : src.Ingredients.Count);
         }
     }
