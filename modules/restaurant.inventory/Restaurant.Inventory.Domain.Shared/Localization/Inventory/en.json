@@ -17,6 +17,7 @@
     "Permission:Close": "Close",
     "Permission:Cancel": "Cancel",
     "Permission:GoodsReceipts": "Goods Receipts",
+    "Permission:OrderSuggestions": "Order Suggestions",
     "Permission:StockTransactions": "Stock Transactions",
     "Permission:Settings": "Settings",
     "Permission:Manage": "Manage",
@@ -76,6 +77,9 @@
     "Setting:DefaultWasteRate": "Default Waste Rate (%)",
     "Setting:RejectSaleWithoutRecipe": "Reject Sale When Product Has No Recipe",
     "Setting:PriceDeviationWarningThreshold": "Price Deviation Warning Threshold (%)",
+    "Setting:ConsumptionLookbackDays": "Consumption Rate Lookback Window (days)",
+    "Setting:SafetyStockDays": "Safety Stock (days)",
+    "Setting:DefaultLeadTimeDays": "Default Lead Time (days)",
     "InventorySettings": "Inventory Settings",
     "SuccessfullySaved": "Settings saved successfully.",
 
@@ -226,6 +230,24 @@
     "Inventory:GoodsReceiptUnitPriceCannotBeNegative": "Unit price cannot be negative. Provided: {UnitPrice}",
     "Inventory:GoodsReceiptMustHaveAtLeastOneLine": "The goods receipt must have at least one line",
     "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder": "Purchase order line '{PurchaseOrderLineId}' does not belong to this order",
-    "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine": "Purchase order line '{PurchaseOrderLineId}' cannot have more than one receipt line in this document"
+    "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine": "Purchase order line '{PurchaseOrderLineId}' cannot have more than one receipt line in this document",
+
+    "OrderSuggestions": "Order Suggestions",
+    "SuggestedQuantity": "Suggested Quantity",
+    "DailyConsumptionRate": "Daily Consumption",
+    "SelectionReason": "Supplier Selection Reason",
+    "SelectionReason:1": "Preferred Supplier",
+    "SelectionReason:2": "Cheapest Price",
+    "SelectionReason:3": "Preferred Supplier Had No Current Price, Cheapest Used",
+    "SelectionReason:4": "No Price Found",
+    "UsedDefaultLeadTimeHint": "Default lead time used (not defined on ingredient)",
+    "NoSupplierPriceGroup": "No Supplier / No Price",
+    "ConvertToPurchaseOrders": "Convert to Draft Orders",
+    "NoOrderSuggestionsFound": "No order suggestions right now.",
+    "SelectAll": "Select All",
+    "AreYouSureToConvertToPurchaseOrders": "Are you sure you want to create draft purchase orders from the selected items?",
+    "PurchaseOrdersCreated": "Draft purchase orders created.",
+
+    "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine": "You must select at least one item to convert"
   }
 }

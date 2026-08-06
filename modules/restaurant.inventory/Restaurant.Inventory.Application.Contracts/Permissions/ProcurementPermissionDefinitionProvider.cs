@@ -25,6 +25,9 @@ public class ProcurementPermissionDefinitionProvider : PermissionDefinitionProvi
         var goodsReceipts = myGroup.AddPermission(ProcurementPermissions.GoodsReceipts.Default, L("Permission:GoodsReceipts"));
         goodsReceipts.AddChild(ProcurementPermissions.GoodsReceipts.View, L("Permission:View"));
         goodsReceipts.AddChild(ProcurementPermissions.GoodsReceipts.Create, L("Permission:Create"));
+
+        var orderSuggestions = myGroup.AddPermission(ProcurementPermissions.OrderSuggestions.Default, L("Permission:OrderSuggestions"));
+        orderSuggestions.AddChild(ProcurementPermissions.OrderSuggestions.View, L("Permission:View"));
     }
 
     private static LocalizableString L(string name)

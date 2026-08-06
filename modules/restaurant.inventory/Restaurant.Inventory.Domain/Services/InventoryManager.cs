@@ -31,14 +31,14 @@ namespace Restaurant.Inventory.Services
 
         private readonly IIngredientRepository _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
-        private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
+        private readonly IStockTransactionRepository _stockTransactionRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly ISettingProvider _settingProvider;
 
         public InventoryManager(
             IIngredientRepository ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
-            IRepository<StockTransaction, Guid> stockTransactionRepository,
+            IStockTransactionRepository stockTransactionRepository,
             ICurrentOrganizationUnit currentOu,
             ISettingProvider settingProvider)
         {
@@ -439,6 +439,56 @@ namespace Restaurant.Inventory.Services
             await _ingredientRepository.InsertAsync(ingredient, autoSave: true);
 
             return ingredient;
+        }
+
+        /// <summary>
+        /// Tüketim sayılan hareket tipleri (bkz. REST-161). Açık beyaz liste - "negatif olan her
+        /// hareket" mantığı BİLEREK kullanılmıyor: Transfer (REST-170, henüz yok) yer değiştirmedir
+        /// tüketim değildir; Adjustment (sayım farkı) kayıt dışı tüketimi temsil edebilir ama tarihi
+        /// belirsizdir, günlük hız hesabını çarpıtmaması için dışlanır (fark analizi REST-146'nın işi).
+        /// </summary>
+        private static readonly StockTransactionType[] ConsumptionTransactionTypes =
+        {
+            StockTransactionType.Sale, StockTransactionType.Waste
+        };
+
+        /// <summary>
+        /// Son lookbackDays gün içindeki Sale+Waste hareketlerinden, ingredient başına günlük
+        /// ortalama tüketim hızını (BaseUnit/gün) hesaplar (bkz. REST-161).
+        ///
+        /// KRİTİK - İŞARETLİ toplam kullanılır, mutlak değer DEĞİL: Zayi yeniden sınıflandırması
+        /// (REST-137) append-only ters kayıt çifti oluşturur (ör. Sale -250, Sale +250, Waste -250
+        /// aynı 250g'lık tüketim için) - mutlak değer toplanırsa gerçeğin katları çıkar. İşaretli
+        /// toplamın negatifi (çıkışlar negatif saklandığı için) doğru sonucu verir: -(-250) = 250.
+        ///
+        /// Hiç hareketi olmayan ingredient için 0 döner, hata vermez.
+        /// </summary>
+        public async Task<Dictionary<Guid, decimal>> GetDailyConsumptionRatesAsync(
+            IEnumerable<Guid> ingredientIds,
+            int lookbackDays)
+        {
+            var ids = ingredientIds.ToList();
+            var result = new Dictionary<Guid, decimal>();
+
+            if (ids.Count == 0 || lookbackDays <= 0)
+            {
+                return result;
+            }
+
+            var endDateExclusive = Clock.Now.Date.AddDays(1);
+            var startDate = endDateExclusive.AddDays(-lookbackDays);
+
+            var signedSums = await _stockTransactionRepository.GetSignedQuantitySumByIngredientAsync(
+                ids, ConsumptionTransactionTypes, startDate, endDateExclusive);
+
+            foreach (var id in ids)
+            {
+                signedSums.TryGetValue(id, out var signedSum);
+                var consumed = -signedSum;
+                result[id] = Math.Max(consumed, 0) / lookbackDays;
+            }
+
+            return result;
         }
 
         /// <summary>

@@ -80,4 +80,9 @@ public static class InventoryErrorCodes
     public const string GoodsReceiptMustHaveAtLeastOneLine = "Inventory:GoodsReceiptMustHaveAtLeastOneLine";
     public const string GoodsReceiptLineNotFoundOnPurchaseOrder = "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder";
     public const string DuplicateGoodsReceiptLineForPurchaseOrderLine = "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine";
+
+    /* ========================================
+     * ORDER SUGGESTIONS (REST-145/161/162/163)
+     * ======================================== */
+    public const string OrderSuggestionConversionMustHaveAtLeastOneLine = "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine";
 }

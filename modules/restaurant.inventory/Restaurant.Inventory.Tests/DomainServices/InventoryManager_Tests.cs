@@ -14,6 +14,7 @@ using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.SettingManagement;
+using Volo.Abp.Timing;
 using Volo.Abp.Uow;
 using Xunit;
 
@@ -30,20 +31,35 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     private readonly InventoryManager _inventoryManager;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
+    private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly ISettingManager _settingManager;
     private readonly IDbContextProvider<InventoryDbContext> _dbContextProvider;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly IClock _clock;
 
     public InventoryManager_Tests()
     {
         _inventoryManager = GetRequiredService<InventoryManager>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
+        _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _settingManager = GetRequiredService<ISettingManager>();
         _dbContextProvider = GetRequiredService<IDbContextProvider<InventoryDbContext>>();
         _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
+        _clock = GetRequiredService<IClock>();
+    }
+
+    /// <summary>Bir ingredient için, geçmişte belirli bir günde oluşmuş bir stok hareketi üretir (bkz. REST-161 testleri).</summary>
+    private async Task SeedTransactionAsync(Ingredient ingredient, decimal quantity, StockTransactionType type, int daysAgo)
+    {
+        var transaction = new StockTransaction(
+            Guid.NewGuid(), ingredient.Id, quantity, type, unitCost: 0, organizationUnitId: ingredient.OrganizationUnitId);
+
+        transaction.CreationTime = _clock.Now.Date.AddDays(-daysAgo);
+
+        await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
     }
 
     /// <summary>
@@ -268,6 +284,83 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
             reloaded.UnitCost.ShouldBe(30m);
         });
     }
+
+    #region Tüketim hızı hesaplama (REST-161)
+
+    [Fact]
+    public async Task Should_Calculate_Daily_Consumption_Rate_From_Sale_And_Waste_Only()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 1000, unitCost: 10m);
+
+            await SeedTransactionAsync(ingredient, -100, StockTransactionType.Sale, daysAgo: 10);
+            await SeedTransactionAsync(ingredient, -50, StockTransactionType.Waste, daysAgo: 5);
+            // Purchase ve Adjustment tüketim SAYILMAMALI (bkz. REST-161 - açık beyaz liste)
+            await SeedTransactionAsync(ingredient, 500, StockTransactionType.Purchase, daysAgo: 3);
+            await SeedTransactionAsync(ingredient, -20, StockTransactionType.Adjustment, daysAgo: 2);
+
+            var rates = await _inventoryManager.GetDailyConsumptionRatesAsync(new[] { ingredient.Id }, lookbackDays: 30);
+
+            // (100 + 50) / 30 gün = 5
+            rates[ingredient.Id].ShouldBe(5m);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Ignore_Transactions_Outside_Lookback_Window()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 1000, unitCost: 10m);
+
+            await SeedTransactionAsync(ingredient, -100, StockTransactionType.Sale, daysAgo: 10);
+            await SeedTransactionAsync(ingredient, -900, StockTransactionType.Sale, daysAgo: 40); // pencere dışı
+
+            var rates = await _inventoryManager.GetDailyConsumptionRatesAsync(new[] { ingredient.Id }, lookbackDays: 30);
+
+            rates[ingredient.Id].ShouldBe(100m / 30);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Return_Zero_Consumption_For_Ingredient_With_No_Transactions()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 100, unitCost: 10m);
+
+            var rates = await _inventoryManager.GetDailyConsumptionRatesAsync(new[] { ingredient.Id }, lookbackDays: 30);
+
+            rates[ingredient.Id].ShouldBe(0m);
+        });
+    }
+
+    /// <summary>
+    /// KRİTİK REGRESYON (bkz. REST-161 açıklaması): Zayi yeniden sınıflandırması (REST-137)
+    /// append-only ters kayıt çifti oluşturur - aynı 250 birimlik tüketim için üç hareket:
+    /// Sale -250 (orijinal), Sale +250 (ters kayıt), Waste -250 (yeniden sınıflandırma). Mutlak
+    /// değer toplansaydı 750 çıkardı (gerçeğin 3 katı); işaretli toplam doğru sonucu (250) verir.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Triple_Count_Consumption_When_Waste_Reclassification_Reversal_Pair_Exists()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 1000, unitCost: 10m);
+
+            await SeedTransactionAsync(ingredient, -250, StockTransactionType.Sale, daysAgo: 5);
+            await SeedTransactionAsync(ingredient, 250, StockTransactionType.Sale, daysAgo: 5);
+            await SeedTransactionAsync(ingredient, -250, StockTransactionType.Waste, daysAgo: 5);
+
+            var rates = await _inventoryManager.GetDailyConsumptionRatesAsync(new[] { ingredient.Id }, lookbackDays: 30);
+
+            // (250 - 250 + 250) / 30 = 250 / 30, KESİNLİKLE 750/30 değil
+            rates[ingredient.Id].ShouldBe(250m / 30);
+        });
+    }
+
+    #endregion
 
     #region Eşzamanlılık koruması (REST-76)
 

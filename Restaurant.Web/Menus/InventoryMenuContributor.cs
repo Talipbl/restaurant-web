@@ -81,6 +81,15 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(ProcurementPermissions.GoodsReceipts.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.OrderSuggestions,
+                displayName: l["OrderSuggestions"],
+                "~/OrderSuggestions",
+                icon: "fa fa-cart-plus"
+            )
+            .RequirePermissions(ProcurementPermissions.OrderSuggestions.Default));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

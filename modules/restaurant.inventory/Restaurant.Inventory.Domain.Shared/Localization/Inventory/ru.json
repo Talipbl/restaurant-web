@@ -38,6 +38,7 @@
     "Inventory:GoodsReceiptUnitPriceCannotBeNegative": "Цена за единицу не может быть отрицательной. Введено: {UnitPrice}",
     "Inventory:GoodsReceiptMustHaveAtLeastOneLine": "Документ приёмки должен содержать хотя бы одну строку",
     "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder": "Строка заказа '{PurchaseOrderLineId}' не относится к этому заказу",
-    "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine": "Для строки заказа '{PurchaseOrderLineId}' нельзя указать более одной строки приёмки в этом документе"
+    "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine": "Для строки заказа '{PurchaseOrderLineId}' нельзя указать более одной строки приёмки в этом документе",
+    "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine": "Выберите хотя бы одну позицию для преобразования"
   }
 }

@@ -39,6 +39,16 @@ public class ProcurementPermissions
         public const string Create = Default + ".Create";
     }
 
+    /// <summary>
+    /// Otomatik sipariş önerisi (bkz. REST-145). Siparişe dönüştürme, PurchaseOrders.Create
+    /// (ve satır eklendiği için Update) iznini de gerektirir - ayrı bir Create izni tanımlanmaz.
+    /// </summary>
+    public static class OrderSuggestions
+    {
+        public const string Default = GroupName + ".OrderSuggestions";
+        public const string View = Default + ".View";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(ProcurementPermissions));

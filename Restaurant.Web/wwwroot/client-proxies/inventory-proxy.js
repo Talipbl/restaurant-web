@@ -430,6 +430,29 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.orderSuggestion
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.orderSuggestion');
+
+    restaurant.inventory.controllers.orderSuggestion.getList = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/order-suggestions',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.orderSuggestion.convertToPurchaseOrders = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/order-suggestions/convert-to-purchase-orders',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

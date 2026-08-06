@@ -38,4 +38,16 @@ namespace Restaurant.Inventory
         Closed = 5,           // Kapalı
         Cancelled = 6         // İptal
     }
+
+    /// <summary>
+    /// Otomatik sipariş önerisinde (bkz. REST-145) bir öneri satırı için tedarikçinin nasıl
+    /// seçildiği - ekranda gerekçe olarak gösterilir, kullanıcı yine de değiştirebilir.
+    /// </summary>
+    public enum OrderSuggestionSupplierSelectionReason
+    {
+        PreferredSupplier = 1,               // Ingredient.PreferredSupplierId, geçerli fiyatı var
+        CheapestPrice = 2,                   // Tercih edilen tedarikçi tanımsız, en düşük base-unit fiyat seçildi
+        PreferredSupplierHadNoCurrentPrice = 3, // Tercih edilen tedarikçinin güncel fiyatı yok, en düşük fiyata düşüldü
+        NoSupplierPriceFound = 4             // Hiçbir tedarikçide geçerli fiyat yok
+    }
 }
