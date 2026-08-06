@@ -20,6 +20,8 @@ public class InventoryDbContext : OrganizationUnitFilteredDbContext<InventoryDbC
 
     public DbSet<PurchaseOrder> PurchaseOrders { get; set; }
 
+    public DbSet<GoodsReceipt> GoodsReceipts { get; set; }
+
     public InventoryDbContext(DbContextOptions<InventoryDbContext> options)
         : base(options)
     {

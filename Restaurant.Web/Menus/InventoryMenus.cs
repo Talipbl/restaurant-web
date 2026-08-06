@@ -13,4 +13,6 @@ public class InventoryMenus
     public const string StockTransactions = Prefix + ".StockTransactions";
 
     public const string PurchaseOrders = Prefix + ".PurchaseOrders";
+
+    public const string GoodsReceipts = Prefix + ".GoodsReceipts";
 }

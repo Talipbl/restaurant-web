@@ -16,6 +16,7 @@
     "Permission:MarkAsSent": "Mark as Sent",
     "Permission:Close": "Close",
     "Permission:Cancel": "Cancel",
+    "Permission:GoodsReceipts": "Goods Receipts",
     "Permission:StockTransactions": "Stock Transactions",
     "Permission:Settings": "Settings",
     "Permission:Manage": "Manage",
@@ -74,6 +75,7 @@
     "Setting:AllowNegativeStock": "Allow Negative Stock",
     "Setting:DefaultWasteRate": "Default Waste Rate (%)",
     "Setting:RejectSaleWithoutRecipe": "Reject Sale When Product Has No Recipe",
+    "Setting:PriceDeviationWarningThreshold": "Price Deviation Warning Threshold (%)",
     "InventorySettings": "Inventory Settings",
     "SuccessfullySaved": "Settings saved successfully.",
 
@@ -199,6 +201,31 @@
     "Inventory:DuplicatePurchaseOrderNumber": "Order number '{OrderNumber}' already exists",
     "Inventory:PurchaseOrderQuantityMustBePositive": "Quantity must be greater than zero. Provided: {Quantity}",
     "Inventory:PurchaseOrderUnitPriceCannotBeNegative": "Unit price cannot be negative. Provided: {UnitPrice}",
-    "Inventory:PurchaseOrderTaxRateInvalid": "Tax rate must be between 0 and 100. Provided: {TaxRate}"
+    "Inventory:PurchaseOrderTaxRateInvalid": "Tax rate must be between 0 and 100. Provided: {TaxRate}",
+    "Inventory:PurchaseOrderNotInReceivableStatus": "Goods cannot be received while the order is in '{Status}' status; only Sent orders can receive goods",
+    "Inventory:PurchaseOrderHasReceivedGoods": "Order '{OrderNumber}' already has goods received against it; a partially received order cannot be cancelled, it must be closed instead",
+
+    "GoodsReceipts": "Goods Receipts",
+    "CreateGoodsReceipt": "Create Goods Receipt",
+    "GoodsReceiptDetail": "Goods Receipt Detail",
+    "DocumentNumber": "Delivery Note / Invoice Number",
+    "ReceiptDate": "Receipt Date",
+    "OrderedQuantity": "Ordered Quantity",
+    "AlreadyReceivedQuantity": "Previously Received",
+    "RemainingQuantity": "Remaining Quantity",
+    "ReceivedQuantity": "Received Quantity",
+    "IsOverReceipt": "Exceeds Ordered Quantity",
+    "OverReceiptWarning": "Some lines received more than the ordered quantity; the excess was still added to stock.",
+    "PriceDeviationWarning": "Some lines' invoice price deviates from the order price beyond the warning threshold.",
+    "NoGoodsReceiptsFound": "No goods receipts found.",
+    "GoodsReceiptHistory": "Goods Receipt History",
+    "NoReceivableLinesFound": "There are no lines left to receive on this order.",
+    "AreYouSureToCreateGoodsReceipt": "Are you sure you want to complete this goods receipt with the entered quantities? This will update stock and cost and cannot be undone.",
+
+    "Inventory:GoodsReceiptQuantityMustBePositive": "Quantity must be greater than zero. Provided: {Quantity}",
+    "Inventory:GoodsReceiptUnitPriceCannotBeNegative": "Unit price cannot be negative. Provided: {UnitPrice}",
+    "Inventory:GoodsReceiptMustHaveAtLeastOneLine": "The goods receipt must have at least one line",
+    "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder": "Purchase order line '{PurchaseOrderLineId}' does not belong to this order",
+    "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine": "Purchase order line '{PurchaseOrderLineId}' cannot have more than one receipt line in this document"
   }
 }

@@ -31,6 +31,13 @@
     "Inventory:DuplicatePurchaseOrderNumber": "Заказ с номером '{OrderNumber}' уже существует",
     "Inventory:PurchaseOrderQuantityMustBePositive": "Количество должно быть больше нуля. Введено: {Quantity}",
     "Inventory:PurchaseOrderUnitPriceCannotBeNegative": "Цена за единицу не может быть отрицательной. Введено: {UnitPrice}",
-    "Inventory:PurchaseOrderTaxRateInvalid": "Ставка НДС должна быть от 0 до 100. Введено: {TaxRate}"
+    "Inventory:PurchaseOrderTaxRateInvalid": "Ставка НДС должна быть от 0 до 100. Введено: {TaxRate}",
+    "Inventory:PurchaseOrderNotInReceivableStatus": "Приём товара невозможен, пока заказ в статусе '{Status}'; принимать товар можно только по заказам в статусе Отправлен",
+    "Inventory:PurchaseOrderHasReceivedGoods": "По заказу '{OrderNumber}' уже был принят товар; частично принятый заказ нельзя отменить, его нужно закрыть",
+    "Inventory:GoodsReceiptQuantityMustBePositive": "Количество должно быть больше нуля. Введено: {Quantity}",
+    "Inventory:GoodsReceiptUnitPriceCannotBeNegative": "Цена за единицу не может быть отрицательной. Введено: {UnitPrice}",
+    "Inventory:GoodsReceiptMustHaveAtLeastOneLine": "Документ приёмки должен содержать хотя бы одну строку",
+    "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder": "Строка заказа '{PurchaseOrderLineId}' не относится к этому заказу",
+    "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine": "Для строки заказа '{PurchaseOrderLineId}' нельзя указать более одной строки приёмки в этом документе"
   }
 }

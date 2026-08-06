@@ -20,4 +20,12 @@ public static class InventorySettings
     /// düşümü atlanıp devam mı edilsin (false, varsayılan) - bkz. REST-104/136.
     /// </summary>
     public const string RejectSaleWithoutRecipe = GroupName + ".RejectSaleWithoutRecipe";
+
+    /// <summary>
+    /// Mal kabulde fatura birim fiyatının, sipariş birim fiyatından yüzde kaç sapmasına kadar
+    /// uyarı üretilmeyeceği eşiği (bkz. REST-158). Bu eşik yalnızca kullanıcıya UYARI göstermek
+    /// için kullanılır - sapma ne olursa olsun gerçekleşen (fatura) fiyat maliyete yazılır,
+    /// onay akışı Faz 2 kapsamı dışıdır.
+    /// </summary>
+    public const string PriceDeviationWarningThreshold = GroupName + ".PriceDeviationWarningThreshold";
 }

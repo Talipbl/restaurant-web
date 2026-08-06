@@ -35,6 +35,19 @@ namespace Restaurant.Inventory.Entities
         /// <summary>LineNetAmount * TaxRate / 100, 2 ondalığa yuvarlanmış.</summary>
         public decimal LineTaxAmount { get; private set; }
 
+        /// <summary>
+        /// Bu satır için bugüne kadar mal kabul edilen toplam miktar (bkz. REST-158). Satın alma
+        /// birimi cinsindendir (PurchaseUnitCode ile aynı birim) - stok tarafı ayrıca base unit'e
+        /// çevrilir (bkz. GoodsReceiptAppService).
+        /// </summary>
+        public decimal ReceivedQuantity { get; private set; }
+
+        /// <summary>
+        /// Quantity - ReceivedQuantity. Sıfır veya altına indiğinde satır tamamen kabul edilmiş
+        /// sayılır; negatif olması aşırı kabul (over-receipt) yapıldığı anlamına gelir.
+        /// </summary>
+        public decimal RemainingQuantity => Quantity - ReceivedQuantity;
+
         private PurchaseOrderLine() { }
 
         internal PurchaseOrderLine(
@@ -73,6 +86,16 @@ namespace Restaurant.Inventory.Entities
         {
             SetTaxRateCore(taxRate);
             Recalculate();
+        }
+
+        /// <summary>
+        /// Mal kabulde bu satıra kaydedilen miktarı ekler (bkz. REST-158). ReceivedQuantity
+        /// sipariş miktarını aşabilir (RemainingQuantity negatif olur) - fazla kabul reddedilmez,
+        /// uyarıyla izin verilir (bkz. PurchaseOrder.RegisterGoodsReceiptLine).
+        /// </summary>
+        internal void RegisterReceivedQuantity(decimal receivedQuantity)
+        {
+            ReceivedQuantity += receivedQuantity;
         }
 
         private void SetQuantityCore(decimal quantity)

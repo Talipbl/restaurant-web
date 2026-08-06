@@ -10,5 +10,8 @@ namespace Restaurant.Inventory.Dtos
         public decimal DefaultWasteRate { get; set; }
 
         public bool RejectSaleWithoutRecipe { get; set; }
+
+        [Range(0, 1000)]
+        public decimal PriceDeviationWarningThreshold { get; set; }
     }
 }

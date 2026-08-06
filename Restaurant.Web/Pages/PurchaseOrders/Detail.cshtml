@@ -34,6 +34,12 @@
                 <button type="button" id="markAsSentButton" class="btn btn-info d-none">
                     <i class="fa fa-truck"></i> @L["MarkAsSent"]
                 </button>
+                <a id="createGoodsReceiptButton" class="btn btn-success d-none">
+                    <i class="fa fa-truck-ramp-box"></i> @L["CreateGoodsReceipt"]
+                </a>
+                <a id="goodsReceiptHistoryButton" class="btn btn-outline-secondary">
+                    <i class="fa fa-clock-rotate-left"></i> @L["GoodsReceiptHistory"]
+                </a>
                 <button type="button" id="closePurchaseOrderButton" class="btn btn-success d-none">
                     <i class="fa fa-box-archive"></i> @L["Close"]
                 </button>
@@ -106,6 +112,8 @@
                     <th>@L["LineNetAmount"]</th>
                     <th>@L["LineTaxAmount"]</th>
                     <th>@L["LineTotalAmount"]</th>
+                    <th>@L["ReceivedQuantity"]</th>
+                    <th>@L["RemainingQuantity"]</th>
                     <th style="width: 100px;">@L["Actions"]</th>
                 </tr>
             </thead>

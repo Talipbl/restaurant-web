@@ -46,4 +46,11 @@ namespace Restaurant.Inventory
 
         public const int MaxCurrencyLength = 3;
     }
+
+    public static class GoodsReceiptConsts
+    {
+        public const int MaxDocumentNumberLength = 50;
+
+        public const int MaxNotesLength = 1000;
+    }
 }

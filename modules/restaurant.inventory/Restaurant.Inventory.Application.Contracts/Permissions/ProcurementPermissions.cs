@@ -31,6 +31,14 @@ public class ProcurementPermissions
         public const string Cancel = Default + ".Cancel";
     }
 
+    /// <summary>Mal kabul (bkz. REST-144/157/158). Belgeler immutable olduğundan Update/Delete yok.</summary>
+    public static class GoodsReceipts
+    {
+        public const string Default = GroupName + ".GoodsReceipts";
+        public const string View = Default + ".View";
+        public const string Create = Default + ".Create";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(ProcurementPermissions));

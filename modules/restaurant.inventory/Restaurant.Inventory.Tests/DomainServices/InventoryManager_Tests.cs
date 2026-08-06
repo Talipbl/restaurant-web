@@ -199,6 +199,76 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// REST-159: negatif başlangıç stoğunda ağırlıklı ortalama formülü anlamsız bir maliyet
+    /// üretebileceğinden (hatta negatif çıkabilir), bu durumda ortalama ALINMAZ - doğrudan yeni
+    /// alış fiyatı maliyet kabul edilir.
+    /// </summary>
+    [Fact]
+    public async Task Should_Use_New_Purchase_Price_Directly_When_Starting_Stock_Is_Negative()
+    {
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                await _settingManager.SetForCurrentTenantAsync(InventorySettings.AllowNegativeStock, "true");
+
+                var ingredient = await CreateTestIngredientAsync(initialStock: 0, unitCost: 10m);
+
+                // Stoğu negatife çek (ör. AllowNegativeStock açıkken yapılmış bir satış) - kabul
+                // sonrası da (-15) hâlâ negatif kalacağından AllowNegativeStock açık kalmalı.
+                ingredient.AdjustStock(-20m, "negative start for test", allowNegative: true);
+                await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+
+                await _inventoryManager.AddStockAsync(
+                    ingredient.Id,
+                    quantity: 5,
+                    unitCode: "kg",
+                    type: StockTransactionType.Purchase,
+                    unitCost: 50m);
+
+                var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+                reloaded.CurrentStock.ShouldBe(-15m); // -20 + 5
+                reloaded.UnitCost.ShouldBe(50m); // ağırlıklı ortalama DEĞİL, doğrudan yeni fiyat
+            });
+        }
+        finally
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                await _settingManager.SetForCurrentTenantAsync(InventorySettings.AllowNegativeStock, "false");
+            });
+        }
+    }
+
+    /// <summary>
+    /// Negatif başlangıç stoğu, eklenen miktarla tam sıfırlandığında (CurrentStock == 0) eski
+    /// (hatalı) ağırlıklı ortalama formülü sıfıra bölme hatası fırlatırdı - negatif-stok dalı bu
+    /// senaryoyu da (division'a hiç girmeyerek) güvenli hale getiriyor.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Throw_DivideByZero_When_Negative_Stock_Is_Exactly_Zeroed_Out()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 0, unitCost: 10m);
+
+            ingredient.AdjustStock(-5m, "negative start for test", allowNegative: true);
+            await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+
+            await _inventoryManager.AddStockAsync(
+                ingredient.Id,
+                quantity: 5,
+                unitCode: "kg",
+                type: StockTransactionType.Purchase,
+                unitCost: 30m);
+
+            var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+            reloaded.CurrentStock.ShouldBe(0m);
+            reloaded.UnitCost.ShouldBe(30m);
+        });
+    }
+
     #region Eşzamanlılık koruması (REST-76)
 
     /// <summary>

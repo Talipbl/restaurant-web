@@ -69,4 +69,15 @@ public static class InventoryErrorCodes
     public const string PurchaseOrderQuantityMustBePositive = "Inventory:PurchaseOrderQuantityMustBePositive";
     public const string PurchaseOrderUnitPriceCannotBeNegative = "Inventory:PurchaseOrderUnitPriceCannotBeNegative";
     public const string PurchaseOrderTaxRateInvalid = "Inventory:PurchaseOrderTaxRateInvalid";
+    public const string PurchaseOrderNotInReceivableStatus = "Inventory:PurchaseOrderNotInReceivableStatus";
+    public const string PurchaseOrderHasReceivedGoods = "Inventory:PurchaseOrderHasReceivedGoods";
+
+    /* ========================================
+     * GOODS RECEIPT (REST-144/157/158)
+     * ======================================== */
+    public const string GoodsReceiptQuantityMustBePositive = "Inventory:GoodsReceiptQuantityMustBePositive";
+    public const string GoodsReceiptUnitPriceCannotBeNegative = "Inventory:GoodsReceiptUnitPriceCannotBeNegative";
+    public const string GoodsReceiptMustHaveAtLeastOneLine = "Inventory:GoodsReceiptMustHaveAtLeastOneLine";
+    public const string GoodsReceiptLineNotFoundOnPurchaseOrder = "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder";
+    public const string DuplicateGoodsReceiptLineForPurchaseOrderLine = "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine";
 }

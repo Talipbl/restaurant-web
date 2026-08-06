@@ -72,6 +72,15 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(ProcurementPermissions.PurchaseOrders.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.GoodsReceipts,
+                displayName: l["GoodsReceipts"],
+                "~/GoodsReceipts",
+                icon: "fa fa-truck-ramp-box"
+            )
+            .RequirePermissions(ProcurementPermissions.GoodsReceipts.Default));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

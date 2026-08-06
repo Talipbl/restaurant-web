@@ -400,6 +400,36 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.goodsReceipt
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.goodsReceipt');
+
+    restaurant.inventory.controllers.goodsReceipt.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/goods-receipts/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.goodsReceipt.getList = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/goods-receipts' + abp.utils.buildQueryString([{ name: 'purchaseOrderId', value: input.purchaseOrderId }, { name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.goodsReceipt.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/goods-receipts',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

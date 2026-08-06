@@ -25,7 +25,8 @@ namespace Restaurant.Inventory.Services
             {
                 AllowNegativeStock = await SettingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock),
                 DefaultWasteRate = await SettingProvider.GetAsync<decimal>(InventorySettings.DefaultWasteRate),
-                RejectSaleWithoutRecipe = await SettingProvider.GetAsync<bool>(InventorySettings.RejectSaleWithoutRecipe)
+                RejectSaleWithoutRecipe = await SettingProvider.GetAsync<bool>(InventorySettings.RejectSaleWithoutRecipe),
+                PriceDeviationWarningThreshold = await SettingProvider.GetAsync<decimal>(InventorySettings.PriceDeviationWarningThreshold)
             };
         }
 
@@ -43,6 +44,10 @@ namespace Restaurant.Inventory.Services
             await _settingManager.SetForCurrentTenantAsync(
                 InventorySettings.RejectSaleWithoutRecipe,
                 input.RejectSaleWithoutRecipe.ToString());
+
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.PriceDeviationWarningThreshold,
+                input.PriceDeviationWarningThreshold.ToString(CultureInfo.InvariantCulture));
         }
     }
 }

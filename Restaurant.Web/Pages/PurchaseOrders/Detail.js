@@ -13,6 +13,7 @@
     var canMarkAsSent = abp.auth.isGranted('Procurement.PurchaseOrders.MarkAsSent');
     var canClose = abp.auth.isGranted('Procurement.PurchaseOrders.Close');
     var canCancel = abp.auth.isGranted('Procurement.PurchaseOrders.Cancel');
+    var canCreateGoodsReceipt = abp.auth.isGranted('Procurement.GoodsReceipts.Create');
 
     var purchaseOrderId = document.getElementById('PurchaseOrderId').value;
 
@@ -107,6 +108,12 @@
         document.getElementById('markAsSentButton').classList.toggle('d-none', !(canMarkAsSent && order.status === 3));
         document.getElementById('closePurchaseOrderButton').classList.toggle('d-none', !(canClose && order.status === 4));
         document.getElementById('cancelPurchaseOrderButton').classList.toggle('d-none', !(canCancel && order.status !== 5 && order.status !== 6));
+
+        var createGoodsReceiptButton = document.getElementById('createGoodsReceiptButton');
+        createGoodsReceiptButton.classList.toggle('d-none', !(canCreateGoodsReceipt && order.status === 4));
+        createGoodsReceiptButton.href = abp.appPath + 'GoodsReceipts/Create?purchaseOrderId=' + purchaseOrderId;
+
+        document.getElementById('goodsReceiptHistoryButton').href = abp.appPath + 'GoodsReceipts?purchaseOrderId=' + purchaseOrderId;
     }
 
     function renderLines(order) {
@@ -132,6 +139,8 @@
                 '<td>' + order.currency + ' ' + Number(line.lineNetAmount).toFixed(2) + '</td>' +
                 '<td>' + order.currency + ' ' + Number(line.lineTaxAmount).toFixed(2) + '</td>' +
                 '<td>' + order.currency + ' ' + Number(line.lineNetAmount + line.lineTaxAmount).toFixed(2) + '</td>' +
+                '<td>' + Number(line.receivedQuantity || 0) + ' ' + line.purchaseUnitCode + '</td>' +
+                '<td' + (line.remainingQuantity < 0 ? ' class="text-danger"' : '') + '>' + Number(line.remainingQuantity) + ' ' + line.purchaseUnitCode + '</td>' +
                 '<td class="d-flex gap-1">' +
                 (editable && canUpdate ? '<button type="button" class="btn btn-primary btn-sm action-edit-line" data-line-id="' + line.id + '"><i class="fa fa-edit"></i></button>' : '') +
                 (editable && canUpdate ? '<button type="button" class="btn btn-danger btn-sm action-remove-line" data-line-id="' + line.id + '"><i class="fa fa-trash"></i></button>' : '') +

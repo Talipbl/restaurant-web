@@ -34,6 +34,15 @@ public class InventorySettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true
             )
         );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.PriceDeviationWarningThreshold,
+                defaultValue: "10",
+                displayName: L("Setting:PriceDeviationWarningThreshold"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

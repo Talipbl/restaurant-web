@@ -19,4 +19,6 @@ public interface IInventoryDbContext : IEfCoreDbContext
     DbSet<SupplierIngredient> SupplierIngredients { get; set; }
 
     DbSet<PurchaseOrder> PurchaseOrders { get; set; }
+
+    DbSet<GoodsReceipt> GoodsReceipts { get; set; }
 }

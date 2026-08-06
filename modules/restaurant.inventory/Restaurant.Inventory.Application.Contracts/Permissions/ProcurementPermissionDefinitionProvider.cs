@@ -21,6 +21,10 @@ public class ProcurementPermissionDefinitionProvider : PermissionDefinitionProvi
         purchaseOrders.AddChild(ProcurementPermissions.PurchaseOrders.MarkAsSent, L("Permission:MarkAsSent"));
         purchaseOrders.AddChild(ProcurementPermissions.PurchaseOrders.Close, L("Permission:Close"));
         purchaseOrders.AddChild(ProcurementPermissions.PurchaseOrders.Cancel, L("Permission:Cancel"));
+
+        var goodsReceipts = myGroup.AddPermission(ProcurementPermissions.GoodsReceipts.Default, L("Permission:GoodsReceipts"));
+        goodsReceipts.AddChild(ProcurementPermissions.GoodsReceipts.View, L("Permission:View"));
+        goodsReceipts.AddChild(ProcurementPermissions.GoodsReceipts.Create, L("Permission:Create"));
     }
 
     private static LocalizableString L(string name)

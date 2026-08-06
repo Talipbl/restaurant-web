@@ -1,0 +1,87 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Inventory.Localization
+@using Restaurant.Inventory.Web.Pages.GoodsReceipts
+@model Restaurant.Inventory.Web.Pages.GoodsReceipts.IndexModel
+@inject IStringLocalizer<InventoryResource> L
+
+@{
+}
+<input type="hidden" id="GoodsReceiptsFilterPurchaseOrderId" value="@Model.PurchaseOrderId" />
+
+<abp-card>
+    <abp-card-header>
+        <h2>@L["GoodsReceiptHistory"]</h2>
+    </abp-card-header>
+    <abp-card-body>
+        <div class="row g-2 mb-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">@L["StartDate"]</label>
+                <input type="date" class="form-control" id="GoodsReceiptsFilterFromDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["EndDate"]</label>
+                <input type="date" class="form-control" id="GoodsReceiptsFilterToDate" />
+            </div>
+            <div class="col-md-2">
+                <button type="button" id="GoodsReceiptsFilterClearButton" class="btn btn-outline-secondary">@L["Clear"]</button>
+            </div>
+        </div>
+
+        <abp-table striped-rows="true" hoverable-rows="true" id="goodsReceiptsTable">
+            <thead>
+                <tr>
+                    <th>@L["DocumentNumber"]</th>
+                    <th>@L["ReceiptDate"]</th>
+                    <th>@L["OrderNumber"]</th>
+                    <th>@L["Supplier"]</th>
+                    <th>@L["TotalAmount"]</th>
+                    <th style="width: 80px;">@L["Actions"]</th>
+                </tr>
+            </thead>
+        </abp-table>
+        <p id="NoGoodsReceiptsMessage" class="text-muted d-none">@L["NoGoodsReceiptsFound"]</p>
+    </abp-card-body>
+</abp-card>
+
+<!-- Detail modal (read-only) -->
+<div class="modal fade" id="goodsReceiptDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L["GoodsReceiptDetail"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4"><strong>@L["DocumentNumber"]:</strong> <span id="GoodsReceiptDetail_DocumentNumber"></span></div>
+                    <div class="col-md-4"><strong>@L["ReceiptDate"]:</strong> <span id="GoodsReceiptDetail_ReceiptDate"></span></div>
+                    <div class="col-md-4"><strong>@L["OrderNumber"]:</strong> <span id="GoodsReceiptDetail_OrderNumber"></span></div>
+                    <div class="col-md-4"><strong>@L["Supplier"]:</strong> <span id="GoodsReceiptDetail_Supplier"></span></div>
+                    <div class="col-md-8"><strong>@L["Notes"]:</strong> <span id="GoodsReceiptDetail_Notes">-</span></div>
+                </div>
+                <table class="table table-sm table-striped">
+                    <thead>
+                        <tr>
+                            <th>@L["Ingredient"]</th>
+                            <th>@L["Quantity"]</th>
+                            <th>@L["UnitPrice"]</th>
+                            <th>@L["TaxRate"]</th>
+                            <th>@L["LineTotalAmount"]</th>
+                        </tr>
+                    </thead>
+                    <tbody id="GoodsReceiptDetail_LinesBody"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script src="~/client-proxies/inventory-proxy.js"></script>
+    <script src="~/Pages/GoodsReceipts/Index.js"></script>
+}

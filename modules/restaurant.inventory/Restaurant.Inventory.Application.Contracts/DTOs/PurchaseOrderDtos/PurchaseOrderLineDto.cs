@@ -28,5 +28,11 @@ namespace Restaurant.Inventory.Dtos.PurchaseOrderDtos
         public decimal LineTaxAmount { get; set; }
 
         public decimal LineTotalAmount => LineNetAmount + LineTaxAmount;
+
+        /// <summary>bkz. REST-158. Bu satır için bugüne kadar mal kabul edilen toplam miktar.</summary>
+        public decimal ReceivedQuantity { get; set; }
+
+        /// <summary>Quantity - ReceivedQuantity. Negatifse aşırı kabul yapılmış demektir.</summary>
+        public decimal RemainingQuantity => Quantity - ReceivedQuantity;
     }
 }

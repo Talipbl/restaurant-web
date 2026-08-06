@@ -565,6 +565,13 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(18, 2)
                     .IsRequired();
 
+                // bkz. REST-158 - mal kabul edilen miktarın satır bazında takibi. Quantity ile
+                // aynı hassasiyette (18,4) olmalı, aksi halde varsayılan (18,2) hassasiyet
+                // RemainingQuantity karşılaştırmalarında sessiz yuvarlama hatasına yol açar.
+                line.Property(x => x.ReceivedQuantity)
+                    .HasPrecision(18, 4)
+                    .HasDefaultValue(0);
+
                 line.HasOne<IngredientDefinition>()
                     .WithMany()
                     .HasForeignKey(x => x.IngredientDefinitionId)
@@ -575,6 +582,131 @@ public static class InventoryDbContextModelCreatingExtensions
 
                 line.HasIndex(x => x.IngredientDefinitionId)
                     .HasDatabaseName("IX_PurchaseOrderLines_IngredientDefinitionId");
+            });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<GoodsReceipt>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "GoodsReceipts", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.PurchaseOrderId)
+                .IsRequired();
+
+            b.Property(x => x.ReceiptDate)
+                .IsRequired();
+
+            b.Property(x => x.DocumentNumber)
+                .IsRequired()
+                .HasMaxLength(GoodsReceiptConsts.MaxDocumentNumberLength);
+
+            b.Property(x => x.Notes)
+                .HasMaxLength(GoodsReceiptConsts.MaxNotesLength)
+                .IsRequired(false);
+
+            b.Property(x => x.TotalNetAmount)
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.TotalTaxAmount)
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // Sipariş silinemez - geçmiş mal kabulleri raporlama/mutabakat için korunmalı (bkz.
+            // PurchaseOrder -> Supplier ile aynı gerekçe).
+            b.HasOne<PurchaseOrder>()
+                .WithMany()
+                .HasForeignKey(x => x.PurchaseOrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            b.HasIndex(x => x.PurchaseOrderId)
+                .HasDatabaseName("IX_GoodsReceipts_PurchaseOrderId");
+
+            b.HasIndex(x => x.DocumentNumber)
+                .HasDatabaseName("IX_GoodsReceipts_DocumentNumber");
+
+            /* ========================================
+             * OWNED COLLECTION: Lines
+             * ======================================== */
+
+            b.OwnsMany(x => x.Lines, line =>
+            {
+                line.ToTable(
+                    InventoryDbProperties.DbTablePrefix + "GoodsReceiptLines",
+                    InventoryDbProperties.DbSchema
+                );
+
+                line.WithOwner().HasForeignKey("GoodsReceiptId");
+
+                line.HasKey(x => x.Id);
+                line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                line.Property(x => x.PurchaseOrderLineId)
+                    .IsRequired();
+
+                line.Property(x => x.IngredientDefinitionId)
+                    .IsRequired();
+
+                line.Property(x => x.Quantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.PurchaseUnitCode)
+                    .IsRequired()
+                    .HasMaxLength(SupplierIngredientConsts.MaxPurchaseUnitCodeLength);
+
+                line.Property(x => x.UnitPrice)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.TaxRate)
+                    .HasPrecision(5, 2)
+                    .IsRequired();
+
+                line.Property(x => x.LineNetAmount)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                line.Property(x => x.LineTaxAmount)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                line.Property(x => x.PriceDeviationPercent)
+                    .HasPrecision(9, 2)
+                    .IsRequired(false);
+
+                line.HasOne<IngredientDefinition>()
+                    .WithMany()
+                    .HasForeignKey(x => x.IngredientDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                line.HasIndex("GoodsReceiptId")
+                    .HasDatabaseName("IX_GoodsReceiptLines_GoodsReceiptId");
+
+                line.HasIndex(x => x.IngredientDefinitionId)
+                    .HasDatabaseName("IX_GoodsReceiptLines_IngredientDefinitionId");
+
+                line.HasIndex(x => x.PurchaseOrderLineId)
+                    .HasDatabaseName("IX_GoodsReceiptLines_PurchaseOrderLineId");
             });
 
             // Soft delete filtresi (ABP otomatik ekler)

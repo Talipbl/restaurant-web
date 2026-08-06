@@ -219,10 +219,8 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Elle kapatma (bkz. REST-153: "hem otomatik ... hem elle mümkün"). Otomatik kapatma,
-        /// mal kabul edilen miktarların takip edildiği REST-158 kapsamına girer - bu ticket'ta
-        /// (REST-143/152) satırlarda alınan miktar alanı bulunmadığından yalnızca elle kapatma
-        /// uygulanır.
+        /// Elle kapatma (bkz. REST-153: "hem otomatik ... hem elle mümkün"). Otomatik kapatma
+        /// için bkz. CloseIfFullyReceived (REST-158).
         /// </summary>
         public void Close()
         {
@@ -233,17 +231,54 @@ namespace Restaurant.Inventory.Entities
 
         /// <summary>
         /// İptal. REST-153: "hiç mal kabul yapılmamış siparişler için mümkün; kısmi kabul görmüş
-        /// sipariş iptal edilemez, Kapalı'ya alınır". Mal kabul (goods receipt) takibi REST-158
-        /// kapsamına girer ve bu ticket'ta (REST-143) henüz yok - dolayısıyla bu kısıt burada
-        /// UYGULANAMAZ; REST-158 satır bazında alınan miktarı eklediğinde bu metot, kısmi kabul
-        /// görmüş siparişler için InvalidPurchaseOrderStatusTransition fırlatacak şekilde
-        /// güncellenmelidir.
+        /// sipariş iptal edilemez, Kapalı'ya alınır" - bkz. REST-158.
         /// </summary>
         public void Cancel()
         {
             EnsureTransition(PurchaseOrderStatus.Cancelled);
 
+            if (Lines.Any(l => l.ReceivedQuantity > 0))
+            {
+                throw new BusinessException(InventoryErrorCodes.PurchaseOrderHasReceivedGoods)
+                    .WithData("OrderNumber", OrderNumber);
+            }
+
             Status = PurchaseOrderStatus.Cancelled;
+        }
+
+        #endregion
+
+        #region Mal kabul entegrasyonu (bkz. REST-158)
+
+        /// <summary>
+        /// Bir GoodsReceiptLine'ın kabul ettiği miktarı, ait olduğu sipariş satırına işler.
+        /// Yalnızca Gönderildi durumundaki siparişlere mal kabul yapılabilir - satırlar bu
+        /// noktada zaten dondurulmuştur (bkz. LineEditableStatuses), dolayısıyla ReceivedQuantity
+        /// güncellemesi EnsureLinesEditable'dan BAĞIMSIZ, ayrı bir izinli yoldur.
+        /// </summary>
+        public void RegisterGoodsReceiptLine(int purchaseOrderLineId, decimal receivedQuantity)
+        {
+            if (Status != PurchaseOrderStatus.Sent)
+            {
+                throw new BusinessException(InventoryErrorCodes.PurchaseOrderNotInReceivableStatus)
+                    .WithData("Status", Status);
+            }
+
+            var line = GetLineOrThrow(purchaseOrderLineId);
+            line.RegisterReceivedQuantity(receivedQuantity);
+        }
+
+        /// <summary>
+        /// Tüm satırlarda kalan miktar &lt;= 0 olduğunda siparişi otomatik Kapalı'ya taşır (bkz.
+        /// REST-158: "Tüm satırlarda kalan &lt;= 0 olduğunda sipariş otomatik Kapalı'ya geçer").
+        /// Sent dışı bir durumda (örn. zaten Kapalı) çağrılırsa sessizce hiçbir şey yapmaz.
+        /// </summary>
+        public void CloseIfFullyReceived()
+        {
+            if (Status == PurchaseOrderStatus.Sent && Lines.All(l => l.RemainingQuantity <= 0))
+            {
+                Status = PurchaseOrderStatus.Closed;
+            }
         }
 
         #endregion
@@ -267,6 +302,18 @@ namespace Restaurant.Inventory.Entities
             {
                 throw new BusinessException(InventoryErrorCodes.PurchaseOrderLineNotFound);
             }
+        }
+
+        private PurchaseOrderLine GetLineOrThrow(int lineId)
+        {
+            var line = Lines.FirstOrDefault(l => l.Id == lineId);
+
+            if (line == null)
+            {
+                throw new BusinessException(InventoryErrorCodes.PurchaseOrderLineNotFound);
+            }
+
+            return line;
         }
 
         private void EnsureTransition(PurchaseOrderStatus target)

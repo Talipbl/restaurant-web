@@ -301,10 +301,25 @@ namespace Restaurant.Inventory.Services
             // Maliyet güncelleme (alış işleminde varsa)
             if (unitCost.HasValue && type == StockTransactionType.Purchase)
             {
-                // Basit ortalama maliyet hesabı (ileride FIFO/LIFO eklenebilir)
-                var totalValue = (stockBeforeAdd * ingredient.UnitCost) +
-                                 (quantityInBase * unitCost.Value);
-                var newUnitCost = totalValue / ingredient.CurrentStock;
+                decimal newUnitCost;
+
+                if (stockBeforeAdd < 0)
+                {
+                    // REST-159: negatif başlangıç stoğunda ağırlıklı ortalama formülü anlamsız
+                    // (hatta negatif/dengesiz) bir birim maliyet üretebilir - bu durumda ortalama
+                    // alınmaz, doğrudan yeni alış fiyatı maliyet kabul edilir. Bu aynı zamanda
+                    // stockBeforeAdd >= 0 iken teorik olarak imkansız olan CurrentStock == 0'a
+                    // bölme senaryosunu da (stockBeforeAdd negatif ve quantityInBase'i tam
+                    // sıfırlıyorsa) bertaraf eder.
+                    newUnitCost = unitCost.Value;
+                }
+                else
+                {
+                    // Basit ortalama maliyet hesabı (ileride FIFO/LIFO eklenebilir)
+                    var totalValue = (stockBeforeAdd * ingredient.UnitCost) +
+                                     (quantityInBase * unitCost.Value);
+                    newUnitCost = totalValue / ingredient.CurrentStock;
+                }
 
                 ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
             }
