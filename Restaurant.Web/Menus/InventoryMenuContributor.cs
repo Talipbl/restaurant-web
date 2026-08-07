@@ -90,6 +90,15 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(ProcurementPermissions.OrderSuggestions.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.StockCounts,
+                displayName: l["StockCounts"],
+                "~/StockCounts",
+                icon: "fa fa-clipboard-check"
+            )
+            .RequirePermissions(InventoryPermissions.StockCounts.Default));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

@@ -77,6 +77,27 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
             return grouped.ToDictionary(x => x.IngredientId, x => x.Sum);
         }
 
+        public async Task<List<Guid>> GetIngredientIdsWithActivitySinceAsync(
+            IEnumerable<Guid> ingredientIds,
+            DateTime since,
+            CancellationToken cancellationToken = default)
+        {
+            var idList = ingredientIds.ToList();
+
+            if (idList.Count == 0)
+            {
+                return new List<Guid>();
+            }
+
+            var query = await GetQueryableAsync();
+
+            return await query
+                .Where(t => idList.Contains(t.IngredientId) && t.CreationTime >= since)
+                .Select(t => t.IngredientId)
+                .Distinct()
+                .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+
         private async Task<IQueryable<StockTransaction>> ApplyFilterAsync(
             Guid? ingredientId,
             StockTransactionType? type,

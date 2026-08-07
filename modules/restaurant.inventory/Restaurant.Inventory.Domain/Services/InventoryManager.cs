@@ -143,11 +143,12 @@ namespace Restaurant.Inventory.Services
             StockTransactionType type,
             string? referenceNumber = null,
             string? notes = null,
-            int? orderLineId = null)
+            int? orderLineId = null,
+            bool bypassStockSufficiencyCheck = false)
         {
             return ExecuteWithConcurrencyRetryAsync(
                 ingredientId,
-                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes, orderLineId));
+                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes, orderLineId, bypassStockSufficiencyCheck));
         }
 
         private async Task<StockTransaction> ConsumeStockOnceAsync(
@@ -157,7 +158,8 @@ namespace Restaurant.Inventory.Services
             StockTransactionType type,
             string? referenceNumber,
             string? notes,
-            int? orderLineId = null)
+            int? orderLineId = null,
+            bool bypassStockSufficiencyCheck = false)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
@@ -165,7 +167,10 @@ namespace Restaurant.Inventory.Services
             // Birim dönüşümü
             var quantityInBase = definition.ConvertToBaseUnit(quantity, unitCode);
 
-            var allowNegativeStock = await IsNegativeStockAllowedAsync();
+            // bypassStockSufficiencyCheck: REST-167 - sayım onayı otoritedir, AllowNegativeStock
+            // ayarına tabi olamaz. Fiziksel gerçek sayım sonucu, ayar kapalıyken bile yazılabilmeli
+            // (ör. onaya kadar geçen satışlarla güncel stok teorikten de düşük olabilir).
+            var allowNegativeStock = await IsNegativeStockAllowedAsync() || bypassStockSufficiencyCheck;
 
             // Stok yeterli mi kontrol (tenant negatif stoğa izin vermiyorsa)
             if (!allowNegativeStock && ingredient.CurrentStock < quantityInBase)

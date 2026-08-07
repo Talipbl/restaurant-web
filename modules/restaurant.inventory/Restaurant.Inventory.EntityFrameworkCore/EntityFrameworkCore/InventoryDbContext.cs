@@ -22,6 +22,8 @@ public class InventoryDbContext : OrganizationUnitFilteredDbContext<InventoryDbC
 
     public DbSet<GoodsReceipt> GoodsReceipts { get; set; }
 
+    public DbSet<StockCount> StockCounts { get; set; }
+
     public InventoryDbContext(DbContextOptions<InventoryDbContext> options)
         : base(options)
     {

@@ -39,6 +39,13 @@
     "Inventory:GoodsReceiptMustHaveAtLeastOneLine": "Документ приёмки должен содержать хотя бы одну строку",
     "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder": "Строка заказа '{PurchaseOrderLineId}' не относится к этому заказу",
     "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine": "Для строки заказа '{PurchaseOrderLineId}' нельзя указать более одной строки приёмки в этом документе",
-    "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine": "Выберите хотя бы одну позицию для преобразования"
+    "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine": "Выберите хотя бы одну позицию для преобразования",
+    "Inventory:InvalidStockCountStatusTransition": "Переход из статуса '{CurrentStatus}' в '{TargetStatus}' недопустим",
+    "Inventory:StockCountLineNotFound": "Строка инвентаризации не найдена",
+    "Inventory:StockCountNotEditableInCurrentStatus": "Инвентаризацию нельзя редактировать в статусе '{Status}'",
+    "Inventory:StockCountMustHaveAtLeastOneLine": "Инвентаризация должна охватывать хотя бы один ингредиент",
+    "Inventory:DuplicateIngredientInStockCount": "Один и тот же ингредиент не может встречаться в инвентаризации более одного раза",
+    "Inventory:StockCountActualQuantityCannotBeNegative": "Фактическое количество не может быть отрицательным. Введено: {ActualQuantity}",
+    "Inventory:StockCountSessionAlreadyOpen": "В этом филиале уже есть открытая (Черновик или В процессе) сессия инвентаризации"
   }
 }

@@ -453,6 +453,58 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.stockCount
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.stockCount');
+
+    restaurant.inventory.controllers.stockCount.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-counts/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockCount.getList = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-counts' + abp.utils.buildQueryString([{ name: 'status', value: input.status }, { name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockCount.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-counts',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockCount.setLineActualQuantity = function(id, ingredientId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-counts/' + id + '/lines/' + ingredientId + '',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockCount.approve = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-counts/' + id + '/approve',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockCount.cancel = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-counts/' + id + '/cancel',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

@@ -712,5 +712,109 @@ public static class InventoryDbContextModelCreatingExtensions
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);
         });
+
+        builder.Entity<StockCount>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "StockCounts", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.CountNumber)
+                .IsRequired()
+                .HasMaxLength(StockCountConsts.MaxCountNumberLength);
+
+            b.Property(x => x.Status)
+                .HasConversion<int>()
+                .HasDefaultValue(StockCountStatus.Draft)
+                .IsRequired();
+
+            b.Property(x => x.IsFullCount)
+                .IsRequired();
+
+            b.Property(x => x.SnapshotTime)
+                .IsRequired(false);
+
+            b.Property(x => x.Notes)
+                .HasMaxLength(StockCountConsts.MaxNotesLength)
+                .IsRequired(false);
+
+            b.Property(x => x.ApprovedByUserId)
+                .IsRequired(false);
+
+            b.Property(x => x.ApprovedAt)
+                .IsRequired(false);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            // Sayım numarası tenant sınırları içinde benzersiz - bkz. PurchaseOrder.OrderNumber
+            // ile aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(StockCount.CountNumber))
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_StockCounts_TenantId_CountNumber");
+
+            b.HasIndex(x => x.Status)
+                .HasDatabaseName("IX_StockCounts_Status");
+
+            /* ========================================
+             * OWNED COLLECTION: Lines
+             * ======================================== */
+
+            b.OwnsMany(x => x.Lines, line =>
+            {
+                line.ToTable(
+                    InventoryDbProperties.DbTablePrefix + "StockCountLines",
+                    InventoryDbProperties.DbSchema
+                );
+
+                line.WithOwner().HasForeignKey("StockCountId");
+
+                line.HasKey(x => x.Id);
+                line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                line.Property(x => x.IngredientId)
+                    .IsRequired();
+
+                line.Property(x => x.TheoreticalQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.ActualQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired(false);
+
+                line.Property(x => x.UnitCostAtSnapshot)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                // Ingredient (şube stok kaydı) silinemez - geçmiş sayım satırları raporlama için
+                // korunmalı (bkz. PurchaseOrderLine -> IngredientDefinition ile aynı gerekçe).
+                line.HasOne<Ingredient>()
+                    .WithMany()
+                    .HasForeignKey(x => x.IngredientId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                line.HasIndex("StockCountId")
+                    .HasDatabaseName("IX_StockCountLines_StockCountId");
+
+                line.HasIndex(x => x.IngredientId)
+                    .HasDatabaseName("IX_StockCountLines_IngredientId");
+            });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
     }
 }

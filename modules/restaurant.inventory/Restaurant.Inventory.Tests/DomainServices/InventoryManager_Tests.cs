@@ -143,6 +143,29 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
+    /// REST-167: sayım onayı otoritedir, AllowNegativeStock ayarına tabi olamaz -
+    /// bypassStockSufficiencyCheck:true, ayar kapalıyken (varsayılan) bile InsufficientStock
+    /// fırlatılmasını engellemeli ve stoğun negatife düşmesine izin vermeli.
+    /// </summary>
+    [Fact]
+    public async Task Should_Bypass_InsufficientStock_Check_When_Requested()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 10m);
+
+            var transaction = await _inventoryManager.ConsumeStockAsync(
+                ingredient.Id, quantity: 20, unitCode: "kg", type: StockTransactionType.Adjustment,
+                bypassStockSufficiencyCheck: true);
+
+            transaction.Quantity.ShouldBe(-20m);
+
+            var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+            reloaded.CurrentStock.ShouldBe(-10m);
+        });
+    }
+
+    /// <summary>
     /// REST-74: InventorySettings.AllowNegativeStock "true" iken ConsumeStockAsync artık
     /// InsufficientStock fırlatmıyor, stok negatife düşebiliyor.
     /// </summary>

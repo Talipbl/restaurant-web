@@ -43,6 +43,17 @@ public class InventoryPermissions
         public const string Create = Default + ".Create";
     }
 
+    /// <summary>Envanter sayımı (bkz. REST-146). Onaylama, oluşturma/düzenlemeden AYRI tutulur (bkz. PurchaseOrders.Approve ile aynı gerekçe).</summary>
+    public static class StockCounts
+    {
+        public const string Default = GroupName + ".StockCounts";
+        public const string View = Default + ".View";
+        public const string Create = Default + ".Create";
+        public const string Update = Default + ".Update";
+        public const string Approve = Default + ".Approve";
+        public const string Cancel = Default + ".Cancel";
+    }
+
     public static class Settings
     {
         public const string Default = GroupName + ".Settings";

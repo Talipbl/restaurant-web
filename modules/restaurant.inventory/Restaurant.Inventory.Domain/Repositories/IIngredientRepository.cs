@@ -31,6 +31,12 @@ namespace Restaurant.Inventory.Repositories
         Task<List<IngredientWithDefinition>> GetActiveListWithDefinitionAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Verilen ID listesindeki ingredient'leri (stok kayıtları) tanımlarıyla birlikte getirir
+        /// (bkz. REST-165 - kısmi sayım kapsamı seçimi).
+        /// </summary>
+        Task<List<IngredientWithDefinition>> GetListWithDefinitionByIdsAsync(IEnumerable<Guid> ingredientIds, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Verilen ingredient (stok) ID'lerinin tanım adlarını getirir (toplu yetersiz stok mesajı için).
         /// </summary>
         Task<List<string>> GetDefinitionNamesAsync(IEnumerable<Guid> ingredientIds, CancellationToken cancellationToken = default);

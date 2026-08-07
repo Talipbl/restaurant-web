@@ -37,5 +37,15 @@ namespace Restaurant.Inventory.Repositories
             DateTime startDate,
             DateTime endDateExclusive,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Verilen ingredient'lerden, belirtilen andan SONRA (tip fark etmeksizin) en az bir stok
+        /// hareketi olanların ID'lerini döner (bkz. REST-167 - sayım onay ekranı, StockCount.
+        /// SnapshotTime'dan sonra oluşan hareketler için uyarı gösterir, engellemez).
+        /// </summary>
+        Task<List<Guid>> GetIngredientIdsWithActivitySinceAsync(
+            IEnumerable<Guid> ingredientIds,
+            DateTime since,
+            CancellationToken cancellationToken = default);
     }
 }

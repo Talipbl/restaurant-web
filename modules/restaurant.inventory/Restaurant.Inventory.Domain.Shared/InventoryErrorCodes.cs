@@ -85,4 +85,15 @@ public static class InventoryErrorCodes
      * ORDER SUGGESTIONS (REST-145/161/162/163)
      * ======================================== */
     public const string OrderSuggestionConversionMustHaveAtLeastOneLine = "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine";
+
+    /* ========================================
+     * STOCK COUNT (REST-146/164/165/166/167)
+     * ======================================== */
+    public const string InvalidStockCountStatusTransition = "Inventory:InvalidStockCountStatusTransition";
+    public const string StockCountLineNotFound = "Inventory:StockCountLineNotFound";
+    public const string StockCountNotEditableInCurrentStatus = "Inventory:StockCountNotEditableInCurrentStatus";
+    public const string StockCountMustHaveAtLeastOneLine = "Inventory:StockCountMustHaveAtLeastOneLine";
+    public const string DuplicateIngredientInStockCount = "Inventory:DuplicateIngredientInStockCount";
+    public const string StockCountActualQuantityCannotBeNegative = "Inventory:StockCountActualQuantityCannotBeNegative";
+    public const string StockCountSessionAlreadyOpen = "Inventory:StockCountSessionAlreadyOpen";
 }

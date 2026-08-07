@@ -50,4 +50,18 @@ namespace Restaurant.Inventory
         PreferredSupplierHadNoCurrentPrice = 3, // Tercih edilen tedarikçinin güncel fiyatı yok, en düşük fiyata düşüldü
         NoSupplierPriceFound = 4             // Hiçbir tedarikçide geçerli fiyat yok
     }
+
+    /// <summary>
+    /// Envanter sayımı (bkz. REST-146) oturum yaşam döngüsü. Geçerli geçişler:
+    /// Taslak -> Sayımda | İptal
+    /// Sayımda -> Onaylandı | İptal
+    /// Onaylandı / İptal -> terminal, geçiş yok
+    /// </summary>
+    public enum StockCountStatus
+    {
+        Draft = 1,      // Taslak
+        Counting = 2,   // Sayımda
+        Approved = 3,   // Onaylandı
+        Cancelled = 4   // İptal
+    }
 }
