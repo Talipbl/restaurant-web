@@ -156,6 +156,21 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
+        /// Verilen birim başına fiyatı base unit başına fiyata çevirir (bkz. REST-197/2). Örn.
+        /// "koli" başına 250 TL, 1 koli = 25 kg ise -> 10 TL/kg. ConvertToBaseUnit(quantity, ...)
+        /// ile SİMETRİKTİR: miktar çarpılırken fiyat bölünür, çünkü fiyat miktarın tersi yönde
+        /// ölçeklenir (aynı toplam tutarı ifade eder: quantity * unitCost değişmez).
+        /// </summary>
+        public decimal ConvertUnitCostToBaseUnit(decimal costPerUnit, string unitCode)
+        {
+            if (unitCode == BaseUnit.Code)
+                return costPerUnit;
+
+            var baseUnitsPerUnit = ConvertToBaseUnit(1, unitCode);
+            return costPerUnit / baseUnitsPerUnit;
+        }
+
+        /// <summary>
         /// Alış için kullanılabilir birimleri getir
         /// </summary>
         public IEnumerable<UnitOfMeasure> GetPurchaseUnits()

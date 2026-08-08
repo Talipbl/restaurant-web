@@ -11,4 +11,13 @@ public class InventoryMenus
     public const string Suppliers = Prefix + ".Suppliers";
 
     public const string StockTransactions = Prefix + ".StockTransactions";
+
+    public const string PurchaseOrders = Prefix + ".PurchaseOrders";
+
+    public const string GoodsReceipts = Prefix + ".GoodsReceipts";
+
+    public const string OrderSuggestions = Prefix + ".OrderSuggestions";
+
+    public const string StockCounts = Prefix + ".StockCounts";
+    public const string StockTransfers = Prefix + ".StockTransfers";
 }

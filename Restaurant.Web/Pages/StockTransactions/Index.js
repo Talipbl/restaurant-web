@@ -18,7 +18,8 @@
         2: l('TypeSale'),
         3: l('TypeAdjustment'),
         4: l('TypeWaste'),
-        5: l('TypeReturn')
+        5: l('TypeReturn'),
+        6: l('TypeTransfer')
     };
 
     function formatQuantity(value) {

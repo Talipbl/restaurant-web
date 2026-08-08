@@ -135,6 +135,14 @@ namespace Restaurant.Inventory.Services
                             input.Notes);
                     break;
 
+                case StockTransactionType.Transfer:
+                    // REST-170: Serbest tek yönlü transfer fişi BİLEREK reddediliyor - karşı taraf
+                    // hareketsiz kalan bir çıkış/giriş oluşurdu, tam da REST-147'nin StockTransfer
+                    // belgesiyle çözdüğü sorun. Transfer hareketleri yalnızca StockTransferAppService
+                    // (bkz. REST-172, Send/Receive) üzerinden, birbirine belge/transfer numarasıyla
+                    // bağlı ÇİFT hareket olarak oluşur.
+                    throw new BusinessException(InventoryErrorCodes.InvalidTransactionType);
+
                 default:
                     throw new BusinessException(InventoryErrorCodes.InvalidTransactionType);
             }

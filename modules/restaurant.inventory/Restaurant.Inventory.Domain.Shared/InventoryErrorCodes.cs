@@ -57,4 +57,59 @@ public static class InventoryErrorCodes
     public const string MultipleCurrentSupplierIngredientPricesFound = "Inventory:MultipleCurrentSupplierIngredientPricesFound";
     public const string SupplierIngredientCurrencyMismatch = "Inventory:SupplierIngredientCurrencyMismatch";
     public const string SupplierIngredientValidToBeforeValidFrom = "Inventory:SupplierIngredientValidToBeforeValidFrom";
+
+    /* ========================================
+     * PURCHASE ORDER (REST-143)
+     * ======================================== */
+    public const string InvalidPurchaseOrderStatusTransition = "Inventory:InvalidPurchaseOrderStatusTransition";
+    public const string PurchaseOrderLineNotFound = "Inventory:PurchaseOrderLineNotFound";
+    public const string PurchaseOrderNotEditableInCurrentStatus = "Inventory:PurchaseOrderNotEditableInCurrentStatus";
+    public const string PurchaseOrderMustHaveAtLeastOneLine = "Inventory:PurchaseOrderMustHaveAtLeastOneLine";
+    public const string DuplicatePurchaseOrderNumber = "Inventory:DuplicatePurchaseOrderNumber";
+    public const string PurchaseOrderQuantityMustBePositive = "Inventory:PurchaseOrderQuantityMustBePositive";
+    public const string PurchaseOrderUnitPriceCannotBeNegative = "Inventory:PurchaseOrderUnitPriceCannotBeNegative";
+    public const string PurchaseOrderTaxRateInvalid = "Inventory:PurchaseOrderTaxRateInvalid";
+    public const string PurchaseOrderNotInReceivableStatus = "Inventory:PurchaseOrderNotInReceivableStatus";
+    public const string PurchaseOrderHasReceivedGoods = "Inventory:PurchaseOrderHasReceivedGoods";
+
+    /* ========================================
+     * GOODS RECEIPT (REST-144/157/158)
+     * ======================================== */
+    public const string GoodsReceiptQuantityMustBePositive = "Inventory:GoodsReceiptQuantityMustBePositive";
+    public const string GoodsReceiptUnitPriceCannotBeNegative = "Inventory:GoodsReceiptUnitPriceCannotBeNegative";
+    public const string GoodsReceiptMustHaveAtLeastOneLine = "Inventory:GoodsReceiptMustHaveAtLeastOneLine";
+    public const string GoodsReceiptLineNotFoundOnPurchaseOrder = "Inventory:GoodsReceiptLineNotFoundOnPurchaseOrder";
+    public const string DuplicateGoodsReceiptLineForPurchaseOrderLine = "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine";
+
+    /* ========================================
+     * ORDER SUGGESTIONS (REST-145/161/162/163)
+     * ======================================== */
+    public const string OrderSuggestionConversionMustHaveAtLeastOneLine = "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine";
+
+    /* ========================================
+     * STOCK COUNT (REST-146/164/165/166/167)
+     * ======================================== */
+    public const string InvalidStockCountStatusTransition = "Inventory:InvalidStockCountStatusTransition";
+    public const string StockCountLineNotFound = "Inventory:StockCountLineNotFound";
+    public const string StockCountNotEditableInCurrentStatus = "Inventory:StockCountNotEditableInCurrentStatus";
+    public const string StockCountMustHaveAtLeastOneLine = "Inventory:StockCountMustHaveAtLeastOneLine";
+    public const string DuplicateIngredientInStockCount = "Inventory:DuplicateIngredientInStockCount";
+    public const string StockCountActualQuantityCannotBeNegative = "Inventory:StockCountActualQuantityCannotBeNegative";
+    public const string StockCountSessionAlreadyOpen = "Inventory:StockCountSessionAlreadyOpen";
+
+    /* ========================================
+     * STOCK TRANSFER (REST-147/170/171/172/173)
+     * ======================================== */
+    public const string StockTransferSourceEqualsDestination = "Inventory:StockTransferSourceEqualsDestination";
+    public const string StockTransferNotEditableInCurrentStatus = "Inventory:StockTransferNotEditableInCurrentStatus";
+    public const string StockTransferMustHaveAtLeastOneLine = "Inventory:StockTransferMustHaveAtLeastOneLine";
+    public const string StockTransferQuantityMustBePositive = "Inventory:StockTransferQuantityMustBePositive";
+    public const string DuplicateIngredientDefinitionInStockTransfer = "Inventory:DuplicateIngredientDefinitionInStockTransfer";
+    public const string InvalidStockTransferStatusTransition = "Inventory:InvalidStockTransferStatusTransition";
+    public const string StockTransferReceivedQuantityCannotBeNegative = "Inventory:StockTransferReceivedQuantityCannotBeNegative";
+    public const string StockTransferReceivedQuantityExceedsSent = "Inventory:StockTransferReceivedQuantityExceedsSent";
+    public const string StockTransferReceivedQuantityRequiredForAllLines = "Inventory:StockTransferReceivedQuantityRequiredForAllLines";
+    public const string StockTransferOnlySourceBranchCanSend = "Inventory:StockTransferOnlySourceBranchCanSend";
+    public const string StockTransferOnlyDestinationBranchCanReceive = "Inventory:StockTransferOnlyDestinationBranchCanReceive";
+    public const string StockTransferOnlyDestinationBranchCanCancel = "Inventory:StockTransferOnlyDestinationBranchCanCancel";
 }

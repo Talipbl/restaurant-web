@@ -34,6 +34,42 @@ public class InventorySettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true
             )
         );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.PriceDeviationWarningThreshold,
+                defaultValue: "10",
+                displayName: L("Setting:PriceDeviationWarningThreshold"),
+                isVisibleToClients: true
+            )
+        );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.ConsumptionLookbackDays,
+                defaultValue: "30",
+                displayName: L("Setting:ConsumptionLookbackDays"),
+                isVisibleToClients: true
+            )
+        );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.SafetyStockDays,
+                defaultValue: "3",
+                displayName: L("Setting:SafetyStockDays"),
+                isVisibleToClients: true
+            )
+        );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.DefaultLeadTimeDays,
+                defaultValue: "7",
+                displayName: L("Setting:DefaultLeadTimeDays"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

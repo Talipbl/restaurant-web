@@ -24,6 +24,9 @@ public class InventorySettingsAppService_Tests : InventoryIntegrationTestBase
 
             settings.AllowNegativeStock.ShouldBeFalse();
             settings.DefaultWasteRate.ShouldBe(0m);
+            settings.ConsumptionLookbackDays.ShouldBe(30);
+            settings.SafetyStockDays.ShouldBe(3);
+            settings.DefaultLeadTimeDays.ShouldBe(7);
         });
     }
 
@@ -35,7 +38,10 @@ public class InventorySettingsAppService_Tests : InventoryIntegrationTestBase
             await _inventorySettingsAppService.UpdateAsync(new UpdateInventorySettingsDto
             {
                 AllowNegativeStock = true,
-                DefaultWasteRate = 7.5m
+                DefaultWasteRate = 7.5m,
+                ConsumptionLookbackDays = 45,
+                SafetyStockDays = 5,
+                DefaultLeadTimeDays = 10
             });
         });
 
@@ -47,6 +53,9 @@ public class InventorySettingsAppService_Tests : InventoryIntegrationTestBase
 
                 settings.AllowNegativeStock.ShouldBeTrue();
                 settings.DefaultWasteRate.ShouldBe(7.5m);
+                settings.ConsumptionLookbackDays.ShouldBe(45);
+                settings.SafetyStockDays.ShouldBe(5);
+                settings.DefaultLeadTimeDays.ShouldBe(10);
             });
         }
         finally
@@ -58,7 +67,10 @@ public class InventorySettingsAppService_Tests : InventoryIntegrationTestBase
                 await _inventorySettingsAppService.UpdateAsync(new UpdateInventorySettingsDto
                 {
                     AllowNegativeStock = false,
-                    DefaultWasteRate = 0m
+                    DefaultWasteRate = 0m,
+                    ConsumptionLookbackDays = 30,
+                    SafetyStockDays = 3,
+                    DefaultLeadTimeDays = 7
                 });
             });
         }

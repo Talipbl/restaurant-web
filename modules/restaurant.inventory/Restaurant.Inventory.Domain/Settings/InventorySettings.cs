@@ -20,4 +20,30 @@ public static class InventorySettings
     /// düşümü atlanıp devam mı edilsin (false, varsayılan) - bkz. REST-104/136.
     /// </summary>
     public const string RejectSaleWithoutRecipe = GroupName + ".RejectSaleWithoutRecipe";
+
+    /// <summary>
+    /// Mal kabulde fatura birim fiyatının, sipariş birim fiyatından yüzde kaç sapmasına kadar
+    /// uyarı üretilmeyeceği eşiği (bkz. REST-158). Bu eşik yalnızca kullanıcıya UYARI göstermek
+    /// için kullanılır - sapma ne olursa olsun gerçekleşen (fatura) fiyat maliyete yazılır,
+    /// onay akışı Faz 2 kapsamı dışıdır.
+    /// </summary>
+    public const string PriceDeviationWarningThreshold = GroupName + ".PriceDeviationWarningThreshold";
+
+    /// <summary>
+    /// Otomatik sipariş önerisinde (bkz. REST-145/161) günlük tüketim hızının hesaplanacağı
+    /// geriye dönük gün sayısı.
+    /// </summary>
+    public const string ConsumptionLookbackDays = GroupName + ".ConsumptionLookbackDays";
+
+    /// <summary>
+    /// Sipariş önerisi formülünde tedarik süresine eklenen emniyet stoğu gün sayısı
+    /// (bkz. REST-145/162).
+    /// </summary>
+    public const string SafetyStockDays = GroupName + ".SafetyStockDays";
+
+    /// <summary>
+    /// Sipariş önerisi hesaplanırken Ingredient.LeadTimeDays tanımsız olan malzemeler için
+    /// kullanılacak varsayılan tedarik süresi (bkz. REST-145/162) - öneride bu durum işaretlenir.
+    /// </summary>
+    public const string DefaultLeadTimeDays = GroupName + ".DefaultLeadTimeDays";
 }

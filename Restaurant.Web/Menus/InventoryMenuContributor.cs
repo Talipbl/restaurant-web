@@ -63,6 +63,51 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(InventoryPermissions.StockTransactions.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.PurchaseOrders,
+                displayName: l["PurchaseOrders"],
+                "~/PurchaseOrders",
+                icon: "fa fa-file-invoice"
+            )
+            .RequirePermissions(ProcurementPermissions.PurchaseOrders.Default));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.GoodsReceipts,
+                displayName: l["GoodsReceipts"],
+                "~/GoodsReceipts",
+                icon: "fa fa-truck-ramp-box"
+            )
+            .RequirePermissions(ProcurementPermissions.GoodsReceipts.Default));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.OrderSuggestions,
+                displayName: l["OrderSuggestions"],
+                "~/OrderSuggestions",
+                icon: "fa fa-cart-plus"
+            )
+            .RequirePermissions(ProcurementPermissions.OrderSuggestions.Default));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.StockCounts,
+                displayName: l["StockCounts"],
+                "~/StockCounts",
+                icon: "fa fa-clipboard-check"
+            )
+            .RequirePermissions(InventoryPermissions.StockCounts.Default));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.StockTransfers,
+                displayName: l["StockTransfers"],
+                "~/StockTransfers",
+                icon: "fa fa-truck-arrow-right"
+            )
+            .RequirePermissions(InventoryPermissions.StockTransfers.Default));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

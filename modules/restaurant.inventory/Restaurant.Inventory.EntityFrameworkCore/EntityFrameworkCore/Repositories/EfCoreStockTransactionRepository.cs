@@ -48,6 +48,56 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
             return await query.LongCountAsync(GetCancellationToken(cancellationToken));
         }
 
+        public async Task<Dictionary<Guid, decimal>> GetSignedQuantitySumByIngredientAsync(
+            IEnumerable<Guid> ingredientIds,
+            IEnumerable<StockTransactionType> types,
+            DateTime startDate,
+            DateTime endDateExclusive,
+            CancellationToken cancellationToken = default)
+        {
+            var idList = ingredientIds.ToList();
+            var typeList = types.ToList();
+
+            if (idList.Count == 0)
+            {
+                return new Dictionary<Guid, decimal>();
+            }
+
+            var query = await GetQueryableAsync();
+
+            var grouped = await query
+                .Where(t => idList.Contains(t.IngredientId)
+                    && typeList.Contains(t.Type)
+                    && t.CreationTime >= startDate
+                    && t.CreationTime < endDateExclusive)
+                .GroupBy(t => t.IngredientId)
+                .Select(g => new { IngredientId = g.Key, Sum = g.Sum(x => x.Quantity) })
+                .ToListAsync(GetCancellationToken(cancellationToken));
+
+            return grouped.ToDictionary(x => x.IngredientId, x => x.Sum);
+        }
+
+        public async Task<List<Guid>> GetIngredientIdsWithActivitySinceAsync(
+            IEnumerable<Guid> ingredientIds,
+            DateTime since,
+            CancellationToken cancellationToken = default)
+        {
+            var idList = ingredientIds.ToList();
+
+            if (idList.Count == 0)
+            {
+                return new List<Guid>();
+            }
+
+            var query = await GetQueryableAsync();
+
+            return await query
+                .Where(t => idList.Contains(t.IngredientId) && t.CreationTime >= since)
+                .Select(t => t.IngredientId)
+                .Distinct()
+                .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+
         private async Task<IQueryable<StockTransaction>> ApplyFilterAsync(
             Guid? ingredientId,
             StockTransactionType? type,

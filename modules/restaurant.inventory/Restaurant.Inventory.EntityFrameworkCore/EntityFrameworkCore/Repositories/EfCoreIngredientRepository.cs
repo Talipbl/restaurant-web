@@ -79,6 +79,29 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
                 .ToList();
         }
 
+        public async Task<List<IngredientWithDefinition>> GetListWithDefinitionByIdsAsync(IEnumerable<Guid> ingredientIds, CancellationToken cancellationToken = default)
+        {
+            var ids = ingredientIds.ToList();
+
+            if (ids.Count == 0)
+            {
+                return new List<IngredientWithDefinition>();
+            }
+
+            var dbContext = await GetDbContextAsync();
+
+            var results = await (
+                from i in dbContext.Ingredients
+                where ids.Contains(i.Id)
+                join d in dbContext.IngredientDefinitions on i.IngredientDefinitionId equals d.Id
+                select new { Ingredient = i, Definition = d })
+                .ToListAsync(GetCancellationToken(cancellationToken));
+
+            return results
+                .Select(x => new IngredientWithDefinition(x.Ingredient, x.Definition))
+                .ToList();
+        }
+
         public async Task<List<string>> GetDefinitionNamesAsync(IEnumerable<Guid> ingredientIds, CancellationToken cancellationToken = default)
         {
             var ids = ingredientIds.ToList();
