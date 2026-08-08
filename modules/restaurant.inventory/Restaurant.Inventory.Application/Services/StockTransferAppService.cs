@@ -233,14 +233,29 @@ namespace Restaurant.Inventory.Services
             // burada da filtre kapatılır.
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
-                foreach (var line in stockTransfer.Lines.Where(l => l.ReceivedQuantity is > 0))
+                var receivedLines = stockTransfer.Lines.Where(l => l.ReceivedQuantity is > 0).ToList();
+                var definitionIds = receivedLines.Select(l => l.IngredientDefinitionId).Distinct().ToList();
+                var definitions = definitionIds.Count == 0
+                    ? new Dictionary<Guid, IngredientDefinition>()
+                    : (await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id);
+
+                foreach (var line in receivedLines)
                 {
                     var destinationIngredient = await _inventoryManager.GetOrCreateIngredientAsync(line.IngredientDefinitionId, stockTransfer.DestinationOrganizationUnitId);
+                    var definition = definitions[line.IngredientDefinitionId];
+
+                    // UnitCostAtSend HER ZAMAN base-unit başınadır (kaynağın Ingredient.UnitCost'undan
+                    // yakalanır - bkz. StockTransferLine XML doc). AddStockAsync artık unitCost'u
+                    // KENDİSİ unitCode'a göre base'e çevirdiğinden (bkz. REST-197/2), burada satırın
+                    // UnitCode'unu (bir alış/alternatif birim olabilir) OLDUĞU GİBİ geçmek maliyeti
+                    // ikinci kez (ve YANLIŞ yönde) çevirtirdi - bunun yerine miktarı BİZ base unit'e
+                    // çevirip metoda hem miktarı hem maliyeti BaseUnit.Code üzerinden veriyoruz.
+                    var receivedQuantityInBase = definition.ConvertToBaseUnit(line.ReceivedQuantity!.Value, line.UnitCode);
 
                     await _inventoryManager.AddStockAsync(
                         destinationIngredient.Id,
-                        line.ReceivedQuantity!.Value,
-                        line.UnitCode,
+                        receivedQuantityInBase,
+                        definition.BaseUnit.Code,
                         StockTransactionType.Transfer,
                         unitCost: line.UnitCostAtSend,
                         referenceNumber: stockTransfer.TransferNumber,

@@ -173,22 +173,18 @@ namespace Restaurant.Inventory.Services
             // StockTransactionAppService de aynı şekilde çalışır.
             foreach (var (lineInput, poLine, _) in resolvedLines)
             {
-                var definition = definitions[poLine.IngredientDefinitionId];
                 var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(
                     poLine.IngredientDefinitionId, purchaseOrder.OrganizationUnitId);
 
-                // REST-159: AddStockAsync'in unitCost parametresi BASE UNIT başınadır, alış birimi
-                // başına DEĞİL - fatura fiyatını burada normalize etmezsek maliyet, dönüşüm
-                // katsayısı kadar yanlış hesaplanır (bkz. IngredientDefinition.ConvertToBaseUnit).
-                var baseUnitsPerPurchaseUnit = definition.ConvertToBaseUnit(1, poLine.PurchaseUnitCode);
-                var unitCostPerBaseUnit = lineInput.UnitPrice / baseUnitsPerPurchaseUnit;
-
+                // REST-197/2: AddStockAsync'in unitCost parametresi artık quantity ile AYNI unitCode'a
+                // göredir (base unit'e çevrimi metodun kendisi yapar) - burada elle normalize etmeye
+                // gerek yok, fatura fiyatı (alış birimi başına) doğrudan geçilir.
                 await _inventoryManager.AddStockAsync(
                     ingredient.Id,
                     lineInput.Quantity,
                     poLine.PurchaseUnitCode,
                     StockTransactionType.Purchase,
-                    unitCostPerBaseUnit,
+                    lineInput.UnitPrice,
                     referenceNumber: goodsReceipt.DocumentNumber,
                     notes: $"Mal kabul - {purchaseOrder.OrderNumber}");
             }

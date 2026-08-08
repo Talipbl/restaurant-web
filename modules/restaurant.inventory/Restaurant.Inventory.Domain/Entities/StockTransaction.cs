@@ -39,7 +39,8 @@ namespace Restaurant.Inventory.Entities
             decimal unitCost,
             Guid organizationUnitId,
             string? referenceNumber = null,
-            int? orderLineId = null
+            int? orderLineId = null,
+            string? notes = null
         ) : base(id)
         {
             IngredientId = ingredientId;
@@ -49,6 +50,7 @@ namespace Restaurant.Inventory.Entities
             OrganizationUnitId = organizationUnitId;
             ReferenceNumber = referenceNumber;
             OrderLineId = orderLineId;
+            Notes = notes;
         }
     }
 }

@@ -191,11 +191,12 @@ namespace Restaurant.Inventory.Services
                     else
                     {
                         // REST-167 (1)+(3): DELTA yazılır (mutlak atama değil) ve AllowNegativeStock
-                        // ayarı BYPASS edilir - sayım otoritedir, fiziksel gerçek bir ayara tabi olamaz.
+                        // ayarı GEÇERSİZ KILINIR (bkz. REST-197/3 - overrideAllowNegative) - sayım
+                        // otoritedir, fiziksel gerçek bir ayara tabi olamaz.
                         await _inventoryManager.ConsumeStockAsync(
                             ingredient.Id, -diff, definition.BaseUnit.Code, StockTransactionType.Adjustment,
                             referenceNumber: stockCount.CountNumber, notes: "Sayım eksiği",
-                            bypassStockSufficiencyCheck: true);
+                            overrideAllowNegative: true);
                     }
                 }
             }
