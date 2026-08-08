@@ -505,6 +505,58 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.stockTransfer
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.stockTransfer');
+
+    restaurant.inventory.controllers.stockTransfer.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-transfers/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockTransfer.getList = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-transfers' + abp.utils.buildQueryString([{ name: 'status', value: input.status }, { name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockTransfer.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-transfers',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockTransfer.send = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-transfers/' + id + '/send',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockTransfer.receive = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-transfers/' + id + '/receive',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.stockTransfer.cancel = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/stock-transfers/' + id + '/cancel',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

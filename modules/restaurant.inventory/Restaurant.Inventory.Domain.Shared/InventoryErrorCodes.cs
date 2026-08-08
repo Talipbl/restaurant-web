@@ -96,4 +96,20 @@ public static class InventoryErrorCodes
     public const string DuplicateIngredientInStockCount = "Inventory:DuplicateIngredientInStockCount";
     public const string StockCountActualQuantityCannotBeNegative = "Inventory:StockCountActualQuantityCannotBeNegative";
     public const string StockCountSessionAlreadyOpen = "Inventory:StockCountSessionAlreadyOpen";
+
+    /* ========================================
+     * STOCK TRANSFER (REST-147/170/171/172/173)
+     * ======================================== */
+    public const string StockTransferSourceEqualsDestination = "Inventory:StockTransferSourceEqualsDestination";
+    public const string StockTransferNotEditableInCurrentStatus = "Inventory:StockTransferNotEditableInCurrentStatus";
+    public const string StockTransferMustHaveAtLeastOneLine = "Inventory:StockTransferMustHaveAtLeastOneLine";
+    public const string StockTransferQuantityMustBePositive = "Inventory:StockTransferQuantityMustBePositive";
+    public const string DuplicateIngredientDefinitionInStockTransfer = "Inventory:DuplicateIngredientDefinitionInStockTransfer";
+    public const string InvalidStockTransferStatusTransition = "Inventory:InvalidStockTransferStatusTransition";
+    public const string StockTransferReceivedQuantityCannotBeNegative = "Inventory:StockTransferReceivedQuantityCannotBeNegative";
+    public const string StockTransferReceivedQuantityExceedsSent = "Inventory:StockTransferReceivedQuantityExceedsSent";
+    public const string StockTransferReceivedQuantityRequiredForAllLines = "Inventory:StockTransferReceivedQuantityRequiredForAllLines";
+    public const string StockTransferOnlySourceBranchCanSend = "Inventory:StockTransferOnlySourceBranchCanSend";
+    public const string StockTransferOnlyDestinationBranchCanReceive = "Inventory:StockTransferOnlyDestinationBranchCanReceive";
+    public const string StockTransferOnlyDestinationBranchCanCancel = "Inventory:StockTransferOnlyDestinationBranchCanCancel";
 }

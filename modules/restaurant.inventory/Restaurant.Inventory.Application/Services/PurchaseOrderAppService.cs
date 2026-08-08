@@ -306,10 +306,9 @@ namespace Restaurant.Inventory.Services
         private async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {
             var today = Clock.Now.Date;
-            var todaysCount = await _purchaseOrderRepository.GetCountForDateAsync(today);
             var branchCode = await GetBranchCodeAsync(organizationUnitId);
 
-            return $"PO-{branchCode}-{today:yyyyMMdd}-{(todaysCount + 1):D3}";
+            return $"PO-{branchCode}-{today:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
         }
 
         private async Task<string> GetBranchCodeAsync(Guid organizationUnitId)

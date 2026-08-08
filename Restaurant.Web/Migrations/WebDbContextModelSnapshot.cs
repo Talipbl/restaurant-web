@@ -626,6 +626,115 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Inventory_StockTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant.Inventory.Entities.StockTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<Guid>("DestinationOrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReceivedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("SentByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SourceOrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.Property<Guid>("TenantIdForUniqueness")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
+
+                    b.Property<string>("TransferNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationOrganizationUnitId")
+                        .HasDatabaseName("IX_StockTransfers_DestinationOrganizationUnitId");
+
+                    b.HasIndex("SourceOrganizationUnitId")
+                        .HasDatabaseName("IX_StockTransfers_SourceOrganizationUnitId");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_StockTransfers_Status");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantIdForUniqueness", "TransferNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_StockTransfers_TenantId_TransferNumber")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("Inventory_StockTransfers", (string)null);
+                });
+
             modelBuilder.Entity("Restaurant.Inventory.Entities.Supplier", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3699,6 +3808,64 @@ namespace Restaurant.Web.Migrations
                         .HasForeignKey("IngredientId1");
 
                     b.Navigation("Ingredient");
+                });
+
+            modelBuilder.Entity("Restaurant.Inventory.Entities.StockTransfer", b =>
+                {
+                    b.OwnsMany("Restaurant.Inventory.Entities.StockTransferLine", "Lines", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<Guid>("IngredientDefinitionId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<decimal?>("ReceivedQuantity")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)");
+
+                            b1.Property<decimal>("SentQuantity")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)");
+
+                            b1.Property<Guid>("StockTransferId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("UnitCode")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("nvarchar(10)");
+
+                            b1.Property<decimal>("UnitCostAtSend")
+                                .ValueGeneratedOnAdd()
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)")
+                                .HasDefaultValue(0m);
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("IngredientDefinitionId")
+                                .HasDatabaseName("IX_StockTransferLines_IngredientDefinitionId");
+
+                            b1.HasIndex("StockTransferId")
+                                .HasDatabaseName("IX_StockTransferLines_StockTransferId");
+
+                            b1.ToTable("Inventory_StockTransferLines", (string)null);
+
+                            b1.HasOne("Restaurant.Inventory.Entities.IngredientDefinition", null)
+                                .WithMany()
+                                .HasForeignKey("IngredientDefinitionId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("StockTransferId");
+                        });
+
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Restaurant.Inventory.Entities.SupplierIngredient", b =>

@@ -46,6 +46,18 @@
     "Inventory:StockCountMustHaveAtLeastOneLine": "Инвентаризация должна охватывать хотя бы один ингредиент",
     "Inventory:DuplicateIngredientInStockCount": "Один и тот же ингредиент не может встречаться в инвентаризации более одного раза",
     "Inventory:StockCountActualQuantityCannotBeNegative": "Фактическое количество не может быть отрицательным. Введено: {ActualQuantity}",
-    "Inventory:StockCountSessionAlreadyOpen": "В этом филиале уже есть открытая (Черновик или В процессе) сессия инвентаризации"
+    "Inventory:StockCountSessionAlreadyOpen": "В этом филиале уже есть открытая (Черновик или В процессе) сессия инвентаризации",
+    "Inventory:StockTransferSourceEqualsDestination": "Филиал отправления и филиал назначения не могут совпадать",
+    "Inventory:StockTransferNotEditableInCurrentStatus": "Строки нельзя редактировать, пока перемещение в статусе '{Status}'",
+    "Inventory:StockTransferMustHaveAtLeastOneLine": "Перемещение должно содержать хотя бы одну строку",
+    "Inventory:StockTransferQuantityMustBePositive": "Количество должно быть больше нуля. Введено: {Quantity}",
+    "Inventory:DuplicateIngredientDefinitionInStockTransfer": "Один и тот же ингредиент не может встречаться в перемещении более одного раза",
+    "Inventory:InvalidStockTransferStatusTransition": "Переход из статуса '{CurrentStatus}' в '{TargetStatus}' недопустим",
+    "Inventory:StockTransferReceivedQuantityCannotBeNegative": "Полученное количество не может быть отрицательным. Введено: {ReceivedQuantity}",
+    "Inventory:StockTransferReceivedQuantityExceedsSent": "Полученное количество ({ReceivedQuantity}) не может превышать отправленное ({SentQuantity})",
+    "Inventory:StockTransferReceivedQuantityRequiredForAllLines": "Для всех строк необходимо указать полученное количество",
+    "Inventory:StockTransferOnlySourceBranchCanSend": "Только филиал-отправитель может отправить это перемещение",
+    "Inventory:StockTransferOnlyDestinationBranchCanReceive": "Только филиал-получатель может принять это перемещение",
+    "Inventory:StockTransferOnlyDestinationBranchCanCancel": "Только филиал-получатель может отменить это перемещение"
   }
 }

@@ -60,4 +60,13 @@ namespace Restaurant.Inventory
 
         public const int MaxNotesLength = 1000;
     }
+
+    public static class StockTransferConsts
+    {
+        public const int MaxTransferNumberLength = 50;
+
+        public const int MaxNotesLength = 1000;
+
+        public const int MaxUnitCodeLength = 10;
+    }
 }

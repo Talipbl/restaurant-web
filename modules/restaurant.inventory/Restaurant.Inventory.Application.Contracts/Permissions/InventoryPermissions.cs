@@ -54,6 +54,17 @@ public class InventoryPermissions
         public const string Cancel = Default + ".Cancel";
     }
 
+    /// <summary>Şubeler arası stok transferi (bkz. REST-147). Send/Receive ayrı yetkiler - REST-172'nin iki ayrı adımını yansıtır.</summary>
+    public static class StockTransfers
+    {
+        public const string Default = GroupName + ".StockTransfers";
+        public const string View = Default + ".View";
+        public const string Create = Default + ".Create";
+        public const string Send = Default + ".Send";
+        public const string Receive = Default + ".Receive";
+        public const string Cancel = Default + ".Cancel";
+    }
+
     public static class Settings
     {
         public const string Default = GroupName + ".Settings";

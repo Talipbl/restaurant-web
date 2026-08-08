@@ -42,6 +42,13 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         stockCounts.AddChild(InventoryPermissions.StockCounts.Approve, L("Permission:Approve"));
         stockCounts.AddChild(InventoryPermissions.StockCounts.Cancel, L("Permission:Cancel"));
 
+        var stockTransfers = myGroup.AddPermission(InventoryPermissions.StockTransfers.Default, L("Permission:StockTransfers"));
+        stockTransfers.AddChild(InventoryPermissions.StockTransfers.View, L("Permission:View"));
+        stockTransfers.AddChild(InventoryPermissions.StockTransfers.Create, L("Permission:Create"));
+        stockTransfers.AddChild(InventoryPermissions.StockTransfers.Send, L("Permission:Send"));
+        stockTransfers.AddChild(InventoryPermissions.StockTransfers.Receive, L("Permission:Receive"));
+        stockTransfers.AddChild(InventoryPermissions.StockTransfers.Cancel, L("Permission:Cancel"));
+
         var settings = myGroup.AddPermission(InventoryPermissions.Settings.Default, L("Permission:Settings"));
         settings.AddChild(InventoryPermissions.Settings.Manage, L("Permission:Manage"));
     }

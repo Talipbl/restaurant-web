@@ -816,5 +816,129 @@ public static class InventoryDbContextModelCreatingExtensions
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);
         });
+
+        builder.Entity<StockTransfer>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "StockTransfers", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.SourceOrganizationUnitId)
+                .IsRequired();
+
+            b.Property(x => x.DestinationOrganizationUnitId)
+                .IsRequired();
+
+            b.Property(x => x.TransferNumber)
+                .IsRequired()
+                .HasMaxLength(StockTransferConsts.MaxTransferNumberLength);
+
+            b.Property(x => x.Status)
+                .HasConversion<int>()
+                .HasDefaultValue(StockTransferStatus.Draft)
+                .IsRequired();
+
+            b.Property(x => x.SentAt)
+                .IsRequired(false);
+
+            b.Property(x => x.SentByUserId)
+                .IsRequired(false);
+
+            b.Property(x => x.ReceivedAt)
+                .IsRequired(false);
+
+            b.Property(x => x.ReceivedByUserId)
+                .IsRequired(false);
+
+            b.Property(x => x.Notes)
+                .HasMaxLength(StockTransferConsts.MaxNotesLength)
+                .IsRequired(false);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.TenantId);
+
+            // Transfer numarası tenant sınırları içinde benzersiz - bkz. StockCount.CountNumber ile
+            // aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(StockTransfer.TransferNumber))
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_StockTransfers_TenantId_TransferNumber");
+
+            // StockTransfer IMultiOrganizationUnit UYGULAMADIĞINDAN (bkz. entity XML doc) otomatik
+            // OU filtresi yok - görünürlük sorgusu (bkz. IStockTransferRepository) bu iki index'i
+            // "kaynak VEYA hedef eşleşiyor mu" şeklinde kullanır.
+            b.HasIndex(x => x.SourceOrganizationUnitId)
+                .HasDatabaseName("IX_StockTransfers_SourceOrganizationUnitId");
+
+            b.HasIndex(x => x.DestinationOrganizationUnitId)
+                .HasDatabaseName("IX_StockTransfers_DestinationOrganizationUnitId");
+
+            b.HasIndex(x => x.Status)
+                .HasDatabaseName("IX_StockTransfers_Status");
+
+            /* ========================================
+             * OWNED COLLECTION: Lines
+             * ======================================== */
+
+            b.OwnsMany(x => x.Lines, line =>
+            {
+                line.ToTable(
+                    InventoryDbProperties.DbTablePrefix + "StockTransferLines",
+                    InventoryDbProperties.DbSchema
+                );
+
+                line.WithOwner().HasForeignKey("StockTransferId");
+
+                line.HasKey(x => x.Id);
+                line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                line.Property(x => x.IngredientDefinitionId)
+                    .IsRequired();
+
+                line.Property(x => x.SentQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.ReceivedQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired(false);
+
+                line.Property(x => x.UnitCode)
+                    .IsRequired()
+                    .HasMaxLength(StockTransferConsts.MaxUnitCodeLength);
+
+                line.Property(x => x.UnitCostAtSend)
+                    .HasPrecision(18, 4)
+                    .HasDefaultValue(0);
+
+                // IngredientDefinition (tanım) silinemez - geçmiş transfer satırları raporlama için
+                // korunmalı (bkz. PurchaseOrderLine ile aynı gerekçe). Ingredient.Id DEĞİL, çünkü
+                // kaynak/hedef şubede aynı tanım için farklı Ingredient satırları vardır.
+                line.HasOne<IngredientDefinition>()
+                    .WithMany()
+                    .HasForeignKey(x => x.IngredientDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                line.HasIndex("StockTransferId")
+                    .HasDatabaseName("IX_StockTransferLines_StockTransferId");
+
+                line.HasIndex(x => x.IngredientDefinitionId)
+                    .HasDatabaseName("IX_StockTransferLines_IngredientDefinitionId");
+            });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
     }
 }

@@ -99,6 +99,15 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(InventoryPermissions.StockCounts.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.StockTransfers,
+                displayName: l["StockTransfers"],
+                "~/StockTransfers",
+                icon: "fa fa-truck-arrow-right"
+            )
+            .RequirePermissions(InventoryPermissions.StockTransfers.Default));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

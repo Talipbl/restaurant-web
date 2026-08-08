@@ -23,4 +23,6 @@ public interface IInventoryDbContext : IEfCoreDbContext
     DbSet<GoodsReceipt> GoodsReceipts { get; set; }
 
     DbSet<StockCount> StockCounts { get; set; }
+
+    DbSet<StockTransfer> StockTransfers { get; set; }
 }

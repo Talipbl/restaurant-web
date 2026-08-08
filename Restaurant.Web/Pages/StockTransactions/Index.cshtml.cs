@@ -27,6 +27,21 @@ public class IndexModel : InventoryPageModel
         new SelectListItem("İade", "5")
     };
 
+    /// <summary>
+    /// Geçmiş filtresi için - Transfer (bkz. REST-170) burada bilerek TypeItems'a değil ayrı bir
+    /// listeye eklendi: bu ekrandan serbest bir Transfer fişi kesilemez (yalnızca StockTransferAppService
+    /// üzerinden oluşur), ama geçmişte Transfer tipini FİLTRELEYEBİLMEK gerekir.
+    /// </summary>
+    public List<SelectListItem> FilterTypeItems { get; } = new()
+    {
+        new SelectListItem("Alış", "1"),
+        new SelectListItem("Satış", "2"),
+        new SelectListItem("Düzeltme", "3"),
+        new SelectListItem("Fire", "4"),
+        new SelectListItem("İade", "5"),
+        new SelectListItem("Transfer", "6")
+    };
+
     public List<SelectListItem> UnitItems { get; } = new()
     {
         new SelectListItem("Kilogram (kg)", "kg"),

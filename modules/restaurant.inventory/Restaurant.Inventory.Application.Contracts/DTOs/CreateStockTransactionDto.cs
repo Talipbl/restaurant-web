@@ -24,8 +24,13 @@ namespace Restaurant.Inventory.Dtos
         [StringLength(10)]
         public string UnitCode { get; set; }
 
+        // REST-170: üst sınır 6'ya (Transfer) BİLEREK genişletildi - aksi halde ValidationInterceptor
+        // AppService gövdesine hiç girmeden AbpValidationException fırlatır ve StockTransactionAppService.
+        // CreateAsync'teki case StockTransactionType.Transfer (daha anlamlı InvalidTransactionType
+        // BusinessException'ı) hiçbir zaman çalışmaz (bkz. StockCount.CreateStockCountDto.IngredientIds
+        // ile aynı "DTO validation'ı domain hatasının önüne geçirme" tuzağı).
         [Required]
-        [Range(1, 5)]
+        [Range(1, 6)]
         public int Type { get; set; }
 
         /// <summary>

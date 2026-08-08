@@ -303,8 +303,9 @@ namespace Restaurant.Inventory.Services
             // Stok artır
             ingredient.AdjustStock(quantityInBase, notes ?? $"Added via {type}", await IsNegativeStockAllowedAsync());
 
-            // Maliyet güncelleme (alış işleminde varsa)
-            if (unitCost.HasValue && type == StockTransactionType.Purchase)
+            // Maliyet güncelleme - Purchase (alış) VE Transfer (bkz. REST-172, maliyet taşıma) için.
+            // Diğer tipler (Sale/Adjustment/Waste/Return) unitCost'u zaten hiç geçmiyor.
+            if (unitCost.HasValue && (type == StockTransactionType.Purchase || type == StockTransactionType.Transfer))
             {
                 decimal newUnitCost;
 
@@ -448,8 +449,9 @@ namespace Restaurant.Inventory.Services
 
         /// <summary>
         /// Tüketim sayılan hareket tipleri (bkz. REST-161). Açık beyaz liste - "negatif olan her
-        /// hareket" mantığı BİLEREK kullanılmıyor: Transfer (REST-170, henüz yok) yer değiştirmedir
-        /// tüketim değildir; Adjustment (sayım farkı) kayıt dışı tüketimi temsil edebilir ama tarihi
+        /// hareket" mantığı BİLEREK kullanılmıyor: Transfer (bkz. REST-147/170) yer değiştirmedir,
+        /// tüketim değildir - kaynak şubede düşer ama hedef şubede aynı miktar geri görünür, net
+        /// tüketim sıfırdır; Adjustment (sayım farkı) kayıt dışı tüketimi temsil edebilir ama tarihi
         /// belirsizdir, günlük hız hesabını çarpıtmaması için dışlanır (fark analizi REST-146'nın işi).
         /// </summary>
         private static readonly StockTransactionType[] ConsumptionTransactionTypes =

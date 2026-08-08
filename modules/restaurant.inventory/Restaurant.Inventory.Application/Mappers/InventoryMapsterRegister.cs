@@ -2,6 +2,7 @@ using Mapster;
 using Restaurant.Inventory.Dtos;
 using Restaurant.Inventory.Dtos.PurchaseOrderDtos;
 using Restaurant.Inventory.Dtos.StockCountDtos;
+using Restaurant.Inventory.Dtos.StockTransferDtos;
 using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Dtos.SupplierIngredientDtos;
 using Restaurant.Inventory.Entities;
@@ -53,6 +54,15 @@ namespace Restaurant.Inventory.Mappers
             // bilgisi ve SnapshotTime sonrası aktivite bayrağıyla birleştirilerek elle dolduruluyor
             // - burada yalnızca enum -> int dönüşümü tanımlanır.
             config.NewConfig<StockCount, StockCountDto>()
+                .Map(dest => dest.Status, src => (int)src.Status);
+
+            // StockTransferDto.Lines ve *OrganizationUnitName, StockTransferAppService.BuildDtoAsync'te
+            // IngredientDefinition/OrganizationUnit bilgisiyle birleştirilerek elle dolduruluyor -
+            // burada yalnızca enum -> int dönüşümü tanımlanır. StockTransferLine -> StockTransferLineDto
+            // için ayrı bir config YOK: TransferLossQuantity/TransferLossAmount dahil tüm alanlar aynı
+            // isimle bire bir eşleşiyor (bkz. StockCountLine.DifferenceQuantity/DifferenceAmount ile
+            // aynı desen).
+            config.NewConfig<StockTransfer, StockTransferDto>()
                 .Map(dest => dest.Status, src => (int)src.Status);
         }
     }
