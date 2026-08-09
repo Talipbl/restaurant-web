@@ -242,6 +242,7 @@ public class WebModule : AbpModule
         ConfigureNavigationServices();
         ConfigureEfCore(context);
         ConfigureCookie(context);
+        ConfigureCors(context.Services, configuration);
 
         Configure<RazorPagesOptions>(options =>
         {
@@ -299,6 +300,39 @@ public class WebModule : AbpModule
         });
     }
 
+    private static void ConfigureCors(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddCors(options =>
+        {
+            options.AddDefaultPolicy(policy =>
+            {
+                var origins = configuration
+                    .GetSection("App:CorsOrigins")
+                    .Get<string[]>();
+
+                if (origins != null && origins.Length > 0)
+                {
+                    policy.WithOrigins(origins);
+                }
+                else
+                {
+                    policy.WithOrigins("http://localhost:5173");
+                }
+
+                policy
+                    .SetIsOriginAllowed(origin =>
+                    {
+                        if (string.IsNullOrEmpty(origin)) return false;
+                        var host = new Uri(origin).Host;
+                        return host == "localhost" || host.EndsWith(".localhost");
+                    })
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            });
+        });
+    }
+
     private void ConfigureHealthChecks(ServiceConfigurationContext context)
     {
         context.Services.AddWebHealthChecks();
@@ -331,11 +365,13 @@ public class WebModule : AbpModule
             options.IsEnabled = IsMultiTenant;
         });
 
-        //Configure<AbpTenantResolveOptions>(options =>
-        //{
-        //    options.TenantResolvers.Insert(0, new HeaderTenantResolveContributor());
-        //    options.AddDomainTenantResolver("{0}.localhost");
-        //});
+        Configure<AbpTenantResolveOptions>(options =>
+        {
+            options.TenantResolvers.Insert(0, new QueryStringTenantResolveContributor());
+            options.TenantResolvers.Insert(1, new HeaderTenantResolveContributor());
+            options.TenantResolvers.Insert(2, new CookieTenantResolveContributor());
+            options.AddDomainTenantResolver("{0}.localhost");
+        });
     }
 
     private void ConfigureUrls(IConfiguration configuration)
@@ -431,6 +467,11 @@ public class WebModule : AbpModule
         Configure<AbpAspNetCoreMvcOptions>(options =>
         {
             options.ConventionalControllers.Create(typeof(WebModule).Assembly);
+            options.ConventionalControllers.Create(typeof(ProductApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(InventoryApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(RecipeApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(OrderApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(SharedApplicationModule).Assembly);
         });
     }
 
@@ -545,6 +586,7 @@ public class WebModule : AbpModule
 
         app.UseCorrelationId();
         app.UseRouting();
+        app.UseCors();
         app.MapAbpStaticAssets();
         app.UseAbpStudioLink();
         app.UseAbpSecurityHeaders();
