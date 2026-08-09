@@ -58,6 +58,22 @@
     "Inventory:StockTransferReceivedQuantityRequiredForAllLines": "Для всех строк необходимо указать полученное количество",
     "Inventory:StockTransferOnlySourceBranchCanSend": "Только филиал-отправитель может отправить это перемещение",
     "Inventory:StockTransferOnlyDestinationBranchCanReceive": "Только филиал-получатель может принять это перемещение",
-    "Inventory:StockTransferOnlyDestinationBranchCanCancel": "Только филиал-получатель может отменить это перемещение"
+    "Inventory:StockTransferOnlyDestinationBranchCanCancel": "Только филиал-получатель может отменить это перемещение",
+
+    "Note:Sale": "Продажа - {0}",
+    "Note:WasteReason": "Причина списания: {0}",
+    "Note:GoodsReceipt": "Приёмка товара - {0}",
+    "Note:StockCountSurplus": "Излишек по инвентаризации",
+    "Note:StockCountShortage": "Недостача по инвентаризации",
+    "Note:TransferSent": "Отправка перемещения - {0}",
+    "Note:TransferReceived": "Приём перемещения - {0}",
+    "Note:TransferCancelled": "Отмена перемещения - {0}",
+
+    "WasteReason:1": "Уронено",
+    "WasteReason:2": "Неверный заказ",
+    "WasteReason:3": "Возврат клиента",
+    "WasteReason:4": "Ошибка приготовления",
+    "WasteReason:5": "Истёк срок / испорчено",
+    "WasteReason:6": "Другое"
   }
 }

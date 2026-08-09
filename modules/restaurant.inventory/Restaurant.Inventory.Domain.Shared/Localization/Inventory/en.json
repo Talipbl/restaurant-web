@@ -330,6 +330,22 @@
     "Inventory:StockTransferReceivedQuantityRequiredForAllLines": "A received quantity must be provided for all lines",
     "Inventory:StockTransferOnlySourceBranchCanSend": "Only the source branch can send this transfer",
     "Inventory:StockTransferOnlyDestinationBranchCanReceive": "Only the destination branch can receive this transfer",
-    "Inventory:StockTransferOnlyDestinationBranchCanCancel": "Only the destination branch can cancel this transfer"
+    "Inventory:StockTransferOnlyDestinationBranchCanCancel": "Only the destination branch can cancel this transfer",
+
+    "Note:Sale": "Sale - {0}",
+    "Note:WasteReason": "Waste reason: {0}",
+    "Note:GoodsReceipt": "Goods receipt - {0}",
+    "Note:StockCountSurplus": "Count surplus",
+    "Note:StockCountShortage": "Count shortage",
+    "Note:TransferSent": "Transfer sent - {0}",
+    "Note:TransferReceived": "Transfer received - {0}",
+    "Note:TransferCancelled": "Transfer cancelled - {0}",
+
+    "WasteReason:1": "Dropped",
+    "WasteReason:2": "Wrong order",
+    "WasteReason:3": "Customer return",
+    "WasteReason:4": "Cooking error",
+    "WasteReason:5": "Expired / spoiled",
+    "WasteReason:6": "Other"
   }
 }

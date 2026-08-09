@@ -11,6 +11,13 @@
     "Recipe:InvalidPortionSize": "Размер порции должен быть положительным",
     "Recipe:DuplicateIngredients": "Рецепт содержит повторяющиеся ингредиенты: {Ingredients}",
     "Recipe:DuplicateSubrecipes": "Рецепт содержит повторяющиеся вложенные рецепты: {Subrecipes}",
+    "Recipe:CircularSubRecipeReference": "Рецепт '{RecipeId}' прямо или косвенно ссылается сам на себя (циклическая ссылка)",
+    "Recipe:SubRecipeDepthExceeded": "Цепочка вложенных рецептов превышает максимальную глубину ({MaxDepth})",
+    "Recipe:StockTrackedSubRecipeRequiresIngredientDefinition": "Для вложенного рецепта с учётом запасов должен быть выбран промежуточный ингредиент",
+    "Recipe:StockTrackedSubRecipeRequiresUnitCode": "Для вложенного рецепта с учётом запасов должна быть выбрана единица измерения",
+    "Recipe:PhantomSubRecipeCannotHaveIngredientDefinition": "Вложенный рецепт без учёта запасов не может иметь промежуточный ингредиент/единицу измерения",
+    "Recipe:SubRecipeNotFound": "Следующие ID вложенных рецептов не существуют: {SubRecipeIds}",
+    "Recipe:RecipeUsedAsSubRecipe": "Этот рецепт нельзя удалить, так как он используется как вложенный рецепт в: {RecipeNames}",
 
     "TenantWide": "Общий для всех точек",
     "BranchSpecific": "Для конкретного филиала",

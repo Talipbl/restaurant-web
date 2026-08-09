@@ -296,19 +296,11 @@ namespace Restaurant.Inventory.Services
             return line;
         }
 
-        /// <summary>
-        /// Şube + gün bazlı basit sıra numarası. Order modülündeki OrderSequence aggregate'i
-        /// (concurrency-retry'li) kadar sağlam değildir, ancak satın alma siparişleri POS
-        /// terminallerindeki gibi yüksek eşzamanlılıkla oluşturulmadığından (arka ofis, tek tek
-        /// kayıt) bu basitlik kabul edilebilir - gerçek bir çakışma olursa OrderNumber'daki
-        /// tenant-benzersiz index bunu yakalar.
-        /// </summary>
+        /// <summary>Numara formatı: PO-{ŞubeKodu}-{yyyyMMdd}{4 haneli rastgele kod}.</summary>
         private async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {
-            var today = Clock.Now.Date;
             var branchCode = await GetBranchCodeAsync(organizationUnitId);
-
-            return $"PO-{branchCode}-{today:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
+            return $"PO-{branchCode}-{Clock.Now.Date:yyyyMMdd}{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
         }
 
         private async Task<string> GetBranchCodeAsync(Guid organizationUnitId)

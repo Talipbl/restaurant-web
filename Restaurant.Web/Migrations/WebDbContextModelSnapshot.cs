@@ -1571,10 +1571,6 @@ namespace Restaurant.Web.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Subrecipes")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
@@ -4099,9 +4095,73 @@ namespace Restaurant.Web.Migrations
                                 .HasForeignKey("RecipeId");
                         });
 
+                    b.OwnsMany("Restaurant.Recipes.RecipeSubRecipe", "SubRecipes", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<int>("DisplayOrder")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasDefaultValue(0);
+
+                            b1.Property<Guid?>("IngredientDefinitionId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<bool>("IsStockTracked")
+                                .HasColumnType("bit");
+
+                            b1.Property<string>("Notes")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
+
+                            b1.Property<decimal>("Quantity")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)");
+
+                            b1.Property<Guid>("RecipeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("SubRecipeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("UnitCode")
+                                .HasMaxLength(10)
+                                .HasColumnType("nvarchar(10)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("IngredientDefinitionId")
+                                .HasDatabaseName("IX_RecipeSubRecipes_IngredientDefinitionId");
+
+                            b1.HasIndex("RecipeId")
+                                .HasDatabaseName("IX_RecipeSubRecipes_RecipeId");
+
+                            b1.HasIndex("SubRecipeId")
+                                .HasDatabaseName("IX_RecipeSubRecipes_SubRecipeId");
+
+                            b1.ToTable("Recipe_RecipeSubRecipes", (string)null);
+
+                            b1.HasOne("Restaurant.Inventory.Entities.IngredientDefinition", null)
+                                .WithMany()
+                                .HasForeignKey("IngredientDefinitionId")
+                                .OnDelete(DeleteBehavior.Restrict);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RecipeId");
+
+                            b1.HasOne("Restaurant.Recipes.Recipe", null)
+                                .WithMany()
+                                .HasForeignKey("SubRecipeId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+                        });
+
                     b.Navigation("Items");
 
                     b.Navigation("OrganizationUnits");
+
+                    b.Navigation("SubRecipes");
                 });
 
             modelBuilder.Entity("Volo.Abp.AuditLogging.AuditLogAction", b =>

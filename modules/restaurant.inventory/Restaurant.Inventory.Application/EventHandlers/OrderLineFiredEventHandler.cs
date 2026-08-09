@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Restaurant.Inventory.Localization;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
@@ -38,6 +40,7 @@ namespace Restaurant.Inventory.EventHandlers
         private readonly RecipeManager _recipeManager;
         private readonly InventoryManager _inventoryManager;
         private readonly ISettingProvider _settingProvider;
+        private readonly IStringLocalizer<InventoryResource> _localizer;
         private readonly ILogger<OrderLineFiredEventHandler> _logger;
 
         public OrderLineFiredEventHandler(
@@ -46,6 +49,7 @@ namespace Restaurant.Inventory.EventHandlers
             RecipeManager recipeManager,
             InventoryManager inventoryManager,
             ISettingProvider settingProvider,
+            IStringLocalizer<InventoryResource> localizer,
             ILogger<OrderLineFiredEventHandler> logger)
         {
             _recipeRepository = recipeRepository;
@@ -53,6 +57,7 @@ namespace Restaurant.Inventory.EventHandlers
             _recipeManager = recipeManager;
             _inventoryManager = inventoryManager;
             _settingProvider = settingProvider;
+            _localizer = localizer;
             _logger = logger;
         }
 
@@ -77,16 +82,17 @@ namespace Restaurant.Inventory.EventHandlers
                         unitCode,
                         StockTransactionType.Sale,
                         referenceNumber: eventData.OrderNumber,
-                        notes: $"Fired - order {eventData.OrderNumber}, line {orderLineId}",
+                        notes: _localizer["Note:Sale", eventData.OrderNumber].Value,
                         orderLineId: orderLineId);
                 }
             }
         }
 
         /// <summary>
-        /// Satırlardaki her ürün için geçerli reçeteyi bulur, RecipeManager ile malzeme ihtiyacını
-        /// (somut Ingredient.Id bazında) hesaplar. Satır bazlı (lineRequirements) VE toplam
-        /// (combinedRequirements, ön kontrol için) olmak üzere iki görünüm döner.
+        /// Satırlardaki her ürün için geçerli reçeteyi bulur, RecipeManager ile (alt reçeteler
+        /// dahil, bkz. ExpandRecipeRequirementsAsync) malzeme ihtiyacını (somut Ingredient.Id
+        /// bazında) hesaplar. Satır bazlı (lineRequirements) VE toplam (combinedRequirements, ön
+        /// kontrol için) olmak üzere iki görünüm döner.
         /// </summary>
         private async Task<(
             Dictionary<int, Dictionary<Guid, (decimal Quantity, string UnitCode)>> LineRequirements,
@@ -106,20 +112,13 @@ namespace Restaurant.Inventory.EventHandlers
                     continue;
                 }
 
-                var quantities = _recipeManager.CalculateRequiredQuantities(recipe, line.Quantity);
-                var unitCodes = _recipeManager.GetRequiredIngredients(recipe);
-
                 var perLine = new Dictionary<Guid, (decimal Quantity, string UnitCode)>();
+                await ExpandRecipeRequirementsAsync(
+                    recipe, line.Quantity, eventData.OrganizationUnitId, perLine, new HashSet<Guid>(), depth: 0);
 
-                foreach (var (definitionId, quantity) in quantities)
+                foreach (var (ingredientId, (quantity, unitCode)) in perLine)
                 {
-                    var unitCode = unitCodes[definitionId];
-                    var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(
-                        definitionId, eventData.OrganizationUnitId);
-
-                    perLine[ingredient.Id] = (quantity, unitCode);
-
-                    combinedRequirements[ingredient.Id] = combinedRequirements.TryGetValue(ingredient.Id, out var existing)
+                    combinedRequirements[ingredientId] = combinedRequirements.TryGetValue(ingredientId, out var existing)
                         ? (existing.Quantity + quantity, unitCode)
                         : (quantity, unitCode);
                 }
@@ -128,6 +127,82 @@ namespace Restaurant.Inventory.EventHandlers
             }
 
             return (lineRequirements, combinedRequirements);
+        }
+
+        /// <summary>
+        /// bkz. REST-174: bir reçetenin (numberOfPortions kadarının) malzeme ihtiyacını accumulator'a
+        /// ÖZYİNELEMELİ olarak ekler. İKİ MODEL: Phantom alt reçeteler (IsStockTracked=false) kendi
+        /// bileşenlerine PATLATILIR (özyinelemeli çağrı); Stoklanan alt reçeteler (IsStockTracked=true)
+        /// bileşenlerine DOKUNMAZ - yalnızca ara ürünün KENDİ stok kartı (IngredientDefinitionId)
+        /// düşürülür, tıpkı normal bir RecipeItem gibi. Bu ayrım olmadan satışta malzeme ya çift
+        /// tüketilir (ikisi de düşerse) ya da hiç düşmez.
+        ///
+        /// ancestorPath/depth, RecipeAppService.CalculateCostRecursiveAsync ile AYNI desendir -
+        /// Create/Update zaten dairesel/aşırı derin referansları yapısal olarak reddettiğinden
+        /// (bkz. EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync) burası veri
+        /// tutarsızlığına karşı SESSİZ bir son savunma hattıdır (satış akışını BLOKE ETMEMELİ -
+        /// bir üretim hatasında müşteri siparişi satış anında patlamamalı).
+        /// </summary>
+        private async Task ExpandRecipeRequirementsAsync(
+            Recipe recipe,
+            decimal numberOfPortions,
+            Guid organizationUnitId,
+            Dictionary<Guid, (decimal Quantity, string UnitCode)> accumulator,
+            HashSet<Guid> ancestorPath,
+            int depth)
+        {
+            const int maxDepth = 5;
+
+            if (depth > maxDepth || !ancestorPath.Add(recipe.Id))
+            {
+                _logger.LogWarning(
+                    "Recipe {RecipeId}: circular or excessively deep sub-recipe reference detected during stock consumption expansion; this branch was skipped.",
+                    recipe.Id);
+                return;
+            }
+
+            try
+            {
+                var quantities = _recipeManager.CalculateRequiredQuantities(recipe, numberOfPortions);
+                var unitCodes = _recipeManager.GetRequiredIngredients(recipe);
+
+                foreach (var (definitionId, quantity) in quantities)
+                {
+                    var unitCode = unitCodes[definitionId];
+                    var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(definitionId, organizationUnitId);
+
+                    accumulator[ingredient.Id] = accumulator.TryGetValue(ingredient.Id, out var existing)
+                        ? (existing.Quantity + quantity, unitCode)
+                        : (quantity, unitCode);
+                }
+
+                // RecipeSubRecipe.Quantity, RecipeItem.Quantity ile AYNI konvansiyon: "üst reçetenin
+                // BİR PortionSize partisi için gereken miktar" (bkz. RecipeManager.CalculateRequiredQuantities).
+                var multiplier = numberOfPortions / recipe.PortionSize;
+
+                foreach (var link in recipe.SubRecipes)
+                {
+                    var quantityUsed = link.Quantity * multiplier;
+
+                    if (link.IsStockTracked)
+                    {
+                        var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(link.IngredientDefinitionId!.Value, organizationUnitId);
+
+                        accumulator[ingredient.Id] = accumulator.TryGetValue(ingredient.Id, out var existing)
+                            ? (existing.Quantity + quantityUsed, link.UnitCode!)
+                            : (quantityUsed, link.UnitCode!);
+                    }
+                    else
+                    {
+                        var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
+                        await ExpandRecipeRequirementsAsync(subRecipe, quantityUsed, organizationUnitId, accumulator, ancestorPath, depth + 1);
+                    }
+                }
+            }
+            finally
+            {
+                ancestorPath.Remove(recipe.Id);
+            }
         }
 
         private async Task EnsureStockAvailableAsync(Dictionary<Guid, (decimal Quantity, string UnitCode)> combinedRequirements)

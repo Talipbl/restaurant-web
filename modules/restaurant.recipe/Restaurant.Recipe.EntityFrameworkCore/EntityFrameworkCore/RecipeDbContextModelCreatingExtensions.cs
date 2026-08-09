@@ -49,8 +49,6 @@ public static class RecipeDbContextModelCreatingExtensions
             b.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 
-            b.Property(x => x.Subrecipes);
-
             /* ========================================
              * RELATIONSHIPS
              * ======================================== */
@@ -118,6 +116,71 @@ public static class RecipeDbContextModelCreatingExtensions
 
                 item.HasIndex("RecipeId", nameof(RecipeItem.DisplayOrder))
                     .HasDatabaseName("IX_RecipeItems_RecipeId_DisplayOrder");
+            });
+
+            /* ========================================
+             * OWNED COLLECTION: SubRecipes (RecipeSubRecipe) - bkz. REST-174
+             * ======================================== */
+
+            b.OwnsMany(x => x.SubRecipes, sr =>
+            {
+                sr.ToTable(RecipeDbProperties.DbTablePrefix + "RecipeSubRecipes", RecipeDbProperties.DbSchema);
+
+                sr.WithOwner()
+                    .HasForeignKey("RecipeId"); // Shadow property
+
+                sr.HasKey(x => x.Id);
+
+                sr.Property(x => x.Id)
+                    .ValueGeneratedNever();
+
+                sr.Property(x => x.SubRecipeId)
+                    .IsRequired();
+
+                sr.Property(x => x.IsStockTracked)
+                    .IsRequired();
+
+                sr.Property(x => x.IngredientDefinitionId)
+                    .IsRequired(false);
+
+                sr.Property(x => x.Quantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                sr.Property(x => x.UnitCode)
+                    .HasMaxLength(10)
+                    .IsRequired(false);
+
+                sr.Property(x => x.DisplayOrder)
+                    .HasDefaultValue(0);
+
+                sr.Property(x => x.Notes)
+                    .HasMaxLength(RecipeConsts.MaxItemNotesLength)
+                    .IsRequired(false);
+
+                // SubRecipeId -> Recipe (kendine referanslı FK, aynı tabloya). Restrict: alt
+                // reçete olarak kullanılan bir reçete silinemez (bkz. REST-174 madde 2 - eskiden
+                // hiç FK yoktu, silinen reçeteye referans kalabiliyordu). RecipeAppService.DeleteAsync
+                // ayrıca dostane bir ön kontrol yapar (bkz. GetListBySubRecipeIdAsync) - bu FK son çare.
+                sr.HasOne<Recipe>()
+                    .WithMany()
+                    .HasForeignKey(x => x.SubRecipeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // IngredientDefinitionId -> IngredientDefinition (yalnızca IsStockTracked=true iken dolu)
+                sr.HasOne<IngredientDefinition>()
+                    .WithMany()
+                    .HasForeignKey(x => x.IngredientDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                sr.HasIndex("RecipeId")
+                    .HasDatabaseName("IX_RecipeSubRecipes_RecipeId");
+
+                sr.HasIndex(x => x.SubRecipeId)
+                    .HasDatabaseName("IX_RecipeSubRecipes_SubRecipeId");
+
+                sr.HasIndex(x => x.IngredientDefinitionId)
+                    .HasDatabaseName("IX_RecipeSubRecipes_IngredientDefinitionId");
             });
 
             /* ========================================

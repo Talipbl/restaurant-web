@@ -331,6 +331,22 @@
     "Inventory:InvalidTransactionType": "Geçersiz stok hareket türü",
     "Inventory:QuantityCannotBeZero": "Miktar sıfır olamaz",
     "Inventory:QuantityMustBePositive": "Bu hareket türü için miktar pozitif olmalıdır",
-    "Inventory:ProductHasNoActiveRecipeForSale": "'{ProductId}' ürününün bu şubede aktif bir reçetesi yok; satış reddedildi."
+    "Inventory:ProductHasNoActiveRecipeForSale": "'{ProductId}' ürününün bu şubede aktif bir reçetesi yok; satış reddedildi.",
+
+    "Note:Sale": "Satış - {0}",
+    "Note:WasteReason": "Zayi sebebi: {0}",
+    "Note:GoodsReceipt": "Mal kabul - {0}",
+    "Note:StockCountSurplus": "Sayım fazlası",
+    "Note:StockCountShortage": "Sayım eksiği",
+    "Note:TransferSent": "Transfer gönderimi - {0}",
+    "Note:TransferReceived": "Transfer teslim alma - {0}",
+    "Note:TransferCancelled": "Transfer iptali - {0}",
+
+    "WasteReason:1": "Düşürüldü",
+    "WasteReason:2": "Yanlış sipariş",
+    "WasteReason:3": "Müşteri iadesi",
+    "WasteReason:4": "Pişirme hatası",
+    "WasteReason:5": "Son kullanma tarihi / bozulma",
+    "WasteReason:6": "Diğer"
   }
 }

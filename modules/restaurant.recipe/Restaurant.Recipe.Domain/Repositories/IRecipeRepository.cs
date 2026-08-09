@@ -33,5 +33,13 @@ namespace Restaurant.Recipes.Repositories
             bool? isActive = null,
             Guid? organizationUnitId = null,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Verilen reçeteyi alt reçete olarak kullanan reçeteleri getirir - bir reçete silinmeden
+        /// önce referans bütünlüğü kontrolü için (bkz. REST-174, GoodsReceiptLine ile aynı gerekçe).
+        /// </summary>
+        Task<List<Recipe>> GetListBySubRecipeIdAsync(
+            Guid subRecipeId,
+            CancellationToken cancellationToken = default);
     }
 }

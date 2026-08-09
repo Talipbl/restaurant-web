@@ -63,6 +63,17 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
             return await query.ToListAsync(GetCancellationToken(cancellationToken));
         }
 
+        public async Task<List<Recipe>> GetListBySubRecipeIdAsync(
+            Guid subRecipeId,
+            CancellationToken cancellationToken = default)
+        {
+            var query = await GetQueryableAsync();
+
+            return await query
+                .Where(r => r.SubRecipes.Any(sr => sr.SubRecipeId == subRecipeId))
+                .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+
         private async Task<IQueryable<Recipe>> ApplyFilterAsync(
             Guid? productId,
             bool? isActive,

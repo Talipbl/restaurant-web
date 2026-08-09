@@ -112,11 +112,78 @@
         return items;
     }
 
-    function getSelectedSubrecipeIds() {
-        var select = document.getElementById('SubrecipeIds');
-        return Array.prototype.slice.call(select.selectedOptions).map(function (opt) {
-            return opt.value;
+    function wireSubRecipeRemoveButtons() {
+        document.querySelectorAll('.remove-subrecipe-row').forEach(function (btn) {
+            btn.onclick = function () {
+                btn.closest('tr').remove();
+            };
         });
+    }
+
+    function wireSubRecipeStockTrackedToggle() {
+        document.querySelectorAll('#recipeSubRecipesBody .recipe-subrecipe-row').forEach(function (row) {
+            var checkbox = row.querySelector('.sr-stock-tracked');
+            if (checkbox && !checkbox.dataset.wired) {
+                checkbox.dataset.wired = 'true';
+                checkbox.addEventListener('change', function () {
+                    updateSubRecipeRowMode(row);
+                });
+            }
+        });
+    }
+
+    // Phantom: ara ürün/birim seçilemez (miktar örtük olarak alt reçetenin kendi porsiyon birimindedir).
+    // Stoklanan: ara ürün + birim ZORUNLU (bkz. RecipeAppService.ValidateSubRecipesAsync).
+    function updateSubRecipeRowMode(row) {
+        var isStockTracked = row.querySelector('.sr-stock-tracked').checked;
+        var ingredientSelect = row.querySelector('.sr-ingredient');
+        var unitSelect = row.querySelector('.sr-unit');
+
+        ingredientSelect.disabled = !isStockTracked;
+        unitSelect.disabled = !isStockTracked;
+
+        if (!isStockTracked) {
+            ingredientSelect.value = '';
+            unitSelect.value = '';
+        }
+    }
+
+    document.querySelectorAll('#recipeSubRecipesBody .recipe-subrecipe-row').forEach(function (row) {
+        updateSubRecipeRowMode(row);
+    });
+
+    document.getElementById('addSubRecipeRow').addEventListener('click', function () {
+        var template = document.getElementById('recipeSubRecipeRowTemplate');
+        var clone = template.content.cloneNode(true);
+        document.getElementById('recipeSubRecipesBody').appendChild(clone);
+        wireSubRecipeRemoveButtons();
+        wireSubRecipeStockTrackedToggle();
+    });
+
+    wireSubRecipeRemoveButtons();
+    wireSubRecipeStockTrackedToggle();
+
+    function buildSubRecipesArray() {
+        var subRecipes = [];
+        document.querySelectorAll('#recipeSubRecipesBody .recipe-subrecipe-row').forEach(function (row, index) {
+            var subRecipeId = row.querySelector('.sr-subrecipe').value;
+            if (!subRecipeId) {
+                return;
+            }
+
+            var isStockTracked = row.querySelector('.sr-stock-tracked').checked;
+
+            subRecipes.push({
+                subRecipeId: subRecipeId,
+                quantity: parseFloat(row.querySelector('.sr-quantity').value) || 0,
+                isStockTracked: isStockTracked,
+                ingredientDefinitionId: isStockTracked ? (row.querySelector('.sr-ingredient').value || null) : null,
+                unitCode: isStockTracked ? (row.querySelector('.sr-unit').value || null) : null,
+                notes: row.querySelector('.sr-notes').value,
+                displayOrder: index
+            });
+        });
+        return subRecipes;
     }
 
     var recipeEditForm = document.getElementById('recipeEditForm');
@@ -176,7 +243,7 @@
             portionSize: portionSize,
             portionUnit: document.getElementById('PortionUnit').value,
             items: items,
-            subrecipeIds: getSelectedSubrecipeIds()
+            subRecipes: buildSubRecipesArray()
         };
 
         var submitButton = recipeEditForm.querySelector('button[type="submit"]');

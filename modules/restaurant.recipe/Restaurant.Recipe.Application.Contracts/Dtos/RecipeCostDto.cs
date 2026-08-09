@@ -18,5 +18,7 @@ namespace Restaurant.Recipes.Dtos
         public string Currency { get; set; }
 
         public List<RecipeItemCostDto> ItemCosts { get; set; }
+
+        public List<RecipeSubRecipeCostDto> SubRecipeCosts { get; set; } = new();
     }
 }

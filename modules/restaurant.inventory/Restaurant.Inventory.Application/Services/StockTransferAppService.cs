@@ -207,7 +207,7 @@ namespace Restaurant.Inventory.Services
                         line.UnitCode,
                         StockTransactionType.Transfer,
                         referenceNumber: stockTransfer.TransferNumber,
-                        notes: $"Transfer gönderimi - {stockTransfer.TransferNumber}");
+                        notes: L["Note:TransferSent", stockTransfer.TransferNumber].Value);
                 }
             }
 
@@ -259,7 +259,7 @@ namespace Restaurant.Inventory.Services
                         StockTransactionType.Transfer,
                         unitCost: line.UnitCostAtSend,
                         referenceNumber: stockTransfer.TransferNumber,
-                        notes: $"Transfer teslim alma - {stockTransfer.TransferNumber}");
+                        notes: L["Note:TransferReceived", stockTransfer.TransferNumber].Value);
                 }
             }
 
@@ -277,7 +277,30 @@ namespace Restaurant.Inventory.Services
 
             stockTransfer.Cancel();
 
-            await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
+            await _stockTransferRepository.UpdateAsync(stockTransfer);
+
+            // İptal edilen transferin kaynak şubeden düşülen stoğu geri yüklenir.
+            foreach (var line in stockTransfer.Lines)
+            {
+                if (line.ReceivedQuantity is null)
+                {
+                    // REST-172 madde 1: kaynak şube ambient current OU'dan farklı olabilir - aynı gerekçeyle
+                    // burada da filtre kapatılır.
+                    using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                    {
+                        var sourceIngredient = await _inventoryManager.GetOrCreateIngredientAsync(line.IngredientDefinitionId, stockTransfer.SourceOrganizationUnitId);
+
+                        await _inventoryManager.AddStockAsync(
+                            sourceIngredient.Id,
+                            line.SentQuantity,
+                            line.UnitCode,
+                            StockTransactionType.Transfer,
+                            unitCost: line.UnitCostAtSend,
+                            referenceNumber: stockTransfer.TransferNumber,
+                            notes: L["Note:TransferCancelled", stockTransfer.TransferNumber].Value);
+                    }
+                }
+            }
 
             return await BuildDtoAsync(stockTransfer);
         }
@@ -338,13 +361,11 @@ namespace Restaurant.Inventory.Services
             }
         }
 
-        /// <summary>bkz. PurchaseOrderAppService.GenerateOrderNumberAsync - aynı basit şube+gün sıra numarası deseni.</summary>
+        /// <summary>Numara formatı: TR-{ŞubeKodu}-{yyyyMMdd}{4 haneli rastgele kod}.</summary>
         private async Task<string> GenerateTransferNumberAsync(Guid sourceOrganizationUnitId)
         {
-            var today = Clock.Now.Date;
             var branchCode = await GetBranchCodeAsync(sourceOrganizationUnitId);
-
-            return $"TR-{branchCode}-{today:yyyyMMdd}{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
+            return $"TR-{branchCode}-{Clock.Now.Date:yyyyMMdd}{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
         }
 
         private async Task<string> GetBranchCodeAsync(Guid organizationUnitId)

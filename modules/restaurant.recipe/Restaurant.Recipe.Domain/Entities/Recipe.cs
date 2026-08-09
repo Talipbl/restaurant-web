@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
@@ -45,21 +44,19 @@ namespace Restaurant.Recipes
         public bool IsActive { get; private set; }
 
         /// <summary>
-        /// Bu reçete başka reçete(ler)i alt bileşen olarak kullanıyor mu?
-        /// Eski implementasyon "Subrecipes is null" kontrolü yapıyordu; Subrecipes bir string olup
-        /// constructor'larda hep string.Empty ile başlatıldığından bu kontrol asla true olmuyor ve
-        /// && kısa devresi yüzünden sonuç girdiden bağımsız her zaman false dönüyordu.
+        /// Bu reçete başka reçete(ler)i alt bileşen olarak kullanıyor mu? (bkz. REST-174 - eski
+        /// implementasyon bir JSON string alanı üzerinden çalışıyordu ve "Subrecipes is null"
+        /// kontrolü girdiden bağımsız her zaman false dönüyordu; artık gerçek bir koleksiyon.)
         /// </summary>
-        public bool IsSubRecipe =>
-            !string.IsNullOrWhiteSpace(Subrecipes) &&
-            (JsonSerializer.Deserialize<List<Guid>>(Subrecipes)?.Count ?? 0) > 0;
+        public bool IsSubRecipe => SubRecipes.Any();
 
         /// <summary>
         /// Reçete kalemleri (hangi ingredient'ler, ne kadar)
         /// </summary>
         public List<RecipeItem> Items { get; private set; }
 
-        public string Subrecipes { get; private set; }
+        /// <summary>Bu reçetenin alt bileşen olarak kullandığı başka reçetelere bağlantıları (bkz. REST-174).</summary>
+        public List<RecipeSubRecipe> SubRecipes { get; private set; }
 
         public Guid? TenantId {  get; private set; }
 
@@ -80,7 +77,7 @@ namespace Restaurant.Recipes
         {
             Items = new List<RecipeItem>();
             OrganizationUnits = new List<RecipeOrganizationUnit>();
-            Subrecipes = string.Empty;
+            SubRecipes = new List<RecipeSubRecipe>();
         }
 
         public Recipe(
@@ -99,7 +96,7 @@ namespace Restaurant.Recipes
             Items = new List<RecipeItem>();
             OrganizationUnits = new List<RecipeOrganizationUnit>();
             SetOrganizationUnits(organizationUnitIds ?? Enumerable.Empty<Guid>());
-            Subrecipes = string.Empty;
+            SubRecipes = new List<RecipeSubRecipe>();
         }
 
         /// <summary>
@@ -244,9 +241,41 @@ namespace Restaurant.Recipes
             }
         }
 
-        public void SetSubRecipes(List<Guid> subrecipeIds)
+        /// <summary>
+        /// Reçeteye alt reçete bağlantısı ekler (bkz. REST-174). Kendine referans (doğrudan
+        /// döngü) ve içindeki tekrarlar burada ANINDA reddedilir; TRANSİTİF döngüler (A -> B ->
+        /// A) başka reçetelerin verisine ihtiyaç duyduğundan burada DEĞİL, RecipeAppService'te
+        /// (repository erişimi olan katman) tespit edilir.
+        /// </summary>
+        public void AddSubRecipe(
+            Guid subRecipeId,
+            decimal quantity,
+            bool isStockTracked,
+            Guid? ingredientDefinitionId,
+            string? unitCode,
+            string? notes = null,
+            int displayOrder = 0)
         {
-            Subrecipes = JsonSerializer.Serialize(subrecipeIds);
+            if (subRecipeId == Id)
+            {
+                throw new BusinessException(RecipeErrorCodes.CircularSubRecipeReference)
+                    .WithData("RecipeId", Id);
+            }
+
+            if (SubRecipes.Any(sr => sr.SubRecipeId == subRecipeId))
+            {
+                throw new BusinessException(RecipeErrorCodes.DuplicateSubrecipes)
+                    .WithData("Subrecipes", subRecipeId);
+            }
+
+            SubRecipes.Add(new RecipeSubRecipe(
+                Guid.NewGuid(), subRecipeId, quantity, isStockTracked, ingredientDefinitionId, unitCode, notes, displayOrder));
+        }
+
+        /// <summary>Tüm alt reçete bağlantılarını temizler (bkz. UpdateAsync - clear + yeniden ekleme deseni, Items ile aynı).</summary>
+        public void ClearSubRecipes()
+        {
+            SubRecipes.Clear();
         }
     }
 }

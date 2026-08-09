@@ -10,11 +10,6 @@
         public const string OrderLineNotFound = "Order:OrderLineNotFound";
 
         /* ========================================
-         * ORDER NUMBER GENERATION
-         * ======================================== */
-        public const string OrderNumberConcurrencyConflict = "Order:OrderNumberConcurrencyConflict";
-
-        /* ========================================
          * ORDER STATUS / LIFECYCLE (REST-98)
          * ======================================== */
         public const string OrderClosedOrCancelled = "Order:OrderClosedOrCancelled";

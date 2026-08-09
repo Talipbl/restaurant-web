@@ -6,6 +6,7 @@ namespace Restaurant.Recipes.Dtos
 {
     public class UpdateRecipeDto
     {
+        [Required]
         public string Name { get; set; }
 
         public string Description { get; set; }
@@ -20,6 +21,6 @@ namespace Restaurant.Recipes.Dtos
         [MinLength(1)]
         public List<CreateRecipeItemDto> Items { get; set; }
 
-        public List<Guid> SubrecipeIds { get; set; }
+        public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
     }
 }

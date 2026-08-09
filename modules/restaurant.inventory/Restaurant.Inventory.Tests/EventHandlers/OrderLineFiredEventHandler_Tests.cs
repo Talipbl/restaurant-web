@@ -211,6 +211,98 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 
     #endregion
 
+    #region Alt reçeteler (REST-174)
+
+    /// <summary>
+    /// Phantom (IsStockTracked=false) bir alt reçete satışta KENDİ bileşenlerine ÖZYİNELEMELİ
+    /// olarak patlatılır - ara ürünün kendi stok kartı yoktur, yalnızca bileşenleri (burada
+    /// domates) düşer.
+    /// </summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Expand_Phantom_SubRecipe_Into_Component_Stock_Consumption()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var sauceProductId = Guid.NewGuid();
+            var pizzaProductId = Guid.NewGuid();
+
+            var tomatoDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(tomatoDefinition.Id, branchId, initialStock: 100);
+
+            // Sos reçetesi: 1 "parti" (PortionSize=1) = 2kg domates.
+            var sauceRecipe = new Recipe(Guid.NewGuid(), sauceProductId, portionSize: 1, portionUnit: "pcs");
+            sauceRecipe.AddItem(tomatoDefinition.Id, 2m, "kg");
+            await _recipeRepository.InsertAsync(sauceRecipe, autoSave: true);
+
+            // Pizza reçetesi: pizza başına yarım sos partisi (phantom - bileşenine patlar).
+            var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
+            pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 0.5m, isStockTracked: false, ingredientDefinitionId: null, unitCode: null);
+            await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductId = pizzaProductId, Quantity = 2m } // 2 pizza * 0.5 sos partisi = 1 sos partisi = 2kg domates
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var ingredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == tomatoDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            ingredient.CurrentStock.ShouldBe(98m); // 100 - 2
+        });
+    }
+
+    /// <summary>
+    /// Stoklanan (IsStockTracked=true) bir alt reçete satışta ara ürünün KENDİ stok kartından
+    /// düşer - bileşenlerine (domates) HİÇ dokunulmaz. Bu ayrım olmadan malzeme çift tüketilirdi.
+    /// </summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Consume_StockTracked_SubRecipe_Own_Stock_Not_Its_Components()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var sauceProductId = Guid.NewGuid();
+            var pizzaProductId = Guid.NewGuid();
+
+            var tomatoDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(tomatoDefinition.Id, branchId, initialStock: 100);
+
+            // Ara ürünün kendi stok kartı (bkz. REST-175 - üretim emriyle doldurulacak, burada elle).
+            var sauceIntermediateDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(sauceIntermediateDefinition.Id, branchId, initialStock: 50);
+
+            var sauceRecipe = new Recipe(Guid.NewGuid(), sauceProductId, portionSize: 1, portionUnit: "pcs");
+            sauceRecipe.AddItem(tomatoDefinition.Id, 2m, "kg");
+            await _recipeRepository.InsertAsync(sauceRecipe, autoSave: true);
+
+            var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
+            pizzaRecipe.AddSubRecipe(
+                sauceRecipe.Id, quantity: 3m, isStockTracked: true,
+                ingredientDefinitionId: sauceIntermediateDefinition.Id, unitCode: "kg");
+            await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductId = pizzaProductId, Quantity = 2m } // 2 pizza * 3kg = 6kg stoklu sos
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var tomatoIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == tomatoDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+            var sauceIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == sauceIntermediateDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            tomatoIngredient.CurrentStock.ShouldBe(100m); // bileşen HİÇ düşmedi
+            sauceIngredient.CurrentStock.ShouldBe(44m); // 50 - 6 (ara ürünün kendisi düştü)
+        });
+    }
+
+    #endregion
+
     #region Reçetesiz ürün politikası (REST-136)
 
     [Fact]

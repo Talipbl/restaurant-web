@@ -9,6 +9,7 @@ namespace Restaurant.Recipes.Dtos
         [Required]
         public Guid ProductId { get; set; }
 
+        [Required]
         public string Name { get; set; }
 
         public string Description { get; set; }
@@ -25,7 +26,7 @@ namespace Restaurant.Recipes.Dtos
         [MinLength(1)]
         public List<CreateRecipeItemDto> Items { get; set; }
 
-        public List<Guid> SubrecipeIds { get; set; }
+        public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
         /// <summary>
         /// null (varsayılan): reçete o anki (ambient, X-OrganizationUnitId header'ı ile seçili)

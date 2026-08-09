@@ -61,7 +61,7 @@ public class EditModel : RecipePageModel
 
     public List<CreateRecipeItemDto> Items { get; set; } = new();
 
-    public List<Guid> SubrecipeIds { get; set; } = new();
+    public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
     private readonly IRecipeAppService _recipeAppService;
     private readonly IProductsAppService _productsAppService;
@@ -106,7 +106,19 @@ public class EditModel : RecipePageModel
                 })
                 .ToList();
 
-            SubrecipeIds = recipe.Subrecipes?.Select(sr => sr.Id).ToList() ?? new List<Guid>();
+            SubRecipes = recipe.SubRecipes
+                .OrderBy(sr => sr.DisplayOrder)
+                .Select(sr => new CreateRecipeSubRecipeDto
+                {
+                    SubRecipeId = sr.SubRecipeId,
+                    Quantity = sr.Quantity,
+                    IsStockTracked = sr.IsStockTracked,
+                    IngredientDefinitionId = sr.IngredientDefinitionId,
+                    UnitCode = sr.UnitCode,
+                    Notes = sr.Notes,
+                    DisplayOrder = sr.DisplayOrder
+                })
+                .ToList();
 
             ExistingScopeDisplayName = recipe.OrganizationUnitIds.Any()
                 ? string.Join(", ", recipe.OrganizationUnitNames)

@@ -186,7 +186,7 @@ namespace Restaurant.Inventory.Services
                     StockTransactionType.Purchase,
                     lineInput.UnitPrice,
                     referenceNumber: goodsReceipt.DocumentNumber,
-                    notes: $"Mal kabul - {purchaseOrder.OrderNumber}");
+                    notes: L["Note:GoodsReceipt", purchaseOrder.OrderNumber].Value);
             }
 
             var supplier = await _supplierRepository.GetAsync(purchaseOrder.SupplierId);

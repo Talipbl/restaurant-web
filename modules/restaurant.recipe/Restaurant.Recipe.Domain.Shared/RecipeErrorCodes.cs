@@ -14,6 +14,17 @@ public static class RecipeErrorCodes
     public const string DuplicateSubrecipes = "Recipe:DuplicateSubrecipes";
 
     /* ========================================
+     * SUB-RECIPE (REST-174)
+     * ======================================== */
+    public const string CircularSubRecipeReference = "Recipe:CircularSubRecipeReference";
+    public const string SubRecipeDepthExceeded = "Recipe:SubRecipeDepthExceeded";
+    public const string StockTrackedSubRecipeRequiresIngredientDefinition = "Recipe:StockTrackedSubRecipeRequiresIngredientDefinition";
+    public const string StockTrackedSubRecipeRequiresUnitCode = "Recipe:StockTrackedSubRecipeRequiresUnitCode";
+    public const string PhantomSubRecipeCannotHaveIngredientDefinition = "Recipe:PhantomSubRecipeCannotHaveIngredientDefinition";
+    public const string SubRecipeNotFound = "Recipe:SubRecipeNotFound";
+    public const string RecipeUsedAsSubRecipe = "Recipe:RecipeUsedAsSubRecipe";
+
+    /* ========================================
      * RECIPE APP SERVICE
      * ======================================== */
     public const string InvalidUnit = "Recipe:InvalidUnit";
