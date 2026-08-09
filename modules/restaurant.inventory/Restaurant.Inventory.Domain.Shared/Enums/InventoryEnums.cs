@@ -18,7 +18,8 @@ namespace Restaurant.Inventory
         Adjustment = 3,    // Düzeltme/sayım
         Waste = 4,         // Fire/kayıp
         Return = 5,        // İade
-        Transfer = 6       // Şubeler arası transfer (bkz. REST-147/170) - yalnızca StockTransfer belgesi üzerinden oluşur
+        Transfer = 6,      // Şubeler arası transfer (bkz. REST-147/170) - yalnızca StockTransfer belgesi üzerinden oluşur
+        Production = 7     // Üretim/Prep (bkz. REST-175) - bileşen düşümü VE ara ürün girişi için; yalnızca ProductionOrder belgesi üzerinden oluşur
     }
 
     /// <summary>

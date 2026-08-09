@@ -59,6 +59,9 @@
     "AddSubrecipe": "Alt reçete ekle",
     "StockTracked": "Stoklanan",
     "IntermediateIngredient": "Ara Ürün",
+    "OutputIngredient": "Üretim Çıktısı (Ara Ürün)",
+    "SelectOutputIngredient": "Bu reçete üretildiğinde stoğa girecek ara ürünü seçin (opsiyonel)",
+    "NoOutputIngredient": "-- Üretilemez (ara ürün seçilmedi) --",
     "Yes": "Evet",
     "No": "Hayır",
     "UnitCost": "Birim Maliyet",
@@ -102,6 +105,11 @@
     "Recipe:InvalidIngredients": "Bazı malzemeler mevcut değil",
     "Recipe:IngredientNotStockedInCurrentBranch": "Aşağıdaki malzemeler mevcut şubede stoklanmıyor: {Ingredients}",
     "Recipe:InactiveIngredient": "'{IngredientName}' malzemesi pasif",
-    "Recipe:IngredientDefinitionNotFound": "Reçete kalemi {RecipeItemId} tarafından referans verilen {IngredientId} numaralı malzeme tanımı artık mevcut değil"
+    "Recipe:IngredientDefinitionNotFound": "Reçete kalemi {RecipeItemId} tarafından referans verilen {IngredientId} numaralı malzeme tanımı artık mevcut değil",
+
+    "Recipe:OutputIngredientDefinitionNotFound": "{IngredientDefinitionId} numaralı malzeme tanımı mevcut değil",
+    "Recipe:OutputUnitIncompatible": "Porsiyon birimi ('{PortionUnit}') '{IngredientName}' için geçerli bir birim değil",
+    "Recipe:SubRecipeMissingOutputIngredientDefinition": "'{SubRecipeId}' numaralı alt reçetenin üretimde stoğa gireceği bir ara ürünü henüz tanımlı değil - önce o reçetede bunu ayarlayın",
+    "Recipe:SubRecipeIngredientDefinitionMismatch": "'{SubRecipeId}' numaralı alt reçete için seçilen ara ürün, o reçetenin kendi tanımlı çıktı ürünüyle eşleşmiyor"
   }
 }

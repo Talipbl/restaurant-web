@@ -28,6 +28,11 @@
     "Recipe:InvalidIngredients": "Некоторые ингредиенты не существуют",
     "Recipe:IngredientNotStockedInCurrentBranch": "Следующие ингредиенты не хранятся на складе текущего филиала: {Ingredients}",
     "Recipe:InactiveIngredient": "Ингредиент '{IngredientName}' неактивен",
-    "Recipe:IngredientDefinitionNotFound": "Определение ингредиента {IngredientId}, на которое ссылается позиция рецепта {RecipeItemId}, больше не существует"
+    "Recipe:IngredientDefinitionNotFound": "Определение ингредиента {IngredientId}, на которое ссылается позиция рецепта {RecipeItemId}, больше не существует",
+
+    "Recipe:OutputIngredientDefinitionNotFound": "Определение ингредиента {IngredientDefinitionId} не существует",
+    "Recipe:OutputUnitIncompatible": "Единица порции ('{PortionUnit}') недопустима для '{IngredientName}'",
+    "Recipe:SubRecipeMissingOutputIngredientDefinition": "Для вложенного рецепта '{SubRecipeId}' ещё не настроен выходной ингредиент для производства",
+    "Recipe:SubRecipeIngredientDefinitionMismatch": "Выбранный выходной ингредиент для вложенного рецепта '{SubRecipeId}' не совпадает с собственным настроенным выходным ингредиентом этого рецепта"
   }
 }

@@ -65,6 +65,14 @@ public class InventoryPermissions
         public const string Cancel = Default + ".Cancel";
     }
 
+    /// <summary>Üretim/Prep hareketi (bkz. REST-175) - tek adımda oluşturulup hemen stok/maliyet günceller, ayrı bir onay adımı yok.</summary>
+    public static class ProductionOrders
+    {
+        public const string Default = GroupName + ".ProductionOrders";
+        public const string View = Default + ".View";
+        public const string Create = Default + ".Create";
+    }
+
     public static class Settings
     {
         public const string Default = GroupName + ".Settings";

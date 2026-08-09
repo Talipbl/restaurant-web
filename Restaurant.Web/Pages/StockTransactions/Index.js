@@ -24,7 +24,7 @@
 
     function formatQuantity(value) {
         var num = parseFloat(value) || 0;
-        return (Math.round(num * 100) / 100).toString();
+        return (Math.round(num * 100000) / 100000).toString();
     }
 
     function filterInputAction() {

@@ -9,8 +9,8 @@ namespace Restaurant.Recipes.Dtos
         [Required]
         public Guid ProductId { get; set; }
 
-        [Required]
-        public string Name { get; set; }
+        /// <summary>bkz. Recipe.Name - opsiyonel, boş bırakılırsa ürün adı kullanılabilir.</summary>
+        public string? Name { get; set; }
 
         public string Description { get; set; }
 
@@ -27,6 +27,13 @@ namespace Restaurant.Recipes.Dtos
         public List<CreateRecipeItemDto> Items { get; set; }
 
         public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
+
+        /// <summary>
+        /// bkz. REST-175: bu reçete üretildiğinde stoğa girecek Inventory.IngredientDefinition.
+        /// Yalnızca bu reçete başka bir reçetede STOKLANAN alt reçete olarak kullanılacaksa veya
+        /// doğrudan üretim emrine konu olacaksa gereklidir; diğer durumlarda null bırakılabilir.
+        /// </summary>
+        public Guid? OutputIngredientDefinitionId { get; set; }
 
         /// <summary>
         /// null (varsayılan): reçete o anki (ambient, X-OrganizationUnitId header'ı ile seçili)

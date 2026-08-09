@@ -29,6 +29,12 @@ namespace Restaurant.Recipes.Dtos
 
         public List<RecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
+        /// <summary>bkz. REST-175 - null ise bu reçete üretim emrine konu olamaz / stoklanan alt reçete olarak kullanılamaz.</summary>
+        public Guid? OutputIngredientDefinitionId { get; set; }
+
+        /// <summary>Cross-module (Inventory) - OutputIngredientDefinitionId doluysa tanımın adı.</summary>
+        public string? OutputIngredientDefinitionName { get; set; }
+
         // Maliyet bilgisi (hesaplanmış)
         public decimal? CostPerPortion { get; set; }
         public string Currency { get; set; }

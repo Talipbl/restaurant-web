@@ -940,5 +940,157 @@ public static class InventoryDbContextModelCreatingExtensions
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);
         });
+
+        builder.Entity<ProductionOrder>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "ProductionOrders", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.RecipeId)
+                .IsRequired();
+
+            b.Property(x => x.OutputIngredientDefinitionId)
+                .IsRequired();
+
+            b.Property(x => x.ProductionNumber)
+                .IsRequired()
+                .HasMaxLength(ProductionOrderConsts.MaxProductionNumberLength);
+
+            b.Property(x => x.ProducedAt)
+                .IsRequired();
+
+            b.Property(x => x.TargetQuantity)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.ActualQuantity)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.PortionUnit)
+                .IsRequired()
+                .HasMaxLength(ProductionOrderConsts.MaxPortionUnitLength);
+
+            b.Property(x => x.UnitCost)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.TotalComponentCost)
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.Currency)
+                .IsRequired()
+                .HasMaxLength(ProductionOrderConsts.MaxCurrencyLength);
+
+            b.Property(x => x.Notes)
+                .HasMaxLength(ProductionOrderConsts.MaxNotesLength)
+                .IsRequired(false);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // RecipeId'ye KASITLI OLARAK DB-seviyesi FK YOK: Recipe, Recipe modülüne ait ve
+            // InventoryDbContext'in KENDİ modeli (bkz. bu dosyanın ConfigureInventory'si) yalnızca
+            // production'da WebDbContext üzerinden Recipe'nin de dahil olduğu BİRLEŞİK modelle bir
+            // araya geliyor - ama test modülleri (RecipeTestsModule/InventoryTestsModule) InventoryDbContext'i
+            // TEK BAŞINA (Recipe'nin kendi ConfigureByConvention/owned-collection config'i UYGULANMADAN)
+            // örnekleyip tablo oluşturduğundan, burada bir HasOne&lt;Recipe&gt;() ekleyip Recipe'yi
+            // örtük/eksik biçimde modele dahil etmek EF'in modeli doğrulayamamasına (ExtraPropertyDictionary
+            // için PK bulunamıyor) yol açar. Referans bütünlüğü bu yüzden yalnızca Application katmanında
+            // (ProductionOrderAppService, _recipeRepository.GetAsync ile) sağlanıyor - RecipeSubRecipe.SubRecipeId
+            // (Recipe modülü İÇİNDE, cross-context olmayan) ile KARIŞTIRILMAMALI.
+            b.HasOne<IngredientDefinition>()
+                .WithMany()
+                .HasForeignKey(x => x.OutputIngredientDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            b.HasIndex(x => x.RecipeId)
+                .HasDatabaseName("IX_ProductionOrders_RecipeId");
+
+            b.HasIndex(x => x.OutputIngredientDefinitionId)
+                .HasDatabaseName("IX_ProductionOrders_OutputIngredientDefinitionId");
+
+            // Üretim numarası tenant sınırları içinde benzersiz - bkz. StockTransfer.TransferNumber
+            // ile aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(ProductionOrder.ProductionNumber))
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_ProductionOrders_TenantId_ProductionNumber");
+
+            /* ========================================
+             * OWNED COLLECTION: Lines
+             * ======================================== */
+
+            b.OwnsMany(x => x.Lines, line =>
+            {
+                line.ToTable(
+                    InventoryDbProperties.DbTablePrefix + "ProductionOrderLines",
+                    InventoryDbProperties.DbSchema
+                );
+
+                line.WithOwner().HasForeignKey("ProductionOrderId");
+
+                line.HasKey(x => x.Id);
+                line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                line.Property(x => x.IngredientDefinitionId)
+                    .IsRequired();
+
+                line.Property(x => x.UnitCode)
+                    .IsRequired()
+                    .HasMaxLength(ProductionOrderConsts.MaxUnitCodeLength);
+
+                line.Property(x => x.NetQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.WasteRate)
+                    .HasPrecision(5, 2)
+                    .IsRequired();
+
+                line.Property(x => x.GrossQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.UnitCost)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.TotalCost)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.HasOne<IngredientDefinition>()
+                    .WithMany()
+                    .HasForeignKey(x => x.IngredientDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                line.HasIndex("ProductionOrderId")
+                    .HasDatabaseName("IX_ProductionOrderLines_ProductionOrderId");
+
+                line.HasIndex(x => x.IngredientDefinitionId)
+                    .HasDatabaseName("IX_ProductionOrderLines_IngredientDefinitionId");
+            });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
     }
 }

@@ -69,4 +69,17 @@ namespace Restaurant.Inventory
 
         public const int MaxUnitCodeLength = 10;
     }
+
+    public static class ProductionOrderConsts
+    {
+        public const int MaxProductionNumberLength = 50;
+
+        public const int MaxNotesLength = 1000;
+
+        public const int MaxUnitCodeLength = 10;
+
+        public const int MaxPortionUnitLength = 20;
+
+        public const int MaxCurrencyLength = 3;
+    }
 }

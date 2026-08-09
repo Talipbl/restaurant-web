@@ -55,6 +55,17 @@
                     </select>
                 </div>
                 <div class="col-md-6">
+                    <label class="form-label">@L["OutputIngredient"]</label>
+                    <select class="form-select" id="OutputIngredientDefinitionId">
+                        <option value="">@L["NoOutputIngredient"]</option>
+                        @foreach (var ingredient in Model.Ingredients)
+                        {
+                            <option value="@ingredient.Id" selected="@(Model.OutputIngredientDefinitionId == ingredient.Id ? "selected" : null)">@ingredient.Name (@ingredient.Code)</option>
+                        }
+                    </select>
+                    <div class="form-text">@L["SelectOutputIngredient"]</div>
+                </div>
+                <div class="col-md-6">
                     <label class="form-label">@L["Scope"]</label>
                     @if (Model.IsEditMode)
                     {

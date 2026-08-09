@@ -63,6 +63,9 @@ public class EditModel : RecipePageModel
 
     public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
+    /// <summary>bkz. REST-175 - bu reçete üretildiğinde stoğa girecek ara ürün (opsiyonel).</summary>
+    public Guid? OutputIngredientDefinitionId { get; set; }
+
     private readonly IRecipeAppService _recipeAppService;
     private readonly IProductsAppService _productsAppService;
     private readonly IIngredientAppService _ingredientAppService;
@@ -93,6 +96,7 @@ public class EditModel : RecipePageModel
             Description = recipe.Description;
             PortionSize = recipe.PortionSize;
             PortionUnit = recipe.PortionUnit;
+            OutputIngredientDefinitionId = recipe.OutputIngredientDefinitionId;
 
             Items = recipe.Items
                 .OrderBy(i => i.DisplayOrder)

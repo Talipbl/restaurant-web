@@ -21,6 +21,7 @@
     "Permission:StockCounts": "Envanter Sayımı",
     "Permission:StockTransactions": "Stok Hareketleri",
     "Permission:StockTransfers": "Şubeler Arası Transfer",
+    "Permission:ProductionOrders": "Üretim (Prep)",
     "Permission:Send": "Gönder",
     "Permission:Receive": "Teslim Al",
     "Permission:Settings": "Ayarlar",
@@ -113,6 +114,7 @@
     "TypeWaste": "Fire",
     "TypeReturn": "İade",
     "TypeTransfer": "Transfer",
+    "TypeProduction": "Üretim",
 
     "UnitConversions": "Birim Dönüşümleri",
     "ConversionFactor": "Dönüşüm Faktörü",
@@ -341,12 +343,39 @@
     "Note:TransferSent": "Transfer gönderimi - {0}",
     "Note:TransferReceived": "Transfer teslim alma - {0}",
     "Note:TransferCancelled": "Transfer iptali - {0}",
+    "Note:ProductionComponent": "Üretim bileşen tüketimi - {0}",
+    "Note:ProductionOutput": "Üretim - {0}",
 
     "WasteReason:1": "Düşürüldü",
     "WasteReason:2": "Yanlış sipariş",
     "WasteReason:3": "Müşteri iadesi",
     "WasteReason:4": "Pişirme hatası",
     "WasteReason:5": "Son kullanma tarihi / bozulma",
-    "WasteReason:6": "Diğer"
+    "WasteReason:6": "Diğer",
+
+    "Inventory:ProductionTargetQuantityMustBePositive": "Hedef üretim miktarı sıfırdan büyük olmalıdır. Girilen: {TargetQuantity}",
+    "Inventory:ProductionActualQuantityMustBePositive": "Fiili üretilen miktar sıfırdan büyük olmalıdır. Girilen: {ActualQuantity}",
+    "Inventory:ProductionQuantityMustBePositive": "Bileşen miktarı sıfırdan büyük olmalıdır. Girilen: {NetQuantity}",
+    "Inventory:RecipeNotStockTracked": "'{RecipeId}' numaralı reçetenin üretim için ayarlanmış bir çıktı (ara ürün) malzemesi yok; yalnızca bu şekilde ayarlanmış reçeteler üretilebilir",
+
+    "ProductionOrders": "Üretim (Prep)",
+    "NewProductionOrder": "Yeni Üretim",
+    "ProductionOrderDetail": "Üretim Detayı",
+    "ProductionNumber": "Üretim No",
+    "Recipe": "Reçete",
+    "SelectRecipe": "Üretilecek reçeteyi seçin",
+    "ProducedAt": "Üretim Tarihi",
+    "TargetQuantity": "Hedef Miktar",
+    "ActualQuantity": "Fiili Miktar",
+    "YieldLossQuantity": "Üretim Verimi Kaybı",
+    "TotalComponentCost": "Toplam Bileşen Maliyeti",
+    "ComponentRequirements": "Bileşen İhtiyacı (Hedef Miktara Göre)",
+    "NetQuantity": "Net Miktar",
+    "GrossQuantity": "Brüt Miktar (Fire Dahil)",
+    "WasteRate": "Fire Oranı (%)",
+    "EstimatedTotalCost": "Tahmini Maliyet",
+    "NoProductionOrdersFound": "Üretim kaydı bulunamadı.",
+    "OnlyStockTrackedRecipesCanBeProduced": "Yalnızca üretim çıktısı tanımlı (stoklanan) reçeteler burada listelenir.",
+    "AreYouSureToCreateProductionOrder": "Girilen miktarlarla üretimi tamamlamak istediğinize emin misiniz? Bu işlem bileşen stoklarını düşürür, ara ürünü stoğa ekler ve geri alınamaz."
   }
 }

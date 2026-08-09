@@ -25,6 +25,14 @@ public static class RecipeErrorCodes
     public const string RecipeUsedAsSubRecipe = "Recipe:RecipeUsedAsSubRecipe";
 
     /* ========================================
+     * OUTPUT INGREDIENT DEFINITION (REST-175 - üretim/prep için ara ürün eşlemesi)
+     * ======================================== */
+    public const string OutputIngredientDefinitionNotFound = "Recipe:OutputIngredientDefinitionNotFound";
+    public const string OutputUnitIncompatible = "Recipe:OutputUnitIncompatible";
+    public const string SubRecipeMissingOutputIngredientDefinition = "Recipe:SubRecipeMissingOutputIngredientDefinition";
+    public const string SubRecipeIngredientDefinitionMismatch = "Recipe:SubRecipeIngredientDefinitionMismatch";
+
+    /* ========================================
      * RECIPE APP SERVICE
      * ======================================== */
     public const string InvalidUnit = "Recipe:InvalidUnit";

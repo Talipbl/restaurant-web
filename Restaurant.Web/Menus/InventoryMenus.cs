@@ -20,4 +20,5 @@ public class InventoryMenus
 
     public const string StockCounts = Prefix + ".StockCounts";
     public const string StockTransfers = Prefix + ".StockTransfers";
+    public const string ProductionOrders = Prefix + ".ProductionOrders";
 }

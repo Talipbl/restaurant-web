@@ -557,6 +557,51 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.productionOrder
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.productionOrder');
+
+    restaurant.inventory.controllers.productionOrder.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.getList = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders' + abp.utils.buildQueryString([{ name: 'recipeId', value: input.recipeId }, { name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.getProducibleRecipes = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders/producible-recipes',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.preview = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders/preview',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

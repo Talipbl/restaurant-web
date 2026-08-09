@@ -58,6 +58,9 @@
     "AddSubrecipe": "Add sub-recipe",
     "StockTracked": "Stock-tracked",
     "IntermediateIngredient": "Intermediate Ingredient",
+    "OutputIngredient": "Production Output (Intermediate Ingredient)",
+    "SelectOutputIngredient": "Select the intermediate ingredient this recipe stocks when produced (optional)",
+    "NoOutputIngredient": "-- Cannot be produced (no output ingredient selected) --",
     "Yes": "Yes",
     "No": "No",
     "UnitCost": "Unit Cost",
@@ -101,6 +104,11 @@
     "Recipe:InvalidIngredients": "Some ingredients do not exist",
     "Recipe:IngredientNotStockedInCurrentBranch": "The following ingredients are not stocked in the current organization unit: {Ingredients}",
     "Recipe:InactiveIngredient": "Ingredient '{IngredientName}' is inactive",
-    "Recipe:IngredientDefinitionNotFound": "Ingredient definition {IngredientId} referenced by recipe item {RecipeItemId} no longer exists"
+    "Recipe:IngredientDefinitionNotFound": "Ingredient definition {IngredientId} referenced by recipe item {RecipeItemId} no longer exists",
+
+    "Recipe:OutputIngredientDefinitionNotFound": "Ingredient definition {IngredientDefinitionId} does not exist",
+    "Recipe:OutputUnitIncompatible": "Portion unit ('{PortionUnit}') is not a valid unit for '{IngredientName}'",
+    "Recipe:SubRecipeMissingOutputIngredientDefinition": "Sub-recipe '{SubRecipeId}' does not yet have an output ingredient configured for production - set that on the sub-recipe first",
+    "Recipe:SubRecipeIngredientDefinitionMismatch": "The output ingredient selected for sub-recipe '{SubRecipeId}' does not match that recipe's own configured output ingredient"
   }
 }

@@ -112,4 +112,12 @@ public static class InventoryErrorCodes
     public const string StockTransferOnlySourceBranchCanSend = "Inventory:StockTransferOnlySourceBranchCanSend";
     public const string StockTransferOnlyDestinationBranchCanReceive = "Inventory:StockTransferOnlyDestinationBranchCanReceive";
     public const string StockTransferOnlyDestinationBranchCanCancel = "Inventory:StockTransferOnlyDestinationBranchCanCancel";
+
+    /* ========================================
+     * PRODUCTION ORDER (REST-175)
+     * ======================================== */
+    public const string ProductionTargetQuantityMustBePositive = "Inventory:ProductionTargetQuantityMustBePositive";
+    public const string ProductionActualQuantityMustBePositive = "Inventory:ProductionActualQuantityMustBePositive";
+    public const string ProductionQuantityMustBePositive = "Inventory:ProductionQuantityMustBePositive";
+    public const string RecipeNotStockTracked = "Inventory:RecipeNotStockTracked";
 }

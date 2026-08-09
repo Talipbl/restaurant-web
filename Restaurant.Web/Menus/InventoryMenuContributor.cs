@@ -108,6 +108,15 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(InventoryPermissions.StockTransfers.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.ProductionOrders,
+                displayName: l["ProductionOrders"],
+                "~/ProductionOrders",
+                icon: "fa fa-industry"
+            )
+            .RequirePermissions(InventoryPermissions.ProductionOrders.Default));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

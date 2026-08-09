@@ -143,6 +143,9 @@ namespace Restaurant.Recipes.Services
 
             recipe.SetDescription(input.Description);
 
+            // 4b. bkz. REST-175: üretimde stoğa gireceği IngredientDefinition (opsiyonel).
+            await ValidateAndSetOutputIngredientDefinitionAsync(recipe, input.OutputIngredientDefinitionId);
+
             // 5. Items ekle
             foreach (var itemDto in input.Items)
             {
@@ -187,6 +190,9 @@ namespace Restaurant.Recipes.Services
             recipe.SetName(input.Name);
             recipe.SetDescription(input.Description);
             recipe.SetPortionSize(input.PortionSize, input.PortionUnit);
+
+            // 1b. bkz. REST-175: üretimde stoğa gireceği IngredientDefinition (opsiyonel).
+            await ValidateAndSetOutputIngredientDefinitionAsync(recipe, input.OutputIngredientDefinitionId);
 
             // 2. ✅ Cross-module: Ingredient tanımlarının var olduğunu doğrula
             await GetIngredientDefinitionsAsync(input.Items.Select(i => i.IngredientId));
@@ -707,6 +713,29 @@ namespace Restaurant.Recipes.Services
                     .WithData("SubRecipeIds", string.Join(", ", missingSubRecipeIds));
             }
 
+            // bkz. REST-175: stoklanan bir bağlantının işaret ettiği IngredientDefinitionId, o alt
+            // reçetenin KENDİ OutputIngredientDefinitionId'siyle (üretimde stoğa gireceği tanım)
+            // eşleşmek ZORUNDA - aksi halde üretim emri bir tanımın stoğunu güncellerken, satış anı
+            // tüketimi (OrderLineFiredEventHandler) başka bir tanımın stoğunu düşürür/kontrol eder.
+            var existingSubRecipesById = existingSubRecipes.ToDictionary(r => r.Id);
+
+            foreach (var srDto in subRecipeInputs.Where(sr => sr.IsStockTracked && sr.IngredientDefinitionId.HasValue))
+            {
+                var subRecipe = existingSubRecipesById[srDto.SubRecipeId];
+
+                if (!subRecipe.OutputIngredientDefinitionId.HasValue)
+                {
+                    throw new BusinessException(RecipeErrorCodes.SubRecipeMissingOutputIngredientDefinition)
+                        .WithData("SubRecipeId", subRecipe.Id);
+                }
+
+                if (subRecipe.OutputIngredientDefinitionId.Value != srDto.IngredientDefinitionId!.Value)
+                {
+                    throw new BusinessException(RecipeErrorCodes.SubRecipeIngredientDefinitionMismatch)
+                        .WithData("SubRecipeId", subRecipe.Id);
+                }
+            }
+
             var stockTrackedDefinitionIds = subRecipeInputs
                 .Where(sr => sr.IsStockTracked && sr.IngredientDefinitionId.HasValue)
                 .Select(sr => sr.IngredientDefinitionId!.Value)
@@ -736,6 +765,39 @@ namespace Restaurant.Recipes.Services
                         .WithData("IngredientName", definition.Name);
                 }
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-175: Recipe.OutputIngredientDefinitionId'yi doğrulayıp ayarlar - null ise
+        /// doğrudan temizler (bu reçete artık üretime/stoklanan alt reçete kullanımına konu
+        /// olamaz). Doluysa tanımın var olduğunu ve reçetenin PortionUnit'inin bu tanım için
+        /// geçerli bir birim olduğunu (Items/SubRecipe UnitCode doğrulamasıyla AYNI GetRecipeUnits()
+        /// kaynağı) kontrol eder.
+        /// </summary>
+        private async Task ValidateAndSetOutputIngredientDefinitionAsync(Recipe recipe, Guid? outputIngredientDefinitionId)
+        {
+            if (!outputIngredientDefinitionId.HasValue)
+            {
+                recipe.SetOutputIngredientDefinition(null);
+                return;
+            }
+
+            var definition = await _ingredientDefinitionRepository.FindAsync(outputIngredientDefinitionId.Value);
+            if (definition == null)
+            {
+                throw new BusinessException(RecipeErrorCodes.OutputIngredientDefinitionNotFound)
+                    .WithData("IngredientDefinitionId", outputIngredientDefinitionId.Value);
+            }
+
+            var validUnits = definition.GetRecipeUnits().Select(u => u.Code).ToList();
+            if (!validUnits.Contains(recipe.PortionUnit))
+            {
+                throw new BusinessException(RecipeErrorCodes.OutputUnitIncompatible)
+                    .WithData("PortionUnit", recipe.PortionUnit)
+                    .WithData("IngredientName", definition.Name);
+            }
+
+            recipe.SetOutputIngredientDefinition(outputIngredientDefinitionId.Value);
         }
 
         /// <summary>
@@ -910,6 +972,7 @@ namespace Restaurant.Recipes.Services
             var allIngredientDefinitionIds = recipes
                 .SelectMany(r => r.Items.Select(i => i.IngredientId))
                 .Concat(recipes.SelectMany(r => r.SubRecipes.Where(sr => sr.IsStockTracked).Select(sr => sr.IngredientDefinitionId!.Value)))
+                .Concat(recipes.Where(r => r.OutputIngredientDefinitionId.HasValue).Select(r => r.OutputIngredientDefinitionId!.Value))
                 .Distinct()
                 .ToList();
             var definitionDict = allIngredientDefinitionIds.Any()
@@ -991,6 +1054,11 @@ namespace Restaurant.Recipes.Services
                     CostPerPortion = costPerPortion,
                     Currency = currency,
                     CreationTime = recipe.CreationTime,
+                    OutputIngredientDefinitionId = recipe.OutputIngredientDefinitionId,
+                    OutputIngredientDefinitionName = recipe.OutputIngredientDefinitionId.HasValue &&
+                        definitionDict.TryGetValue(recipe.OutputIngredientDefinitionId.Value, out var outputDefinition)
+                            ? outputDefinition.Name
+                            : null,
                     Items = recipe.Items.Select(item =>
                     {
                         if (!definitionDict.TryGetValue(item.IngredientId, out var definition))

@@ -243,7 +243,8 @@
             portionSize: portionSize,
             portionUnit: document.getElementById('PortionUnit').value,
             items: items,
-            subRecipes: buildSubRecipesArray()
+            subRecipes: buildSubRecipesArray(),
+            outputIngredientDefinitionId: document.getElementById('OutputIngredientDefinitionId').value || null
         };
 
         var submitButton = recipeEditForm.querySelector('button[type="submit"]');

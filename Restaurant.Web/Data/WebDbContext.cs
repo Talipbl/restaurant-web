@@ -60,6 +60,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<StockTransfer> StockTransfers { get; set; }
 
+    public DbSet<ProductionOrder> ProductionOrders { get; set; }
+
     public DbSet<OrderEntity> Orders { get; set; }
     public DbSet<OrderSequenceEntity> OrderSequences { get; set; }
     public DbSet<OrderTableEntity> Tables { get; set; }

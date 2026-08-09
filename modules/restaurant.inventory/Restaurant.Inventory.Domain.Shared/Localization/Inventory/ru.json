@@ -60,6 +60,11 @@
     "Inventory:StockTransferOnlyDestinationBranchCanReceive": "Только филиал-получатель может принять это перемещение",
     "Inventory:StockTransferOnlyDestinationBranchCanCancel": "Только филиал-получатель может отменить это перемещение",
 
+    "Inventory:ProductionTargetQuantityMustBePositive": "Целевое количество производства должно быть больше нуля. Введено: {TargetQuantity}",
+    "Inventory:ProductionActualQuantityMustBePositive": "Фактически произведённое количество должно быть больше нуля. Введено: {ActualQuantity}",
+    "Inventory:ProductionQuantityMustBePositive": "Количество компонента должно быть больше нуля. Введено: {NetQuantity}",
+    "Inventory:RecipeNotStockTracked": "Для рецепта '{RecipeId}' не настроен выходной (промежуточный) ингредиент для производства; производить можно только так настроенные рецепты",
+
     "Note:Sale": "Продажа - {0}",
     "Note:WasteReason": "Причина списания: {0}",
     "Note:GoodsReceipt": "Приёмка товара - {0}",
@@ -68,6 +73,8 @@
     "Note:TransferSent": "Отправка перемещения - {0}",
     "Note:TransferReceived": "Приём перемещения - {0}",
     "Note:TransferCancelled": "Отмена перемещения - {0}",
+    "Note:ProductionComponent": "Расход компонента на производство - {0}",
+    "Note:ProductionOutput": "Производство - {0}",
 
     "WasteReason:1": "Уронено",
     "WasteReason:2": "Неверный заказ",

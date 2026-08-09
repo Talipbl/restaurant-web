@@ -6,8 +6,8 @@ namespace Restaurant.Recipes.Dtos
 {
     public class UpdateRecipeDto
     {
-        [Required]
-        public string Name { get; set; }
+        /// <summary>bkz. Recipe.Name - opsiyonel, boş bırakılırsa ürün adı kullanılabilir.</summary>
+        public string? Name { get; set; }
 
         public string Description { get; set; }
 
@@ -22,5 +22,8 @@ namespace Restaurant.Recipes.Dtos
         public List<CreateRecipeItemDto> Items { get; set; }
 
         public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
+
+        /// <summary>bkz. CreateRecipeDto.OutputIngredientDefinitionId.</summary>
+        public Guid? OutputIngredientDefinitionId { get; set; }
     }
 }

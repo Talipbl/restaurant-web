@@ -73,6 +73,16 @@ namespace Restaurant.Recipes
 
         public IReadOnlyList<Guid> OrganizationUnitIds => OrganizationUnits.Select(x => x.OrganizationUnitId).ToList();
 
+        /// <summary>
+        /// Bu reçete üretildiğinde (bkz. REST-175 - Üretim/Prep hareketi) hangi Inventory.IngredientDefinition'a
+        /// stok olarak girer. Null ise bu reçete bir üretim emrine konu OLAMAZ - yalnızca başka bir
+        /// reçetede STOKLANAN (IsStockTracked=true) alt reçete olarak kullanılabilmesi için önce bu alan
+        /// doldurulmalı (bkz. RecipeAppService - PortionUnit, bu tanımın GetRecipeUnits() listesinde
+        /// olmalı; tanımın var olup olmadığı ve birim uyumu cross-module olduğundan Application katmanında
+        /// doğrulanır, burada yalnızca opak bir Guid olarak tutulur).
+        /// </summary>
+        public Guid? OutputIngredientDefinitionId { get; private set; }
+
         private Recipe()
         {
             Items = new List<RecipeItem>();
@@ -135,6 +145,12 @@ namespace Restaurant.Recipes
         public void SetDescription(string? description)
         {
             Description = description;
+        }
+
+        /// <summary>bkz. OutputIngredientDefinitionId - var olma/birim uyumu doğrulaması Application katmanında yapılır.</summary>
+        public void SetOutputIngredientDefinition(Guid? ingredientDefinitionId)
+        {
+            OutputIngredientDefinitionId = ingredientDefinitionId;
         }
 
         public void Activate()

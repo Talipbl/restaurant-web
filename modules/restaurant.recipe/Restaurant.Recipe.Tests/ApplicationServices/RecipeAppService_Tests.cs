@@ -1018,7 +1018,10 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Items = new List<CreateRecipeItemDto>
                 {
                     new() { IngredientId = sauceIntermediate.Id, Quantity = 1, UnitCode = "g" } // Items zorunlu (MinLength(1)) - maliyete katkısı önemsiz
-                }
+                },
+                // bkz. REST-175: bir alt reçetenin IsStockTracked=true olarak referans verilebilmesi
+                // için önce KENDİSİNİN bir üretim çıktısı (OutputIngredientDefinitionId) tanımlaması gerekiyor.
+                OutputIngredientDefinitionId = sauceIntermediate.Id
             });
 
             var pizzaProduct = await CreateTestProductAsync("Pizza With Stocked Sauce", "PRD-PIZZA-STOCKED");
@@ -1130,6 +1133,148 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             });
 
             exception.Code.ShouldBe("Recipe:RecipeUsedAsSubRecipe");
+        });
+    }
+
+    #endregion
+
+    #region OutputIngredientDefinitionId (REST-175)
+
+    [Fact]
+    public async Task Should_Set_OutputIngredientDefinitionId_When_Unit_Compatible()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await CreateTestProductAsync("Output Product", "PRD-OUTPUT");
+            var ingredient = await CreateTestIngredientAsync("Output Ingredient", "ING-OUTPUT", unitCost: 1m);
+            var output = await CreateTestIngredientAsync("Sauce Output", "ING-SAUCEOUT", unitCost: 1m);
+
+            var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = product.Id,
+                Name = "Output Recipe",
+                PortionSize = 1,
+                PortionUnit = "g", // output tanımının BaseUnit'i ile (bkz. CreateTestIngredientAsync) aynı - uyumlu.
+                Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                OutputIngredientDefinitionId = output.Id
+            });
+
+            dto.OutputIngredientDefinitionId.ShouldBe(output.Id);
+            dto.OutputIngredientDefinitionName.ShouldBe("Sauce Output");
+        });
+    }
+
+    [Fact]
+    public async Task Should_Reject_OutputIngredientDefinitionId_When_PortionUnit_Incompatible()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await CreateTestProductAsync("Incompatible Output Product", "PRD-INCOMPAT");
+            var ingredient = await CreateTestIngredientAsync("Incompat Ingredient", "ING-INCOMPAT", unitCost: 1m);
+            var output = await CreateTestIngredientAsync("Incompat Output", "ING-INCOMPATOUT", unitCost: 1m);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _recipeAppService.CreateAsync(new CreateRecipeDto
+                {
+                    ProductId = product.Id,
+                    PortionSize = 1,
+                    PortionUnit = "pcs", // output tanımının BaseUnit'i "g" - "pcs" için hiçbir dönüşüm tanımlı değil.
+                    Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                    OutputIngredientDefinitionId = output.Id
+                });
+            });
+
+            exception.Code.ShouldBe("Recipe:OutputUnitIncompatible");
+        });
+    }
+
+    /// <summary>
+    /// Bir alt reçete bağlantısı IsStockTracked=true iken, referans verilen reçetenin KENDİSİ
+    /// henüz bir üretim çıktısı (OutputIngredientDefinitionId) tanımlamamışsa reddedilmeli -
+    /// aksi halde satış anı tüketimi ile üretim emri farklı/tanımsız bir hedefe yazardı.
+    /// </summary>
+    [Fact]
+    public async Task Should_Reject_StockTracked_SubRecipe_When_Referenced_Recipe_Missing_OutputIngredientDefinition()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var sauceProduct = await CreateTestProductAsync("No Output Sauce Product", "PRD-NOOUTPUT-SAUCE");
+            var tomato = await CreateTestIngredientAsync("No Output Tomato", "ING-NOOUTPUT-TOMATO", unitCost: 1m);
+
+            var sauceRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = sauceProduct.Id,
+                PortionSize = 1,
+                PortionUnit = "g",
+                Items = new List<CreateRecipeItemDto> { new() { IngredientId = tomato.Id, Quantity = 1, UnitCode = "g" } }
+                // OutputIngredientDefinitionId BİLEREK verilmedi.
+            });
+
+            var sauceIntermediate = await CreateTestIngredientAsync("No Output Sauce Intermediate", "ING-NOOUTPUT-INT", unitCost: 1m);
+
+            var pizzaProduct = await CreateTestProductAsync("No Output Pizza Product", "PRD-NOOUTPUT-PIZZA");
+            var dough = await CreateTestIngredientAsync("No Output Dough", "ING-NOOUTPUT-DOUGH", unitCost: 1m);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _recipeAppService.CreateAsync(new CreateRecipeDto
+                {
+                    ProductId = pizzaProduct.Id,
+                    PortionSize = 1,
+                    PortionUnit = "pcs",
+                    Items = new List<CreateRecipeItemDto> { new() { IngredientId = dough.Id, Quantity = 1, UnitCode = "g" } },
+                    SubRecipes = new List<CreateRecipeSubRecipeDto>
+                    {
+                        new() { SubRecipeId = sauceRecipe.Id, Quantity = 1, IsStockTracked = true, IngredientDefinitionId = sauceIntermediate.Id, UnitCode = "g" }
+                    }
+                });
+            });
+
+            exception.Code.ShouldBe("Recipe:SubRecipeMissingOutputIngredientDefinition");
+        });
+    }
+
+    /// <summary>Bağlantıdaki IngredientDefinitionId, alt reçetenin KENDİ OutputIngredientDefinitionId'siyle eşleşmezse reddedilmeli.</summary>
+    [Fact]
+    public async Task Should_Reject_StockTracked_SubRecipe_When_IngredientDefinitionId_Mismatches_SubRecipes_Own_Output()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var sauceProduct = await CreateTestProductAsync("Mismatch Sauce Product", "PRD-MISMATCH-SAUCE");
+            var tomato = await CreateTestIngredientAsync("Mismatch Tomato", "ING-MISMATCH-TOMATO", unitCost: 1m);
+            var correctOutput = await CreateTestIngredientAsync("Mismatch Correct Output", "ING-MISMATCH-CORRECT", unitCost: 1m);
+
+            var sauceRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                ProductId = sauceProduct.Id,
+                PortionSize = 1,
+                PortionUnit = "g",
+                Items = new List<CreateRecipeItemDto> { new() { IngredientId = tomato.Id, Quantity = 1, UnitCode = "g" } },
+                OutputIngredientDefinitionId = correctOutput.Id
+            });
+
+            var wrongOutput = await CreateTestIngredientAsync("Mismatch Wrong Output", "ING-MISMATCH-WRONG", unitCost: 1m);
+
+            var pizzaProduct = await CreateTestProductAsync("Mismatch Pizza Product", "PRD-MISMATCH-PIZZA");
+            var dough = await CreateTestIngredientAsync("Mismatch Dough", "ING-MISMATCH-DOUGH", unitCost: 1m);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _recipeAppService.CreateAsync(new CreateRecipeDto
+                {
+                    ProductId = pizzaProduct.Id,
+                    PortionSize = 1,
+                    PortionUnit = "pcs",
+                    Items = new List<CreateRecipeItemDto> { new() { IngredientId = dough.Id, Quantity = 1, UnitCode = "g" } },
+                    SubRecipes = new List<CreateRecipeSubRecipeDto>
+                    {
+                        new() { SubRecipeId = sauceRecipe.Id, Quantity = 1, IsStockTracked = true, IngredientDefinitionId = wrongOutput.Id, UnitCode = "g" }
+                    }
+                });
+            });
+
+            exception.Code.ShouldBe("Recipe:SubRecipeIngredientDefinitionMismatch");
         });
     }
 

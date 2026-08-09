@@ -1,0 +1,82 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Inventory.Localization
+@using Restaurant.Inventory.Web.Pages.ProductionOrders
+@model Restaurant.Inventory.Web.Pages.ProductionOrders.DetailModel
+@inject IStringLocalizer<InventoryResource> L
+
+@{
+}
+<input type="hidden" id="ProductionOrderId" value="@Model.Id" />
+
+<abp-card class="mb-3">
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h2 id="ProductionOrderHeaderNumber">@L["ProductionOrderDetail"]</h2>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <a href="@Url.Page("Index")" class="btn btn-outline-secondary">
+                    <i class="fa fa-arrow-left"></i> @L["Close"]
+                </a>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <div class="row g-2">
+            <div class="col-md-3">
+                <strong>@L["Recipe"]:</strong> <span id="ProductionOrderRecipeName"></span>
+            </div>
+            <div class="col-md-3">
+                <strong>@L["ProducedAt"]:</strong> <span id="ProductionOrderProducedAt"></span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["TargetQuantity"]:</strong> <span id="ProductionOrderTargetQuantity"></span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["ActualQuantity"]:</strong> <span id="ProductionOrderActualQuantity"></span>
+            </div>
+            <div class="col-md-2">
+                <strong>@L["YieldLossQuantity"]:</strong> <span id="ProductionOrderYieldLossQuantity"></span>
+            </div>
+        </div>
+        <div class="row g-2 mt-1">
+            <div class="col-md-3">
+                <strong>@L["UnitCost"]:</strong> <span id="ProductionOrderUnitCost"></span>
+            </div>
+            <div class="col-md-3">
+                <strong>@L["TotalComponentCost"]:</strong> <span id="ProductionOrderTotalComponentCost"></span>
+            </div>
+            <div class="col-md-6">
+                <strong>@L["Notes"]:</strong> <span id="ProductionOrderNotes">-</span>
+            </div>
+        </div>
+    </abp-card-body>
+</abp-card>
+
+<abp-card>
+    <abp-card-header>
+        <h4>@L["ComponentRequirements"]</h4>
+    </abp-card-header>
+    <abp-card-body>
+        <table class="table table-striped" id="linesTable">
+            <thead>
+                <tr>
+                    <th>@L["Ingredient"]</th>
+                    <th>@L["NetQuantity"]</th>
+                    <th>@L["WasteRate"]</th>
+                    <th>@L["GrossQuantity"]</th>
+                    <th>@L["UnitCost"]</th>
+                    <th>@L["TotalCost"]</th>
+                </tr>
+            </thead>
+            <tbody id="linesTableBody"></tbody>
+        </table>
+    </abp-card-body>
+</abp-card>
+
+@section scripts
+{
+    <script src="~/client-proxies/inventory-proxy.js"></script>
+    <script src="~/Pages/ProductionOrders/Detail.js"></script>
+}

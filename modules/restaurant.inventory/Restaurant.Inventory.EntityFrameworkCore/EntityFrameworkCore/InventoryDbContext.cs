@@ -26,6 +26,8 @@ public class InventoryDbContext : OrganizationUnitFilteredDbContext<InventoryDbC
 
     public DbSet<StockTransfer> StockTransfers { get; set; }
 
+    public DbSet<ProductionOrder> ProductionOrders { get; set; }
+
     public InventoryDbContext(DbContextOptions<InventoryDbContext> options)
         : base(options)
     {

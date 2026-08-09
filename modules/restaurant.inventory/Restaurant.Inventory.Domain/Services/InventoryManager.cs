@@ -331,9 +331,10 @@ namespace Restaurant.Inventory.Services
             // Stok artır
             ingredient.AdjustStock(quantityInBase, notes ?? $"Added via {type}", allowNegativeStock);
 
-            // Maliyet güncelleme - Purchase (alış) VE Transfer (bkz. REST-172, maliyet taşıma) için.
+            // Maliyet güncelleme - Purchase (alış), Transfer (bkz. REST-172, maliyet taşıma) VE
+            // Production (bkz. REST-175 - ara ürünün maliyeti üretim maliyetinden hesaplanır) için.
             // Diğer tipler (Sale/Adjustment/Waste/Return) unitCost'u zaten hiç geçmiyor.
-            if (unitCostInBase.HasValue && (type == StockTransactionType.Purchase || type == StockTransactionType.Transfer))
+            if (unitCostInBase.HasValue && (type == StockTransactionType.Purchase || type == StockTransactionType.Transfer || type == StockTransactionType.Production))
             {
                 decimal newUnitCost;
 
