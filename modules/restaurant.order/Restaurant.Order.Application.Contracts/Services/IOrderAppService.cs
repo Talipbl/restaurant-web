@@ -41,6 +41,14 @@ namespace Restaurant.Order.Services
 
         Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input);
 
+        /// <summary>
+        /// bkz. REST-200/201: mutfak gerektirmeyen (StockMode≠Recipe, ör. kola) ürünleri
+        /// InKitchen/Ready adımlarını atlayıp doğrudan Yeni'den Teslim'e geçirir. Reçeteli bir
+        /// ürün seçilirse Order:ProductRequiresKitchenPreparation ile reddedilir. Başarılı olursa
+        /// OrderLineDeliveredEto yayınlanır.
+        /// </summary>
+        Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, OrderLineIdsDto input);
+
         /// <summary>Mutfağa hiç gönderilmemiş (Yeni) bir satırı iptal eder - stok hareketi olmadığından event yayınlanmaz.</summary>
         Task<OrderDto> VoidLineAsync(Guid id, int lineId);
 

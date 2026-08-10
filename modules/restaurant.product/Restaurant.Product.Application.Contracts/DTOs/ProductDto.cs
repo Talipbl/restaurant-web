@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Restaurant.Products.Enums;
+using System;
 using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
@@ -31,6 +32,17 @@ namespace Restaurant.Products.Dtos
         public bool IsAvailableInMenu { get; set; }
         public bool IsActive { get; set; }
         public int DisplayOrder { get; set; }
+
+        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği.</summary>
+        public ProductStockMode StockMode { get; set; }
+
+        public Guid? StockIngredientDefinitionId { get; set; }
+
+        /// <summary>Cross-module (Inventory) - StockIngredientDefinitionId doluysa tanımın adı.</summary>
+        public string? StockIngredientDefinitionName { get; set; }
+
+        public decimal? StockQuantity { get; set; }
+        public string? StockUnitCode { get; set; }
 
         public DateTime CreationTime { get; set; }
     }

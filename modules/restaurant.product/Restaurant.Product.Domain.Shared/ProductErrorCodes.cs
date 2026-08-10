@@ -17,4 +17,14 @@ public static class ProductErrorCodes
     public const string ParentCategoryNotFound = "Product:ParentCategoryNotFound";
     public const string SelfReferencingCategory = "Product:SelfReferencingCategory";
     public const string CategoryHasChildren = "Product:CategoryHasChildren";
+
+    /* ========================================
+     * STOCK MODE (REST-200)
+     * ======================================== */
+    public const string DirectStockLinkRequiresIngredientDefinition = "Product:DirectStockLinkRequiresIngredientDefinition";
+    public const string DirectStockLinkRequiresQuantity = "Product:DirectStockLinkRequiresQuantity";
+    public const string DirectStockLinkRequiresUnitCode = "Product:DirectStockLinkRequiresUnitCode";
+    public const string NonDirectStockLinkCannotHaveStockFields = "Product:NonDirectStockLinkCannotHaveStockFields";
+    public const string StockIngredientDefinitionNotFound = "Product:StockIngredientDefinitionNotFound";
+    public const string StockUnitIncompatible = "Product:StockUnitIncompatible";
 }

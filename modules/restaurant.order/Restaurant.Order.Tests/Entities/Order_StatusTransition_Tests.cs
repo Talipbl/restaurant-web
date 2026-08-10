@@ -85,6 +85,68 @@ public class Order_StatusTransition_Tests
     }
 
     [Fact]
+    public void DeliverLinesDirectly_Should_Move_Line_To_Delivered_And_Stamp_FiredAt()
+    {
+        var order = CreateOrder();
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var deliveredAt = DateTime.Now;
+
+        order.DeliverLinesDirectly(new[] { line }, deliveredAt);
+
+        line.Status.ShouldBe(OrderLineStatus.Delivered);
+        line.FiredAt.ShouldBe(deliveredAt);
+    }
+
+    [Fact]
+    public void DeliverLinesDirectly_Should_Throw_When_No_Lines_Selected()
+    {
+        var order = CreateOrder();
+
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.DeliverLinesDirectly(Array.Empty<OrderLine>(), DateTime.Now));
+
+        exception.Code.ShouldBe(OrderErrorCodes.NoLinesSelected);
+    }
+
+    [Fact]
+    public void DeliverLinesDirectly_Should_Throw_When_Line_Already_Fired()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order);
+
+        var exception = Assert.Throws<BusinessException>(() =>
+            order.DeliverLinesDirectly(new[] { line }, DateTime.Now));
+
+        exception.Code.ShouldBe(OrderErrorCodes.InvalidLineStatusTransition);
+    }
+
+    /// <summary>Doğrudan teslim edilen satır da mutfağa gönderilmiş satır gibi Zayi/İkram'a geçebilir - FiredAt ikisinde de doludur.</summary>
+    [Fact]
+    public void WasteLine_Should_Succeed_After_DeliverLinesDirectly()
+    {
+        var order = CreateOrder();
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        order.DeliverLinesDirectly(new[] { line }, DateTime.Now);
+
+        order.WasteLine(line, WasteReason.Dropped, note: null);
+
+        line.Status.ShouldBe(OrderLineStatus.Waste);
+    }
+
+    [Fact]
+    public void Close_Should_Succeed_When_Line_Delivered_Directly_And_Fully_Paid()
+    {
+        var order = CreateOrder();
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        order.DeliverLinesDirectly(new[] { line }, DateTime.Now);
+        order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
+
+        order.Close();
+
+        order.Status.ShouldBe(OrderStatus.Closed);
+    }
+
+    [Fact]
     public void VoidLine_Should_Succeed_Only_For_New_Line()
     {
         var order = CreateOrder();

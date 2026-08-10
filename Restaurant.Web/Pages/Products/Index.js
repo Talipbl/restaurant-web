@@ -16,6 +16,36 @@
         newProductButton.style.display = 'none';
     }
 
+    // bkz. REST-200: StockMode=1 (DirectStockLink) seçiliyken stok kalemi/miktar/birim alanları
+    // gösterilir; diğer modlarda gizlenir ve gönderilmeden önce temizlenir.
+    function updateStockModeVisibility(prefix) {
+        var modeSelect = document.getElementById(prefix + '_StockMode');
+        var linkGroup = document.getElementById(prefix + '_StockLinkGroup');
+        linkGroup.hidden = modeSelect.value !== '1';
+    }
+
+    function wireStockModeToggle(prefix) {
+        document.getElementById(prefix + '_StockMode').addEventListener('change', function () {
+            updateStockModeVisibility(prefix);
+        });
+        updateStockModeVisibility(prefix);
+    }
+
+    wireStockModeToggle('NewProduct');
+    wireStockModeToggle('EditingProduct');
+
+    function buildStockModeFields(prefix) {
+        var stockMode = parseInt(document.getElementById(prefix + '_StockMode').value, 10);
+        var isDirectLink = stockMode === 1;
+
+        return {
+            stockMode: stockMode,
+            stockIngredientDefinitionId: isDirectLink ? (document.getElementById(prefix + '_StockIngredientDefinitionId').value || null) : null,
+            stockQuantity: isDirectLink ? (parseFloat(document.getElementById(prefix + '_StockQuantity').value) || null) : null,
+            stockUnitCode: isDirectLink ? (document.getElementById(prefix + '_StockUnitCode').value || null) : null
+        };
+    }
+
     function getCheckedCategoryIds() {
         var ids = [];
         document.querySelectorAll('.products-filter-category-checkbox:checked').forEach(function (cb) {
@@ -214,11 +244,20 @@
         document.getElementById('EditingProduct_ImageUrl').value = record.imageUrl || '';
         document.getElementById('EditingProduct_IsAvailableInMenu').checked = record.isAvailableInMenu;
         document.getElementById('EditingProduct_DisplayOrder').value = record.displayOrder;
+
+        document.getElementById('EditingProduct_StockMode').value = record.stockMode;
+        document.getElementById('EditingProduct_StockIngredientDefinitionId').value = record.stockIngredientDefinitionId || '';
+        document.getElementById('EditingProduct_StockQuantity').value = record.stockQuantity || '';
+        if (record.stockUnitCode) {
+            document.getElementById('EditingProduct_StockUnitCode').value = record.stockUnitCode;
+        }
+        updateStockModeVisibility('EditingProduct');
+
         editProductModal.show();
     }
 
     function buildUpdateProductDto() {
-        return {
+        var dto = {
             name: document.getElementById('EditingProduct_Name').value,
             description: document.getElementById('EditingProduct_Description').value,
             categoryId: document.getElementById('EditingProduct_CategoryId').value,
@@ -228,6 +267,10 @@
             isAvailableInMenu: document.getElementById('EditingProduct_IsAvailableInMenu').checked,
             displayOrder: parseInt(document.getElementById('EditingProduct_DisplayOrder').value, 10) || 0
         };
+
+        Object.assign(dto, buildStockModeFields('EditingProduct'));
+
+        return dto;
     }
 
     document.getElementById('editProductForm').addEventListener('submit', function (e) {
@@ -258,7 +301,7 @@
             organizationUnitIds.push(cb.value);
         });
 
-        return {
+        var dto = {
             name: document.getElementById('NewProduct_Name').value,
             code: document.getElementById('NewProduct_Code').value,
             description: document.getElementById('NewProduct_Description').value,
@@ -271,6 +314,10 @@
             displayOrder: parseInt(document.getElementById('NewProduct_DisplayOrder').value, 10) || 0,
             organizationUnitIds: organizationUnitIds
         };
+
+        Object.assign(dto, buildStockModeFields('NewProduct'));
+
+        return dto;
     }
 
     document.getElementById('createProductForm').addEventListener('submit', function (e) {
@@ -280,6 +327,7 @@
         productApi.create(dto).then(function (created) {
             createProductModal.hide();
             document.getElementById('createProductForm').reset();
+            updateStockModeVisibility('NewProduct');
             dataTable.ajax.reload();
             openManageBranchesModalWithIds(created.id, created.name, dto.organizationUnitIds);
         });

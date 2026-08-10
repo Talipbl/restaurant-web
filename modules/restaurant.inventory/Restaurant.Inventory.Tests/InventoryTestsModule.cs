@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
@@ -36,6 +37,7 @@ namespace Restaurant.Inventory.Tests;
     typeof(InventoryApplicationModule),
     typeof(InventoryEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
+    typeof(ProductEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
@@ -116,6 +118,11 @@ public class InventoryTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<ProductDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         context.Services.AddAbpDbContext<SharedDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
@@ -139,6 +146,16 @@ public class InventoryTestsModule : AbpModule
             });
 
             options.Configure<RecipeDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.PreConfigure<ProductDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<ProductDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
@@ -208,6 +225,15 @@ public class InventoryTestsModule : AbpModule
             .Options;
 
         using (var context = new RecipeDbContext(recipeOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var productOptions = new DbContextOptionsBuilder<ProductDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new ProductDbContext(productOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

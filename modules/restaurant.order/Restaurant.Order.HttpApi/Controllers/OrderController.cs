@@ -112,6 +112,15 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
+        /// Deliver selected lines directly, skipping the kitchen (StockMode≠Recipe products only - bkz. REST-200/201)
+        /// </summary>
+        [HttpPost("{id}/lines/deliver-directly")]
+        public async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, [FromBody] OrderLineIdsDto input)
+        {
+            return await _orderAppService.DeliverLinesDirectlyAsync(id, input);
+        }
+
+        /// <summary>
         /// Void a line that has not been fired yet
         /// </summary>
         [HttpPost("{id}/lines/{lineId}/void")]

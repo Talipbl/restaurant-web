@@ -7,6 +7,8 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Etos;
 using Restaurant.Order.Services;
+using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Recipes;
 using Restaurant.Shared.Organizations;
 using Shouldly;
@@ -33,6 +35,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
     private readonly OrderManager _orderManager;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<OrderEntity, Guid> _orderRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
     private readonly ILocalEventBus _localEventBus;
 
     public OrderAppService_EventPublishing_Tests()
@@ -41,6 +44,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         _orderManager = GetRequiredService<OrderManager>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _localEventBus = GetRequiredService<ILocalEventBus>();
     }
 
@@ -51,10 +55,29 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
     }
 
+    private async Task<Guid> CreateProductAsync(ProductStockMode stockMode = ProductStockMode.Recipe)
+    {
+        var product = new Product(
+            Guid.NewGuid(),
+            $"Product-{Guid.NewGuid():N}",
+            $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid(),
+            price: 25m,
+            unit: "adet",
+            currency: "TRY");
+        if (stockMode != ProductStockMode.Recipe)
+        {
+            product.SetStockMode(stockMode, ingredientDefinitionId: null, quantity: null, unitCode: null);
+        }
+        await _productRepository.InsertAsync(product, autoSave: true);
+        return product.Id;
+    }
+
     private async Task<OrderEntity> CreateOrderWithOneLineAsync(Guid branchId, Guid? productId = null)
     {
         var order = await _orderManager.CreateOrderAsync(branchId);
-        order.AddLine(productId ?? Guid.NewGuid(), quantity: 1, unitPrice: 25m);
+        var resolvedProductId = productId ?? await CreateProductAsync();
+        order.AddLine(resolvedProductId, quantity: 1, unitPrice: 25m);
         await _orderRepository.InsertAsync(order, autoSave: true);
         return order;
     }
@@ -81,6 +104,53 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         captured.ShouldNotBeNull();
         captured!.Lines.Count.ShouldBe(1);
         captured.Lines[0].Quantity.ShouldBe(1m);
+    }
+
+    /// <summary>bkz. REST-200/201: mutfak gerektirmeyen (StockMode=None) satır doğrudan Teslim'e geçip stok tüketim event'ini yayınlar.</summary>
+    [Fact]
+    public async Task DeliverLinesDirectlyAsync_Should_Publish_OrderLineDeliveredEto_For_None_Mode_Product()
+    {
+        OrderLineDeliveredEto? captured = null;
+        using var subscription = _localEventBus.Subscribe<OrderLineDeliveredEto>(e =>
+        {
+            captured = e;
+            return Task.CompletedTask;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var productId = await CreateProductAsync(ProductStockMode.None);
+            var order = await CreateOrderWithOneLineAsync(branch.Id, productId);
+            var lineId = order.Lines.Single().Id;
+
+            var dto = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
+
+            dto.Lines.Single().Status.ShouldBe(OrderLineStatus.Delivered);
+        });
+
+        captured.ShouldNotBeNull();
+        captured!.Lines.Count.ShouldBe(1);
+    }
+
+    /// <summary>bkz. REST-200/201: "kolayı mutfağa gönderemem" - StockMode=Recipe (kitchen prep gerektiren) ürünler doğrudan teslim edilemez.</summary>
+    [Fact]
+    public async Task DeliverLinesDirectlyAsync_Should_Throw_When_Product_Requires_Kitchen_Preparation()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var productId = await CreateProductAsync(ProductStockMode.Recipe);
+            var order = await CreateOrderWithOneLineAsync(branch.Id, productId);
+            var lineId = order.Lines.Single().Id;
+
+            var exception = await Record.ExceptionAsync(() =>
+                _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } }));
+
+            exception.ShouldNotBeNull();
+            exception.ShouldBeOfType<BusinessException>();
+            ((BusinessException)exception).Code.ShouldBe(OrderErrorCodes.ProductRequiresKitchenPreparation);
+        });
     }
 
     [Fact]
@@ -241,7 +311,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branch = await CreateBranchAsync();
-            var productId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
 
             var baseUnit = new UnitOfMeasure("kg", "Kilogram", UnitType.Weight);
             var definition = new IngredientDefinition(

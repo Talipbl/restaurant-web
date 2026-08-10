@@ -18,6 +18,9 @@ namespace Restaurant.Order
             public const string FireToKitchen = Default + ".FireToKitchen";
             public const string MarkReady = Default + ".MarkReady";
             public const string MarkDelivered = Default + ".MarkDelivered";
+
+            /// <summary>bkz. REST-200/201: mutfak gerektirmeyen ürünleri doğrudan Teslim'e geçirme (New -&gt; Delivered, InKitchen/Ready atlanır).</summary>
+            public const string DeliverDirectly = Default + ".DeliverDirectly";
             public const string Void = Default + ".Void";
             public const string Comp = Default + ".Comp";
             public const string Waste = Default + ".Waste";

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Products.Constants;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using System;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -67,6 +68,25 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.Property(x => x.DisplayOrder)
                 .HasDefaultValue(0);
+
+            // bkz. REST-200: satıldığında ne düşeceği. StockIngredientDefinitionId'ye BİLEREK FK
+            // kurulmuyor - Inventory.IngredientDefinition, Product'ın kendi DbContext'inde
+            // konfigüre edilmiyor; cross-module referans bütünlüğü Application katmanında
+            // sağlanıyor (bkz. RecipeSubRecipe/Recipe.OutputIngredientDefinitionId - aynı desen).
+            b.Property(x => x.StockMode)
+                .HasConversion<int>()
+                .HasDefaultValue(ProductStockMode.Recipe);
+
+            b.Property(x => x.StockIngredientDefinitionId)
+                .IsRequired(false);
+
+            b.Property(x => x.StockQuantity)
+                .HasPrecision(18, 4)
+                .IsRequired(false);
+
+            b.Property(x => x.StockUnitCode)
+                .HasMaxLength(10)
+                .IsRequired(false);
 
             /* ========================================
              * RELATIONSHIPS

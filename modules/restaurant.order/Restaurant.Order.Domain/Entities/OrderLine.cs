@@ -41,14 +41,15 @@ namespace Restaurant.Order.Entities
         public OrderLineStatus Status { get; private set; }
 
         /// <summary>
-        /// Mutfağa gönderilme damgası. null = henüz gönderilmedi. Bu alan
-        /// "StockConsumedAt" DEĞİLDİR - Order, stoğun gerçekten düşüp düşmediğini bilmez, yalnızca
-        /// satırı mutfağa gönderdiğini bilir (bkz. REST-104/107). İkisi ayrışabilir: reçetesiz bir
-        /// ürün "uyarı ile geç" modunda mutfağa gider ama hiç stok hareketi oluşmaz (bkz. REST-136).
-        /// FiredAt üç soruyu cevaplar: (1) satır iki kez gönderildi mi (idempotency), (2) satır
-        /// İptal mi yoksa İkram/Zayi mi olmalı (belirleyici "yemek yapıldı mı", stoğun hareket edip
-        /// etmediği değil), (3) sınıflandırılacak bir stok hareketi var mı - bu soru
-        /// StockTransaction.OrderLineId üzerinden ayrıca sorgulanır (bkz. REST-195).
+        /// Mutfağa gönderilme YA DA (bkz. REST-200/201) mutfak atlanarak doğrudan teslim edilme
+        /// damgası. null = henüz ikisi de olmadı. Bu alan "StockConsumedAt" DEĞİLDİR - Order,
+        /// stoğun gerçekten düşüp düşmediğini bilmez, yalnızca satırın tüketime/teslime konu
+        /// olduğunu bilir (bkz. REST-104/107). İkisi ayrışabilir: reçetesiz bir ürün "uyarı ile
+        /// geç" modunda mutfağa gider ama hiç stok hareketi oluşmaz (bkz. REST-136).
+        /// FiredAt üç soruyu cevaplar: (1) satır iki kez gönderildi/teslim edildi mi (idempotency),
+        /// (2) satır İptal mi yoksa İkram/Zayi mi olmalı (belirleyici "üretildi/teslim edildi mi",
+        /// stoğun hareket edip etmediği değil), (3) sınıflandırılacak bir stok hareketi var mı -
+        /// bu soru StockTransaction.OrderLineId üzerinden ayrıca sorgulanır (bkz. REST-195).
         /// </summary>
         public DateTime? FiredAt { get; private set; }
 
@@ -99,6 +100,19 @@ namespace Restaurant.Order.Entities
         internal void MarkDelivered()
         {
             Status = OrderLineStatus.Delivered;
+        }
+
+        /// <summary>
+        /// Yeni -> Teslim, mutfak atlanarak (bkz. REST-200/201, Order.DeliverLinesDirectly).
+        /// FiredAt yine damgalanır - adının aksine bu alan "mutfağa gönderildi" değil, daha genel
+        /// olarak "bu satır için bir stok/tüketim hareketi tetiklendi" anlamına gelir (bkz.
+        /// FiredAt'in sınıf üstü XML dokümanındaki üç sorudan (2) ve (3)) - bu damga olmadan
+        /// Comp/Waste (EnsureLineFired) bu satırlar için çalışmaz.
+        /// </summary>
+        internal void MarkDeliveredDirectly(DateTime deliveredAt)
+        {
+            Status = OrderLineStatus.Delivered;
+            FiredAt = deliveredAt;
         }
 
         /// <summary>Yeni -> İptal (mutfağa gitmeden). Stok hareketi yok.</summary>

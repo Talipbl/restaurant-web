@@ -58,6 +58,19 @@
     "UnexpectedErrorOccurred": "Beklenmeyen bir hata oluştu.",
     "SuccessfullyDeleted": "Başarıyla silindi.",
 
+    "StockMode": "Stok Modu",
+    "StockModeHint": "Bu ürün satıldığında stokta ne olur?",
+    "StockModeRecipe": "Reçeteye Dayalı",
+    "StockModeDirectStockLink": "Doğrudan Stok Bağlantısı",
+    "StockModeNone": "Yok (stok hareketi yok)",
+    "StockIngredient": "Stok Kalemi",
+    "SelectStockIngredient": "Stok kalemi seçin",
+    "StockQuantity": "Düşülecek Miktar",
+    "StockUnit": "Birim",
+    "StockIngredientIsRequired": "Stok kalemi seçimi zorunludur.",
+    "StockQuantityIsRequired": "Düşülecek miktar sıfırdan büyük olmalıdır.",
+    "StockUnitIsRequired": "Birim seçimi zorunludur.",
+
     "Setting:MinimumProfitMarginPercentage": "Asgari Kâr Marjı (%)",
     "Setting:DefaultCurrency": "Varsayılan Para Birimi",
     "ProductSettings": "Ürün Ayarları",
@@ -70,6 +83,13 @@
     "Product:DuplicateCategoryCode": "'{Code}' kodlu kategori zaten mevcut",
     "Product:ParentCategoryNotFound": "Üst kategori bulunamadı",
     "Product:SelfReferencingCategory": "Bir kategori kendi üst kategorisi olamaz",
-    "Product:CategoryHasChildren": "Alt kategorileri olan bir kategori silinemez"
+    "Product:CategoryHasChildren": "Alt kategorileri olan bir kategori silinemez",
+
+    "Product:DirectStockLinkRequiresIngredientDefinition": "Doğrudan stok bağlantılı bir ürün için stok kalemi seçilmelidir",
+    "Product:DirectStockLinkRequiresQuantity": "Doğrudan stok bağlantılı bir ürün için sıfırdan büyük bir miktar girilmelidir",
+    "Product:DirectStockLinkRequiresUnitCode": "Doğrudan stok bağlantılı bir ürün için birim seçilmelidir",
+    "Product:NonDirectStockLinkCannotHaveStockFields": "Stok kalemi/miktar/birim yalnızca stok modu Doğrudan Stok Bağlantısı iken ayarlanabilir",
+    "Product:StockIngredientDefinitionNotFound": "{IngredientDefinitionId} numaralı malzeme tanımı mevcut değil",
+    "Product:StockUnitIncompatible": "'{UnitCode}' birimi '{IngredientName}' için geçerli değil"
   }
 }

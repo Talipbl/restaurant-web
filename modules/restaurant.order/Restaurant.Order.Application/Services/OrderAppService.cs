@@ -3,6 +3,7 @@ using Restaurant.Order.Dtos;
 using Restaurant.Order.Etos;
 using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
@@ -18,6 +19,7 @@ namespace Restaurant.Order.Services
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly OrderManager _orderManager;
@@ -26,6 +28,7 @@ namespace Restaurant.Order.Services
         public OrderAppService(
             IOrderRepository orderRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IRepository<Product, Guid> productRepository,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
             OrderManager orderManager,
@@ -33,6 +36,7 @@ namespace Restaurant.Order.Services
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _productRepository = productRepository;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
             _orderManager = orderManager;
@@ -187,6 +191,50 @@ namespace Restaurant.Order.Services
 
             _orderManager.MarkLinesDelivered(order, input.LineIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        /// <summary>
+        /// bkz. REST-200/201: mutfak gerektirmeyen ürünleri doğrudan Teslim'e geçirir. StockMode
+        /// kontrolü cross-module olduğundan (Order, Product'ı bilmez) burada yapılır - domain
+        /// (Order.DeliverLinesDirectly) yalnızca yapısal geçiş kuralını zorlar.
+        /// </summary>
+        [Authorize(Policy = OrderPermissions.Orders.DeliverDirectly)]
+        public virtual async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, OrderLineIdsDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            var targetLines = order.Lines.Where(l => input.LineIds.Contains(l.Id)).ToList();
+            foreach (var line in targetLines)
+            {
+                var product = await _productRepository.GetAsync(line.ProductId);
+                if (product.StockMode == ProductStockMode.Recipe)
+                {
+                    throw new BusinessException(OrderErrorCodes.ProductRequiresKitchenPreparation)
+                        .WithData("ProductId", product.Id)
+                        .WithData("LineId", line.Id);
+                }
+            }
+
+            var lines = _orderManager.DeliverLinesDirectly(order, input.LineIds);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            await _localEventBus.PublishAsync(
+                new OrderLineDeliveredEto
+                {
+                    OrderId = order.Id,
+                    OrderNumber = order.OrderNumber,
+                    OrganizationUnitId = order.OrganizationUnitId,
+                    DeliveredAt = lines[0].FiredAt!.Value,
+                    Lines = lines.Select(l => new DeliveredOrderLineEto
+                    {
+                        OrderLineId = l.Id,
+                        ProductId = l.ProductId,
+                        Quantity = l.Quantity
+                    }).ToList()
+                },
+                onUnitOfWorkComplete: false);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }

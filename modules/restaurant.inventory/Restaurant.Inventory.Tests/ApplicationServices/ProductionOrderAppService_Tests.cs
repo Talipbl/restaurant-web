@@ -7,6 +7,7 @@ using Restaurant.Inventory.EventHandlers;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Order.Etos;
+using Restaurant.Products.Entities;
 using Restaurant.Recipes;
 using Restaurant.Shared.Data;
 using Shouldly;
@@ -32,6 +33,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
 
     private readonly OrganizationUnit _branch;
@@ -46,6 +48,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
 
         _branch = new OrganizationUnit(Guid.NewGuid(), "Production Test Branch");
@@ -63,6 +66,16 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         var definition = new IngredientDefinition(
             Guid.NewGuid(), $"Ingredient-{Guid.NewGuid():N}", $"ING-{Guid.NewGuid():N}".Substring(0, 15), baseUnit);
         return await _definitionRepository.InsertAsync(definition, autoSave: true);
+    }
+
+    /// <summary>bkz. REST-201: ProductConsumptionResolver gerçek bir Product satırı üzerinden StockMode okuyor.</summary>
+    private async Task<Guid> CreateProductAsync()
+    {
+        var product = new Product(
+            Guid.NewGuid(), $"Product-{Guid.NewGuid():N}", $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid(), price: 10m, unit: "pcs", currency: "TRY");
+        await _productRepository.InsertAsync(product, autoSave: true);
+        return product.Id;
     }
 
     private async Task<Ingredient> CreateStockAsync(Guid definitionId, decimal initialStock, decimal unitCost, decimal wasteRate = 0)
@@ -254,7 +267,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             tomatoAfterProduction.CurrentStock.ShouldBe(90m); // 100 - 10
 
             // Pizza reçetesi: sosu STOKLANAN alt reçete olarak kullanır (bkz. REST-174).
-            var pizzaProductId = Guid.NewGuid();
+            var pizzaProductId = await CreateProductAsync();
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
             // bkz. REST-202: stoklanan/phantom ayrımı artık sauceRecipe'nin KENDİ
             // OutputIngredientDefinitionId'sinden türetiliyor (CreateProducibleRecipeAsync zaten ayarladı).

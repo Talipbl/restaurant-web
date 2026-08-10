@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Restaurant.Inventory;
+using Restaurant.Inventory.Entities;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Products.Services;
 using Restaurant.Recipes;
 using Restaurant.Recipes.Repositories;
@@ -25,6 +28,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+    private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
     private readonly QueryCountInterceptor _queryCounter;
@@ -36,6 +40,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+        _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
         _queryCounter = GetRequiredService<QueryCountInterceptor>();
@@ -715,6 +720,157 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         code = code == "TEST-CAT" ? $"TEST-CAT-{Guid.NewGuid():N}".Substring(0, 15) : code;
         var category = new ProductCategory(Guid.NewGuid(), name, code);
         return await _categoryRepository.InsertAsync(category, autoSave: true);
+    }
+
+    private async Task<IngredientDefinition> CreateTestIngredientDefinitionAsync(string name = "Test Ingredient", string baseUnitCode = "kg")
+    {
+        var baseUnit = new UnitOfMeasure(baseUnitCode, baseUnitCode, UnitType.Weight);
+        var definition = new IngredientDefinition(
+            Guid.NewGuid(), $"{name}-{Guid.NewGuid():N}", $"ING-{Guid.NewGuid():N}".Substring(0, 15), baseUnit);
+        return await _ingredientDefinitionRepository.InsertAsync(definition, autoSave: true);
+    }
+
+    #endregion
+
+    #region Stock Mode (REST-200)
+
+    [Fact]
+    public async Task Should_Create_DirectStockLink_Product_When_Fields_Valid()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var definition = await CreateTestIngredientDefinitionAsync();
+
+            var dto = NewProduct("Cola", "COLA-001", category.Id);
+            dto.StockMode = ProductStockMode.DirectStockLink;
+            dto.StockIngredientDefinitionId = definition.Id;
+            dto.StockQuantity = 1m;
+            dto.StockUnitCode = "kg";
+
+            var result = await _productsAppService.CreateAsync(dto);
+
+            result.StockMode.ShouldBe(ProductStockMode.DirectStockLink);
+            result.StockIngredientDefinitionId.ShouldBe(definition.Id);
+            result.StockIngredientDefinitionName.ShouldBe(definition.Name);
+            result.StockQuantity.ShouldBe(1m);
+            result.StockUnitCode.ShouldBe("kg");
+        });
+    }
+
+    [Fact]
+    public async Task Should_Reject_DirectStockLink_Without_IngredientDefinition()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+
+            var dto = NewProduct("Water", "WATER-001", category.Id);
+            dto.StockMode = ProductStockMode.DirectStockLink;
+            dto.StockQuantity = 0.5m;
+            dto.StockUnitCode = "lt";
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => _productsAppService.CreateAsync(dto));
+
+            exception.Code.ShouldBe(ProductErrorCodes.DirectStockLinkRequiresIngredientDefinition);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Reject_DirectStockLink_With_Zero_Quantity()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var definition = await CreateTestIngredientDefinitionAsync();
+
+            var dto = NewProduct("Water", "WATER-002", category.Id);
+            dto.StockMode = ProductStockMode.DirectStockLink;
+            dto.StockIngredientDefinitionId = definition.Id;
+            dto.StockUnitCode = "kg";
+            // StockQuantity bilerek verilmedi (null).
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => _productsAppService.CreateAsync(dto));
+
+            exception.Code.ShouldBe(ProductErrorCodes.DirectStockLinkRequiresQuantity);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Reject_DirectStockLink_Without_UnitCode()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var definition = await CreateTestIngredientDefinitionAsync();
+
+            var dto = NewProduct("Water", "WATER-003", category.Id);
+            dto.StockMode = ProductStockMode.DirectStockLink;
+            dto.StockIngredientDefinitionId = definition.Id;
+            dto.StockQuantity = 0.5m;
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => _productsAppService.CreateAsync(dto));
+
+            exception.Code.ShouldBe(ProductErrorCodes.DirectStockLinkRequiresUnitCode);
+        });
+    }
+
+    /// <summary>bkz. REST-200: link her zaman tek kalemlidir - hedef tanım için tanımsız bir birim kabul edilemez.</summary>
+    [Fact]
+    public async Task Should_Reject_DirectStockLink_When_UnitCode_Incompatible()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var definition = await CreateTestIngredientDefinitionAsync(baseUnitCode: "kg");
+
+            var dto = NewProduct("Water", "WATER-004", category.Id);
+            dto.StockMode = ProductStockMode.DirectStockLink;
+            dto.StockIngredientDefinitionId = definition.Id;
+            dto.StockQuantity = 0.5m;
+            dto.StockUnitCode = "lt"; // kg tanımı için tanımlı bir dönüşüm yok
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => _productsAppService.CreateAsync(dto));
+
+            exception.Code.ShouldBe(ProductErrorCodes.StockUnitIncompatible);
+        });
+    }
+
+    [Theory]
+    [InlineData(ProductStockMode.Recipe)]
+    [InlineData(ProductStockMode.None)]
+    public async Task Should_Reject_NonDirectStockLink_Mode_With_Stock_Fields_Set(ProductStockMode stockMode)
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var definition = await CreateTestIngredientDefinitionAsync();
+
+            var dto = NewProduct("Kuver", "KUVER-001", category.Id);
+            dto.StockMode = stockMode;
+            dto.StockIngredientDefinitionId = definition.Id; // bilerek dolu - reddedilmeli
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(() => _productsAppService.CreateAsync(dto));
+
+            exception.Code.ShouldBe(ProductErrorCodes.NonDirectStockLinkCannotHaveStockFields);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Create_None_Mode_Product_Without_Stock_Fields()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+
+            var dto = NewProduct("Servis Ücreti", "SERVICE-001", category.Id);
+            dto.StockMode = ProductStockMode.None;
+
+            var result = await _productsAppService.CreateAsync(dto);
+
+            result.StockMode.ShouldBe(ProductStockMode.None);
+            result.StockIngredientDefinitionId.ShouldBeNull();
+        });
     }
 
     #endregion

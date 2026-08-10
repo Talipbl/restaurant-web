@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Services;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Services;
 using Restaurant.Shared.Samples;
@@ -17,6 +19,9 @@ public class IndexModel : ProductPageModel
     public List<CategoryRow> CategoryRows { get; set; } = new();
 
     public List<SelectListItem> OrganizationUnitItems { get; set; } = new();
+
+    /// <summary>bkz. REST-200 - StockMode=DirectStockLink seçildiğinde gösterilen stok kalemi seçici için.</summary>
+    public List<IngredientDefinitionLookupDto> Ingredients { get; set; } = new();
 
     public List<SelectListItem> UnitItems { get; } = new()
     {
@@ -42,19 +47,23 @@ public class IndexModel : ProductPageModel
 
     private readonly IProductCategoryAppService _categoryAppService;
     private readonly IOrganizationUnitContextAppService _organizationUnitContextAppService;
+    private readonly IIngredientAppService _ingredientAppService;
 
     public IndexModel(
         IProductCategoryAppService categoryAppService,
-        IOrganizationUnitContextAppService organizationUnitContextAppService)
+        IOrganizationUnitContextAppService organizationUnitContextAppService,
+        IIngredientAppService ingredientAppService)
     {
         _categoryAppService = categoryAppService;
         _organizationUnitContextAppService = organizationUnitContextAppService;
+        _ingredientAppService = ingredientAppService;
     }
 
     public async Task OnGetAsync()
     {
         await LoadCategoryItemsAsync();
         await LoadOrganizationUnitItemsAsync();
+        Ingredients = await _ingredientAppService.GetDefinitionLookupAsync();
     }
 
     private async Task LoadCategoryItemsAsync()

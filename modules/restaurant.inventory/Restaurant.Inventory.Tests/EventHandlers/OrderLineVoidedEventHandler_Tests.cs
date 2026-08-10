@@ -2,6 +2,7 @@ using Restaurant.Inventory.EventHandlers;
 using Restaurant.Inventory.Entities;
 using Restaurant.Order;
 using Restaurant.Order.Etos;
+using Restaurant.Products.Entities;
 using Restaurant.Recipes;
 using Shouldly;
 using System;
@@ -27,6 +28,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
 
     public OrderLineVoidedEventHandler_Tests()
     {
@@ -36,6 +38,23 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+    }
+
+    /// <summary>bkz. REST-201: ProductConsumptionResolver gerçek bir Product satırı üzerinden StockMode okuyor.</summary>
+    private async Task<Guid> CreateProductAsync()
+    {
+        var product = new Product(
+            Guid.NewGuid(),
+            $"Product-{Guid.NewGuid():N}",
+            $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid(),
+            price: 10m,
+            unit: "pcs",
+            currency: "TRY");
+
+        await _productRepository.InsertAsync(product, autoSave: true);
+        return product.Id;
     }
 
     private async Task<IngredientDefinition> CreateDefinitionAsync()
@@ -84,7 +103,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var productId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
             var definition = await CreateDefinitionAsync();
             var ingredient = await CreateStockAsync(definition.Id, branchId, initialStock: 100);
             var recipe = new Recipe(Guid.NewGuid(), productId, portionSize: 1);
@@ -118,7 +137,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var productId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
             var definition = await CreateDefinitionAsync();
             var ingredient = await CreateStockAsync(definition.Id, branchId, initialStock: 100);
             var recipe = new Recipe(Guid.NewGuid(), productId, portionSize: 1);

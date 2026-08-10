@@ -12,6 +12,7 @@
     var canFireToKitchen = abp.auth.isGranted('Order.Orders.FireToKitchen');
     var canMarkReady = abp.auth.isGranted('Order.Orders.MarkReady');
     var canMarkDelivered = abp.auth.isGranted('Order.Orders.MarkDelivered');
+    var canDeliverDirectly = abp.auth.isGranted('Order.Orders.DeliverDirectly');
     var canVoid = abp.auth.isGranted('Order.Orders.Void');
     var canComp = abp.auth.isGranted('Order.Orders.Comp');
     var canWaste = abp.auth.isGranted('Order.Orders.Waste');
@@ -62,7 +63,12 @@
         3: l('ServiceTypePickUp')
     };
 
+    // ProductStockMode: Recipe=0, DirectStockLink=1, None=2 (bkz. REST-200) - Recipe DIŞINDAKİLER
+    // mutfağı atlayıp doğrudan Teslim'e geçebilir (bkz. REST-201 "kolayı mutfağa gönderemem").
+    var PRODUCT_STOCK_MODE_RECIPE = 0;
+
     var productNameById = {};
+    var productStockModeById = {};
     var currentOrder = null;
 
     function isOrderOpen(order) {
@@ -136,6 +142,12 @@
         var buttons = [];
 
         if (line.status === 1) { // New
+            // bkz. REST-200/201: mutfak gerektirmeyen (StockMode≠Recipe, ör. kola) ürünler
+            // InKitchen/Ready adımlarını atlayıp doğrudan Teslim'e geçebilir.
+            var stockMode = productStockModeById[line.productId];
+            if (canDeliverDirectly && stockMode !== undefined && stockMode !== PRODUCT_STOCK_MODE_RECIPE) {
+                buttons.push('<button type="button" class="btn btn-success btn-sm action-deliver-directly" data-line-id="' + line.id + '" title="' + l('DeliverDirectly') + '"><i class="fa fa-truck"></i></button>');
+            }
             if (canVoid) {
                 buttons.push('<button type="button" class="btn btn-outline-dark btn-sm action-void-line" data-line-id="' + line.id + '" title="' + l('VoidLine') + '"><i class="fa fa-ban"></i></button>');
             }
@@ -242,6 +254,7 @@
         return productApi.getLookup().then(function (products) {
             products.forEach(function (p) {
                 productNameById[p.id] = p.name;
+                productStockModeById[p.id] = p.stockMode;
             });
         });
     }
@@ -306,6 +319,16 @@
                         loadOrderAsync();
                     });
                 }
+            });
+            return;
+        }
+
+        var deliverDirectlyButton = e.target.closest('.action-deliver-directly');
+        if (deliverDirectlyButton) {
+            var deliverDirectlyLineId = parseInt(deliverDirectlyButton.getAttribute('data-line-id'), 10);
+            orderApi.deliverLinesDirectly(orderId, { lineIds: [deliverDirectlyLineId] }).then(function () {
+                abp.notify.success(l('SuccessfullyUpdated'));
+                loadOrderAsync();
             });
             return;
         }

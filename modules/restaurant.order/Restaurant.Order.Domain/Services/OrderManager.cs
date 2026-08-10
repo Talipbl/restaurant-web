@@ -175,6 +175,19 @@ namespace Restaurant.Order.Services
             }
         }
 
+        /// <summary>
+        /// bkz. REST-200/201: mutfak gerektirmeyen satırları doğrudan Teslim'e geçirir. Hangi
+        /// ürünlerin bu yola girebileceğinin (StockMode) doğrulanması OrderAppService'te (cross-module)
+        /// yapılır - bu metod çağrıldığında zaten doğrulanmış olduğunu varsayar. Geriye dönen liste,
+        /// OrderAppService'in OrderLineDeliveredEto yayınlaması için kullanılır.
+        /// </summary>
+        public virtual IReadOnlyList<OrderLine> DeliverLinesDirectly(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        {
+            var lines = ResolveLines(order, lineIds);
+            order.DeliverLinesDirectly(lines, Clock.Now);
+            return lines;
+        }
+
         /// <summary>Mutfağa gitmemiş (Yeni) satırı iptal eder - stok hiç hareket etmediğinden Inventory'ye bildirim gerekmez.</summary>
         public virtual void VoidLine(Entities.Order order, int lineId)
         {
