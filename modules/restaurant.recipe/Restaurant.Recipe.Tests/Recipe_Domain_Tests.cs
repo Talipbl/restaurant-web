@@ -22,7 +22,7 @@ public class Recipe_Domain_Tests
         var withoutSubrecipes = new Recipe(Guid.NewGuid(), Guid.NewGuid());
 
         var withSubrecipes = new Recipe(Guid.NewGuid(), Guid.NewGuid());
-        withSubrecipes.AddSubRecipe(Guid.NewGuid(), quantity: 1, isStockTracked: false, ingredientDefinitionId: null, unitCode: null);
+        withSubrecipes.AddSubRecipe(Guid.NewGuid(), quantity: 1);
 
         withoutSubrecipes.IsSubRecipe.ShouldNotBe(withSubrecipes.IsSubRecipe);
     }
@@ -34,7 +34,7 @@ public class Recipe_Domain_Tests
         var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid());
 
         var exception = Should.Throw<BusinessException>(() =>
-            recipe.AddSubRecipe(recipe.Id, quantity: 1, isStockTracked: false, ingredientDefinitionId: null, unitCode: null));
+            recipe.AddSubRecipe(recipe.Id, quantity: 1));
 
         exception.Code.ShouldBe("Recipe:CircularSubRecipeReference");
     }
@@ -46,38 +46,49 @@ public class Recipe_Domain_Tests
         var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid());
         var subRecipeId = Guid.NewGuid();
 
-        recipe.AddSubRecipe(subRecipeId, quantity: 1, isStockTracked: false, ingredientDefinitionId: null, unitCode: null);
+        recipe.AddSubRecipe(subRecipeId, quantity: 1);
 
         var exception = Should.Throw<BusinessException>(() =>
-            recipe.AddSubRecipe(subRecipeId, quantity: 2, isStockTracked: false, ingredientDefinitionId: null, unitCode: null));
+            recipe.AddSubRecipe(subRecipeId, quantity: 2));
 
         exception.Code.ShouldBe("Recipe:DuplicateSubrecipes");
     }
 
-    /// <summary>Stoklanan bir alt reçete için IngredientDefinitionId/UnitCode zorunludur.</summary>
+    /// <summary>
+    /// bkz. REST-202: bir reçetenin çıktısı en fazla bir türden olabilir - hem satılan bir ürün
+    /// hem stoklanan bir ara ürün OLAMAZ. OutputProductId constructor'da set edildikten sonra
+    /// SetOutputIngredientDefinition çağrısı bunu reddetmeli.
+    /// </summary>
     [Fact]
-    public void AddSubRecipe_Should_Require_IngredientDefinition_And_UnitCode_When_StockTracked()
+    public void SetOutputIngredientDefinition_Should_Reject_When_Recipe_Already_Has_OutputProductId()
     {
-        var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid());
-
-        var missingDefinition = Should.Throw<BusinessException>(() =>
-            recipe.AddSubRecipe(Guid.NewGuid(), quantity: 1, isStockTracked: true, ingredientDefinitionId: null, unitCode: "kg"));
-        missingDefinition.Code.ShouldBe("Recipe:StockTrackedSubRecipeRequiresIngredientDefinition");
-
-        var missingUnit = Should.Throw<BusinessException>(() =>
-            recipe.AddSubRecipe(Guid.NewGuid(), quantity: 1, isStockTracked: true, ingredientDefinitionId: Guid.NewGuid(), unitCode: null));
-        missingUnit.Code.ShouldBe("Recipe:StockTrackedSubRecipeRequiresUnitCode");
-    }
-
-    /// <summary>Phantom (stoklanmayan) bir alt reçetede ara ürün/birim BELİRTİLEMEZ.</summary>
-    [Fact]
-    public void AddSubRecipe_Should_Reject_IngredientDefinition_When_Not_StockTracked()
-    {
-        var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid());
+        var recipe = new Recipe(Guid.NewGuid(), outputProductId: Guid.NewGuid());
 
         var exception = Should.Throw<BusinessException>(() =>
-            recipe.AddSubRecipe(Guid.NewGuid(), quantity: 1, isStockTracked: false, ingredientDefinitionId: Guid.NewGuid(), unitCode: null));
+            recipe.SetOutputIngredientDefinition(Guid.NewGuid()));
 
-        exception.Code.ShouldBe("Recipe:PhantomSubRecipeCannotHaveIngredientDefinition");
+        exception.Code.ShouldBe("Recipe:RecipeCannotHaveBothOutputs");
+    }
+
+    /// <summary>Çıktısı olmayan (null OutputProductId) bir reçeteye OutputIngredientDefinitionId serbestçe atanabilmeli.</summary>
+    [Fact]
+    public void SetOutputIngredientDefinition_Should_Succeed_When_Recipe_Has_No_OutputProductId()
+    {
+        var recipe = new Recipe(Guid.NewGuid(), outputProductId: null);
+        var ingredientDefinitionId = Guid.NewGuid();
+
+        recipe.SetOutputIngredientDefinition(ingredientDefinitionId);
+
+        recipe.OutputIngredientDefinitionId.ShouldBe(ingredientDefinitionId);
+    }
+
+    /// <summary>Bir reçete hiçbir çıktıya sahip olmadan (phantom demet) oluşturulabilmeli - yalnızca alt reçete olarak kullanılır.</summary>
+    [Fact]
+    public void Recipe_Can_Be_Created_Without_Any_Output()
+    {
+        var recipe = new Recipe(Guid.NewGuid(), outputProductId: null);
+
+        recipe.OutputProductId.ShouldBeNull();
+        recipe.OutputIngredientDefinitionId.ShouldBeNull();
     }
 }

@@ -10,8 +10,14 @@ namespace Restaurant.Recipes.Dtos
     {
         public Guid RecipeId { get; set; }
         public string RecipeName { get; set; }
-        public Guid ProductId { get; set; }
-        public string ProductName { get; set; }
+
+        /// <summary>bkz. REST-202 - reçetenin çıktısı Product ise dolu.</summary>
+        public Guid? OutputProductId { get; set; }
+        public string? OutputProductName { get; set; }
+
+        /// <summary>bkz. REST-202 - reçetenin çıktısı stoklanan bir ara ürünse dolu.</summary>
+        public Guid? OutputIngredientDefinitionId { get; set; }
+        public string? OutputIngredientDefinitionName { get; set; }
 
         public decimal TotalCost { get; set; }
         public decimal CostPerPortion { get; set; }

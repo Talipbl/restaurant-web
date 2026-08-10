@@ -184,17 +184,20 @@ namespace Restaurant.Inventory.EventHandlers
                 {
                     var quantityUsed = link.Quantity * multiplier;
 
-                    if (link.IsStockTracked)
+                    // bkz. REST-202: phantom/stoklanan ayrımı artık linkte değil, referans verilen
+                    // reçetenin KENDİ OutputIngredientDefinitionId'sinde - tek doğruluk kaynağı.
+                    var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
+
+                    if (subRecipe.OutputIngredientDefinitionId.HasValue)
                     {
-                        var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(link.IngredientDefinitionId!.Value, organizationUnitId);
+                        var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(subRecipe.OutputIngredientDefinitionId.Value, organizationUnitId);
 
                         accumulator[ingredient.Id] = accumulator.TryGetValue(ingredient.Id, out var existing)
-                            ? (existing.Quantity + quantityUsed, link.UnitCode!)
-                            : (quantityUsed, link.UnitCode!);
+                            ? (existing.Quantity + quantityUsed, subRecipe.PortionUnit)
+                            : (quantityUsed, subRecipe.PortionUnit);
                     }
                     else
                     {
-                        var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
                         await ExpandRecipeRequirementsAsync(subRecipe, quantityUsed, organizationUnitId, accumulator, ancestorPath, depth + 1);
                     }
                 }
@@ -235,7 +238,7 @@ namespace Restaurant.Inventory.EventHandlers
         private async Task<Recipe?> FindApplicableRecipeAsync(Guid productId, Guid organizationUnitId)
         {
             var candidates = await _recipeRepository.GetListAsync(
-                r => r.ProductId == productId && r.IsActive,
+                r => r.OutputProductId == productId && r.IsActive,
                 includeDetails: true);
 
             return candidates.FirstOrDefault(r => !r.IsTenantWide && r.IsAvailableIn(organizationUnitId))

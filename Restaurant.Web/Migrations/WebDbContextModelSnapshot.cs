@@ -1683,6 +1683,10 @@ namespace Restaurant.Web.Migrations
                     b.Property<Guid?>("OutputIngredientDefinitionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("OutputProductId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ProductId");
+
                     b.Property<decimal>("PortionSize")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 4)
@@ -1696,9 +1700,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasDefaultValue("pcs");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
@@ -1708,12 +1709,15 @@ namespace Restaurant.Web.Migrations
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_Recipes_IsActive");
 
-                    b.HasIndex("ProductId")
+                    b.HasIndex("OutputIngredientDefinitionId")
+                        .HasDatabaseName("IX_Recipes_OutputIngredientDefinitionId");
+
+                    b.HasIndex("OutputProductId")
                         .HasDatabaseName("IX_Recipes_ProductId");
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ProductId", "IsActive")
+                    b.HasIndex("OutputProductId", "IsActive")
                         .HasDatabaseName("IX_Recipes_ProductId_IsActive");
 
                     b.ToTable("Recipe_Recipes", (string)null);
@@ -4303,12 +4307,6 @@ namespace Restaurant.Web.Migrations
                                 .HasColumnType("int")
                                 .HasDefaultValue(0);
 
-                            b1.Property<Guid?>("IngredientDefinitionId")
-                                .HasColumnType("uniqueidentifier");
-
-                            b1.Property<bool>("IsStockTracked")
-                                .HasColumnType("bit");
-
                             b1.Property<string>("Notes")
                                 .HasMaxLength(500)
                                 .HasColumnType("nvarchar(500)");
@@ -4323,14 +4321,7 @@ namespace Restaurant.Web.Migrations
                             b1.Property<Guid>("SubRecipeId")
                                 .HasColumnType("uniqueidentifier");
 
-                            b1.Property<string>("UnitCode")
-                                .HasMaxLength(10)
-                                .HasColumnType("nvarchar(10)");
-
                             b1.HasKey("Id");
-
-                            b1.HasIndex("IngredientDefinitionId")
-                                .HasDatabaseName("IX_RecipeSubRecipes_IngredientDefinitionId");
 
                             b1.HasIndex("RecipeId")
                                 .HasDatabaseName("IX_RecipeSubRecipes_RecipeId");
@@ -4339,11 +4330,6 @@ namespace Restaurant.Web.Migrations
                                 .HasDatabaseName("IX_RecipeSubRecipes_SubRecipeId");
 
                             b1.ToTable("Recipe_RecipeSubRecipes", (string)null);
-
-                            b1.HasOne("Restaurant.Inventory.Entities.IngredientDefinition", null)
-                                .WithMany()
-                                .HasForeignKey("IngredientDefinitionId")
-                                .OnDelete(DeleteBehavior.Restrict);
 
                             b1.WithOwner()
                                 .HasForeignKey("RecipeId");

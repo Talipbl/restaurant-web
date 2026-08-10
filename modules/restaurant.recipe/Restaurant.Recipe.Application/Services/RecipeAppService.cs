@@ -93,16 +93,20 @@ namespace Restaurant.Recipes.Services
         [Authorize(Policy = RecipePermissions.Recipes.Create)]
         public async Task<RecipeDto> CreateAsync(CreateRecipeDto input)
         {
-            // 1. Product varlığını kontrol et
-            var product = await _productRepository.GetAsync(input.ProductId);
+            // 1. Çıktı Product ise varlığını kontrol et (bkz. REST-202 - artık opsiyonel).
+            if (input.OutputProductId.HasValue)
+            {
+                await _productRepository.GetAsync(input.OutputProductId.Value);
+            }
 
             // 1a. Reçete kapsamını belirle: varsayılan olarak o anki (ambient) şubeye özel;
             // birden çok/tüm şubelerde geçerli olması istenirse ayrı bir yetki gerekir.
             var organizationUnitIds = await ResolveOrganizationUnitIdsAsync(input.OrganizationUnitIds);
 
             // 1b. Kapsamı kesişen (tenant geneli veya ortak bir şube) zaten aktif bir reçete
-            // var mı kontrol et - bir ürün için "hangi reçete geçerli" belirsizliğini önler.
-            await ValidateRecipeScopeAsync(input.ProductId, organizationUnitIds);
+            // var mı kontrol et - bir ürün/ara ürün için "hangi reçete geçerli" belirsizliğini önler.
+            // Çıktısı olmayan (phantom) reçeteler bu kontrole hiç takılmaz (bkz. ValidateRecipeScopeAsync).
+            await ValidateRecipeScopeAsync(input.OutputProductId, input.OutputIngredientDefinitionId, organizationUnitIds);
 
             // 2. ✅ Cross-module: Ingredient TANIMLARINI (tenant geneli) validate et
             var definitionDict = await GetIngredientDefinitionsAsync(
@@ -134,7 +138,7 @@ namespace Restaurant.Recipes.Services
             // 4. Recipe entity oluştur
             var recipe = new Recipe(
                 newRecipeId,
-                input.ProductId,
+                input.OutputProductId,
                 input.PortionSize,
                 input.PortionUnit,
                 input.Name,
@@ -163,9 +167,6 @@ namespace Restaurant.Recipes.Services
                 recipe.AddSubRecipe(
                     subRecipeDto.SubRecipeId,
                     subRecipeDto.Quantity,
-                    subRecipeDto.IsStockTracked,
-                    subRecipeDto.IngredientDefinitionId,
-                    subRecipeDto.UnitCode,
                     subRecipeDto.Notes,
                     subRecipeDto.DisplayOrder
                 );
@@ -223,9 +224,6 @@ namespace Restaurant.Recipes.Services
                 recipe.AddSubRecipe(
                     subRecipeDto.SubRecipeId,
                     subRecipeDto.Quantity,
-                    subRecipeDto.IsStockTracked,
-                    subRecipeDto.IngredientDefinitionId,
-                    subRecipeDto.UnitCode,
                     subRecipeDto.Notes,
                     subRecipeDto.DisplayOrder
                 );
@@ -261,11 +259,13 @@ namespace Restaurant.Recipes.Services
             // maliyeti bu reçeteden geldiği izlenmediğinden güvenle temizlenemiyor - bilinen bir
             // sınırlama; gerekirse UpdateProductCostFromRecipeAsync başka bir reçeteyle yeniden
             // senkronize edilmeli.
-            if (!recipe.IsTenantWide)
+            // bkz. REST-202: yalnızca çıktısı Product olan reçetelerin ProductOrganizationUnit.Cost
+            // kaydı vardır - ara ürün/phantom reçetelerde temizlenecek bir maliyet kaydı yok.
+            if (recipe.OutputProductId.HasValue && !recipe.IsTenantWide)
             {
                 foreach (var organizationUnitId in recipe.OrganizationUnitIds)
                 {
-                    await _productManager.ClearProductCostForOrganizationUnitAsync(recipe.ProductId, organizationUnitId);
+                    await _productManager.ClearProductCostForOrganizationUnitAsync(recipe.OutputProductId.Value, organizationUnitId);
                 }
             }
         }
@@ -312,6 +312,14 @@ namespace Restaurant.Recipes.Services
         {
             var recipe = await _recipeRepository.GetAsync(recipeId);
 
+            // bkz. REST-202: maliyet senkronizasyonu yalnızca çıktısı Product olan reçeteler için
+            // anlamlıdır - ProductOrganizationUnit.Cost, ara ürün/phantom reçetelerde yok.
+            if (!recipe.OutputProductId.HasValue)
+            {
+                throw new BusinessException(RecipeErrorCodes.RecipeHasNoProductOutput)
+                    .WithData("RecipeId", recipe.Id);
+            }
+
             var targetOrganizationUnitIds = recipe.IsTenantWide
                 ? (await _organizationUnitRepository.GetListAsync()).Select(ou => ou.Id).ToList()
                 : recipe.OrganizationUnitIds.ToList();
@@ -331,7 +339,7 @@ namespace Restaurant.Recipes.Services
                 }
 
                 await _productManager.UpdateProductCostForOrganizationUnitAsync(
-                    costDto.ProductId,
+                    costDto.OutputProductId!.Value,
                     organizationUnitId,
                     costDto.CostPerPortion,
                     costDto.Currency
@@ -352,7 +360,7 @@ namespace Restaurant.Recipes.Services
 
             var distinctIds = (organizationUnitIds ?? new List<Guid>()).Distinct().ToList();
 
-            await ValidateRecipeScopeAsync(recipe.ProductId, distinctIds, excludeRecipeId: id);
+            await ValidateRecipeScopeAsync(recipe.OutputProductId, recipe.OutputIngredientDefinitionId, distinctIds, excludeRecipeId: id);
 
             recipe.SetOrganizationUnits(distinctIds);
             await _recipeRepository.UpdateAsync(recipe);
@@ -385,11 +393,14 @@ namespace Restaurant.Recipes.Services
 
         /// <summary>
         /// Verilen şube(ler)in var olduğunu doğrular; ardından kapsamı kesişen (tenant geneli
-        /// veya ortak bir şube) zaten aktif bir reçete olup olmadığını kontrol eder - bir ürün
-        /// için "hangi reçete geçerli" belirsizliğini önler. Boş liste = tenant geneli, ki bu her
-        /// zaman diğer TÜM kapsamlarla çakışır (tenant geneli reçete tüm şubeleri kapsar).
+        /// veya ortak bir şube) zaten aktif bir reçete olup olmadığını kontrol eder - bir ürün/ara
+        /// ürün için "hangi reçete geçerli" belirsizliğini önler. Boş liste = tenant geneli, ki bu
+        /// her zaman diğer TÜM kapsamlarla çakışır (tenant geneli reçete tüm şubeleri kapsar).
+        /// bkz. REST-202: çıktısı olmayan (phantom) reçeteler bu kontrole hiç takılmaz - onlar
+        /// yalnızca SubRecipeId üzerinden açıkça referans verilerek kullanılır, "hangi reçete
+        /// geçerli" belirsizliği söz konusu değildir.
         /// </summary>
-        private async Task ValidateRecipeScopeAsync(Guid productId, List<Guid> organizationUnitIds, Guid? excludeRecipeId = null)
+        private async Task ValidateRecipeScopeAsync(Guid? outputProductId, Guid? outputIngredientDefinitionId, List<Guid> organizationUnitIds, Guid? excludeRecipeId = null)
         {
             foreach (var organizationUnitId in organizationUnitIds)
             {
@@ -401,9 +412,16 @@ namespace Restaurant.Recipes.Services
                 }
             }
 
+            if (!outputProductId.HasValue && !outputIngredientDefinitionId.HasValue)
+            {
+                return;
+            }
+
             var isNewTenantWide = organizationUnitIds.Count == 0;
 
-            var existingActiveRecipes = await _recipeRepository.GetListAsync(productId: productId, isActive: true);
+            var existingActiveRecipes = outputProductId.HasValue
+                ? await _recipeRepository.GetListAsync(r => r.OutputProductId == outputProductId.Value && r.IsActive)
+                : await _recipeRepository.GetListAsync(r => r.OutputIngredientDefinitionId == outputIngredientDefinitionId!.Value && r.IsActive);
 
             foreach (var existingRecipe in existingActiveRecipes)
             {
@@ -449,15 +467,29 @@ namespace Restaurant.Recipes.Services
         {
             var costResult = await CalculateCostRecursiveAsync(recipe, targetOrganizationUnitId, new HashSet<Guid>(), depth: 0);
 
-            // ✅ Cross-module: Product bilgisini çek
-            var product = await _productRepository.GetAsync(recipe.ProductId);
+            // bkz. REST-202: çıktı türüne göre yalnızca ilgili cross-module veriyi çek.
+            string? outputProductName = null;
+            if (recipe.OutputProductId.HasValue)
+            {
+                var product = await _productRepository.GetAsync(recipe.OutputProductId.Value);
+                outputProductName = product.Name;
+            }
+
+            string? outputIngredientDefinitionName = null;
+            if (recipe.OutputIngredientDefinitionId.HasValue)
+            {
+                var definition = await _ingredientDefinitionRepository.GetAsync(recipe.OutputIngredientDefinitionId.Value);
+                outputIngredientDefinitionName = definition.Name;
+            }
 
             return new RecipeCostDto
             {
                 RecipeId = recipe.Id,
                 RecipeName = recipe.Name,
-                ProductId = product.Id,
-                ProductName = product.Name,
+                OutputProductId = recipe.OutputProductId,
+                OutputProductName = outputProductName,
+                OutputIngredientDefinitionId = recipe.OutputIngredientDefinitionId,
+                OutputIngredientDefinitionName = outputIngredientDefinitionName,
                 TotalCost = costResult.TotalCost,
                 CostPerPortion = costResult.CostPerPortion,
                 Currency = costResult.Currency,
@@ -478,7 +510,6 @@ namespace Restaurant.Recipes.Services
                     SubRecipeName = sc.SubRecipeName,
                     IsStockTracked = sc.IsStockTracked,
                     Quantity = sc.Quantity,
-                    UnitCode = sc.UnitCode,
                     TotalCost = sc.TotalCost
                 }).ToList()
             };
@@ -530,28 +561,32 @@ namespace Restaurant.Recipes.Services
 
                 foreach (var link in recipe.SubRecipes)
                 {
-                    if (link.IsStockTracked)
+                    // bkz. REST-202: phantom/stoklanan ayrımı artık linkte değil, referans verilen
+                    // reçetenin KENDİ OutputIngredientDefinitionId'sinde - tek doğruluk kaynağı.
+                    var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
+
+                    if (subRecipe.OutputIngredientDefinitionId.HasValue)
                     {
                         // Stoklanan: ara ürün tıpkı bir RecipeItem gibi maliyetlenir - kendi
                         // Ingredient.UnitCost'undan (bkz. RecipeManager.CalculateItemCost). Toplu
                         // Items costMap'ine BİLEREK karıştırılmıyor - aynı IngredientDefinitionId
                         // farklı bir UnitCode ile (bir Item'da VE burada) kullanılabilir, tek bir
-                        // paylaşılan ConversionFactor bu durumda yanlış olurdu.
+                        // paylaşılan ConversionFactor bu durumda yanlış olurdu. Birim, alt reçetenin
+                        // KENDİ PortionUnit'idir (kayıt sırasında GetRecipeUnits() ile doğrulanmıştır).
                         var costInfo = await BuildSingleIngredientCostInfoAsync(
-                            link.IngredientDefinitionId!.Value, link.UnitCode!, targetOrganizationUnitId, recipe);
+                            subRecipe.OutputIngredientDefinitionId.Value, subRecipe.PortionUnit, targetOrganizationUnitId, recipe);
 
                         var itemCost = _recipeManager.CalculateItemCost(
-                            link.IngredientDefinitionId.Value, link.Quantity, link.UnitCode!, costInfo);
+                            subRecipe.OutputIngredientDefinitionId.Value, link.Quantity, subRecipe.PortionUnit, costInfo);
 
                         subRecipesCost += itemCost.TotalCost;
 
                         subRecipeCosts.Add(new RecipeSubRecipeCost
                         {
                             SubRecipeId = link.SubRecipeId,
-                            SubRecipeName = (await _recipeRepository.GetAsync(link.SubRecipeId)).Name,
+                            SubRecipeName = subRecipe.Name,
                             IsStockTracked = true,
                             Quantity = link.Quantity,
-                            UnitCode = link.UnitCode,
                             TotalCost = itemCost.TotalCost
                         });
                     }
@@ -559,7 +594,6 @@ namespace Restaurant.Recipes.Services
                     {
                         // Phantom: alt reçetenin KENDİ maliyeti özyinelemeli hesaplanır, sonra
                         // porsiyon oranıyla üst reçeteye katkısı bulunur.
-                        var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
                         var subResult = await CalculateCostRecursiveAsync(subRecipe, targetOrganizationUnitId, ancestorPath, depth + 1);
                         var contribution = _recipeManager.CalculateSubRecipeContribution(link.Quantity, subResult.CostPerPortion);
 
@@ -571,7 +605,6 @@ namespace Restaurant.Recipes.Services
                             SubRecipeName = subRecipe.Name,
                             IsStockTracked = false,
                             Quantity = link.Quantity,
-                            UnitCode = null,
                             TotalCost = contribution
                         });
                     }
@@ -690,11 +723,11 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// ✅ Alt reçete girdilerini doğrular (bkz. REST-174): referans verilen SubRecipeId'lerin
-        /// gerçek birer Recipe olduğunu, stoklanan (IsStockTracked=true) satırların
-        /// IngredientDefinitionId'sinin var olduğunu ve UnitCode'unun o tanım için geçerli
-        /// olduğunu (Items ile AYNI GetRecipeUnits() kaynağı - stoklanan alt reçete maliyet
-        /// açısından bir Item ile yapısal olarak aynıdır) kontrol eder.
+        /// Alt reçete girdilerini doğrular (bkz. REST-174): referans verilen SubRecipeId'lerin
+        /// gerçek birer Recipe olduğunu kontrol eder. bkz. REST-202: phantom/stoklanan ayrımı ve
+        /// ilgili IngredientDefinition/birim artık burada girdi olarak alınmıyor - alt reçetenin
+        /// KENDİ OutputIngredientDefinitionId'sinden türetiliyor, bu yüzden ayrı bir tutarlılık
+        /// kontrolüne (eski SubRecipeMissingOutputIngredientDefinition/Mismatch) gerek kalmadı.
         /// </summary>
         private async Task ValidateSubRecipesAsync(List<CreateRecipeSubRecipeDto> subRecipeInputs)
         {
@@ -711,59 +744,6 @@ namespace Restaurant.Recipes.Services
             {
                 throw new BusinessException(RecipeErrorCodes.SubRecipeNotFound)
                     .WithData("SubRecipeIds", string.Join(", ", missingSubRecipeIds));
-            }
-
-            // bkz. REST-175: stoklanan bir bağlantının işaret ettiği IngredientDefinitionId, o alt
-            // reçetenin KENDİ OutputIngredientDefinitionId'siyle (üretimde stoğa gireceği tanım)
-            // eşleşmek ZORUNDA - aksi halde üretim emri bir tanımın stoğunu güncellerken, satış anı
-            // tüketimi (OrderLineFiredEventHandler) başka bir tanımın stoğunu düşürür/kontrol eder.
-            var existingSubRecipesById = existingSubRecipes.ToDictionary(r => r.Id);
-
-            foreach (var srDto in subRecipeInputs.Where(sr => sr.IsStockTracked && sr.IngredientDefinitionId.HasValue))
-            {
-                var subRecipe = existingSubRecipesById[srDto.SubRecipeId];
-
-                if (!subRecipe.OutputIngredientDefinitionId.HasValue)
-                {
-                    throw new BusinessException(RecipeErrorCodes.SubRecipeMissingOutputIngredientDefinition)
-                        .WithData("SubRecipeId", subRecipe.Id);
-                }
-
-                if (subRecipe.OutputIngredientDefinitionId.Value != srDto.IngredientDefinitionId!.Value)
-                {
-                    throw new BusinessException(RecipeErrorCodes.SubRecipeIngredientDefinitionMismatch)
-                        .WithData("SubRecipeId", subRecipe.Id);
-                }
-            }
-
-            var stockTrackedDefinitionIds = subRecipeInputs
-                .Where(sr => sr.IsStockTracked && sr.IngredientDefinitionId.HasValue)
-                .Select(sr => sr.IngredientDefinitionId!.Value)
-                .Distinct()
-                .ToList();
-
-            if (stockTrackedDefinitionIds.Count == 0)
-            {
-                return;
-            }
-
-            var definitionDict = await GetIngredientDefinitionsAsync(stockTrackedDefinitionIds);
-
-            foreach (var srDto in subRecipeInputs.Where(sr => sr.IsStockTracked))
-            {
-                if (!srDto.IngredientDefinitionId.HasValue || !definitionDict.TryGetValue(srDto.IngredientDefinitionId.Value, out var definition))
-                {
-                    continue; // RecipeSubRecipe entity constructor zaten StockTrackedSubRecipeRequiresIngredientDefinition fırlatacak
-                }
-
-                var validUnits = definition.GetRecipeUnits().Select(u => u.Code).ToList();
-
-                if (string.IsNullOrWhiteSpace(srDto.UnitCode) || !validUnits.Contains(srDto.UnitCode))
-                {
-                    throw new BusinessException(RecipeErrorCodes.InvalidUnit)
-                        .WithData("UnitCode", srDto.UnitCode ?? "")
-                        .WithData("IngredientName", definition.Name);
-                }
             }
         }
 
@@ -955,10 +935,11 @@ namespace Restaurant.Recipes.Services
                 return new List<RecipeDto>();
             }
 
-            // ✅ Cross-module: Product bilgilerini toplu çek
-            var productIds = recipes.Select(r => r.ProductId).Distinct().ToList();
-            var products = await _productRepository.GetListAsync(p => productIds.Contains(p.Id));
-            var productDict = products.ToDictionary(p => p.Id);
+            // ✅ Cross-module: Product bilgilerini toplu çek (bkz. REST-202 - yalnızca çıktısı Product olan reçeteler için)
+            var productIds = recipes.Where(r => r.OutputProductId.HasValue).Select(r => r.OutputProductId!.Value).Distinct().ToList();
+            var productDict = productIds.Any()
+                ? (await _productRepository.GetListAsync(p => productIds.Contains(p.Id))).ToDictionary(p => p.Id)
+                : new Dictionary<Guid, Product>();
 
             // Reçetelerde bulunan tüm alt reçete bağlantılarının işaret ettiği Recipe'leri toplu çek
             // (bkz. REST-174 - artık JSON deserialize değil, gerçek bir owned koleksiyon).
@@ -968,10 +949,15 @@ namespace Restaurant.Recipes.Services
                 : new Dictionary<Guid, Recipe>();
 
             // ✅ Cross-module: Ingredient tanım bilgilerini toplu çek (tenant geneli) - Items VE
-            // stoklanan alt reçetelerin ara ürün tanımları (isim gösterimi için) birlikte.
+            // stoklanan alt reçetelerin ara ürün tanımları (isim gösterimi için) birlikte. bkz.
+            // REST-202: stoklanan olup olmadığı artık subrecipeDict üzerinden türetiliyor.
             var allIngredientDefinitionIds = recipes
                 .SelectMany(r => r.Items.Select(i => i.IngredientId))
-                .Concat(recipes.SelectMany(r => r.SubRecipes.Where(sr => sr.IsStockTracked).Select(sr => sr.IngredientDefinitionId!.Value)))
+                .Concat(recipes
+                    .SelectMany(r => r.SubRecipes)
+                    .Select(sr => subrecipeDict.TryGetValue(sr.SubRecipeId, out var sub) ? sub.OutputIngredientDefinitionId : null)
+                    .Where(id => id.HasValue)
+                    .Select(id => id!.Value))
                 .Concat(recipes.Where(r => r.OutputIngredientDefinitionId.HasValue).Select(r => r.OutputIngredientDefinitionId!.Value))
                 .Distinct()
                 .ToList();
@@ -993,9 +979,10 @@ namespace Restaurant.Recipes.Services
                 r => r.Id,
                 r => ResolveEffectiveOrganizationUnitId(r, targetOrganizationUnitId: null));
 
+            // bkz. REST-202: ProductOrganizationUnit.Cost kaydı yalnızca çıktısı Product olan reçetelerde vardır.
             var costLookupPairs = recipes
-                .Where(r => effectiveOuByRecipeId[r.Id].HasValue)
-                .Select(r => (ProductId: r.ProductId, OrganizationUnitId: effectiveOuByRecipeId[r.Id]!.Value))
+                .Where(r => r.OutputProductId.HasValue && effectiveOuByRecipeId[r.Id].HasValue)
+                .Select(r => (ProductId: r.OutputProductId!.Value, OrganizationUnitId: effectiveOuByRecipeId[r.Id]!.Value))
                 .Distinct()
                 .ToList();
 
@@ -1018,7 +1005,7 @@ namespace Restaurant.Recipes.Services
 
             foreach (var recipe in recipes)
             {
-                var product = productDict[recipe.ProductId];
+                var product = recipe.OutputProductId.HasValue && productDict.TryGetValue(recipe.OutputProductId.Value, out var p) ? p : null;
 
                 var organizationUnitNames = recipe.IsTenantWide
                     ? new List<string>()
@@ -1028,9 +1015,9 @@ namespace Restaurant.Recipes.Services
 
                 var effectiveOu = effectiveOuByRecipeId[recipe.Id];
                 decimal? costPerPortion = null;
-                var currency = product.Currency;
+                var currency = product?.Currency;
 
-                if (effectiveOu.HasValue && costDict.TryGetValue((recipe.ProductId, effectiveOu.Value), out var productOrganizationUnit))
+                if (product != null && effectiveOu.HasValue && costDict.TryGetValue((product.Id, effectiveOu.Value), out var productOrganizationUnit))
                 {
                     costPerPortion = productOrganizationUnit.Cost;
                     if (productOrganizationUnit.Currency != null)
@@ -1042,8 +1029,8 @@ namespace Restaurant.Recipes.Services
                 result.Add(new RecipeDto
                 {
                     Id = recipe.Id,
-                    ProductId = recipe.ProductId,
-                    ProductName = product.Name, // Cross-module data
+                    OutputProductId = recipe.OutputProductId,
+                    OutputProductName = product?.Name, // Cross-module data
                     Name = recipe.Name,
                     Description = recipe.Description,
                     PortionSize = recipe.PortionSize,
@@ -1082,27 +1069,31 @@ namespace Restaurant.Recipes.Services
                     }).ToList(),
                     SubRecipes = recipe.SubRecipes.Select(sr =>
                     {
+                        // bkz. REST-202: IsStockTracked/IngredientDefinitionId artık linkte tutulmuyor,
+                        // referans verilen alt reçetenin KENDİ OutputIngredientDefinitionId'sinden türetiliyor.
+                        subrecipeDict.TryGetValue(sr.SubRecipeId, out var subRecipe);
+                        var subOutputIngredientDefinitionId = subRecipe?.OutputIngredientDefinitionId;
+
                         var subRecipeDto = new RecipeSubRecipeDto
                         {
                             Id = sr.Id,
                             SubRecipeId = sr.SubRecipeId,
-                            IsStockTracked = sr.IsStockTracked,
-                            IngredientDefinitionId = sr.IngredientDefinitionId,
+                            IsStockTracked = subOutputIngredientDefinitionId.HasValue,
+                            IngredientDefinitionId = subOutputIngredientDefinitionId,
                             Quantity = sr.Quantity,
-                            UnitCode = sr.UnitCode,
                             DisplayOrder = sr.DisplayOrder,
                             Notes = sr.Notes
                         };
 
-                        if (subrecipeDict.TryGetValue(sr.SubRecipeId, out var subRecipe))
+                        if (subRecipe != null)
                         {
                             subRecipeDto.SubRecipeName = subRecipe.Name;
                             subRecipeDto.SubRecipePortionSize = subRecipe.PortionSize;
                             subRecipeDto.SubRecipePortionUnit = subRecipe.PortionUnit;
                         }
 
-                        if (sr.IsStockTracked && sr.IngredientDefinitionId.HasValue &&
-                            definitionDict.TryGetValue(sr.IngredientDefinitionId.Value, out var ingredientDefinition))
+                        if (subOutputIngredientDefinitionId.HasValue &&
+                            definitionDict.TryGetValue(subOutputIngredientDefinitionId.Value, out var ingredientDefinition))
                         {
                             subRecipeDto.IngredientDefinitionName = ingredientDefinition.Name;
                         }

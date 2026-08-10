@@ -46,8 +46,17 @@
                     data: 'name'
                 },
                 {
-                    title: l('Product'),
-                    data: 'productName'
+                    title: l('Output'),
+                    data: 'outputProductName',
+                    render: function (data, type, row) {
+                        if (data) {
+                            return data;
+                        }
+                        if (row.outputIngredientDefinitionName) {
+                            return '<span class="badge bg-info">' + l('IntermediateIngredient') + '</span> ' + row.outputIngredientDefinitionName;
+                        }
+                        return '<span class="badge bg-secondary">' + l('PhantomOutput') + '</span>';
+                    }
                 },
                 {
                     title: l('Portion'),
@@ -203,7 +212,7 @@
             var record = dataTable.row($(this).closest('tr')).data();
 
             document.getElementById('ManageRecipeBranches_RecipeId').value = record.id;
-            document.getElementById('ManageRecipeBranches_RecipeName').textContent = record.name || record.productName || '';
+            document.getElementById('ManageRecipeBranches_RecipeName').textContent = record.name || record.outputProductName || record.outputIngredientDefinitionName || '';
 
             var ids = (record.organizationUnitIds || []).map(String);
             manageRecipeTenantWideMode = ids.length === 0;

@@ -18,19 +18,16 @@ public static class RecipeErrorCodes
      * ======================================== */
     public const string CircularSubRecipeReference = "Recipe:CircularSubRecipeReference";
     public const string SubRecipeDepthExceeded = "Recipe:SubRecipeDepthExceeded";
-    public const string StockTrackedSubRecipeRequiresIngredientDefinition = "Recipe:StockTrackedSubRecipeRequiresIngredientDefinition";
-    public const string StockTrackedSubRecipeRequiresUnitCode = "Recipe:StockTrackedSubRecipeRequiresUnitCode";
-    public const string PhantomSubRecipeCannotHaveIngredientDefinition = "Recipe:PhantomSubRecipeCannotHaveIngredientDefinition";
     public const string SubRecipeNotFound = "Recipe:SubRecipeNotFound";
     public const string RecipeUsedAsSubRecipe = "Recipe:RecipeUsedAsSubRecipe";
 
     /* ========================================
-     * OUTPUT INGREDIENT DEFINITION (REST-175 - üretim/prep için ara ürün eşlemesi)
+     * OUTPUT POLYMORPHISM (REST-202 - reçete çıktısı: Product / IngredientDefinition / hiçbiri)
      * ======================================== */
     public const string OutputIngredientDefinitionNotFound = "Recipe:OutputIngredientDefinitionNotFound";
     public const string OutputUnitIncompatible = "Recipe:OutputUnitIncompatible";
-    public const string SubRecipeMissingOutputIngredientDefinition = "Recipe:SubRecipeMissingOutputIngredientDefinition";
-    public const string SubRecipeIngredientDefinitionMismatch = "Recipe:SubRecipeIngredientDefinitionMismatch";
+    public const string RecipeCannotHaveBothOutputs = "Recipe:RecipeCannotHaveBothOutputs";
+    public const string RecipeHasNoProductOutput = "Recipe:RecipeHasNoProductOutput";
 
     /* ========================================
      * RECIPE APP SERVICE

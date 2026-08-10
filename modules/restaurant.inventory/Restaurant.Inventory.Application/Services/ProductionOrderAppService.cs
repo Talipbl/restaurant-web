@@ -266,14 +266,17 @@ namespace Restaurant.Inventory.Services
                 {
                     var quantityUsed = link.Quantity * multiplier;
 
-                    if (link.IsStockTracked)
+                    // bkz. REST-202: phantom/stoklanan ayrımı artık linkte değil, referans verilen
+                    // reçetenin KENDİ OutputIngredientDefinitionId'sinde - tek doğruluk kaynağı.
+                    var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
+
+                    if (subRecipe.OutputIngredientDefinitionId.HasValue)
                     {
                         await AccumulateRequirementAsync(
-                            accumulator, link.IngredientDefinitionId!.Value, quantityUsed, link.UnitCode!, organizationUnitId);
+                            accumulator, subRecipe.OutputIngredientDefinitionId.Value, quantityUsed, subRecipe.PortionUnit, organizationUnitId);
                     }
                     else
                     {
-                        var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
                         await ExpandProductionRequirementsAsync(subRecipe, quantityUsed, organizationUnitId, accumulator, ancestorPath, depth + 1);
                     }
                 }

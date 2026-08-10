@@ -54,6 +54,41 @@
         });
     }
 
+    // bkz. REST-202: reçetenin çıktısı üç halden biri - Product XOR IngredientDefinition XOR
+    // hiçbiri (phantom, yalnızca alt reçete). Seçime göre ilgili alanı gösterir/gizler.
+    var outputProductGroup = document.getElementById('outputProductGroup');
+    var outputIngredientGroup = document.getElementById('outputIngredientGroup');
+    var outputTypeRadios = document.querySelectorAll('input[name="OutputType"]');
+
+    function currentOutputType() {
+        var checked = document.querySelector('input[name="OutputType"]:checked');
+        return checked ? checked.value : 'none';
+    }
+
+    function updateOutputTypeUI() {
+        var type = currentOutputType();
+        outputProductGroup.hidden = type !== 'product';
+        outputIngredientGroup.hidden = type !== 'ingredient';
+
+        if (type !== 'ingredient') {
+            document.getElementById('OutputIngredientDefinitionId').value = '';
+        }
+    }
+
+    outputTypeRadios.forEach(function (radio) {
+        radio.addEventListener('change', updateOutputTypeUI);
+    });
+
+    // Başlangıç durumu: düzenleme modunda mevcut çıktıya göre, yeni kayıtta varsayılan "product".
+    var initialOutputType = document.getElementById('ProductId').value
+        ? 'product'
+        : (document.getElementById('OutputIngredientDefinitionId').value ? 'ingredient' : (isEditMode ? 'none' : 'product'));
+    var initialRadio = document.getElementById('OutputType_' + initialOutputType.charAt(0).toUpperCase() + initialOutputType.slice(1));
+    if (initialRadio) {
+        initialRadio.checked = true;
+    }
+    updateOutputTypeUI();
+
     function wireRemoveButtons() {
         document.querySelectorAll('.remove-item-row').forEach(function (btn) {
             btn.onclick = function () {
@@ -120,48 +155,14 @@
         });
     }
 
-    function wireSubRecipeStockTrackedToggle() {
-        document.querySelectorAll('#recipeSubRecipesBody .recipe-subrecipe-row').forEach(function (row) {
-            var checkbox = row.querySelector('.sr-stock-tracked');
-            if (checkbox && !checkbox.dataset.wired) {
-                checkbox.dataset.wired = 'true';
-                checkbox.addEventListener('change', function () {
-                    updateSubRecipeRowMode(row);
-                });
-            }
-        });
-    }
-
-    // Phantom: ara ürün/birim seçilemez (miktar örtük olarak alt reçetenin kendi porsiyon birimindedir).
-    // Stoklanan: ara ürün + birim ZORUNLU (bkz. RecipeAppService.ValidateSubRecipesAsync).
-    function updateSubRecipeRowMode(row) {
-        var isStockTracked = row.querySelector('.sr-stock-tracked').checked;
-        var ingredientSelect = row.querySelector('.sr-ingredient');
-        var unitSelect = row.querySelector('.sr-unit');
-
-        ingredientSelect.disabled = !isStockTracked;
-        unitSelect.disabled = !isStockTracked;
-
-        if (!isStockTracked) {
-            ingredientSelect.value = '';
-            unitSelect.value = '';
-        }
-    }
-
-    document.querySelectorAll('#recipeSubRecipesBody .recipe-subrecipe-row').forEach(function (row) {
-        updateSubRecipeRowMode(row);
-    });
-
     document.getElementById('addSubRecipeRow').addEventListener('click', function () {
         var template = document.getElementById('recipeSubRecipeRowTemplate');
         var clone = template.content.cloneNode(true);
         document.getElementById('recipeSubRecipesBody').appendChild(clone);
         wireSubRecipeRemoveButtons();
-        wireSubRecipeStockTrackedToggle();
     });
 
     wireSubRecipeRemoveButtons();
-    wireSubRecipeStockTrackedToggle();
 
     function buildSubRecipesArray() {
         var subRecipes = [];
@@ -171,14 +172,9 @@
                 return;
             }
 
-            var isStockTracked = row.querySelector('.sr-stock-tracked').checked;
-
             subRecipes.push({
                 subRecipeId: subRecipeId,
                 quantity: parseFloat(row.querySelector('.sr-quantity').value) || 0,
-                isStockTracked: isStockTracked,
-                ingredientDefinitionId: isStockTracked ? (row.querySelector('.sr-ingredient').value || null) : null,
-                unitCode: isStockTracked ? (row.querySelector('.sr-unit').value || null) : null,
                 notes: row.querySelector('.sr-notes').value,
                 displayOrder: index
             });
@@ -191,12 +187,19 @@
     recipeEditForm.addEventListener('submit', function (e) {
         e.preventDefault();
 
-        var productId = document.getElementById('ProductId').value;
+        var outputType = currentOutputType();
+        var productId = outputType === 'product' ? document.getElementById('ProductId').value : null;
+        var outputIngredientDefinitionId = outputType === 'ingredient' ? (document.getElementById('OutputIngredientDefinitionId').value || null) : null;
         var portionSize = parseFloat(document.getElementById('PortionSize').value) || 0;
         var items = buildItemsArray();
 
-        if (!isEditMode && !productId) {
+        if (!isEditMode && outputType === 'product' && !productId) {
             abp.message.error(l('ProductIsRequired'));
+            return;
+        }
+
+        if (!isEditMode && outputType === 'ingredient' && !outputIngredientDefinitionId) {
+            abp.message.error(l('OutputIngredientIsRequired'));
             return;
         }
 
@@ -244,7 +247,7 @@
             portionUnit: document.getElementById('PortionUnit').value,
             items: items,
             subRecipes: buildSubRecipesArray(),
-            outputIngredientDefinitionId: document.getElementById('OutputIngredientDefinitionId').value || null
+            outputIngredientDefinitionId: outputIngredientDefinitionId
         };
 
         var submitButton = recipeEditForm.querySelector('button[type="submit"]');
@@ -256,7 +259,8 @@
         if (isEditMode) {
             request = recipeApi.update(recipeId, dto);
         } else {
-            dto.productId = productId;
+            // bkz. REST-202: OutputProductId artık opsiyonel - "ingredient"/"none" seçiliyken null gider.
+            dto.outputProductId = productId || null;
             dto.organizationUnitIds = organizationUnitIds;
 
             request = recipeApi.create(dto);

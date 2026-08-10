@@ -26,8 +26,12 @@ public static class RecipeDbContextModelCreatingExtensions
              * SCALAR PROPERTIES
              * ======================================== */
 
-            b.Property(x => x.ProductId)
-                .IsRequired();
+            // bkz. REST-202: eski zorunlu ProductId, nullable OutputProductId'ye dönüştü. Fiziksel
+            // kolon adı BİLEREK "ProductId" olarak korunuyor (HasColumnName) - böylece migration
+            // yalnızca NOT NULL kısıtını kaldırır, veri taşıma/kayıp riski taşıyan bir rename gerekmez.
+            b.Property(x => x.OutputProductId)
+                .HasColumnName("ProductId")
+                .IsRequired(false);
 
             b.Property(x => x.Name)
                 .HasMaxLength(RecipeConsts.MaxNameLength)
@@ -137,19 +141,9 @@ public static class RecipeDbContextModelCreatingExtensions
                 sr.Property(x => x.SubRecipeId)
                     .IsRequired();
 
-                sr.Property(x => x.IsStockTracked)
-                    .IsRequired();
-
-                sr.Property(x => x.IngredientDefinitionId)
-                    .IsRequired(false);
-
                 sr.Property(x => x.Quantity)
                     .HasPrecision(18, 4)
                     .IsRequired();
-
-                sr.Property(x => x.UnitCode)
-                    .HasMaxLength(10)
-                    .IsRequired(false);
 
                 sr.Property(x => x.DisplayOrder)
                     .HasDefaultValue(0);
@@ -167,20 +161,11 @@ public static class RecipeDbContextModelCreatingExtensions
                     .HasForeignKey(x => x.SubRecipeId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                // IngredientDefinitionId -> IngredientDefinition (yalnızca IsStockTracked=true iken dolu)
-                sr.HasOne<IngredientDefinition>()
-                    .WithMany()
-                    .HasForeignKey(x => x.IngredientDefinitionId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
                 sr.HasIndex("RecipeId")
                     .HasDatabaseName("IX_RecipeSubRecipes_RecipeId");
 
                 sr.HasIndex(x => x.SubRecipeId)
                     .HasDatabaseName("IX_RecipeSubRecipes_SubRecipeId");
-
-                sr.HasIndex(x => x.IngredientDefinitionId)
-                    .HasDatabaseName("IX_RecipeSubRecipes_IngredientDefinitionId");
             });
 
             /* ========================================
@@ -222,18 +207,22 @@ public static class RecipeDbContextModelCreatingExtensions
 
             b.HasIndex(x => x.TenantId);
 
-            // ProductId ile arama için
-            b.HasIndex(x => x.ProductId)
+            // OutputProductId ile arama için
+            b.HasIndex(x => x.OutputProductId)
                 .HasDatabaseName("IX_Recipes_ProductId");
+
+            // OutputIngredientDefinitionId ile arama için (bkz. REST-175 - üretilebilir reçeteler)
+            b.HasIndex(x => x.OutputIngredientDefinitionId)
+                .HasDatabaseName("IX_Recipes_OutputIngredientDefinitionId");
 
             // IsActive filtresi için
             b.HasIndex(x => x.IsActive)
                 .HasDatabaseName("IX_Recipes_IsActive");
 
-            // Composite: ProductId + IsActive (aktif reçete bulma için; şube eşleşmesi artık
+            // Composite: OutputProductId + IsActive (aktif reçete bulma için; şube eşleşmesi artık
             // OrganizationUnits ara tablosu üzerinden uygulama katmanında kontrol ediliyor -
             // bkz. RecipeAppService.ValidateRecipeScopeAsync)
-            b.HasIndex(x => new { x.ProductId, x.IsActive })
+            b.HasIndex(x => new { x.OutputProductId, x.IsActive })
                 .HasDatabaseName("IX_Recipes_ProductId_IsActive");
 
             // Soft delete filtresi

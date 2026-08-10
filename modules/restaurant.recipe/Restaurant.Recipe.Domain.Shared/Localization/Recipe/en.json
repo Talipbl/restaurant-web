@@ -59,8 +59,16 @@
     "StockTracked": "Stock-tracked",
     "IntermediateIngredient": "Intermediate Ingredient",
     "OutputIngredient": "Production Output (Intermediate Ingredient)",
-    "SelectOutputIngredient": "Select the intermediate ingredient this recipe stocks when produced (optional)",
-    "NoOutputIngredient": "-- Cannot be produced (no output ingredient selected) --",
+    "SelectOutputIngredient": "Select the intermediate ingredient this recipe stocks when produced",
+    "Output": "Output",
+    "RecipeOutput": "Recipe Output",
+    "RecipeOutputHint": "What does producing this recipe result in? A sellable menu item, a stocked intermediate ingredient, or neither (a bundle only usable as a sub-recipe).",
+    "OutputTypeProduct": "Sellable Product",
+    "OutputTypeIngredient": "Intermediate Ingredient",
+    "OutputTypeNone": "None (sub-recipe only)",
+    "PhantomOutput": "Sub-recipe only",
+    "OutputIngredientIsRequired": "An intermediate ingredient must be selected.",
+    "SubrecipeQuantityHint": "Quantity is always expressed in the sub-recipe's own portion unit.",
     "Yes": "Yes",
     "No": "No",
     "UnitCost": "Unit Cost",
@@ -92,9 +100,6 @@
     "Recipe:DuplicateSubrecipes": "Recipe contains duplicate sub-recipes: {Subrecipes}",
     "Recipe:CircularSubRecipeReference": "Recipe '{RecipeId}' directly or indirectly references itself (circular sub-recipe)",
     "Recipe:SubRecipeDepthExceeded": "Sub-recipe chain exceeds the maximum depth ({MaxDepth})",
-    "Recipe:StockTrackedSubRecipeRequiresIngredientDefinition": "A stock-tracked sub-recipe must have an intermediate ingredient selected",
-    "Recipe:StockTrackedSubRecipeRequiresUnitCode": "A stock-tracked sub-recipe must have a unit selected",
-    "Recipe:PhantomSubRecipeCannotHaveIngredientDefinition": "A non-stock-tracked (phantom) sub-recipe cannot have an intermediate ingredient/unit",
     "Recipe:SubRecipeNotFound": "The following sub-recipe IDs do not exist: {SubRecipeIds}",
     "Recipe:RecipeUsedAsSubRecipe": "This recipe cannot be deleted because it is used as a sub-recipe in: {RecipeNames}",
 
@@ -108,7 +113,7 @@
 
     "Recipe:OutputIngredientDefinitionNotFound": "Ingredient definition {IngredientDefinitionId} does not exist",
     "Recipe:OutputUnitIncompatible": "Portion unit ('{PortionUnit}') is not a valid unit for '{IngredientName}'",
-    "Recipe:SubRecipeMissingOutputIngredientDefinition": "Sub-recipe '{SubRecipeId}' does not yet have an output ingredient configured for production - set that on the sub-recipe first",
-    "Recipe:SubRecipeIngredientDefinitionMismatch": "The output ingredient selected for sub-recipe '{SubRecipeId}' does not match that recipe's own configured output ingredient"
+    "Recipe:RecipeCannotHaveBothOutputs": "A recipe cannot output both a product and an intermediate ingredient at the same time",
+    "Recipe:RecipeHasNoProductOutput": "This recipe has no product output - there is no product cost to sync"
   }
 }

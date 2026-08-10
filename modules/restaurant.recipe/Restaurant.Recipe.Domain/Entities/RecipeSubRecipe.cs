@@ -1,21 +1,25 @@
 using System;
-using Volo.Abp;
 
 namespace Restaurant.Recipes
 {
     /// <summary>
     /// Bir reçetenin alt reçete olarak kullandığı başka bir reçeteye bağlantısı (bkz. REST-174).
-    /// SubRecipeId her zaman doludur (dolaylı/özyinelemeli maliyet hesabı VE gelecekteki üretim
-    /// emri - REST-175 - için "nasıl yapılır" bilgisi hep gerekir).
+    /// SubRecipeId her zaman doludur (dolaylı/özyinelemeli maliyet hesabı VE üretim emri - REST-175
+    /// - için "nasıl yapılır" bilgisi hep gerekir).
     ///
-    /// İKİ MODEL - IsStockTracked ayırt eder:
-    /// - Phantom (false): stok kartı yok, her satışta bileşenlerine PATLATILIR. Quantity, alt
-    ///   reçetenin KENDİ PortionUnit'i cinsindendir (örtük - ayrı bir UnitCode alanı YOK); ör.
-    ///   alt reçete PortionUnit="g" ise Quantity=200 demek "200g" demektir.
-    /// - Stoklanan (true): ara ürünün kendi stok kartı (IngredientDefinitionId, REST-175 üretim
-    ///   emriyle doldurulur) var - maliyet ve stok düşümü tıpkı normal bir RecipeItem gibi
-    ///   IngredientDefinition'ın birimleri (UnitCode) üzerinden işler, alt reçetenin Items'ı
-    ///   DEĞİL ara ürünün kendisi düşer.
+    /// İKİ MODEL - artık burada bir bayrakla DEĞİL, referans verilen reçetenin KENDİ
+    /// OutputIngredientDefinitionId'sinden türetilir (bkz. REST-202 - "tek doğruluk kaynağı"):
+    /// - Phantom (alt reçetenin OutputIngredientDefinitionId'si null): stok kartı yok, her satışta
+    ///   bileşenlerine PATLATILIR.
+    /// - Stoklanan (alt reçetenin OutputIngredientDefinitionId'si dolu): ara ürünün kendi stok
+    ///   kartı var - maliyet ve stok düşümü tıpkı normal bir RecipeItem gibi işler, alt reçetenin
+    ///   Items'ı DEĞİL ara ürünün kendisi düşer.
+    ///
+    /// Her iki durumda da Quantity, alt reçetenin KENDİ PortionUnit'i cinsindendir (örtük - ayrı
+    /// bir UnitCode alanı YOK); stoklanan alt reçetelerde bu PortionUnit'in ilgili
+    /// IngredientDefinition için geçerli bir birim olduğu zaten reçete kaydedilirken doğrulanmıştır
+    /// (bkz. RecipeAppService.ValidateAndSetOutputIngredientDefinitionAsync), bu yüzden burada
+    /// ayrıca bir birim/tanım kopyası tutulmaz.
     /// </summary>
     public class RecipeSubRecipe
     {
@@ -24,20 +28,12 @@ namespace Restaurant.Recipes
         /// <summary>FK -> Recipe.Id. Alt reçetenin nasıl yapıldığını tanımlayan reçete.</summary>
         public Guid SubRecipeId { get; private set; }
 
-        public bool IsStockTracked { get; private set; }
-
-        /// <summary>Yalnızca IsStockTracked=true iken dolu - ara ürünün kendi stok kartı (tenant geneli tanım).</summary>
-        public Guid? IngredientDefinitionId { get; private set; }
-
         /// <summary>
-        /// Phantom: alt reçetenin PortionUnit'i cinsinden (örtük). Stoklanan: UnitCode cinsinden.
-        /// Her iki durumda da "üst reçetenin BİR PortionSize partisi için gereken miktar" anlamına
-        /// gelir - RecipeItem.Quantity ile aynı konvansiyon (bkz. RecipeManager.CalculateRequiredQuantities).
+        /// Üst reçetenin BİR PortionSize partisi için gereken miktar - alt reçetenin KENDİ
+        /// PortionUnit'i cinsinden. RecipeItem.Quantity ile aynı konvansiyon (bkz.
+        /// RecipeManager.CalculateRequiredQuantities).
         /// </summary>
         public decimal Quantity { get; private set; }
-
-        /// <summary>Yalnızca IsStockTracked=true iken dolu (IngredientDefinition'ın birimlerinden biri). Phantom'da null - birim örtük olarak alt reçetenin PortionUnit'idir.</summary>
-        public string? UnitCode { get; private set; }
 
         public int DisplayOrder { get; private set; }
 
@@ -49,43 +45,12 @@ namespace Restaurant.Recipes
             Guid id,
             Guid subRecipeId,
             decimal quantity,
-            bool isStockTracked,
-            Guid? ingredientDefinitionId,
-            string? unitCode,
             string? notes = null,
             int displayOrder = 0)
         {
             Id = id;
             SubRecipeId = subRecipeId;
             SetQuantity(quantity);
-            IsStockTracked = isStockTracked;
-
-            if (isStockTracked)
-            {
-                if (!ingredientDefinitionId.HasValue)
-                {
-                    throw new BusinessException(RecipeErrorCodes.StockTrackedSubRecipeRequiresIngredientDefinition);
-                }
-
-                if (string.IsNullOrWhiteSpace(unitCode))
-                {
-                    throw new BusinessException(RecipeErrorCodes.StockTrackedSubRecipeRequiresUnitCode);
-                }
-
-                IngredientDefinitionId = ingredientDefinitionId;
-                UnitCode = unitCode;
-            }
-            else
-            {
-                if (ingredientDefinitionId.HasValue || !string.IsNullOrWhiteSpace(unitCode))
-                {
-                    throw new BusinessException(RecipeErrorCodes.PhantomSubRecipeCannotHaveIngredientDefinition);
-                }
-
-                IngredientDefinitionId = null;
-                UnitCode = null;
-            }
-
             Notes = notes;
             DisplayOrder = displayOrder;
         }

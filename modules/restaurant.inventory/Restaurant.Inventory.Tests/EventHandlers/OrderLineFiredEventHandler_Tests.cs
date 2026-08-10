@@ -235,9 +235,10 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
             sauceRecipe.AddItem(tomatoDefinition.Id, 2m, "kg");
             await _recipeRepository.InsertAsync(sauceRecipe, autoSave: true);
 
-            // Pizza reçetesi: pizza başına yarım sos partisi (phantom - bileşenine patlar).
+            // Pizza reçetesi: pizza başına yarım sos partisi (phantom - sauceRecipe'nin
+            // OutputIngredientDefinitionId'si yok, bileşenine patlar - bkz. REST-202).
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
-            pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 0.5m, isStockTracked: false, ingredientDefinitionId: null, unitCode: null);
+            pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 0.5m);
             await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
 
             var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
@@ -264,7 +265,6 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var sauceProductId = Guid.NewGuid();
             var pizzaProductId = Guid.NewGuid();
 
             var tomatoDefinition = await CreateDefinitionAsync();
@@ -274,14 +274,15 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
             var sauceIntermediateDefinition = await CreateDefinitionAsync();
             await CreateStockAsync(sauceIntermediateDefinition.Id, branchId, initialStock: 50);
 
-            var sauceRecipe = new Recipe(Guid.NewGuid(), sauceProductId, portionSize: 1, portionUnit: "pcs");
+            // bkz. REST-202: stoklanan alt reçete artık ayrı bir sauceProductId taşımaz - reçetenin
+            // ÇIKTISI doğrudan ara ürün tanımıdır (OutputProductId ile aynı anda dolu olamaz).
+            var sauceRecipe = new Recipe(Guid.NewGuid(), outputProductId: null, portionSize: 1, portionUnit: "kg");
             sauceRecipe.AddItem(tomatoDefinition.Id, 2m, "kg");
+            sauceRecipe.SetOutputIngredientDefinition(sauceIntermediateDefinition.Id);
             await _recipeRepository.InsertAsync(sauceRecipe, autoSave: true);
 
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
-            pizzaRecipe.AddSubRecipe(
-                sauceRecipe.Id, quantity: 3m, isStockTracked: true,
-                ingredientDefinitionId: sauceIntermediateDefinition.Id, unitCode: "kg");
+            pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 3m);
             await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
 
             var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>

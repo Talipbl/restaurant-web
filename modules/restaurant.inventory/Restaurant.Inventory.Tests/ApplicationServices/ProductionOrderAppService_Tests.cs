@@ -83,7 +83,8 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     /// <summary>portionSize=1, portionUnit="kg" - tek bir bileşenli, stoklanan (üretilebilir) reçete.</summary>
     private async Task<Recipe> CreateProducibleRecipeAsync(Guid componentDefinitionId, decimal quantityPerPortion, Guid outputDefinitionId)
     {
-        var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid(), portionSize: 1, portionUnit: "kg");
+        // bkz. REST-202: çıktısı ara ürün olan bir reçete aynı anda Product çıktısına sahip OLAMAZ.
+        var recipe = new Recipe(Guid.NewGuid(), outputProductId: null, portionSize: 1, portionUnit: "kg");
         recipe.AddItem(componentDefinitionId, quantityPerPortion, "kg");
         recipe.SetOutputIngredientDefinition(outputDefinitionId);
         return await _recipeRepository.InsertAsync(recipe, autoSave: true);
@@ -201,7 +202,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             var output = await CreateDefinitionAsync();
             await CreateStockAsync(output.Id, initialStock: 0, unitCost: 0m);
 
-            var recipe = new Recipe(Guid.NewGuid(), Guid.NewGuid(), portionSize: 1, portionUnit: "kg");
+            var recipe = new Recipe(Guid.NewGuid(), outputProductId: null, portionSize: 1, portionUnit: "kg");
             recipe.AddItem(sufficientDefinition.Id, 1m, "kg");
             recipe.AddItem(insufficientDefinition.Id, 5m, "kg"); // 5kg net, stokta yalnızca 1kg var
             recipe.SetOutputIngredientDefinition(output.Id);
@@ -255,9 +256,9 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             // Pizza reçetesi: sosu STOKLANAN alt reçete olarak kullanır (bkz. REST-174).
             var pizzaProductId = Guid.NewGuid();
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
-            pizzaRecipe.AddSubRecipe(
-                sauceRecipe.Id, quantity: 2m, isStockTracked: true,
-                ingredientDefinitionId: sauceOutput.Id, unitCode: "kg");
+            // bkz. REST-202: stoklanan/phantom ayrımı artık sauceRecipe'nin KENDİ
+            // OutputIngredientDefinitionId'sinden türetiliyor (CreateProducibleRecipeAsync zaten ayarladı).
+            pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 2m);
             await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
 
             var eventData = new OrderLineFiredEto

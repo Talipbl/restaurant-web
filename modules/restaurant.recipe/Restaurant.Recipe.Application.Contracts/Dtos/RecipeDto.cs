@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Volo.Abp.Application.Dtos;
 
@@ -6,8 +6,11 @@ namespace Restaurant.Recipes.Dtos
 {
     public class RecipeDto : EntityDto<Guid>
     {
-        public Guid ProductId { get; set; }
-        public string ProductName { get; set; } // Cross-module data
+        /// <summary>bkz. REST-202 - reçetenin çıktısı satılan bir menü öğesiyse dolu. OutputIngredientDefinitionId ile en fazla biri dolu olabilir.</summary>
+        public Guid? OutputProductId { get; set; }
+
+        /// <summary>Cross-module data - yalnızca OutputProductId doluysa.</summary>
+        public string? OutputProductName { get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
         public decimal PortionSize { get; set; }
@@ -29,13 +32,13 @@ namespace Restaurant.Recipes.Dtos
 
         public List<RecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
-        /// <summary>bkz. REST-175 - null ise bu reçete üretim emrine konu olamaz / stoklanan alt reçete olarak kullanılamaz.</summary>
+        /// <summary>bkz. REST-175/REST-202 - null ise bu reçete üretim emrine konu olamaz / stoklanan alt reçete olarak kullanılamaz. OutputProductId ile en fazla biri dolu olabilir.</summary>
         public Guid? OutputIngredientDefinitionId { get; set; }
 
         /// <summary>Cross-module (Inventory) - OutputIngredientDefinitionId doluysa tanımın adı.</summary>
         public string? OutputIngredientDefinitionName { get; set; }
 
-        // Maliyet bilgisi (hesaplanmış)
+        // Maliyet bilgisi (hesaplanmış) - yalnızca çıktısı Product olan reçeteler için anlamlıdır (bkz. REST-202).
         public decimal? CostPerPortion { get; set; }
         public string Currency { get; set; }
 

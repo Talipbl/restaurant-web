@@ -14,9 +14,12 @@ namespace Restaurant.Recipes
     public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         /// <summary>
-        /// Hangi ürün için reçete (Product modülünden referans)
+        /// Reçetenin çıktısı satılan bir menü öğesiyse (Product modülünden referans) o ürün.
+        /// bkz. REST-202 - OutputIngredientDefinitionId ile en fazla biri dolu olabilir; ikisi de
+        /// null ise bu reçete phantom bir demettir, yalnızca başka bir reçetede alt reçete olarak
+        /// kullanılabilir (üretilebilir/satılabilir DEĞİLDİR).
         /// </summary>
-        public Guid ProductId { get; private set; }
+        public Guid? OutputProductId { get; private set; }
 
         /// <summary>
         /// Reçete adı (opsiyonel - ürün adı kullanılabilir)
@@ -74,12 +77,14 @@ namespace Restaurant.Recipes
         public IReadOnlyList<Guid> OrganizationUnitIds => OrganizationUnits.Select(x => x.OrganizationUnitId).ToList();
 
         /// <summary>
-        /// Bu reçete üretildiğinde (bkz. REST-175 - Üretim/Prep hareketi) hangi Inventory.IngredientDefinition'a
-        /// stok olarak girer. Null ise bu reçete bir üretim emrine konu OLAMAZ - yalnızca başka bir
-        /// reçetede STOKLANAN (IsStockTracked=true) alt reçete olarak kullanılabilmesi için önce bu alan
-        /// doldurulmalı (bkz. RecipeAppService - PortionUnit, bu tanımın GetRecipeUnits() listesinde
-        /// olmalı; tanımın var olup olmadığı ve birim uyumu cross-module olduğundan Application katmanında
-        /// doğrulanır, burada yalnızca opak bir Guid olarak tutulur).
+        /// Reçetenin çıktısı stoklanan bir ara ürünse (bkz. REST-175 - Üretim/Prep hareketi) hangi
+        /// Inventory.IngredientDefinition'a stok olarak girer. Doluysa bu reçete üretim emrine konu
+        /// olabilir VE başka bir reçetede alt reçete olarak kullanıldığında "stoklanan" sayılır -
+        /// ayrım artık ayrı bir bayrakla değil, bu alanın dolu olup olmamasından TÜRETİLİR (bkz.
+        /// REST-202). OutputProductId ile en fazla biri dolu olabilir (bkz. AssertSingleOutput).
+        /// Tanımın var olup olmadığı ve birim uyumu (PortionUnit, bu tanımın GetRecipeUnits()
+        /// listesinde olmalı) cross-module olduğundan Application katmanında doğrulanır, burada
+        /// yalnızca opak bir Guid olarak tutulur.
         /// </summary>
         public Guid? OutputIngredientDefinitionId { get; private set; }
 
@@ -92,14 +97,14 @@ namespace Restaurant.Recipes
 
         public Recipe(
             Guid id,
-            Guid productId,
+            Guid? outputProductId,
             decimal portionSize = 1,
             string portionUnit = "pcs",
             string? name = null,
             IEnumerable<Guid>? organizationUnitIds = null
         ) : base(id)
         {
-            ProductId = productId;
+            OutputProductId = outputProductId;
             SetPortionSize(portionSize, portionUnit);
             Name = name;
             IsActive = true;
@@ -150,6 +155,12 @@ namespace Restaurant.Recipes
         /// <summary>bkz. OutputIngredientDefinitionId - var olma/birim uyumu doğrulaması Application katmanında yapılır.</summary>
         public void SetOutputIngredientDefinition(Guid? ingredientDefinitionId)
         {
+            if (ingredientDefinitionId.HasValue && OutputProductId.HasValue)
+            {
+                throw new BusinessException(RecipeErrorCodes.RecipeCannotHaveBothOutputs)
+                    .WithData("RecipeId", Id);
+            }
+
             OutputIngredientDefinitionId = ingredientDefinitionId;
         }
 
@@ -262,13 +273,13 @@ namespace Restaurant.Recipes
         /// döngü) ve içindeki tekrarlar burada ANINDA reddedilir; TRANSİTİF döngüler (A -> B ->
         /// A) başka reçetelerin verisine ihtiyaç duyduğundan burada DEĞİL, RecipeAppService'te
         /// (repository erişimi olan katman) tespit edilir.
+        /// Phantom/stoklanan ayrımı artık burada bir bayrakla belirtilmez (bkz. REST-202) - alt
+        /// reçetenin KENDİ OutputIngredientDefinitionId'sinden türetilir; quantity her zaman alt
+        /// reçetenin KENDİ PortionUnit'i cinsindendir.
         /// </summary>
         public void AddSubRecipe(
             Guid subRecipeId,
             decimal quantity,
-            bool isStockTracked,
-            Guid? ingredientDefinitionId,
-            string? unitCode,
             string? notes = null,
             int displayOrder = 0)
         {
@@ -285,7 +296,7 @@ namespace Restaurant.Recipes
             }
 
             SubRecipes.Add(new RecipeSubRecipe(
-                Guid.NewGuid(), subRecipeId, quantity, isStockTracked, ingredientDefinitionId, unitCode, notes, displayOrder));
+                Guid.NewGuid(), subRecipeId, quantity, notes, displayOrder));
         }
 
         /// <summary>Tüm alt reçete bağlantılarını temizler (bkz. UpdateAsync - clear + yeniden ekleme deseni, Items ile aynı).</summary>

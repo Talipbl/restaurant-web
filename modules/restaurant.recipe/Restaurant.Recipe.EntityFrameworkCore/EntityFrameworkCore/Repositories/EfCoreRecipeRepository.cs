@@ -85,7 +85,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
 
             if (productId.HasValue)
             {
-                query = query.Where(r => r.ProductId == productId.Value);
+                query = query.Where(r => r.OutputProductId == productId.Value);
             }
 
             if (isActive.HasValue)

@@ -23,15 +23,41 @@
         <form id="recipeEditForm">
             <input type="hidden" id="RecipeId" value="@Model.Id" />
             <div class="row g-3 mb-3">
-                <div class="col-md-4">
+                <div class="col-md-12">
+                    <label class="form-label">@L["RecipeOutput"]</label>
+                    <div class="btn-group d-block" role="group">
+                        <input type="radio" class="btn-check" name="OutputType" id="OutputType_Product" value="product" autocomplete="off"
+                               disabled="@(Model.IsEditMode && !Model.OutputProductId.HasValue ? "disabled" : null)" />
+                        <label class="btn btn-outline-primary" for="OutputType_Product">@L["OutputTypeProduct"]</label>
+
+                        <input type="radio" class="btn-check" name="OutputType" id="OutputType_Ingredient" value="ingredient" autocomplete="off" />
+                        <label class="btn btn-outline-primary" for="OutputType_Ingredient">@L["OutputTypeIngredient"]</label>
+
+                        <input type="radio" class="btn-check" name="OutputType" id="OutputType_None" value="none" autocomplete="off" />
+                        <label class="btn btn-outline-primary" for="OutputType_None">@L["OutputTypeNone"]</label>
+                    </div>
+                    <div class="form-text">@L["RecipeOutputHint"]</div>
+                </div>
+                <div class="col-md-4" id="outputProductGroup">
                     <label class="form-label">@L["Product"]</label>
                     <select class="form-select" id="ProductId" disabled="@(Model.IsEditMode ? "disabled" : null)">
                         <option value="">@L["SelectProduct"]</option>
                         @foreach (var item in Model.ProductItems)
                         {
-                            <option value="@item.Value" selected="@(Model.ProductId.ToString() == item.Value ? "selected" : null)">@item.Text</option>
+                            <option value="@item.Value" selected="@(Model.OutputProductId.ToString() == item.Value ? "selected" : null)">@item.Text</option>
                         }
                     </select>
+                </div>
+                <div class="col-md-4" id="outputIngredientGroup">
+                    <label class="form-label">@L["OutputIngredient"]</label>
+                    <select class="form-select" id="OutputIngredientDefinitionId">
+                        <option value="">@L["SelectIngredient"]</option>
+                        @foreach (var ingredient in Model.Ingredients)
+                        {
+                            <option value="@ingredient.Id" selected="@(Model.OutputIngredientDefinitionId == ingredient.Id ? "selected" : null)">@ingredient.Name (@ingredient.Code)</option>
+                        }
+                    </select>
+                    <div class="form-text">@L["SelectOutputIngredient"]</div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">@L["Name"]</label>
@@ -53,17 +79,6 @@
                             <option value="@item.Value" selected="@(Model.PortionUnit == item.Value ? "selected" : null)">@item.Text</option>
                         }
                     </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">@L["OutputIngredient"]</label>
-                    <select class="form-select" id="OutputIngredientDefinitionId">
-                        <option value="">@L["NoOutputIngredient"]</option>
-                        @foreach (var ingredient in Model.Ingredients)
-                        {
-                            <option value="@ingredient.Id" selected="@(Model.OutputIngredientDefinitionId == ingredient.Id ? "selected" : null)">@ingredient.Name (@ingredient.Code)</option>
-                        }
-                    </select>
-                    <div class="form-text">@L["SelectOutputIngredient"]</div>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">@L["Scope"]</label>
@@ -175,14 +190,12 @@
             </button>
 
             <h5 class="mt-4">@L["Subrecipes"]</h5>
+            <div class="form-text mb-2">@L["SubrecipeQuantityHint"]</div>
             <table class="table">
                 <thead>
                     <tr>
                         <th>@L["Subrecipe"]</th>
-                        <th style="width:120px;">@L["Quantity"]</th>
-                        <th style="width:170px;">@L["StockTracked"]</th>
-                        <th style="width:220px;">@L["IntermediateIngredient"]</th>
-                        <th style="width:120px;">@L["Unit"]</th>
+                        <th style="width:140px;">@L["Quantity"]</th>
                         <th>@L["Notes"]</th>
                         <th style="width:50px;"></th>
                     </tr>
@@ -201,29 +214,7 @@
                                 </select>
                             </td>
                             <td>
-                                <input type="number" step="0.01" class="form-control sr-quantity" value="@subRecipe.Quantity.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)" />
-                            </td>
-                            <td class="form-check form-switch pt-2">
-                                <input class="form-check-input sr-stock-tracked" type="checkbox" role="switch" checked="@(subRecipe.IsStockTracked ? "checked" : null)" />
-                                <label class="form-check-label">@L["StockTracked"]</label>
-                            </td>
-                            <td>
-                                <select class="form-select sr-ingredient">
-                                    <option value="">@L["SelectIngredient"]</option>
-                                    @foreach (var ingredient in Model.Ingredients)
-                                    {
-                                        <option value="@ingredient.Id" selected="@(subRecipe.IngredientDefinitionId == ingredient.Id ? "selected" : null)">@ingredient.Name (@ingredient.Code)</option>
-                                    }
-                                </select>
-                            </td>
-                            <td>
-                                <select class="form-select sr-unit">
-                                    <option value="">-</option>
-                                    @foreach (var unit in Model.UnitItems)
-                                    {
-                                        <option value="@unit.Value" selected="@(subRecipe.UnitCode == unit.Value ? "selected" : null)">@unit.Text</option>
-                                    }
-                                </select>
+                                <input type="number" step="0.0001" class="form-control sr-quantity" value="@subRecipe.Quantity.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)" />
                             </td>
                             <td>
                                 <input type="text" class="form-control sr-notes" value="@subRecipe.Notes" />
@@ -290,7 +281,7 @@
                                 <tr>
                                     <td>@subRecipeCost.SubRecipeName</td>
                                     <td>@(subRecipeCost.IsStockTracked ? L["Yes"] : L["No"])</td>
-                                    <td>@subRecipeCost.Quantity.ToString("0.####") @subRecipeCost.UnitCode</td>
+                                    <td>@subRecipeCost.Quantity.ToString("0.####")</td>
                                     <td>@subRecipeCost.TotalCost.ToString("F2")</td>
                                 </tr>
                             }
@@ -302,9 +293,12 @@
                     &nbsp;|&nbsp;
                     <strong>@L["CostPerPortion"]:</strong> @Model.Cost.Currency @Model.Cost.CostPerPortion.ToString("F2")
                 </p>
-                <button type="button" class="btn btn-outline-success btn-sm" id="applyCostToProductButton">
-                    <i class="fa fa-sync"></i> @L["ApplyCostToProduct"]
-                </button>
+                @if (Model.Cost.OutputProductId.HasValue)
+                {
+                    <button type="button" class="btn btn-outline-success btn-sm" id="applyCostToProductButton">
+                        <i class="fa fa-sync"></i> @L["ApplyCostToProduct"]
+                    </button>
+                }
             }
             else
             {
@@ -353,28 +347,6 @@
                 </select>
             </td>
             <td><input type="number" step="0.0001" class="form-control sr-quantity" value="1" /></td>
-            <td class="form-check form-switch pt-2">
-                <input class="form-check-input sr-stock-tracked" type="checkbox" role="switch" />
-                <label class="form-check-label">@L["StockTracked"]</label>
-            </td>
-            <td>
-                <select class="form-select sr-ingredient">
-                    <option value="">@L["SelectIngredient"]</option>
-                    @foreach (var ingredient in Model.Ingredients)
-                    {
-                        <option value="@ingredient.Id">@ingredient.Name (@ingredient.Code)</option>
-                    }
-                </select>
-            </td>
-            <td>
-                <select class="form-select sr-unit">
-                    <option value="">-</option>
-                    @foreach (var unit in Model.UnitItems)
-                    {
-                        <option value="@unit.Value">@unit.Text</option>
-                    }
-                </select>
-            </td>
             <td><input type="text" class="form-control sr-notes" /></td>
             <td><button type="button" class="btn btn-danger btn-sm remove-subrecipe-row"><i class="fa fa-trash"></i></button></td>
         </tr>
