@@ -131,7 +131,13 @@ public class WebOpenIddictSeedContributor : IDataSeedContributor, ITransientDepe
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Scopes.Email);
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Scopes.Roles);
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OfflineAccess);
-        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + WebScopeName);
+        // Redirect URIs
+        descriptor.RedirectUris.Add(new Uri("http://localhost:5173/auth/callback"));
+        descriptor.RedirectUris.Add(new Uri("https://localhost:5173/auth/callback"));
+
+        // Post-logout Redirect URIs
+        descriptor.PostLogoutRedirectUris.Add(new Uri("http://localhost:5173"));
+        descriptor.PostLogoutRedirectUris.Add(new Uri("https://localhost:5173"));
 
         if (app == null)
         {
