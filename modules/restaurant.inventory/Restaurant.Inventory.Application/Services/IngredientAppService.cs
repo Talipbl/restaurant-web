@@ -7,6 +7,7 @@ using Restaurant.Inventory.Settings;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,6 +31,7 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientDefinitionRepository _definitionRepository;
         private readonly ISupplierRepository _supplierRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+        private readonly IStockBatchRepository _stockBatchRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly InventoryManager _inventoryManager;
         private readonly IRecipeRepository _recipeRepository;
@@ -39,6 +41,7 @@ namespace Restaurant.Inventory.Services
             IIngredientDefinitionRepository definitionRepository,
             ISupplierRepository supplierRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
+            IStockBatchRepository stockBatchRepository,
             ICurrentOrganizationUnit currentOu,
             InventoryManager inventoryManager,
             IRecipeRepository recipeRepository)
@@ -47,6 +50,7 @@ namespace Restaurant.Inventory.Services
             _definitionRepository = definitionRepository;
             _supplierRepository = supplierRepository;
             _organizationUnitRepository = organizationUnitRepository;
+            _stockBatchRepository = stockBatchRepository;
             _currentOu = currentOu;
             _inventoryManager = inventoryManager;
             _recipeRepository = recipeRepository;
@@ -141,6 +145,47 @@ namespace Restaurant.Inventory.Services
                     PreferredSupplierId = ingredient.PreferredSupplierId,
                     PreferredSupplierName = supplierName,
                     LeadTimeDays = ingredient.LeadTimeDays
+                };
+            }).ToList();
+        }
+
+        [Authorize(Policy = InventoryPermissions.StockBatches.View)]
+        public async Task<List<ExpiringBatchDto>> GetExpiringBatchesAsync(int? withinDays = null)
+        {
+            var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+            var days = withinDays ?? await SettingProvider.GetAsync<int>(InventorySettings.ExpirationWarningDays);
+
+            var batches = await _inventoryManager.GetExpiringBatchesAsync(organizationUnitId, days);
+
+            if (batches.Count == 0)
+            {
+                return new List<ExpiringBatchDto>();
+            }
+
+            var ingredientIds = batches.Select(b => b.IngredientId).Distinct().ToList();
+            var ingredients = (await _ingredientRepository.GetListAsync(i => ingredientIds.Contains(i.Id))).ToDictionary(i => i.Id);
+
+            var definitionIds = ingredients.Values.Select(i => i.IngredientDefinitionId).Distinct().ToList();
+            var definitions = (await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id);
+
+            var today = Clock.Now.Date;
+
+            return batches.Select(batch =>
+            {
+                var ingredient = ingredients[batch.IngredientId];
+                var definition = definitions[ingredient.IngredientDefinitionId];
+
+                return new ExpiringBatchDto
+                {
+                    Id = batch.Id,
+                    IngredientDefinitionId = definition.Id,
+                    IngredientName = definition.Name,
+                    IngredientCode = definition.Code,
+                    BatchNumber = batch.BatchNumber,
+                    ExpirationDate = batch.ExpirationDate!.Value,
+                    Quantity = batch.Quantity,
+                    BaseUnitCode = definition.BaseUnit.Code,
+                    DaysUntilExpiration = (batch.ExpirationDate.Value - today).Days
                 };
             }).ToList();
         }

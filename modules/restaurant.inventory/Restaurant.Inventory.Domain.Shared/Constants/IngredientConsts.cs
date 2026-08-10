@@ -82,4 +82,9 @@ namespace Restaurant.Inventory
 
         public const int MaxCurrencyLength = 3;
     }
+
+    public static class StockBatchConsts
+    {
+        public const int MaxBatchNumberLength = 100;
+    }
 }

@@ -89,6 +89,20 @@
                     }
                 },
                 {
+                    title: l('BatchNumber'),
+                    data: 'batchNumber',
+                    render: function (data) {
+                        return data || '-';
+                    }
+                },
+                {
+                    title: l('ExpirationDate'),
+                    data: 'expirationDate',
+                    render: function (data) {
+                        return data ? new Date(data).toLocaleDateString() : '-';
+                    }
+                },
+                {
                     title: l('ReferenceNumber'),
                     data: 'referenceNumber'
                 },
@@ -132,6 +146,13 @@
         var typeSelect = document.getElementById('NewTransaction_Type');
         var unitCostGroup = document.getElementById('unitCostGroup');
         unitCostGroup.style.display = typeSelect.value === '1' ? '' : 'none';
+
+        // Parti no/SKT (bkz. REST-176) yalnızca stok EKLEYEN tiplerde (Alış=1/İade=5) anlamlıdır -
+        // ConsumeStockAsync (Satış/Fire/Düzeltme-eksik) taraf FEFO ile hangi partiden düşüleceğine
+        // kendisi karar verir, kullanıcı parti SEÇEMEZ.
+        var isAddType = typeSelect.value === '1' || typeSelect.value === '5';
+        document.getElementById('batchGroup').style.display = isAddType ? '' : 'none';
+        document.getElementById('expirationDateGroup').style.display = isAddType ? '' : 'none';
     }
 
     document.getElementById('NewTransaction_Type').addEventListener('change', toggleUnitCostVisibility);
@@ -147,6 +168,8 @@
 
     function buildCreateTransactionDto() {
         var unitCost = document.getElementById('NewTransaction_UnitCost').value;
+        var batchNumber = document.getElementById('NewTransaction_BatchNumber').value;
+        var expirationDate = document.getElementById('NewTransaction_ExpirationDate').value;
 
         return {
             ingredientDefinitionId: document.getElementById('NewTransaction_IngredientId').value,
@@ -155,7 +178,9 @@
             type: parseInt(document.getElementById('NewTransaction_Type').value, 10),
             unitCost: unitCost ? parseFloat(unitCost) : null,
             referenceNumber: document.getElementById('NewTransaction_ReferenceNumber').value,
-            notes: document.getElementById('NewTransaction_Notes').value
+            notes: document.getElementById('NewTransaction_Notes').value,
+            batchNumber: batchNumber ? batchNumber : null,
+            expirationDate: expirationDate ? expirationDate : null
         };
     }
 

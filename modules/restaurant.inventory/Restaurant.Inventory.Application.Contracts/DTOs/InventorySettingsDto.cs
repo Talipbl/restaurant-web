@@ -15,5 +15,7 @@ namespace Restaurant.Inventory.Dtos
         public int SafetyStockDays { get; set; }
 
         public int DefaultLeadTimeDays { get; set; }
+
+        public int ExpirationWarningDays { get; set; }
     }
 }

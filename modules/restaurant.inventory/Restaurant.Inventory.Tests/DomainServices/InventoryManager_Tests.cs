@@ -101,8 +101,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
 
             addTransaction.OrganizationUnitId.ShouldBe(organizationUnitId);
 
-            var consumeTransaction = await _inventoryManager.ConsumeStockAsync(
-                ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale);
+            var consumeTransaction = (await _inventoryManager.ConsumeStockAsync(
+                ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale)).Single();
 
             consumeTransaction.OrganizationUnitId.ShouldBe(organizationUnitId);
         });
@@ -115,8 +115,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
         {
             var ingredient = await CreateTestIngredientAsync(initialStock: 100, unitCost: 10m);
 
-            var transaction = await _inventoryManager.ConsumeStockAsync(
-                ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale);
+            var transaction = (await _inventoryManager.ConsumeStockAsync(
+                ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale)).Single();
 
             transaction.Quantity.ShouldBe(-30m);
 
@@ -141,9 +141,9 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
                 ingredient.Id, quantity: 10, unitCode: "kg", type: StockTransactionType.Purchase,
                 notes: "İrsaliye notu");
 
-            var consumeTransaction = await _inventoryManager.ConsumeStockAsync(
+            var consumeTransaction = (await _inventoryManager.ConsumeStockAsync(
                 ingredient.Id, quantity: 5, unitCode: "kg", type: StockTransactionType.Sale,
-                notes: "Fire açıklaması");
+                notes: "Fire açıklaması")).Single();
 
             addTransaction.Notes.ShouldBe("İrsaliye notu");
             consumeTransaction.Notes.ShouldBe("Fire açıklaması");
@@ -184,9 +184,9 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
         {
             var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 10m);
 
-            var transaction = await _inventoryManager.ConsumeStockAsync(
+            var transaction = (await _inventoryManager.ConsumeStockAsync(
                 ingredient.Id, quantity: 20, unitCode: "kg", type: StockTransactionType.Adjustment,
-                overrideAllowNegative: true);
+                overrideAllowNegative: true)).Single();
 
             transaction.Quantity.ShouldBe(-20m);
 
@@ -301,8 +301,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
             {
                 var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 10m);
 
-                var transaction = await _inventoryManager.ConsumeStockAsync(
-                    ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale);
+                var transaction = (await _inventoryManager.ConsumeStockAsync(
+                    ingredient.Id, quantity: 30, unitCode: "kg", type: StockTransactionType.Sale)).Single();
 
                 transaction.Quantity.ShouldBe(-30m);
 

@@ -49,6 +49,12 @@ namespace Restaurant.Inventory.Entities
         /// </summary>
         public decimal? PriceDeviationPercent { get; private set; }
 
+        /// <summary>bkz. REST-176 - opsiyonel parti no. Doluyken InventoryManager.AddStockAsync bu miktarı kendi StockBatch'ine yazar.</summary>
+        public string? BatchNumber { get; private set; }
+
+        /// <summary>bkz. BatchNumber. Doluyken BatchNumber da dolu olmalıdır.</summary>
+        public DateTime? ExpirationDate { get; private set; }
+
         private GoodsReceiptLine() { }
 
         internal GoodsReceiptLine(
@@ -59,7 +65,9 @@ namespace Restaurant.Inventory.Entities
             decimal unitPrice,
             decimal taxRate,
             bool isOverReceipt,
-            decimal orderedUnitPrice)
+            decimal orderedUnitPrice,
+            string? batchNumber = null,
+            DateTime? expirationDate = null)
         {
             if (quantity <= 0)
             {
@@ -71,6 +79,11 @@ namespace Restaurant.Inventory.Entities
             {
                 throw new BusinessException(InventoryErrorCodes.GoodsReceiptUnitPriceCannotBeNegative)
                     .WithData("UnitPrice", unitPrice);
+            }
+
+            if (expirationDate.HasValue && string.IsNullOrWhiteSpace(batchNumber))
+            {
+                throw new BusinessException(InventoryErrorCodes.BatchNumberRequiredWhenExpirationDateSet);
             }
 
             PurchaseOrderLineId = purchaseOrderLineId;
@@ -88,6 +101,9 @@ namespace Restaurant.Inventory.Entities
 
             LineNetAmount = Math.Round(Quantity * UnitPrice, 2, MidpointRounding.AwayFromZero);
             LineTaxAmount = Math.Round(LineNetAmount * TaxRate / 100m, 2, MidpointRounding.AwayFromZero);
+
+            BatchNumber = batchNumber;
+            ExpirationDate = expirationDate?.Date;
         }
     }
 }

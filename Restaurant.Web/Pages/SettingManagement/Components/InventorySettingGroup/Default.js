@@ -18,7 +18,8 @@
                 priceDeviationWarningThreshold: parseFloat($('#InventorySettings_PriceDeviationWarningThreshold').val()) || 0,
                 consumptionLookbackDays: parseInt($('#InventorySettings_ConsumptionLookbackDays').val(), 10) || 1,
                 safetyStockDays: parseInt($('#InventorySettings_SafetyStockDays').val(), 10) || 0,
-                defaultLeadTimeDays: parseInt($('#InventorySettings_DefaultLeadTimeDays').val(), 10) || 0
+                defaultLeadTimeDays: parseInt($('#InventorySettings_DefaultLeadTimeDays').val(), 10) || 0,
+                expirationWarningDays: parseInt($('#InventorySettings_ExpirationWarningDays').val(), 10) || 0
             };
 
             restaurant.inventory.controllers.inventorySettings.update(input).then(function () {

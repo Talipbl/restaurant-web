@@ -28,6 +28,8 @@ public class InventoryDbContext : OrganizationUnitFilteredDbContext<InventoryDbC
 
     public DbSet<ProductionOrder> ProductionOrders { get; set; }
 
+    public DbSet<StockBatch> StockBatches { get; set; }
+
     public InventoryDbContext(DbContextOptions<InventoryDbContext> options)
         : base(options)
     {

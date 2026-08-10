@@ -566,6 +566,93 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Inventory_PurchaseOrders", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant.Inventory.Entities.StockBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BatchNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<DateTime?>("ExpirationDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<Guid>("IngredientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientId", "ExpirationDate")
+                        .HasDatabaseName("IX_StockBatches_IngredientId_ExpirationDate");
+
+                    b.HasIndex("OrganizationUnitId", "ExpirationDate")
+                        .HasDatabaseName("IX_StockBatches_OrganizationUnitId_ExpirationDate");
+
+                    b.HasIndex("IngredientId", "BatchNumber", "ExpirationDate")
+                        .HasDatabaseName("IX_StockBatches_IngredientId_BatchNumber_ExpirationDate");
+
+                    b.ToTable("Inventory_StockBatches", (string)null);
+                });
+
             modelBuilder.Entity("Restaurant.Inventory.Entities.StockCount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -671,6 +758,9 @@ namespace Restaurant.Web.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -727,6 +817,9 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("decimal(18,4)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("IX_StockTransactions_BatchId");
 
                     b.HasIndex("CreationTime")
                         .HasDatabaseName("IX_StockTransactions_CreationTime");
@@ -3624,6 +3717,13 @@ namespace Restaurant.Web.Migrations
 
                             SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
 
+                            b1.Property<string>("BatchNumber")
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
+                            b1.Property<DateTime?>("ExpirationDate")
+                                .HasColumnType("datetime2");
+
                             b1.Property<Guid>("GoodsReceiptId")
                                 .HasColumnType("uniqueidentifier");
 
@@ -3958,6 +4058,15 @@ namespace Restaurant.Web.Migrations
                     b.Navigation("Lines");
                 });
 
+            modelBuilder.Entity("Restaurant.Inventory.Entities.StockBatch", b =>
+                {
+                    b.HasOne("Restaurant.Inventory.Entities.Ingredient", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Restaurant.Inventory.Entities.StockCount", b =>
                 {
                     b.OwnsMany("Restaurant.Inventory.Entities.StockCountLine", "Lines", b1 =>
@@ -4011,6 +4120,11 @@ namespace Restaurant.Web.Migrations
 
             modelBuilder.Entity("Restaurant.Inventory.Entities.StockTransaction", b =>
                 {
+                    b.HasOne("Restaurant.Inventory.Entities.StockBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Restaurant.Inventory.Entities.Ingredient", "Ingredient")
                         .WithMany()
                         .HasForeignKey("IngredientId")
@@ -4044,6 +4158,9 @@ namespace Restaurant.Web.Migrations
                             b1.Property<decimal>("SentQuantity")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
+
+                            b1.Property<string>("SourceBatchAllocationsJson")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<Guid>("StockTransferId")
                                 .HasColumnType("uniqueidentifier");

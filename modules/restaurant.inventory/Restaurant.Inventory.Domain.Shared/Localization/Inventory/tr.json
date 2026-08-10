@@ -26,6 +26,7 @@
     "Permission:Receive": "Teslim Al",
     "Permission:Settings": "Ayarlar",
     "Permission:Manage": "Yönet",
+    "Permission:StockBatches": "Partiler / SKT",
     "Permission:View": "Görüntüle",
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
@@ -376,6 +377,18 @@
     "EstimatedTotalCost": "Tahmini Maliyet",
     "NoProductionOrdersFound": "Üretim kaydı bulunamadı.",
     "OnlyStockTrackedRecipesCanBeProduced": "Yalnızca üretim çıktısı tanımlı (stoklanan) reçeteler burada listelenir.",
-    "AreYouSureToCreateProductionOrder": "Girilen miktarlarla üretimi tamamlamak istediğinize emin misiniz? Bu işlem bileşen stoklarını düşürür, ara ürünü stoğa ekler ve geri alınamaz."
+    "AreYouSureToCreateProductionOrder": "Girilen miktarlarla üretimi tamamlamak istediğinize emin misiniz? Bu işlem bileşen stoklarını düşürür, ara ürünü stoğa ekler ve geri alınamaz.",
+
+    "BatchNumber": "Parti No",
+    "ExpirationDate": "Son Kullanma Tarihi",
+    "Menu:ExpiringBatches": "SKT Yaklaşan/Geçen Partiler",
+    "ExpiringBatches": "SKT Yaklaşan/Geçen Partiler",
+    "NoExpiringBatchesFound": "SKT'si yaklaşan/geçen parti bulunamadı.",
+    "DaysUntilExpiration": "Kalan Gün",
+    "Expired": "Süresi Geçti",
+    "ReceivedAt": "Kabul Tarihi",
+    "WithinDays": "Eşik (Gün)",
+    "Inventory:BatchNumberRequiredWhenExpirationDateSet": "Son kullanma tarihi girildiğinde parti numarası zorunludur.",
+    "Setting:ExpirationWarningDays": "SKT uyarı eşiği (gün)"
   }
 }

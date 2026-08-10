@@ -237,6 +237,9 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.OrderLineId)
                 .IsRequired(false);
 
+            b.Property(x => x.BatchId)
+                .IsRequired(false);
+
             /* ========================================
              * RELATIONSHIPS
              * ======================================== */
@@ -246,6 +249,14 @@ public static class InventoryDbContextModelCreatingExtensions
                 .WithMany()
                 .HasForeignKey(x => x.IngredientId)
                 .OnDelete(DeleteBehavior.Restrict); // Ingredient silinirse transaction silinmesin
+
+            // StockTransaction -> StockBatch (many-to-one, bkz. REST-176) - batch silinmez ama
+            // yine de Restrict, StockTransaction gibi geçmişe dönük kayıtlar hiçbir zaman cascade
+            // ile silinmemeli.
+            b.HasOne<StockBatch>()
+                .WithMany()
+                .HasForeignKey(x => x.BatchId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             /* ========================================
              * INDEXES
@@ -259,6 +270,10 @@ public static class InventoryDbContextModelCreatingExtensions
             // reversal handler'ları)
             b.HasIndex(x => x.OrderLineId)
                 .HasDatabaseName("IX_StockTransactions_OrderLineId");
+
+            // Bir partiye ait tüm hareketleri bulmak için (bkz. REST-176)
+            b.HasIndex(x => x.BatchId)
+                .HasDatabaseName("IX_StockTransactions_BatchId");
 
             // Tarih bazlı raporlar için
             b.HasIndex(x => x.CreationTime)
@@ -694,6 +709,14 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(9, 2)
                     .IsRequired(false);
 
+                // bkz. REST-176 - opsiyonel parti no/SKT (InventoryManager.AddStockAsync'e geçirilir).
+                line.Property(x => x.BatchNumber)
+                    .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
+                    .IsRequired(false);
+
+                line.Property(x => x.ExpirationDate)
+                    .IsRequired(false);
+
                 line.HasOne<IngredientDefinition>()
                     .WithMany()
                     .HasForeignKey(x => x.IngredientDefinitionId)
@@ -922,6 +945,15 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .HasDefaultValue(0);
 
+                // bkz. REST-176 - StockBatchAllocationSnapshot listesinin JSON serileştirmesi
+                // (SourceBatchAllocations, [NotMapped] olduğundan burada haritalanmaz). Açık bir
+                // HasColumnType VERİLMEZ - "nvarchar(max)" SQL Server'a özgüdür ve SQLite (test
+                // host'u) bunu "(max)" kısmında sözdizimi hatasıyla reddeder; sınırsız uzunluk
+                // için MaxLength belirtmeden bırakmak her iki sağlayıcıda da doğru varsayılana
+                // (nvarchar(max) / TEXT) düşer.
+                line.Property(x => x.SourceBatchAllocationsJson)
+                    .IsRequired(false);
+
                 // IngredientDefinition (tanım) silinemez - geçmiş transfer satırları raporlama için
                 // korunmalı (bkz. PurchaseOrderLine ile aynı gerekçe). Ingredient.Id DEĞİL, çünkü
                 // kaynak/hedef şubede aynı tanım için farklı Ingredient satırları vardır.
@@ -1088,6 +1120,64 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.HasIndex(x => x.IngredientDefinitionId)
                     .HasDatabaseName("IX_ProductionOrderLines_IngredientDefinitionId");
             });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<StockBatch>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "StockBatches", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.IngredientId)
+                .IsRequired();
+
+            b.Property(x => x.BatchNumber)
+                .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
+                .IsRequired(false);
+
+            b.Property(x => x.ExpirationDate)
+                .IsRequired(false);
+
+            b.Property(x => x.Quantity)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.ReceivedAt)
+                .IsRequired();
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            b.HasOne<Ingredient>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // FEFO sıralı sorgu için (bkz. IStockBatchRepository.GetFefoOrderedWithStockAsync)
+            b.HasIndex(x => new { x.IngredientId, x.ExpirationDate })
+                .HasDatabaseName("IX_StockBatches_IngredientId_ExpirationDate");
+
+            // Aynı parti no + SKT'ye tekrar mal kabul edildiğinde mevcut satırı bulmak için
+            // (bkz. InventoryManager.GetOrCreateBatchAsync)
+            b.HasIndex(x => new { x.IngredientId, x.BatchNumber, x.ExpirationDate })
+                .HasDatabaseName("IX_StockBatches_IngredientId_BatchNumber_ExpirationDate");
+
+            // Şube bazlı "yaklaşan/geçen SKT" raporu için (bkz. IStockBatchRepository.GetExpiringAsync)
+            b.HasIndex(x => new { x.OrganizationUnitId, x.ExpirationDate })
+                .HasDatabaseName("IX_StockBatches_OrganizationUnitId_ExpirationDate");
 
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);

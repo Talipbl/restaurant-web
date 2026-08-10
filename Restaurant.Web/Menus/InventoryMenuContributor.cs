@@ -117,6 +117,15 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(InventoryPermissions.ProductionOrders.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.ExpiringBatches,
+                displayName: l["ExpiringBatches"],
+                "~/ExpiringBatches",
+                icon: "fa fa-calendar-xmark"
+            )
+            .RequirePermissions(InventoryPermissions.StockBatches.View));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

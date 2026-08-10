@@ -26,6 +26,7 @@
     "Permission:Receive": "Receive",
     "Permission:Settings": "Settings",
     "Permission:Manage": "Manage",
+    "Permission:StockBatches": "Batches / Expiration",
     "Permission:View": "View",
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
@@ -375,6 +376,18 @@
     "WasteReason:3": "Customer return",
     "WasteReason:4": "Cooking error",
     "WasteReason:5": "Expired / spoiled",
-    "WasteReason:6": "Other"
+    "WasteReason:6": "Other",
+
+    "BatchNumber": "Batch Number",
+    "ExpirationDate": "Expiration Date",
+    "Menu:ExpiringBatches": "Expiring Batches",
+    "ExpiringBatches": "Expiring Batches",
+    "NoExpiringBatchesFound": "No expiring/expired batches found.",
+    "DaysUntilExpiration": "Days Left",
+    "Expired": "Expired",
+    "ReceivedAt": "Received At",
+    "WithinDays": "Within (Days)",
+    "Inventory:BatchNumberRequiredWhenExpirationDateSet": "Batch number is required when an expiration date is provided.",
+    "Setting:ExpirationWarningDays": "Expiration warning threshold (days)"
   }
 }

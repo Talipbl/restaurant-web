@@ -46,6 +46,15 @@
       }, ajaxParams));
     };
 
+    // NOT: bkz. REST-176 - IngredientController.GetExpiringBatchesAsync ile birebir eşleşecek
+    // şekilde elle eklendi (diğer fonksiyonlar `abp generate-proxy` ile üretiliyor).
+    restaurant.inventory.controllers.ingredient.getExpiringBatches = function(withinDays, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/ingredients/expiring-batches' + abp.utils.buildQueryString([{ name: 'withinDays', value: withinDays }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
     restaurant.inventory.controllers.ingredient.create = function(input, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/inventory/ingredients',

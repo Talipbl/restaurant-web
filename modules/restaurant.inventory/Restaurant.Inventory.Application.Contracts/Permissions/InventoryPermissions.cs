@@ -79,6 +79,13 @@ public class InventoryPermissions
         public const string Manage = Default + ".Manage";
     }
 
+    /// <summary>SKT yaklaşan/geçen parti uyarı listesi (bkz. REST-176) - salt görünürlük, ayrı bir düzenleme yetkisi yok.</summary>
+    public static class StockBatches
+    {
+        public const string Default = GroupName + ".StockBatches";
+        public const string View = Default + ".View";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(InventoryPermissions));

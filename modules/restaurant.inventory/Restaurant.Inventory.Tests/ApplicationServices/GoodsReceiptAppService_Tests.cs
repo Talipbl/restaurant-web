@@ -6,6 +6,7 @@ using Restaurant.Inventory.Dtos.GoodsReceiptDtos;
 using Restaurant.Inventory.Dtos.PurchaseOrderDtos;
 using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
@@ -28,6 +29,7 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+    private readonly IStockBatchRepository _stockBatchRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
     private readonly ISettingManager _settingManager;
@@ -43,6 +45,7 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
+        _stockBatchRepository = GetRequiredService<IStockBatchRepository>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
         _settingManager = GetRequiredService<ISettingManager>();
@@ -126,13 +129,17 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
         };
     }
 
-    private CreateGoodsReceiptLineDto ReceiptLine(int purchaseOrderLineId, decimal quantity, decimal unitPrice, decimal taxRate = 0)
+    private CreateGoodsReceiptLineDto ReceiptLine(
+        int purchaseOrderLineId, decimal quantity, decimal unitPrice, decimal taxRate = 0,
+        string batchNumber = null, DateTime? expirationDate = null)
     {
         return new CreateGoodsReceiptLineDto
         {
             PurchaseOrderLineId = purchaseOrderLineId,
             Quantity = quantity,
             UnitPrice = unitPrice,
+            BatchNumber = batchNumber,
+            ExpirationDate = expirationDate,
             TaxRate = taxRate
         };
     }
@@ -188,6 +195,34 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
             reloadedLine.ReceivedQuantity.ShouldBe(4m);
             reloadedLine.RemainingQuantity.ShouldBe(6m);
             reloaded.Status.ShouldBe(4); // Sent - hâlâ tam kabul edilmedi
+        });
+    }
+
+    /// <summary>bkz. REST-176 - mal kabulde girilen parti no/SKT, ilgili StockBatch'e yansımalı.</summary>
+    [Fact]
+    public async Task Should_Create_StockBatch_When_Receipt_Line_Has_BatchNumber_And_ExpirationDate()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var supplierId = await CreateSupplierAsync("Batch Supplier", "SUP-GR-BATCH");
+            var definition = await CreateDefinitionAsync("Süt Tozu", "ING-GR-MILKPOWDER");
+            var order = await CreateDraftOrderAsync(supplierId);
+            var withLine = await _purchaseOrderAppService.AddLineAsync(order.Id, NewLine(definition.Id, 10, 20, 0));
+            var lineId = withLine.Lines.Single().Id;
+            await MoveOrderToSentAsync(order.Id);
+
+            var expiration = new DateTime(2026, 6, 1);
+            await _goodsReceiptAppService.CreateAsync(
+                NewReceipt(order.Id, "IRS-BATCH-1", ReceiptLine(lineId, 10, 20, batchNumber: "LOT-MILKPOWDER-1", expirationDate: expiration)));
+
+            var ingredient = await _ingredientRepository.FirstOrDefaultAsync(
+                i => i.IngredientDefinitionId == definition.Id);
+            ingredient.ShouldNotBeNull();
+
+            var batch = (await _stockBatchRepository.GetListAsync(b => b.IngredientId == ingredient!.Id)).Single();
+            batch.BatchNumber.ShouldBe("LOT-MILKPOWDER-1");
+            batch.ExpirationDate.ShouldBe(expiration);
+            batch.Quantity.ShouldBe(10m);
         });
     }
 

@@ -157,7 +157,9 @@ namespace Restaurant.Inventory.Services
                     lineInput.UnitPrice,
                     lineInput.TaxRate,
                     isOverReceipt,
-                    poLine.UnitPrice);
+                    poLine.UnitPrice,
+                    lineInput.BatchNumber,
+                    lineInput.ExpirationDate);
 
                 purchaseOrder.RegisterGoodsReceiptLine(poLine.Id, lineInput.Quantity);
             }
@@ -186,7 +188,9 @@ namespace Restaurant.Inventory.Services
                     StockTransactionType.Purchase,
                     lineInput.UnitPrice,
                     referenceNumber: goodsReceipt.DocumentNumber,
-                    notes: L["Note:GoodsReceipt", purchaseOrder.OrderNumber].Value);
+                    notes: L["Note:GoodsReceipt", purchaseOrder.OrderNumber].Value,
+                    batchNumber: lineInput.BatchNumber,
+                    expirationDate: lineInput.ExpirationDate);
             }
 
             var supplier = await _supplierRepository.GetAsync(purchaseOrder.SupplierId);

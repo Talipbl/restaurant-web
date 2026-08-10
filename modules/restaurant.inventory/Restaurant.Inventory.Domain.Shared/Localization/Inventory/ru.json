@@ -81,6 +81,18 @@
     "WasteReason:3": "Возврат клиента",
     "WasteReason:4": "Ошибка приготовления",
     "WasteReason:5": "Истёк срок / испорчено",
-    "WasteReason:6": "Другое"
+    "WasteReason:6": "Другое",
+
+    "BatchNumber": "Номер партии",
+    "ExpirationDate": "Срок годности",
+    "Menu:ExpiringBatches": "Истекающие партии",
+    "ExpiringBatches": "Истекающие партии",
+    "NoExpiringBatchesFound": "Истекающих/просроченных партий не найдено.",
+    "DaysUntilExpiration": "Дней осталось",
+    "Expired": "Просрочено",
+    "ReceivedAt": "Дата приёмки",
+    "WithinDays": "Порог (дней)",
+    "Inventory:BatchNumberRequiredWhenExpirationDateSet": "При указании срока годности номер партии обязателен.",
+    "Setting:ExpirationWarningDays": "Порог предупреждения о сроке годности (дней)"
   }
 }

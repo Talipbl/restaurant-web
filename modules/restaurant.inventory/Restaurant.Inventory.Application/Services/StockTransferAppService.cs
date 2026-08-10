@@ -46,6 +46,7 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientRepository _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+        private readonly IStockBatchRepository _stockBatchRepository;
         private readonly InventoryManager _inventoryManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
@@ -55,6 +56,7 @@ namespace Restaurant.Inventory.Services
             IIngredientRepository ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
+            IStockBatchRepository stockBatchRepository,
             InventoryManager inventoryManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter)
@@ -63,6 +65,7 @@ namespace Restaurant.Inventory.Services
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
             _organizationUnitRepository = organizationUnitRepository;
+            _stockBatchRepository = stockBatchRepository;
             _inventoryManager = inventoryManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
@@ -197,18 +200,30 @@ namespace Restaurant.Inventory.Services
                 stockTransfer.Send(CurrentUser.GetId(), Clock.Now, unitCostsAtSendByDefinition);
                 await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
 
+                // bkz. REST-176: hangi parti(ler)den ne kadar çekildiği yalnızca ConsumeStockAsync
+                // ÇALIŞTIKTAN sonra bilinebilir - bu yüzden Send()'in kendisi (yukarısı) yalnızca
+                // durum geçişi/maliyet dondurması yapar, parti bilgisi ayrı bir adımda (aşağıda)
+                // satırlara işlenir.
+                var sourceBatchAllocationsByDefinition = new Dictionary<Guid, List<StockBatchAllocationSnapshot>>();
+
                 foreach (var line in stockTransfer.Lines)
                 {
                     var sourceIngredientId = sourceIngredientIdsByDefinition[line.IngredientDefinitionId];
 
-                    await _inventoryManager.ConsumeStockAsync(
+                    var transactions = await _inventoryManager.ConsumeStockAsync(
                         sourceIngredientId,
                         line.SentQuantity,
                         line.UnitCode,
                         StockTransactionType.Transfer,
                         referenceNumber: stockTransfer.TransferNumber,
                         notes: L["Note:TransferSent", stockTransfer.TransferNumber].Value);
+
+                    sourceBatchAllocationsByDefinition[line.IngredientDefinitionId] =
+                        await BuildBatchAllocationSnapshotsAsync(transactions);
                 }
+
+                stockTransfer.SetSourceBatchAllocations(sourceBatchAllocationsByDefinition);
+                await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
             }
 
             return await BuildDtoAsync(stockTransfer);
@@ -252,14 +267,58 @@ namespace Restaurant.Inventory.Services
                     // çevirip metoda hem miktarı hem maliyeti BaseUnit.Code üzerinden veriyoruz.
                     var receivedQuantityInBase = definition.ConvertToBaseUnit(line.ReceivedQuantity!.Value, line.UnitCode);
 
-                    await _inventoryManager.AddStockAsync(
-                        destinationIngredient.Id,
-                        receivedQuantityInBase,
-                        definition.BaseUnit.Code,
-                        StockTransactionType.Transfer,
-                        unitCost: line.UnitCostAtSend,
-                        referenceNumber: stockTransfer.TransferNumber,
-                        notes: L["Note:TransferReceived", stockTransfer.TransferNumber].Value);
+                    var allocations = line.SourceBatchAllocations;
+
+                    if (allocations.Count == 0)
+                    {
+                        // Bu özellik eklenmeden ÖNCE gönderilmiş bir transfer (parti bilgisi hiç
+                        // yakalanmadı) - eskisi gibi tek parça, izlenmeyen kovaya yazılır.
+                        await _inventoryManager.AddStockAsync(
+                            destinationIngredient.Id,
+                            receivedQuantityInBase,
+                            definition.BaseUnit.Code,
+                            StockTransactionType.Transfer,
+                            unitCost: line.UnitCostAtSend,
+                            referenceNumber: stockTransfer.TransferNumber,
+                            notes: L["Note:TransferReceived", stockTransfer.TransferNumber].Value);
+
+                        continue;
+                    }
+
+                    // bkz. REST-176 kabul kriteri: "transferde parti hedef şubeye taşınır" - her
+                    // parti kendi BatchNumber/ExpirationDate'iyle hedefte yeniden açılır. Kısmi
+                    // teslimde (ReceivedQuantity < SentQuantity, transfer kaybı) oran uygulanır;
+                    // yuvarlama farkının toplamı bozmaması için SON parti kalanı aynen alır.
+                    var sentQuantityInBase = definition.ConvertToBaseUnit(line.SentQuantity, line.UnitCode);
+                    var ratio = sentQuantityInBase == 0 ? 0 : receivedQuantityInBase / sentQuantityInBase;
+                    var remaining = receivedQuantityInBase;
+
+                    for (var i = 0; i < allocations.Count; i++)
+                    {
+                        var allocation = allocations[i];
+                        var isLast = i == allocations.Count - 1;
+                        var portion = isLast
+                            ? remaining
+                            : Math.Min(Math.Round(allocation.Quantity * ratio, 4, MidpointRounding.AwayFromZero), remaining);
+
+                        if (portion <= 0)
+                        {
+                            continue;
+                        }
+
+                        remaining -= portion;
+
+                        await _inventoryManager.AddStockAsync(
+                            destinationIngredient.Id,
+                            portion,
+                            definition.BaseUnit.Code,
+                            StockTransactionType.Transfer,
+                            unitCost: line.UnitCostAtSend,
+                            referenceNumber: stockTransfer.TransferNumber,
+                            notes: L["Note:TransferReceived", stockTransfer.TransferNumber].Value,
+                            batchNumber: allocation.BatchNumber,
+                            expirationDate: allocation.ExpirationDate);
+                    }
                 }
             }
 
@@ -347,6 +406,29 @@ namespace Restaurant.Inventory.Services
                     .WithData("CurrentOrganizationUnitId", _currentOu.Id.Value)
                     .WithData("RequiredOrganizationUnitId", requiredOrganizationUnitId);
             }
+        }
+
+        /// <summary>bkz. REST-176 - ConsumeStockAsync'in döndürdüğü (bir veya FEFO ile birden fazla) StockTransaction'lardan, taşınacak parti bilgisini (BatchNumber/ExpirationDate/Quantity) çıkarır.</summary>
+        private async Task<List<StockBatchAllocationSnapshot>> BuildBatchAllocationSnapshotsAsync(IEnumerable<StockTransaction> transactions)
+        {
+            var batchIds = transactions.Select(t => t.BatchId).Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
+
+            if (batchIds.Count == 0)
+            {
+                return new List<StockBatchAllocationSnapshot>();
+            }
+
+            var batches = (await _stockBatchRepository.GetListAsync(b => batchIds.Contains(b.Id))).ToDictionary(b => b.Id);
+
+            return transactions
+                .Where(t => t.BatchId.HasValue)
+                .Select(t => new StockBatchAllocationSnapshot
+                {
+                    BatchNumber = batches[t.BatchId!.Value].BatchNumber,
+                    ExpirationDate = batches[t.BatchId.Value].ExpirationDate,
+                    Quantity = Math.Abs(t.Quantity)
+                })
+                .ToList();
         }
 
         private void ValidateUnitCode(IngredientDefinition definition, string unitCode)

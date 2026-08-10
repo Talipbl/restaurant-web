@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Restaurant.Inventory.Services;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -35,7 +36,7 @@ namespace Restaurant.Inventory.Dtos
         /// Create a new stock transaction (purchase, sale, adjustment, waste, return)
         /// </summary>
         [HttpPost]
-        public async Task<StockTransactionDto> CreateAsync(
+        public async Task<List<StockTransactionDto>> CreateAsync(
             [FromBody] CreateStockTransactionDto input)
         {
             return await _stockTransactionAppService.CreateAsync(input);

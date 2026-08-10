@@ -69,6 +69,15 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
+        /// Get ambient branch's batches with expiration date within the warning threshold (or already expired) - bkz. REST-176
+        /// </summary>
+        [HttpGet("expiring-batches")]
+        public async Task<List<ExpiringBatchDto>> GetExpiringBatchesAsync([FromQuery] int? withinDays)
+        {
+            return await _ingredientAppService.GetExpiringBatchesAsync(withinDays);
+        }
+
+        /// <summary>
         /// Create new ingredient
         /// </summary>
         [HttpPost]

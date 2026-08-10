@@ -38,6 +38,10 @@
                 <label class="form-label">@L["Setting:DefaultLeadTimeDays"]</label>
                 <input type="number" step="1" min="0" max="365" class="form-control" id="InventorySettings_DefaultLeadTimeDays" value="@Model.DefaultLeadTimeDays" />
             </div>
+            <div class="mb-3">
+                <label class="form-label">@L["Setting:ExpirationWarningDays"]</label>
+                <input type="number" step="1" min="0" max="365" class="form-control" id="InventorySettings_ExpirationWarningDays" value="@Model.ExpirationWarningDays" />
+            </div>
             <abp-button button-type="Primary" type="submit">
                 <i class="fa fa-save"></i> @L["Save"]
             </abp-button>

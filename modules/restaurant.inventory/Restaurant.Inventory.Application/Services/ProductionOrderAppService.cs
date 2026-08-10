@@ -161,7 +161,10 @@ namespace Restaurant.Inventory.Services
 
             foreach (var (definitionId, entry) in accumulator)
             {
-                var transaction = await _inventoryManager.ConsumeStockAsync(
+                // bkz. REST-176: FEFO istenen miktarı birden fazla partiye bölebildiğinden birden
+                // fazla StockTransaction dönebilir - değerleme partiden BAĞIMSIZ olduğundan
+                // (KARAR 1) UnitCost hepsinde aynıdır, yalnızca miktar toplanır.
+                var transactions = await _inventoryManager.ConsumeStockAsync(
                     entry.IngredientId,
                     entry.GrossQuantity,
                     entry.UnitCode,
@@ -169,8 +172,8 @@ namespace Restaurant.Inventory.Services
                     referenceNumber: productionNumber,
                     notes: L["Note:ProductionComponent", productionNumber].Value);
 
-                var lineUnitCost = transaction.UnitCost;
-                var lineTotalCost = Math.Abs(transaction.Quantity) * lineUnitCost;
+                var lineUnitCost = transactions[0].UnitCost;
+                var lineTotalCost = transactions.Sum(t => Math.Abs(t.Quantity)) * lineUnitCost;
 
                 productionOrder.AddLine(definitionId, entry.UnitCode, entry.NetQuantity, entry.WasteRate, entry.GrossQuantity, lineUnitCost, lineTotalCost);
             }

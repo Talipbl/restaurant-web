@@ -120,4 +120,9 @@ public static class InventoryErrorCodes
     public const string ProductionActualQuantityMustBePositive = "Inventory:ProductionActualQuantityMustBePositive";
     public const string ProductionQuantityMustBePositive = "Inventory:ProductionQuantityMustBePositive";
     public const string RecipeNotStockTracked = "Inventory:RecipeNotStockTracked";
+
+    /* ========================================
+     * STOCK BATCH / EXPIRATION TRACKING (REST-176)
+     * ======================================== */
+    public const string BatchNumberRequiredWhenExpirationDateSet = "Inventory:BatchNumberRequiredWhenExpirationDateSet";
 }
