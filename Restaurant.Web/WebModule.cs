@@ -1,7 +1,9 @@
 using Localization.Resources.AbpUi;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Threading.RateLimiting;
 using Microsoft.OpenApi.Models;
 using OpenIddict.Validation.AspNetCore;
 using Restaurant.Inventory;
@@ -197,7 +199,6 @@ public class WebModule : AbpModule
         PreConfigure<OpenIddictServerBuilder>(builder =>
         {
             builder
-                .AllowPasswordFlow()
                 .AllowRefreshTokenFlow();
         });
 
@@ -243,6 +244,7 @@ public class WebModule : AbpModule
         ConfigureEfCore(context);
         ConfigureCookie(context);
         ConfigureCors(context.Services, configuration);
+        ConfigureRateLimiting(context.Services);
 
         Configure<RazorPagesOptions>(options =>
         {
@@ -306,32 +308,50 @@ public class WebModule : AbpModule
         {
             options.AddDefaultPolicy(policy =>
             {
-                var origins = configuration
-                    .GetSection("App:CorsOrigins")
-                    .Get<string[]>();
-
-                if (origins != null && origins.Length > 0)
-                {
-                    policy.WithOrigins(origins);
-                }
-                else
-                {
-                    policy.WithOrigins("http://localhost:5173");
-                }
-
                 policy
-                    .SetIsOriginAllowed(origin =>
-                    {
-                        if (string.IsNullOrEmpty(origin)) return false;
-                        var host = new Uri(origin).Host;
-                        return host == "localhost" || host.EndsWith(".localhost");
-                    })
+                    .WithOrigins(configuration.GetSection("App:CorsOrigins").Get<string[]>()
+                        ?? ["http://localhost:5173", "https://localhost:5173"])
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials();
             });
         });
     }
+
+    private static void ConfigureRateLimiting(IServiceCollection services)
+    {
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            {
+                if (!IsExposedApplicationServiceRequest(context.Request.Path))
+                {
+                    return RateLimitPartition.GetNoLimiter("infrastructure");
+                }
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 120,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+        });
+    }
+
+    // ABP/OpenIddict altyapı endpoint'leri (ör. /api/abp, /connect, Swagger ve health)
+    // uygulama servislerinin API kotasını tüketmez. Yeni bir iş modülü eklendiğinde bu
+    // listeye route öneki de eklenmelidir.
+    private static bool IsExposedApplicationServiceRequest(PathString path) =>
+        path.StartsWithSegments("/api/order")
+        || path.StartsWithSegments("/api/product")
+        || path.StartsWithSegments("/api/inventory")
+        || path.StartsWithSegments("/api/recipe")
+        || path.StartsWithSegments("/api/shared");
 
     private void ConfigureHealthChecks(ServiceConfigurationContext context)
     {
@@ -586,6 +606,7 @@ public class WebModule : AbpModule
 
         app.UseCorrelationId();
         app.UseRouting();
+        app.UseRateLimiter();
         app.UseCors();
         app.MapAbpStaticAssets();
         app.UseAbpStudioLink();

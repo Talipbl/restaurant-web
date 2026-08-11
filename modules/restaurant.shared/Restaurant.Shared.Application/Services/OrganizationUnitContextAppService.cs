@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Samples.Dtos;
 using Restaurant.Shared.Settings;
@@ -12,6 +13,7 @@ using Volo.Abp.SettingManagement;
 
 namespace Restaurant.Shared.Samples
 {
+    [Authorize]
     public class OrganizationUnitContextAppService : AppService, IOrganizationUnitContextAppService
     {
         private readonly ISettingManager _settingManager;

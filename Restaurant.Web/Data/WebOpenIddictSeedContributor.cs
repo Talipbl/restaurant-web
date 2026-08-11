@@ -117,10 +117,9 @@ public class WebOpenIddictSeedContributor : IDataSeedContributor, ITransientDepe
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Token);
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Endpoint + "logout");
 
-        // Grant types: Authorization Code + Refresh Token + Password
+        // SPA için yalnızca Authorization Code + PKCE ve refresh token akışı gerekir.
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode);
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.RefreshToken);
-        descriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.Password);
 
         // Response types
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.ResponseTypes.Code);
@@ -140,6 +139,8 @@ public class WebOpenIddictSeedContributor : IDataSeedContributor, ITransientDepe
         // Post-logout Redirect URIs
         descriptor.PostLogoutRedirectUris.Add(new Uri("http://localhost:5173"));
         descriptor.PostLogoutRedirectUris.Add(new Uri("https://localhost:5173"));
+        descriptor.PostLogoutRedirectUris.Add(new Uri("http://localhost:5173/auth/logout-callback"));
+        descriptor.PostLogoutRedirectUris.Add(new Uri("https://localhost:5173/auth/logout-callback"));
 
         if (app == null)
         {

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Restaurant.Shared.Samples;
 using Restaurant.Shared.Samples.Dtos;
@@ -8,6 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Shared.Controllers
 {
     [Area(SharedRemoteServiceConsts.ModuleName)]
+    [Authorize]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/organization-unit-contexts")]
     public class OrganizationUnitContextController : AbpControllerBase, IOrganizationUnitContextAppService
