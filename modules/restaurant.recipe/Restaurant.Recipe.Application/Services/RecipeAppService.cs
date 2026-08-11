@@ -23,6 +23,7 @@ namespace Restaurant.Recipes.Services
     public class RecipeAppService : AppService, IRecipeAppService
     {
         private readonly IRecipeRepository _recipeRepository;
+        private readonly IRecipeVersionRepository _recipeVersionRepository;
         private readonly RecipeManager _recipeManager;
 
         // ✅ Cross-module repositories (Application layer'da)
@@ -39,6 +40,7 @@ namespace Restaurant.Recipes.Services
 
         public RecipeAppService(
             IRecipeRepository recipeRepository,
+            IRecipeVersionRepository recipeVersionRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<Product, Guid> productRepository,
@@ -50,6 +52,7 @@ namespace Restaurant.Recipes.Services
             ProductManager productManager)
         {
             _recipeRepository = recipeRepository;
+            _recipeVersionRepository = recipeVersionRepository;
             _ingredientDefinitionRepository = ingredientDefinitionRepository;
             _ingredientRepository = ingredientRepository;
             _productRepository = productRepository;
@@ -142,7 +145,8 @@ namespace Restaurant.Recipes.Services
                 input.PortionSize,
                 input.PortionUnit,
                 input.Name,
-                organizationUnitIds
+                organizationUnitIds,
+                createdAt: Clock.Now
             );
 
             recipe.SetDescription(input.Description);
@@ -187,7 +191,16 @@ namespace Restaurant.Recipes.Services
         {
             var recipe = await _recipeRepository.GetAsync(id);
 
-            // 1. Temel bilgileri güncelle
+            // bkz. REST-177: versiyonlanacak alanların ESKİ halini, aşağıdaki hiçbir mutasyondan
+            // ÖNCE yakala (Items/SubRecipes listelerinin KOPYASI - ClearItems() orijinal listeyi
+            // temizler, referans değil kopya tutmazsak eski hali kaybederiz).
+            var oldPortionSize = recipe.PortionSize;
+            var oldPortionUnit = recipe.PortionUnit;
+            var oldOutputIngredientDefinitionId = recipe.OutputIngredientDefinitionId;
+            var oldItems = recipe.Items.ToList();
+            var oldSubRecipes = recipe.SubRecipes.ToList();
+
+            // 1. Temel bilgileri güncelle (Name/Description BİLEREK versiyonlanmıyor - bkz. kabul kriteri)
             recipe.SetName(input.Name);
             recipe.SetDescription(input.Description);
             recipe.SetPortionSize(input.PortionSize, input.PortionUnit);
@@ -202,6 +215,32 @@ namespace Restaurant.Recipes.Services
             var subRecipeInputs = input.SubRecipes ?? new List<CreateRecipeSubRecipeDto>();
             await ValidateSubRecipesAsync(subRecipeInputs);
             await EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync(recipe.Id, subRecipeInputs.Select(sr => sr.SubRecipeId));
+
+            // bkz. REST-177: yapısal (Items/SubRecipes/PortionSize/PortionUnit/
+            // OutputIngredientDefinitionId) bir değişiklik VARSA, ESKİ hal kapanan bir
+            // RecipeVersion'a donar ve canlı versiyon numarası ilerletilir - yalnızca Name/
+            // Description değiştiyse hiçbir versiyon satırı yazılmaz (kabul kriteri).
+            if (HasVersionableChanges(
+                    oldPortionSize, oldPortionUnit, oldOutputIngredientDefinitionId, oldItems, oldSubRecipes,
+                    recipe.PortionSize, recipe.PortionUnit, recipe.OutputIngredientDefinitionId, input.Items, subRecipeInputs))
+            {
+                var closedAt = Clock.Now;
+
+                var version = new RecipeVersion(
+                    GuidGenerator.Create(),
+                    recipe.Id,
+                    recipe.CurrentVersionNumber,
+                    recipe.CurrentVersionValidFrom,
+                    closedAt,
+                    oldPortionSize,
+                    oldPortionUnit,
+                    oldOutputIngredientDefinitionId,
+                    oldItems,
+                    oldSubRecipes);
+
+                await _recipeVersionRepository.InsertAsync(version, autoSave: true);
+                recipe.AdvanceVersion(closedAt);
+            }
 
             // 3. Items'ları yeniden oluştur (basit yöntem: clear + add)
             recipe.ClearItems();
@@ -236,6 +275,46 @@ namespace Restaurant.Recipes.Services
             await _recipeRepository.UpdateAsync(recipe);
 
             return await MapToRecipeDtoWithDetailsAsync(recipe);
+        }
+
+        /// <summary>
+        /// bkz. REST-177 - ESKİ (donmuş kopya) hal ile YENİ girdi arasında versiyon gerektiren bir
+        /// fark var mı? DisplayOrder kozmetik olduğundan KARŞILAŞTIRMAYA DAHİL EDİLMEZ (yalnızca
+        /// sıralama değişse versiyon üretilmez). Name/Description zaten bu metoda hiç girmiyor.
+        /// </summary>
+        private static bool HasVersionableChanges(
+            decimal oldPortionSize, string oldPortionUnit, Guid? oldOutputIngredientDefinitionId,
+            List<RecipeItem> oldItems, List<RecipeSubRecipe> oldSubRecipes,
+            decimal newPortionSize, string newPortionUnit, Guid? newOutputIngredientDefinitionId,
+            List<CreateRecipeItemDto> newItems, List<CreateRecipeSubRecipeDto> newSubRecipes)
+        {
+            if (oldPortionSize != newPortionSize ||
+                oldPortionUnit != newPortionUnit ||
+                oldOutputIngredientDefinitionId != newOutputIngredientDefinitionId)
+            {
+                return true;
+            }
+
+            var oldItemSet = oldItems
+                .Select(i => (i.IngredientId, i.Quantity, i.UnitCode, Notes: i.Notes ?? string.Empty))
+                .ToHashSet();
+            var newItemSet = newItems
+                .Select(i => (i.IngredientId, i.Quantity, i.UnitCode, Notes: i.Notes ?? string.Empty))
+                .ToHashSet();
+
+            if (!oldItemSet.SetEquals(newItemSet))
+            {
+                return true;
+            }
+
+            var oldSubRecipeSet = oldSubRecipes
+                .Select(sr => (sr.SubRecipeId, sr.Quantity, Notes: sr.Notes ?? string.Empty))
+                .ToHashSet();
+            var newSubRecipeSet = newSubRecipes
+                .Select(sr => (sr.SubRecipeId, sr.Quantity, Notes: sr.Notes ?? string.Empty))
+                .ToHashSet();
+
+            return !oldSubRecipeSet.SetEquals(newSubRecipeSet);
         }
 
         [Authorize(Policy = RecipePermissions.Recipes.Delete)]
@@ -366,6 +445,310 @@ namespace Restaurant.Recipes.Services
             await _recipeRepository.UpdateAsync(recipe);
 
             return await MapToRecipeDtoWithDetailsAsync(recipe);
+        }
+
+        /* ========================================
+         * VERSİYONLAMA (REST-177)
+         * ======================================== */
+
+        public async Task<List<RecipeVersionSummaryDto>> GetVersionListAsync(Guid id)
+        {
+            var versions = await _recipeVersionRepository.GetListByRecipeIdAsync(id);
+
+            return versions.Select(v => new RecipeVersionSummaryDto
+            {
+                Id = v.Id,
+                VersionNumber = v.VersionNumber,
+                ValidFrom = v.ValidFrom,
+                ValidTo = v.ValidTo,
+                ItemCount = v.Items.Count,
+                SubRecipeCount = v.SubRecipes.Count
+            }).ToList();
+        }
+
+        public async Task<RecipeVersionDetailDto> GetVersionAtDateAsync(Guid id, DateTime asOf)
+        {
+            var recipe = await _recipeRepository.GetAsync(id);
+
+            if (asOf >= recipe.CurrentVersionValidFrom)
+            {
+                return await MapToVersionDetailDtoAsync(
+                    recipe.Id, recipe.CurrentVersionNumber, recipe.CurrentVersionValidFrom, validTo: null, isCurrent: true,
+                    recipe.PortionSize, recipe.PortionUnit, recipe.OutputIngredientDefinitionId,
+                    recipe.Items.Select(i => (i.IngredientId, i.Quantity, i.UnitCode, i.Notes, i.DisplayOrder)),
+                    recipe.SubRecipes.Select(sr => (sr.SubRecipeId, sr.Quantity, sr.Notes, sr.DisplayOrder)));
+            }
+
+            var version = await _recipeVersionRepository.FindValidAsync(id, asOf);
+            if (version == null)
+            {
+                throw new BusinessException(RecipeErrorCodes.NoVersionFoundForDate)
+                    .WithData("RecipeId", id)
+                    .WithData("AsOf", asOf);
+            }
+
+            return await MapToVersionDetailDtoAsync(
+                recipe.Id, version.VersionNumber, version.ValidFrom, version.ValidTo, isCurrent: false,
+                version.PortionSize, version.PortionUnit, version.OutputIngredientDefinitionId,
+                version.Items.Select(i => (i.IngredientId, i.Quantity, i.UnitCode, i.Notes, DisplayOrder: 0)),
+                version.SubRecipes.Select(sr => (sr.SubRecipeId, sr.Quantity, sr.Notes, DisplayOrder: 0)));
+        }
+
+        /// <summary>
+        /// bkz. REST-177 kabul kriteri #4 - GÜNCEL malzeme fiyatlarıyla hesaplanır: fark yalnızca
+        /// REÇETE bileşimindeki değişikliği yansıtır, aradaki malzeme fiyat dalgalanmasıyla
+        /// karışmaz (sistemde zaten tarihsel malzeme fiyatı hiç tutulmuyor - bkz. plan
+        /// dokümanının "Kapsam Dışı" bölümü). Mevcut RecipeManager.CalculateRecipeCost/
+        /// CalculateCostRecursiveAsync AYNEN yeniden kullanılır - her iki taraf da (canlı Recipe
+        /// ya da geçmiş bir RecipeVersion'dan inşa edilen, HİÇ persist edilmeyen "sanal" bir
+        /// Recipe) aynı kod yolundan geçer.
+        /// </summary>
+        [Authorize(Policy = RecipePermissions.Recipes.CalculateCost)]
+        public async Task<RecipeVersionCompareDto> CompareVersionsAsync(Guid id, CompareRecipeVersionsDto input)
+        {
+            var recipe = await _recipeRepository.GetAsync(id);
+
+            var from = await ResolveComparisonSideAsync(recipe, input.FromVersionNumber);
+            var to = await ResolveComparisonSideAsync(recipe, input.ToVersionNumber);
+
+            var fromCost = await CalculateCostDtoAsync(from.Recipe, targetOrganizationUnitId: null);
+            var toCost = await CalculateCostDtoAsync(to.Recipe, targetOrganizationUnitId: null);
+
+            return BuildCompareDto(recipe.Id, from, fromCost, to, toCost);
+        }
+
+        /// <summary>
+        /// Karşılaştırmanın bir tarafını (canlı Recipe ya da kapanmış bir RecipeVersion) çözer.
+        /// versionNumber null İSE VEYA zaten canlı versiyon numarasıyla eşleşiyorsa canlı Recipe -
+        /// AdvanceVersion HER ZAMAN artırdığından kapanmış bir versiyon canlıyla asla aynı numarayı
+        /// taşıyamaz, bu yüzden bu eşleşme güvenle "kullanıcı zaten güncel versiyonu istedi" demektir.
+        /// </summary>
+        private async Task<(Recipe Recipe, int VersionNumber, DateTime ValidFrom, DateTime? ValidTo, bool IsCurrent)> ResolveComparisonSideAsync(
+            Recipe recipe, int? versionNumber)
+        {
+            if (!versionNumber.HasValue || versionNumber.Value == recipe.CurrentVersionNumber)
+            {
+                return (recipe, recipe.CurrentVersionNumber, recipe.CurrentVersionValidFrom, null, true);
+            }
+
+            var version = await _recipeVersionRepository.FindByVersionNumberAsync(recipe.Id, versionNumber.Value);
+            if (version == null)
+            {
+                throw new BusinessException(RecipeErrorCodes.RecipeVersionNotFound)
+                    .WithData("RecipeId", recipe.Id)
+                    .WithData("VersionNumber", versionNumber.Value);
+            }
+
+            // bkz. REST-177: OrganizationUnits versiyonlanmıyor (dağıtım kararı, içerik değil) -
+            // maliyet her iki taraf için de reçetenin GÜNCEL şube kapsamıyla hesaplanır, aksi halde
+            // iki taraf farklı şube maliyetleriyle kıyaslanmış olurdu.
+            var virtualRecipe = BuildVirtualRecipe(
+                recipe.Id, recipe.OutputProductId, version.PortionSize, version.PortionUnit,
+                version.OutputIngredientDefinitionId, recipe.OrganizationUnitIds,
+                version.Items.Select(i => (i.IngredientId, i.Quantity, i.UnitCode, i.Notes)),
+                version.SubRecipes.Select(sr => (sr.SubRecipeId, sr.Quantity, sr.Notes)));
+
+            return (virtualRecipe, version.VersionNumber, version.ValidFrom, version.ValidTo, false);
+        }
+
+        /// <summary>
+        /// Geçmiş bir RecipeVersion'dan, HİÇ persist edilmeyen (yalnızca CalculateCostDtoAsync'e
+        /// beslemek için) geçici bir Recipe nesnesi inşa eder - mevcut maliyet hesaplama kod
+        /// yolunu (RecipeManager.CalculateRecipeCost, CalculateCostRecursiveAsync'in özyinelemeli
+        /// alt reçete mantığı dahil) TEKRAR YAZMADAN aynen kullanabilmek için.
+        /// </summary>
+        private Recipe BuildVirtualRecipe(
+            Guid recipeId, Guid? outputProductId, decimal portionSize, string portionUnit,
+            Guid? outputIngredientDefinitionId, IEnumerable<Guid> organizationUnitIds,
+            IEnumerable<(Guid IngredientId, decimal Quantity, string UnitCode, string? Notes)> items,
+            IEnumerable<(Guid SubRecipeId, decimal Quantity, string? Notes)> subRecipes)
+        {
+            var virtualRecipe = new Recipe(recipeId, outputProductId, portionSize, portionUnit, organizationUnitIds: organizationUnitIds);
+
+            foreach (var item in items)
+            {
+                virtualRecipe.AddItem(item.IngredientId, item.Quantity, item.UnitCode, item.Notes);
+            }
+
+            if (outputIngredientDefinitionId.HasValue)
+            {
+                virtualRecipe.SetOutputIngredientDefinition(outputIngredientDefinitionId);
+            }
+
+            foreach (var subRecipe in subRecipes)
+            {
+                virtualRecipe.AddSubRecipe(subRecipe.SubRecipeId, subRecipe.Quantity, subRecipe.Notes);
+            }
+
+            return virtualRecipe;
+        }
+
+        private static RecipeVersionCompareDto BuildCompareDto(
+            Guid recipeId,
+            (Recipe Recipe, int VersionNumber, DateTime ValidFrom, DateTime? ValidTo, bool IsCurrent) from,
+            RecipeCostDto fromCost,
+            (Recipe Recipe, int VersionNumber, DateTime ValidFrom, DateTime? ValidTo, bool IsCurrent) to,
+            RecipeCostDto toCost)
+        {
+            var dto = new RecipeVersionCompareDto
+            {
+                RecipeId = recipeId,
+                FromVersionNumber = from.VersionNumber,
+                FromValidFrom = from.ValidFrom,
+                FromValidTo = from.ValidTo,
+                IsFromCurrent = from.IsCurrent,
+                FromCostPerPortion = fromCost.CostPerPortion,
+                ToVersionNumber = to.VersionNumber,
+                ToValidFrom = to.ValidFrom,
+                ToValidTo = to.ValidTo,
+                IsToCurrent = to.IsCurrent,
+                ToCostPerPortion = toCost.CostPerPortion,
+                Currency = toCost.Currency,
+                CostPerPortionDifference = toCost.CostPerPortion - fromCost.CostPerPortion
+            };
+
+            var fromItemsById = fromCost.ItemCosts.ToDictionary(i => i.IngredientId);
+            var toItemsById = toCost.ItemCosts.ToDictionary(i => i.IngredientId);
+
+            foreach (var toItem in toCost.ItemCosts)
+            {
+                if (!fromItemsById.TryGetValue(toItem.IngredientId, out var fromItem))
+                {
+                    dto.AddedItems.Add(toItem);
+                }
+                else if (fromItem.Quantity != toItem.Quantity || fromItem.UnitCode != toItem.UnitCode)
+                {
+                    dto.ChangedItems.Add(new RecipeVersionItemChangeDto
+                    {
+                        IngredientId = toItem.IngredientId,
+                        IngredientName = toItem.IngredientName,
+                        OldQuantity = fromItem.Quantity,
+                        OldUnitCode = fromItem.UnitCode,
+                        NewQuantity = toItem.Quantity,
+                        NewUnitCode = toItem.UnitCode,
+                        OldCost = fromItem.TotalCost,
+                        NewCost = toItem.TotalCost
+                    });
+                }
+            }
+
+            foreach (var fromItem in fromCost.ItemCosts)
+            {
+                if (!toItemsById.ContainsKey(fromItem.IngredientId))
+                {
+                    dto.RemovedItems.Add(fromItem);
+                }
+            }
+
+            var fromSubById = fromCost.SubRecipeCosts.ToDictionary(sr => sr.SubRecipeId);
+            var toSubById = toCost.SubRecipeCosts.ToDictionary(sr => sr.SubRecipeId);
+
+            foreach (var toSub in toCost.SubRecipeCosts)
+            {
+                if (!fromSubById.TryGetValue(toSub.SubRecipeId, out var fromSub))
+                {
+                    dto.AddedSubRecipes.Add(toSub);
+                }
+                else if (fromSub.Quantity != toSub.Quantity)
+                {
+                    dto.ChangedSubRecipes.Add(new RecipeVersionSubRecipeChangeDto
+                    {
+                        SubRecipeId = toSub.SubRecipeId,
+                        SubRecipeName = toSub.SubRecipeName,
+                        OldQuantity = fromSub.Quantity,
+                        NewQuantity = toSub.Quantity,
+                        OldCost = fromSub.TotalCost,
+                        NewCost = toSub.TotalCost
+                    });
+                }
+            }
+
+            foreach (var fromSub in fromCost.SubRecipeCosts)
+            {
+                if (!toSubById.ContainsKey(fromSub.SubRecipeId))
+                {
+                    dto.RemovedSubRecipes.Add(fromSub);
+                }
+            }
+
+            return dto;
+        }
+
+        /// <summary>MapToRecipeDtoListWithDetailsAsync'in versiyon (canlı ya da kapanmış) hali - isim çözümlemesi aynı desen.</summary>
+        private async Task<RecipeVersionDetailDto> MapToVersionDetailDtoAsync(
+            Guid recipeId, int versionNumber, DateTime validFrom, DateTime? validTo, bool isCurrent,
+            decimal portionSize, string portionUnit, Guid? outputIngredientDefinitionId,
+            IEnumerable<(Guid IngredientId, decimal Quantity, string UnitCode, string? Notes, int DisplayOrder)> items,
+            IEnumerable<(Guid SubRecipeId, decimal Quantity, string? Notes, int DisplayOrder)> subRecipes)
+        {
+            var itemList = items.ToList();
+            var subRecipeList = subRecipes.ToList();
+
+            var subRecipeIds = subRecipeList.Select(sr => sr.SubRecipeId).ToList();
+            var subRecipeDict = subRecipeIds.Count > 0
+                ? (await _recipeRepository.GetListAsync(r => subRecipeIds.Contains(r.Id))).ToDictionary(r => r.Id)
+                : new Dictionary<Guid, Recipe>();
+
+            var definitionIds = itemList.Select(i => i.IngredientId)
+                .Concat(subRecipeDict.Values.Where(r => r.OutputIngredientDefinitionId.HasValue).Select(r => r.OutputIngredientDefinitionId!.Value))
+                .ToList();
+            if (outputIngredientDefinitionId.HasValue)
+            {
+                definitionIds.Add(outputIngredientDefinitionId.Value);
+            }
+            definitionIds = definitionIds.Distinct().ToList();
+
+            var definitionDict = definitionIds.Count > 0
+                ? (await _ingredientDefinitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id)
+                : new Dictionary<Guid, IngredientDefinition>();
+
+            return new RecipeVersionDetailDto
+            {
+                RecipeId = recipeId,
+                VersionNumber = versionNumber,
+                ValidFrom = validFrom,
+                ValidTo = validTo,
+                IsCurrent = isCurrent,
+                PortionSize = portionSize,
+                PortionUnit = portionUnit,
+                OutputIngredientDefinitionId = outputIngredientDefinitionId,
+                OutputIngredientDefinitionName = outputIngredientDefinitionId.HasValue &&
+                    definitionDict.TryGetValue(outputIngredientDefinitionId.Value, out var outputDefinition)
+                        ? outputDefinition.Name
+                        : null,
+                Items = itemList.Select(i => new RecipeItemDto
+                {
+                    IngredientId = i.IngredientId,
+                    IngredientName = definitionDict.TryGetValue(i.IngredientId, out var definition) ? definition.Name : i.IngredientId.ToString(),
+                    IngredientCode = definitionDict.TryGetValue(i.IngredientId, out var definition2) ? definition2.Code : null,
+                    Quantity = i.Quantity,
+                    UnitCode = i.UnitCode,
+                    DisplayOrder = i.DisplayOrder,
+                    Notes = i.Notes
+                }).ToList(),
+                SubRecipes = subRecipeList.Select(sr =>
+                {
+                    subRecipeDict.TryGetValue(sr.SubRecipeId, out var subRecipe);
+                    var subOutputIngredientDefinitionId = subRecipe?.OutputIngredientDefinitionId;
+
+                    return new RecipeSubRecipeDto
+                    {
+                        SubRecipeId = sr.SubRecipeId,
+                        SubRecipeName = subRecipe?.Name,
+                        SubRecipePortionSize = subRecipe?.PortionSize ?? 0,
+                        SubRecipePortionUnit = subRecipe?.PortionUnit,
+                        IsStockTracked = subOutputIngredientDefinitionId.HasValue,
+                        IngredientDefinitionId = subOutputIngredientDefinitionId,
+                        IngredientDefinitionName = subOutputIngredientDefinitionId.HasValue &&
+                            definitionDict.TryGetValue(subOutputIngredientDefinitionId.Value, out var subDefinition)
+                                ? subDefinition.Name
+                                : null,
+                        Quantity = sr.Quantity,
+                        DisplayOrder = sr.DisplayOrder,
+                        Notes = sr.Notes
+                    };
+                }).ToList()
+            };
         }
 
         /* ========================================

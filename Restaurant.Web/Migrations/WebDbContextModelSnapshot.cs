@@ -1749,6 +1749,14 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("CreatorId");
 
+                    b.Property<int>("CurrentVersionNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime>("CurrentVersionValidFrom")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("DeleterId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("DeleterId");
@@ -1830,6 +1838,96 @@ namespace Restaurant.Web.Migrations
                         .HasDatabaseName("IX_Recipes_ProductId_IsActive");
 
                     b.ToTable("Recipe_Recipes", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Recipes.RecipeVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid?>("OutputIngredientDefinitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("PortionSize")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("PortionUnit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ValidTo")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipeId")
+                        .HasDatabaseName("IX_RecipeVersions_RecipeId");
+
+                    b.HasIndex("RecipeId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_RecipeVersions_RecipeId_VersionNumber");
+
+                    b.HasIndex("RecipeId", "ValidFrom", "ValidTo")
+                        .HasDatabaseName("IX_RecipeVersions_RecipeId_ValidFrom_ValidTo");
+
+                    b.ToTable("Recipe_RecipeVersions", (string)null);
                 });
 
             modelBuilder.Entity("Volo.Abp.AuditLogging.AuditLog", b =>
@@ -4477,6 +4575,100 @@ namespace Restaurant.Web.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("OrganizationUnits");
+
+                    b.Navigation("SubRecipes");
+                });
+
+            modelBuilder.Entity("Restaurant.Recipes.RecipeVersion", b =>
+                {
+                    b.HasOne("Restaurant.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("Restaurant.Recipes.RecipeVersionItem", "Items", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("IngredientId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Notes")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
+
+                            b1.Property<decimal>("Quantity")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)");
+
+                            b1.Property<Guid>("RecipeVersionId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("UnitCode")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("nvarchar(10)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("IngredientId");
+
+                            b1.HasIndex("RecipeVersionId")
+                                .HasDatabaseName("IX_RecipeVersionItems_RecipeVersionId");
+
+                            b1.ToTable("Recipe_RecipeVersionItems", (string)null);
+
+                            b1.HasOne("Restaurant.Inventory.Entities.IngredientDefinition", null)
+                                .WithMany()
+                                .HasForeignKey("IngredientId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("RecipeVersionId");
+                        });
+
+                    b.OwnsMany("Restaurant.Recipes.RecipeVersionSubRecipe", "SubRecipes", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Notes")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
+
+                            b1.Property<decimal>("Quantity")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)");
+
+                            b1.Property<Guid>("RecipeVersionId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("SubRecipeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RecipeVersionId")
+                                .HasDatabaseName("IX_RecipeVersionSubRecipes_RecipeVersionId");
+
+                            b1.HasIndex("SubRecipeId");
+
+                            b1.ToTable("Recipe_RecipeVersionSubRecipes", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RecipeVersionId");
+
+                            b1.HasOne("Restaurant.Recipes.Recipe", null)
+                                .WithMany()
+                                .HasForeignKey("SubRecipeId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Items");
 
                     b.Navigation("SubRecipes");
                 });

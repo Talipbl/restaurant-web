@@ -47,6 +47,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<Recipe> Recipes { get; set; }
 
+    public DbSet<RecipeVersion> RecipeVersions { get; set; }
+
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }

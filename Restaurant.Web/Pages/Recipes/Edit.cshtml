@@ -304,9 +304,54 @@
             {
                 <div class="alert alert-warning">@L["CostCalculationUnavailable"]</div>
             }
+
+            <hr />
+            <h5>@L["VersionHistory"]</h5>
+            <div class="row g-2 align-items-end mb-3" id="versionCompareControls">
+                <div class="col-auto">
+                    <label class="form-label mb-0">@L["From"]</label>
+                    <select class="form-select form-select-sm" id="CompareFromVersion"></select>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label mb-0">@L["To"]</label>
+                    <select class="form-select form-select-sm" id="CompareToVersion"></select>
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="compareVersionsButton">
+                        <i class="fa fa-code-compare"></i> @L["CompareVersions"]
+                    </button>
+                </div>
+            </div>
+            <div id="versionHistoryEmptyMessage" class="text-muted d-none">@L["NoVersionHistoryFound"]</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped d-none" id="versionHistoryTable">
+                    <thead>
+                        <tr>
+                            <th>@L["VersionNumber"]</th>
+                            <th>@L["ValidFrom"]</th>
+                            <th>@L["ValidTo"]</th>
+                            <th>@L["ItemCount"]</th>
+                        </tr>
+                    </thead>
+                    <tbody id="versionHistoryTableBody"></tbody>
+                </table>
+            </div>
         }
     </abp-card-body>
 </abp-card>
+
+<!-- Version Compare Modal -->
+<div class="modal fade" id="compareVersionsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L["CompareVersions"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="compareVersionsModalBody"></div>
+        </div>
+    </div>
+</div>
 
 @section scripts
 {

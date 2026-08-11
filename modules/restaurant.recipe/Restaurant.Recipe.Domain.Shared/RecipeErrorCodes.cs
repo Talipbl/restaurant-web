@@ -39,4 +39,10 @@ public static class RecipeErrorCodes
     public const string IngredientNotStockedInCurrentBranch = "Recipe:IngredientNotStockedInCurrentBranch";
     public const string InactiveIngredient = "Recipe:InactiveIngredient";
     public const string IngredientDefinitionNotFound = "Recipe:IngredientDefinitionNotFound";
+
+    /* ========================================
+     * RECIPE VERSIONING (REST-177)
+     * ======================================== */
+    public const string NoVersionFoundForDate = "Recipe:NoVersionFoundForDate";
+    public const string RecipeVersionNotFound = "Recipe:RecipeVersionNotFound";
 }

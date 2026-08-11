@@ -86,6 +86,30 @@
       }, ajaxParams));
     };
 
+    // NOT: bkz. REST-177 - RecipeController'daki versiyonlama uç noktalarıyla birebir eşleşecek
+    // şekilde elle eklendi (diğer fonksiyonlar `abp generate-proxy` ile üretiliyor).
+    restaurant.recipes.controllers.recipe.getVersionList = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/recipes/' + id + '/versions',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.recipes.controllers.recipe.getVersionAtDate = function(id, asOf, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/recipes/' + id + '/versions/at-date' + abp.utils.buildQueryString([{ name: 'asOf', value: asOf }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.recipes.controllers.recipe.compareVersions = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/recipes/' + id + '/versions/compare',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
   })();
 
 })();

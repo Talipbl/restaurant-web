@@ -12,4 +12,6 @@ public interface IRecipeDbContext : IEfCoreDbContext
      */
 
     DbSet<Recipe> Recipes { get; set; }
+
+    DbSet<RecipeVersion> RecipeVersions { get; set; }
 }

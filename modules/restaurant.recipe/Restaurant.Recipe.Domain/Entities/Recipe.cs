@@ -88,6 +88,17 @@ namespace Restaurant.Recipes
         /// </summary>
         public Guid? OutputIngredientDefinitionId { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-177 - "canlı" (bu satırın kendi Items/SubRecipes/PortionSize/PortionUnit/
+        /// OutputIngredientDefinitionId'sinin) hangi versiyon numarasında olduğu. 1'den başlar;
+        /// yapısal bir değişiklik (yalnızca Name/Description DEĞİL) her UpdateAsync'te önceki hal
+        /// bir RecipeVersion'a donup ArtırılIr (bkz. AdvanceVersion).
+        /// </summary>
+        public int CurrentVersionNumber { get; private set; }
+
+        /// <summary>bkz. CurrentVersionNumber - canlı içeriğin ne zamandan beri geçerli olduğu. RecipeVersion.ValidTo zincirinin devamıdır (boşluksuz/çakışmasız aralık).</summary>
+        public DateTime CurrentVersionValidFrom { get; private set; }
+
         private Recipe()
         {
             Items = new List<RecipeItem>();
@@ -101,12 +112,19 @@ namespace Restaurant.Recipes
             decimal portionSize = 1,
             string portionUnit = "pcs",
             string? name = null,
-            IEnumerable<Guid>? organizationUnitIds = null
+            IEnumerable<Guid>? organizationUnitIds = null,
+            DateTime? createdAt = null
         ) : base(id)
         {
             OutputProductId = outputProductId;
             SetPortionSize(portionSize, portionUnit);
             Name = name;
+            CurrentVersionNumber = 1;
+            // bkz. REST-177 - domain entity IClock'a bağımlı olamaz; çağıran (RecipeAppService)
+            // Clock.Now geçirir. createdAt verilmezse (ör. eski test fixture'ları) UtcNow'a düşer -
+            // yalnızca "ilk versiyon ne zamandan beri geçerli" bilgisidir, kritik bir iş kuralı
+            // DEĞİLDİR.
+            CurrentVersionValidFrom = createdAt ?? DateTime.UtcNow;
             IsActive = true;
             Items = new List<RecipeItem>();
             OrganizationUnits = new List<RecipeOrganizationUnit>();
@@ -303,6 +321,19 @@ namespace Restaurant.Recipes
         public void ClearSubRecipes()
         {
             SubRecipes.Clear();
+        }
+
+        /// <summary>
+        /// bkz. REST-177 - yapısal bir değişiklik onaylandığında (RecipeAppService.UpdateAsync
+        /// önce ESKİ hali bir RecipeVersion'a dondurduktan SONRA) çağrılır: canlı versiyon
+        /// numarasını artırır ve "ne zamandan beri geçerli" damgasını yeniler. Bu, kapanan
+        /// RecipeVersion'ın ValidTo'suyla (=asOf) birebir aynı olduğundan geçerlilik aralığı
+        /// zincirinin boşluksuz/çakışmasız kalmasını sağlar.
+        /// </summary>
+        public void AdvanceVersion(DateTime asOf)
+        {
+            CurrentVersionNumber++;
+            CurrentVersionValidFrom = asOf;
         }
     }
 }

@@ -12,6 +12,8 @@ public class RecipeDbContext : OrganizationUnitFilteredDbContext<RecipeDbContext
      */
     public DbSet<Recipe> Recipes { get; set; }
 
+    public DbSet<RecipeVersion> RecipeVersions { get; set; }
+
     public RecipeDbContext(DbContextOptions<RecipeDbContext> options)
         : base(options)
     {

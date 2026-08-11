@@ -111,5 +111,26 @@ namespace Restaurant.Recipes.Controllers
         {
             return await _recipeAppService.SetOrganizationUnitsAsync(id, organizationUnitIds);
         }
+
+        /// <summary>bkz. REST-177 - reçetenin kapanmış versiyonlarının geçmişi, en yeni önce.</summary>
+        [HttpGet("{id}/versions")]
+        public async Task<List<RecipeVersionSummaryDto>> GetVersionListAsync(Guid id)
+        {
+            return await _recipeAppService.GetVersionListAsync(id);
+        }
+
+        /// <summary>bkz. REST-177 - verilen tarihte geçerli olan reçete içeriği (canlı ya da kapanmış bir versiyon).</summary>
+        [HttpGet("{id}/versions/at-date")]
+        public async Task<RecipeVersionDetailDto> GetVersionAtDateAsync(Guid id, [FromQuery] DateTime asOf)
+        {
+            return await _recipeAppService.GetVersionAtDateAsync(id, asOf);
+        }
+
+        /// <summary>bkz. REST-177 - iki versiyon (veya versiyon + canlı, null=canlı) arasındaki fark.</summary>
+        [HttpPost("{id}/versions/compare")]
+        public async Task<RecipeVersionCompareDto> CompareVersionsAsync(Guid id, [FromBody] CompareRecipeVersionsDto input)
+        {
+            return await _recipeAppService.CompareVersionsAsync(id, input);
+        }
     }
 }

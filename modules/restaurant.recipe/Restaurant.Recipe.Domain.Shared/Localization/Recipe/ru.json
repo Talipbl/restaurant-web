@@ -30,6 +30,9 @@
     "Recipe:OutputIngredientDefinitionNotFound": "Определение ингредиента {IngredientDefinitionId} не существует",
     "Recipe:OutputUnitIncompatible": "Единица порции ('{PortionUnit}') недопустима для '{IngredientName}'",
     "Recipe:RecipeCannotHaveBothOutputs": "Рецепт не может одновременно иметь на выходе и продукт, и промежуточный ингредиент",
-    "Recipe:RecipeHasNoProductOutput": "У этого рецепта нет продукта на выходе - синхронизировать стоимость продукта не с чем"
+    "Recipe:RecipeHasNoProductOutput": "У этого рецепта нет продукта на выходе - синхронизировать стоимость продукта не с чем",
+
+    "Recipe:NoVersionFoundForDate": "Для указанной даты содержимое рецепта не найдено",
+    "Recipe:RecipeVersionNotFound": "Версия рецепта {VersionNumber} не найдена"
   }
 }

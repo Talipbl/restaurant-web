@@ -114,6 +114,33 @@
     "Recipe:OutputIngredientDefinitionNotFound": "Ingredient definition {IngredientDefinitionId} does not exist",
     "Recipe:OutputUnitIncompatible": "Portion unit ('{PortionUnit}') is not a valid unit for '{IngredientName}'",
     "Recipe:RecipeCannotHaveBothOutputs": "A recipe cannot output both a product and an intermediate ingredient at the same time",
-    "Recipe:RecipeHasNoProductOutput": "This recipe has no product output - there is no product cost to sync"
+    "Recipe:RecipeHasNoProductOutput": "This recipe has no product output - there is no product cost to sync",
+
+    "Recipe:NoVersionFoundForDate": "No recipe content was found for the given date",
+    "Recipe:RecipeVersionNotFound": "Recipe version {VersionNumber} was not found",
+
+    "VersionHistory": "Version History",
+    "NoVersionHistoryFound": "This recipe has not been changed yet - no version history.",
+    "VersionNumber": "Version",
+    "VersionNumberShort": "Version {0}",
+    "ValidFrom": "Valid From",
+    "ValidTo": "Valid To",
+    "ItemCount": "Items / Sub-recipes",
+    "CurrentVersion": "Current",
+    "Current": "Current",
+    "CompareVersions": "Compare",
+    "From": "From",
+    "To": "To",
+    "OldQuantity": "Old Quantity",
+    "NewQuantity": "New Quantity",
+    "OldCost": "Old Cost",
+    "NewCost": "New Cost",
+    "AddedItems": "Added Ingredients",
+    "RemovedItems": "Removed Ingredients",
+    "ChangedItems": "Changed Ingredients",
+    "AddedSubRecipes": "Added Sub-recipes",
+    "RemovedSubRecipes": "Removed Sub-recipes",
+    "ChangedSubRecipes": "Changed Sub-recipes",
+    "NoDifferenceBetweenVersions": "No difference between these two versions."
   }
 }
