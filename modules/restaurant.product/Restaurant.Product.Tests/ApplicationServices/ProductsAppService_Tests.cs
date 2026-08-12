@@ -450,7 +450,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
                 x => x.ProductId == created.Id && x.OrganizationUnitId == ouId);
             link.ShouldNotBeNull();
-            link!.UpdateCost(90m, "TRY"); // %20 altında marj gerektirecek bir maliyet
+            link!.UpdateCost(90m, "TRY", Guid.NewGuid(), 1); // %20 altında marj gerektirecek bir maliyet
             await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
 
             // 95 fiyat -> ~%5.5 kar marjı, minimum %20'nin altında -> reddedilmeli
@@ -647,7 +647,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 var first = await _productsAppService.CreateAsync(NewProduct("QCount Product 1", "QCOUNT-001", category.Id));
                 var firstLink = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
                     x => x.ProductId == first.Id && x.OrganizationUnitId == ouId);
-                firstLink!.UpdateCost(10m, "TRY");
+                firstLink!.UpdateCost(10m, "TRY", Guid.NewGuid(), 1);
                 await _productOrganizationUnitRepository.UpdateAsync(firstLink, autoSave: true);
 
                 _queryCounter.Reset();
@@ -659,7 +659,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                     var product = await _productsAppService.CreateAsync(NewProduct($"QCount Product {i}", $"QCOUNT-00{i}", category.Id));
                     var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
                         x => x.ProductId == product.Id && x.OrganizationUnitId == ouId);
-                    link!.UpdateCost(10m, "TRY");
+                    link!.UpdateCost(10m, "TRY", Guid.NewGuid(), 1);
                     await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
                 }
 

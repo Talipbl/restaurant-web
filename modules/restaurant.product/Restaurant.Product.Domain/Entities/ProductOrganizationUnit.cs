@@ -30,6 +30,15 @@ namespace Restaurant.Products.Entities
 
         public string? Currency { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-178 - bu maliyeti hangi reçete (ve o andaki versiyon numarası - REST-177)
+        /// yazdı. `Cost` null olduğunda (hiç hesaplanmamış/temizlenmiş) bu alanlar da null'dur.
+        /// FK YOK - Product modülü Recipe modülüne bağımlı değil (mevcut ilişkilerle aynı desen).
+        /// </summary>
+        public Guid? SourceRecipeId { get; private set; }
+
+        public int? SourceRecipeVersionNumber { get; private set; }
+
         public Guid? TenantId { get; set; }
 
         public Guid OrganizationUnitId { get; set; }
@@ -57,13 +66,15 @@ namespace Restaurant.Products.Entities
             IsAvailableForSale = false;
         }
 
-        public void UpdateCost(decimal cost, string currency)
+        public void UpdateCost(decimal cost, string currency, Guid sourceRecipeId, int sourceRecipeVersionNumber)
         {
             if (cost < 0)
                 throw new ArgumentException("Cost cannot be negative");
 
             Cost = cost;
             Currency = currency;
+            SourceRecipeId = sourceRecipeId;
+            SourceRecipeVersionNumber = sourceRecipeVersionNumber;
         }
 
         /// <summary>
@@ -73,6 +84,8 @@ namespace Restaurant.Products.Entities
         public void ClearCost()
         {
             Cost = null;
+            SourceRecipeId = null;
+            SourceRecipeVersionNumber = null;
         }
     }
 }

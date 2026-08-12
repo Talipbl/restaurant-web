@@ -33,6 +33,7 @@ namespace Restaurant.Inventory.Services
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IStockTransactionRepository _stockTransactionRepository;
         private readonly IStockBatchRepository _stockBatchRepository;
+        private readonly IIngredientCostHistoryRepository _ingredientCostHistoryRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly ISettingProvider _settingProvider;
 
@@ -41,6 +42,7 @@ namespace Restaurant.Inventory.Services
             IRepository<IngredientDefinition, Guid> definitionRepository,
             IStockTransactionRepository stockTransactionRepository,
             IStockBatchRepository stockBatchRepository,
+            IIngredientCostHistoryRepository ingredientCostHistoryRepository,
             ICurrentOrganizationUnit currentOu,
             ISettingProvider settingProvider)
         {
@@ -48,6 +50,7 @@ namespace Restaurant.Inventory.Services
             _definitionRepository = definitionRepository;
             _stockTransactionRepository = stockTransactionRepository;
             _stockBatchRepository = stockBatchRepository;
+            _ingredientCostHistoryRepository = ingredientCostHistoryRepository;
             _currentOu = currentOu;
             _settingProvider = settingProvider;
         }
@@ -402,6 +405,9 @@ namespace Restaurant.Inventory.Services
             // Maliyet güncelleme - Purchase (alış), Transfer (bkz. REST-172, maliyet taşıma) VE
             // Production (bkz. REST-175 - ara ürünün maliyeti üretim maliyetinden hesaplanır) için.
             // Diğer tipler (Sale/Adjustment/Waste/Return) unitCost'u zaten hiç geçmiyor.
+            decimal? costHistoryOldUnitCost = null;
+            decimal? costHistoryNewUnitCost = null;
+
             if (unitCostInBase.HasValue && (type == StockTransactionType.Purchase || type == StockTransactionType.Transfer || type == StockTransactionType.Production))
             {
                 decimal newUnitCost;
@@ -424,12 +430,43 @@ namespace Restaurant.Inventory.Services
                     newUnitCost = totalValue / ingredient.CurrentStock;
                 }
 
+                // bkz. REST-178 - senkron/ucuz maliyet geçmişi: yalnızca gerçek bir değişiklik varsa
+                // yazılır (ör. ağırlıklı ortalama tesadüfen aynı değeri üretebilir). Kayıt BİLEREK
+                // ingredient güncellemesi (aşağıdaki autoSave:true) BAŞARILI olduktan SONRA yazılır -
+                // aksi halde retry mekanizması (bkz. ExecuteWithConcurrencyRetryAsync) bu INSERT'ü
+                // izlemediğinden, başarısız bir deneme sonrası tekrar denemede AYNI context'te hâlâ
+                // "Added" olarak takip edilen ESKİ history nesnesi tekrar eklenmeye çalışılır (bkz.
+                // AbpDbConcurrencyException sonrası yeniden deneme - iki farklı GUID'li satır/aynı ID
+                // çakışması riski).
+                var oldUnitCost = ingredient.UnitCost;
                 ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
+
+                if (oldUnitCost != newUnitCost)
+                {
+                    costHistoryOldUnitCost = oldUnitCost;
+                    costHistoryNewUnitCost = newUnitCost;
+                }
             }
 
             // autoSave: Ingredient.ConcurrencyStamp üzerindeki çakışmayı (bkz. REST-76) ambient
             // Unit of Work'ün sonunu beklemeden HEMEN burada tetikler.
             await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+
+            if (costHistoryOldUnitCost.HasValue)
+            {
+                await _ingredientCostHistoryRepository.InsertAsync(
+                    new IngredientCostHistory(
+                        GuidGenerator.Create(),
+                        ingredient.Id,
+                        ingredient.IngredientDefinitionId,
+                        costHistoryOldUnitCost.Value,
+                        costHistoryNewUnitCost!.Value,
+                        ingredient.Currency,
+                        ingredient.OrganizationUnitId,
+                        referenceNumber: referenceNumber,
+                        transactionType: type),
+                    autoSave: true);
+            }
 
             // bkz. REST-176: eklenen miktar, parti no/SKT doluysa kendi partisine, boşsa
             // izlenmeyen kovaya yazılır - StockBatch değişmezi (SUM(batches) == CurrentStock)

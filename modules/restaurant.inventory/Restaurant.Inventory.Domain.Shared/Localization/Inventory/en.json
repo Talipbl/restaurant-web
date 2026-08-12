@@ -27,6 +27,7 @@
     "Permission:Settings": "Settings",
     "Permission:Manage": "Manage",
     "Permission:StockBatches": "Batches / Expiration",
+    "Permission:CostReports": "Cost Reports",
     "Permission:View": "View",
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
@@ -388,6 +389,21 @@
     "ReceivedAt": "Received At",
     "WithinDays": "Within (Days)",
     "Inventory:BatchNumberRequiredWhenExpirationDateSet": "Batch number is required when an expiration date is provided.",
-    "Setting:ExpirationWarningDays": "Expiration warning threshold (days)"
+    "Setting:ExpirationWarningDays": "Expiration warning threshold (days)",
+
+    "CostTrend": "Cost Trend",
+    "FromDate": "From",
+    "ToDate": "To",
+    "NoCostTrendDataFound": "No cost changes found in the selected date range.",
+    "OldestCost": "Oldest Cost",
+    "LatestCost": "Latest Cost",
+    "Delta": "Change",
+    "PercentageChange": "Change %",
+    "ViewHistory": "View History",
+    "ChangedAt": "Changed At",
+    "OldUnitCost": "Old Unit Cost",
+    "NewUnitCost": "New Unit Cost",
+    "Source": "Source",
+    "ManualEdit": "Manual Edit"
   }
 }

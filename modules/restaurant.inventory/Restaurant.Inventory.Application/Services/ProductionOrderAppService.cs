@@ -6,6 +6,7 @@ using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
 using Restaurant.Recipes;
+using Restaurant.Recipes.BackgroundJobs;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Recipes.Services;
 using Restaurant.Shared;
@@ -17,6 +18,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Settings;
@@ -41,6 +43,7 @@ namespace Restaurant.Inventory.Services
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly ILogger<ProductionOrderAppService> _logger;
+        private readonly IBackgroundJobManager _backgroundJobManager;
 
         public ProductionOrderAppService(
             IProductionOrderRepository productionOrderRepository,
@@ -51,7 +54,8 @@ namespace Restaurant.Inventory.Services
             InventoryManager inventoryManager,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             ICurrentOrganizationUnit currentOu,
-            ILogger<ProductionOrderAppService> logger)
+            ILogger<ProductionOrderAppService> logger,
+            IBackgroundJobManager backgroundJobManager)
         {
             _productionOrderRepository = productionOrderRepository;
             _recipeRepository = recipeRepository;
@@ -62,6 +66,7 @@ namespace Restaurant.Inventory.Services
             _organizationUnitRepository = organizationUnitRepository;
             _currentOu = currentOu;
             _logger = logger;
+            _backgroundJobManager = backgroundJobManager;
         }
 
         [Authorize(Policy = InventoryPermissions.ProductionOrders.View)]
@@ -188,6 +193,12 @@ namespace Restaurant.Inventory.Services
                 unitCost: productionOrder.UnitCost,
                 referenceNumber: productionNumber,
                 notes: L["Note:ProductionOutput", productionNumber].Value);
+
+            // bkz. REST-178: üretilen ara ürünün maliyeti değişti - asenkron yeniden hesabı tetikle.
+            await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+            {
+                IngredientDefinitionIds = new List<Guid> { outputIngredient.IngredientDefinitionId }
+            });
 
             await _productionOrderRepository.InsertAsync(productionOrder);
 

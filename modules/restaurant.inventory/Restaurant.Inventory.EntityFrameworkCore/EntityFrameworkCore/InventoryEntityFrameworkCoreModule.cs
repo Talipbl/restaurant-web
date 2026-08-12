@@ -30,6 +30,7 @@ public class InventoryEntityFrameworkCoreModule : AbpModule
             options.AddRepository<StockTransaction, EfCoreStockTransactionRepository>();
             options.AddRepository<ProductionOrder, EfCoreProductionOrderRepository>();
             options.AddRepository<StockBatch, EfCoreStockBatchRepository>();
+            options.AddRepository<IngredientCostHistory, EfCoreIngredientCostHistoryRepository>();
         });
         
         Configure<AbpDbContextOptions>(options =>

@@ -86,6 +86,13 @@ public class InventoryPermissions
         public const string View = Default + ".View";
     }
 
+    /// <summary>Maliyet geçmişi/trend raporu (bkz. REST-178) - salt görünürlük, ayrı bir düzenleme yetkisi yok.</summary>
+    public static class CostReports
+    {
+        public const string Default = GroupName + ".CostReports";
+        public const string View = Default + ".View";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(InventoryPermissions));

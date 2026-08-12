@@ -4,12 +4,14 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
+using Restaurant.Recipes.BackgroundJobs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Services
@@ -28,19 +30,22 @@ namespace Restaurant.Inventory.Services
         private readonly ISupplierRepository _supplierRepository;
         private readonly IIngredientDefinitionRepository _definitionRepository;
         private readonly InventoryManager _inventoryManager;
+        private readonly IBackgroundJobManager _backgroundJobManager;
 
         public GoodsReceiptAppService(
             IGoodsReceiptRepository goodsReceiptRepository,
             IPurchaseOrderRepository purchaseOrderRepository,
             ISupplierRepository supplierRepository,
             IIngredientDefinitionRepository definitionRepository,
-            InventoryManager inventoryManager)
+            InventoryManager inventoryManager,
+            IBackgroundJobManager backgroundJobManager)
         {
             _goodsReceiptRepository = goodsReceiptRepository;
             _purchaseOrderRepository = purchaseOrderRepository;
             _supplierRepository = supplierRepository;
             _definitionRepository = definitionRepository;
             _inventoryManager = inventoryManager;
+            _backgroundJobManager = backgroundJobManager;
         }
 
         [Authorize(Policy = ProcurementPermissions.GoodsReceipts.View)]
@@ -192,6 +197,14 @@ namespace Restaurant.Inventory.Services
                     batchNumber: lineInput.BatchNumber,
                     expirationDate: lineInput.ExpirationDate);
             }
+
+            // bkz. REST-178: irsaliyedeki TÜM satırların malzeme tanımları TEK bir job'ta kuyruğa
+            // bırakılır (gerçekten maliyet değişmemiş olsa bile - yeniden hesap idempotent/ucuz) -
+            // kullanıcı isteğini bloklamaz.
+            await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+            {
+                IngredientDefinitionIds = resolvedLines.Select(x => x.PoLine.IngredientDefinitionId).Distinct().ToList()
+            });
 
             var supplier = await _supplierRepository.GetAsync(purchaseOrder.SupplierId);
             return await MapToDtoAsync(goodsReceipt, purchaseOrder, supplier, definitions, threshold);

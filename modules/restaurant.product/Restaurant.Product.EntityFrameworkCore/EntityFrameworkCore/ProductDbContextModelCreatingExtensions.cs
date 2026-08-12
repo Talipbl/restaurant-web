@@ -166,6 +166,14 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasMaxLength(3)
                 .IsRequired(false);
 
+            // bkz. REST-178 - maliyet kaynağı izleme. FK YOK (Product modülü Recipe modülüne
+            // bağımlı değil).
+            b.Property(x => x.SourceRecipeId)
+                .IsRequired(false);
+
+            b.Property(x => x.SourceRecipeVersionNumber)
+                .IsRequired(false);
+
             // Product -> ProductOrganizationUnit ilişkisi Product entity'sinin konfigürasyonunda
             // (HasMany(x => x.ProductOrganizationUnits)) tanımlanıyor; burada tekrar tanımlanırsa
             // EF Core aynı ProductId FK'sı için ikinci, adsız bir ilişki daha oluşturuyor
@@ -182,6 +190,46 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .HasDatabaseName("IX_Product_ProductOrganizationUnits_TenantId_OrganizationUnitId");
+
+            // bkz. REST-178 - bir reçete silinirken kaynak olduğu TÜM satırları bulmak için
+            // (ClearProductCostBySourceRecipeIdAsync).
+            b.HasIndex(x => x.SourceRecipeId)
+                .HasDatabaseName("IX_Product_ProductOrganizationUnits_SourceRecipeId");
+        });
+
+        builder.Entity<ProductCostSnapshot>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(ProductDbProperties.DbTablePrefix + "ProductCostSnapshots", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.ProductId)
+                .IsRequired();
+
+            b.Property(x => x.Cost)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.Currency)
+                .HasMaxLength(3)
+                .IsRequired();
+
+            b.Property(x => x.SourceRecipeId)
+                .IsRequired();
+
+            b.Property(x => x.SourceRecipeVersionNumber)
+                .IsRequired();
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // Bir ürünün bir şubedeki maliyet trendi için (tarihe göre - CreationTime)
+            b.HasIndex(x => new { x.ProductId, x.OrganizationUnitId, x.CreationTime })
+                .HasDatabaseName("IX_Product_ProductCostSnapshots_ProductId_OrganizationUnitId_CreationTime");
         });
 
         builder.Entity<ProductCategory>(b =>

@@ -71,7 +71,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         var link = new ProductOrganizationUnit(Guid.NewGuid(), productId, organizationUnitId);
         if (cost.HasValue)
         {
-            link.UpdateCost(cost.Value, "TRY");
+            link.UpdateCost(cost.Value, "TRY", Guid.NewGuid(), 1);
         }
 
         return await _productOrganizationUnitRepository.InsertAsync(link, autoSave: true);
@@ -250,7 +250,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
             var productOrganizationUnit = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
                 x => x.ProductId == product.Id && x.OrganizationUnitId == branch.Id);
-            productOrganizationUnit!.UpdateCost(999m, "TRY");
+            productOrganizationUnit!.UpdateCost(999m, "TRY", Guid.NewGuid(), 1);
             await _productOrganizationUnitRepository.UpdateAsync(productOrganizationUnit, autoSave: true);
 
             return order.Id;

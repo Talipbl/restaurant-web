@@ -333,19 +333,13 @@ namespace Restaurant.Recipes.Services
 
             await _recipeRepository.DeleteAsync(recipe);
 
-            // Şubeye özel bir reçete silindiğinde, atandığı şube(ler)in hesaplanan maliyeti artık
-            // geçersiz (bayat) kalmasın. Tenant geneli reçete silindiğinde ise hangi şube(ler)in,
-            // maliyeti bu reçeteden geldiği izlenmediğinden güvenle temizlenemiyor - bilinen bir
-            // sınırlama; gerekirse UpdateProductCostFromRecipeAsync başka bir reçeteyle yeniden
-            // senkronize edilmeli.
-            // bkz. REST-202: yalnızca çıktısı Product olan reçetelerin ProductOrganizationUnit.Cost
-            // kaydı vardır - ara ürün/phantom reçetelerde temizlenecek bir maliyet kaydı yok.
-            if (recipe.OutputProductId.HasValue && !recipe.IsTenantWide)
+            // bkz. REST-178: maliyetin hangi reçeteden geldiği artık izlendiğinden (SourceRecipeId),
+            // tenant geneli/şubeye özel ayrımı yapmaya gerek yok - bu reçeteden GERÇEKTEN maliyet
+            // almış TÜM şubeler (kaç şube olursa olsun) doğru şekilde temizlenir. bkz. REST-202:
+            // yalnızca çıktısı Product olan reçetelerin ProductOrganizationUnit.Cost kaydı vardır.
+            if (recipe.OutputProductId.HasValue)
             {
-                foreach (var organizationUnitId in recipe.OrganizationUnitIds)
-                {
-                    await _productManager.ClearProductCostForOrganizationUnitAsync(recipe.OutputProductId.Value, organizationUnitId);
-                }
+                await _productManager.ClearProductCostBySourceRecipeIdAsync(recipe.Id);
             }
         }
 
@@ -389,6 +383,19 @@ namespace Restaurant.Recipes.Services
         [Authorize(Policy = RecipePermissions.Recipes.UpdateProductCostFromRecipe)]
         public async Task UpdateProductCostFromRecipeAsync(Guid recipeId)
         {
+            await UpdateProductCostFromRecipeInternalAsync(recipeId);
+        }
+
+        /// <summary>
+        /// bkz. REST-178 - `UpdateProductCostFromRecipeAsync`'in yetkilendirmesiz (attribute'suz) hali:
+        /// `RecalculateRecipeCostsJob` background job'ı kullanıcı/izin bağlamı olmadan çalıştığından
+        /// `[Authorize]` işaretli genel metodu ÇAĞIRAMAZ (AuthorizationInterceptor reddeder) - bu
+        /// yüzden asıl mantık buraya taşındı, genel metod ince bir sarmalayıcı haline geldi.
+        /// `internal` - yalnızca aynı derlemedeki (Restaurant.Recipe.Application) job tarafından
+        /// doğrudan çağrılır, HTTP üzerinden asla erişilemez.
+        /// </summary>
+        internal async Task UpdateProductCostFromRecipeInternalAsync(Guid recipeId)
+        {
             var recipe = await _recipeRepository.GetAsync(recipeId);
 
             // bkz. REST-202: maliyet senkronizasyonu yalnızca çıktısı Product olan reçeteler için
@@ -417,11 +424,14 @@ namespace Restaurant.Recipes.Services
                     continue;
                 }
 
+                // bkz. REST-178 - maliyet kaynağı izleme: hangi reçete/versiyon bu maliyeti yazdı.
                 await _productManager.UpdateProductCostForOrganizationUnitAsync(
                     costDto.OutputProductId!.Value,
                     organizationUnitId,
                     costDto.CostPerPortion,
-                    costDto.Currency
+                    costDto.Currency,
+                    recipe.Id,
+                    recipe.CurrentVersionNumber
                 );
             }
         }

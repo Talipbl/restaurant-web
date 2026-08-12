@@ -4,6 +4,7 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
+using Restaurant.Recipes.BackgroundJobs;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
@@ -14,6 +15,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Settings;
@@ -32,9 +34,11 @@ namespace Restaurant.Inventory.Services
         private readonly ISupplierRepository _supplierRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly IStockBatchRepository _stockBatchRepository;
+        private readonly IIngredientCostHistoryRepository _ingredientCostHistoryRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly InventoryManager _inventoryManager;
         private readonly IRecipeRepository _recipeRepository;
+        private readonly IBackgroundJobManager _backgroundJobManager;
 
         public IngredientAppService(
             IIngredientRepository ingredientRepository,
@@ -42,18 +46,22 @@ namespace Restaurant.Inventory.Services
             ISupplierRepository supplierRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             IStockBatchRepository stockBatchRepository,
+            IIngredientCostHistoryRepository ingredientCostHistoryRepository,
             ICurrentOrganizationUnit currentOu,
             InventoryManager inventoryManager,
-            IRecipeRepository recipeRepository)
+            IRecipeRepository recipeRepository,
+            IBackgroundJobManager backgroundJobManager)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
             _supplierRepository = supplierRepository;
             _organizationUnitRepository = organizationUnitRepository;
             _stockBatchRepository = stockBatchRepository;
+            _ingredientCostHistoryRepository = ingredientCostHistoryRepository;
             _currentOu = currentOu;
             _inventoryManager = inventoryManager;
             _recipeRepository = recipeRepository;
+            _backgroundJobManager = backgroundJobManager;
         }
 
         [Authorize(Policy = InventoryPermissions.Ingredients.View)]
@@ -346,7 +354,32 @@ namespace Restaurant.Inventory.Services
             await _definitionRepository.UpdateAsync(definition);
 
             // Şubeye özel stok/maliyet bilgilerini güncelle
+            // bkz. REST-178 - senkron/ucuz maliyet geçmişi: yalnızca gerçek bir değişiklik varsa yazılır.
+            var oldUnitCost = ingredient.UnitCost;
             ingredient.SetUnitCost(input.UnitCost, input.Currency);
+
+            if (oldUnitCost != input.UnitCost)
+            {
+                await _ingredientCostHistoryRepository.InsertAsync(
+                    new IngredientCostHistory(
+                        GuidGenerator.Create(),
+                        ingredient.Id,
+                        ingredient.IngredientDefinitionId,
+                        oldUnitCost,
+                        input.UnitCost,
+                        input.Currency,
+                        ingredient.OrganizationUnitId,
+                        referenceNumber: null,
+                        transactionType: null),
+                    autoSave: true);
+
+                // bkz. REST-178 - manuel maliyet düzenlemesi de asenkron reçete/ürün maliyet
+                // yeniden hesabını tetikler.
+                await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+                {
+                    IngredientDefinitionIds = new List<Guid> { ingredient.IngredientDefinitionId }
+                });
+            }
             ingredient.SetReorderPoint(input.ReorderPoint);
             ingredient.SetTargetStockLevel(input.TargetStockLevel);
             ingredient.SetPreferredSupplier(input.PreferredSupplierId);

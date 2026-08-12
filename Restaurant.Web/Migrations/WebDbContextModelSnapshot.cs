@@ -233,6 +233,77 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Inventory_Ingredients", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant.Inventory.Entities.IngredientCostHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<Guid>("IngredientDefinitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IngredientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("NewUnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("OldUnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int?>("TransactionType")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientDefinitionId");
+
+                    b.HasIndex("IngredientId")
+                        .HasDatabaseName("IX_IngredientCostHistories_IngredientId");
+
+                    b.HasIndex("OrganizationUnitId", "IngredientDefinitionId", "CreationTime")
+                        .HasDatabaseName("IX_IngredientCostHistories_OrganizationUnitId_IngredientDefinitionId_CreationTime");
+
+                    b.ToTable("Inventory_IngredientCostHistories", (string)null);
+                });
+
             modelBuilder.Entity("Restaurant.Inventory.Entities.IngredientDefinition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1647,6 +1718,64 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Product_ProductCategories", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant.Products.Entities.ProductCostSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SourceRecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SourceRecipeVersionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "OrganizationUnitId", "CreationTime")
+                        .HasDatabaseName("IX_Product_ProductCostSnapshots_ProductId_OrganizationUnitId_CreationTime");
+
+                    b.ToTable("Product_ProductCostSnapshots", (string)null);
+                });
+
             modelBuilder.Entity("Restaurant.Products.Entities.ProductOrganizationUnit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1713,11 +1842,20 @@ namespace Restaurant.Web.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SourceRecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("SourceRecipeVersionNumber")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SourceRecipeId")
+                        .HasDatabaseName("IX_Product_ProductOrganizationUnits_SourceRecipeId");
 
                     b.HasIndex("ProductId", "OrganizationUnitId")
                         .IsUnique()
@@ -3903,6 +4041,21 @@ namespace Restaurant.Web.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("PreferredSupplier");
+                });
+
+            modelBuilder.Entity("Restaurant.Inventory.Entities.IngredientCostHistory", b =>
+                {
+                    b.HasOne("Restaurant.Inventory.Entities.IngredientDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Restaurant.Inventory.Entities.Ingredient", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Restaurant.Inventory.Entities.IngredientDefinition", b =>

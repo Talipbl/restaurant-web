@@ -58,6 +58,9 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
 
         var stockBatches = myGroup.AddPermission(InventoryPermissions.StockBatches.Default, L("Permission:StockBatches"));
         stockBatches.AddChild(InventoryPermissions.StockBatches.View, L("Permission:View"));
+
+        var costReports = myGroup.AddPermission(InventoryPermissions.CostReports.Default, L("Permission:CostReports"));
+        costReports.AddChild(InventoryPermissions.CostReports.View, L("Permission:View"));
     }
 
     private static LocalizableString L(string name)

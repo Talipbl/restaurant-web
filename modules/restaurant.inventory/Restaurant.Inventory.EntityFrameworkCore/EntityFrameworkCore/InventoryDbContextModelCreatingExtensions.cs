@@ -1182,5 +1182,73 @@ public static class InventoryDbContextModelCreatingExtensions
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);
         });
+
+        builder.Entity<IngredientCostHistory>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "IngredientCostHistories", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.IngredientId)
+                .IsRequired();
+
+            b.Property(x => x.IngredientDefinitionId)
+                .IsRequired();
+
+            b.Property(x => x.OldUnitCost)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.NewUnitCost)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.Currency)
+                .IsRequired()
+                .HasMaxLength(3);
+
+            b.Property(x => x.ReferenceNumber)
+                .HasMaxLength(StockTransactionConsts.MaxReferenceNumberLength)
+                .IsRequired(false);
+
+            b.Property(x => x.TransactionType)
+                .IsRequired(false);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // IngredientCostHistory -> Ingredient (many-to-one) - geçmişe dönük kayıt, Restrict.
+            b.HasOne<Ingredient>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // IngredientCostHistory -> IngredientDefinition (many-to-one, denormalize edilmiş
+            // rapor alanı) - tanım silinmez ama yine de Restrict.
+            b.HasOne<IngredientDefinition>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // Trend/"en çok zamlanan malzemeler" raporu için (bkz. IIngredientCostHistoryRepository.GetListAsync)
+            b.HasIndex(x => new { x.OrganizationUnitId, x.IngredientDefinitionId, x.CreationTime })
+                .HasDatabaseName("IX_IngredientCostHistories_OrganizationUnitId_IngredientDefinitionId_CreationTime");
+
+            b.HasIndex(x => x.IngredientId)
+                .HasDatabaseName("IX_IngredientCostHistories_IngredientId");
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
     }
 }

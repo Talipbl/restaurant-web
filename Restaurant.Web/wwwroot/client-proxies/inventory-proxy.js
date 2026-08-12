@@ -611,6 +611,30 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.costReport
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.costReport');
+
+    // NOT: bkz. REST-178 - CostReportController ile birebir eşleşecek şekilde elle eklendi
+    // (diğer fonksiyonlar `abp generate-proxy` ile üretiliyor).
+    restaurant.inventory.controllers.costReport.getMostInflatedIngredients = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/cost-reports/most-inflated-ingredients' + abp.utils.buildQueryString([{ name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.costReport.getIngredientCostHistory = function(ingredientDefinitionId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/cost-reports/ingredients/' + ingredientDefinitionId + '/history' + abp.utils.buildQueryString([{ name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

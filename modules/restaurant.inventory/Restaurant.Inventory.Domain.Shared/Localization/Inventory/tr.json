@@ -27,6 +27,7 @@
     "Permission:Settings": "Ayarlar",
     "Permission:Manage": "Yönet",
     "Permission:StockBatches": "Partiler / SKT",
+    "Permission:CostReports": "Maliyet Raporları",
     "Permission:View": "Görüntüle",
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
@@ -389,6 +390,21 @@
     "ReceivedAt": "Kabul Tarihi",
     "WithinDays": "Eşik (Gün)",
     "Inventory:BatchNumberRequiredWhenExpirationDateSet": "Son kullanma tarihi girildiğinde parti numarası zorunludur.",
-    "Setting:ExpirationWarningDays": "SKT uyarı eşiği (gün)"
+    "Setting:ExpirationWarningDays": "SKT uyarı eşiği (gün)",
+
+    "CostTrend": "Maliyet Trendi",
+    "FromDate": "Başlangıç",
+    "ToDate": "Bitiş",
+    "NoCostTrendDataFound": "Seçili tarih aralığında maliyet değişikliği bulunamadı.",
+    "OldestCost": "Eski Maliyet",
+    "LatestCost": "Güncel Maliyet",
+    "Delta": "Fark",
+    "PercentageChange": "Değişim %",
+    "ViewHistory": "Geçmişi Görüntüle",
+    "ChangedAt": "Değişim Tarihi",
+    "OldUnitCost": "Eski Birim Maliyet",
+    "NewUnitCost": "Yeni Birim Maliyet",
+    "Source": "Kaynak",
+    "ManualEdit": "Manuel Düzenleme"
   }
 }

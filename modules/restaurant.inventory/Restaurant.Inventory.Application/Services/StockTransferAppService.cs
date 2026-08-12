@@ -3,6 +3,7 @@ using Restaurant.Inventory.Dtos.StockTransferDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
+using Restaurant.Recipes.BackgroundJobs;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
@@ -12,6 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
@@ -50,6 +52,7 @@ namespace Restaurant.Inventory.Services
         private readonly InventoryManager _inventoryManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
+        private readonly IBackgroundJobManager _backgroundJobManager;
 
         public StockTransferAppService(
             IStockTransferRepository stockTransferRepository,
@@ -59,7 +62,8 @@ namespace Restaurant.Inventory.Services
             IStockBatchRepository stockBatchRepository,
             InventoryManager inventoryManager,
             ICurrentOrganizationUnit currentOu,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            IBackgroundJobManager backgroundJobManager)
         {
             _stockTransferRepository = stockTransferRepository;
             _ingredientRepository = ingredientRepository;
@@ -69,6 +73,7 @@ namespace Restaurant.Inventory.Services
             _inventoryManager = inventoryManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
+            _backgroundJobManager = backgroundJobManager;
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.View)]
@@ -320,6 +325,15 @@ namespace Restaurant.Inventory.Services
                             expirationDate: allocation.ExpirationDate);
                     }
                 }
+
+                // bkz. REST-178: bu transfer teslimatındaki TÜM malzeme tanımları TEK job'ta.
+                if (definitionIds.Count > 0)
+                {
+                    await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+                    {
+                        IngredientDefinitionIds = definitionIds
+                    });
+                }
             }
 
             return await BuildDtoAsync(stockTransfer);
@@ -339,6 +353,8 @@ namespace Restaurant.Inventory.Services
             await _stockTransferRepository.UpdateAsync(stockTransfer);
 
             // İptal edilen transferin kaynak şubeden düşülen stoğu geri yüklenir.
+            var restoredDefinitionIds = new List<Guid>();
+
             foreach (var line in stockTransfer.Lines)
             {
                 if (line.ReceivedQuantity is null)
@@ -357,8 +373,19 @@ namespace Restaurant.Inventory.Services
                             unitCost: line.UnitCostAtSend,
                             referenceNumber: stockTransfer.TransferNumber,
                             notes: L["Note:TransferCancelled", stockTransfer.TransferNumber].Value);
+
+                        restoredDefinitionIds.Add(line.IngredientDefinitionId);
                     }
                 }
+            }
+
+            // bkz. REST-178: bu iptaldeki TÜM malzeme tanımları TEK job'ta.
+            if (restoredDefinitionIds.Count > 0)
+            {
+                await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+                {
+                    IngredientDefinitionIds = restoredDefinitionIds.Distinct().ToList()
+                });
             }
 
             return await BuildDtoAsync(stockTransfer);
