@@ -276,8 +276,47 @@
     </div>
 </div>
 
+<!-- Allergens Modal (shared, populated dynamically per ürün - bkz. REST-179) -->
+<div class="modal fade" id="allergensModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L["Allergens"] &mdash; <span id="AllergensModal_ProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="AllergensModal_ProductId" />
+
+                <div id="AllergensModal_UnknownBadge" class="alert alert-warning d-none">@L["AllergensUnknownHint"]</div>
+
+                <label class="form-label">@L["DerivedAllergens"]</label>
+                <div id="AllergensModal_DerivedList" class="mb-3"></div>
+
+                <div id="AllergensModal_NutritionSection" class="mb-3 d-none">
+                    <label class="form-label">@L["Nutrition"]</label>
+                    <div id="AllergensModal_NutritionSummary"></div>
+                </div>
+
+                <hr />
+
+                <label class="form-label">@L["ManualAllergens"]</label>
+                <div class="form-text mb-1">@L["ManualAllergensHint"]</div>
+                <div id="AllergensModal_ManualCheckboxes" class="border rounded p-2 mb-2"></div>
+
+                <label class="form-label">@L["CrossContaminationNote"]</label>
+                <textarea class="form-control" id="AllergensModal_CrossContaminationNote" rows="2"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+                <button type="button" class="btn btn-primary" id="AllergensModal_SaveButton">@L["Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section scripts
 {
     <script src="~/client-proxies/product-proxy.js"></script>
+    <script src="~/client-proxies/inventory-proxy.js"></script>
     <script src="~/Pages/Products/Index.js"></script>
 }

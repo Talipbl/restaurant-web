@@ -61,6 +61,10 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
 
         var costReports = myGroup.AddPermission(InventoryPermissions.CostReports.Default, L("Permission:CostReports"));
         costReports.AddChild(InventoryPermissions.CostReports.View, L("Permission:View"));
+
+        var allergens = myGroup.AddPermission(InventoryPermissions.Allergens.Default, L("Permission:Allergens"));
+        allergens.AddChild(InventoryPermissions.Allergens.View, L("Permission:View"));
+        allergens.AddChild(InventoryPermissions.Allergens.ManageManualOverride, L("Permission:ManageManualOverride"));
     }
 
     private static LocalizableString L(string name)

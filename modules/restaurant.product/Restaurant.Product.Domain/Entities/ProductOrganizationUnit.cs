@@ -1,3 +1,4 @@
+using Restaurant.Inventory;
 using Restaurant.Shared.Organizations;
 using System;
 using Volo.Abp;
@@ -38,6 +39,15 @@ namespace Restaurant.Products.Entities
         public Guid? SourceRecipeId { get; private set; }
 
         public int? SourceRecipeVersionNumber { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-179 - türetilen alerjen listesine ELLE eklenen alerjen(ler)/çapraz bulaşma
+        /// uyarısı. Şubeye özeldir (aynı fırın/fritoz fiziksel bir şube gerçeğidir) ve otomatik
+        /// türetme tarafından ASLA silinmez/ezilmez - gösterilen liste türetilen ∪ bu alan.
+        /// </summary>
+        public AllergenType ManualAllergenTags { get; private set; }
+
+        public string? ManualCrossContaminationNote { get; private set; }
 
         public Guid? TenantId { get; set; }
 
@@ -86,6 +96,13 @@ namespace Restaurant.Products.Entities
             Cost = null;
             SourceRecipeId = null;
             SourceRecipeVersionNumber = null;
+        }
+
+        /// <summary>bkz. ManualAllergenTags - not vermeden sadece etiket, ya da yalnızca not (ör. "fındık izi içerebilir") verilebilir.</summary>
+        public void SetManualAllergenInfo(AllergenType allergenTags, string? crossContaminationNote)
+        {
+            ManualAllergenTags = allergenTags;
+            ManualCrossContaminationNote = crossContaminationNote;
         }
     }
 }

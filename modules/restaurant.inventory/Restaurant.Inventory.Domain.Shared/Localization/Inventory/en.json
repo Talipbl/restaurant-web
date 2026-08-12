@@ -28,6 +28,8 @@
     "Permission:Manage": "Manage",
     "Permission:StockBatches": "Batches / Expiration",
     "Permission:CostReports": "Cost Reports",
+    "Permission:Allergens": "Allergens & Nutrition",
+    "Permission:ManageManualOverride": "Manage Manual Override",
     "Permission:View": "View",
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
@@ -404,6 +406,28 @@
     "OldUnitCost": "Old Unit Cost",
     "NewUnitCost": "New Unit Cost",
     "Source": "Source",
-    "ManualEdit": "Manual Edit"
+    "ManualEdit": "Manual Edit",
+
+    "Allergens": "Allergens",
+    "Nutrition": "Nutrition",
+    "NutritionPerBaseUnitHint": "Values are per 1 base unit (e.g. per kg/lt/pcs).",
+    "Calories": "Calories (kcal)",
+    "Protein": "Protein (g)",
+    "Fat": "Fat (g)",
+    "Carbs": "Carbs (g)",
+    "Allergen_Gluten": "Gluten",
+    "Allergen_Crustaceans": "Crustaceans",
+    "Allergen_Eggs": "Eggs",
+    "Allergen_Fish": "Fish",
+    "Allergen_Peanuts": "Peanuts",
+    "Allergen_Soybeans": "Soybeans",
+    "Allergen_Milk": "Milk",
+    "Allergen_Nuts": "Tree Nuts",
+    "Allergen_Celery": "Celery",
+    "Allergen_Mustard": "Mustard",
+    "Allergen_Sesame": "Sesame",
+    "Allergen_Sulphites": "Sulphites",
+    "Allergen_Lupin": "Lupin",
+    "Allergen_Molluscs": "Molluscs"
   }
 }

@@ -90,6 +90,21 @@
     "Product:DirectStockLinkRequiresUnitCode": "A direct-stock-link product must have a unit selected",
     "Product:NonDirectStockLinkCannotHaveStockFields": "Stock item/quantity/unit can only be set when stock mode is Direct Stock Link",
     "Product:StockIngredientDefinitionNotFound": "Ingredient definition {IngredientDefinitionId} does not exist",
-    "Product:StockUnitIncompatible": "Unit '{UnitCode}' is not valid for '{IngredientName}'"
+    "Product:StockUnitIncompatible": "Unit '{UnitCode}' is not valid for '{IngredientName}'",
+
+    "Allergens": "Allergens",
+    "DerivedAllergens": "Derived Allergens",
+    "AllergensUnknownHint": "This product has no active recipe in this branch - the allergen list could not be derived and should not be treated as \"no allergens\".",
+    "NoAllergensFound": "No allergens found in this product's recipe.",
+    "ManualAllergens": "Manually Added Allergens",
+    "ManualAllergensHint": "Added on top of the derived list (e.g. cross-contamination) - never overwritten by automatic recalculation.",
+    "CrossContaminationNote": "Cross-Contamination Note",
+    "Nutrition": "Nutrition",
+    "Calories": "Calories",
+    "Protein": "Protein",
+    "Fat": "Fat",
+    "Carbs": "Carbs",
+    "Close": "Close",
+    "AllergenInfoSaved": "Allergen information saved successfully."
   }
 }

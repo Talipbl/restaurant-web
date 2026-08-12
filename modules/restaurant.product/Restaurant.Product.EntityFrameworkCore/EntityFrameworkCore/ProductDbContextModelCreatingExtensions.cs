@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Restaurant.Inventory;
 using Restaurant.Products.Constants;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
@@ -173,6 +174,13 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.Property(x => x.SourceRecipeVersionNumber)
                 .IsRequired(false);
+
+            // bkz. REST-179 - elle eklenen alerjen/çapraz bulaşma uyarısı (şubeye özel).
+            b.Property(x => x.ManualAllergenTags)
+                .HasDefaultValue(AllergenType.None);
+
+            b.Property(x => x.ManualCrossContaminationNote)
+                .HasMaxLength(500);
 
             // Product -> ProductOrganizationUnit ilişkisi Product entity'sinin konfigürasyonunda
             // (HasMany(x => x.ProductOrganizationUnits)) tanımlanıyor; burada tekrar tanımlanırsa

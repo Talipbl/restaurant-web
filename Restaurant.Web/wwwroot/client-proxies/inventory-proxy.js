@@ -635,6 +635,31 @@
 
   })();
 
+  // controller restaurant.inventory.controllers.allergen
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.allergen');
+
+    // bkz. REST-179 - AllergenController ile birebir eşleşecek şekilde elle eklendi
+    // (diğer fonksiyonlar `abp generate-proxy` ile üretiliyor).
+    restaurant.inventory.controllers.allergen.getProductAllergenInfo = function(productId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/allergens/products/' + productId,
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.allergen.updateManualAllergenInfo = function(productId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/allergens/products/' + productId + '/manual-info',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+  })();
+
 })();
 
 

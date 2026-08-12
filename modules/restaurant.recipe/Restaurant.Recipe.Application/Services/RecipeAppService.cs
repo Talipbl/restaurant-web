@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
+using Restaurant.Inventory;
 using Restaurant.Inventory.Entities;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Services;
+using Restaurant.Recipes.BackgroundJobs;
 using Restaurant.Recipes.Dtos;
 using Restaurant.Recipes.Permissions;
 using Restaurant.Recipes.Repositories;
@@ -14,6 +16,7 @@ using System.Linq.Dynamic.Core;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
@@ -34,6 +37,7 @@ namespace Restaurant.Recipes.Services
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
+        private readonly IBackgroundJobManager _backgroundJobManager;
 
         // ✅ Cross-module domain service
         private readonly ProductManager _productManager;
@@ -48,6 +52,7 @@ namespace Restaurant.Recipes.Services
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
+            IBackgroundJobManager backgroundJobManager,
             RecipeManager recipeManager,
             ProductManager productManager)
         {
@@ -60,6 +65,7 @@ namespace Restaurant.Recipes.Services
             _organizationUnitRepository = organizationUnitRepository;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
+            _backgroundJobManager = backgroundJobManager;
             _recipeManager = recipeManager;
             _productManager = productManager;
         }
@@ -182,6 +188,12 @@ namespace Restaurant.Recipes.Services
             // 7. Persist
             await _recipeRepository.InsertAsync(recipe);
 
+            // bkz. REST-179 - yeni reçetenin (kendisi üretim reçetesiyse) ve olası üst
+            // reçetelerin (kendisi henüz kimse tarafından alt reçete olarak kullanılamayacağından
+            // pratikte yalnızca kendisi) alerjen/nutrisyon bilgisi asenkron hesaplanır.
+            await _backgroundJobManager.EnqueueAsync<RecalculateIngredientAllergenInfoJobArgs>(
+                new RecalculateIngredientAllergenInfoJobArgs { RecipeIds = new List<Guid> { recipe.Id } });
+
             // 8. Map to DTO
             return await MapToRecipeDtoWithDetailsAsync(recipe);
         }
@@ -220,9 +232,11 @@ namespace Restaurant.Recipes.Services
             // OutputIngredientDefinitionId) bir değişiklik VARSA, ESKİ hal kapanan bir
             // RecipeVersion'a donar ve canlı versiyon numarası ilerletilir - yalnızca Name/
             // Description değiştiyse hiçbir versiyon satırı yazılmaz (kabul kriteri).
-            if (HasVersionableChanges(
-                    oldPortionSize, oldPortionUnit, oldOutputIngredientDefinitionId, oldItems, oldSubRecipes,
-                    recipe.PortionSize, recipe.PortionUnit, recipe.OutputIngredientDefinitionId, input.Items, subRecipeInputs))
+            var hasVersionableChanges = HasVersionableChanges(
+                oldPortionSize, oldPortionUnit, oldOutputIngredientDefinitionId, oldItems, oldSubRecipes,
+                recipe.PortionSize, recipe.PortionUnit, recipe.OutputIngredientDefinitionId, input.Items, subRecipeInputs);
+
+            if (hasVersionableChanges)
             {
                 var closedAt = Clock.Now;
 
@@ -273,6 +287,15 @@ namespace Restaurant.Recipes.Services
 
             // 5. Persist
             await _recipeRepository.UpdateAsync(recipe);
+
+            // bkz. REST-179 - reçete yapısı (Items/SubRecipes/OutputIngredientDefinitionId)
+            // GERÇEKTEN değiştiyse (RecipeVersion'ı tetikleyen AYNI sinyal), kendisinin ve olası
+            // üst reçetelerin alerjen/nutrisyon bilgisi asenkron yeniden hesaplanır.
+            if (hasVersionableChanges)
+            {
+                await _backgroundJobManager.EnqueueAsync<RecalculateIngredientAllergenInfoJobArgs>(
+                    new RecalculateIngredientAllergenInfoJobArgs { RecipeIds = new List<Guid> { recipe.Id } });
+            }
 
             return await MapToRecipeDtoWithDetailsAsync(recipe);
         }
@@ -434,6 +457,147 @@ namespace Restaurant.Recipes.Services
                     recipe.CurrentVersionNumber
                 );
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-179 - `RecalculateIngredientAllergenInfoJob` tarafından çağrılır (aynı
+        /// internal-çünkü-job-user-context'siz gerekçesi, bkz. UpdateProductCostFromRecipeInternalAsync).
+        /// Yalnızca çıktısı bir IngredientDefinition olan (üretim) reçeteler için anlamlıdır -
+        /// o tanımın KENDİ AllergenTags/nutrisyon alanlarını bu reçeteden türetilerek yazar.
+        /// </summary>
+        internal async Task RecomputeIngredientAllergenInfoInternalAsync(Guid recipeId)
+        {
+            var recipe = await _recipeRepository.GetAsync(recipeId);
+
+            if (!recipe.OutputIngredientDefinitionId.HasValue)
+            {
+                // Savunma amaçlı - job'ın BFS'i zaten yalnızca bu koşulu sağlayan reçeteleri toplar.
+                return;
+            }
+
+            var derived = await DeriveAllergenInfoRecursiveAsync(recipe, new HashSet<Guid>(), depth: 0);
+
+            var targetDefinition = await _ingredientDefinitionRepository.GetAsync(recipe.OutputIngredientDefinitionId.Value);
+
+            // derived, recipe.PortionUnit'in TEK biriminin değerleridir (bkz. DeriveAllergenInfoRecursiveAsync);
+            // hedef tanımın "per base unit" konvansiyonuna çevrilir (bkz. Ingredient.ConvertUnitCostToBaseUnit
+            // İLE AYNI matematik - miktar çarpılırken yoğunluk bölünür).
+            var baseUnitsPerPortionUnit = targetDefinition.ConvertToBaseUnit(1, recipe.PortionUnit);
+
+            targetDefinition.SetAllergenInfo(
+                derived.Tags,
+                derived.Calories.HasValue ? derived.Calories.Value / baseUnitsPerPortionUnit : null,
+                derived.Protein.HasValue ? derived.Protein.Value / baseUnitsPerPortionUnit : null,
+                derived.Fat.HasValue ? derived.Fat.Value / baseUnitsPerPortionUnit : null,
+                derived.Carbs.HasValue ? derived.Carbs.Value / baseUnitsPerPortionUnit : null);
+
+            await _ingredientDefinitionRepository.UpdateAsync(targetDefinition, autoSave: true);
+        }
+
+        /// <summary>
+        /// bkz. REST-179 - CalculateCostRecursiveAsync İLE AYNI özyinelemeli ağaç yürüyüşü/döngü
+        /// koruması (ancestorPath/maxDepth=5), ama maliyet yerine alerjen UNION'ı + nutrisyon TOPLAMI
+        /// hesaplar. Dönüş değeri, verilen reçetenin PortionUnit'inin TEK BİRİMİ içindir (Items/
+        /// SubRecipes toplamı sonunda PortionSize'a bölünür - RecipeManager'ın "1 PortionUnit için"
+        /// konvansiyonu, bkz. CalculateSubRecipeContribution). Nutrisyon alanlarında herhangi bir
+        /// bileşenin değeri bilinmiyorsa (null) o alanın TOPLAMI da null kalır - eksik veri sessizce
+        /// yutulmayıp "bilinmiyor" olarak yansır.
+        /// </summary>
+        private async Task<AllergenDerivationResult> DeriveAllergenInfoRecursiveAsync(
+            Recipe recipe, HashSet<Guid> ancestorPath, int depth)
+        {
+            const int maxDepth = 5;
+
+            if (depth > maxDepth)
+            {
+                throw new BusinessException(RecipeErrorCodes.SubRecipeDepthExceeded)
+                    .WithData("MaxDepth", maxDepth);
+            }
+
+            if (!ancestorPath.Add(recipe.Id))
+            {
+                throw new BusinessException(RecipeErrorCodes.CircularSubRecipeReference)
+                    .WithData("RecipeId", recipe.Id);
+            }
+
+            try
+            {
+                var tags = AllergenType.None;
+                decimal calories = 0, protein = 0, fat = 0, carbs = 0;
+                bool caloriesUnknown = false, proteinUnknown = false, fatUnknown = false, carbsUnknown = false;
+
+                var ingredientDefinitionIds = _recipeManager.GetRequiredIngredients(recipe).Keys.ToList();
+                var definitionDict = await GetIngredientDefinitionsAsync(ingredientDefinitionIds);
+
+                foreach (var item in recipe.Items)
+                {
+                    var definition = definitionDict[item.IngredientId];
+                    var baseQuantity = definition.ConvertToBaseUnit(item.Quantity, item.UnitCode);
+
+                    tags |= definition.AllergenTags;
+
+                    if (definition.CaloriesPerBaseUnit.HasValue) calories += baseQuantity * definition.CaloriesPerBaseUnit.Value; else caloriesUnknown = true;
+                    if (definition.ProteinPerBaseUnit.HasValue) protein += baseQuantity * definition.ProteinPerBaseUnit.Value; else proteinUnknown = true;
+                    if (definition.FatPerBaseUnit.HasValue) fat += baseQuantity * definition.FatPerBaseUnit.Value; else fatUnknown = true;
+                    if (definition.CarbsPerBaseUnit.HasValue) carbs += baseQuantity * definition.CarbsPerBaseUnit.Value; else carbsUnknown = true;
+                }
+
+                foreach (var link in recipe.SubRecipes)
+                {
+                    var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
+
+                    if (subRecipe.OutputIngredientDefinitionId.HasValue)
+                    {
+                        // Stoklanan - kendi tanımından DOĞRUDAN oku (recurse YOK, bkz. job'ın BFS
+                        // sıralaması: bu değer o job çalışmasında zaten güncel).
+                        var definition = await _ingredientDefinitionRepository.GetAsync(subRecipe.OutputIngredientDefinitionId.Value);
+                        var baseQuantity = definition.ConvertToBaseUnit(link.Quantity, subRecipe.PortionUnit);
+
+                        tags |= definition.AllergenTags;
+
+                        if (definition.CaloriesPerBaseUnit.HasValue) calories += baseQuantity * definition.CaloriesPerBaseUnit.Value; else caloriesUnknown = true;
+                        if (definition.ProteinPerBaseUnit.HasValue) protein += baseQuantity * definition.ProteinPerBaseUnit.Value; else proteinUnknown = true;
+                        if (definition.FatPerBaseUnit.HasValue) fat += baseQuantity * definition.FatPerBaseUnit.Value; else fatUnknown = true;
+                        if (definition.CarbsPerBaseUnit.HasValue) carbs += baseQuantity * definition.CarbsPerBaseUnit.Value; else carbsUnknown = true;
+                    }
+                    else
+                    {
+                        // Phantom - özyinelemeli (kendi PortionUnit'inin tek birimi cinsinden döner),
+                        // sonra kullanılan miktarla (parent'ın bir batch'i için) çarpılır.
+                        var subResult = await DeriveAllergenInfoRecursiveAsync(subRecipe, ancestorPath, depth + 1);
+
+                        tags |= subResult.Tags;
+
+                        if (subResult.Calories.HasValue) calories += link.Quantity * subResult.Calories.Value; else caloriesUnknown = true;
+                        if (subResult.Protein.HasValue) protein += link.Quantity * subResult.Protein.Value; else proteinUnknown = true;
+                        if (subResult.Fat.HasValue) fat += link.Quantity * subResult.Fat.Value; else fatUnknown = true;
+                        if (subResult.Carbs.HasValue) carbs += link.Quantity * subResult.Carbs.Value; else carbsUnknown = true;
+                    }
+                }
+
+                return new AllergenDerivationResult
+                {
+                    Tags = tags,
+                    Calories = caloriesUnknown ? null : calories / recipe.PortionSize,
+                    Protein = proteinUnknown ? null : protein / recipe.PortionSize,
+                    Fat = fatUnknown ? null : fat / recipe.PortionSize,
+                    Carbs = carbsUnknown ? null : carbs / recipe.PortionSize
+                };
+            }
+            finally
+            {
+                ancestorPath.Remove(recipe.Id);
+            }
+        }
+
+        /// <summary>bkz. DeriveAllergenInfoRecursiveAsync - tek bir reçetenin PortionUnit'inin tek birimi için sonuç.</summary>
+        private class AllergenDerivationResult
+        {
+            public AllergenType Tags { get; set; }
+            public decimal? Calories { get; set; }
+            public decimal? Protein { get; set; }
+            public decimal? Fat { get; set; }
+            public decimal? Carbs { get; set; }
         }
 
         /// <summary>

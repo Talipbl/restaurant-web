@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Settings;
 using Restaurant.Shared.Organizations;
@@ -188,6 +189,19 @@ namespace Restaurant.Products.Services
                     await _productOrganizationUnitRepository.UpdateAsync(link);
                 }
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-179 - ambient şubede ürüne elle eklenen alerjen(ler)/çapraz bulaşma uyarısı.
+        /// Satır yoksa (bu ürün bu şubede hiç maliyet/satış kaydı almamışsa bile) oluşturulur -
+        /// `UpdateProductCostForOrganizationUnitAsync` İLE AYNI "satırın varlığı satışa açık
+        /// anlamına gelmez" deseni.
+        /// </summary>
+        public async Task SetManualAllergenInfoAsync(Guid productId, Guid organizationUnitId, AllergenType allergenTags, string? crossContaminationNote)
+        {
+            var link = await GetOrCreateProductOrganizationUnitAsync(productId, organizationUnitId);
+            link.SetManualAllergenInfo(allergenTags, crossContaminationNote);
+            await _productOrganizationUnitRepository.UpdateAsync(link);
         }
 
         private async Task<ProductOrganizationUnit> GetOrCreateProductOrganizationUnitAsync(Guid productId, Guid organizationUnitId)

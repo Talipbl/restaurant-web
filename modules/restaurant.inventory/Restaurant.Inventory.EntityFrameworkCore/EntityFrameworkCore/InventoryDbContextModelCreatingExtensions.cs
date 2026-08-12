@@ -35,6 +35,15 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.Description)
                 .HasMaxLength(IngredientConsts.MaxDescriptionLength);
 
+            // bkz. REST-179 - AllergenTags bitmask, nutrisyon "per base unit" (UnitCost ile aynı hassasiyet).
+            b.Property(x => x.AllergenTags)
+                .HasDefaultValue(AllergenType.None);
+
+            b.Property(x => x.CaloriesPerBaseUnit).HasPrecision(18, 4);
+            b.Property(x => x.ProteinPerBaseUnit).HasPrecision(18, 4);
+            b.Property(x => x.FatPerBaseUnit).HasPrecision(18, 4);
+            b.Property(x => x.CarbsPerBaseUnit).HasPrecision(18, 4);
+
             /* ========================================
              * INDEXES
              * ======================================== */

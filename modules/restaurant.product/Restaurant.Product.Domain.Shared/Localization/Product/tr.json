@@ -90,6 +90,21 @@
     "Product:DirectStockLinkRequiresUnitCode": "Doğrudan stok bağlantılı bir ürün için birim seçilmelidir",
     "Product:NonDirectStockLinkCannotHaveStockFields": "Stok kalemi/miktar/birim yalnızca stok modu Doğrudan Stok Bağlantısı iken ayarlanabilir",
     "Product:StockIngredientDefinitionNotFound": "{IngredientDefinitionId} numaralı malzeme tanımı mevcut değil",
-    "Product:StockUnitIncompatible": "'{UnitCode}' birimi '{IngredientName}' için geçerli değil"
+    "Product:StockUnitIncompatible": "'{UnitCode}' birimi '{IngredientName}' için geçerli değil",
+
+    "Allergens": "Alerjenler",
+    "DerivedAllergens": "Türetilen Alerjenler",
+    "AllergensUnknownHint": "Bu ürünün bu şubede aktif bir reçetesi yok - alerjen listesi türetilemedi, \"alerjen yok\" anlamına gelmez.",
+    "NoAllergensFound": "Bu ürünün reçetesinde alerjen bulunamadı.",
+    "ManualAllergens": "Elle Eklenen Alerjenler",
+    "ManualAllergensHint": "Türetilen listeye ek olarak eklenir (ör. çapraz bulaşma) - otomatik yeniden hesaplama tarafından ASLA silinmez.",
+    "CrossContaminationNote": "Çapraz Bulaşma Notu",
+    "Nutrition": "Besin Değeri",
+    "Calories": "Kalori",
+    "Protein": "Protein",
+    "Fat": "Yağ",
+    "Carbs": "Karbonhidrat",
+    "Close": "Kapat",
+    "AllergenInfoSaved": "Alerjen bilgisi başarıyla kaydedildi."
   }
 }

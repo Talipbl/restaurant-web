@@ -28,6 +28,8 @@
     "Permission:Manage": "Yönet",
     "Permission:StockBatches": "Partiler / SKT",
     "Permission:CostReports": "Maliyet Raporları",
+    "Permission:Allergens": "Alerjen ve Besin Değeri",
+    "Permission:ManageManualOverride": "Elle Ekleme Yönetimi",
     "Permission:View": "Görüntüle",
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
@@ -405,6 +407,28 @@
     "OldUnitCost": "Eski Birim Maliyet",
     "NewUnitCost": "Yeni Birim Maliyet",
     "Source": "Kaynak",
-    "ManualEdit": "Manuel Düzenleme"
+    "ManualEdit": "Manuel Düzenleme",
+
+    "Allergens": "Alerjenler",
+    "Nutrition": "Besin Değeri",
+    "NutritionPerBaseUnitHint": "Değerler 1 taban birim başınadır (ör. kg/lt/adet başına).",
+    "Calories": "Kalori (kcal)",
+    "Protein": "Protein (g)",
+    "Fat": "Yağ (g)",
+    "Carbs": "Karbonhidrat (g)",
+    "Allergen_Gluten": "Gluten",
+    "Allergen_Crustaceans": "Kabuklu Deniz Ürünleri",
+    "Allergen_Eggs": "Yumurta",
+    "Allergen_Fish": "Balık",
+    "Allergen_Peanuts": "Yer Fıstığı",
+    "Allergen_Soybeans": "Soya",
+    "Allergen_Milk": "Süt",
+    "Allergen_Nuts": "Sert Kabuklu Meyveler",
+    "Allergen_Celery": "Kereviz",
+    "Allergen_Mustard": "Hardal",
+    "Allergen_Sesame": "Susam",
+    "Allergen_Sulphites": "Sülfit",
+    "Allergen_Lupin": "Acı Bakla (Lupin)",
+    "Allergen_Molluscs": "Yumuşakçalar"
   }
 }

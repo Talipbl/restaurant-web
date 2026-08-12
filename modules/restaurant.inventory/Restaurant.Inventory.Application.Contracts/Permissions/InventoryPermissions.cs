@@ -93,6 +93,14 @@ public class InventoryPermissions
         public const string View = Default + ".View";
     }
 
+    /// <summary>Ürün alerjen/nutrisyon bilgisi (bkz. REST-179). Görüntüleme herkese, elle eklenen çapraz bulaşma uyarısı/alerjen ayrı bir yetki (bkz. StockCounts.Approve ile aynı desen - görüntüle/düzenle ayrımı).</summary>
+    public static class Allergens
+    {
+        public const string Default = GroupName + ".Allergens";
+        public const string View = Default + ".View";
+        public const string ManageManualOverride = Default + ".ManageManualOverride";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(InventoryPermissions));

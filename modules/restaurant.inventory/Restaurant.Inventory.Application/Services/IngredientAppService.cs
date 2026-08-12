@@ -233,6 +233,15 @@ namespace Restaurant.Inventory.Services
 
             definition.SetDescription(input.Description);
 
+            // bkz. REST-179 - alerjen/nutrisyon HAM malzemede tamamen elle girilir (bu tanım
+            // hiçbir üretim reçetesinin çıktısı olamaz, henüz yeni oluşturuluyor).
+            definition.SetAllergenInfo(
+                AllergenTypeConverter.ToFlags(input.AllergenNames),
+                input.CaloriesPerBaseUnit,
+                input.ProteinPerBaseUnit,
+                input.FatPerBaseUnit,
+                input.CarbsPerBaseUnit);
+
             // Unit conversions ekle
             if (input.UnitConversions != null && input.UnitConversions.Any())
             {
@@ -329,6 +338,26 @@ namespace Restaurant.Inventory.Services
             definition.SetName(input.Name);
             definition.SetDescription(input.Description);
 
+            // bkz. REST-179 - bu tanım AYNI ZAMANDA bir üretim reçetesinin çıktısıysa buradaki
+            // elle girilen değer bir sonraki reçete değişikliğinde job tarafından ezilecek (bkz.
+            // AllergenTags XML doc) - domain seviyesinde ayrım yapılmaz, burası koşulsuz yazar.
+            var oldAllergenTags = definition.AllergenTags;
+            var oldCalories = definition.CaloriesPerBaseUnit;
+            var oldProtein = definition.ProteinPerBaseUnit;
+            var oldFat = definition.FatPerBaseUnit;
+            var oldCarbs = definition.CarbsPerBaseUnit;
+            var newAllergenTags = AllergenTypeConverter.ToFlags(input.AllergenNames);
+
+            definition.SetAllergenInfo(
+                newAllergenTags, input.CaloriesPerBaseUnit, input.ProteinPerBaseUnit, input.FatPerBaseUnit, input.CarbsPerBaseUnit);
+
+            var allergenInfoChanged =
+                oldAllergenTags != newAllergenTags ||
+                oldCalories != input.CaloriesPerBaseUnit ||
+                oldProtein != input.ProteinPerBaseUnit ||
+                oldFat != input.FatPerBaseUnit ||
+                oldCarbs != input.CarbsPerBaseUnit;
+
             // Unit conversions güncelle (basit yaklaşım: clear + add)
             if (input.UnitConversions != null)
             {
@@ -352,6 +381,18 @@ namespace Restaurant.Inventory.Services
             }
 
             await _definitionRepository.UpdateAsync(definition);
+
+            if (allergenInfoChanged)
+            {
+                // bkz. REST-179 - bu tanımı (doğrudan Item olarak veya stoklanan alt reçete
+                // olarak) kullanan üst üretim reçetelerinin alerjen/nutrisyon bilgisi asenkron
+                // yeniden hesaplanır.
+                await _backgroundJobManager.EnqueueAsync<RecalculateIngredientAllergenInfoJobArgs>(
+                    new RecalculateIngredientAllergenInfoJobArgs
+                    {
+                        IngredientDefinitionIds = new List<Guid> { definition.Id }
+                    });
+            }
 
             // Şubeye özel stok/maliyet bilgilerini güncelle
             // bkz. REST-178 - senkron/ucuz maliyet geçmişi: yalnızca gerçek bir değişiklik varsa yazılır.
@@ -488,6 +529,11 @@ namespace Restaurant.Inventory.Services
             dto.BaseUnitType = (int)definition.BaseUnit.Type;
             dto.UnitConversions = ObjectMapper.Map<List<IngredientUnitConversion>, List<IngredientUnitConversionDto>>(
                 definition.UnitConversions.ToList());
+            dto.AllergenNames = AllergenTypeConverter.ToNames(definition.AllergenTags);
+            dto.CaloriesPerBaseUnit = definition.CaloriesPerBaseUnit;
+            dto.ProteinPerBaseUnit = definition.ProteinPerBaseUnit;
+            dto.FatPerBaseUnit = definition.FatPerBaseUnit;
+            dto.CarbsPerBaseUnit = definition.CarbsPerBaseUnit;
 
             return dto;
         }
@@ -512,6 +558,11 @@ namespace Restaurant.Inventory.Services
                 BaseUnitType = (int)definition.BaseUnit.Type,
                 UnitConversions = ObjectMapper.Map<List<IngredientUnitConversion>, List<IngredientUnitConversionDto>>(
                     definition.UnitConversions.ToList()),
+                AllergenNames = AllergenTypeConverter.ToNames(definition.AllergenTags),
+                CaloriesPerBaseUnit = definition.CaloriesPerBaseUnit,
+                ProteinPerBaseUnit = definition.ProteinPerBaseUnit,
+                FatPerBaseUnit = definition.FatPerBaseUnit,
+                CarbsPerBaseUnit = definition.CarbsPerBaseUnit,
                 CurrentStock = 0,
                 ReorderPoint = input.ReorderPoint,
                 TargetStockLevel = input.TargetStockLevel,
