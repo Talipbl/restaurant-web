@@ -10,7 +10,7 @@ namespace Restaurant.Recipes
     {
         public Guid Id { get; private set; }
 
-        public Guid IngredientId { get; private set; }
+        public Guid IngredientDefinitionId { get; private set; }
 
         public decimal Quantity { get; private set; }
 
@@ -20,10 +20,10 @@ namespace Restaurant.Recipes
 
         private RecipeVersionItem() { }
 
-        internal RecipeVersionItem(Guid id, Guid ingredientId, decimal quantity, string unitCode, string? notes)
+        internal RecipeVersionItem(Guid id, Guid ingredientDefinitionId, decimal quantity, string unitCode, string? notes)
         {
             Id = id;
-            IngredientId = ingredientId;
+            IngredientDefinitionId = ingredientDefinitionId;
             Quantity = quantity;
             UnitCode = unitCode;
             Notes = notes;

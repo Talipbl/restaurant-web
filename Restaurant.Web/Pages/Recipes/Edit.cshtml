@@ -160,7 +160,7 @@
                                     <option value="">@L["SelectIngredient"]</option>
                                     @foreach (var ingredient in Model.Ingredients)
                                     {
-                                        <option value="@ingredient.Id" data-base-unit="@ingredient.BaseUnitCode" selected="@(item.IngredientId == ingredient.Id ? "selected" : null)">@ingredient.Name (@ingredient.Code)</option>
+                                        <option value="@ingredient.Id" data-base-unit="@ingredient.BaseUnitCode" selected="@(item.IngredientDefinitionId == ingredient.Id ? "selected" : null)">@ingredient.Name (@ingredient.Code)</option>
                                     }
                                 </select>
                             </td>

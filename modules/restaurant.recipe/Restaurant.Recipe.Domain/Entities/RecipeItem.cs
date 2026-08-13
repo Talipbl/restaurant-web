@@ -15,9 +15,10 @@ namespace Restaurant.Recipes
         /// </summary>
         public Guid Id { get; private set; }//sos ıd
         /// <summary>
-        /// Hangi ingredient (Inventory modülünden referans)
+        /// Hangi malzeme TANIMI (Inventory.IngredientDefinition, tenant geneli - bkz. REST-199,
+        /// şubeye özel Ingredient/stok kaydı DEĞİL).
         /// </summary>
-        public Guid IngredientId { get; private set; }
+        public Guid IngredientDefinitionId { get; private set; }
 
         /// <summary>
         /// Miktar (ingredient'in hangi biriminde?)
@@ -44,14 +45,14 @@ namespace Restaurant.Recipes
 
         public RecipeItem(
             Guid id,
-            Guid ingredientId,
+            Guid ingredientDefinitionId,
             decimal quantity,
             string unitCode,
             string? notes = null,
             int displayOrder = 0)
         {
             Id = id;
-            IngredientId = ingredientId;
+            IngredientDefinitionId = ingredientDefinitionId;
             SetQuantity(quantity);
             SetUnitCode(unitCode);
             SetNotes(notes);

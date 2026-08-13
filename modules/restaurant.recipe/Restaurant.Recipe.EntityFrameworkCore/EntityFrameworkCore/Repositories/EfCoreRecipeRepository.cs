@@ -109,7 +109,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
             if (ingredientDefinitionId.HasValue)
             {
                 var definitionId = ingredientDefinitionId.Value;
-                query = query.Where(r => r.Items.Any(i => i.IngredientId == definitionId));
+                query = query.Where(r => r.Items.Any(i => i.IngredientDefinitionId == definitionId));
             }
 
             return query;

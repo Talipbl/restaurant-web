@@ -415,7 +415,7 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-77: RecipeItem.IngredientId aslında IngredientDefinition.Id'ye işaret ediyor - bu
+    /// REST-77: RecipeItem.IngredientDefinitionId aslında IngredientDefinition.Id'ye işaret ediyor - bu
     /// tanımı kullanan aktif bir reçete varsa, o tanımın bu şubedeki stok kaydı (Ingredient)
     /// silinemez; aksi halde reçete daha sonra IngredientDefinitionNotFound ile açılamaz hale gelir.
     /// </summary>

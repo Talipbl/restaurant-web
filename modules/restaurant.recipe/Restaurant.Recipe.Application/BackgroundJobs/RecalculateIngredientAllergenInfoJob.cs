@@ -109,7 +109,7 @@ namespace Restaurant.Recipes.Services
 
                     // bkz. REST-202 "hem satılan hem malzeme" kalıbı (ör. Ekmek): bir stoklanan
                     // ara ürün çoğunlukla SubRecipe bağlantısıyla DEĞİL, doğrudan bir Item olarak
-                    // (RecipeItem.IngredientId = bu tanımın id'si) kullanılır - yalnızca
+                    // (RecipeItem.IngredientDefinitionId = bu tanımın id'si) kullanılır - yalnızca
                     // GetListBySubRecipeIdAsync ile yukarı yürümek bu zinciri KAÇIRIR, bu yüzden
                     // çıktı tanımını DOĞRUDAN Item olarak kullanan reçeteler AYRICA eklenir.
                     var itemUsers = await _recipeRepository.GetListByIngredientDefinitionIdAsync(

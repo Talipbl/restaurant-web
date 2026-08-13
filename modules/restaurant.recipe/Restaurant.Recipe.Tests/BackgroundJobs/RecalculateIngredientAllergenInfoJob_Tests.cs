@@ -68,7 +68,7 @@ public class RecalculateIngredientAllergenInfoJob_Tests : RecipeIntegrationTestB
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = raw.Id, Quantity = 100, UnitCode = "g" } // 100g * 4 kcal/g = 400 kcal / 100g porsiyon = 4 kcal/g
+                    new() { IngredientDefinitionId = raw.Id, Quantity = 100, UnitCode = "g" } // 100g * 4 kcal/g = 400 kcal / 100g porsiyon = 4 kcal/g
                 }
             });
 
@@ -116,7 +116,7 @@ public class RecalculateIngredientAllergenInfoJob_Tests : RecipeIntegrationTestB
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = rawX.Id, Quantity = 100, UnitCode = "g" }
+                    new() { IngredientDefinitionId = rawX.Id, Quantity = 100, UnitCode = "g" }
                 }
             });
 
@@ -130,7 +130,7 @@ public class RecalculateIngredientAllergenInfoJob_Tests : RecipeIntegrationTestB
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = d1.Id, Quantity = 50, UnitCode = "g" }
+                    new() { IngredientDefinitionId = d1.Id, Quantity = 50, UnitCode = "g" }
                 }
             });
 
@@ -174,7 +174,7 @@ public class RecalculateIngredientAllergenInfoJob_Tests : RecipeIntegrationTestB
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = raw.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = raw.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 

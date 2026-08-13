@@ -119,12 +119,12 @@ namespace Restaurant.Recipes.Services
 
             // 2. ✅ Cross-module: Ingredient TANIMLARINI (tenant geneli) validate et
             var definitionDict = await GetIngredientDefinitionsAsync(
-                input.Items.Select(i => i.IngredientId));
+                input.Items.Select(i => i.IngredientDefinitionId));
 
             // 3. ✅ Cross-module: birim kodlarını tanım üzerinden validate et
             foreach (var itemDto in input.Items)
             {
-                var definition = definitionDict[itemDto.IngredientId];
+                var definition = definitionDict[itemDto.IngredientDefinitionId];
 
                 var validUnits = definition.GetRecipeUnits().Select(u => u.Code).ToList();
 
@@ -164,7 +164,7 @@ namespace Restaurant.Recipes.Services
             foreach (var itemDto in input.Items)
             {
                 recipe.AddItem(
-                    itemDto.IngredientId,
+                    itemDto.IngredientDefinitionId,
                     itemDto.Quantity,
                     itemDto.UnitCode,
                     itemDto.Notes
@@ -221,7 +221,7 @@ namespace Restaurant.Recipes.Services
             await ValidateAndSetOutputIngredientDefinitionAsync(recipe, input.OutputIngredientDefinitionId);
 
             // 2. ✅ Cross-module: Ingredient tanımlarının var olduğunu doğrula
-            await GetIngredientDefinitionsAsync(input.Items.Select(i => i.IngredientId));
+            await GetIngredientDefinitionsAsync(input.Items.Select(i => i.IngredientDefinitionId));
 
             // 2b. ✅ Alt reçeteler (bkz. REST-174) - Create ile aynı doğrulama sırası.
             var subRecipeInputs = input.SubRecipes ?? new List<CreateRecipeSubRecipeDto>();
@@ -262,7 +262,7 @@ namespace Restaurant.Recipes.Services
             foreach (var itemDto in input.Items)
             {
                 recipe.AddItem(
-                    itemDto.IngredientId,
+                    itemDto.IngredientDefinitionId,
                     itemDto.Quantity,
                     itemDto.UnitCode,
                     itemDto.Notes
@@ -319,10 +319,10 @@ namespace Restaurant.Recipes.Services
             }
 
             var oldItemSet = oldItems
-                .Select(i => (i.IngredientId, i.Quantity, i.UnitCode, Notes: i.Notes ?? string.Empty))
+                .Select(i => (i.IngredientDefinitionId, i.Quantity, i.UnitCode, Notes: i.Notes ?? string.Empty))
                 .ToHashSet();
             var newItemSet = newItems
-                .Select(i => (i.IngredientId, i.Quantity, i.UnitCode, Notes: i.Notes ?? string.Empty))
+                .Select(i => (i.IngredientDefinitionId, i.Quantity, i.UnitCode, Notes: i.Notes ?? string.Empty))
                 .ToHashSet();
 
             if (!oldItemSet.SetEquals(newItemSet))
@@ -531,7 +531,7 @@ namespace Restaurant.Recipes.Services
 
                 foreach (var item in recipe.Items)
                 {
-                    var definition = definitionDict[item.IngredientId];
+                    var definition = definitionDict[item.IngredientDefinitionId];
                     var baseQuantity = definition.ConvertToBaseUnit(item.Quantity, item.UnitCode);
 
                     tags |= definition.AllergenTags;
@@ -649,7 +649,7 @@ namespace Restaurant.Recipes.Services
                 return await MapToVersionDetailDtoAsync(
                     recipe.Id, recipe.CurrentVersionNumber, recipe.CurrentVersionValidFrom, validTo: null, isCurrent: true,
                     recipe.PortionSize, recipe.PortionUnit, recipe.OutputIngredientDefinitionId,
-                    recipe.Items.Select(i => (i.IngredientId, i.Quantity, i.UnitCode, i.Notes, i.DisplayOrder)),
+                    recipe.Items.Select(i => (i.IngredientDefinitionId, i.Quantity, i.UnitCode, i.Notes, i.DisplayOrder)),
                     recipe.SubRecipes.Select(sr => (sr.SubRecipeId, sr.Quantity, sr.Notes, sr.DisplayOrder)));
             }
 
@@ -664,7 +664,7 @@ namespace Restaurant.Recipes.Services
             return await MapToVersionDetailDtoAsync(
                 recipe.Id, version.VersionNumber, version.ValidFrom, version.ValidTo, isCurrent: false,
                 version.PortionSize, version.PortionUnit, version.OutputIngredientDefinitionId,
-                version.Items.Select(i => (i.IngredientId, i.Quantity, i.UnitCode, i.Notes, DisplayOrder: 0)),
+                version.Items.Select(i => (i.IngredientDefinitionId, i.Quantity, i.UnitCode, i.Notes, DisplayOrder: 0)),
                 version.SubRecipes.Select(sr => (sr.SubRecipeId, sr.Quantity, sr.Notes, DisplayOrder: 0)));
         }
 
@@ -719,7 +719,7 @@ namespace Restaurant.Recipes.Services
             var virtualRecipe = BuildVirtualRecipe(
                 recipe.Id, recipe.OutputProductId, version.PortionSize, version.PortionUnit,
                 version.OutputIngredientDefinitionId, recipe.OrganizationUnitIds,
-                version.Items.Select(i => (i.IngredientId, i.Quantity, i.UnitCode, i.Notes)),
+                version.Items.Select(i => (i.IngredientDefinitionId, i.Quantity, i.UnitCode, i.Notes)),
                 version.SubRecipes.Select(sr => (sr.SubRecipeId, sr.Quantity, sr.Notes)));
 
             return (virtualRecipe, version.VersionNumber, version.ValidFrom, version.ValidTo, false);
@@ -734,14 +734,14 @@ namespace Restaurant.Recipes.Services
         private Recipe BuildVirtualRecipe(
             Guid recipeId, Guid? outputProductId, decimal portionSize, string portionUnit,
             Guid? outputIngredientDefinitionId, IEnumerable<Guid> organizationUnitIds,
-            IEnumerable<(Guid IngredientId, decimal Quantity, string UnitCode, string? Notes)> items,
+            IEnumerable<(Guid IngredientDefinitionId, decimal Quantity, string UnitCode, string? Notes)> items,
             IEnumerable<(Guid SubRecipeId, decimal Quantity, string? Notes)> subRecipes)
         {
             var virtualRecipe = new Recipe(recipeId, outputProductId, portionSize, portionUnit, organizationUnitIds: organizationUnitIds);
 
             foreach (var item in items)
             {
-                virtualRecipe.AddItem(item.IngredientId, item.Quantity, item.UnitCode, item.Notes);
+                virtualRecipe.AddItem(item.IngredientDefinitionId, item.Quantity, item.UnitCode, item.Notes);
             }
 
             if (outputIngredientDefinitionId.HasValue)
@@ -781,12 +781,12 @@ namespace Restaurant.Recipes.Services
                 CostPerPortionDifference = toCost.CostPerPortion - fromCost.CostPerPortion
             };
 
-            var fromItemsById = fromCost.ItemCosts.ToDictionary(i => i.IngredientId);
-            var toItemsById = toCost.ItemCosts.ToDictionary(i => i.IngredientId);
+            var fromItemsById = fromCost.ItemCosts.ToDictionary(i => i.IngredientDefinitionId);
+            var toItemsById = toCost.ItemCosts.ToDictionary(i => i.IngredientDefinitionId);
 
             foreach (var toItem in toCost.ItemCosts)
             {
-                if (!fromItemsById.TryGetValue(toItem.IngredientId, out var fromItem))
+                if (!fromItemsById.TryGetValue(toItem.IngredientDefinitionId, out var fromItem))
                 {
                     dto.AddedItems.Add(toItem);
                 }
@@ -794,7 +794,7 @@ namespace Restaurant.Recipes.Services
                 {
                     dto.ChangedItems.Add(new RecipeVersionItemChangeDto
                     {
-                        IngredientId = toItem.IngredientId,
+                        IngredientDefinitionId = toItem.IngredientDefinitionId,
                         IngredientName = toItem.IngredientName,
                         OldQuantity = fromItem.Quantity,
                         OldUnitCode = fromItem.UnitCode,
@@ -808,7 +808,7 @@ namespace Restaurant.Recipes.Services
 
             foreach (var fromItem in fromCost.ItemCosts)
             {
-                if (!toItemsById.ContainsKey(fromItem.IngredientId))
+                if (!toItemsById.ContainsKey(fromItem.IngredientDefinitionId))
                 {
                     dto.RemovedItems.Add(fromItem);
                 }
@@ -852,7 +852,7 @@ namespace Restaurant.Recipes.Services
         private async Task<RecipeVersionDetailDto> MapToVersionDetailDtoAsync(
             Guid recipeId, int versionNumber, DateTime validFrom, DateTime? validTo, bool isCurrent,
             decimal portionSize, string portionUnit, Guid? outputIngredientDefinitionId,
-            IEnumerable<(Guid IngredientId, decimal Quantity, string UnitCode, string? Notes, int DisplayOrder)> items,
+            IEnumerable<(Guid IngredientDefinitionId, decimal Quantity, string UnitCode, string? Notes, int DisplayOrder)> items,
             IEnumerable<(Guid SubRecipeId, decimal Quantity, string? Notes, int DisplayOrder)> subRecipes)
         {
             var itemList = items.ToList();
@@ -863,7 +863,7 @@ namespace Restaurant.Recipes.Services
                 ? (await _recipeRepository.GetListAsync(r => subRecipeIds.Contains(r.Id))).ToDictionary(r => r.Id)
                 : new Dictionary<Guid, Recipe>();
 
-            var definitionIds = itemList.Select(i => i.IngredientId)
+            var definitionIds = itemList.Select(i => i.IngredientDefinitionId)
                 .Concat(subRecipeDict.Values.Where(r => r.OutputIngredientDefinitionId.HasValue).Select(r => r.OutputIngredientDefinitionId!.Value))
                 .ToList();
             if (outputIngredientDefinitionId.HasValue)
@@ -892,9 +892,9 @@ namespace Restaurant.Recipes.Services
                         : null,
                 Items = itemList.Select(i => new RecipeItemDto
                 {
-                    IngredientId = i.IngredientId,
-                    IngredientName = definitionDict.TryGetValue(i.IngredientId, out var definition) ? definition.Name : i.IngredientId.ToString(),
-                    IngredientCode = definitionDict.TryGetValue(i.IngredientId, out var definition2) ? definition2.Code : null,
+                    IngredientDefinitionId = i.IngredientDefinitionId,
+                    IngredientName = definitionDict.TryGetValue(i.IngredientDefinitionId, out var definition) ? definition.Name : i.IngredientDefinitionId.ToString(),
+                    IngredientCode = definitionDict.TryGetValue(i.IngredientDefinitionId, out var definition2) ? definition2.Code : null,
                     Quantity = i.Quantity,
                     UnitCode = i.UnitCode,
                     DisplayOrder = i.DisplayOrder,
@@ -1052,7 +1052,7 @@ namespace Restaurant.Recipes.Services
                 Currency = costResult.Currency,
                 ItemCosts = costResult.ItemCosts.Select(ic => new RecipeItemCostDto
                 {
-                    IngredientId = ic.IngredientId,
+                    IngredientDefinitionId = ic.IngredientDefinitionId,
                     IngredientName = ic.IngredientName,
                     Quantity = ic.Quantity,
                     UnitCode = ic.UnitCode,
@@ -1226,7 +1226,7 @@ namespace Restaurant.Recipes.Services
 
             return new IngredientCostInfo
             {
-                IngredientId = definition.Id,
+                IngredientDefinitionId = definition.Id,
                 IngredientName = definition.Name,
                 BaseUnitCode = definition.BaseUnit.Code,
                 UnitCost = stock.UnitCost,
@@ -1400,7 +1400,7 @@ namespace Restaurant.Recipes.Services
             Dictionary<Guid, IngredientDefinition> definitionDict,
             Guid? targetOrganizationUnitId = null)
         {
-            var definitionIds = recipe.Items.Select(i => i.IngredientId).Distinct().ToList();
+            var definitionIds = recipe.Items.Select(i => i.IngredientDefinitionId).Distinct().ToList();
 
             var effectiveOrganizationUnitId = ResolveEffectiveOrganizationUnitId(recipe, targetOrganizationUnitId);
 
@@ -1446,14 +1446,14 @@ namespace Restaurant.Recipes.Services
 
             foreach (var item in recipe.Items)
             {
-                var definition = definitionDict[item.IngredientId];
-                var stock = stockByDefinitionId[item.IngredientId];
+                var definition = definitionDict[item.IngredientDefinitionId];
+                var stock = stockByDefinitionId[item.IngredientDefinitionId];
 
                 var conversionFactor = definition.ConvertToBaseUnit(1, item.UnitCode);
 
-                costMap[item.IngredientId] = new IngredientCostInfo
+                costMap[item.IngredientDefinitionId] = new IngredientCostInfo
                 {
-                    IngredientId = definition.Id,
+                    IngredientDefinitionId = definition.Id,
                     IngredientName = definition.Name,
                     BaseUnitCode = definition.BaseUnit.Code,
                     UnitCost = stock.UnitCost,
@@ -1509,7 +1509,7 @@ namespace Restaurant.Recipes.Services
             // stoklanan alt reçetelerin ara ürün tanımları (isim gösterimi için) birlikte. bkz.
             // REST-202: stoklanan olup olmadığı artık subrecipeDict üzerinden türetiliyor.
             var allIngredientDefinitionIds = recipes
-                .SelectMany(r => r.Items.Select(i => i.IngredientId))
+                .SelectMany(r => r.Items.Select(i => i.IngredientDefinitionId))
                 .Concat(recipes
                     .SelectMany(r => r.SubRecipes)
                     .Select(sr => subrecipeDict.TryGetValue(sr.SubRecipeId, out var sub) ? sub.OutputIngredientDefinitionId : null)
@@ -1605,17 +1605,17 @@ namespace Restaurant.Recipes.Services
                             : null,
                     Items = recipe.Items.Select(item =>
                     {
-                        if (!definitionDict.TryGetValue(item.IngredientId, out var definition))
+                        if (!definitionDict.TryGetValue(item.IngredientDefinitionId, out var definition))
                         {
                             throw new BusinessException(RecipeErrorCodes.IngredientDefinitionNotFound)
-                                .WithData("IngredientId", item.IngredientId)
+                                .WithData("IngredientId", item.IngredientDefinitionId)
                                 .WithData("RecipeItemId", item.Id);
                         }
 
                         return new RecipeItemDto
                         {
                             Id = item.Id,
-                            IngredientId = item.IngredientId,
+                            IngredientDefinitionId = item.IngredientDefinitionId,
                             IngredientName = definition.Name, // Cross-module
                             IngredientCode = definition.Code, // Cross-module
                             Quantity = item.Quantity,

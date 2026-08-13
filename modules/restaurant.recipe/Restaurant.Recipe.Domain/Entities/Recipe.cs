@@ -196,24 +196,24 @@ namespace Restaurant.Recipes
         /// Reçeteye malzeme ekle
         /// </summary>
         public void AddItem(
-            Guid ingredientId,
+            Guid ingredientDefinitionId,
             decimal quantity,
             string unitCode,
             string? notes = null
         )
         {
             // Aynı ingredient zaten var mı?
-            var existingItem = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var existingItem = Items.FirstOrDefault(x => x.IngredientDefinitionId == ingredientDefinitionId);
             if (existingItem != null)
             {
                 throw new InvalidOperationException(
-                    $"Ingredient {ingredientId} already exists in recipe. Use UpdateItem to modify."
+                    $"Ingredient {ingredientDefinitionId} already exists in recipe. Use UpdateItem to modify."
                 );
             }
 
             var item = new RecipeItem(
                 Guid.NewGuid(),
-                ingredientId,
+                ingredientDefinitionId,
                 quantity,
                 unitCode,
                 notes
@@ -225,12 +225,12 @@ namespace Restaurant.Recipes
         /// <summary>
         /// Reçetedeki malzeme miktarını güncelle
         /// </summary>
-        public void UpdateItem(Guid ingredientId, decimal newQuantity, string? newNotes = null)
+        public void UpdateItem(Guid ingredientDefinitionId, decimal newQuantity, string? newNotes = null)
         {
-            var item = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var item = Items.FirstOrDefault(x => x.IngredientDefinitionId == ingredientDefinitionId);
             if (item == null)
             {
-                throw new InvalidOperationException($"Ingredient {ingredientId} not found in recipe");
+                throw new InvalidOperationException($"Ingredient {ingredientDefinitionId} not found in recipe");
             }
 
             item.SetQuantity(newQuantity);
@@ -244,9 +244,9 @@ namespace Restaurant.Recipes
         /// <summary>
         /// Reçeteden malzeme kaldır
         /// </summary>
-        public void RemoveItem(Guid ingredientId)
+        public void RemoveItem(Guid ingredientDefinitionId)
         {
-            var item = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var item = Items.FirstOrDefault(x => x.IngredientDefinitionId == ingredientDefinitionId);
             if (item != null)
             {
                 Items.Remove(item);
@@ -272,7 +272,7 @@ namespace Restaurant.Recipes
         /// <summary>
         /// Belirli bir porsiyon için gerekli ingredient miktarlarını hesapla
         /// </summary>
-        public IEnumerable<(Guid IngredientId, decimal QuantityInBaseUnit)> CalculateRequiredIngredients(
+        public IEnumerable<(Guid IngredientDefinitionId, decimal QuantityInBaseUnit)> CalculateRequiredIngredients(
             decimal numberOfPortions
         )
         {
@@ -282,7 +282,7 @@ namespace Restaurant.Recipes
 
             foreach (var item in Items)
             {
-                yield return (item.IngredientId, item.Quantity * numberOfPortions);
+                yield return (item.IngredientDefinitionId, item.Quantity * numberOfPortions);
             }
         }
 

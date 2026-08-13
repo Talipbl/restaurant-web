@@ -25,7 +25,7 @@ namespace Restaurant.Recipes.Repositories
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Verilen IngredientDefinition'ı (RecipeItem.IngredientId üzerinden) kullanan reçeteleri
+        /// Verilen IngredientDefinition'ı (RecipeItem.IngredientDefinitionId üzerinden) kullanan reçeteleri
         /// getirir - malzeme silinmeden önce referans bütünlüğü kontrolü için (bkz. REST-77).
         /// </summary>
         Task<List<Recipe>> GetListByIngredientDefinitionIdAsync(

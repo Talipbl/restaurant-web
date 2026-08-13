@@ -5,7 +5,7 @@ namespace Restaurant.Recipes.Dtos
     /// <summary>bkz. REST-177 - iki versiyon arasında miktarı/birimi değişen bir kalem.</summary>
     public class RecipeVersionItemChangeDto
     {
-        public Guid IngredientId { get; set; }
+        public Guid IngredientDefinitionId { get; set; }
         public string IngredientName { get; set; }
         public decimal OldQuantity { get; set; }
         public string OldUnitCode { get; set; }

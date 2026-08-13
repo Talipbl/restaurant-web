@@ -80,7 +80,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 100, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 100, UnitCode = "g" }
                 }
             });
 
@@ -110,7 +110,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                        new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                     }
                 });
             });
@@ -136,7 +136,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = Guid.NewGuid(), Quantity = 10, UnitCode = "g" }
+                        new() { IngredientDefinitionId = Guid.NewGuid(), Quantity = 10, UnitCode = "g" }
                     }
                 });
             });
@@ -168,7 +168,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -200,7 +200,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "invalid" }
+                        new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "invalid" }
                     }
                 });
             });
@@ -229,8 +229,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = tryIngredient.Id, Quantity = 10, UnitCode = "g" },
-                    new() { IngredientId = usdIngredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = tryIngredient.Id, Quantity = 10, UnitCode = "g" },
+                    new() { IngredientDefinitionId = usdIngredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -264,7 +264,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 100, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 100, UnitCode = "g" }
                 }
             });
 
@@ -296,7 +296,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 50, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 50, UnitCode = "g" }
                 }
             });
 
@@ -324,7 +324,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -448,7 +448,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient1.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient1.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -459,13 +459,13 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient2.Id, Quantity = 25, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient2.Id, Quantity = 25, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
 
             updated.Name.ShouldBe("Renamed Recipe");
-            updated.Items.Single().IngredientId.ShouldBe(ingredient2.Id);
+            updated.Items.Single().IngredientDefinitionId.ShouldBe(ingredient2.Id);
 
             var cost = await GetProductCostAsync(product.Id, _currentOu.Id!.Value);
             cost.ShouldBeNull();
@@ -533,7 +533,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 },
                 OrganizationUnitIds = new List<Guid>()
             });
@@ -577,7 +577,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                        new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                     },
                     SubRecipes = null
                 });
@@ -606,7 +606,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -625,13 +625,13 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     #region Çapraz-şube reçete/stok senaryosu (regresyon)
 
     /// <summary>
-    /// Kök sorun: Recipe tenant geneli (OU filtresiz), ama RecipeItem.IngredientId eskiden
+    /// Kök sorun: Recipe tenant geneli (OU filtresiz), ama RecipeItem.IngredientDefinitionId eskiden
     /// doğrudan şubeye özel bir Ingredient.Id'ye işaret ediyordu. Product çok şubeli hale
     /// gelince (bkz. ProductOrganizationUnit), aynı ürün/reçete başka bir şubeden açılabilir
     /// olacak ve bu, Ingredient'ın ambient OU filtresiyle çözülemediği durumlarda
     /// KeyNotFoundException/InvalidOperationException'a yol açıyordu.
     ///
-    /// Çözüm: RecipeItem.IngredientId artık tenant geneli IngredientDefinition'ı işaret ediyor
+    /// Çözüm: RecipeItem.IngredientDefinitionId artık tenant geneli IngredientDefinition'ı işaret ediyor
     /// (her zaman çözülür, şube bağlamından bağımsız); sadece MALİYET hesaplaması o anki OU'nun
     /// stok kaydını arıyor ve bulunamazsa ham exception yerine anlamlı bir BusinessException
     /// fırlatıyor.
@@ -658,7 +658,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = definition.Id, Quantity = 10, UnitCode = "g" }
+                        new() { IngredientDefinitionId = definition.Id, Quantity = 10, UnitCode = "g" }
                     },
                     OrganizationUnitIds = new List<Guid>()
                 });
@@ -714,7 +714,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -770,7 +770,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -803,7 +803,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -845,7 +845,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = definition.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = definition.Id, Quantity = 10, UnitCode = "g" }
                 },
                 OrganizationUnitIds = new List<Guid> { branch1.Id, branch3.Id }
             });
@@ -878,7 +878,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = definition.Id, Quantity = 5, UnitCode = "g" }
+                    new() { IngredientDefinitionId = definition.Id, Quantity = 5, UnitCode = "g" }
                 }
             });
             branch2Recipe.OrganizationUnitIds.ShouldBe(new List<Guid> { branch2.Id });
@@ -893,7 +893,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = definition.Id, Quantity = 5, UnitCode = "g" }
+                        new() { IngredientDefinitionId = definition.Id, Quantity = 5, UnitCode = "g" }
                     },
                     OrganizationUnitIds = new List<Guid> { branch1.Id, branch2.Id }
                 });
@@ -928,7 +928,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -965,7 +965,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = tomato.Id, Quantity = 100, UnitCode = "g" } // 100g * 5 TRY/g = 500 TRY / 100g porsiyon
+                    new() { IngredientDefinitionId = tomato.Id, Quantity = 100, UnitCode = "g" } // 100g * 5 TRY/g = 500 TRY / 100g porsiyon
                 }
             });
 
@@ -979,7 +979,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = dough.Id, Quantity = 200, UnitCode = "g" } // 200g * 2 TRY/g = 400 TRY
+                    new() { IngredientDefinitionId = dough.Id, Quantity = 200, UnitCode = "g" } // 200g * 2 TRY/g = 400 TRY
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>
                 {
@@ -1017,7 +1017,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = sauceIntermediate.Id, Quantity = 1, UnitCode = "g" } // Items zorunlu (MinLength(1)) - maliyete katkısı önemsiz
+                    new() { IngredientDefinitionId = sauceIntermediate.Id, Quantity = 1, UnitCode = "g" } // Items zorunlu (MinLength(1)) - maliyete katkısı önemsiz
                 },
                 // bkz. REST-175: bir alt reçetenin IsStockTracked=true olarak referans verilebilmesi
                 // için önce KENDİSİNİN bir üretim çıktısı (OutputIngredientDefinitionId) tanımlaması gerekiyor.
@@ -1034,7 +1034,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = dough.Id, Quantity = 100, UnitCode = "g" } // 100 TRY
+                    new() { IngredientDefinitionId = dough.Id, Quantity = 100, UnitCode = "g" } // 100 TRY
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>
                 {
@@ -1069,7 +1069,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 OutputProductId = productA.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
-                Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } }
+                Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } }
             });
 
             var recipeB = await _recipeAppService.CreateAsync(new CreateRecipeDto
@@ -1077,7 +1077,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 OutputProductId = productB.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
-                Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
                 SubRecipes = new List<CreateRecipeSubRecipeDto> { new() { SubRecipeId = recipeA.Id, Quantity = 1 } }
             });
 
@@ -1088,7 +1088,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 {
                     PortionSize = 1,
                     PortionUnit = "pcs",
-                    Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                    Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
                     SubRecipes = new List<CreateRecipeSubRecipeDto> { new() { SubRecipeId = recipeB.Id, Quantity = 1 } }
                 });
             });
@@ -1112,7 +1112,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 OutputProductId = subProduct.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
-                Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } }
+                Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } }
             });
 
             await _recipeAppService.CreateAsync(new CreateRecipeDto
@@ -1120,7 +1120,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 OutputProductId = parentProduct.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
-                Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
                 SubRecipes = new List<CreateRecipeSubRecipeDto> { new() { SubRecipeId = subRecipe.Id, Quantity = 1 } }
             });
 
@@ -1151,7 +1151,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Name = "Output Recipe",
                 PortionSize = 1,
                 PortionUnit = "g", // output tanımının BaseUnit'i ile (bkz. CreateTestIngredientAsync) aynı - uyumlu.
-                Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
                 OutputIngredientDefinitionId = output.Id
             });
 
@@ -1176,7 +1176,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     OutputProductId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "pcs", // output tanımının BaseUnit'i "g" - "pcs" için hiçbir dönüşüm tanımlı değil.
-                    Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                    Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
                     OutputIngredientDefinitionId = output.Id
                 });
             });
@@ -1207,7 +1207,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     OutputProductId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "g", // output tanımıyla uyumlu - bu testte OutputUnitIncompatible'a takılmasın diye.
-                    Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                    Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
                     OutputIngredientDefinitionId = output.Id
                 });
             });
@@ -1233,7 +1233,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 Name = "Homemade Sauce",
                 PortionSize = 1,
                 PortionUnit = "g",
-                Items = new List<CreateRecipeItemDto> { new() { IngredientId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
+                Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
                 OutputIngredientDefinitionId = output.Id
             });
 
@@ -1272,7 +1272,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             PortionUnit = "pcs",
             Items = new List<CreateRecipeItemDto>
             {
-                new() { IngredientId = ingredientId, Quantity = quantity, UnitCode = "g" }
+                new() { IngredientDefinitionId = ingredientId, Quantity = quantity, UnitCode = "g" }
             },
             OrganizationUnitIds = applyToAllOrganizationUnits ? new List<Guid>() : null
         };
@@ -1305,7 +1305,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
     /// <summary>
     /// Tenant geneli IngredientDefinition (isim/kod/temel birim) + o anki (current) OU
-    /// bağlamı için bir stok kaydı (Ingredient) birlikte oluşturur. RecipeItem.IngredientId
+    /// bağlamı için bir stok kaydı (Ingredient) birlikte oluşturur. RecipeItem.IngredientDefinitionId
     /// artık Definition'ı işaret ettiği için testler bu metodun döndürdüğü Definition.Id'yi kullanır.
     /// </summary>
     private async Task<IngredientDefinition> CreateTestIngredientAsync(

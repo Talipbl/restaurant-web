@@ -77,7 +77,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -89,7 +89,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -118,12 +118,12 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredientA.Id, Quantity = 10, UnitCode = "g", DisplayOrder = 0 },
-                    new() { IngredientId = ingredientB.Id, Quantity = 20, UnitCode = "g", DisplayOrder = 1 }
+                    new() { IngredientDefinitionId = ingredientA.Id, Quantity = 10, UnitCode = "g", DisplayOrder = 0 },
+                    new() { IngredientDefinitionId = ingredientB.Id, Quantity = 20, UnitCode = "g", DisplayOrder = 1 }
                 }
             });
 
-            // Aynı kalemler, yalnızca DisplayOrder'ları takas edildi - içerik (IngredientId/Quantity/
+            // Aynı kalemler, yalnızca DisplayOrder'ları takas edildi - içerik (IngredientDefinitionId/Quantity/
             // UnitCode/Notes) değişmedi.
             await _recipeAppService.UpdateAsync(created.Id, new UpdateRecipeDto
             {
@@ -131,8 +131,8 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredientA.Id, Quantity = 10, UnitCode = "g", DisplayOrder = 1 },
-                    new() { IngredientId = ingredientB.Id, Quantity = 20, UnitCode = "g", DisplayOrder = 0 }
+                    new() { IngredientDefinitionId = ingredientA.Id, Quantity = 10, UnitCode = "g", DisplayOrder = 1 },
+                    new() { IngredientDefinitionId = ingredientB.Id, Quantity = 20, UnitCode = "g", DisplayOrder = 0 }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -157,7 +157,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -167,7 +167,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 20, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 20, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -202,7 +202,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -215,7 +215,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 20, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 20, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -226,7 +226,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 30, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 30, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -267,7 +267,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -277,7 +277,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 20, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 20, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -310,7 +310,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -323,7 +323,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 20, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 20, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -351,7 +351,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -386,7 +386,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" } // 50 TRY
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" } // 50 TRY
                 }
             });
 
@@ -396,7 +396,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 20, UnitCode = "g" } // 100 TRY
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 20, UnitCode = "g" } // 100 TRY
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -416,7 +416,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
             compare.AddedItems.ShouldBeEmpty();
             compare.RemovedItems.ShouldBeEmpty();
             var changed = compare.ChangedItems.Single();
-            changed.IngredientId.ShouldBe(ingredient.Id);
+            changed.IngredientDefinitionId.ShouldBe(ingredient.Id);
             changed.OldQuantity.ShouldBe(10);
             changed.NewQuantity.ShouldBe(20);
             changed.OldCost.ShouldBe(50m);
@@ -441,8 +441,8 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = keptIngredient.Id, Quantity = 10, UnitCode = "g" },
-                    new() { IngredientId = removedIngredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = keptIngredient.Id, Quantity = 10, UnitCode = "g" },
+                    new() { IngredientDefinitionId = removedIngredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -452,8 +452,8 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = keptIngredient.Id, Quantity = 10, UnitCode = "g" },
-                    new() { IngredientId = addedIngredient.Id, Quantity = 5, UnitCode = "g" }
+                    new() { IngredientDefinitionId = keptIngredient.Id, Quantity = 10, UnitCode = "g" },
+                    new() { IngredientDefinitionId = addedIngredient.Id, Quantity = 5, UnitCode = "g" }
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
@@ -465,8 +465,8 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
             });
 
             compare.ChangedItems.ShouldBeEmpty();
-            compare.AddedItems.Single().IngredientId.ShouldBe(addedIngredient.Id);
-            compare.RemovedItems.Single().IngredientId.ShouldBe(removedIngredient.Id);
+            compare.AddedItems.Single().IngredientDefinitionId.ShouldBe(addedIngredient.Id);
+            compare.RemovedItems.Single().IngredientDefinitionId.ShouldBe(removedIngredient.Id);
         });
     }
 
@@ -485,7 +485,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -527,7 +527,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -539,7 +539,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = ingredient.Id, Quantity = qty, UnitCode = "g" }
+                        new() { IngredientDefinitionId = ingredient.Id, Quantity = qty, UnitCode = "g" }
                     },
                     SubRecipes = new List<CreateRecipeSubRecipeDto>()
                 });
@@ -572,7 +572,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 },
                 OutputIngredientDefinitionId = output.Id
             });
@@ -585,7 +585,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                     PortionUnit = "g",
                     Items = new List<CreateRecipeItemDto>
                     {
-                        new() { IngredientId = ingredient.Id, Quantity = qty, UnitCode = "g" }
+                        new() { IngredientDefinitionId = ingredient.Id, Quantity = qty, UnitCode = "g" }
                     },
                     SubRecipes = new List<CreateRecipeSubRecipeDto>(),
                     OutputIngredientDefinitionId = output.Id

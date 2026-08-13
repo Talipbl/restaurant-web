@@ -87,7 +87,11 @@ public static class RecipeDbContextModelCreatingExtensions
                 item.Property(i => i.Id)
                     .ValueGeneratedNever();
 
-                item.Property(i => i.IngredientId)
+                // bkz. REST-199 - property IngredientDefinitionId olarak yeniden adlandırıldı
+                // (tenant geneli IngredientDefinition'a işaret ettiğini yansıtır), ama fiziksel
+                // kolon adı HasColumnName ile korunuyor - migration'a gerek kalmaz, veri kaybı yok.
+                item.Property(i => i.IngredientDefinitionId)
+                    .HasColumnName("IngredientId")
                     .IsRequired();
 
                 item.Property(i => i.Quantity)
@@ -105,15 +109,11 @@ public static class RecipeDbContextModelCreatingExtensions
                     .HasMaxLength(RecipeConsts.MaxItemNotesLength)
                     .IsRequired(false);
 
-                // ✅ RecipeItem -> IngredientDefinition (many-to-one)
-                // NOT: IngredientId adı tarihsel olarak korundu ama artık şubeye özel Ingredient
-                // (stok) kaydına değil, tenant geneli IngredientDefinition'a işaret ediyor (bkz.
-                // RecipeAppService). FK de buna göre IngredientDefinition tablosuna kurulmalı -
-                // eskiden yanlışlıkla Ingredient'a kurulmuştu, bu da gerçek (FK kontrolü açık)
-                // veritabanlarında INSERT sırasında constraint ihlaline yol açıyordu.
+                // ✅ RecipeItem -> IngredientDefinition (many-to-one). FK IngredientDefinition
+                // tablosuna kurulu (bkz. REST-199 - property adı artık bunu doğru yansıtıyor).
                 item.HasOne<IngredientDefinition>()
                     .WithMany()
-                    .HasForeignKey(i => i.IngredientId)
+                    .HasForeignKey(i => i.IngredientDefinitionId)
                     .OnDelete(DeleteBehavior.Restrict);
 
                 /* ========================================
@@ -123,7 +123,7 @@ public static class RecipeDbContextModelCreatingExtensions
                 item.HasIndex("RecipeId")
                     .HasDatabaseName("IX_RecipeItems_RecipeId");
 
-                item.HasIndex(i => i.IngredientId)
+                item.HasIndex(i => i.IngredientDefinitionId)
                     .HasDatabaseName("IX_RecipeItems_IngredientId");
 
                 item.HasIndex("RecipeId", nameof(RecipeItem.DisplayOrder))
@@ -301,7 +301,9 @@ public static class RecipeDbContextModelCreatingExtensions
                 item.HasKey(i => i.Id);
                 item.Property(i => i.Id).ValueGeneratedNever();
 
-                item.Property(i => i.IngredientId)
+                // bkz. REST-199 - RecipeItem ile AYNI rename/HasColumnName deseni.
+                item.Property(i => i.IngredientDefinitionId)
+                    .HasColumnName("IngredientId")
                     .IsRequired();
 
                 item.Property(i => i.Quantity)
@@ -320,7 +322,7 @@ public static class RecipeDbContextModelCreatingExtensions
                 // dönük kayıt burada da Restrict.
                 item.HasOne<IngredientDefinition>()
                     .WithMany()
-                    .HasForeignKey(i => i.IngredientId)
+                    .HasForeignKey(i => i.IngredientDefinitionId)
                     .OnDelete(DeleteBehavior.Restrict);
 
                 item.HasIndex("RecipeVersionId")

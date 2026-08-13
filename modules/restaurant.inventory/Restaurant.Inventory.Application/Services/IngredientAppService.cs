@@ -438,7 +438,7 @@ namespace Restaurant.Inventory.Services
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
 
-            // RecipeItem.IngredientId aslında IngredientDefinition.Id'ye işaret ediyor (bkz.
+            // RecipeItem.IngredientDefinitionId aslında IngredientDefinition.Id'ye işaret ediyor (bkz.
             // RecipeAppService) - bu yüzden bu şubede aktif olan reçeteler tanım üzerinden aranıyor.
             var activeRecipes = await _recipeRepository.GetListByIngredientDefinitionIdAsync(
                 ingredient.IngredientDefinitionId,
@@ -588,6 +588,10 @@ namespace Restaurant.Inventory.Services
                 "lt" => UnitOfMeasure.Liter,
                 "ml" => UnitOfMeasure.Milliliter,
                 "pcs" => UnitOfMeasure.Piece,
+                "package" => UnitOfMeasure.Package,
+                "btl" => UnitOfMeasure.Bottle,
+                "can" => UnitOfMeasure.Can,
+                "portion" => UnitOfMeasure.Portion,
                 _ => throw new BusinessException(InventoryErrorCodes.InvalidUnit)
                     .WithData("UnitCode", unitCode)
             };

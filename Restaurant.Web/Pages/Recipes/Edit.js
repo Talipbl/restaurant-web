@@ -137,7 +137,7 @@
                 return;
             }
             items.push({
-                ingredientId: ingredientId,
+                ingredientDefinitionId: ingredientId,
                 quantity: parseFloat(row.querySelector('.item-quantity').value) || 0,
                 unitCode: row.querySelector('.item-unit').value,
                 notes: row.querySelector('.item-notes').value,

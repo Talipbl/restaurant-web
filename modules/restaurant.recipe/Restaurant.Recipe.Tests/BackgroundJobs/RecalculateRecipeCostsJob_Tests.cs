@@ -78,7 +78,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
                 }
             });
 
@@ -125,7 +125,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = ingredientX.Id, Quantity = 100, UnitCode = "g" } // 100g * 2 TRY/g = 200 TRY / 100g porsiyon
+                    new() { IngredientDefinitionId = ingredientX.Id, Quantity = 100, UnitCode = "g" } // 100g * 2 TRY/g = 200 TRY / 100g porsiyon
                 }
             });
 
@@ -139,7 +139,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = stableIngredient.Id, Quantity = 10, UnitCode = "g" } // 10 TRY - değişmeyecek
+                    new() { IngredientDefinitionId = stableIngredient.Id, Quantity = 10, UnitCode = "g" } // 10 TRY - değişmeyecek
                 },
                 SubRecipes = new List<CreateRecipeSubRecipeDto>
                 {
@@ -200,7 +200,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
                 {
-                    new() { IngredientId = definition.Id, Quantity = 10, UnitCode = "g" }
+                    new() { IngredientDefinitionId = definition.Id, Quantity = 10, UnitCode = "g" }
                 },
                 OrganizationUnitIds = new List<Guid>() // tenant geneli
             });

@@ -103,7 +103,7 @@ public class EditModel : RecipePageModel
                 .OrderBy(i => i.DisplayOrder)
                 .Select(i => new CreateRecipeItemDto
                 {
-                    IngredientId = i.IngredientId,
+                    IngredientDefinitionId = i.IngredientDefinitionId,
                     Quantity = i.Quantity,
                     UnitCode = i.UnitCode,
                     Notes = i.Notes,

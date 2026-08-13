@@ -223,14 +223,14 @@ public class RecipeRepository_Tests : RecipeIntegrationTestBase
         // Arrange
         var recipeId = await CreateTestRecipeAsync();
         var recipe = await _recipeRepository.GetAsync(recipeId);
-        var firstIngredientId = recipe.Items.First().IngredientId;
+        var firstIngredientId = recipe.Items.First().IngredientDefinitionId;
 
         // Act
         recipe.RemoveItem(firstIngredientId);
 
         // Assert - Verify in-memory state
         recipe.Items.Count.ShouldBe(1);
-        recipe.Items.Any(i => i.IngredientId == firstIngredientId).ShouldBeFalse();
+        recipe.Items.Any(i => i.IngredientDefinitionId == firstIngredientId).ShouldBeFalse();
 
         // Note: Due to EF Core's handling of owned entities in SQLite tests,
         // persisting and reloading owned entity collections may not work as expected.
@@ -243,13 +243,13 @@ public class RecipeRepository_Tests : RecipeIntegrationTestBase
         // Arrange
         var recipeId = await CreateTestRecipeAsync();
         var recipe = await _recipeRepository.GetAsync(recipeId);
-        var firstIngredientId = recipe.Items.First().IngredientId;
+        var firstIngredientId = recipe.Items.First().IngredientDefinitionId;
 
         // Act
         recipe.UpdateItem(firstIngredientId, 500, "Updated notes");
 
         // Assert - Verify in-memory state
-        var updatedItem = recipe.Items.First(i => i.IngredientId == firstIngredientId);
+        var updatedItem = recipe.Items.First(i => i.IngredientDefinitionId == firstIngredientId);
         updatedItem.Quantity.ShouldBe(500);
         updatedItem.Notes.ShouldBe("Updated notes");
 
@@ -451,9 +451,9 @@ public class RecipeRepository_Tests : RecipeIntegrationTestBase
 
         // Assert
         requiredIngredients.Count.ShouldBe(2);
-        requiredIngredients.First(i => i.IngredientId == _testIngredient1Id)
+        requiredIngredients.First(i => i.IngredientDefinitionId == _testIngredient1Id)
             .QuantityInBaseUnit.ShouldBe(600); // 200 * 3
-        requiredIngredients.First(i => i.IngredientId == _testIngredient2Id)
+        requiredIngredients.First(i => i.IngredientDefinitionId == _testIngredient2Id)
             .QuantityInBaseUnit.ShouldBe(450); // 150 * 3
     }
 
@@ -477,14 +477,14 @@ public class RecipeRepository_Tests : RecipeIntegrationTestBase
         recipe.SetDescription("Classic Margherita pizza recipe - 1 pizza");
 
         recipe.AddItem(
-            ingredientId: _testIngredient1Id,
+            ingredientDefinitionId: _testIngredient1Id,
             quantity: 200,
             unitCode: "g",
             notes: "Chopped tomatoes or tomato sauce"
         );
 
         recipe.AddItem(
-            ingredientId: _testIngredient2Id,
+            ingredientDefinitionId: _testIngredient2Id,
             quantity: 150,
             unitCode: "g",
             notes: "Grated mozzarella"

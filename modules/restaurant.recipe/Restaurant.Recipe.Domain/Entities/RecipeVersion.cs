@@ -78,7 +78,7 @@ namespace Restaurant.Recipes
             OutputIngredientDefinitionId = outputIngredientDefinitionId;
 
             Items = items
-                .Select(i => new RecipeVersionItem(Guid.NewGuid(), i.IngredientId, i.Quantity, i.UnitCode, i.Notes))
+                .Select(i => new RecipeVersionItem(Guid.NewGuid(), i.IngredientDefinitionId, i.Quantity, i.UnitCode, i.Notes))
                 .ToList();
 
             SubRecipes = subRecipes

@@ -39,10 +39,10 @@ namespace Restaurant.Recipes.Services
 
             foreach (var item in recipe.Items)
             {
-                if (!ingredientCosts.TryGetValue(item.IngredientId, out var costInfo))
+                if (!ingredientCosts.TryGetValue(item.IngredientDefinitionId, out var costInfo))
                 {
                     throw new BusinessException(RecipeErrorCodes.IngredientCostNotProvided)
-                        .WithData("IngredientId", item.IngredientId);
+                        .WithData("IngredientId", item.IngredientDefinitionId);
                 }
 
                 // Para birimi kontrolü
@@ -52,7 +52,7 @@ namespace Restaurant.Recipes.Services
                     throw new BusinessException(RecipeErrorCodes.MixedCurrency);
                 }
 
-                var itemCost = CalculateItemCost(item.IngredientId, item.Quantity, item.UnitCode, costInfo);
+                var itemCost = CalculateItemCost(item.IngredientDefinitionId, item.Quantity, item.UnitCode, costInfo);
 
                 totalCost += itemCost.TotalCost;
                 itemCosts.Add(itemCost);
@@ -74,7 +74,7 @@ namespace Restaurant.Recipes.Services
         /// RecipeItem ile YAPISAL OLARAK AYNIDIR (bir IngredientDefinition + miktar + birim) -
         /// RecipeAppService bu metodu hem Items hem stoklanan alt reçete satırları için tekrar kullanır.
         /// </summary>
-        public RecipeItemCost CalculateItemCost(Guid ingredientId, decimal quantity, string unitCode, IngredientCostInfo costInfo)
+        public RecipeItemCost CalculateItemCost(Guid ingredientDefinitionId, decimal quantity, string unitCode, IngredientCostInfo costInfo)
         {
             var quantityInBase = quantity * costInfo.ConversionFactor;
             var baseCost = quantityInBase * costInfo.UnitCost;
@@ -91,7 +91,7 @@ namespace Restaurant.Recipes.Services
 
             return new RecipeItemCost
             {
-                IngredientId = ingredientId,
+                IngredientDefinitionId = ingredientDefinitionId,
                 IngredientName = costInfo.IngredientName,
                 Quantity = quantity,
                 UnitCode = unitCode,
@@ -123,7 +123,7 @@ namespace Restaurant.Recipes.Services
         public Dictionary<Guid, string> GetRequiredIngredients(Recipe recipe)
         {
             return recipe.Items.ToDictionary(
-                i => i.IngredientId,
+                i => i.IngredientDefinitionId,
                 i => i.UnitCode
             );
         }
@@ -145,7 +145,7 @@ namespace Restaurant.Recipes.Services
 
             // Duplicate ingredient kontrolü
             var duplicates = recipe.Items
-                .GroupBy(i => i.IngredientId)
+                .GroupBy(i => i.IngredientDefinitionId)
                 .Where(g => g.Count() > 1)
                 .Select(g => g.Key)
                 .ToList();
@@ -182,7 +182,7 @@ namespace Restaurant.Recipes.Services
             var multiplier = numberOfPortions / recipe.PortionSize;
 
             return recipe.Items.ToDictionary(
-                i => i.IngredientId,
+                i => i.IngredientDefinitionId,
                 i => i.Quantity * multiplier
             );
         }

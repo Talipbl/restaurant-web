@@ -115,14 +115,14 @@ namespace Restaurant.Inventory.Services
                 decimal calories = 0, protein = 0, fat = 0, carbs = 0;
                 bool caloriesUnknown = false, proteinUnknown = false, fatUnknown = false, carbsUnknown = false;
 
-                var definitionIds = recipe.Items.Select(i => i.IngredientId).Distinct().ToList();
+                var definitionIds = recipe.Items.Select(i => i.IngredientDefinitionId).Distinct().ToList();
                 var definitions = definitionIds.Count > 0
                     ? (await _ingredientDefinitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id)
                     : new Dictionary<Guid, IngredientDefinition>();
 
                 foreach (var item in recipe.Items)
                 {
-                    var definition = definitions[item.IngredientId];
+                    var definition = definitions[item.IngredientDefinitionId];
                     var baseQuantity = definition.ConvertToBaseUnit(item.Quantity, item.UnitCode) / recipe.PortionSize;
 
                     tags |= definition.AllergenTags;
