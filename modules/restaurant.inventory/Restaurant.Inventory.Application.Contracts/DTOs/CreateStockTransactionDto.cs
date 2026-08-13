@@ -44,5 +44,15 @@ namespace Restaurant.Inventory.Dtos
 
         [StringLength(500)]
         public string Notes { get; set; }
+
+        /// <summary>
+        /// bkz. REST-176 - yalnızca Alış/İade (Purchase/Return) için anlamlıdır. Doluysa eklenen
+        /// miktar bu parti no + SKT'ye ait bir StockBatch'e yazılır; boşsa izlenmeyen kovaya.
+        /// </summary>
+        [StringLength(100)]
+        public string BatchNumber { get; set; }
+
+        /// <summary>bkz. BatchNumber. Doluyken BatchNumber ZORUNLUDUR.</summary>
+        public DateTime? ExpirationDate { get; set; }
     }
 }

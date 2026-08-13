@@ -88,6 +88,31 @@
                     </abp-select>
                     <abp-input asp-for="NewIngredient.LeadTimeDays" />
                     <abp-input asp-for="NewIngredient.WastePercentage" />
+
+                    <label class="form-label mt-2">@L["Allergens"]</label>
+                    <div id="NewIngredient_AllergenTags" class="border rounded p-2 mb-2"></div>
+
+                    <label class="form-label">@L["Nutrition"]</label>
+                    <div class="form-text mb-1">@L["NutritionPerBaseUnitHint"]</div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Calories"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="NewIngredient_CaloriesPerBaseUnit" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Protein"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="NewIngredient_ProteinPerBaseUnit" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Fat"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="NewIngredient_FatPerBaseUnit" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Carbs"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="NewIngredient_CarbsPerBaseUnit" />
+                        </div>
+                    </div>
+
                     <label class="form-label mt-2">@L["Branches"]</label>
                     <div class="form-text mb-1">@L["BranchesHint"]</div>
                     <div class="border rounded p-2">
@@ -141,6 +166,30 @@
                     </abp-select>
                     <abp-input asp-for="EditingIngredient.LeadTimeDays" />
                     <abp-input asp-for="EditingIngredient.WastePercentage" />
+
+                    <label class="form-label mt-2">@L["Allergens"]</label>
+                    <div id="EditingIngredient_AllergenTags" class="border rounded p-2 mb-2"></div>
+
+                    <label class="form-label">@L["Nutrition"]</label>
+                    <div class="form-text mb-1">@L["NutritionPerBaseUnitHint"]</div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Calories"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="EditingIngredient_CaloriesPerBaseUnit" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Protein"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="EditingIngredient_ProteinPerBaseUnit" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Fat"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="EditingIngredient_FatPerBaseUnit" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["Carbs"]</label>
+                            <input type="number" step="0.0001" class="form-control" id="EditingIngredient_CarbsPerBaseUnit" />
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>

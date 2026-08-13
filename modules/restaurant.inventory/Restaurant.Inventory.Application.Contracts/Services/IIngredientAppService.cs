@@ -27,6 +27,13 @@ namespace Restaurant.Inventory.Services
         /// </summary>
         Task<List<IngredientDefinitionLookupDto>> GetDefinitionLookupAsync();
 
+        /// <summary>
+        /// bkz. REST-176 - ambient şubede SKT'si InventorySettings.ExpirationWarningDays gün
+        /// içinde olan (veya zaten geçmiş) partiler. withinDays verilirse ayar yerine bu değer
+        /// kullanılır.
+        /// </summary>
+        Task<List<ExpiringBatchDto>> GetExpiringBatchesAsync(int? withinDays = null);
+
         Task<IngredientDto> CreateAsync(CreateIngredientDto input);
 
         Task<IngredientDto> UpdateAsync(Guid id, UpdateIngredientDto input);

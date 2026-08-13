@@ -1,13 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
 using Restaurant.Recipes;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
-using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 
 namespace Restaurant.Recipes.Services
@@ -43,10 +39,10 @@ namespace Restaurant.Recipes.Services
 
             foreach (var item in recipe.Items)
             {
-                if (!ingredientCosts.TryGetValue(item.IngredientId, out var costInfo))
+                if (!ingredientCosts.TryGetValue(item.IngredientDefinitionId, out var costInfo))
                 {
                     throw new BusinessException(RecipeErrorCodes.IngredientCostNotProvided)
-                        .WithData("IngredientId", item.IngredientId);
+                        .WithData("IngredientId", item.IngredientDefinitionId);
                 }
 
                 // Para birimi kontrolü
@@ -56,34 +52,10 @@ namespace Restaurant.Recipes.Services
                     throw new BusinessException(RecipeErrorCodes.MixedCurrency);
                 }
 
-                // Maliyet hesaplama
-                var quantityInBase = item.Quantity * costInfo.ConversionFactor;
-                var baseCost = quantityInBase * costInfo.UnitCost;
+                var itemCost = CalculateItemCost(item.IngredientDefinitionId, item.Quantity, item.UnitCode, costInfo);
 
-                // Fire oranını uygula: EP_Cost = AP_Cost / (1 - waste/100)
-                var yieldFactor = 1 - (costInfo.WastePercentage / 100m);
-                if (yieldFactor <= 0)
-                {
-                    throw new BusinessException(RecipeErrorCodes.InvalidWastePercentage)
-                        .WithData("IngredientName", costInfo.IngredientName);
-                }
-
-                var itemCost = baseCost / yieldFactor;
-
-                totalCost += itemCost;
-
-                itemCosts.Add(new RecipeItemCost
-                {
-                    IngredientId = item.IngredientId,
-                    IngredientName = costInfo.IngredientName,
-                    Quantity = item.Quantity,
-                    UnitCode = item.UnitCode,
-                    QuantityInBaseUnit = quantityInBase,
-                    BaseUnitCode = costInfo.BaseUnitCode,
-                    UnitCost = costInfo.UnitCost,
-                    TotalCost = itemCost,
-                    WastePercentage = costInfo.WastePercentage
-                });
+                totalCost += itemCost.TotalCost;
+                itemCosts.Add(itemCost);
             }
 
             return new RecipeCostResult
@@ -96,12 +68,62 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
+        /// Tek bir malzeme kalemi için maliyet hesabı - CalculateRecipeCost'un Items döngüsünden
+        /// AYRIŞTIRILDI (bkz. REST-174) çünkü stoklanan alt reçeteler (referans verilen reçetenin
+        /// OutputIngredientDefinitionId'si dolu - bkz. REST-202) maliyet açısından normal bir
+        /// RecipeItem ile YAPISAL OLARAK AYNIDIR (bir IngredientDefinition + miktar + birim) -
+        /// RecipeAppService bu metodu hem Items hem stoklanan alt reçete satırları için tekrar kullanır.
+        /// </summary>
+        public RecipeItemCost CalculateItemCost(Guid ingredientDefinitionId, decimal quantity, string unitCode, IngredientCostInfo costInfo)
+        {
+            var quantityInBase = quantity * costInfo.ConversionFactor;
+            var baseCost = quantityInBase * costInfo.UnitCost;
+
+            // Fire oranını uygula: EP_Cost = AP_Cost / (1 - waste/100)
+            var yieldFactor = 1 - (costInfo.WastePercentage / 100m);
+            if (yieldFactor <= 0)
+            {
+                throw new BusinessException(RecipeErrorCodes.InvalidWastePercentage)
+                    .WithData("IngredientName", costInfo.IngredientName);
+            }
+
+            var totalCost = baseCost / yieldFactor;
+
+            return new RecipeItemCost
+            {
+                IngredientDefinitionId = ingredientDefinitionId,
+                IngredientName = costInfo.IngredientName,
+                Quantity = quantity,
+                UnitCode = unitCode,
+                QuantityInBaseUnit = quantityInBase,
+                BaseUnitCode = costInfo.BaseUnitCode,
+                UnitCost = costInfo.UnitCost,
+                TotalCost = totalCost,
+                WastePercentage = costInfo.WastePercentage
+            };
+        }
+
+        /// <summary>
+        /// Phantom bir alt reçetenin üst reçeteye maliyet katkısı: CostPerPortion zaten "alt
+        /// reçetenin PortionUnit'inin TEK biriminin maliyeti"dir (TotalCost / PortionSize - bkz.
+        /// CalculateRecipeCost); quantityUsed de AYNI PortionUnit cinsindendir (bkz.
+        /// RecipeSubRecipe.Quantity XML doc) - bu yüzden doğrudan çarpılır, TEKRAR PortionSize'a
+        /// bölünmez (bölünürse çift bölme olur, PortionSize kadar yanlış küçük çıkar).
+        /// Fire kuralı burada BİLEREK uygulanmıyor - alt reçete kullanımında fire nasıl işleyeceği
+        /// ayrı bir issue'nun kararına bırakıldı (bkz. ticket açıklaması).
+        /// </summary>
+        public decimal CalculateSubRecipeContribution(decimal quantityUsed, decimal subRecipeCostPerPortion)
+        {
+            return quantityUsed * subRecipeCostPerPortion;
+        }
+
+        /// <summary>
         /// Reçete için gerekli ingredient ID'lerini ve unit code'larını getir
         /// </summary>
         public Dictionary<Guid, string> GetRequiredIngredients(Recipe recipe)
         {
             return recipe.Items.ToDictionary(
-                i => i.IngredientId,
+                i => i.IngredientDefinitionId,
                 i => i.UnitCode
             );
         }
@@ -123,7 +145,7 @@ namespace Restaurant.Recipes.Services
 
             // Duplicate ingredient kontrolü
             var duplicates = recipe.Items
-                .GroupBy(i => i.IngredientId)
+                .GroupBy(i => i.IngredientDefinitionId)
                 .Where(g => g.Count() > 1)
                 .Select(g => g.Key)
                 .ToList();
@@ -134,20 +156,19 @@ namespace Restaurant.Recipes.Services
                     .WithData("Ingredients", string.Join(", ", duplicates));
             }
 
-            var subrecipeIds = string.IsNullOrWhiteSpace(recipe.Subrecipes)
-                ? new List<Guid>()
-                : JsonSerializer.Deserialize<List<Guid>>(recipe.Subrecipes) ?? new List<Guid>();
-
-            var dublicateSubrecipes = subrecipeIds
-                .GroupBy(id => id)
+            // Ana savunma hattı Recipe.AddSubRecipe'de (anında reddeder) - burası, doğrudan entity
+            // manipülasyonuna karşı ikinci bir savunma katmanı (bkz. Items'ın duplicate kontrolüyle
+            // aynı desen, yukarısı).
+            var duplicateSubrecipes = recipe.SubRecipes
+                .GroupBy(sr => sr.SubRecipeId)
                 .Where(g => g.Count() > 1)
                 .Select(g => g.Key)
                 .ToList();
 
-            if (dublicateSubrecipes.Any())
+            if (duplicateSubrecipes.Any())
             {
                 throw new BusinessException(RecipeErrorCodes.DuplicateSubrecipes)
-                    .WithData("Subrecipes", string.Join(", ", dublicateSubrecipes));
+                    .WithData("Subrecipes", string.Join(", ", duplicateSubrecipes));
             }
         }
 
@@ -161,7 +182,7 @@ namespace Restaurant.Recipes.Services
             var multiplier = numberOfPortions / recipe.PortionSize;
 
             return recipe.Items.ToDictionary(
-                i => i.IngredientId,
+                i => i.IngredientDefinitionId,
                 i => i.Quantity * multiplier
             );
         }

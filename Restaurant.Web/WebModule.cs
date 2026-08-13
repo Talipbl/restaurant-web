@@ -1,7 +1,9 @@
 using Localization.Resources.AbpUi;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Threading.RateLimiting;
 using Microsoft.OpenApi.Models;
 using OpenIddict.Validation.AspNetCore;
 using Restaurant.Inventory;
@@ -197,7 +199,6 @@ public class WebModule : AbpModule
         PreConfigure<OpenIddictServerBuilder>(builder =>
         {
             builder
-                .AllowPasswordFlow()
                 .AllowRefreshTokenFlow();
         });
 
@@ -242,6 +243,8 @@ public class WebModule : AbpModule
         ConfigureNavigationServices();
         ConfigureEfCore(context);
         ConfigureCookie(context);
+        ConfigureCors(context.Services, configuration);
+        ConfigureRateLimiting(context.Services);
 
         Configure<RazorPagesOptions>(options =>
         {
@@ -299,6 +302,57 @@ public class WebModule : AbpModule
         });
     }
 
+    private static void ConfigureCors(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddCors(options =>
+        {
+            options.AddDefaultPolicy(policy =>
+            {
+                policy
+                    .WithOrigins(configuration.GetSection("App:CorsOrigins").Get<string[]>()
+                        ?? ["http://localhost:5173", "https://localhost:5173"])
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            });
+        });
+    }
+
+    private static void ConfigureRateLimiting(IServiceCollection services)
+    {
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            {
+                if (!IsExposedApplicationServiceRequest(context.Request.Path))
+                {
+                    return RateLimitPartition.GetNoLimiter("infrastructure");
+                }
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 120,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+        });
+    }
+
+    // ABP/OpenIddict altyapı endpoint'leri (ör. /api/abp, /connect, Swagger ve health)
+    // uygulama servislerinin API kotasını tüketmez. Yeni bir iş modülü eklendiğinde bu
+    // listeye route öneki de eklenmelidir.
+    private static bool IsExposedApplicationServiceRequest(PathString path) =>
+        path.StartsWithSegments("/api/order")
+        || path.StartsWithSegments("/api/product")
+        || path.StartsWithSegments("/api/inventory")
+        || path.StartsWithSegments("/api/recipe")
+        || path.StartsWithSegments("/api/shared");
+
     private void ConfigureHealthChecks(ServiceConfigurationContext context)
     {
         context.Services.AddWebHealthChecks();
@@ -331,11 +385,13 @@ public class WebModule : AbpModule
             options.IsEnabled = IsMultiTenant;
         });
 
-        //Configure<AbpTenantResolveOptions>(options =>
-        //{
-        //    options.TenantResolvers.Insert(0, new HeaderTenantResolveContributor());
-        //    options.AddDomainTenantResolver("{0}.localhost");
-        //});
+        Configure<AbpTenantResolveOptions>(options =>
+        {
+            options.TenantResolvers.Insert(0, new QueryStringTenantResolveContributor());
+            options.TenantResolvers.Insert(1, new HeaderTenantResolveContributor());
+            options.TenantResolvers.Insert(2, new CookieTenantResolveContributor());
+            options.AddDomainTenantResolver("{0}.localhost");
+        });
     }
 
     private void ConfigureUrls(IConfiguration configuration)
@@ -431,6 +487,11 @@ public class WebModule : AbpModule
         Configure<AbpAspNetCoreMvcOptions>(options =>
         {
             options.ConventionalControllers.Create(typeof(WebModule).Assembly);
+            options.ConventionalControllers.Create(typeof(ProductApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(InventoryApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(RecipeApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(OrderApplicationModule).Assembly);
+            options.ConventionalControllers.Create(typeof(SharedApplicationModule).Assembly);
         });
     }
 
@@ -545,6 +606,8 @@ public class WebModule : AbpModule
 
         app.UseCorrelationId();
         app.UseRouting();
+        app.UseRateLimiter();
+        app.UseCors();
         app.MapAbpStaticAssets();
         app.UseAbpStudioLink();
         app.UseAbpSecurityHeaders();

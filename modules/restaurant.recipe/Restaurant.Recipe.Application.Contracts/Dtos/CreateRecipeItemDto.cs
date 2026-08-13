@@ -6,7 +6,7 @@ namespace Restaurant.Recipes.Dtos
     public class CreateRecipeItemDto
     {
         [Required]
-        public Guid IngredientId { get; set; }
+        public Guid IngredientDefinitionId { get; set; }
 
         [Required]
         [Range(0.01, double.MaxValue)]

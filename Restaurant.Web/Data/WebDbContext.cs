@@ -47,8 +47,12 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<Recipe> Recipes { get; set; }
 
+    public DbSet<RecipeVersion> RecipeVersions { get; set; }
+
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
+
+    public DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }
     public DbSet<SupplierIngredient> SupplierIngredients { get; set; }
@@ -59,6 +63,12 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<StockCount> StockCounts { get; set; }
 
     public DbSet<StockTransfer> StockTransfers { get; set; }
+
+    public DbSet<ProductionOrder> ProductionOrders { get; set; }
+
+    public DbSet<StockBatch> StockBatches { get; set; }
+
+    public DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
 
     public DbSet<OrderEntity> Orders { get; set; }
     public DbSet<OrderSequenceEntity> OrderSequences { get; set; }

@@ -1,3 +1,4 @@
+using Restaurant.Inventory;
 using Restaurant.Shared.Organizations;
 using System;
 using Volo.Abp;
@@ -30,6 +31,24 @@ namespace Restaurant.Products.Entities
 
         public string? Currency { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-178 - bu maliyeti hangi reçete (ve o andaki versiyon numarası - REST-177)
+        /// yazdı. `Cost` null olduğunda (hiç hesaplanmamış/temizlenmiş) bu alanlar da null'dur.
+        /// FK YOK - Product modülü Recipe modülüne bağımlı değil (mevcut ilişkilerle aynı desen).
+        /// </summary>
+        public Guid? SourceRecipeId { get; private set; }
+
+        public int? SourceRecipeVersionNumber { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-179 - türetilen alerjen listesine ELLE eklenen alerjen(ler)/çapraz bulaşma
+        /// uyarısı. Şubeye özeldir (aynı fırın/fritoz fiziksel bir şube gerçeğidir) ve otomatik
+        /// türetme tarafından ASLA silinmez/ezilmez - gösterilen liste türetilen ∪ bu alan.
+        /// </summary>
+        public AllergenType ManualAllergenTags { get; private set; }
+
+        public string? ManualCrossContaminationNote { get; private set; }
+
         public Guid? TenantId { get; set; }
 
         public Guid OrganizationUnitId { get; set; }
@@ -57,13 +76,15 @@ namespace Restaurant.Products.Entities
             IsAvailableForSale = false;
         }
 
-        public void UpdateCost(decimal cost, string currency)
+        public void UpdateCost(decimal cost, string currency, Guid sourceRecipeId, int sourceRecipeVersionNumber)
         {
             if (cost < 0)
                 throw new ArgumentException("Cost cannot be negative");
 
             Cost = cost;
             Currency = currency;
+            SourceRecipeId = sourceRecipeId;
+            SourceRecipeVersionNumber = sourceRecipeVersionNumber;
         }
 
         /// <summary>
@@ -73,6 +94,15 @@ namespace Restaurant.Products.Entities
         public void ClearCost()
         {
             Cost = null;
+            SourceRecipeId = null;
+            SourceRecipeVersionNumber = null;
+        }
+
+        /// <summary>bkz. ManualAllergenTags - not vermeden sadece etiket, ya da yalnızca not (ör. "fındık izi içerebilir") verilebilir.</summary>
+        public void SetManualAllergenInfo(AllergenType allergenTags, string? crossContaminationNote)
+        {
+            ManualAllergenTags = allergenTags;
+            ManualCrossContaminationNote = crossContaminationNote;
         }
     }
 }

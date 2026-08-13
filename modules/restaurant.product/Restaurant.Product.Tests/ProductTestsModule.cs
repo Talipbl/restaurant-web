@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
@@ -31,6 +32,7 @@ namespace Restaurant.Products.Tests;
     typeof(ProductApplicationModule),
     typeof(ProductEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
+    typeof(InventoryEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
@@ -101,6 +103,11 @@ public class ProductTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<InventoryDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         context.Services.AddAbpDbContext<SettingManagementDbContext>(options => { });
 
         // Override SQL Server configuration from ProductEntityFrameworkCoreModule
@@ -123,6 +130,17 @@ public class ProductTestsModule : AbpModule
             });
 
             options.Configure<RecipeDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
+            });
+
+            options.PreConfigure<InventoryDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<InventoryDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
                 opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
@@ -196,6 +214,18 @@ public class ProductTestsModule : AbpModule
             .Options;
 
         using (var context = new RecipeDbContext(recipeOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        // bkz. REST-200: ProductsAppService artık IRepository<IngredientDefinition, Guid>
+        // kullanıyor (StockIngredientDefinitionId doğrulaması için) - IngredientDefinitions
+        // tablosunun gerçekten var olması gerekiyor (eskiden yalnızca FK tanımı için yeterliydi).
+        var inventoryOptions = new DbContextOptionsBuilder<InventoryDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new InventoryDbContext(inventoryOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

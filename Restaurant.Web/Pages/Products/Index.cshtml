@@ -110,6 +110,40 @@
                     <abp-input asp-for="NewProduct.ImageUrl" />
                     <abp-input asp-for="NewProduct.IsAvailableInMenu" />
                     <abp-input asp-for="NewProduct.DisplayOrder" />
+
+                    <label class="form-label mt-2">@L["StockMode"]</label>
+                    <select class="form-select" id="NewProduct_StockMode">
+                        <option value="0">@L["StockModeRecipe"]</option>
+                        <option value="1">@L["StockModeDirectStockLink"]</option>
+                        <option value="2">@L["StockModeNone"]</option>
+                    </select>
+                    <div class="form-text mb-2">@L["StockModeHint"]</div>
+                    <div id="NewProduct_StockLinkGroup" hidden>
+                        <label class="form-label">@L["StockIngredient"]</label>
+                        <select class="form-select mb-2" id="NewProduct_StockIngredientDefinitionId">
+                            <option value="">@L["SelectStockIngredient"]</option>
+                            @foreach (var ingredient in Model.Ingredients)
+                            {
+                                <option value="@ingredient.Id">@ingredient.Name (@ingredient.Code)</option>
+                            }
+                        </select>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label">@L["StockQuantity"]</label>
+                                <input type="number" step="0.0001" class="form-control" id="NewProduct_StockQuantity" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">@L["StockUnit"]</label>
+                                <select class="form-select" id="NewProduct_StockUnitCode">
+                                    @foreach (var unit in Model.UnitItems)
+                                    {
+                                        <option value="@unit.Value">@unit.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <label class="form-label mt-2">@L["Branches"]</label>
                     <div class="form-text mb-1">@L["BranchesHint"]</div>
                     <div class="border rounded p-2">
@@ -162,6 +196,39 @@
                     <abp-input asp-for="EditingProduct.ImageUrl" />
                     <abp-input asp-for="EditingProduct.IsAvailableInMenu" />
                     <abp-input asp-for="EditingProduct.DisplayOrder" />
+
+                    <label class="form-label mt-2">@L["StockMode"]</label>
+                    <select class="form-select" id="EditingProduct_StockMode">
+                        <option value="0">@L["StockModeRecipe"]</option>
+                        <option value="1">@L["StockModeDirectStockLink"]</option>
+                        <option value="2">@L["StockModeNone"]</option>
+                    </select>
+                    <div class="form-text mb-2">@L["StockModeHint"]</div>
+                    <div id="EditingProduct_StockLinkGroup" hidden>
+                        <label class="form-label">@L["StockIngredient"]</label>
+                        <select class="form-select mb-2" id="EditingProduct_StockIngredientDefinitionId">
+                            <option value="">@L["SelectStockIngredient"]</option>
+                            @foreach (var ingredient in Model.Ingredients)
+                            {
+                                <option value="@ingredient.Id">@ingredient.Name (@ingredient.Code)</option>
+                            }
+                        </select>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label">@L["StockQuantity"]</label>
+                                <input type="number" step="0.0001" class="form-control" id="EditingProduct_StockQuantity" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">@L["StockUnit"]</label>
+                                <select class="form-select" id="EditingProduct_StockUnitCode">
+                                    @foreach (var unit in Model.UnitItems)
+                                    {
+                                        <option value="@unit.Value">@unit.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
@@ -209,8 +276,47 @@
     </div>
 </div>
 
+<!-- Allergens Modal (shared, populated dynamically per ürün - bkz. REST-179) -->
+<div class="modal fade" id="allergensModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L["Allergens"] &mdash; <span id="AllergensModal_ProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="AllergensModal_ProductId" />
+
+                <div id="AllergensModal_UnknownBadge" class="alert alert-warning d-none">@L["AllergensUnknownHint"]</div>
+
+                <label class="form-label">@L["DerivedAllergens"]</label>
+                <div id="AllergensModal_DerivedList" class="mb-3"></div>
+
+                <div id="AllergensModal_NutritionSection" class="mb-3 d-none">
+                    <label class="form-label">@L["Nutrition"]</label>
+                    <div id="AllergensModal_NutritionSummary"></div>
+                </div>
+
+                <hr />
+
+                <label class="form-label">@L["ManualAllergens"]</label>
+                <div class="form-text mb-1">@L["ManualAllergensHint"]</div>
+                <div id="AllergensModal_ManualCheckboxes" class="border rounded p-2 mb-2"></div>
+
+                <label class="form-label">@L["CrossContaminationNote"]</label>
+                <textarea class="form-control" id="AllergensModal_CrossContaminationNote" rows="2"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+                <button type="button" class="btn btn-primary" id="AllergensModal_SaveButton">@L["Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section scripts
 {
     <script src="~/client-proxies/product-proxy.js"></script>
+    <script src="~/client-proxies/inventory-proxy.js"></script>
     <script src="~/Pages/Products/Index.js"></script>
 }

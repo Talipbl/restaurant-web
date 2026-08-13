@@ -12,6 +12,7 @@ using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
@@ -41,7 +42,8 @@ namespace Restaurant.Recipes.Tests;
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
     typeof(AbpCachingModule),
-    typeof(AbpDistributedLockingAbstractionsModule)
+    typeof(AbpDistributedLockingAbstractionsModule),
+    typeof(AbpBackgroundJobsModule)
 )]
 [AdditionalAssembly(typeof(RecipeApplicationModule))]
 public class RecipeTestsModule : AbpModule

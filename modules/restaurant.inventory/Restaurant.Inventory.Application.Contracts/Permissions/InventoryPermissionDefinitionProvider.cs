@@ -49,8 +49,22 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         stockTransfers.AddChild(InventoryPermissions.StockTransfers.Receive, L("Permission:Receive"));
         stockTransfers.AddChild(InventoryPermissions.StockTransfers.Cancel, L("Permission:Cancel"));
 
+        var productionOrders = myGroup.AddPermission(InventoryPermissions.ProductionOrders.Default, L("Permission:ProductionOrders"));
+        productionOrders.AddChild(InventoryPermissions.ProductionOrders.View, L("Permission:View"));
+        productionOrders.AddChild(InventoryPermissions.ProductionOrders.Create, L("Permission:Create"));
+
         var settings = myGroup.AddPermission(InventoryPermissions.Settings.Default, L("Permission:Settings"));
         settings.AddChild(InventoryPermissions.Settings.Manage, L("Permission:Manage"));
+
+        var stockBatches = myGroup.AddPermission(InventoryPermissions.StockBatches.Default, L("Permission:StockBatches"));
+        stockBatches.AddChild(InventoryPermissions.StockBatches.View, L("Permission:View"));
+
+        var costReports = myGroup.AddPermission(InventoryPermissions.CostReports.Default, L("Permission:CostReports"));
+        costReports.AddChild(InventoryPermissions.CostReports.View, L("Permission:View"));
+
+        var allergens = myGroup.AddPermission(InventoryPermissions.Allergens.Default, L("Permission:Allergens"));
+        allergens.AddChild(InventoryPermissions.Allergens.View, L("Permission:View"));
+        allergens.AddChild(InventoryPermissions.Allergens.ManageManualOverride, L("Permission:ManageManualOverride"));
     }
 
     private static LocalizableString L(string name)

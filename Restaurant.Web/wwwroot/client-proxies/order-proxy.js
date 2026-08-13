@@ -93,6 +93,14 @@
       }, ajaxParams));
     };
 
+    restaurant.order.controllers.order.deliverLinesDirectly = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/' + id + '/lines/deliver-directly',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
     restaurant.order.controllers.order.voidLine = function(id, lineId, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/order/orders/' + id + '/lines/' + lineId + '/void',

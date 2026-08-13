@@ -20,6 +20,7 @@ namespace Restaurant.Order
             orders.AddChild(OrderPermissions.Orders.FireToKitchen, L("Permission:FireToKitchen"));
             orders.AddChild(OrderPermissions.Orders.MarkReady, L("Permission:MarkReady"));
             orders.AddChild(OrderPermissions.Orders.MarkDelivered, L("Permission:MarkDelivered"));
+            orders.AddChild(OrderPermissions.Orders.DeliverDirectly, L("Permission:DeliverDirectly"));
             orders.AddChild(OrderPermissions.Orders.Void, L("Permission:Void"));
             orders.AddChild(OrderPermissions.Orders.Comp, L("Permission:Comp"));
             orders.AddChild(OrderPermissions.Orders.Waste, L("Permission:Waste"));

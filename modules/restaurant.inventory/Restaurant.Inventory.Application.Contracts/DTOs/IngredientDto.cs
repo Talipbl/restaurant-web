@@ -53,6 +53,14 @@ namespace Restaurant.Inventory.Dtos
         // Unit conversions
         public List<IngredientUnitConversionDto> UnitConversions { get; set; }
 
+        /// <summary>bkz. REST-179 - AllergenType enum değer adları.</summary>
+        public List<string> AllergenNames { get; set; } = new();
+
+        public decimal? CaloriesPerBaseUnit { get; set; }
+        public decimal? ProteinPerBaseUnit { get; set; }
+        public decimal? FatPerBaseUnit { get; set; }
+        public decimal? CarbsPerBaseUnit { get; set; }
+
         public DateTime CreationTime { get; set; }
     }
 }

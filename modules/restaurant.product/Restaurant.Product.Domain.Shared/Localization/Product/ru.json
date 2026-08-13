@@ -10,6 +10,13 @@
     "Product:DuplicateCategoryCode": "Категория с кодом '{Code}' уже существует",
     "Product:ParentCategoryNotFound": "Родительская категория не найдена",
     "Product:SelfReferencingCategory": "Категория не может быть родительской для самой себя",
-    "Product:CategoryHasChildren": "Невозможно удалить категорию, имеющую дочерние категории"
+    "Product:CategoryHasChildren": "Невозможно удалить категорию, имеющую дочерние категории",
+
+    "Product:DirectStockLinkRequiresIngredientDefinition": "Для товара с прямой привязкой к складу необходимо выбрать складскую позицию",
+    "Product:DirectStockLinkRequiresQuantity": "Для товара с прямой привязкой к складу количество должно быть больше нуля",
+    "Product:DirectStockLinkRequiresUnitCode": "Для товара с прямой привязкой к складу необходимо выбрать единицу измерения",
+    "Product:NonDirectStockLinkCannotHaveStockFields": "Складская позиция/количество/единица измерения могут быть заданы только при режиме склада 'Прямая привязка к складу'",
+    "Product:StockIngredientDefinitionNotFound": "Определение ингредиента {IngredientDefinitionId} не существует",
+    "Product:StockUnitIncompatible": "Единица '{UnitCode}' недопустима для '{IngredientName}'"
   }
 }

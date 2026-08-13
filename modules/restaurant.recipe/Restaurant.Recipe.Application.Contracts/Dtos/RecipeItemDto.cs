@@ -6,7 +6,7 @@ namespace Restaurant.Recipes.Dtos
 {
     public class RecipeItemDto : EntityDto<Guid>
     {
-        public Guid IngredientId { get; set; }
+        public Guid IngredientDefinitionId { get; set; }
 
         // Cross-module data (Ingredient'ten)
         public string IngredientName { get; set; }

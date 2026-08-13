@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Restaurant.Products.Enums;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
@@ -39,6 +40,20 @@ namespace Restaurant.Products.Dtos
         public bool IsAvailableInMenu { get; set; } = true;
 
         public int DisplayOrder { get; set; } = 0;
+
+        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği. Varsayılan Recipe (mevcut davranış).</summary>
+        public ProductStockMode StockMode { get; set; } = ProductStockMode.Recipe;
+
+        /// <summary>Yalnızca StockMode=DirectStockLink iken zorunlu.</summary>
+        public Guid? StockIngredientDefinitionId { get; set; }
+
+        /// <summary>Yalnızca StockMode=DirectStockLink iken zorunlu.</summary>
+        [Range(0.0001, double.MaxValue)]
+        public decimal? StockQuantity { get; set; }
+
+        /// <summary>Yalnızca StockMode=DirectStockLink iken zorunlu.</summary>
+        [StringLength(10)]
+        public string? StockUnitCode { get; set; }
 
         /// <summary>
         /// Ürünün oluşturulurken satışa açılacağı şubeler. Boş bırakılırsa yalnızca

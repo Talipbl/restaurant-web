@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Restaurant.Inventory.Dtos.StockTransferDtos;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Services;
 using Restaurant.Shared.Data;
 using Shouldly;
@@ -11,6 +12,7 @@ using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Security.Claims;
+using Volo.Abp.Timing;
 using Xunit;
 
 namespace Restaurant.Inventory.Tests.ApplicationServices;
@@ -22,8 +24,11 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+    private readonly IStockBatchRepository _stockBatchRepository;
+    private readonly InventoryManager _inventoryManager;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
+    private readonly IClock _clock;
 
     private readonly OrganizationUnit _sourceOu;
     private readonly OrganizationUnit _destinationOu;
@@ -37,8 +42,11 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
+        _stockBatchRepository = GetRequiredService<IStockBatchRepository>();
+        _inventoryManager = GetRequiredService<InventoryManager>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
+        _clock = GetRequiredService<IClock>();
 
         _sourceOu = CreateOrganizationUnitInstance("Kaynak Şube", (_nextOuCode++).ToString());
         _destinationOu = CreateOrganizationUnitInstance("Hedef Şube", (_nextOuCode++).ToString());
@@ -420,6 +428,76 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
             linkedTransactions.Count.ShouldBe(2);
             linkedTransactions.ShouldContain(t => t.Quantity == -10m && t.Type == StockTransactionType.Transfer);
             linkedTransactions.ShouldContain(t => t.Quantity == 10m && t.Type == StockTransactionType.Transfer);
+        });
+    }
+
+    /// <summary>bkz. REST-176 kabul kriteri: "transferde parti hedef şubeye taşınır."</summary>
+    [Fact]
+    public async Task Should_Carry_Batch_Identity_To_Destination_On_Full_Receive()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Süt", "ING-TR-MILK");
+            var sourceIngredient = await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 0, unitCost: 0);
+
+            var expiration = _clock.Now.Date.AddDays(10);
+            await _inventoryManager.AddStockAsync(
+                sourceIngredient.Id, quantity: 20, unitCode: "kg", type: StockTransactionType.Purchase,
+                unitCost: 15m, batchNumber: "LOT-MILK-1", expirationDate: expiration);
+
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 20);
+            var sent = await SendAsUserAsync(transfer.Id);
+            var lineId = sent.Lines.Single().Id;
+
+            var destinationIngredientBefore = await _ingredientRepository.FirstOrDefaultAsync(
+                i => i.IngredientDefinitionId == definition.Id && i.OrganizationUnitId == _destinationOu.Id);
+            destinationIngredientBefore.ShouldBeNull();
+
+            await ReceiveAsUserAsync(transfer.Id, lineId, receivedQuantity: 20);
+
+            var destinationIngredient = await _ingredientRepository.FirstOrDefaultAsync(
+                i => i.IngredientDefinitionId == definition.Id && i.OrganizationUnitId == _destinationOu.Id);
+            destinationIngredient.ShouldNotBeNull();
+
+            var destinationBatch = (await _stockBatchRepository.GetListAsync(
+                b => b.IngredientId == destinationIngredient!.Id)).Single();
+
+            destinationBatch.BatchNumber.ShouldBe("LOT-MILK-1");
+            destinationBatch.ExpirationDate.ShouldBe(expiration);
+            destinationBatch.Quantity.ShouldBe(20m);
+        });
+    }
+
+    /// <summary>Kısmi teslimde (transfer kaybı) partiden yalnızca fiilen ulaşan kısım hedefe taşınmalı.</summary>
+    [Fact]
+    public async Task Should_Prorate_Batch_Quantity_On_Partial_Receive()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Yoğurt", "ING-TR-YOGURT");
+            var sourceIngredient = await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 0, unitCost: 0);
+
+            var expiration = _clock.Now.Date.AddDays(7);
+            await _inventoryManager.AddStockAsync(
+                sourceIngredient.Id, quantity: 20, unitCode: "kg", type: StockTransactionType.Purchase,
+                unitCost: 8m, batchNumber: "LOT-YOGURT-1", expirationDate: expiration);
+
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 20);
+            var sent = await SendAsUserAsync(transfer.Id);
+            var lineId = sent.Lines.Single().Id;
+
+            // 20 gönderildi, 18 teslim alındı (2 birim kayıp).
+            await ReceiveAsUserAsync(transfer.Id, lineId, receivedQuantity: 18);
+
+            var destinationIngredient = await _ingredientRepository.FirstOrDefaultAsync(
+                i => i.IngredientDefinitionId == definition.Id && i.OrganizationUnitId == _destinationOu.Id);
+            destinationIngredient.ShouldNotBeNull();
+
+            var destinationBatch = (await _stockBatchRepository.GetListAsync(
+                b => b.IngredientId == destinationIngredient!.Id)).Single();
+
+            destinationBatch.BatchNumber.ShouldBe("LOT-YOGURT-1");
+            destinationBatch.Quantity.ShouldBe(18m);
         });
     }
 

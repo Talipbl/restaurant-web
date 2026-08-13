@@ -20,17 +20,20 @@ namespace Restaurant.Inventory.Services
         private readonly IStockTransactionRepository _stockTransactionRepository;
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
+        private readonly IStockBatchRepository _stockBatchRepository;
         private readonly InventoryManager _inventoryManager;
 
         public StockTransactionAppService(
             IStockTransactionRepository stockTransactionRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
+            IStockBatchRepository stockBatchRepository,
             InventoryManager inventoryManager)
         {
             _stockTransactionRepository = stockTransactionRepository;
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
+            _stockBatchRepository = stockBatchRepository;
             _inventoryManager = inventoryManager;
         }
 
@@ -54,14 +57,15 @@ namespace Restaurant.Inventory.Services
 
             var ingredientIds = transactions.Select(t => t.IngredientId).Distinct().ToList();
             var ingredientNames = await GetIngredientNamesAsync(ingredientIds);
+            var batches = await GetBatchesAsync(transactions);
 
-            var dtos = transactions.Select(t => MapToDto(t, ingredientNames)).ToList();
+            var dtos = transactions.Select(t => MapToDto(t, ingredientNames, batches)).ToList();
 
             return new PagedResultDto<StockTransactionDto>(totalCount, dtos);
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransactions.Create)]
-        public async Task<StockTransactionDto> CreateAsync(CreateStockTransactionDto input)
+        public async Task<List<StockTransactionDto>> CreateAsync(CreateStockTransactionDto input)
         {
             if (!Enum.IsDefined(typeof(StockTransactionType), input.Type))
             {
@@ -79,7 +83,7 @@ namespace Restaurant.Inventory.Services
             // henüz stok kaydı yoksa burada otomatik açılıyor (bkz. Madde 4).
             var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(input.IngredientDefinitionId);
 
-            StockTransaction transaction;
+            List<StockTransaction> transactions;
 
             switch (type)
             {
@@ -90,14 +94,19 @@ namespace Restaurant.Inventory.Services
                         throw new BusinessException(InventoryErrorCodes.QuantityMustBePositive);
                     }
 
-                    transaction = await _inventoryManager.AddStockAsync(
-                        ingredient.Id,
-                        input.Quantity,
-                        input.UnitCode,
-                        type,
-                        input.UnitCost,
-                        input.ReferenceNumber,
-                        input.Notes);
+                    transactions = new List<StockTransaction>
+                    {
+                        await _inventoryManager.AddStockAsync(
+                            ingredient.Id,
+                            input.Quantity,
+                            input.UnitCode,
+                            type,
+                            input.UnitCost,
+                            input.ReferenceNumber,
+                            input.Notes,
+                            batchNumber: input.BatchNumber,
+                            expirationDate: input.ExpirationDate)
+                    };
                     break;
 
                 case StockTransactionType.Sale:
@@ -107,7 +116,8 @@ namespace Restaurant.Inventory.Services
                         throw new BusinessException(InventoryErrorCodes.QuantityMustBePositive);
                     }
 
-                    transaction = await _inventoryManager.ConsumeStockAsync(
+                    // bkz. REST-176: FEFO ile birden fazla partiye bölünebilir.
+                    transactions = await _inventoryManager.ConsumeStockAsync(
                         ingredient.Id,
                         input.Quantity,
                         input.UnitCode,
@@ -117,15 +127,18 @@ namespace Restaurant.Inventory.Services
                     break;
 
                 case StockTransactionType.Adjustment:
-                    transaction = input.Quantity > 0
-                        ? await _inventoryManager.AddStockAsync(
-                            ingredient.Id,
-                            input.Quantity,
-                            input.UnitCode,
-                            type,
-                            null,
-                            input.ReferenceNumber,
-                            input.Notes)
+                    transactions = input.Quantity > 0
+                        ? new List<StockTransaction>
+                        {
+                            await _inventoryManager.AddStockAsync(
+                                ingredient.Id,
+                                input.Quantity,
+                                input.UnitCode,
+                                type,
+                                null,
+                                input.ReferenceNumber,
+                                input.Notes)
+                        }
                         : await _inventoryManager.ConsumeStockAsync(
                             ingredient.Id,
                             Math.Abs(input.Quantity),
@@ -147,9 +160,10 @@ namespace Restaurant.Inventory.Services
                     throw new BusinessException(InventoryErrorCodes.InvalidTransactionType);
             }
 
-            var ingredientNames = await GetIngredientNamesAsync(new List<Guid> { transaction.IngredientId });
+            var ingredientNames = await GetIngredientNamesAsync(new List<Guid> { ingredient.Id });
+            var batches = await GetBatchesAsync(transactions);
 
-            return MapToDto(transaction, ingredientNames);
+            return transactions.Select(t => MapToDto(t, ingredientNames, batches)).ToList();
         }
 
         private async Task<Dictionary<Guid, string>> GetIngredientNamesAsync(List<Guid> ingredientIds)
@@ -163,9 +177,29 @@ namespace Restaurant.Inventory.Services
             return ingredients.ToDictionary(i => i.Id, i => definitionNames.GetValueOrDefault(i.IngredientDefinitionId));
         }
 
-        private static StockTransactionDto MapToDto(StockTransaction transaction, Dictionary<Guid, string> ingredientNames)
+        /// <summary>bkz. REST-176 - liste ekranında hangi partiden geldiğini göstermek için (izlenmeyen kova dahil, o durumda BatchNumber/ExpirationDate null döner).</summary>
+        private async Task<Dictionary<Guid, StockBatch>> GetBatchesAsync(IEnumerable<StockTransaction> transactions)
+        {
+            var batchIds = transactions.Select(t => t.BatchId).Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
+
+            if (batchIds.Count == 0)
+            {
+                return new Dictionary<Guid, StockBatch>();
+            }
+
+            var batches = await _stockBatchRepository.GetListAsync(b => batchIds.Contains(b.Id));
+            return batches.ToDictionary(b => b.Id);
+        }
+
+        private static StockTransactionDto MapToDto(StockTransaction transaction, Dictionary<Guid, string> ingredientNames, Dictionary<Guid, StockBatch> batches)
         {
             ingredientNames.TryGetValue(transaction.IngredientId, out var ingredientName);
+
+            StockBatch batch = null;
+            if (transaction.BatchId.HasValue)
+            {
+                batches.TryGetValue(transaction.BatchId.Value, out batch);
+            }
 
             return new StockTransactionDto
             {
@@ -177,7 +211,9 @@ namespace Restaurant.Inventory.Services
                 ReferenceNumber = transaction.ReferenceNumber,
                 Notes = transaction.Notes,
                 UnitCost = transaction.UnitCost,
-                CreationTime = transaction.CreationTime
+                CreationTime = transaction.CreationTime,
+                BatchNumber = batch?.BatchNumber,
+                ExpirationDate = batch?.ExpirationDate
             };
         }
     }

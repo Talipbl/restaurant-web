@@ -46,6 +46,15 @@
       }, ajaxParams));
     };
 
+    // NOT: bkz. REST-176 - IngredientController.GetExpiringBatchesAsync ile birebir eşleşecek
+    // şekilde elle eklendi (diğer fonksiyonlar `abp generate-proxy` ile üretiliyor).
+    restaurant.inventory.controllers.ingredient.getExpiringBatches = function(withinDays, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/ingredients/expiring-batches' + abp.utils.buildQueryString([{ name: 'withinDays', value: withinDays }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
     restaurant.inventory.controllers.ingredient.create = function(input, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/inventory/ingredients',
@@ -552,6 +561,100 @@
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/inventory/stock-transfers/' + id + '/cancel',
         type: 'POST'
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.inventory.controllers.productionOrder
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.productionOrder');
+
+    restaurant.inventory.controllers.productionOrder.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.getList = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders' + abp.utils.buildQueryString([{ name: 'recipeId', value: input.recipeId }, { name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }, { name: 'sorting', value: input.sorting }, { name: 'skipCount', value: input.skipCount }, { name: 'maxResultCount', value: input.maxResultCount }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.getProducibleRecipes = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders/producible-recipes',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.preview = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders/preview',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.productionOrder.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/production-orders',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.inventory.controllers.costReport
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.costReport');
+
+    // NOT: bkz. REST-178 - CostReportController ile birebir eşleşecek şekilde elle eklendi
+    // (diğer fonksiyonlar `abp generate-proxy` ile üretiliyor).
+    restaurant.inventory.controllers.costReport.getMostInflatedIngredients = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/cost-reports/most-inflated-ingredients' + abp.utils.buildQueryString([{ name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.costReport.getIngredientCostHistory = function(ingredientDefinitionId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/cost-reports/ingredients/' + ingredientDefinitionId + '/history' + abp.utils.buildQueryString([{ name: 'fromDate', value: input.fromDate }, { name: 'toDate', value: input.toDate }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.inventory.controllers.allergen
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.inventory.controllers.allergen');
+
+    // bkz. REST-179 - AllergenController ile birebir eşleşecek şekilde elle eklendi
+    // (diğer fonksiyonlar `abp generate-proxy` ile üretiliyor).
+    restaurant.inventory.controllers.allergen.getProductAllergenInfo = function(productId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/allergens/products/' + productId,
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.inventory.controllers.allergen.updateManualAllergenInfo = function(productId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/inventory/allergens/products/' + productId + '/manual-info',
+        type: 'PUT',
+        data: JSON.stringify(input)
       }, ajaxParams));
     };
 

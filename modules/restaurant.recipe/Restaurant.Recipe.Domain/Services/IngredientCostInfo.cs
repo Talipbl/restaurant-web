@@ -7,7 +7,7 @@ namespace Restaurant.Recipes.Services
     /// </summary>
     public class IngredientCostInfo
     {
-        public Guid IngredientId { get; set; }
+        public Guid IngredientDefinitionId { get; set; }
         public string IngredientName { get; set; }
         public string BaseUnitCode { get; set; }
         public decimal UnitCost { get; set; }

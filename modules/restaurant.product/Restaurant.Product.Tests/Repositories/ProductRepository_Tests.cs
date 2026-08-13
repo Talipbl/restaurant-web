@@ -307,7 +307,7 @@ namespace Restaurant.Products.Tests.Repositories
                 var newCost = 15.75m;
 
                 // Act
-                link.UpdateCost(newCost, "TRY");
+                link.UpdateCost(newCost, "TRY", Guid.NewGuid(), 1);
                 await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
 
                 // Assert

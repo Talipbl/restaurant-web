@@ -186,7 +186,7 @@ namespace Restaurant.Inventory.Services
                     {
                         await _inventoryManager.AddStockAsync(
                             ingredient.Id, diff, definition.BaseUnit.Code, StockTransactionType.Adjustment,
-                            unitCost: null, referenceNumber: stockCount.CountNumber, notes: "Sayım fazlası");
+                            unitCost: null, referenceNumber: stockCount.CountNumber, notes: L["Note:StockCountSurplus"].Value);
                     }
                     else
                     {
@@ -195,7 +195,7 @@ namespace Restaurant.Inventory.Services
                         // otoritedir, fiziksel gerçek bir ayara tabi olamaz.
                         await _inventoryManager.ConsumeStockAsync(
                             ingredient.Id, -diff, definition.BaseUnit.Code, StockTransactionType.Adjustment,
-                            referenceNumber: stockCount.CountNumber, notes: "Sayım eksiği",
+                            referenceNumber: stockCount.CountNumber, notes: L["Note:StockCountShortage"].Value,
                             overrideAllowNegative: true);
                     }
                 }

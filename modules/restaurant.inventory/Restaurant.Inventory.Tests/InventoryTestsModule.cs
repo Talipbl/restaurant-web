@@ -5,12 +5,14 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
@@ -36,13 +38,15 @@ namespace Restaurant.Inventory.Tests;
     typeof(InventoryApplicationModule),
     typeof(InventoryEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
+    typeof(ProductEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
     typeof(AbpCachingModule),
-    typeof(AbpDistributedLockingAbstractionsModule)
+    typeof(AbpDistributedLockingAbstractionsModule),
+    typeof(AbpBackgroundJobsModule)
 )]
 [AdditionalAssembly(typeof(InventoryApplicationContractsModule))]
 public class InventoryTestsModule : AbpModule
@@ -116,6 +120,11 @@ public class InventoryTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<ProductDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         context.Services.AddAbpDbContext<SharedDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
@@ -139,6 +148,16 @@ public class InventoryTestsModule : AbpModule
             });
 
             options.Configure<RecipeDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.PreConfigure<ProductDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<ProductDbContext>(opts =>
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
@@ -208,6 +227,15 @@ public class InventoryTestsModule : AbpModule
             .Options;
 
         using (var context = new RecipeDbContext(recipeOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        var productOptions = new DbContextOptionsBuilder<ProductDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new ProductDbContext(productOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

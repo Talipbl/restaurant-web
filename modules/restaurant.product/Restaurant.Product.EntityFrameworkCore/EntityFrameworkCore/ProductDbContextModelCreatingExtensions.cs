@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Restaurant.Inventory;
 using Restaurant.Products.Constants;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using System;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -67,6 +69,25 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.Property(x => x.DisplayOrder)
                 .HasDefaultValue(0);
+
+            // bkz. REST-200: satıldığında ne düşeceği. StockIngredientDefinitionId'ye BİLEREK FK
+            // kurulmuyor - Inventory.IngredientDefinition, Product'ın kendi DbContext'inde
+            // konfigüre edilmiyor; cross-module referans bütünlüğü Application katmanında
+            // sağlanıyor (bkz. RecipeSubRecipe/Recipe.OutputIngredientDefinitionId - aynı desen).
+            b.Property(x => x.StockMode)
+                .HasConversion<int>()
+                .HasDefaultValue(ProductStockMode.Recipe);
+
+            b.Property(x => x.StockIngredientDefinitionId)
+                .IsRequired(false);
+
+            b.Property(x => x.StockQuantity)
+                .HasPrecision(18, 4)
+                .IsRequired(false);
+
+            b.Property(x => x.StockUnitCode)
+                .HasMaxLength(10)
+                .IsRequired(false);
 
             /* ========================================
              * RELATIONSHIPS
@@ -146,6 +167,21 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasMaxLength(3)
                 .IsRequired(false);
 
+            // bkz. REST-178 - maliyet kaynağı izleme. FK YOK (Product modülü Recipe modülüne
+            // bağımlı değil).
+            b.Property(x => x.SourceRecipeId)
+                .IsRequired(false);
+
+            b.Property(x => x.SourceRecipeVersionNumber)
+                .IsRequired(false);
+
+            // bkz. REST-179 - elle eklenen alerjen/çapraz bulaşma uyarısı (şubeye özel).
+            b.Property(x => x.ManualAllergenTags)
+                .HasDefaultValue(AllergenType.None);
+
+            b.Property(x => x.ManualCrossContaminationNote)
+                .HasMaxLength(500);
+
             // Product -> ProductOrganizationUnit ilişkisi Product entity'sinin konfigürasyonunda
             // (HasMany(x => x.ProductOrganizationUnits)) tanımlanıyor; burada tekrar tanımlanırsa
             // EF Core aynı ProductId FK'sı için ikinci, adsız bir ilişki daha oluşturuyor
@@ -162,6 +198,46 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .HasDatabaseName("IX_Product_ProductOrganizationUnits_TenantId_OrganizationUnitId");
+
+            // bkz. REST-178 - bir reçete silinirken kaynak olduğu TÜM satırları bulmak için
+            // (ClearProductCostBySourceRecipeIdAsync).
+            b.HasIndex(x => x.SourceRecipeId)
+                .HasDatabaseName("IX_Product_ProductOrganizationUnits_SourceRecipeId");
+        });
+
+        builder.Entity<ProductCostSnapshot>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(ProductDbProperties.DbTablePrefix + "ProductCostSnapshots", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.ProductId)
+                .IsRequired();
+
+            b.Property(x => x.Cost)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.Currency)
+                .HasMaxLength(3)
+                .IsRequired();
+
+            b.Property(x => x.SourceRecipeId)
+                .IsRequired();
+
+            b.Property(x => x.SourceRecipeVersionNumber)
+                .IsRequired();
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // Bir ürünün bir şubedeki maliyet trendi için (tarihe göre - CreationTime)
+            b.HasIndex(x => new { x.ProductId, x.OrganizationUnitId, x.CreationTime })
+                .HasDatabaseName("IX_Product_ProductCostSnapshots_ProductId_OrganizationUnitId_CreationTime");
         });
 
         builder.Entity<ProductCategory>(b =>

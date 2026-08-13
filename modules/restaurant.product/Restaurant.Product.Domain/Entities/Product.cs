@@ -1,4 +1,5 @@
 ﻿using Restaurant.Products.Constants;
+using Restaurant.Products.Enums;
 using System;
 using System.Collections.Generic;
 using Volo.Abp;
@@ -68,6 +69,18 @@ namespace Restaurant.Products.Entities
         /// </summary>
         public int DisplayOrder { get; private set; }
 
+        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği. Varsayılan Recipe (mevcut davranış).</summary>
+        public ProductStockMode StockMode { get; private set; }
+
+        /// <summary>Yalnızca StockMode=DirectStockLink iken dolu - doğrudan düşülecek stok kalemi (tenant geneli tanım, Inventory modülünden).</summary>
+        public Guid? StockIngredientDefinitionId { get; private set; }
+
+        /// <summary>Yalnızca StockMode=DirectStockLink iken dolu - satış başına düşülecek miktar (ör. "Su 0,5 lt" için 0,5).</summary>
+        public decimal? StockQuantity { get; private set; }
+
+        /// <summary>Yalnızca StockMode=DirectStockLink iken dolu - StockQuantity'nin birimi (hedef tanımın base unit'i veya tanımlı bir dönüşüm birimi olmalı).</summary>
+        public string? StockUnitCode { get; private set; }
+
         public Guid? TenantId { get; set; }
 
         /// <summary>
@@ -100,6 +113,7 @@ namespace Restaurant.Products.Entities
             IsActive = true;
             IsAvailableInMenu = true;
             DisplayOrder = 0;
+            StockMode = ProductStockMode.Recipe;
         }
 
         public void SetName(string name)
@@ -145,6 +159,56 @@ namespace Restaurant.Products.Entities
         public void SetUnit(string unit)
         {
             Unit = Check.NotNullOrWhiteSpace(unit, nameof(unit), ProductConsts.MaxUnitLength);
+        }
+
+        /// <summary>
+        /// bkz. REST-200 - stok modunu ve bağlantı alanlarını birlikte ayarlar. DirectStockLink
+        /// için üç link alanı da (tanım/miktar/birim) ZORUNLUDUR; Recipe/None için üçü de
+        /// BOŞ OLMAK ZORUNDADIR - link her zaman tek kalemlidir, ikinci bir malzeme/fire/alt
+        /// reçete gerekiyorsa bu artık bir Recipe'dir. Hedef tanımın var olup olmadığı ve birim
+        /// uyumu cross-module olduğundan (Inventory.IngredientDefinition) burada değil,
+        /// Application katmanında doğrulanır.
+        /// </summary>
+        public void SetStockMode(
+            ProductStockMode stockMode,
+            Guid? ingredientDefinitionId,
+            decimal? quantity,
+            string? unitCode)
+        {
+            if (stockMode == ProductStockMode.DirectStockLink)
+            {
+                if (!ingredientDefinitionId.HasValue)
+                {
+                    throw new BusinessException(ProductErrorCodes.DirectStockLinkRequiresIngredientDefinition);
+                }
+
+                if (!quantity.HasValue || quantity.Value <= 0)
+                {
+                    throw new BusinessException(ProductErrorCodes.DirectStockLinkRequiresQuantity);
+                }
+
+                if (string.IsNullOrWhiteSpace(unitCode))
+                {
+                    throw new BusinessException(ProductErrorCodes.DirectStockLinkRequiresUnitCode);
+                }
+
+                StockMode = stockMode;
+                StockIngredientDefinitionId = ingredientDefinitionId;
+                StockQuantity = quantity;
+                StockUnitCode = unitCode;
+            }
+            else
+            {
+                if (ingredientDefinitionId.HasValue || quantity.HasValue || !string.IsNullOrWhiteSpace(unitCode))
+                {
+                    throw new BusinessException(ProductErrorCodes.NonDirectStockLinkCannotHaveStockFields);
+                }
+
+                StockMode = stockMode;
+                StockIngredientDefinitionId = null;
+                StockQuantity = null;
+                StockUnitCode = null;
+            }
         }
 
         public void SetImageUrl(string? imageUrl)

@@ -3,6 +3,7 @@ using Restaurant.Inventory.Dtos.StockTransferDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
+using Restaurant.Recipes.BackgroundJobs;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
@@ -12,6 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
@@ -46,26 +48,32 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientRepository _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+        private readonly IStockBatchRepository _stockBatchRepository;
         private readonly InventoryManager _inventoryManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
+        private readonly IBackgroundJobManager _backgroundJobManager;
 
         public StockTransferAppService(
             IStockTransferRepository stockTransferRepository,
             IIngredientRepository ingredientRepository,
             IRepository<IngredientDefinition, Guid> definitionRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
+            IStockBatchRepository stockBatchRepository,
             InventoryManager inventoryManager,
             ICurrentOrganizationUnit currentOu,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            IBackgroundJobManager backgroundJobManager)
         {
             _stockTransferRepository = stockTransferRepository;
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
             _organizationUnitRepository = organizationUnitRepository;
+            _stockBatchRepository = stockBatchRepository;
             _inventoryManager = inventoryManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
+            _backgroundJobManager = backgroundJobManager;
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.View)]
@@ -197,18 +205,30 @@ namespace Restaurant.Inventory.Services
                 stockTransfer.Send(CurrentUser.GetId(), Clock.Now, unitCostsAtSendByDefinition);
                 await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
 
+                // bkz. REST-176: hangi parti(ler)den ne kadar çekildiği yalnızca ConsumeStockAsync
+                // ÇALIŞTIKTAN sonra bilinebilir - bu yüzden Send()'in kendisi (yukarısı) yalnızca
+                // durum geçişi/maliyet dondurması yapar, parti bilgisi ayrı bir adımda (aşağıda)
+                // satırlara işlenir.
+                var sourceBatchAllocationsByDefinition = new Dictionary<Guid, List<StockBatchAllocationSnapshot>>();
+
                 foreach (var line in stockTransfer.Lines)
                 {
                     var sourceIngredientId = sourceIngredientIdsByDefinition[line.IngredientDefinitionId];
 
-                    await _inventoryManager.ConsumeStockAsync(
+                    var transactions = await _inventoryManager.ConsumeStockAsync(
                         sourceIngredientId,
                         line.SentQuantity,
                         line.UnitCode,
                         StockTransactionType.Transfer,
                         referenceNumber: stockTransfer.TransferNumber,
-                        notes: $"Transfer gönderimi - {stockTransfer.TransferNumber}");
+                        notes: L["Note:TransferSent", stockTransfer.TransferNumber].Value);
+
+                    sourceBatchAllocationsByDefinition[line.IngredientDefinitionId] =
+                        await BuildBatchAllocationSnapshotsAsync(transactions);
                 }
+
+                stockTransfer.SetSourceBatchAllocations(sourceBatchAllocationsByDefinition);
+                await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
             }
 
             return await BuildDtoAsync(stockTransfer);
@@ -252,14 +272,67 @@ namespace Restaurant.Inventory.Services
                     // çevirip metoda hem miktarı hem maliyeti BaseUnit.Code üzerinden veriyoruz.
                     var receivedQuantityInBase = definition.ConvertToBaseUnit(line.ReceivedQuantity!.Value, line.UnitCode);
 
-                    await _inventoryManager.AddStockAsync(
-                        destinationIngredient.Id,
-                        receivedQuantityInBase,
-                        definition.BaseUnit.Code,
-                        StockTransactionType.Transfer,
-                        unitCost: line.UnitCostAtSend,
-                        referenceNumber: stockTransfer.TransferNumber,
-                        notes: $"Transfer teslim alma - {stockTransfer.TransferNumber}");
+                    var allocations = line.SourceBatchAllocations;
+
+                    if (allocations.Count == 0)
+                    {
+                        // Bu özellik eklenmeden ÖNCE gönderilmiş bir transfer (parti bilgisi hiç
+                        // yakalanmadı) - eskisi gibi tek parça, izlenmeyen kovaya yazılır.
+                        await _inventoryManager.AddStockAsync(
+                            destinationIngredient.Id,
+                            receivedQuantityInBase,
+                            definition.BaseUnit.Code,
+                            StockTransactionType.Transfer,
+                            unitCost: line.UnitCostAtSend,
+                            referenceNumber: stockTransfer.TransferNumber,
+                            notes: L["Note:TransferReceived", stockTransfer.TransferNumber].Value);
+
+                        continue;
+                    }
+
+                    // bkz. REST-176 kabul kriteri: "transferde parti hedef şubeye taşınır" - her
+                    // parti kendi BatchNumber/ExpirationDate'iyle hedefte yeniden açılır. Kısmi
+                    // teslimde (ReceivedQuantity < SentQuantity, transfer kaybı) oran uygulanır;
+                    // yuvarlama farkının toplamı bozmaması için SON parti kalanı aynen alır.
+                    var sentQuantityInBase = definition.ConvertToBaseUnit(line.SentQuantity, line.UnitCode);
+                    var ratio = sentQuantityInBase == 0 ? 0 : receivedQuantityInBase / sentQuantityInBase;
+                    var remaining = receivedQuantityInBase;
+
+                    for (var i = 0; i < allocations.Count; i++)
+                    {
+                        var allocation = allocations[i];
+                        var isLast = i == allocations.Count - 1;
+                        var portion = isLast
+                            ? remaining
+                            : Math.Min(Math.Round(allocation.Quantity * ratio, 4, MidpointRounding.AwayFromZero), remaining);
+
+                        if (portion <= 0)
+                        {
+                            continue;
+                        }
+
+                        remaining -= portion;
+
+                        await _inventoryManager.AddStockAsync(
+                            destinationIngredient.Id,
+                            portion,
+                            definition.BaseUnit.Code,
+                            StockTransactionType.Transfer,
+                            unitCost: line.UnitCostAtSend,
+                            referenceNumber: stockTransfer.TransferNumber,
+                            notes: L["Note:TransferReceived", stockTransfer.TransferNumber].Value,
+                            batchNumber: allocation.BatchNumber,
+                            expirationDate: allocation.ExpirationDate);
+                    }
+                }
+
+                // bkz. REST-178: bu transfer teslimatındaki TÜM malzeme tanımları TEK job'ta.
+                if (definitionIds.Count > 0)
+                {
+                    await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+                    {
+                        IngredientDefinitionIds = definitionIds
+                    });
                 }
             }
 
@@ -277,7 +350,43 @@ namespace Restaurant.Inventory.Services
 
             stockTransfer.Cancel();
 
-            await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
+            await _stockTransferRepository.UpdateAsync(stockTransfer);
+
+            // İptal edilen transferin kaynak şubeden düşülen stoğu geri yüklenir.
+            var restoredDefinitionIds = new List<Guid>();
+
+            foreach (var line in stockTransfer.Lines)
+            {
+                if (line.ReceivedQuantity is null)
+                {
+                    // REST-172 madde 1: kaynak şube ambient current OU'dan farklı olabilir - aynı gerekçeyle
+                    // burada da filtre kapatılır.
+                    using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                    {
+                        var sourceIngredient = await _inventoryManager.GetOrCreateIngredientAsync(line.IngredientDefinitionId, stockTransfer.SourceOrganizationUnitId);
+
+                        await _inventoryManager.AddStockAsync(
+                            sourceIngredient.Id,
+                            line.SentQuantity,
+                            line.UnitCode,
+                            StockTransactionType.Transfer,
+                            unitCost: line.UnitCostAtSend,
+                            referenceNumber: stockTransfer.TransferNumber,
+                            notes: L["Note:TransferCancelled", stockTransfer.TransferNumber].Value);
+
+                        restoredDefinitionIds.Add(line.IngredientDefinitionId);
+                    }
+                }
+            }
+
+            // bkz. REST-178: bu iptaldeki TÜM malzeme tanımları TEK job'ta.
+            if (restoredDefinitionIds.Count > 0)
+            {
+                await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+                {
+                    IngredientDefinitionIds = restoredDefinitionIds.Distinct().ToList()
+                });
+            }
 
             return await BuildDtoAsync(stockTransfer);
         }
@@ -326,6 +435,29 @@ namespace Restaurant.Inventory.Services
             }
         }
 
+        /// <summary>bkz. REST-176 - ConsumeStockAsync'in döndürdüğü (bir veya FEFO ile birden fazla) StockTransaction'lardan, taşınacak parti bilgisini (BatchNumber/ExpirationDate/Quantity) çıkarır.</summary>
+        private async Task<List<StockBatchAllocationSnapshot>> BuildBatchAllocationSnapshotsAsync(IEnumerable<StockTransaction> transactions)
+        {
+            var batchIds = transactions.Select(t => t.BatchId).Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
+
+            if (batchIds.Count == 0)
+            {
+                return new List<StockBatchAllocationSnapshot>();
+            }
+
+            var batches = (await _stockBatchRepository.GetListAsync(b => batchIds.Contains(b.Id))).ToDictionary(b => b.Id);
+
+            return transactions
+                .Where(t => t.BatchId.HasValue)
+                .Select(t => new StockBatchAllocationSnapshot
+                {
+                    BatchNumber = batches[t.BatchId!.Value].BatchNumber,
+                    ExpirationDate = batches[t.BatchId.Value].ExpirationDate,
+                    Quantity = Math.Abs(t.Quantity)
+                })
+                .ToList();
+        }
+
         private void ValidateUnitCode(IngredientDefinition definition, string unitCode)
         {
             var isValid = unitCode == definition.BaseUnit.Code ||
@@ -338,13 +470,11 @@ namespace Restaurant.Inventory.Services
             }
         }
 
-        /// <summary>bkz. PurchaseOrderAppService.GenerateOrderNumberAsync - aynı basit şube+gün sıra numarası deseni.</summary>
+        /// <summary>Numara formatı: TR-{ŞubeKodu}-{yyyyMMdd}{4 haneli rastgele kod}.</summary>
         private async Task<string> GenerateTransferNumberAsync(Guid sourceOrganizationUnitId)
         {
-            var today = Clock.Now.Date;
             var branchCode = await GetBranchCodeAsync(sourceOrganizationUnitId);
-
-            return $"TR-{branchCode}-{today:yyyyMMdd}{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
+            return $"TR-{branchCode}-{Clock.Now.Date:yyyyMMdd}{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
         }
 
         private async Task<string> GetBranchCodeAsync(Guid organizationUnitId)

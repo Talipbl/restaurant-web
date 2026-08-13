@@ -45,6 +45,8 @@
                 '<td><input type="number" step="0.0001" min="0" class="form-control form-control-sm line-receive-qty" value="' + defaultQty + '" /></td>' +
                 '<td><input type="number" step="0.0001" min="0" class="form-control form-control-sm line-unit-price" value="' + line.unitPrice + '" /></td>' +
                 '<td><input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm line-tax-rate" value="' + line.taxRate + '" /></td>' +
+                '<td><input type="text" class="form-control form-control-sm line-batch-number" /></td>' +
+                '<td><input type="date" class="form-control form-control-sm line-expiration-date" /></td>' +
                 '</tr>';
         });
 
@@ -86,11 +88,16 @@
                 return;
             }
 
+            var batchNumber = $row.find('.line-batch-number').val();
+            var expirationDate = $row.find('.line-expiration-date').val();
+
             lines.push({
                 purchaseOrderLineId: parseInt($row.data('line-id'), 10),
                 quantity: quantity,
                 unitPrice: parseFloat($row.find('.line-unit-price').val()) || 0,
-                taxRate: parseFloat($row.find('.line-tax-rate').val()) || 0
+                taxRate: parseFloat($row.find('.line-tax-rate').val()) || 0,
+                batchNumber: batchNumber ? batchNumber : null,
+                expirationDate: expirationDate ? expirationDate : null
             });
         });
 

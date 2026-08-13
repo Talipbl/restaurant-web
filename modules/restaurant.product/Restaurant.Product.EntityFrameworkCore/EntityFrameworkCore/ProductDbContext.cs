@@ -23,6 +23,8 @@ public class ProductDbContext : OrganizationUnitFilteredDbContext<ProductDbConte
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
 
+    public DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
+
     public ProductDbContext(DbContextOptions<ProductDbContext> options)
         : base(options)
     {

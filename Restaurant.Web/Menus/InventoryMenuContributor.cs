@@ -108,6 +108,33 @@ public class InventoryMenuContributor : IMenuContributor
             )
             .RequirePermissions(InventoryPermissions.StockTransfers.Default));
 
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.ProductionOrders,
+                displayName: l["ProductionOrders"],
+                "~/ProductionOrders",
+                icon: "fa fa-industry"
+            )
+            .RequirePermissions(InventoryPermissions.ProductionOrders.Default));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.ExpiringBatches,
+                displayName: l["ExpiringBatches"],
+                "~/ExpiringBatches",
+                icon: "fa fa-calendar-xmark"
+            )
+            .RequirePermissions(InventoryPermissions.StockBatches.View));
+
+        inventoryMenu.AddItem(
+            new ApplicationMenuItem(
+                InventoryMenus.CostTrend,
+                displayName: l["CostTrend"],
+                "~/CostTrend",
+                icon: "fa fa-arrow-trend-up"
+            )
+            .RequirePermissions(InventoryPermissions.CostReports.View));
+
         context.Menu.AddItem(inventoryMenu);
 
         return Task.CompletedTask;

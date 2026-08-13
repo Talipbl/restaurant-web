@@ -128,6 +128,23 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
+        /// bkz. REST-176 - hangi partiden ne kadar çekildiği yalnızca gerçek stok düşümü (Inventory
+        /// Manager.ConsumeStockAsync) çalıştıktan SONRA bilinebildiğinden, bu ayrı bir adım olarak
+        /// Send()'İ TAKİBEN çağrılır (bkz. StockTransferAppService.SendAsync) - Send()'in kendisi
+        /// yalnızca durum geçişi ve maliyet dondurmasından sorumlu kalır.
+        /// </summary>
+        public void SetSourceBatchAllocations(IReadOnlyDictionary<Guid, List<StockBatchAllocationSnapshot>> allocationsByIngredientDefinitionId)
+        {
+            foreach (var line in Lines)
+            {
+                if (allocationsByIngredientDefinitionId.TryGetValue(line.IngredientDefinitionId, out var allocations))
+                {
+                    line.SetSourceBatchAllocations(allocations);
+                }
+            }
+        }
+
+        /// <summary>
         /// Teslim alma - tüm satırlar için TEK seferde işlenir (bkz. REST-172 "ayrı UOW'lar, her biri
         /// kendi içinde atomik"). Hedef şubenin STOK artışı AppService tarafında ayrıca yapılır.
         /// </summary>

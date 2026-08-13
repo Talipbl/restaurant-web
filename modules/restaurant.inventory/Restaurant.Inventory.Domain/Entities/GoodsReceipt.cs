@@ -87,11 +87,13 @@ namespace Restaurant.Inventory.Entities
             decimal unitPrice,
             decimal taxRate,
             bool isOverReceipt,
-            decimal orderedUnitPrice)
+            decimal orderedUnitPrice,
+            string? batchNumber = null,
+            DateTime? expirationDate = null)
         {
             var line = new GoodsReceiptLine(
                 purchaseOrderLineId, ingredientDefinitionId, quantity, purchaseUnitCode,
-                unitPrice, taxRate, isOverReceipt, orderedUnitPrice);
+                unitPrice, taxRate, isOverReceipt, orderedUnitPrice, batchNumber, expirationDate);
 
             Lines.Add(line);
             RecalculateTotals();

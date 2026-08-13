@@ -32,5 +32,9 @@ namespace Restaurant.Inventory.Dtos.GoodsReceiptDtos
         public bool IsOverReceipt { get; set; }
 
         public decimal? PriceDeviationPercent { get; set; }
+
+        public string BatchNumber { get; set; }
+
+        public DateTime? ExpirationDate { get; set; }
     }
 }

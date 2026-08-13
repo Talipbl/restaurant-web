@@ -18,7 +18,8 @@ namespace Restaurant.Inventory
         Adjustment = 3,    // Düzeltme/sayım
         Waste = 4,         // Fire/kayıp
         Return = 5,        // İade
-        Transfer = 6       // Şubeler arası transfer (bkz. REST-147/170) - yalnızca StockTransfer belgesi üzerinden oluşur
+        Transfer = 6,      // Şubeler arası transfer (bkz. REST-147/170) - yalnızca StockTransfer belgesi üzerinden oluşur
+        Production = 7     // Üretim/Prep (bkz. REST-175) - bileşen düşümü VE ara ürün girişi için; yalnızca ProductionOrder belgesi üzerinden oluşur
     }
 
     /// <summary>
@@ -80,5 +81,29 @@ namespace Restaurant.Inventory
         Counting = 2,   // Sayımda
         Approved = 3,   // Onaylandı
         Cancelled = 4   // İptal
+    }
+
+    /// <summary>
+    /// AB'nin bildirimi zorunlu 14 majör alerjeni (bkz. REST-179). Bitmask - bir malzeme/ürün
+    /// birden fazla alerjen taşıyabilir, tek bir `long` kolonda saklanır.
+    /// </summary>
+    [Flags]
+    public enum AllergenType : long
+    {
+        None = 0,
+        Gluten = 1 << 0,
+        Crustaceans = 1 << 1,
+        Eggs = 1 << 2,
+        Fish = 1 << 3,
+        Peanuts = 1 << 4,
+        Soybeans = 1 << 5,
+        Milk = 1 << 6,
+        Nuts = 1 << 7,
+        Celery = 1 << 8,
+        Mustard = 1 << 9,
+        Sesame = 1 << 10,
+        Sulphites = 1 << 11,
+        Lupin = 1 << 12,
+        Molluscs = 1 << 13
     }
 }

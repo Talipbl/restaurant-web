@@ -22,6 +22,15 @@ namespace Restaurant.Inventory.Entities
         /// </summary>
         public int? OrderLineId { get; private set; }
 
+        /// <summary>
+        /// Bu hareketin hangi <see cref="StockBatch"/>'ten (parti veya izlenmeyen kova) geldiği/oraya
+        /// gittiği (bkz. REST-176) - OrderLineId ile AYNI gerekçe (REST-135/195): tek bir mantıksal
+        /// hareket (ör. bir satış) FEFO ile birden fazla partiye bölünebildiğinden, hangi hareketin
+        /// hangi partiden kaynaklandığını izlemek için. Parti takibi eklenmeden ÖNCEki (tarihi)
+        /// kayıtlarda null.
+        /// </summary>
+        public Guid? BatchId { get; private set; }
+
         public Guid? TenantId { get; private set; }
 
         public Guid OrganizationUnitId { get; set; }
@@ -40,7 +49,8 @@ namespace Restaurant.Inventory.Entities
             Guid organizationUnitId,
             string? referenceNumber = null,
             int? orderLineId = null,
-            string? notes = null
+            string? notes = null,
+            Guid? batchId = null
         ) : base(id)
         {
             IngredientId = ingredientId;
@@ -51,6 +61,7 @@ namespace Restaurant.Inventory.Entities
             ReferenceNumber = referenceNumber;
             OrderLineId = orderLineId;
             Notes = notes;
+            BatchId = batchId;
         }
     }
 }

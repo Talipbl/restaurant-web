@@ -24,6 +24,20 @@ namespace Restaurant.Inventory.Entities
         // Alternatif birimler ve dönüşüm oranları
         public ICollection<IngredientUnitConversion> UnitConversions { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-179 - çift anlamlı alan: ham/satın alınan malzemelerde ELLE girilir; bu
+        /// tanım aynı zamanda bir üretim reçetesinin çıktısıysa (`Recipe.OutputIngredientDefinitionId`)
+        /// `RecalculateIngredientAllergenInfoJob` bu alanı o reçeteden TÜRETİLEREK otomatik ezer -
+        /// `Ingredient.UnitCost`'un üretimde otomatik güncellenmesiyle AYNI felsefe.
+        /// </summary>
+        public AllergenType AllergenTags { get; private set; }
+
+        /// <summary>bkz. AllergenTags - nutrisyon alanları da AYNI çift anlamlı desende, "per base unit" (UnitCost ile aynı konvansiyon).</summary>
+        public decimal? CaloriesPerBaseUnit { get; private set; }
+        public decimal? ProteinPerBaseUnit { get; private set; }
+        public decimal? FatPerBaseUnit { get; private set; }
+        public decimal? CarbsPerBaseUnit { get; private set; }
+
         public Guid? TenantId { get; set; }
 
         protected IngredientDefinition()
@@ -59,6 +73,24 @@ namespace Restaurant.Inventory.Entities
         public void SetDescription(string? description)
         {
             Description = description;
+        }
+
+        /// <summary>
+        /// bkz. REST-179 - hem ham malzemede ELLE hem üretilen ara üründe job tarafından TÜRETİLEREK
+        /// çağrılır (bkz. AllergenTags XML doc) - domain seviyesinde ayrım yapılmaz, çağıran bilir.
+        /// </summary>
+        public void SetAllergenInfo(
+            AllergenType allergenTags,
+            decimal? caloriesPerBaseUnit,
+            decimal? proteinPerBaseUnit,
+            decimal? fatPerBaseUnit,
+            decimal? carbsPerBaseUnit)
+        {
+            AllergenTags = allergenTags;
+            CaloriesPerBaseUnit = caloriesPerBaseUnit;
+            ProteinPerBaseUnit = proteinPerBaseUnit;
+            FatPerBaseUnit = fatPerBaseUnit;
+            CarbsPerBaseUnit = carbsPerBaseUnit;
         }
 
         /// <summary>

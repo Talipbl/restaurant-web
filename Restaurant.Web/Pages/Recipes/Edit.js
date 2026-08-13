@@ -54,6 +54,41 @@
         });
     }
 
+    // bkz. REST-202: reçetenin çıktısı üç halden biri - Product XOR IngredientDefinition XOR
+    // hiçbiri (phantom, yalnızca alt reçete). Seçime göre ilgili alanı gösterir/gizler.
+    var outputProductGroup = document.getElementById('outputProductGroup');
+    var outputIngredientGroup = document.getElementById('outputIngredientGroup');
+    var outputTypeRadios = document.querySelectorAll('input[name="OutputType"]');
+
+    function currentOutputType() {
+        var checked = document.querySelector('input[name="OutputType"]:checked');
+        return checked ? checked.value : 'none';
+    }
+
+    function updateOutputTypeUI() {
+        var type = currentOutputType();
+        outputProductGroup.hidden = type !== 'product';
+        outputIngredientGroup.hidden = type !== 'ingredient';
+
+        if (type !== 'ingredient') {
+            document.getElementById('OutputIngredientDefinitionId').value = '';
+        }
+    }
+
+    outputTypeRadios.forEach(function (radio) {
+        radio.addEventListener('change', updateOutputTypeUI);
+    });
+
+    // Başlangıç durumu: düzenleme modunda mevcut çıktıya göre, yeni kayıtta varsayılan "product".
+    var initialOutputType = document.getElementById('ProductId').value
+        ? 'product'
+        : (document.getElementById('OutputIngredientDefinitionId').value ? 'ingredient' : (isEditMode ? 'none' : 'product'));
+    var initialRadio = document.getElementById('OutputType_' + initialOutputType.charAt(0).toUpperCase() + initialOutputType.slice(1));
+    if (initialRadio) {
+        initialRadio.checked = true;
+    }
+    updateOutputTypeUI();
+
     function wireRemoveButtons() {
         document.querySelectorAll('.remove-item-row').forEach(function (btn) {
             btn.onclick = function () {
@@ -102,7 +137,7 @@
                 return;
             }
             items.push({
-                ingredientId: ingredientId,
+                ingredientDefinitionId: ingredientId,
                 quantity: parseFloat(row.querySelector('.item-quantity').value) || 0,
                 unitCode: row.querySelector('.item-unit').value,
                 notes: row.querySelector('.item-notes').value,
@@ -112,11 +147,39 @@
         return items;
     }
 
-    function getSelectedSubrecipeIds() {
-        var select = document.getElementById('SubrecipeIds');
-        return Array.prototype.slice.call(select.selectedOptions).map(function (opt) {
-            return opt.value;
+    function wireSubRecipeRemoveButtons() {
+        document.querySelectorAll('.remove-subrecipe-row').forEach(function (btn) {
+            btn.onclick = function () {
+                btn.closest('tr').remove();
+            };
         });
+    }
+
+    document.getElementById('addSubRecipeRow').addEventListener('click', function () {
+        var template = document.getElementById('recipeSubRecipeRowTemplate');
+        var clone = template.content.cloneNode(true);
+        document.getElementById('recipeSubRecipesBody').appendChild(clone);
+        wireSubRecipeRemoveButtons();
+    });
+
+    wireSubRecipeRemoveButtons();
+
+    function buildSubRecipesArray() {
+        var subRecipes = [];
+        document.querySelectorAll('#recipeSubRecipesBody .recipe-subrecipe-row').forEach(function (row, index) {
+            var subRecipeId = row.querySelector('.sr-subrecipe').value;
+            if (!subRecipeId) {
+                return;
+            }
+
+            subRecipes.push({
+                subRecipeId: subRecipeId,
+                quantity: parseFloat(row.querySelector('.sr-quantity').value) || 0,
+                notes: row.querySelector('.sr-notes').value,
+                displayOrder: index
+            });
+        });
+        return subRecipes;
     }
 
     var recipeEditForm = document.getElementById('recipeEditForm');
@@ -124,12 +187,19 @@
     recipeEditForm.addEventListener('submit', function (e) {
         e.preventDefault();
 
-        var productId = document.getElementById('ProductId').value;
+        var outputType = currentOutputType();
+        var productId = outputType === 'product' ? document.getElementById('ProductId').value : null;
+        var outputIngredientDefinitionId = outputType === 'ingredient' ? (document.getElementById('OutputIngredientDefinitionId').value || null) : null;
         var portionSize = parseFloat(document.getElementById('PortionSize').value) || 0;
         var items = buildItemsArray();
 
-        if (!isEditMode && !productId) {
+        if (!isEditMode && outputType === 'product' && !productId) {
             abp.message.error(l('ProductIsRequired'));
+            return;
+        }
+
+        if (!isEditMode && outputType === 'ingredient' && !outputIngredientDefinitionId) {
+            abp.message.error(l('OutputIngredientIsRequired'));
             return;
         }
 
@@ -176,7 +246,8 @@
             portionSize: portionSize,
             portionUnit: document.getElementById('PortionUnit').value,
             items: items,
-            subrecipeIds: getSelectedSubrecipeIds()
+            subRecipes: buildSubRecipesArray(),
+            outputIngredientDefinitionId: outputIngredientDefinitionId
         };
 
         var submitButton = recipeEditForm.querySelector('button[type="submit"]');
@@ -188,7 +259,8 @@
         if (isEditMode) {
             request = recipeApi.update(recipeId, dto);
         } else {
-            dto.productId = productId;
+            // bkz. REST-202: OutputProductId artık opsiyonel - "ingredient"/"none" seçiliyken null gider.
+            dto.outputProductId = productId || null;
             dto.organizationUnitIds = organizationUnitIds;
 
             request = recipeApi.create(dto);
@@ -208,6 +280,155 @@
         applyCostToProductButton.addEventListener('click', function () {
             recipeApi.updateProductCostFromRecipe(recipeId).then(function () {
                 window.location.reload();
+            });
+        });
+    }
+
+    // bkz. REST-177 - versiyon geçmişi listesi + iki versiyon (veya versiyon + canlı) karşılaştırma modalı.
+    var versionHistoryTable = document.getElementById('versionHistoryTable');
+    if (versionHistoryTable) {
+        var versionHistoryTableBody = document.getElementById('versionHistoryTableBody');
+        var versionHistoryEmptyMessage = document.getElementById('versionHistoryEmptyMessage');
+        var versionCompareControls = document.getElementById('versionCompareControls');
+        var compareFromSelect = document.getElementById('CompareFromVersion');
+        var compareToSelect = document.getElementById('CompareToVersion');
+        var compareVersionsButton = document.getElementById('compareVersionsButton');
+        var compareVersionsModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('compareVersionsModal'));
+        var compareVersionsModalBody = document.getElementById('compareVersionsModalBody');
+
+        function formatDateTime(iso) {
+            return iso ? new Date(iso).toLocaleString() : l('Current');
+        }
+
+        function versionLabel(versionNumber) {
+            return l('VersionNumberShort').replace('{0}', versionNumber);
+        }
+
+        // bkz. REST-177 - malzeme/alt reçete adları kullanıcı girdisi; innerHTML ile basılmadan
+        // önce kaçışlanmalı (abp.utils.escapeHtml bu ABP sürümünde mevcut değil).
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        recipeApi.getVersionList(recipeId).then(function (versions) {
+            if (!versions || versions.length === 0) {
+                versionCompareControls.hidden = true;
+                versionHistoryEmptyMessage.classList.remove('d-none');
+                return;
+            }
+
+            versionHistoryTable.classList.remove('d-none');
+            versions.forEach(function (v) {
+                var tr = document.createElement('tr');
+                tr.innerHTML =
+                    '<td>' + v.versionNumber + '</td>' +
+                    '<td>' + formatDateTime(v.validFrom) + '</td>' +
+                    '<td>' + formatDateTime(v.validTo) + '</td>' +
+                    '<td>' + v.itemCount + ' / ' + v.subRecipeCount + '</td>';
+                versionHistoryTableBody.appendChild(tr);
+            });
+
+            var optionsHtml = '<option value="">' + l('CurrentVersion') + '</option>';
+            versions.forEach(function (v) {
+                optionsHtml += '<option value="' + v.versionNumber + '">' + versionLabel(v.versionNumber) + '</option>';
+            });
+            compareFromSelect.innerHTML = optionsHtml;
+            compareToSelect.innerHTML = optionsHtml;
+
+            // Varsayılan: en eski versiyon -> canlı (güncel) karşılaştırması.
+            compareFromSelect.value = versions[versions.length - 1].versionNumber;
+            compareToSelect.value = '';
+        });
+
+        function buildAddedRemovedTable(title, list, isSubRecipe, currency) {
+            if (!list || list.length === 0) {
+                return '';
+            }
+
+            var t = '<h6>' + title + '</h6><table class="table table-sm"><thead><tr><th>' +
+                l('Ingredient') + '</th><th>' + l('Quantity') + '</th><th>' + l('Cost') + '</th></tr></thead><tbody>';
+            list.forEach(function (i) {
+                var name = escapeHtml(isSubRecipe ? i.subRecipeName : i.ingredientName);
+                var qty = isSubRecipe ? i.quantity : (i.quantity + ' ' + i.unitCode);
+                t += '<tr><td>' + name + '</td><td>' + qty + '</td><td>' + currency + ' ' + i.totalCost.toFixed(2) + '</td></tr>';
+            });
+            t += '</tbody></table>';
+            return t;
+        }
+
+        function buildChangedTable(title, list, isSubRecipe, currency) {
+            if (!list || list.length === 0) {
+                return '';
+            }
+
+            var t = '<h6>' + title + '</h6><table class="table table-sm"><thead><tr><th>' + l('Ingredient') +
+                '</th><th>' + l('OldQuantity') + '</th><th>' + l('NewQuantity') + '</th><th>' + l('OldCost') + '</th><th>' + l('NewCost') + '</th></tr></thead><tbody>';
+            list.forEach(function (i) {
+                var name = escapeHtml(isSubRecipe ? i.subRecipeName : i.ingredientName);
+                var oldQty = isSubRecipe ? i.oldQuantity : (i.oldQuantity + ' ' + i.oldUnitCode);
+                var newQty = isSubRecipe ? i.newQuantity : (i.newQuantity + ' ' + i.newUnitCode);
+                t += '<tr><td>' + name + '</td><td>' + oldQty + '</td><td>' + newQty + '</td><td>' +
+                    currency + ' ' + i.oldCost.toFixed(2) + '</td><td>' + currency + ' ' + i.newCost.toFixed(2) + '</td></tr>';
+            });
+            t += '</tbody></table>';
+            return t;
+        }
+
+        function renderCompareResult(result) {
+            var currency = result.currency;
+            var html = '<div class="d-flex justify-content-between mb-3">';
+            html += '<div><strong>' + l('From') + ':</strong> ' +
+                (result.isFromCurrent ? l('CurrentVersion') : versionLabel(result.fromVersionNumber)) +
+                ' <small class="text-muted">(' + formatDateTime(result.fromValidFrom) + ' - ' + formatDateTime(result.fromValidTo) + ')</small></div>';
+            html += '<div><strong>' + l('To') + ':</strong> ' +
+                (result.isToCurrent ? l('CurrentVersion') : versionLabel(result.toVersionNumber)) +
+                ' <small class="text-muted">(' + formatDateTime(result.toValidFrom) + ' - ' + formatDateTime(result.toValidTo) + ')</small></div>';
+            html += '</div>';
+
+            var diff = result.costPerPortionDifference;
+            var diffClass = diff > 0 ? 'text-danger' : (diff < 0 ? 'text-success' : '');
+            html += '<div class="mb-3"><strong>' + l('CostPerPortion') + ':</strong> ' +
+                currency + ' ' + result.fromCostPerPortion.toFixed(2) + ' &rarr; ' + currency + ' ' + result.toCostPerPortion.toFixed(2) +
+                ' <span class="' + diffClass + '">(' + (diff > 0 ? '+' : '') + diff.toFixed(2) + ')</span></div>';
+
+            html += buildAddedRemovedTable(l('AddedItems'), result.addedItems, false, currency);
+            html += buildAddedRemovedTable(l('RemovedItems'), result.removedItems, false, currency);
+            html += buildChangedTable(l('ChangedItems'), result.changedItems, false, currency);
+            html += buildAddedRemovedTable(l('AddedSubRecipes'), result.addedSubRecipes, true, currency);
+            html += buildAddedRemovedTable(l('RemovedSubRecipes'), result.removedSubRecipes, true, currency);
+            html += buildChangedTable(l('ChangedSubRecipes'), result.changedSubRecipes, true, currency);
+
+            var hasAnyChange = (result.addedItems && result.addedItems.length) ||
+                (result.removedItems && result.removedItems.length) ||
+                (result.changedItems && result.changedItems.length) ||
+                (result.addedSubRecipes && result.addedSubRecipes.length) ||
+                (result.removedSubRecipes && result.removedSubRecipes.length) ||
+                (result.changedSubRecipes && result.changedSubRecipes.length);
+
+            if (!hasAnyChange) {
+                html += '<div class="text-muted">' + l('NoDifferenceBetweenVersions') + '</div>';
+            }
+
+            compareVersionsModalBody.innerHTML = html;
+        }
+
+        compareVersionsButton.addEventListener('click', function () {
+            var fromValue = compareFromSelect.value;
+            var toValue = compareToSelect.value;
+
+            var input = {
+                fromVersionNumber: fromValue ? parseInt(fromValue, 10) : null,
+                toVersionNumber: toValue ? parseInt(toValue, 10) : null
+            };
+
+            recipeApi.compareVersions(recipeId, input).then(function (result) {
+                renderCompareResult(result);
+                compareVersionsModal.show();
             });
         });
     }

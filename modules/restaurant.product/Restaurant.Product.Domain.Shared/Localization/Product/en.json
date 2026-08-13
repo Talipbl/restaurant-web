@@ -58,6 +58,19 @@
     "UnexpectedErrorOccurred": "An unexpected error occurred.",
     "SuccessfullyDeleted": "Successfully deleted.",
 
+    "StockMode": "Stock Mode",
+    "StockModeHint": "What happens to stock when this product is sold?",
+    "StockModeRecipe": "Recipe-based",
+    "StockModeDirectStockLink": "Direct Stock Link",
+    "StockModeNone": "None (no stock movement)",
+    "StockIngredient": "Stock Item",
+    "SelectStockIngredient": "Select a stock item",
+    "StockQuantity": "Quantity Deducted",
+    "StockUnit": "Unit",
+    "StockIngredientIsRequired": "A stock item must be selected.",
+    "StockQuantityIsRequired": "Quantity deducted must be greater than zero.",
+    "StockUnitIsRequired": "A unit must be selected.",
+
     "Setting:MinimumProfitMarginPercentage": "Minimum Profit Margin (%)",
     "Setting:DefaultCurrency": "Default Currency",
     "ProductSettings": "Product Settings",
@@ -70,6 +83,28 @@
     "Product:DuplicateCategoryCode": "Category with code '{Code}' already exists",
     "Product:ParentCategoryNotFound": "Parent category not found",
     "Product:SelfReferencingCategory": "Category cannot be its own parent",
-    "Product:CategoryHasChildren": "Cannot delete category with child categories"
+    "Product:CategoryHasChildren": "Cannot delete category with child categories",
+
+    "Product:DirectStockLinkRequiresIngredientDefinition": "A direct-stock-link product must have a stock item selected",
+    "Product:DirectStockLinkRequiresQuantity": "A direct-stock-link product must have a quantity greater than zero",
+    "Product:DirectStockLinkRequiresUnitCode": "A direct-stock-link product must have a unit selected",
+    "Product:NonDirectStockLinkCannotHaveStockFields": "Stock item/quantity/unit can only be set when stock mode is Direct Stock Link",
+    "Product:StockIngredientDefinitionNotFound": "Ingredient definition {IngredientDefinitionId} does not exist",
+    "Product:StockUnitIncompatible": "Unit '{UnitCode}' is not valid for '{IngredientName}'",
+
+    "Allergens": "Allergens",
+    "DerivedAllergens": "Derived Allergens",
+    "AllergensUnknownHint": "This product has no active recipe in this branch - the allergen list could not be derived and should not be treated as \"no allergens\".",
+    "NoAllergensFound": "No allergens found in this product's recipe.",
+    "ManualAllergens": "Manually Added Allergens",
+    "ManualAllergensHint": "Added on top of the derived list (e.g. cross-contamination) - never overwritten by automatic recalculation.",
+    "CrossContaminationNote": "Cross-Contamination Note",
+    "Nutrition": "Nutrition",
+    "Calories": "Calories",
+    "Protein": "Protein",
+    "Fat": "Fat",
+    "Carbs": "Carbs",
+    "Close": "Close",
+    "AllergenInfoSaved": "Allergen information saved successfully."
   }
 }

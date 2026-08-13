@@ -35,6 +35,15 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.Description)
                 .HasMaxLength(IngredientConsts.MaxDescriptionLength);
 
+            // bkz. REST-179 - AllergenTags bitmask, nutrisyon "per base unit" (UnitCost ile aynı hassasiyet).
+            b.Property(x => x.AllergenTags)
+                .HasDefaultValue(AllergenType.None);
+
+            b.Property(x => x.CaloriesPerBaseUnit).HasPrecision(18, 4);
+            b.Property(x => x.ProteinPerBaseUnit).HasPrecision(18, 4);
+            b.Property(x => x.FatPerBaseUnit).HasPrecision(18, 4);
+            b.Property(x => x.CarbsPerBaseUnit).HasPrecision(18, 4);
+
             /* ========================================
              * INDEXES
              * ======================================== */
@@ -237,6 +246,9 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.OrderLineId)
                 .IsRequired(false);
 
+            b.Property(x => x.BatchId)
+                .IsRequired(false);
+
             /* ========================================
              * RELATIONSHIPS
              * ======================================== */
@@ -246,6 +258,14 @@ public static class InventoryDbContextModelCreatingExtensions
                 .WithMany()
                 .HasForeignKey(x => x.IngredientId)
                 .OnDelete(DeleteBehavior.Restrict); // Ingredient silinirse transaction silinmesin
+
+            // StockTransaction -> StockBatch (many-to-one, bkz. REST-176) - batch silinmez ama
+            // yine de Restrict, StockTransaction gibi geçmişe dönük kayıtlar hiçbir zaman cascade
+            // ile silinmemeli.
+            b.HasOne<StockBatch>()
+                .WithMany()
+                .HasForeignKey(x => x.BatchId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             /* ========================================
              * INDEXES
@@ -259,6 +279,10 @@ public static class InventoryDbContextModelCreatingExtensions
             // reversal handler'ları)
             b.HasIndex(x => x.OrderLineId)
                 .HasDatabaseName("IX_StockTransactions_OrderLineId");
+
+            // Bir partiye ait tüm hareketleri bulmak için (bkz. REST-176)
+            b.HasIndex(x => x.BatchId)
+                .HasDatabaseName("IX_StockTransactions_BatchId");
 
             // Tarih bazlı raporlar için
             b.HasIndex(x => x.CreationTime)
@@ -694,6 +718,14 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(9, 2)
                     .IsRequired(false);
 
+                // bkz. REST-176 - opsiyonel parti no/SKT (InventoryManager.AddStockAsync'e geçirilir).
+                line.Property(x => x.BatchNumber)
+                    .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
+                    .IsRequired(false);
+
+                line.Property(x => x.ExpirationDate)
+                    .IsRequired(false);
+
                 line.HasOne<IngredientDefinition>()
                     .WithMany()
                     .HasForeignKey(x => x.IngredientDefinitionId)
@@ -922,6 +954,15 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .HasDefaultValue(0);
 
+                // bkz. REST-176 - StockBatchAllocationSnapshot listesinin JSON serileştirmesi
+                // (SourceBatchAllocations, [NotMapped] olduğundan burada haritalanmaz). Açık bir
+                // HasColumnType VERİLMEZ - "nvarchar(max)" SQL Server'a özgüdür ve SQLite (test
+                // host'u) bunu "(max)" kısmında sözdizimi hatasıyla reddeder; sınırsız uzunluk
+                // için MaxLength belirtmeden bırakmak her iki sağlayıcıda da doğru varsayılana
+                // (nvarchar(max) / TEXT) düşer.
+                line.Property(x => x.SourceBatchAllocationsJson)
+                    .IsRequired(false);
+
                 // IngredientDefinition (tanım) silinemez - geçmiş transfer satırları raporlama için
                 // korunmalı (bkz. PurchaseOrderLine ile aynı gerekçe). Ingredient.Id DEĞİL, çünkü
                 // kaynak/hedef şubede aynı tanım için farklı Ingredient satırları vardır.
@@ -936,6 +977,284 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.HasIndex(x => x.IngredientDefinitionId)
                     .HasDatabaseName("IX_StockTransferLines_IngredientDefinitionId");
             });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<ProductionOrder>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "ProductionOrders", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.RecipeId)
+                .IsRequired();
+
+            b.Property(x => x.OutputIngredientDefinitionId)
+                .IsRequired();
+
+            b.Property(x => x.ProductionNumber)
+                .IsRequired()
+                .HasMaxLength(ProductionOrderConsts.MaxProductionNumberLength);
+
+            b.Property(x => x.ProducedAt)
+                .IsRequired();
+
+            b.Property(x => x.TargetQuantity)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.ActualQuantity)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.PortionUnit)
+                .IsRequired()
+                .HasMaxLength(ProductionOrderConsts.MaxPortionUnitLength);
+
+            b.Property(x => x.UnitCost)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.TotalComponentCost)
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.Currency)
+                .IsRequired()
+                .HasMaxLength(ProductionOrderConsts.MaxCurrencyLength);
+
+            b.Property(x => x.Notes)
+                .HasMaxLength(ProductionOrderConsts.MaxNotesLength)
+                .IsRequired(false);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // RecipeId'ye KASITLI OLARAK DB-seviyesi FK YOK: Recipe, Recipe modülüne ait ve
+            // InventoryDbContext'in KENDİ modeli (bkz. bu dosyanın ConfigureInventory'si) yalnızca
+            // production'da WebDbContext üzerinden Recipe'nin de dahil olduğu BİRLEŞİK modelle bir
+            // araya geliyor - ama test modülleri (RecipeTestsModule/InventoryTestsModule) InventoryDbContext'i
+            // TEK BAŞINA (Recipe'nin kendi ConfigureByConvention/owned-collection config'i UYGULANMADAN)
+            // örnekleyip tablo oluşturduğundan, burada bir HasOne&lt;Recipe&gt;() ekleyip Recipe'yi
+            // örtük/eksik biçimde modele dahil etmek EF'in modeli doğrulayamamasına (ExtraPropertyDictionary
+            // için PK bulunamıyor) yol açar. Referans bütünlüğü bu yüzden yalnızca Application katmanında
+            // (ProductionOrderAppService, _recipeRepository.GetAsync ile) sağlanıyor - RecipeSubRecipe.SubRecipeId
+            // (Recipe modülü İÇİNDE, cross-context olmayan) ile KARIŞTIRILMAMALI.
+            b.HasOne<IngredientDefinition>()
+                .WithMany()
+                .HasForeignKey(x => x.OutputIngredientDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            b.HasIndex(x => x.RecipeId)
+                .HasDatabaseName("IX_ProductionOrders_RecipeId");
+
+            b.HasIndex(x => x.OutputIngredientDefinitionId)
+                .HasDatabaseName("IX_ProductionOrders_OutputIngredientDefinitionId");
+
+            // Üretim numarası tenant sınırları içinde benzersiz - bkz. StockTransfer.TransferNumber
+            // ile aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(ProductionOrder.ProductionNumber))
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_ProductionOrders_TenantId_ProductionNumber");
+
+            /* ========================================
+             * OWNED COLLECTION: Lines
+             * ======================================== */
+
+            b.OwnsMany(x => x.Lines, line =>
+            {
+                line.ToTable(
+                    InventoryDbProperties.DbTablePrefix + "ProductionOrderLines",
+                    InventoryDbProperties.DbSchema
+                );
+
+                line.WithOwner().HasForeignKey("ProductionOrderId");
+
+                line.HasKey(x => x.Id);
+                line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                line.Property(x => x.IngredientDefinitionId)
+                    .IsRequired();
+
+                line.Property(x => x.UnitCode)
+                    .IsRequired()
+                    .HasMaxLength(ProductionOrderConsts.MaxUnitCodeLength);
+
+                line.Property(x => x.NetQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.WasteRate)
+                    .HasPrecision(5, 2)
+                    .IsRequired();
+
+                line.Property(x => x.GrossQuantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.UnitCost)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.TotalCost)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.HasOne<IngredientDefinition>()
+                    .WithMany()
+                    .HasForeignKey(x => x.IngredientDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                line.HasIndex("ProductionOrderId")
+                    .HasDatabaseName("IX_ProductionOrderLines_ProductionOrderId");
+
+                line.HasIndex(x => x.IngredientDefinitionId)
+                    .HasDatabaseName("IX_ProductionOrderLines_IngredientDefinitionId");
+            });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<StockBatch>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "StockBatches", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.IngredientId)
+                .IsRequired();
+
+            b.Property(x => x.BatchNumber)
+                .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
+                .IsRequired(false);
+
+            b.Property(x => x.ExpirationDate)
+                .IsRequired(false);
+
+            b.Property(x => x.Quantity)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0);
+
+            b.Property(x => x.ReceivedAt)
+                .IsRequired();
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            b.HasOne<Ingredient>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // FEFO sıralı sorgu için (bkz. IStockBatchRepository.GetFefoOrderedWithStockAsync)
+            b.HasIndex(x => new { x.IngredientId, x.ExpirationDate })
+                .HasDatabaseName("IX_StockBatches_IngredientId_ExpirationDate");
+
+            // Aynı parti no + SKT'ye tekrar mal kabul edildiğinde mevcut satırı bulmak için
+            // (bkz. InventoryManager.GetOrCreateBatchAsync)
+            b.HasIndex(x => new { x.IngredientId, x.BatchNumber, x.ExpirationDate })
+                .HasDatabaseName("IX_StockBatches_IngredientId_BatchNumber_ExpirationDate");
+
+            // Şube bazlı "yaklaşan/geçen SKT" raporu için (bkz. IStockBatchRepository.GetExpiringAsync)
+            b.HasIndex(x => new { x.OrganizationUnitId, x.ExpirationDate })
+                .HasDatabaseName("IX_StockBatches_OrganizationUnitId_ExpirationDate");
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<IngredientCostHistory>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "IngredientCostHistories", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.IngredientId)
+                .IsRequired();
+
+            b.Property(x => x.IngredientDefinitionId)
+                .IsRequired();
+
+            b.Property(x => x.OldUnitCost)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.NewUnitCost)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            b.Property(x => x.Currency)
+                .IsRequired()
+                .HasMaxLength(3);
+
+            b.Property(x => x.ReferenceNumber)
+                .HasMaxLength(StockTransactionConsts.MaxReferenceNumberLength)
+                .IsRequired(false);
+
+            b.Property(x => x.TransactionType)
+                .IsRequired(false);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // IngredientCostHistory -> Ingredient (many-to-one) - geçmişe dönük kayıt, Restrict.
+            b.HasOne<Ingredient>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // IngredientCostHistory -> IngredientDefinition (many-to-one, denormalize edilmiş
+            // rapor alanı) - tanım silinmez ama yine de Restrict.
+            b.HasOne<IngredientDefinition>()
+                .WithMany()
+                .HasForeignKey(x => x.IngredientDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            // Trend/"en çok zamlanan malzemeler" raporu için (bkz. IIngredientCostHistoryRepository.GetListAsync)
+            b.HasIndex(x => new { x.OrganizationUnitId, x.IngredientDefinitionId, x.CreationTime })
+                .HasDatabaseName("IX_IngredientCostHistories_OrganizationUnitId_IngredientDefinitionId_CreationTime");
+
+            b.HasIndex(x => x.IngredientId)
+                .HasDatabaseName("IX_IngredientCostHistories_IngredientId");
 
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);

@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp;
 
@@ -29,6 +32,16 @@ namespace Restaurant.Inventory.Entities
         /// </summary>
         public decimal UnitCostAtSend { get; private set; }
 
+        /// <summary>bkz. REST-176 - StockBatchAllocationSnapshot listesinin JSON serileştirmesi. Doğrudan kullanmayın, bkz. SourceBatchAllocations.</summary>
+        public string? SourceBatchAllocationsJson { get; private set; }
+
+        /// <summary>Gönderim anında hangi parti(ler)den ne kadar çekildiği - bkz. StockBatchAllocationSnapshot. Bu özellik eklenmeden ÖNCEki transferlerde boş liste.</summary>
+        [NotMapped]
+        public IReadOnlyList<StockBatchAllocationSnapshot> SourceBatchAllocations =>
+            string.IsNullOrEmpty(SourceBatchAllocationsJson)
+                ? Array.Empty<StockBatchAllocationSnapshot>()
+                : JsonSerializer.Deserialize<List<StockBatchAllocationSnapshot>>(SourceBatchAllocationsJson)!;
+
         private StockTransferLine() { }
 
         internal StockTransferLine(Guid ingredientDefinitionId, decimal sentQuantity, string unitCode)
@@ -42,6 +55,11 @@ namespace Restaurant.Inventory.Entities
         internal void SetUnitCostAtSend(decimal unitCostAtSend)
         {
             UnitCostAtSend = unitCostAtSend;
+        }
+
+        internal void SetSourceBatchAllocations(IReadOnlyList<StockBatchAllocationSnapshot> allocations)
+        {
+            SourceBatchAllocationsJson = allocations.Count == 0 ? null : JsonSerializer.Serialize(allocations);
         }
 
         internal void SetReceivedQuantity(decimal receivedQuantity)

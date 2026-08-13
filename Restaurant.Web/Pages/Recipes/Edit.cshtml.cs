@@ -49,7 +49,8 @@ public class EditModel : RecipePageModel
 
     public RecipeCostDto Cost { get; set; }
 
-    public Guid ProductId { get; set; }
+    /// <summary>bkz. REST-202 - reçetenin çıktısı satılan bir menü öğesiyse dolu. OutputIngredientDefinitionId ile en fazla biri dolu olabilir.</summary>
+    public Guid? OutputProductId { get; set; }
 
     public string Name { get; set; }
 
@@ -61,7 +62,10 @@ public class EditModel : RecipePageModel
 
     public List<CreateRecipeItemDto> Items { get; set; } = new();
 
-    public List<Guid> SubrecipeIds { get; set; } = new();
+    public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
+
+    /// <summary>bkz. REST-175 - bu reçete üretildiğinde stoğa girecek ara ürün (opsiyonel).</summary>
+    public Guid? OutputIngredientDefinitionId { get; set; }
 
     private readonly IRecipeAppService _recipeAppService;
     private readonly IProductsAppService _productsAppService;
@@ -88,17 +92,18 @@ public class EditModel : RecipePageModel
         {
             var recipe = await _recipeAppService.GetAsync(Id!.Value);
 
-            ProductId = recipe.ProductId;
+            OutputProductId = recipe.OutputProductId;
             Name = recipe.Name;
             Description = recipe.Description;
             PortionSize = recipe.PortionSize;
             PortionUnit = recipe.PortionUnit;
+            OutputIngredientDefinitionId = recipe.OutputIngredientDefinitionId;
 
             Items = recipe.Items
                 .OrderBy(i => i.DisplayOrder)
                 .Select(i => new CreateRecipeItemDto
                 {
-                    IngredientId = i.IngredientId,
+                    IngredientDefinitionId = i.IngredientDefinitionId,
                     Quantity = i.Quantity,
                     UnitCode = i.UnitCode,
                     Notes = i.Notes,
@@ -106,7 +111,16 @@ public class EditModel : RecipePageModel
                 })
                 .ToList();
 
-            SubrecipeIds = recipe.Subrecipes?.Select(sr => sr.Id).ToList() ?? new List<Guid>();
+            SubRecipes = recipe.SubRecipes
+                .OrderBy(sr => sr.DisplayOrder)
+                .Select(sr => new CreateRecipeSubRecipeDto
+                {
+                    SubRecipeId = sr.SubRecipeId,
+                    Quantity = sr.Quantity,
+                    Notes = sr.Notes,
+                    DisplayOrder = sr.DisplayOrder
+                })
+                .ToList();
 
             ExistingScopeDisplayName = recipe.OrganizationUnitIds.Any()
                 ? string.Join(", ", recipe.OrganizationUnitNames)
@@ -155,7 +169,15 @@ public class EditModel : RecipePageModel
         var recipes = await _recipeAppService.GetListAsync(new GetRecipeListDto { MaxResultCount = 1000 });
         SubrecipeItems = recipes.Items
             .Where(r => !Id.HasValue || r.Id != Id.Value)
-            .Select(r => new SelectListItem { Value = r.Id.ToString(), Text = r.Name })
+            .Select(r => new SelectListItem
+            {
+                Value = r.Id.ToString(),
+                // bkz. REST-202: stoklanan/phantom ayrımı artık bir alt reçete satırında değil,
+                // seçilen reçetenin KENDİ çıktısında - kullanıcıya bilgi amaçlı gösteriliyor.
+                Text = r.OutputIngredientDefinitionId.HasValue
+                    ? $"{r.Name} ({L["StockTracked"]}: {r.OutputIngredientDefinitionName})"
+                    : r.Name
+            })
             .ToList();
     }
 }

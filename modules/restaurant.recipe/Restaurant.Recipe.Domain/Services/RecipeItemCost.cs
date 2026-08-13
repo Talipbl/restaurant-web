@@ -4,7 +4,7 @@ namespace Restaurant.Recipes.Services
 {
     public class RecipeItemCost
     {
-        public Guid IngredientId { get; set; }
+        public Guid IngredientDefinitionId { get; set; }
         public string IngredientName { get; set; }
         public decimal Quantity { get; set; }
         public string UnitCode { get; set; }

@@ -23,6 +23,7 @@ public class RecipeEntityFrameworkCoreModule : AbpModule
         {
             options.AddDefaultRepositories(includeAllEntities: true);
             options.AddRepository<Recipe, EfCoreRecipeRepository>();
+            options.AddRepository<RecipeVersion, EfCoreRecipeVersionRepository>();
         });
         
         Configure<AbpDbContextOptions>(options =>

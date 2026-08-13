@@ -9,6 +9,7 @@ public class WebOpenIddictSeedContributor : IDataSeedContributor, ITransientDepe
     private const string WebScopeName = "Web";
     private const string AppScopeName = "App";
     private const string SwaggerClientId = "Restaurant_Swagger";
+    private const string ReactClientId = "Restaurant_React";
 
     private readonly IOpenIddictScopeManager _scopeManager;
     private readonly IOpenIddictApplicationManager _applicationManager;
@@ -25,6 +26,7 @@ public class WebOpenIddictSeedContributor : IDataSeedContributor, ITransientDepe
     {
         await EnsureWebScopeAsync();
         await EnsureSwaggerClientAsync();
+        await EnsureReactClientAsync();
     }
 
     private async Task EnsureWebScopeAsync()
@@ -66,9 +68,9 @@ public class WebOpenIddictSeedContributor : IDataSeedContributor, ITransientDepe
 
         // Standard OIDC scopes
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OpenId);
-        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Scopes.Profile);
-        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Scopes.Email);
-        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Scopes.Roles);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Profile);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Email);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Roles);
 
         // Custom API scope: "Web"
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + WebScopeName);
@@ -92,6 +94,90 @@ public class WebOpenIddictSeedContributor : IDataSeedContributor, ITransientDepe
             {
                 existing.Permissions.Add(permission);
             }
+        }
+
+        await _applicationManager.UpdateAsync(app, existing);
+    }
+
+    private async Task EnsureReactClientAsync()
+    {
+        var app = await _applicationManager.FindByClientIdAsync(ReactClientId);
+
+        var descriptor = new OpenIddictApplicationDescriptor
+        {
+            ClientId = ReactClientId,
+            DisplayName = "Restaurant React SPA",
+            // Public client — SPA'larda client secret güvenli saklanamaz
+            ClientType = OpenIddictConstants.ClientTypes.Public,
+            ConsentType = OpenIddictConstants.ConsentTypes.Implicit
+        };
+
+        // Endpoints
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Authorization);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Token);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Endpoint + "logout");
+
+        // SPA için yalnızca Authorization Code + PKCE ve refresh token akışı gerekir.
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.RefreshToken);
+
+        // Response types
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.ResponseTypes.Code);
+
+        // Scopes
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OpenId);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Profile);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Email);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Roles);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OfflineAccess);
+        descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + WebScopeName);
+
+        // Redirect URIs
+        descriptor.RedirectUris.Add(new Uri("http://localhost:5173/auth/callback"));
+        descriptor.RedirectUris.Add(new Uri("https://localhost:5173/auth/callback"));
+
+        // Post-logout Redirect URIs
+        descriptor.PostLogoutRedirectUris.Add(new Uri("http://localhost:5173"));
+        descriptor.PostLogoutRedirectUris.Add(new Uri("https://localhost:5173"));
+        descriptor.PostLogoutRedirectUris.Add(new Uri("http://localhost:5173/auth/logout-callback"));
+        descriptor.PostLogoutRedirectUris.Add(new Uri("https://localhost:5173/auth/logout-callback"));
+
+        if (app == null)
+        {
+            await _applicationManager.CreateAsync(descriptor);
+            return;
+        }
+
+        // İdempotent güncelleme: mevcut kaydı descriptor ile birebir senkronize et
+        var existing = new OpenIddictApplicationDescriptor();
+        await _applicationManager.PopulateAsync(existing, app);
+
+        existing.DisplayName = descriptor.DisplayName;
+        existing.ClientType = descriptor.ClientType;
+        existing.ConsentType = descriptor.ConsentType;
+
+        existing.Permissions.Clear();
+        foreach (var permission in descriptor.Permissions)
+        {
+            existing.Permissions.Add(permission);
+        }
+
+        existing.Requirements.Clear();
+        foreach (var requirement in descriptor.Requirements)
+        {
+            existing.Requirements.Add(requirement);
+        }
+
+        existing.RedirectUris.Clear();
+        foreach (var uri in descriptor.RedirectUris)
+        {
+            existing.RedirectUris.Add(uri);
+        }
+
+        existing.PostLogoutRedirectUris.Clear();
+        foreach (var uri in descriptor.PostLogoutRedirectUris)
+        {
+            existing.PostLogoutRedirectUris.Add(uri);
         }
 
         await _applicationManager.UpdateAsync(app, existing);

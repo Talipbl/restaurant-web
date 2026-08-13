@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Settings;
 using Restaurant.Shared.Organizations;
@@ -21,6 +22,7 @@ namespace Restaurant.Products.Services
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IRepository<ProductCostSnapshot, Guid> _productCostSnapshotRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ISettingProvider _settingProvider;
 
@@ -28,12 +30,14 @@ namespace Restaurant.Products.Services
             IRepository<Product, Guid> productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IRepository<ProductCostSnapshot, Guid> productCostSnapshotRepository,
             IDataFilter dataFilter,
             ISettingProvider settingProvider)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _productCostSnapshotRepository = productCostSnapshotRepository;
             _dataFilter = dataFilter;
             _settingProvider = settingProvider;
         }
@@ -109,17 +113,38 @@ namespace Restaurant.Products.Services
         /// <summary>
         /// Belirtilen şubedeki ürün maliyetini günceller (reçete maliyet hesaplamasından,
         /// Ingredient.UnitCost üzerinden - bkz. RecipeAppService). Satır yoksa oluşturulur
-        /// (satışa açık olmadan - yalnızca maliyet kaydı için).
+        /// (satışa açık olmadan - yalnızca maliyet kaydı için). bkz. REST-178 - maliyetin hangi
+        /// reçete/versiyondan geldiği (sourceRecipeId/sourceRecipeVersionNumber) izlenir.
         /// </summary>
         public async Task UpdateProductCostForOrganizationUnitAsync(
             Guid productId,
             Guid organizationUnitId,
             decimal cost,
-            string currency)
+            string currency,
+            Guid sourceRecipeId,
+            int sourceRecipeVersionNumber)
         {
             var link = await GetOrCreateProductOrganizationUnitAsync(productId, organizationUnitId);
-            link.UpdateCost(cost, currency);
+
+            // bkz. REST-178 - senkron/ucuz maliyet snapshot'ı: yalnızca gerçek bir değişiklik
+            // varsa (ilk kez set ediliyor VEYA önceki değerden farklı) yazılır.
+            var costChanged = link.Cost != cost;
+
+            link.UpdateCost(cost, currency, sourceRecipeId, sourceRecipeVersionNumber);
             await _productOrganizationUnitRepository.UpdateAsync(link);
+
+            if (costChanged)
+            {
+                await _productCostSnapshotRepository.InsertAsync(
+                    new ProductCostSnapshot(
+                        GuidGenerator.Create(),
+                        productId,
+                        cost,
+                        currency,
+                        organizationUnitId,
+                        sourceRecipeId,
+                        sourceRecipeVersionNumber));
+            }
         }
 
         /// <summary>
@@ -141,6 +166,42 @@ namespace Restaurant.Products.Services
                 link.ClearCost();
                 await _productOrganizationUnitRepository.UpdateAsync(link);
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-178 - bir reçete silinirken, o reçetenin maliyet KAYNAĞI OLDUĞU (tenant
+        /// geneli/şubeye özel farkı olmadan, `SourceRecipeId` üzerinden GERÇEKTEN izlenen) TÜM
+        /// şubelerin maliyetini temizler. Eskiden yalnızca şubeye özel reçetelerde
+        /// `recipe.OrganizationUnitIds` üzerinden temizlik yapılabiliyordu (tenant geneli reçete
+        /// için hangi şubelerin maliyeti bu reçeteden geldiği izlenmiyordu) - artık kaynak
+        /// doğrudan sorgulanabildiğinden bu ayrım gerekmiyor.
+        /// </summary>
+        public async Task ClearProductCostBySourceRecipeIdAsync(Guid recipeId)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var links = await _productOrganizationUnitRepository.GetListAsync(
+                    x => x.SourceRecipeId == recipeId);
+
+                foreach (var link in links)
+                {
+                    link.ClearCost();
+                    await _productOrganizationUnitRepository.UpdateAsync(link);
+                }
+            }
+        }
+
+        /// <summary>
+        /// bkz. REST-179 - ambient şubede ürüne elle eklenen alerjen(ler)/çapraz bulaşma uyarısı.
+        /// Satır yoksa (bu ürün bu şubede hiç maliyet/satış kaydı almamışsa bile) oluşturulur -
+        /// `UpdateProductCostForOrganizationUnitAsync` İLE AYNI "satırın varlığı satışa açık
+        /// anlamına gelmez" deseni.
+        /// </summary>
+        public async Task SetManualAllergenInfoAsync(Guid productId, Guid organizationUnitId, AllergenType allergenTags, string? crossContaminationNote)
+        {
+            var link = await GetOrCreateProductOrganizationUnitAsync(productId, organizationUnitId);
+            link.SetManualAllergenInfo(allergenTags, crossContaminationNote);
+            await _productOrganizationUnitRepository.UpdateAsync(link);
         }
 
         private async Task<ProductOrganizationUnit> GetOrCreateProductOrganizationUnitAsync(Guid productId, Guid organizationUnitId)

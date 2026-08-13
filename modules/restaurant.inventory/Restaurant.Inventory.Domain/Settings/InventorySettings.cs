@@ -46,4 +46,11 @@ public static class InventorySettings
     /// kullanılacak varsayılan tedarik süresi (bkz. REST-145/162) - öneride bu durum işaretlenir.
     /// </summary>
     public const string DefaultLeadTimeDays = GroupName + ".DefaultLeadTimeDays";
+
+    /// <summary>
+    /// "SKT'si yaklaşan partiler" uyarı listesinde (bkz. REST-176) bir partinin kaç gün kala
+    /// listeye düşeceği. SKT'si zaten geçmiş partiler bu eşikten bağımsız olarak her zaman
+    /// listelenir (bkz. IStockBatchRepository.GetExpiringAsync dokümanı).
+    /// </summary>
+    public const string ExpirationWarningDays = GroupName + ".ExpirationWarningDays";
 }

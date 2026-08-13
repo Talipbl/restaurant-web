@@ -29,7 +29,8 @@ namespace Restaurant.Inventory.Services
                 PriceDeviationWarningThreshold = await SettingProvider.GetAsync<decimal>(InventorySettings.PriceDeviationWarningThreshold),
                 ConsumptionLookbackDays = await SettingProvider.GetAsync<int>(InventorySettings.ConsumptionLookbackDays),
                 SafetyStockDays = await SettingProvider.GetAsync<int>(InventorySettings.SafetyStockDays),
-                DefaultLeadTimeDays = await SettingProvider.GetAsync<int>(InventorySettings.DefaultLeadTimeDays)
+                DefaultLeadTimeDays = await SettingProvider.GetAsync<int>(InventorySettings.DefaultLeadTimeDays),
+                ExpirationWarningDays = await SettingProvider.GetAsync<int>(InventorySettings.ExpirationWarningDays)
             };
         }
 
@@ -63,6 +64,10 @@ namespace Restaurant.Inventory.Services
             await _settingManager.SetForCurrentTenantAsync(
                 InventorySettings.DefaultLeadTimeDays,
                 input.DefaultLeadTimeDays.ToString(CultureInfo.InvariantCulture));
+
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.ExpirationWarningDays,
+                input.ExpirationWarningDays.ToString(CultureInfo.InvariantCulture));
         }
     }
 }

@@ -139,6 +139,51 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
+    /// <summary>bkz. REST-179 kabul kriteri - IngredientDefinition üzerinde alerjen etiketleri/nutrisyon tanımlanabiliyor.</summary>
+    [Fact]
+    public async Task Should_Create_Ingredient_With_Allergens_And_Nutrition()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var input = NewIngredient("Wheat Flour", "ING-ALLERGEN-CREATE");
+            input.AllergenNames = new List<string> { "Gluten", "Sesame" };
+            input.CaloriesPerBaseUnit = 364m;
+            input.ProteinPerBaseUnit = 10m;
+
+            var dto = await _ingredientAppService.CreateAsync(input);
+
+            dto.AllergenNames.ShouldBe(new List<string> { "Gluten", "Sesame" }, ignoreOrder: true);
+            dto.CaloriesPerBaseUnit.ShouldBe(364m);
+            dto.ProteinPerBaseUnit.ShouldBe(10m);
+            dto.FatPerBaseUnit.ShouldBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Update_Ingredient_Allergens_And_Nutrition()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Milk", "ING-ALLERGEN-UPDATE"));
+            created.AllergenNames.ShouldBeEmpty();
+
+            var updateInput = new UpdateIngredientDto
+            {
+                Name = created.Name,
+                UnitCost = created.UnitCost,
+                Currency = created.Currency,
+                ReorderPoint = created.ReorderPoint,
+                AllergenNames = new List<string> { "Milk" },
+                CaloriesPerBaseUnit = 42m
+            };
+
+            var updated = await _ingredientAppService.UpdateAsync(created.Id, updateInput);
+
+            updated.AllergenNames.ShouldBe(new List<string> { "Milk" });
+            updated.CaloriesPerBaseUnit.ShouldBe(42m);
+        });
+    }
+
     #endregion
 
     #region Get / GetList / Lookup
@@ -370,7 +415,7 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-77: RecipeItem.IngredientId aslında IngredientDefinition.Id'ye işaret ediyor - bu
+    /// REST-77: RecipeItem.IngredientDefinitionId aslında IngredientDefinition.Id'ye işaret ediyor - bu
     /// tanımı kullanan aktif bir reçete varsa, o tanımın bu şubedeki stok kaydı (Ingredient)
     /// silinemez; aksi halde reçete daha sonra IngredientDefinitionNotFound ile açılamaz hale gelir.
     /// </summary>

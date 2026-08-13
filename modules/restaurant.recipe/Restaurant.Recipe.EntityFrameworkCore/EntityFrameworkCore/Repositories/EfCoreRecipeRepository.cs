@@ -63,6 +63,17 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
             return await query.ToListAsync(GetCancellationToken(cancellationToken));
         }
 
+        public async Task<List<Recipe>> GetListBySubRecipeIdAsync(
+            Guid subRecipeId,
+            CancellationToken cancellationToken = default)
+        {
+            var query = await GetQueryableAsync();
+
+            return await query
+                .Where(r => r.SubRecipes.Any(sr => sr.SubRecipeId == subRecipeId))
+                .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+
         private async Task<IQueryable<Recipe>> ApplyFilterAsync(
             Guid? productId,
             bool? isActive,
@@ -74,7 +85,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
 
             if (productId.HasValue)
             {
-                query = query.Where(r => r.ProductId == productId.Value);
+                query = query.Where(r => r.OutputProductId == productId.Value);
             }
 
             if (isActive.HasValue)
@@ -98,7 +109,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
             if (ingredientDefinitionId.HasValue)
             {
                 var definitionId = ingredientDefinitionId.Value;
-                query = query.Where(r => r.Items.Any(i => i.IngredientId == definitionId));
+                query = query.Where(r => r.Items.Any(i => i.IngredientDefinitionId == definitionId));
             }
 
             return query;

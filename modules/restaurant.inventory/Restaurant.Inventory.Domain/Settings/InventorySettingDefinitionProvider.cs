@@ -70,6 +70,15 @@ public class InventorySettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true
             )
         );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.ExpirationWarningDays,
+                defaultValue: "7",
+                displayName: L("Setting:ExpirationWarningDays"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

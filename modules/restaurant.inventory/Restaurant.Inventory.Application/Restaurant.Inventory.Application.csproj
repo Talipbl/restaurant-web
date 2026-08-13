@@ -16,12 +16,14 @@
         <PackageReference Include="Volo.Abp.EventBus" Version="10.0.3" />
         <PackageReference Include="Volo.Abp.Identity.Domain" Version="10.0.3" />
         <PackageReference Include="Volo.Abp.SettingManagement.Domain" Version="10.0.3" />
+        <PackageReference Include="Volo.Abp.BackgroundJobs.Abstractions" Version="10.0.3" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
         <ProjectReference Include="..\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
         <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.Domain\Restaurant.Recipe.Domain.csproj" />
+        <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
         <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
         <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.Application.Contracts\Restaurant.Order.Application.Contracts.csproj" />
     </ItemGroup>

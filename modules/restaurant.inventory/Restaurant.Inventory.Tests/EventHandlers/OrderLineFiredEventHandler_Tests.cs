@@ -3,6 +3,8 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
 using Restaurant.Order.Etos;
+using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Recipes;
 using Shouldly;
 using System;
@@ -29,6 +31,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
     private readonly ISettingManager _settingManager;
 
     public OrderLineFiredEventHandler_Tests()
@@ -38,6 +41,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _settingManager = GetRequiredService<ISettingManager>();
     }
 
@@ -80,6 +84,61 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         return await _ingredientRepository.InsertAsync(ingredient, autoSave: true);
     }
 
+    /// <summary>
+    /// bkz. REST-201: ProductConsumptionResolver artık gerçek bir Product satırı üzerinden
+    /// StockMode okuyor - eskiden testler productId'yi opak bir Guid olarak kullanıp hiç Product
+    /// satırı oluşturmuyordu, bu artık EntityNotFoundException'a yol açar. Varsayılan StockMode
+    /// (Recipe) - reçete bazlı testlerin çoğu bunu kullanır.
+    /// </summary>
+    private async Task<Guid> CreateProductAsync()
+    {
+        var product = new Product(
+            Guid.NewGuid(),
+            $"Product-{Guid.NewGuid():N}",
+            $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid(),
+            price: 10m,
+            unit: "pcs",
+            currency: "TRY");
+
+        await _productRepository.InsertAsync(product, autoSave: true);
+        return product.Id;
+    }
+
+    /// <summary>bkz. REST-200/201 - doğrudan stok bağlantılı bir ürün (reçetesiz, ör. kola/su).</summary>
+    private async Task<Guid> CreateDirectStockLinkProductAsync(Guid ingredientDefinitionId, decimal quantity, string unitCode)
+    {
+        var product = new Product(
+            Guid.NewGuid(),
+            $"Product-{Guid.NewGuid():N}",
+            $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid(),
+            price: 10m,
+            unit: "pcs",
+            currency: "TRY");
+
+        product.SetStockMode(ProductStockMode.DirectStockLink, ingredientDefinitionId, quantity, unitCode);
+        await _productRepository.InsertAsync(product, autoSave: true);
+        return product.Id;
+    }
+
+    /// <summary>bkz. REST-200/201 - stok hareketi olmayan bir ürün (ör. kuver, servis ücreti).</summary>
+    private async Task<Guid> CreateNoneModeProductAsync()
+    {
+        var product = new Product(
+            Guid.NewGuid(),
+            $"Product-{Guid.NewGuid():N}",
+            $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid(),
+            price: 10m,
+            unit: "pcs",
+            currency: "TRY");
+
+        product.SetStockMode(ProductStockMode.None, null, null, null);
+        await _productRepository.InsertAsync(product, autoSave: true);
+        return product.Id;
+    }
+
     private async Task<Recipe> CreateRecipeAsync(
         Guid productId, Guid definitionId, decimal quantityPerPortion, IEnumerable<Guid>? organizationUnitIds = null)
     {
@@ -96,7 +155,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var productId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
             var definition = await CreateDefinitionAsync();
             await CreateStockAsync(definition.Id, branchId, initialStock: 100);
             await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 2m); // tenant-geneli
@@ -121,7 +180,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var productId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
             var definition = await CreateDefinitionAsync();
             await CreateStockAsync(definition.Id, branchId, initialStock: 100);
 
@@ -149,8 +208,8 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var firstProductId = Guid.NewGuid();
-            var secondProductId = Guid.NewGuid();
+            var firstProductId = await CreateProductAsync();
+            var secondProductId = await CreateProductAsync();
             var definition = await CreateDefinitionAsync();
             await CreateStockAsync(definition.Id, branchId, initialStock: 100);
 
@@ -184,8 +243,8 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var firstProductId = Guid.NewGuid();
-            var secondProductId = Guid.NewGuid();
+            var firstProductId = await CreateProductAsync();
+            var secondProductId = await CreateProductAsync();
             var definition = await CreateDefinitionAsync();
             await CreateStockAsync(definition.Id, branchId, initialStock: 100);
 
@@ -211,6 +270,99 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 
     #endregion
 
+    #region Alt reçeteler (REST-174)
+
+    /// <summary>
+    /// Phantom (IsStockTracked=false) bir alt reçete satışta KENDİ bileşenlerine ÖZYİNELEMELİ
+    /// olarak patlatılır - ara ürünün kendi stok kartı yoktur, yalnızca bileşenleri (burada
+    /// domates) düşer.
+    /// </summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Expand_Phantom_SubRecipe_Into_Component_Stock_Consumption()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var sauceProductId = Guid.NewGuid();
+            var pizzaProductId = await CreateProductAsync();
+
+            var tomatoDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(tomatoDefinition.Id, branchId, initialStock: 100);
+
+            // Sos reçetesi: 1 "parti" (PortionSize=1) = 2kg domates.
+            var sauceRecipe = new Recipe(Guid.NewGuid(), sauceProductId, portionSize: 1, portionUnit: "pcs");
+            sauceRecipe.AddItem(tomatoDefinition.Id, 2m, "kg");
+            await _recipeRepository.InsertAsync(sauceRecipe, autoSave: true);
+
+            // Pizza reçetesi: pizza başına yarım sos partisi (phantom - sauceRecipe'nin
+            // OutputIngredientDefinitionId'si yok, bileşenine patlar - bkz. REST-202).
+            var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
+            pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 0.5m);
+            await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductId = pizzaProductId, Quantity = 2m } // 2 pizza * 0.5 sos partisi = 1 sos partisi = 2kg domates
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var ingredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == tomatoDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            ingredient.CurrentStock.ShouldBe(98m); // 100 - 2
+        });
+    }
+
+    /// <summary>
+    /// Stoklanan (IsStockTracked=true) bir alt reçete satışta ara ürünün KENDİ stok kartından
+    /// düşer - bileşenlerine (domates) HİÇ dokunulmaz. Bu ayrım olmadan malzeme çift tüketilirdi.
+    /// </summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Consume_StockTracked_SubRecipe_Own_Stock_Not_Its_Components()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var pizzaProductId = await CreateProductAsync();
+
+            var tomatoDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(tomatoDefinition.Id, branchId, initialStock: 100);
+
+            // Ara ürünün kendi stok kartı (bkz. REST-175 - üretim emriyle doldurulacak, burada elle).
+            var sauceIntermediateDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(sauceIntermediateDefinition.Id, branchId, initialStock: 50);
+
+            // bkz. REST-202: stoklanan alt reçete artık ayrı bir sauceProductId taşımaz - reçetenin
+            // ÇIKTISI doğrudan ara ürün tanımıdır (OutputProductId ile aynı anda dolu olamaz).
+            var sauceRecipe = new Recipe(Guid.NewGuid(), outputProductId: null, portionSize: 1, portionUnit: "kg");
+            sauceRecipe.AddItem(tomatoDefinition.Id, 2m, "kg");
+            sauceRecipe.SetOutputIngredientDefinition(sauceIntermediateDefinition.Id);
+            await _recipeRepository.InsertAsync(sauceRecipe, autoSave: true);
+
+            var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
+            pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 3m);
+            await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductId = pizzaProductId, Quantity = 2m } // 2 pizza * 3kg = 6kg stoklu sos
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var tomatoIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == tomatoDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+            var sauceIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == sauceIntermediateDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            tomatoIngredient.CurrentStock.ShouldBe(100m); // bileşen HİÇ düşmedi
+            sauceIngredient.CurrentStock.ShouldBe(44m); // 50 - 6 (ara ürünün kendisi düştü)
+        });
+    }
+
+    #endregion
+
     #region Reçetesiz ürün politikası (REST-136)
 
     [Fact]
@@ -220,9 +372,10 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         {
             var branchId = Guid.NewGuid();
             var orderId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
             var eventData = CreateEventData(orderId, branchId, new List<FiredOrderLineEto>
             {
-                new() { OrderLineId = 1, ProductId = Guid.NewGuid(), Quantity = 1m } // hiç reçetesi yok
+                new() { OrderLineId = 1, ProductId = productId, Quantity = 1m } // hiç reçetesi yok
             });
 
             await Should.NotThrowAsync(() => _handler.HandleEventAsync(eventData));
@@ -241,9 +394,10 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
             {
                 var branchId = Guid.NewGuid();
                 var orderId = Guid.NewGuid();
+                var productId = await CreateProductAsync();
                 var eventData = CreateEventData(orderId, branchId, new List<FiredOrderLineEto>
                 {
-                    new() { OrderLineId = 1, ProductId = Guid.NewGuid(), Quantity = 1m }
+                    new() { OrderLineId = 1, ProductId = productId, Quantity = 1m }
                 });
 
                 var exception = await Record.ExceptionAsync(() => _handler.HandleEventAsync(eventData));
@@ -270,7 +424,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var productId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
             var definition = await CreateDefinitionAsync();
             await CreateStockAsync(definition.Id, branchId, initialStock: 1); // çok az stok
             await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 5m);
@@ -297,8 +451,8 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var branchId = Guid.NewGuid();
-            var sufficientProductId = Guid.NewGuid();
-            var insufficientProductId = Guid.NewGuid();
+            var sufficientProductId = await CreateProductAsync();
+            var insufficientProductId = await CreateProductAsync();
             var sufficientDefinition = await CreateDefinitionAsync();
             var insufficientDefinition = await CreateDefinitionAsync();
             await CreateStockAsync(sufficientDefinition.Id, branchId, initialStock: 100);
@@ -318,6 +472,57 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
                 x => x.IngredientDefinitionId == sufficientDefinition.Id && x.OrganizationUnitId == branchId)).Single();
 
             sufficientIngredient.CurrentStock.ShouldBe(100m); // hiç dokunulmamalı
+        });
+    }
+
+    #endregion
+
+    #region Doğrudan stok bağlantısı / stok hareketi yok (REST-200/201)
+
+    /// <summary>bkz. REST-200/201: DirectStockLink bir ürün reçetesiz doğrudan kendi stok kaleminden düşer.</summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Consume_DirectStockLink_Product_Without_Recipe()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var colaDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(colaDefinition.Id, branchId, initialStock: 100);
+
+            var colaProductId = await CreateDirectStockLinkProductAsync(colaDefinition.Id, quantity: 1m, unitCode: "kg");
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductId = colaProductId, Quantity = 5m } // 5 kola * 1kg = 5kg
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var ingredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == colaDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            ingredient.CurrentStock.ShouldBe(95m); // 100 - 5
+        });
+    }
+
+    /// <summary>bkz. REST-200/201: None modundaki bir ürün satıldığında hiçbir stok hareketi oluşmamalı ve uyarı da loglanmamalı (bilinçli bir tercih, hata DEĞİL).</summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Not_Create_Any_StockTransaction_For_None_Mode_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var kuverProductId = await CreateNoneModeProductAsync();
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductId = kuverProductId, Quantity = 4m }
+            });
+
+            await Should.NotThrowAsync(() => _handler.HandleEventAsync(eventData));
+
+            var transactions = await _stockTransactionRepository.GetListAsync(x => x.Type == StockTransactionType.Sale);
+            transactions.ShouldBeEmpty();
         });
     }
 

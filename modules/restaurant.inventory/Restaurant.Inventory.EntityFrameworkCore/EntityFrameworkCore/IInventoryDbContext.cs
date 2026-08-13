@@ -25,4 +25,10 @@ public interface IInventoryDbContext : IEfCoreDbContext
     DbSet<StockCount> StockCounts { get; set; }
 
     DbSet<StockTransfer> StockTransfers { get; set; }
+
+    DbSet<ProductionOrder> ProductionOrders { get; set; }
+
+    DbSet<StockBatch> StockBatches { get; set; }
+
+    DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
 }

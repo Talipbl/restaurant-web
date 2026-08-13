@@ -6,10 +6,15 @@ namespace Restaurant.Recipes.Dtos
 {
     public class CreateRecipeDto
     {
-        [Required]
-        public Guid ProductId { get; set; }
+        /// <summary>
+        /// bkz. REST-202: reçetenin çıktısı satılan bir menü öğesiyse dolu. OutputIngredientDefinitionId
+        /// ile en fazla biri dolu olabilir; ikisi de null ise bu reçete phantom bir demettir, yalnızca
+        /// başka bir reçetede alt reçete olarak kullanılabilir.
+        /// </summary>
+        public Guid? OutputProductId { get; set; }
 
-        public string Name { get; set; }
+        /// <summary>bkz. Recipe.Name - opsiyonel, boş bırakılırsa ürün adı kullanılabilir.</summary>
+        public string? Name { get; set; }
 
         public string Description { get; set; }
 
@@ -25,7 +30,15 @@ namespace Restaurant.Recipes.Dtos
         [MinLength(1)]
         public List<CreateRecipeItemDto> Items { get; set; }
 
-        public List<Guid> SubrecipeIds { get; set; }
+        public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
+
+        /// <summary>
+        /// bkz. REST-175/REST-202: bu reçete üretildiğinde stoğa girecek Inventory.IngredientDefinition.
+        /// OutputProductId ile en fazla biri dolu olabilir. Yalnızca bu reçete başka bir reçetede
+        /// stoklanan alt reçete olarak kullanılacaksa veya doğrudan üretim emrine konu olacaksa
+        /// gereklidir; diğer durumlarda null bırakılabilir.
+        /// </summary>
+        public Guid? OutputIngredientDefinitionId { get; set; }
 
         /// <summary>
         /// null (varsayılan): reçete o anki (ambient, X-OrganizationUnitId header'ı ile seçili)

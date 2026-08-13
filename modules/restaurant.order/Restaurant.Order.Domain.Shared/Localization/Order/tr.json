@@ -56,6 +56,7 @@
     "FireSelected": "Mutfağa Gönder",
     "MarkReady": "Hazır İşaretle",
     "MarkDelivered": "Teslim İşaretle",
+    "DeliverDirectly": "Teslim Et (mutfağı atla)",
     "VoidLine": "Satırı İptal Et",
     "Comp": "İkram Et",
     "Waste": "Zayi İşaretle",
@@ -117,6 +118,7 @@
     "Permission:FireToKitchen": "Mutfağa Gönder",
     "Permission:MarkReady": "Hazır İşaretle",
     "Permission:MarkDelivered": "Teslim İşaretle",
+    "Permission:DeliverDirectly": "Doğrudan Teslim Et (mutfağı atla)",
     "Permission:Void": "Satırı İptal Et",
     "Permission:Comp": "İkram Et",
     "Permission:Waste": "Zayi İşaretle",
@@ -134,6 +136,7 @@
     "Order:WasteReasonRequired": "İptal edilen siparişte mutfağa gönderilmiş satırlar için zayi nedeni belirtilmelidir.",
     "Order:WasteReasonNoteRequired": "Bu zayi nedeni için açıklama girilmesi zorunludur.",
     "Order:InvalidWasteReason": "Geçerli bir zayi nedeni seçilmelidir.",
-    "Order:TipCannotBeNegative": "Bahşiş tutarı negatif olamaz."
+    "Order:TipCannotBeNegative": "Bahşiş tutarı negatif olamaz.",
+    "Order:ProductRequiresKitchenPreparation": "Bu ürün mutfakta hazırlanmalıdır, doğrudan teslim edilemez."
   }
 }

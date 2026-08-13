@@ -15,4 +15,5 @@ public interface IProductDbContext : IEfCoreDbContext
     DbSet<Product> Products { get; set; }
     DbSet<ProductCategory> ProductCategories { get; set; }
     DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
+    DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
 }

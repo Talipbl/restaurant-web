@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
+using Restaurant.Inventory.Entities;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Products.Permissions;
 using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
@@ -24,6 +26,7 @@ namespace Restaurant.Products.Services
         private readonly IProductRepository _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
@@ -33,6 +36,7 @@ namespace Restaurant.Products.Services
             IProductRepository productRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
@@ -41,6 +45,7 @@ namespace Restaurant.Products.Services
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _ingredientDefinitionRepository = ingredientDefinitionRepository;
             _productManager = productManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
@@ -109,6 +114,9 @@ namespace Restaurant.Products.Services
             if (!input.IsAvailableInMenu)
                 product.HideFromMenu();
 
+            await ValidateAndSetStockModeAsync(
+                product, input.StockMode, input.StockIngredientDefinitionId, input.StockQuantity, input.StockUnitCode);
+
             await _productRepository.InsertAsync(product);
 
             // Şube seçilmemişse, oluşturan kullanıcının o anki şubesinde otomatik aç.
@@ -150,6 +158,9 @@ namespace Restaurant.Products.Services
 
             // Kar marjı doğrulaması dahil fiyat güncellemesi (o anki şubenin maliyetine göre)
             await _productManager.SetProductPriceAsync(product, input.Price, _currentOu.Id);
+
+            await ValidateAndSetStockModeAsync(
+                product, input.StockMode, input.StockIngredientDefinitionId, input.StockQuantity, input.StockUnitCode);
 
             if (input.IsAvailableInMenu)
             {
@@ -221,7 +232,54 @@ namespace Restaurant.Products.Services
                 }
             }
 
+            // bkz. REST-200: StockIngredientDefinitionId doluysa (DirectStockLink) cross-module isim gösterimi.
+            if (product.StockIngredientDefinitionId.HasValue)
+            {
+                var definition = await _ingredientDefinitionRepository.FindAsync(product.StockIngredientDefinitionId.Value);
+                dto.StockIngredientDefinitionName = definition?.Name;
+            }
+
             return dto;
+        }
+
+        /// <summary>
+        /// bkz. REST-200: StockMode=DirectStockLink için hedef tanımın var olduğunu ve
+        /// StockUnitCode'un o tanım için geçerli bir birim olduğunu (Recipe modülündeki
+        /// GetRecipeUnits() doğrulamasıyla AYNI desen) doğrular - cross-module olduğundan burada,
+        /// Application katmanında yapılır. Domain (Product.SetStockMode) yalnızca yapısal
+        /// kuralları (hangi alanların dolu/boş olması gerektiğini) zorlar.
+        /// </summary>
+        private async Task ValidateAndSetStockModeAsync(
+            Product product,
+            ProductStockMode stockMode,
+            Guid? ingredientDefinitionId,
+            decimal? quantity,
+            string? unitCode)
+        {
+            if (stockMode == ProductStockMode.DirectStockLink && ingredientDefinitionId.HasValue)
+            {
+                var definition = await _ingredientDefinitionRepository.FindAsync(ingredientDefinitionId.Value);
+                if (definition == null)
+                {
+                    throw new BusinessException(ProductErrorCodes.StockIngredientDefinitionNotFound)
+                        .WithData("IngredientDefinitionId", ingredientDefinitionId.Value);
+                }
+
+                // Boş/eksik unitCode burada DEĞİL, product.SetStockMode'daki DirectStockLinkRequiresUnitCode
+                // ile yakalanır - burası yalnızca DOLU ama tanım için GEÇERSİZ bir birimi reddeder.
+                if (!string.IsNullOrWhiteSpace(unitCode))
+                {
+                    var validUnits = definition.GetRecipeUnits().Select(u => u.Code).ToList();
+                    if (!validUnits.Contains(unitCode))
+                    {
+                        throw new BusinessException(ProductErrorCodes.StockUnitIncompatible)
+                            .WithData("UnitCode", unitCode)
+                            .WithData("IngredientName", definition.Name);
+                    }
+                }
+            }
+
+            product.SetStockMode(stockMode, ingredientDefinitionId, quantity, unitCode);
         }
 
         private static void ApplyCost(ProductDto dto, decimal price, decimal? cost)

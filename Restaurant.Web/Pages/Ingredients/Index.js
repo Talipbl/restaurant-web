@@ -44,6 +44,39 @@
 
     var supplierNames = buildOptionMap('NewIngredient_PreferredSupplierId');
 
+    // bkz. REST-179 - Restaurant.Inventory.AllergenType enum değer adlarıyla BİREBİR aynı liste
+    // (sabit AB 14 majör alerjen) - sunucudan ayrı bir lookup çağrısına gerek yok.
+    var ALLERGEN_TYPES = ['Gluten', 'Crustaceans', 'Eggs', 'Fish', 'Peanuts', 'Soybeans', 'Milk', 'Nuts', 'Celery', 'Mustard', 'Sesame', 'Sulphites', 'Lupin', 'Molluscs'];
+
+    function renderAllergenCheckboxes(containerId, cssClass) {
+        var container = document.getElementById(containerId);
+        container.innerHTML = ALLERGEN_TYPES.map(function (a) {
+            var id = containerId + '_' + a;
+            return '<div class="form-check form-check-inline">' +
+                '<input class="form-check-input ' + cssClass + '" type="checkbox" value="' + a + '" id="' + id + '">' +
+                '<label class="form-check-label" for="' + id + '">' + l('Allergen_' + a) + '</label>' +
+                '</div>';
+        }).join('');
+    }
+
+    function getCheckedAllergenNames(cssClass) {
+        var names = [];
+        document.querySelectorAll('.' + cssClass + ':checked').forEach(function (cb) {
+            names.push(cb.value);
+        });
+        return names;
+    }
+
+    function setCheckedAllergenNames(containerId, allergenNames) {
+        var checked = allergenNames || [];
+        document.querySelectorAll('#' + containerId + ' input[type=checkbox]').forEach(function (cb) {
+            cb.checked = checked.indexOf(cb.value) !== -1;
+        });
+    }
+
+    renderAllergenCheckboxes('NewIngredient_AllergenTags', 'create-allergen-checkbox');
+    renderAllergenCheckboxes('EditingIngredient_AllergenTags', 'edit-allergen-checkbox');
+
     function formatQuantity(value) {
         var num = parseFloat(value) || 0;
         return (Math.round(num * 100) / 100).toString();
@@ -237,7 +270,17 @@
         document.getElementById('EditingIngredient_PreferredSupplierId').value = record.preferredSupplierId || '';
         document.getElementById('EditingIngredient_LeadTimeDays').value = record.leadTimeDays != null ? record.leadTimeDays : '';
         document.getElementById('EditingIngredient_WastePercentage').value = record.wastePercentage;
+        setCheckedAllergenNames('EditingIngredient_AllergenTags', record.allergenNames);
+        document.getElementById('EditingIngredient_CaloriesPerBaseUnit').value = record.caloriesPerBaseUnit != null ? record.caloriesPerBaseUnit : '';
+        document.getElementById('EditingIngredient_ProteinPerBaseUnit').value = record.proteinPerBaseUnit != null ? record.proteinPerBaseUnit : '';
+        document.getElementById('EditingIngredient_FatPerBaseUnit').value = record.fatPerBaseUnit != null ? record.fatPerBaseUnit : '';
+        document.getElementById('EditingIngredient_CarbsPerBaseUnit').value = record.carbsPerBaseUnit != null ? record.carbsPerBaseUnit : '';
         editIngredientModal.show();
+    }
+
+    function nutritionValueOrNull(inputId) {
+        var raw = document.getElementById(inputId).value;
+        return raw ? parseFloat(raw) : null;
     }
 
     function buildUpdateIngredientDto() {
@@ -254,7 +297,12 @@
             targetStockLevel: targetStockLevel ? parseFloat(targetStockLevel) : null,
             preferredSupplierId: document.getElementById('EditingIngredient_PreferredSupplierId').value || null,
             leadTimeDays: leadTimeDays ? parseInt(leadTimeDays, 10) : null,
-            wastePercentage: wastePercentageRaw ? parseFloat(wastePercentageRaw) : null
+            wastePercentage: wastePercentageRaw ? parseFloat(wastePercentageRaw) : null,
+            allergenNames: getCheckedAllergenNames('edit-allergen-checkbox'),
+            caloriesPerBaseUnit: nutritionValueOrNull('EditingIngredient_CaloriesPerBaseUnit'),
+            proteinPerBaseUnit: nutritionValueOrNull('EditingIngredient_ProteinPerBaseUnit'),
+            fatPerBaseUnit: nutritionValueOrNull('EditingIngredient_FatPerBaseUnit'),
+            carbsPerBaseUnit: nutritionValueOrNull('EditingIngredient_CarbsPerBaseUnit')
         };
     }
 
@@ -302,6 +350,11 @@
             preferredSupplierId: document.getElementById('NewIngredient_PreferredSupplierId').value || null,
             leadTimeDays: leadTimeDays ? parseInt(leadTimeDays, 10) : null,
             wastePercentage: wastePercentageRaw ? parseFloat(wastePercentageRaw) : null,
+            allergenNames: getCheckedAllergenNames('create-allergen-checkbox'),
+            caloriesPerBaseUnit: nutritionValueOrNull('NewIngredient_CaloriesPerBaseUnit'),
+            proteinPerBaseUnit: nutritionValueOrNull('NewIngredient_ProteinPerBaseUnit'),
+            fatPerBaseUnit: nutritionValueOrNull('NewIngredient_FatPerBaseUnit'),
+            carbsPerBaseUnit: nutritionValueOrNull('NewIngredient_CarbsPerBaseUnit'),
             organizationUnitIds: organizationUnitIds
         };
     }

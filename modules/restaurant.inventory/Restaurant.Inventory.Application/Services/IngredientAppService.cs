@@ -4,15 +4,18 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
+using Restaurant.Recipes.BackgroundJobs;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Settings;
@@ -30,26 +33,35 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientDefinitionRepository _definitionRepository;
         private readonly ISupplierRepository _supplierRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+        private readonly IStockBatchRepository _stockBatchRepository;
+        private readonly IIngredientCostHistoryRepository _ingredientCostHistoryRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly InventoryManager _inventoryManager;
         private readonly IRecipeRepository _recipeRepository;
+        private readonly IBackgroundJobManager _backgroundJobManager;
 
         public IngredientAppService(
             IIngredientRepository ingredientRepository,
             IIngredientDefinitionRepository definitionRepository,
             ISupplierRepository supplierRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
+            IStockBatchRepository stockBatchRepository,
+            IIngredientCostHistoryRepository ingredientCostHistoryRepository,
             ICurrentOrganizationUnit currentOu,
             InventoryManager inventoryManager,
-            IRecipeRepository recipeRepository)
+            IRecipeRepository recipeRepository,
+            IBackgroundJobManager backgroundJobManager)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
             _supplierRepository = supplierRepository;
             _organizationUnitRepository = organizationUnitRepository;
+            _stockBatchRepository = stockBatchRepository;
+            _ingredientCostHistoryRepository = ingredientCostHistoryRepository;
             _currentOu = currentOu;
             _inventoryManager = inventoryManager;
             _recipeRepository = recipeRepository;
+            _backgroundJobManager = backgroundJobManager;
         }
 
         [Authorize(Policy = InventoryPermissions.Ingredients.View)]
@@ -145,6 +157,47 @@ namespace Restaurant.Inventory.Services
             }).ToList();
         }
 
+        [Authorize(Policy = InventoryPermissions.StockBatches.View)]
+        public async Task<List<ExpiringBatchDto>> GetExpiringBatchesAsync(int? withinDays = null)
+        {
+            var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+            var days = withinDays ?? await SettingProvider.GetAsync<int>(InventorySettings.ExpirationWarningDays);
+
+            var batches = await _inventoryManager.GetExpiringBatchesAsync(organizationUnitId, days);
+
+            if (batches.Count == 0)
+            {
+                return new List<ExpiringBatchDto>();
+            }
+
+            var ingredientIds = batches.Select(b => b.IngredientId).Distinct().ToList();
+            var ingredients = (await _ingredientRepository.GetListAsync(i => ingredientIds.Contains(i.Id))).ToDictionary(i => i.Id);
+
+            var definitionIds = ingredients.Values.Select(i => i.IngredientDefinitionId).Distinct().ToList();
+            var definitions = (await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id);
+
+            var today = Clock.Now.Date;
+
+            return batches.Select(batch =>
+            {
+                var ingredient = ingredients[batch.IngredientId];
+                var definition = definitions[ingredient.IngredientDefinitionId];
+
+                return new ExpiringBatchDto
+                {
+                    Id = batch.Id,
+                    IngredientDefinitionId = definition.Id,
+                    IngredientName = definition.Name,
+                    IngredientCode = definition.Code,
+                    BatchNumber = batch.BatchNumber,
+                    ExpirationDate = batch.ExpirationDate!.Value,
+                    Quantity = batch.Quantity,
+                    BaseUnitCode = definition.BaseUnit.Code,
+                    DaysUntilExpiration = (batch.ExpirationDate.Value - today).Days
+                };
+            }).ToList();
+        }
+
         public async Task<List<IngredientDefinitionLookupDto>> GetDefinitionLookupAsync()
         {
             var definitions = await _definitionRepository.GetLookupListAsync();
@@ -179,6 +232,15 @@ namespace Restaurant.Inventory.Services
             );
 
             definition.SetDescription(input.Description);
+
+            // bkz. REST-179 - alerjen/nutrisyon HAM malzemede tamamen elle girilir (bu tanım
+            // hiçbir üretim reçetesinin çıktısı olamaz, henüz yeni oluşturuluyor).
+            definition.SetAllergenInfo(
+                AllergenTypeConverter.ToFlags(input.AllergenNames),
+                input.CaloriesPerBaseUnit,
+                input.ProteinPerBaseUnit,
+                input.FatPerBaseUnit,
+                input.CarbsPerBaseUnit);
 
             // Unit conversions ekle
             if (input.UnitConversions != null && input.UnitConversions.Any())
@@ -276,6 +338,26 @@ namespace Restaurant.Inventory.Services
             definition.SetName(input.Name);
             definition.SetDescription(input.Description);
 
+            // bkz. REST-179 - bu tanım AYNI ZAMANDA bir üretim reçetesinin çıktısıysa buradaki
+            // elle girilen değer bir sonraki reçete değişikliğinde job tarafından ezilecek (bkz.
+            // AllergenTags XML doc) - domain seviyesinde ayrım yapılmaz, burası koşulsuz yazar.
+            var oldAllergenTags = definition.AllergenTags;
+            var oldCalories = definition.CaloriesPerBaseUnit;
+            var oldProtein = definition.ProteinPerBaseUnit;
+            var oldFat = definition.FatPerBaseUnit;
+            var oldCarbs = definition.CarbsPerBaseUnit;
+            var newAllergenTags = AllergenTypeConverter.ToFlags(input.AllergenNames);
+
+            definition.SetAllergenInfo(
+                newAllergenTags, input.CaloriesPerBaseUnit, input.ProteinPerBaseUnit, input.FatPerBaseUnit, input.CarbsPerBaseUnit);
+
+            var allergenInfoChanged =
+                oldAllergenTags != newAllergenTags ||
+                oldCalories != input.CaloriesPerBaseUnit ||
+                oldProtein != input.ProteinPerBaseUnit ||
+                oldFat != input.FatPerBaseUnit ||
+                oldCarbs != input.CarbsPerBaseUnit;
+
             // Unit conversions güncelle (basit yaklaşım: clear + add)
             if (input.UnitConversions != null)
             {
@@ -300,8 +382,45 @@ namespace Restaurant.Inventory.Services
 
             await _definitionRepository.UpdateAsync(definition);
 
+            if (allergenInfoChanged)
+            {
+                // bkz. REST-179 - bu tanımı (doğrudan Item olarak veya stoklanan alt reçete
+                // olarak) kullanan üst üretim reçetelerinin alerjen/nutrisyon bilgisi asenkron
+                // yeniden hesaplanır.
+                await _backgroundJobManager.EnqueueAsync<RecalculateIngredientAllergenInfoJobArgs>(
+                    new RecalculateIngredientAllergenInfoJobArgs
+                    {
+                        IngredientDefinitionIds = new List<Guid> { definition.Id }
+                    });
+            }
+
             // Şubeye özel stok/maliyet bilgilerini güncelle
+            // bkz. REST-178 - senkron/ucuz maliyet geçmişi: yalnızca gerçek bir değişiklik varsa yazılır.
+            var oldUnitCost = ingredient.UnitCost;
             ingredient.SetUnitCost(input.UnitCost, input.Currency);
+
+            if (oldUnitCost != input.UnitCost)
+            {
+                await _ingredientCostHistoryRepository.InsertAsync(
+                    new IngredientCostHistory(
+                        GuidGenerator.Create(),
+                        ingredient.Id,
+                        ingredient.IngredientDefinitionId,
+                        oldUnitCost,
+                        input.UnitCost,
+                        input.Currency,
+                        ingredient.OrganizationUnitId,
+                        referenceNumber: null,
+                        transactionType: null),
+                    autoSave: true);
+
+                // bkz. REST-178 - manuel maliyet düzenlemesi de asenkron reçete/ürün maliyet
+                // yeniden hesabını tetikler.
+                await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+                {
+                    IngredientDefinitionIds = new List<Guid> { ingredient.IngredientDefinitionId }
+                });
+            }
             ingredient.SetReorderPoint(input.ReorderPoint);
             ingredient.SetTargetStockLevel(input.TargetStockLevel);
             ingredient.SetPreferredSupplier(input.PreferredSupplierId);
@@ -319,7 +438,7 @@ namespace Restaurant.Inventory.Services
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
 
-            // RecipeItem.IngredientId aslında IngredientDefinition.Id'ye işaret ediyor (bkz.
+            // RecipeItem.IngredientDefinitionId aslında IngredientDefinition.Id'ye işaret ediyor (bkz.
             // RecipeAppService) - bu yüzden bu şubede aktif olan reçeteler tanım üzerinden aranıyor.
             var activeRecipes = await _recipeRepository.GetListByIngredientDefinitionIdAsync(
                 ingredient.IngredientDefinitionId,
@@ -410,6 +529,11 @@ namespace Restaurant.Inventory.Services
             dto.BaseUnitType = (int)definition.BaseUnit.Type;
             dto.UnitConversions = ObjectMapper.Map<List<IngredientUnitConversion>, List<IngredientUnitConversionDto>>(
                 definition.UnitConversions.ToList());
+            dto.AllergenNames = AllergenTypeConverter.ToNames(definition.AllergenTags);
+            dto.CaloriesPerBaseUnit = definition.CaloriesPerBaseUnit;
+            dto.ProteinPerBaseUnit = definition.ProteinPerBaseUnit;
+            dto.FatPerBaseUnit = definition.FatPerBaseUnit;
+            dto.CarbsPerBaseUnit = definition.CarbsPerBaseUnit;
 
             return dto;
         }
@@ -434,6 +558,11 @@ namespace Restaurant.Inventory.Services
                 BaseUnitType = (int)definition.BaseUnit.Type,
                 UnitConversions = ObjectMapper.Map<List<IngredientUnitConversion>, List<IngredientUnitConversionDto>>(
                     definition.UnitConversions.ToList()),
+                AllergenNames = AllergenTypeConverter.ToNames(definition.AllergenTags),
+                CaloriesPerBaseUnit = definition.CaloriesPerBaseUnit,
+                ProteinPerBaseUnit = definition.ProteinPerBaseUnit,
+                FatPerBaseUnit = definition.FatPerBaseUnit,
+                CarbsPerBaseUnit = definition.CarbsPerBaseUnit,
                 CurrentStock = 0,
                 ReorderPoint = input.ReorderPoint,
                 TargetStockLevel = input.TargetStockLevel,
@@ -459,6 +588,10 @@ namespace Restaurant.Inventory.Services
                 "lt" => UnitOfMeasure.Liter,
                 "ml" => UnitOfMeasure.Milliliter,
                 "pcs" => UnitOfMeasure.Piece,
+                "package" => UnitOfMeasure.Package,
+                "btl" => UnitOfMeasure.Bottle,
+                "can" => UnitOfMeasure.Can,
+                "portion" => UnitOfMeasure.Portion,
                 _ => throw new BusinessException(InventoryErrorCodes.InvalidUnit)
                     .WithData("UnitCode", unitCode)
             };

@@ -22,5 +22,8 @@ namespace Restaurant.Inventory.Dtos
 
         [Range(0, 365)]
         public int DefaultLeadTimeDays { get; set; }
+
+        [Range(0, 365)]
+        public int ExpirationWarningDays { get; set; }
     }
 }

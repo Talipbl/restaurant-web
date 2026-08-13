@@ -10,11 +10,6 @@
         public const string OrderLineNotFound = "Order:OrderLineNotFound";
 
         /* ========================================
-         * ORDER NUMBER GENERATION
-         * ======================================== */
-        public const string OrderNumberConcurrencyConflict = "Order:OrderNumberConcurrencyConflict";
-
-        /* ========================================
          * ORDER STATUS / LIFECYCLE (REST-98)
          * ======================================== */
         public const string OrderClosedOrCancelled = "Order:OrderClosedOrCancelled";
@@ -30,6 +25,9 @@
         public const string WasteReasonRequired = "Order:WasteReasonRequired";
         public const string WasteReasonNoteRequired = "Order:WasteReasonNoteRequired";
         public const string InvalidWasteReason = "Order:InvalidWasteReason";
+
+        /// <summary>bkz. REST-200/201: yalnızca StockMode≠Recipe olan ürünler mutfağı atlayıp doğrudan Teslim'e geçebilir.</summary>
+        public const string ProductRequiresKitchenPreparation = "Order:ProductRequiresKitchenPreparation";
 
         /* ========================================
          * ORDER APPLICATION SERVICE (REST-100)

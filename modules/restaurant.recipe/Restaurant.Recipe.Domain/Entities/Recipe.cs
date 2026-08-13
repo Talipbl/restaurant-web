@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
@@ -15,9 +14,12 @@ namespace Restaurant.Recipes
     public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         /// <summary>
-        /// Hangi ürün için reçete (Product modülünden referans)
+        /// Reçetenin çıktısı satılan bir menü öğesiyse (Product modülünden referans) o ürün.
+        /// bkz. REST-202 - OutputIngredientDefinitionId ile en fazla biri dolu olabilir; ikisi de
+        /// null ise bu reçete phantom bir demettir, yalnızca başka bir reçetede alt reçete olarak
+        /// kullanılabilir (üretilebilir/satılabilir DEĞİLDİR).
         /// </summary>
-        public Guid ProductId { get; private set; }
+        public Guid? OutputProductId { get; private set; }
 
         /// <summary>
         /// Reçete adı (opsiyonel - ürün adı kullanılabilir)
@@ -45,21 +47,19 @@ namespace Restaurant.Recipes
         public bool IsActive { get; private set; }
 
         /// <summary>
-        /// Bu reçete başka reçete(ler)i alt bileşen olarak kullanıyor mu?
-        /// Eski implementasyon "Subrecipes is null" kontrolü yapıyordu; Subrecipes bir string olup
-        /// constructor'larda hep string.Empty ile başlatıldığından bu kontrol asla true olmuyor ve
-        /// && kısa devresi yüzünden sonuç girdiden bağımsız her zaman false dönüyordu.
+        /// Bu reçete başka reçete(ler)i alt bileşen olarak kullanıyor mu? (bkz. REST-174 - eski
+        /// implementasyon bir JSON string alanı üzerinden çalışıyordu ve "Subrecipes is null"
+        /// kontrolü girdiden bağımsız her zaman false dönüyordu; artık gerçek bir koleksiyon.)
         /// </summary>
-        public bool IsSubRecipe =>
-            !string.IsNullOrWhiteSpace(Subrecipes) &&
-            (JsonSerializer.Deserialize<List<Guid>>(Subrecipes)?.Count ?? 0) > 0;
+        public bool IsSubRecipe => SubRecipes.Any();
 
         /// <summary>
         /// Reçete kalemleri (hangi ingredient'ler, ne kadar)
         /// </summary>
         public List<RecipeItem> Items { get; private set; }
 
-        public string Subrecipes { get; private set; }
+        /// <summary>Bu reçetenin alt bileşen olarak kullandığı başka reçetelere bağlantıları (bkz. REST-174).</summary>
+        public List<RecipeSubRecipe> SubRecipes { get; private set; }
 
         public Guid? TenantId {  get; private set; }
 
@@ -76,30 +76,60 @@ namespace Restaurant.Recipes
 
         public IReadOnlyList<Guid> OrganizationUnitIds => OrganizationUnits.Select(x => x.OrganizationUnitId).ToList();
 
+        /// <summary>
+        /// Reçetenin çıktısı stoklanan bir ara ürünse (bkz. REST-175 - Üretim/Prep hareketi) hangi
+        /// Inventory.IngredientDefinition'a stok olarak girer. Doluysa bu reçete üretim emrine konu
+        /// olabilir VE başka bir reçetede alt reçete olarak kullanıldığında "stoklanan" sayılır -
+        /// ayrım artık ayrı bir bayrakla değil, bu alanın dolu olup olmamasından TÜRETİLİR (bkz.
+        /// REST-202). OutputProductId ile en fazla biri dolu olabilir (bkz. AssertSingleOutput).
+        /// Tanımın var olup olmadığı ve birim uyumu (PortionUnit, bu tanımın GetRecipeUnits()
+        /// listesinde olmalı) cross-module olduğundan Application katmanında doğrulanır, burada
+        /// yalnızca opak bir Guid olarak tutulur.
+        /// </summary>
+        public Guid? OutputIngredientDefinitionId { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-177 - "canlı" (bu satırın kendi Items/SubRecipes/PortionSize/PortionUnit/
+        /// OutputIngredientDefinitionId'sinin) hangi versiyon numarasında olduğu. 1'den başlar;
+        /// yapısal bir değişiklik (yalnızca Name/Description DEĞİL) her UpdateAsync'te önceki hal
+        /// bir RecipeVersion'a donup ArtırılIr (bkz. AdvanceVersion).
+        /// </summary>
+        public int CurrentVersionNumber { get; private set; }
+
+        /// <summary>bkz. CurrentVersionNumber - canlı içeriğin ne zamandan beri geçerli olduğu. RecipeVersion.ValidTo zincirinin devamıdır (boşluksuz/çakışmasız aralık).</summary>
+        public DateTime CurrentVersionValidFrom { get; private set; }
+
         private Recipe()
         {
             Items = new List<RecipeItem>();
             OrganizationUnits = new List<RecipeOrganizationUnit>();
-            Subrecipes = string.Empty;
+            SubRecipes = new List<RecipeSubRecipe>();
         }
 
         public Recipe(
             Guid id,
-            Guid productId,
+            Guid? outputProductId,
             decimal portionSize = 1,
             string portionUnit = "pcs",
             string? name = null,
-            IEnumerable<Guid>? organizationUnitIds = null
+            IEnumerable<Guid>? organizationUnitIds = null,
+            DateTime? createdAt = null
         ) : base(id)
         {
-            ProductId = productId;
+            OutputProductId = outputProductId;
             SetPortionSize(portionSize, portionUnit);
             Name = name;
+            CurrentVersionNumber = 1;
+            // bkz. REST-177 - domain entity IClock'a bağımlı olamaz; çağıran (RecipeAppService)
+            // Clock.Now geçirir. createdAt verilmezse (ör. eski test fixture'ları) UtcNow'a düşer -
+            // yalnızca "ilk versiyon ne zamandan beri geçerli" bilgisidir, kritik bir iş kuralı
+            // DEĞİLDİR.
+            CurrentVersionValidFrom = createdAt ?? DateTime.UtcNow;
             IsActive = true;
             Items = new List<RecipeItem>();
             OrganizationUnits = new List<RecipeOrganizationUnit>();
             SetOrganizationUnits(organizationUnitIds ?? Enumerable.Empty<Guid>());
-            Subrecipes = string.Empty;
+            SubRecipes = new List<RecipeSubRecipe>();
         }
 
         /// <summary>
@@ -140,6 +170,18 @@ namespace Restaurant.Recipes
             Description = description;
         }
 
+        /// <summary>bkz. OutputIngredientDefinitionId - var olma/birim uyumu doğrulaması Application katmanında yapılır.</summary>
+        public void SetOutputIngredientDefinition(Guid? ingredientDefinitionId)
+        {
+            if (ingredientDefinitionId.HasValue && OutputProductId.HasValue)
+            {
+                throw new BusinessException(RecipeErrorCodes.RecipeCannotHaveBothOutputs)
+                    .WithData("RecipeId", Id);
+            }
+
+            OutputIngredientDefinitionId = ingredientDefinitionId;
+        }
+
         public void Activate()
         {
             IsActive = true;
@@ -154,24 +196,24 @@ namespace Restaurant.Recipes
         /// Reçeteye malzeme ekle
         /// </summary>
         public void AddItem(
-            Guid ingredientId,
+            Guid ingredientDefinitionId,
             decimal quantity,
             string unitCode,
             string? notes = null
         )
         {
             // Aynı ingredient zaten var mı?
-            var existingItem = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var existingItem = Items.FirstOrDefault(x => x.IngredientDefinitionId == ingredientDefinitionId);
             if (existingItem != null)
             {
                 throw new InvalidOperationException(
-                    $"Ingredient {ingredientId} already exists in recipe. Use UpdateItem to modify."
+                    $"Ingredient {ingredientDefinitionId} already exists in recipe. Use UpdateItem to modify."
                 );
             }
 
             var item = new RecipeItem(
                 Guid.NewGuid(),
-                ingredientId,
+                ingredientDefinitionId,
                 quantity,
                 unitCode,
                 notes
@@ -183,12 +225,12 @@ namespace Restaurant.Recipes
         /// <summary>
         /// Reçetedeki malzeme miktarını güncelle
         /// </summary>
-        public void UpdateItem(Guid ingredientId, decimal newQuantity, string? newNotes = null)
+        public void UpdateItem(Guid ingredientDefinitionId, decimal newQuantity, string? newNotes = null)
         {
-            var item = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var item = Items.FirstOrDefault(x => x.IngredientDefinitionId == ingredientDefinitionId);
             if (item == null)
             {
-                throw new InvalidOperationException($"Ingredient {ingredientId} not found in recipe");
+                throw new InvalidOperationException($"Ingredient {ingredientDefinitionId} not found in recipe");
             }
 
             item.SetQuantity(newQuantity);
@@ -202,9 +244,9 @@ namespace Restaurant.Recipes
         /// <summary>
         /// Reçeteden malzeme kaldır
         /// </summary>
-        public void RemoveItem(Guid ingredientId)
+        public void RemoveItem(Guid ingredientDefinitionId)
         {
-            var item = Items.FirstOrDefault(x => x.IngredientId == ingredientId);
+            var item = Items.FirstOrDefault(x => x.IngredientDefinitionId == ingredientDefinitionId);
             if (item != null)
             {
                 Items.Remove(item);
@@ -230,7 +272,7 @@ namespace Restaurant.Recipes
         /// <summary>
         /// Belirli bir porsiyon için gerekli ingredient miktarlarını hesapla
         /// </summary>
-        public IEnumerable<(Guid IngredientId, decimal QuantityInBaseUnit)> CalculateRequiredIngredients(
+        public IEnumerable<(Guid IngredientDefinitionId, decimal QuantityInBaseUnit)> CalculateRequiredIngredients(
             decimal numberOfPortions
         )
         {
@@ -240,13 +282,58 @@ namespace Restaurant.Recipes
 
             foreach (var item in Items)
             {
-                yield return (item.IngredientId, item.Quantity * numberOfPortions);
+                yield return (item.IngredientDefinitionId, item.Quantity * numberOfPortions);
             }
         }
 
-        public void SetSubRecipes(List<Guid> subrecipeIds)
+        /// <summary>
+        /// Reçeteye alt reçete bağlantısı ekler (bkz. REST-174). Kendine referans (doğrudan
+        /// döngü) ve içindeki tekrarlar burada ANINDA reddedilir; TRANSİTİF döngüler (A -> B ->
+        /// A) başka reçetelerin verisine ihtiyaç duyduğundan burada DEĞİL, RecipeAppService'te
+        /// (repository erişimi olan katman) tespit edilir.
+        /// Phantom/stoklanan ayrımı artık burada bir bayrakla belirtilmez (bkz. REST-202) - alt
+        /// reçetenin KENDİ OutputIngredientDefinitionId'sinden türetilir; quantity her zaman alt
+        /// reçetenin KENDİ PortionUnit'i cinsindendir.
+        /// </summary>
+        public void AddSubRecipe(
+            Guid subRecipeId,
+            decimal quantity,
+            string? notes = null,
+            int displayOrder = 0)
         {
-            Subrecipes = JsonSerializer.Serialize(subrecipeIds);
+            if (subRecipeId == Id)
+            {
+                throw new BusinessException(RecipeErrorCodes.CircularSubRecipeReference)
+                    .WithData("RecipeId", Id);
+            }
+
+            if (SubRecipes.Any(sr => sr.SubRecipeId == subRecipeId))
+            {
+                throw new BusinessException(RecipeErrorCodes.DuplicateSubrecipes)
+                    .WithData("Subrecipes", subRecipeId);
+            }
+
+            SubRecipes.Add(new RecipeSubRecipe(
+                Guid.NewGuid(), subRecipeId, quantity, notes, displayOrder));
+        }
+
+        /// <summary>Tüm alt reçete bağlantılarını temizler (bkz. UpdateAsync - clear + yeniden ekleme deseni, Items ile aynı).</summary>
+        public void ClearSubRecipes()
+        {
+            SubRecipes.Clear();
+        }
+
+        /// <summary>
+        /// bkz. REST-177 - yapısal bir değişiklik onaylandığında (RecipeAppService.UpdateAsync
+        /// önce ESKİ hali bir RecipeVersion'a dondurduktan SONRA) çağrılır: canlı versiyon
+        /// numarasını artırır ve "ne zamandan beri geçerli" damgasını yeniler. Bu, kapanan
+        /// RecipeVersion'ın ValidTo'suyla (=asOf) birebir aynı olduğundan geçerlilik aralığı
+        /// zincirinin boşluksuz/çakışmasız kalmasını sağlar.
+        /// </summary>
+        public void AdvanceVersion(DateTime asOf)
+        {
+            CurrentVersionNumber++;
+            CurrentVersionValidFrom = asOf;
         }
     }
 }

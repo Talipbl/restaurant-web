@@ -17,10 +17,15 @@ namespace Restaurant.Order.Entities
     /// </summary>
     public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
-        /// <summary>Satır bazlı geçerli geçişler (bkz. REST-112).</summary>
+        /// <summary>
+        /// Satır bazlı geçerli geçişler (bkz. REST-112). New -> Delivered (bkz. REST-200/201):
+        /// mutfak gerektirmeyen (StockMode≠Recipe, ör. kola) ürünler için InKitchen/Ready
+        /// atlanabilir - hangi ürünlerin bu yola girebileceğinin doğrulanması cross-module
+        /// olduğundan burada DEĞİL, OrderAppService.DeliverLinesDirectlyAsync'te yapılır.
+        /// </summary>
         private static readonly Dictionary<OrderLineStatus, OrderLineStatus[]> AllowedLineTransitions = new()
         {
-            [OrderLineStatus.New] = new[] { OrderLineStatus.InKitchen, OrderLineStatus.Voided },
+            [OrderLineStatus.New] = new[] { OrderLineStatus.InKitchen, OrderLineStatus.Voided, OrderLineStatus.Delivered },
             [OrderLineStatus.InKitchen] = new[] { OrderLineStatus.Ready, OrderLineStatus.Comp, OrderLineStatus.Waste },
             [OrderLineStatus.Ready] = new[] { OrderLineStatus.Delivered, OrderLineStatus.Comp, OrderLineStatus.Waste },
             [OrderLineStatus.Delivered] = new[] { OrderLineStatus.Comp, OrderLineStatus.Waste },
@@ -197,6 +202,37 @@ namespace Restaurant.Order.Entities
             EnsureLineTransition(line.Status, OrderLineStatus.Delivered);
 
             line.MarkDelivered();
+        }
+
+        /// <summary>
+        /// Mutfak gerektirmeyen (StockMode≠Recipe) satırları doğrudan Yeni'den Teslim'e geçirir -
+        /// InKitchen/Ready adımları atlanır (bkz. REST-200/201: "kolayı mutfağa gönderemem").
+        /// Hangi ürünlerin bu yola girebileceğinin doğrulanması cross-module olduğundan (Order,
+        /// Product'ın StockMode'unu bilmez) burada DEĞİL, OrderAppService'te yapılır - bu metod
+        /// yalnızca yapısal geçiş kuralını (New -> Delivered izinli mi) zorlar. FiredAt yine
+        /// damgalanır (bkz. OrderLine.MarkDeliveredDirectly) - Comp/Waste akışının çalışması ve
+        /// Cancel'ın bu satırı Zayi'ye çevirmesi için gerekli. Tümü ya da hiçbiri: FireLines ile
+        /// aynı desen.
+        /// </summary>
+        public void DeliverLinesDirectly(IReadOnlyCollection<OrderLine> lines, DateTime deliveredAt)
+        {
+            EnsureOpen();
+
+            if (lines.Count == 0)
+            {
+                throw new BusinessException(OrderErrorCodes.NoLinesSelected);
+            }
+
+            foreach (var line in lines)
+            {
+                EnsureLineInOrder(line);
+                EnsureLineTransition(line.Status, OrderLineStatus.Delivered);
+            }
+
+            foreach (var line in lines)
+            {
+                line.MarkDeliveredDirectly(deliveredAt);
+            }
         }
 
         /// <summary>Mutfağa gitmemiş (Yeni) satırı iptal eder - stok hareketi yok.</summary>

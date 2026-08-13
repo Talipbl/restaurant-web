@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Localization;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Localization;
 using Restaurant.Inventory.Services;
 using Restaurant.Order;
 using Restaurant.Order.Etos;
@@ -29,17 +31,20 @@ namespace Restaurant.Inventory.EventHandlers
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly InventoryManager _inventoryManager;
+        private readonly IStringLocalizer<InventoryResource> _localizer;
 
         public OrderLineVoidedEventHandler(
             IRepository<StockTransaction, Guid> stockTransactionRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
-            InventoryManager inventoryManager)
+            InventoryManager inventoryManager,
+            IStringLocalizer<InventoryResource> localizer)
         {
             _stockTransactionRepository = stockTransactionRepository;
             _ingredientRepository = ingredientRepository;
             _ingredientDefinitionRepository = ingredientDefinitionRepository;
             _inventoryManager = inventoryManager;
+            _localizer = localizer;
         }
 
         public async Task HandleEventAsync(OrderLineVoidedEto eventData)
@@ -82,9 +87,20 @@ namespace Restaurant.Inventory.EventHandlers
                     baseUnitCode,
                     StockTransactionType.Waste,
                     referenceNumber: eventData.OrderNumber,
-                    notes: eventData.WasteReason.HasValue ? $"Waste reason: {eventData.WasteReason}" : null,
+                    notes: BuildWasteNote(eventData.WasteReason),
                     orderLineId: eventData.OrderLineId);
             }
+        }
+
+        private string? BuildWasteNote(WasteReason? wasteReason)
+        {
+            if (!wasteReason.HasValue)
+            {
+                return null;
+            }
+
+            var reasonText = _localizer[$"WasteReason:{(int)wasteReason.Value}"];
+            return _localizer["Note:WasteReason", reasonText].Value;
         }
     }
 }
