@@ -104,5 +104,14 @@ namespace Restaurant.Products.Controllers
         {
             return await _productAppService.DeactivateAsync(id);
         }
+
+        /// <summary>
+        /// Get product cost history (o anki şubede, bkz. REST-201)
+        /// </summary>
+        [HttpGet("{id}/cost-history")]
+        public async Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
+        {
+            return await _productAppService.GetCostHistoryAsync(id, fromDate, toDate);
+        }
     }
 }

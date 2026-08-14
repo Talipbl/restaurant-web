@@ -314,6 +314,24 @@
     </div>
 </div>
 
+<!-- Cost History Modal (shared, populated dynamically per ürün - bkz. REST-201) -->
+<div class="modal fade" id="costHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L["CostHistory"] &mdash; <span id="CostHistoryModal_ProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="CostHistoryModal_Body"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section scripts
 {
     <script src="~/client-proxies/product-proxy.js"></script>

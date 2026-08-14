@@ -184,6 +184,13 @@
       }, ajaxParams));
     };
 
+    restaurant.products.controllers.product.getCostHistory = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/' + id + '/cost-history' + abp.utils.buildQueryString([{ name: 'fromDate', value: input ? input.fromDate : null }, { name: 'toDate', value: input ? input.toDate : null }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
   })();
 
   // controller restaurant.products.controllers.productSettings

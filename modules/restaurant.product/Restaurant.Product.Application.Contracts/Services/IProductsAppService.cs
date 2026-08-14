@@ -24,5 +24,8 @@ namespace Restaurant.Products.Services
         Task<ProductDto> ActivateAsync(Guid id);
 
         Task<ProductDto> DeactivateAsync(Guid id);
+
+        /// <summary>bkz. REST-201 - ürünün (o anki şubede) maliyet geçmişi, tarihe göre artan sıralı.</summary>
+        Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, DateTime? fromDate = null, DateTime? toDate = null);
     }
 }

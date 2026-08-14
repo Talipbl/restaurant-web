@@ -12,6 +12,7 @@ public class ProductPermissions
         public const string Create = Default + ".Create";
         public const string Update = Default + ".Update";
         public const string Delete = Default + ".Delete";
+        public const string ViewCostHistory = Default + ".ViewCostHistory";
     }
 
     public static class ProductCategories

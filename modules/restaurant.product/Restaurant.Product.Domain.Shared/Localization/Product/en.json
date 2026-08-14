@@ -11,6 +11,7 @@
     "Permission:Create": "Create",
     "Permission:Edit": "Edit",
     "Permission:Delete": "Delete",
+    "Permission:ViewCostHistory": "View Cost History",
     "ProductCategories": "Product Categories",
     "NewProductCategory": "New Category",
     "EditProductCategory": "Edit Category",
@@ -105,6 +106,12 @@
     "Fat": "Fat",
     "Carbs": "Carbs",
     "Close": "Close",
-    "AllergenInfoSaved": "Allergen information saved successfully."
+    "AllergenInfoSaved": "Allergen information saved successfully.",
+
+    "CostHistory": "Cost History",
+    "ChangedAt": "Date",
+    "Cost": "Cost",
+    "RecipeVersion": "Recipe Version",
+    "NoCostHistoryFound": "No cost history found for this product."
   }
 }

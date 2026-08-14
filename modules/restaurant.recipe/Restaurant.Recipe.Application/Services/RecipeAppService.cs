@@ -627,9 +627,23 @@ namespace Restaurant.Recipes.Services
 
         public async Task<List<RecipeVersionSummaryDto>> GetVersionListAsync(Guid id)
         {
+            var recipe = await _recipeRepository.GetAsync(id);
             var versions = await _recipeVersionRepository.GetListByRecipeIdAsync(id);
 
-            return versions.Select(v => new RecipeVersionSummaryDto
+            var list = new List<RecipeVersionSummaryDto>
+            {
+                new RecipeVersionSummaryDto
+                {
+                    Id = recipe.Id,
+                    VersionNumber = recipe.CurrentVersionNumber,
+                    ValidFrom = recipe.CurrentVersionValidFrom,
+                    ValidTo = null, // Canlı sürüm
+                    ItemCount = recipe.Items.Count,
+                    SubRecipeCount = recipe.SubRecipes.Count
+                }
+            };
+
+            list.AddRange(versions.OrderByDescending(v => v.VersionNumber).Select(v => new RecipeVersionSummaryDto
             {
                 Id = v.Id,
                 VersionNumber = v.VersionNumber,
@@ -637,7 +651,9 @@ namespace Restaurant.Recipes.Services
                 ValidTo = v.ValidTo,
                 ItemCount = v.Items.Count,
                 SubRecipeCount = v.SubRecipes.Count
-            }).ToList();
+            }));
+
+            return list;
         }
 
         public async Task<RecipeVersionDetailDto> GetVersionAtDateAsync(Guid id, DateTime asOf)
@@ -1593,6 +1609,8 @@ namespace Restaurant.Recipes.Services
                     PortionSize = recipe.PortionSize,
                     PortionUnit = recipe.PortionUnit,
                     IsActive = recipe.IsActive,
+                    CurrentVersionNumber = recipe.CurrentVersionNumber,
+                    CurrentVersionValidFrom = recipe.CurrentVersionValidFrom,
                     OrganizationUnitIds = recipe.OrganizationUnitIds.ToList(),
                     OrganizationUnitNames = organizationUnitNames,
                     CostPerPortion = costPerPortion,

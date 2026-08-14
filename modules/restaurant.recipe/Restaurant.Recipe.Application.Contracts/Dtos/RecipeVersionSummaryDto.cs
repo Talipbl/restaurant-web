@@ -8,7 +8,7 @@ namespace Restaurant.Recipes.Dtos
         public Guid Id { get; set; }
         public int VersionNumber { get; set; }
         public DateTime ValidFrom { get; set; }
-        public DateTime ValidTo { get; set; }
+        public DateTime? ValidTo { get; set; }
         public int ItemCount { get; set; }
         public int SubRecipeCount { get; set; }
     }
