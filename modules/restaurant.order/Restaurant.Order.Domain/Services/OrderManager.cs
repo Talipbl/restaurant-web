@@ -70,6 +70,41 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
+        /// Changes an open order's service type/table while keeping Table occupancy consistent.
+        /// The new table is occupied before the previous one is released so an occupied target
+        /// can never silently replace an existing order.
+        /// </summary>
+        public virtual async Task UpdateServiceContextAsync(
+            Entities.Order order,
+            ServiceType serviceType,
+            Guid? tableId)
+        {
+            if (order.Status != OrderStatus.Open)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderClosedOrCancelled);
+            }
+
+            var previousTableId = order.TableId;
+            var previousServiceType = order.ServiceType;
+
+            if (serviceType == ServiceType.DineIn && tableId != previousTableId)
+            {
+                var nextTable = await _tableRepository.GetAsync(tableId!.Value);
+                nextTable.Occupy();
+                await _tableRepository.UpdateAsync(nextTable, autoSave: true);
+            }
+
+            order.UpdateServiceContext(serviceType, tableId);
+
+            if (previousServiceType == ServiceType.DineIn && previousTableId.HasValue && previousTableId != tableId)
+            {
+                var previousTable = await _tableRepository.GetAsync(previousTableId.Value);
+                previousTable.Release();
+                await _tableRepository.UpdateAsync(previousTable, autoSave: true);
+            }
+        }
+
+        /// <summary>
         /// order.Close()'u masa serbest bırakma ile birlikte yürütür. DineIn siparişlerde
         /// order.Close()'u DOĞRUDAN çağırmak yerine bu metod kullanılmalı - aksi halde masa
         /// dolu kalır (bkz. REST-128).

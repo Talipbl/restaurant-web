@@ -77,6 +77,16 @@ namespace Restaurant.Order.Services
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
+        [Authorize(Policy = OrderPermissions.Orders.Create)]
+        public virtual async Task<OrderDto> UpdateServiceContextAsync(Guid id, UpdateOrderServiceContextDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+            await _orderManager.UpdateServiceContextAsync(order, (ServiceType)input.ServiceType, input.TableId);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
         [Authorize(Policy = OrderPermissions.Orders.AddLine)]
         public virtual async Task<OrderDto> AddLineAsync(Guid id, AddOrderLineDto input)
         {

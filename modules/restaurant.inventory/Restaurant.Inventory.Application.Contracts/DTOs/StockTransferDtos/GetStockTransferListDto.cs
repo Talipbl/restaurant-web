@@ -10,5 +10,7 @@ namespace Restaurant.Inventory.Dtos.StockTransferDtos
         public DateTime? FromDate { get; set; }
 
         public DateTime? ToDate { get; set; }
+
+        public override string? Sorting { get => base.Sorting; set => base.Sorting = value.ToCamelCase(); }
     }
 }

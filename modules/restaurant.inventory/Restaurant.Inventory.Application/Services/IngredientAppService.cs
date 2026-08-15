@@ -186,7 +186,7 @@ namespace Restaurant.Inventory.Services
                 return new ExpiringBatchDto
                 {
                     Id = batch.Id,
-                    IngredientDefinitionId = definition.Id,
+                    IngredientId = ingredient.Id,
                     IngredientName = definition.Name,
                     IngredientCode = definition.Code,
                     BatchNumber = batch.BatchNumber,
