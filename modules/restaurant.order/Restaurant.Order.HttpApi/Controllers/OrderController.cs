@@ -48,6 +48,13 @@ namespace Restaurant.Order.Controllers
             return await _orderAppService.CreateAsync(input);
         }
 
+        /// <summary>Change service type and table assignment for an open order.</summary>
+        [HttpPut("{id}/service-context")]
+        public async Task<OrderDto> UpdateServiceContextAsync(Guid id, [FromBody] UpdateOrderServiceContextDto input)
+        {
+            return await _orderAppService.UpdateServiceContextAsync(id, input);
+        }
+
         /// <summary>
         /// Add a line to an order
         /// </summary>

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
+using Restaurant.Shared.Core.Extensions;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -30,9 +31,7 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
         {
             var query = await ApplyFilterAsync(organizationUnitId, status, fromDate, toDate);
 
-            query = string.IsNullOrWhiteSpace(sorting) || sorting == $"{nameof(StockTransfer.CreationTime)} DESC"
-                ? query.OrderByDescending(x => x.CreationTime)
-                : query.OrderBy(x => x.CreationTime);
+            query = query.OrderByDynamic(sorting.IsNullOrEmpty() ? "creationTime desc" : sorting);
 
             return await query
                 .Include(x => x.Lines)

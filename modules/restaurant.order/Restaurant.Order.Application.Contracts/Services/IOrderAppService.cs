@@ -17,6 +17,8 @@ namespace Restaurant.Order.Services
         /// </summary>
         Task<OrderDto> CreateAsync(CreateOrderDto input);
 
+        Task<OrderDto> UpdateServiceContextAsync(Guid id, UpdateOrderServiceContextDto input);
+
         Task<OrderDto> AddLineAsync(Guid id, AddOrderLineDto input);
 
         Task<OrderDto> RemoveLineAsync(Guid id, int lineId);

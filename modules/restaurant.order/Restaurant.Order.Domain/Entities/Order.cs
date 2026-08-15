@@ -111,6 +111,16 @@ namespace Restaurant.Order.Entities
             TableId = tableId;
         }
 
+        /// <summary>
+        /// Updates the service context of an open order. Table occupancy is coordinated by
+        /// OrderManager because Table is a separate aggregate.
+        /// </summary>
+        public void UpdateServiceContext(ServiceType serviceType, Guid? tableId)
+        {
+            EnsureOpen();
+            SetServiceType(serviceType, tableId);
+        }
+
         #region Satır ekleme/çıkarma/güncelleme (yalnızca Yeni satırlar)
 
         public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)

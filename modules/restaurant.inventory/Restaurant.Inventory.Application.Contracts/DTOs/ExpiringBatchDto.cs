@@ -7,7 +7,7 @@ namespace Restaurant.Inventory.Dtos
     {
         public Guid Id { get; set; }
 
-        public Guid IngredientDefinitionId { get; set; }
+        public Guid IngredientId { get; set; }
 
         public string IngredientName { get; set; }
 

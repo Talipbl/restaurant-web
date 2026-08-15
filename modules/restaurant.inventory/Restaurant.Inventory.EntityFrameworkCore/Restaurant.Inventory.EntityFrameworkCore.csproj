@@ -19,6 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
       <ProjectReference Include="..\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
       <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />
     </ItemGroup>
