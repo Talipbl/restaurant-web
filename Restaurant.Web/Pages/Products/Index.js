@@ -15,6 +15,7 @@
     var canDelete = abp.auth.isGranted('Product.Products.Delete');
     var canViewAllergens = abp.auth.isGranted('Inventory.Allergens.View');
     var canManageManualAllergens = abp.auth.isGranted('Inventory.Allergens.ManageManualOverride');
+    var canViewCostHistory = abp.auth.isGranted('Product.Products.ViewCostHistory');
 
     var ALLERGEN_TYPES = ['Gluten', 'Crustaceans', 'Eggs', 'Fish', 'Peanuts', 'Soybeans', 'Milk', 'Nuts', 'Celery', 'Mustard', 'Sesame', 'Sulphites', 'Lupin', 'Molluscs'];
 
@@ -149,6 +150,10 @@
                             html += '<button type="button" class="btn btn-secondary btn-sm action-allergens" title="' + l('Allergens') + '"><i class="fa fa-triangle-exclamation"></i></button>';
                         }
 
+                        if (canViewCostHistory) {
+                            html += '<button type="button" class="btn btn-secondary btn-sm action-cost-history" title="' + l('CostHistory') + '"><i class="fa fa-clock-rotate-left"></i></button>';
+                        }
+
                         html += '</div>';
                         return html;
                     }
@@ -232,6 +237,11 @@
     productsTableBody.on('click', '.action-allergens', function () {
         var record = dataTable.row($(this).closest('tr')).data();
         openAllergensModal(record);
+    });
+
+    productsTableBody.on('click', '.action-cost-history', function () {
+        var record = dataTable.row($(this).closest('tr')).data();
+        openCostHistoryModal(record);
     });
 
     productsTableBody.on('click', '.action-delete', function () {
@@ -478,4 +488,40 @@
             allergenApi.getProductAllergenInfo(productId).then(renderDerivedAllergenList);
         });
     });
+
+    // --- Cost History modal (şubeye özel - bkz. REST-201) ---
+
+    var costHistoryModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('costHistoryModal'));
+
+    function renderCostHistoryTable(rows) {
+        if (!rows || rows.length === 0) {
+            return '<div class="text-muted">' + l('NoCostHistoryFound') + '</div>';
+        }
+
+        var html = '<table class="table table-sm"><thead><tr>' +
+            '<th>' + l('ChangedAt') + '</th><th>' + l('Cost') + '</th><th>' + l('RecipeVersion') + '</th>' +
+            '</tr></thead><tbody>';
+
+        rows.forEach(function (row) {
+            html += '<tr>' +
+                '<td>' + new Date(row.changedAt).toLocaleString() + '</td>' +
+                '<td>' + row.currency + ' ' + (parseFloat(row.cost) || 0).toFixed(2) + '</td>' +
+                '<td>' + row.sourceRecipeVersionNumber + '</td>' +
+                '</tr>';
+        });
+
+        html += '</tbody></table>';
+        return html;
+    }
+
+    function openCostHistoryModal(record) {
+        document.getElementById('CostHistoryModal_ProductName').textContent = record.name;
+        document.getElementById('CostHistoryModal_Body').innerHTML = '';
+
+        costHistoryModal.show();
+
+        productApi.getCostHistory(record.id).then(function (result) {
+            document.getElementById('CostHistoryModal_Body').innerHTML = renderCostHistoryTable(result);
+        });
+    }
 })();

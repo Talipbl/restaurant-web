@@ -14,6 +14,7 @@ public class ProductPermissionDefinitionProvider : PermissionDefinitionProvider
         products.AddChild(ProductPermissions.Products.Create, L("Permission:Create"));
         products.AddChild(ProductPermissions.Products.Update, L("Permission:Edit"));
         products.AddChild(ProductPermissions.Products.Delete, L("Permission:Delete"));
+        products.AddChild(ProductPermissions.Products.ViewCostHistory, L("Permission:ViewCostHistory"));
 
         var productCategories = myGroup.AddPermission(ProductPermissions.ProductCategories.Default, L("Permission:ProductCategories"));
         productCategories.AddChild(ProductPermissions.ProductCategories.Create, L("Permission:Create"));

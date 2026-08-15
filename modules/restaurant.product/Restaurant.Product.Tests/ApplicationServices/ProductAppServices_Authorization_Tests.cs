@@ -27,6 +27,7 @@ public class ProductAppServices_Authorization_Tests
     [InlineData(nameof(ProductsAppService.DeleteAsync), ProductPermissions.Products.Delete)]
     [InlineData(nameof(ProductsAppService.ActivateAsync), ProductPermissions.Products.Update)]
     [InlineData(nameof(ProductsAppService.DeactivateAsync), ProductPermissions.Products.Update)]
+    [InlineData(nameof(ProductsAppService.GetCostHistoryAsync), ProductPermissions.Products.ViewCostHistory)]
     public void ProductsAppService_Mutating_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         AssertMethodIsAuthorized(typeof(ProductsAppService), methodName, expectedPolicy);

@@ -68,7 +68,7 @@ namespace Restaurant.Inventory.Services
         public async Task<IngredientDto> GetAsync(Guid id)
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
-            var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
+            var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId, includeDetails: true);
             return MapToIngredientDto(ingredient, definition);
         }
 

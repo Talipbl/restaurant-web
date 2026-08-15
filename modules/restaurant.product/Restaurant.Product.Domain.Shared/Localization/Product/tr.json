@@ -11,6 +11,7 @@
     "Permission:Create": "Oluştur",
     "Permission:Edit": "Düzenle",
     "Permission:Delete": "Sil",
+    "Permission:ViewCostHistory": "Maliyet Geçmişini Görüntüle",
     "ProductCategories": "Ürün Kategorileri",
     "NewProductCategory": "Yeni Kategori",
     "EditProductCategory": "Kategori Düzenle",
@@ -105,6 +106,12 @@
     "Fat": "Yağ",
     "Carbs": "Karbonhidrat",
     "Close": "Kapat",
-    "AllergenInfoSaved": "Alerjen bilgisi başarıyla kaydedildi."
+    "AllergenInfoSaved": "Alerjen bilgisi başarıyla kaydedildi.",
+
+    "CostHistory": "Maliyet Geçmişi",
+    "ChangedAt": "Tarih",
+    "Cost": "Maliyet",
+    "RecipeVersion": "Reçete Versiyonu",
+    "NoCostHistoryFound": "Bu ürün için maliyet geçmişi bulunamadı."
   }
 }

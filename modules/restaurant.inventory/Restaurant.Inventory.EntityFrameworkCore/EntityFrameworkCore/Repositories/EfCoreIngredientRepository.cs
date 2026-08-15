@@ -69,7 +69,7 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
             var results = await (
                 from i in dbContext.Ingredients
                 where i.IsActive
-                join d in dbContext.IngredientDefinitions on i.IngredientDefinitionId equals d.Id
+                join d in dbContext.IngredientDefinitions.Include(x => x.UnitConversions) on i.IngredientDefinitionId equals d.Id
                 orderby d.Name
                 select new { Ingredient = i, Definition = d })
                 .ToListAsync(GetCancellationToken(cancellationToken));
@@ -93,7 +93,7 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
             var results = await (
                 from i in dbContext.Ingredients
                 where ids.Contains(i.Id)
-                join d in dbContext.IngredientDefinitions on i.IngredientDefinitionId equals d.Id
+                join d in dbContext.IngredientDefinitions.Include(x => x.UnitConversions) on i.IngredientDefinitionId equals d.Id
                 select new { Ingredient = i, Definition = d })
                 .ToListAsync(GetCancellationToken(cancellationToken));
 
@@ -124,7 +124,7 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
 
             var query =
                 from i in dbContext.Ingredients
-                join d in dbContext.IngredientDefinitions on i.IngredientDefinitionId equals d.Id
+                join d in dbContext.IngredientDefinitions.Include(x => x.UnitConversions) on i.IngredientDefinitionId equals d.Id
                 select new JoinedRow { Ingredient = i, Definition = d };
 
             if (isActive.HasValue)

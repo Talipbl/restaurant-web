@@ -10,6 +10,7 @@ using Restaurant.Products.Enums;
 using Restaurant.Products.Services;
 using Restaurant.Recipes;
 using Restaurant.Recipes.Repositories;
+using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Shouldly;
@@ -32,6 +33,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
     private readonly QueryCountInterceptor _queryCounter;
+    private readonly ProductManager _productManager;
 
     public ProductsAppService_Tests()
     {
@@ -44,6 +46,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
         _queryCounter = GetRequiredService<QueryCountInterceptor>();
+        _productManager = GetRequiredService<ProductManager>();
     }
 
     #region Create
@@ -695,6 +698,170 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 enabledIds.ShouldContain(ou3);
                 enabledIds.ShouldNotContain(ou1);
             }
+        });
+    }
+
+    #endregion
+
+    #region Cost History (REST-201)
+
+    /// <summary>
+    /// bkz. yazma ve okuma AYRI WithUnitOfWorkAsync bloklarında: repository.GetListAsync ham bir
+    /// LINQ sorgusu çalıştırıyor - AYNI (tamamlanmamış) UOW içinde henüz flush edilmemiş bir
+    /// InsertAsync(autoSave: false) satırını GÖRMEZ (ör. ProductManager.UpdateProductCostForOrganizationUnitAsync).
+    /// Üretimde bu sorun değil çünkü yazma ve okuma ayrı HTTP isteği/UOW'da gerçekleşiyor.
+    /// </summary>
+    [Fact]
+    public async Task Should_Return_Cost_History_Ordered_By_ChangedAt_Ascending()
+    {
+        var ouId = Guid.NewGuid();
+        Guid productId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Cost History Product", "COSTHIST-001", category.Id));
+            productId = product.Id;
+
+            var recipeId = Guid.NewGuid();
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 15m, "TRY", recipeId, 2);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 12m, "TRY", recipeId, 3);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var history = await _productsAppService.GetCostHistoryAsync(productId);
+
+            history.Count.ShouldBe(3);
+            history.Select(h => h.Cost).ShouldBe(new[] { 10m, 15m, 12m });
+            history.Select(h => h.SourceRecipeVersionNumber).ShouldBe(new[] { 1, 2, 3 });
+            history.ShouldAllBe(h => h.Currency == "TRY");
+        });
+    }
+
+    /// <summary>bkz. ProductManager.UpdateProductCostForOrganizationUnitAsync - maliyet GERÇEKTEN değişmediyse yeni bir snapshot yazılmaz.</summary>
+    [Fact]
+    public async Task Should_Not_Duplicate_Snapshot_When_Cost_Unchanged()
+    {
+        var ouId = Guid.NewGuid();
+        Guid productId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Stable Cost Product", "COSTHIST-002", category.Id));
+            productId = product.Id;
+
+            var recipeId = Guid.NewGuid();
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var history = await _productsAppService.GetCostHistoryAsync(productId);
+
+            history.Count.ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Only_Return_Cost_History_For_Current_OrganizationUnit()
+    {
+        var ou1 = Guid.NewGuid();
+        var ou2 = Guid.NewGuid();
+        Guid productId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (_dataFilter.Enable<IMultiOrganizationUnit>())
+            {
+                var category = await CreateTestCategoryAsync();
+
+                _currentOu.Change(ou1);
+                var product = await _productsAppService.CreateAsync(NewProduct("Multi OU Cost Product", "COSTHIST-003", category.Id));
+                productId = product.Id;
+
+                var recipeId = Guid.NewGuid();
+                await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ou1, 10m, "TRY", recipeId, 1);
+                await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ou2, 99m, "TRY", recipeId, 1);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (_dataFilter.Enable<IMultiOrganizationUnit>())
+            {
+                _currentOu.Change(ou1);
+                var ou1History = await _productsAppService.GetCostHistoryAsync(productId);
+                ou1History.Count.ShouldBe(1);
+                ou1History[0].Cost.ShouldBe(10m);
+
+                _currentOu.Change(ou2);
+                var ou2History = await _productsAppService.GetCostHistoryAsync(productId);
+                ou2History.Count.ShouldBe(1);
+                ou2History[0].Cost.ShouldBe(99m);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Filter_Cost_History_By_Date_Range()
+    {
+        var ouId = Guid.NewGuid();
+        Guid productId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Dated Cost Product", "COSTHIST-004", category.Id));
+            productId = product.Id;
+
+            var recipeId = Guid.NewGuid();
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+
+            var future = await _productsAppService.GetCostHistoryAsync(productId, fromDate: DateTime.UtcNow.AddDays(1));
+            future.ShouldBeEmpty();
+
+            var past = await _productsAppService.GetCostHistoryAsync(productId, fromDate: DateTime.UtcNow.AddDays(-1));
+            past.Count.ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_No_Current_OrganizationUnit_Selected_For_Cost_History()
+    {
+        Guid productId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(Guid.NewGuid());
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("No OU Cost Product", "COSTHIST-005", category.Id));
+            productId = product.Id;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(null);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _productsAppService.GetCostHistoryAsync(productId);
+            });
+
+            exception.Code.ShouldBe(SharedErrorCodes.CurrentNotSelected);
         });
     }
 

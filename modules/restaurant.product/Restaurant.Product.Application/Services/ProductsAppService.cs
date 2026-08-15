@@ -27,6 +27,7 @@ namespace Restaurant.Products.Services
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
+        private readonly IProductCostSnapshotRepository _productCostSnapshotRepository;
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
@@ -37,6 +38,7 @@ namespace Restaurant.Products.Services
             IRepository<ProductCategory, Guid> categoryRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
+            IProductCostSnapshotRepository productCostSnapshotRepository,
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
@@ -46,6 +48,7 @@ namespace Restaurant.Products.Services
             _categoryRepository = categoryRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _ingredientDefinitionRepository = ingredientDefinitionRepository;
+            _productCostSnapshotRepository = productCostSnapshotRepository;
             _productManager = productManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
@@ -209,6 +212,22 @@ namespace Restaurant.Products.Services
             await _productRepository.UpdateAsync(product);
 
             return await MapToProductDtoAsync(product);
+        }
+
+        [Authorize(Policy = ProductPermissions.Products.ViewCostHistory)]
+        public async Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var snapshots = await _productCostSnapshotRepository.GetListAsync(organizationUnitId, id, fromDate, toDate);
+
+            return snapshots.Select(s => new ProductCostSnapshotDto
+            {
+                ChangedAt = s.CreationTime,
+                Cost = s.Cost,
+                Currency = s.Currency,
+                SourceRecipeVersionNumber = s.SourceRecipeVersionNumber
+            }).ToList();
         }
 
         private async Task<ProductDto> MapToProductDtoAsync(Product product)

@@ -18,6 +18,11 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
         {
         }
 
+        public override async Task<IQueryable<IngredientDefinition>> WithDetailsAsync()
+        {
+            return (await base.WithDetailsAsync()).Include(d => d.UnitConversions);
+        }
+
         public async Task<List<IngredientDefinition>> GetLookupListAsync(CancellationToken cancellationToken = default)
         {
             var query = await GetQueryableAsync();

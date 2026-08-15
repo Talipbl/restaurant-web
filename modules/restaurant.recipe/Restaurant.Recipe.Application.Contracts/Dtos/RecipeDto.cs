@@ -16,6 +16,8 @@ namespace Restaurant.Recipes.Dtos
         public decimal PortionSize { get; set; }
         public string PortionUnit { get; set; }
         public bool IsActive { get; set; }
+        public int CurrentVersionNumber { get; set; }
+        public DateTime CurrentVersionValidFrom { get; set; }
 
         /// <summary>
         /// Boşsa tenant geneli (tüm şubelerde geçerli) reçete; dolu ise yalnızca listelenen
