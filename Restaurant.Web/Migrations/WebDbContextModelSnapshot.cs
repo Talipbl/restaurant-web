@@ -390,11 +390,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
@@ -402,7 +397,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_IngredientDefinitions_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");
@@ -500,11 +495,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.Property<decimal>("TotalComponentCost")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
@@ -527,7 +517,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId", "OrganizationUnitId");
 
-                    b.HasIndex("TenantIdForUniqueness", "ProductionNumber")
+                    b.HasIndex("TenantId", "ProductionNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_ProductionOrders_TenantId_ProductionNumber")
                         .HasFilter("[IsDeleted] = 0");
@@ -623,11 +613,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.Property<decimal>("TotalNetAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
@@ -648,12 +633,12 @@ namespace Restaurant.Web.Migrations
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("IX_PurchaseOrders_SupplierId");
 
-                    b.HasIndex("TenantId", "OrganizationUnitId");
-
-                    b.HasIndex("TenantIdForUniqueness", "OrderNumber")
+                    b.HasIndex("TenantId", "OrderNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_PurchaseOrders_TenantId_OrderNumber")
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("TenantId", "OrganizationUnitId");
 
                     b.ToTable("Inventory_PurchaseOrders", (string)null);
                 });
@@ -825,22 +810,17 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.HasKey("Id");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_StockCounts_Status");
 
-                    b.HasIndex("TenantId", "OrganizationUnitId");
-
-                    b.HasIndex("TenantIdForUniqueness", "CountNumber")
+                    b.HasIndex("TenantId", "CountNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_StockCounts_TenantId_CountNumber")
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("TenantId", "OrganizationUnitId");
 
                     b.ToTable("Inventory_StockCounts", (string)null);
                 });
@@ -1014,11 +994,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.Property<string>("TransferNumber")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1037,7 +1012,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("TenantIdForUniqueness", "TransferNumber")
+                    b.HasIndex("TenantId", "TransferNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_StockTransfers_TenantId_TransferNumber")
                         .HasFilter("[IsDeleted] = 0");
@@ -1115,11 +1090,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -1138,7 +1108,7 @@ namespace Restaurant.Web.Migrations
                     b.HasIndex("Title")
                         .HasDatabaseName("IX_Suppliers_Title");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_Suppliers_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");
@@ -1567,11 +1537,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.Property<DateTime?>("ValidFrom")
                         .HasColumnType("datetime2");
 
@@ -1585,7 +1550,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_Product_Campaigns_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");
@@ -1671,11 +1636,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.HasKey("Id");
 
                     b.HasIndex("IsActive")
@@ -1683,7 +1643,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_Product_Menus_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");
@@ -1845,11 +1805,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.HasKey("Id");
 
                     b.HasIndex("IsActive")
@@ -1857,7 +1812,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_Product_ModifierGroups_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");
@@ -2108,11 +2063,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId")
@@ -2129,7 +2079,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_Products_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");
@@ -2230,11 +2180,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.HasKey("Id");
 
                     b.HasIndex("IsActive")
@@ -2251,7 +2196,7 @@ namespace Restaurant.Web.Migrations
                     b.HasIndex("IsActive", "DisplayOrder")
                         .HasDatabaseName("IX_ProductCategories_IsActive_DisplayOrder");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_ProductCategories_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");
@@ -2670,11 +2615,6 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
 
-                    b.Property<Guid>("TenantIdForUniqueness")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("uniqueidentifier")
-                        .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", true);
-
                     b.Property<string>("Unit")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -2692,7 +2632,7 @@ namespace Restaurant.Web.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("TenantIdForUniqueness", "Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_Product_ProductVariants_TenantId_Code")
                         .HasFilter("[IsDeleted] = 0");

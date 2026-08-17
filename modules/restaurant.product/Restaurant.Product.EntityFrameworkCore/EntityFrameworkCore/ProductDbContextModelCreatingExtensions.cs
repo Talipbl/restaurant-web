@@ -87,12 +87,8 @@ public static class ProductDbContextModelCreatingExtensions
              * ======================================== */
             b.HasIndex(x => x.TenantId);
 
-            // Code, tenant sınırları içinde benzersiz olmalı - bkz. ProductCategory'deki aynı
-            // desen (COALESCE ile hesaplanan sütun + soft-delete filtresi) için gerekçe.
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(Product.Code))
+            // Code, tenant sınırları içinde benzersiz olmalı; soft-delete edilmiş kayıtlar hariçtir.
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Products_TenantId_Code");
@@ -204,10 +200,7 @@ public static class ProductDbContextModelCreatingExtensions
 
             // Code, tenant sınırları içinde benzersiz olmalı - Product.Code ile AYNI desen, ama
             // KENDİ index kapsamında (iki tablo farklı unique index'ler, aynı değer çakışmaz).
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(ProductVariant.Code))
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Product_ProductVariants_TenantId_Code");
@@ -425,15 +418,8 @@ public static class ProductDbContextModelCreatingExtensions
              * ======================================== */
             b.HasIndex(x => x.TenantId);
 
-            // Code, tenant sınırları içinde benzersiz olmalı - tek başına global unique index
-            // farklı tenant'ların aynı kodu kullanmasını (yanlışlıkla) engelliyordu. TenantId
-            // nullable (host = null) olduğundan SQL Server'ın "NULL != NULL" davranışı host'a ait
-            // birden fazla satırın aynı kodu almasına izin verirdi - hesaplanan bir sütunla
-            // (COALESCE) normalize ediyoruz.
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(ProductCategory.Code))
+            // Code tenant sınırları içinde, host (TenantId=null) kayıtları dahil benzersizdir.
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_ProductCategories_TenantId_Code");
@@ -491,10 +477,7 @@ public static class ProductDbContextModelCreatingExtensions
              * ======================================== */
             b.HasIndex(x => x.TenantId);
 
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(ModifierGroup.Code))
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Product_ModifierGroups_TenantId_Code");
@@ -727,10 +710,7 @@ public static class ProductDbContextModelCreatingExtensions
                 sc.HasKey("MenuId", nameof(MenuSalesChannel.Channel));
             });
 
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(Menu.Code))
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Product_Menus_TenantId_Code");
@@ -909,10 +889,7 @@ public static class ProductDbContextModelCreatingExtensions
                     .HasDatabaseName("IX_Product_CampaignMenus_CampaignId_MenuId");
             });
 
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(Campaign.Code))
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Product_Campaigns_TenantId_Code");

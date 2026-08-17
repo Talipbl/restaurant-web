@@ -49,16 +49,9 @@ public static class InventoryDbContextModelCreatingExtensions
              * ======================================== */
             b.HasIndex(x => x.TenantId);
 
-            // Code, tenant sınırları İÇİNDE benzersiz olmalı - tek başına global unique index
-            // farklı tenant'ların aynı kodu kullanmasını (yanlışlıkla) engelliyordu. TenantId
-            // nullable (host = null) olduğundan SQL Server'ın "NULL != NULL" davranışı host'a ait
-            // birden fazla satırın aynı kodu almasına izin verirdi - hesaplanan bir sütunla
-            // (COALESCE) normalize ediyoruz. Soft-delete edilmiş kayıtlar filtreden hariç tutulur,
-            // aksi halde silinmiş bir kayıt kodu kalıcı olarak kilitler.
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(IngredientDefinition.Code))
+            // Code tenant sınırları içinde benzersizdir. Soft-delete edilmiş kayıtlar hariç tutulur;
+            // böylece silinmiş bir kayıt kodu kalıcı olarak kilitlenmez.
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_IngredientDefinitions_TenantId_Code");
@@ -340,12 +333,8 @@ public static class InventoryDbContextModelCreatingExtensions
             // ABP multi-tenant query performansı için sık kullanılan index
             b.HasIndex(x => x.TenantId);
 
-            // Code, tenant sınırları içinde benzersiz - bkz. IngredientDefinition'daki aynı desen
-            // (COALESCE ile hesaplanan sütun + soft-delete filtresi) için gerekçe.
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(Supplier.Code))
+            // Code tenant sınırları içinde benzersizdir; soft-delete edilmiş kayıtlar hariçtir.
+            b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Suppliers_TenantId_Code");
@@ -530,12 +519,8 @@ public static class InventoryDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
 
-            // Sipariş numarası tenant sınırları içinde benzersiz - bkz. IngredientDefinition/
-            // Supplier'daki aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(PurchaseOrder.OrderNumber))
+            // Sipariş numarası tenant sınırları içinde benzersizdir; soft-delete edilmiş kayıtlar hariçtir.
+            b.HasIndex(x => new { x.TenantId, x.OrderNumber })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_PurchaseOrders_TenantId_OrderNumber");
@@ -787,12 +772,8 @@ public static class InventoryDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
 
-            // Sayım numarası tenant sınırları içinde benzersiz - bkz. PurchaseOrder.OrderNumber
-            // ile aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(StockCount.CountNumber))
+            // Sayım numarası tenant sınırları içinde benzersizdir; soft-delete edilmiş kayıtlar hariçtir.
+            b.HasIndex(x => new { x.TenantId, x.CountNumber })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_StockCounts_TenantId_CountNumber");
@@ -897,12 +878,8 @@ public static class InventoryDbContextModelCreatingExtensions
 
             b.HasIndex(x => x.TenantId);
 
-            // Transfer numarası tenant sınırları içinde benzersiz - bkz. StockCount.CountNumber ile
-            // aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(StockTransfer.TransferNumber))
+            // Transfer numarası tenant sınırları içinde benzersizdir; soft-delete edilmiş kayıtlar hariçtir.
+            b.HasIndex(x => new { x.TenantId, x.TransferNumber })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_StockTransfers_TenantId_TransferNumber");
@@ -1065,12 +1042,8 @@ public static class InventoryDbContextModelCreatingExtensions
             b.HasIndex(x => x.OutputIngredientDefinitionId)
                 .HasDatabaseName("IX_ProductionOrders_OutputIngredientDefinitionId");
 
-            // Üretim numarası tenant sınırları içinde benzersiz - bkz. StockTransfer.TransferNumber
-            // ile aynı desen (COALESCE ile hesaplanan sütun + soft-delete filtresi).
-            b.Property<Guid>("TenantIdForUniqueness")
-                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
-
-            b.HasIndex("TenantIdForUniqueness", nameof(ProductionOrder.ProductionNumber))
+            // Üretim numarası tenant sınırları içinde benzersizdir; soft-delete edilmiş kayıtlar hariçtir.
+            b.HasIndex(x => new { x.TenantId, x.ProductionNumber })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_ProductionOrders_TenantId_ProductionNumber");
