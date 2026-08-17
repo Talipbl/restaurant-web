@@ -28,8 +28,8 @@ public class OrderMapsterRegister_Tests
     public void Should_Map_Order_To_OrderDto()
     {
         var order = new OrderEntity(Guid.NewGuid(), Guid.NewGuid(), "00001-20260801-0001");
-        order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m, unitCost: 6m);
-        order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 15m); // unitCost yok -> null kalmalı
+        order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m, taxRate: 0, unitCost: 6m);
+        order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 15m, taxRate: 0); // unitCost yok -> null kalmalı
 
         var dto = order.Adapt<OrderDto>(CreateConfig());
 

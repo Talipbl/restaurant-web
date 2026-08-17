@@ -9,6 +9,9 @@
         public const string UnitPriceCannotBeNegative = "Order:UnitPriceCannotBeNegative";
         public const string OrderLineNotFound = "Order:OrderLineNotFound";
 
+        /// <summary>bkz. REST-181 - satır oluşturulurken donan KDV oranı 0-100 aralığı dışında olamaz.</summary>
+        public const string TaxRateOutOfRange = "Order:TaxRateOutOfRange";
+
         /* ========================================
          * ORDER STATUS / LIFECYCLE (REST-98)
          * ======================================== */
@@ -43,6 +46,14 @@
         public const string OrderNotFullyPaid = "Order:OrderNotFullyPaid";
 
         /* ========================================
+         * DISCOUNT (REST-204) - sipariş toplamına uygulanan indirimin satırlara pro-rata dağıtımı
+         * ======================================== */
+        public const string DiscountAmountCannotBeNegative = "Order:DiscountAmountCannotBeNegative";
+        public const string DiscountExceedsLineAmount = "Order:DiscountExceedsLineAmount";
+        public const string DiscountExceedsOrderTotal = "Order:DiscountExceedsOrderTotal";
+        public const string DiscountCannotBeChangedAfterPayment = "Order:DiscountCannotBeChangedAfterPayment";
+
+        /* ========================================
          * TABLE / SERVICE TYPE (REST-102)
          * ======================================== */
         public const string TableAlreadyOccupied = "Order:TableAlreadyOccupied";
@@ -50,5 +61,13 @@
         public const string TableNotAllowedForServiceType = "Order:TableNotAllowedForServiceType";
         public const string DuplicateTableNumber = "Order:DuplicateTableNumber";
         public const string OccupiedTableCannotBeDeleted = "Order:OccupiedTableCannotBeDeleted";
+
+        /* ========================================
+         * MODIFIER GROUPS (REST-183)
+         * ======================================== */
+        public const string ModifierOptionNotApplicableToProduct = "Order:ModifierOptionNotApplicableToProduct";
+        public const string ModifierOptionInactive = "Order:ModifierOptionInactive";
+        public const string RequiredModifierGroupNotSelected = "Order:RequiredModifierGroupNotSelected";
+        public const string MultipleOptionsSelectedForSingleSelectGroup = "Order:MultipleOptionsSelectedForSingleSelectGroup";
     }
 }

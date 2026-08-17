@@ -31,13 +31,15 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
         {
             var query = await ApplyFilterAsync(categoryIds, isActive, isAvailableInMenu, filter, organizationUnitId);
 
+            // bkz. REST-203: Price artık Product'ta değil, varsayılan ProductVariant'ta - sıralama
+            // varsayılan varyantın fiyatına göre yapılır (korelasyonlu alt sorgu).
             query = !string.IsNullOrWhiteSpace(sorting)
                 ? sorting switch
                 {
                     "Name" => query.OrderBy(p => p.Name),
                     "Name DESC" => query.OrderByDescending(p => p.Name),
-                    "Price" => query.OrderBy(p => p.Price),
-                    "Price DESC" => query.OrderByDescending(p => p.Price),
+                    "Price" => query.OrderBy(p => p.Variants.Where(v => v.IsDefault).Select(v => v.Price).FirstOrDefault()),
+                    "Price DESC" => query.OrderByDescending(p => p.Variants.Where(v => v.IsDefault).Select(v => v.Price).FirstOrDefault()),
                     _ => query.OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name)
                 }
                 : query.OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name);
@@ -104,8 +106,10 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
             if (organizationUnitId.HasValue)
             {
-                query = query.Where(p => p.ProductOrganizationUnits.Any(
-                    po => po.OrganizationUnitId == organizationUnitId.Value && po.IsAvailableForSale));
+                // bkz. REST-203: "satışa açık" artık varyant bazlı - Product.Variants ->
+                // ProductVariant.ProductOrganizationUnits zincirinden geçilir.
+                query = query.Where(p => p.Variants.Any(v => v.ProductOrganizationUnits.Any(
+                    po => po.OrganizationUnitId == organizationUnitId.Value && po.IsAvailableForSale)));
             }
 
             return query;

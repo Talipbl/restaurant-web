@@ -18,4 +18,15 @@ namespace Restaurant.Products.Constants
         public const int MaxCodeLength = 50;
         public const int MaxDescriptionLength = 500;
     }
+
+    public static class ModifierGroupConsts
+    {
+        public const int MaxNameLength = 100;
+        public const int MaxCodeLength = 50;
+    }
+
+    public static class ModifierOptionConsts
+    {
+        public const int MaxNameLength = 100;
+    }
 }

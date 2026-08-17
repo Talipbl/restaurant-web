@@ -13,6 +13,7 @@ namespace Restaurant.Products.Dtos
         public Guid CategoryId { get; set; }
         public string CategoryName { get; set; } // Cross-module
 
+        /// <summary>bkz. REST-203 - artık Product'ın kendi alanı değil, varsayılan (IsDefault) ProductVariant'tan okunur.</summary>
         public decimal Price { get; set; }
         public string Currency { get; set; }
 
@@ -43,6 +44,12 @@ namespace Restaurant.Products.Dtos
 
         public decimal? StockQuantity { get; set; }
         public string? StockUnitCode { get; set; }
+
+        /// <summary>bkz. REST-181 - kategori varsayılanını geçersiz kılan ürün bazlı override. Boşsa null.</summary>
+        public decimal? TaxRate { get; set; }
+
+        /// <summary>bkz. REST-181 - TaxRate → ProductCategory.TaxRate → ProductSettings.DefaultTaxRatePercentage zincirinden çözümlenen, şu an fiilen geçerli olan KDV oranı (bkz. ProductManager.GetEffectiveTaxRateAsync).</summary>
+        public decimal EffectiveTaxRate { get; set; }
 
         public DateTime CreationTime { get; set; }
     }

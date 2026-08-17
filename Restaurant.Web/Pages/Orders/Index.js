@@ -198,7 +198,8 @@
 
         var input = {
             serviceType: parseInt(serviceTypeSelect.value, 10),
-            tableId: tableSelect.value || null
+            tableId: tableSelect.value || null,
+            salesChannel: parseInt(document.getElementById('NewOrder_SalesChannel').value, 10)
         };
 
         orderApi.create(input).then(function (order) {

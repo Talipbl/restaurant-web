@@ -91,7 +91,7 @@ namespace Restaurant.Recipes.Services
                     continue;
                 }
 
-                if (recipe.OutputProductId.HasValue)
+                if (recipe.OutputProductVariantId.HasValue)
                 {
                     affectedProductRecipeIds.Add(recipe.Id);
                 }

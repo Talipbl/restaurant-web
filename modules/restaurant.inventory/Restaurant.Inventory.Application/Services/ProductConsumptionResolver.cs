@@ -16,6 +16,19 @@ using Volo.Abp.Settings;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
+    /// bkz. REST-183/184 - ProductConsumptionResolver.ResolveAsync'in istek nesnesi. SelectedModifierOptionIds
+    /// boş bırakılabilir (modifier'sız çağrı, REST-183 öncesi davranışla AYNI sonucu verir).
+    /// </summary>
+    public class ProductConsumptionRequest
+    {
+        public Guid ProductVariantId { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        public List<Guid> SelectedModifierOptionIds { get; set; } = new();
+    }
+
+    /// <summary>
     /// bkz. REST-201: "bir ürün neyi tüketir" sorusunun TEK kaynağı. REST-200 ile bu soru artık iki
     /// yoldan cevaplanabiliyor (reçete ya da doğrudan stok bağlantısı); bu resolver o çatallanmayı
     /// tek bir yerde toplar - çağıranlar (bkz. OrderLineFiredEventHandler) iki yol olduğunu hiç bilmez.
@@ -29,57 +42,105 @@ namespace Restaurant.Inventory.Services
     /// </summary>
     public class ProductConsumptionResolver : ITransientDependency
     {
-        private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
         private readonly IRepository<Recipe, Guid> _recipeRepository;
+        private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
         private readonly RecipeManager _recipeManager;
         private readonly ISettingProvider _settingProvider;
         private readonly ILogger<ProductConsumptionResolver> _logger;
 
         public ProductConsumptionResolver(
-            IRepository<Product, Guid> productRepository,
+            IRepository<ProductVariant, Guid> productVariantRepository,
             IRepository<Recipe, Guid> recipeRepository,
+            IRepository<ModifierOption, Guid> modifierOptionRepository,
             RecipeManager recipeManager,
             ISettingProvider settingProvider,
             ILogger<ProductConsumptionResolver> logger)
         {
-            _productRepository = productRepository;
+            _productVariantRepository = productVariantRepository;
             _recipeRepository = recipeRepository;
+            _modifierOptionRepository = modifierOptionRepository;
             _recipeManager = recipeManager;
             _settingProvider = settingProvider;
             _logger = logger;
         }
 
-        public async Task<Dictionary<Guid, (decimal Quantity, string UnitCode)>> ResolveAsync(Guid productId, Guid organizationUnitId)
+        /// <summary>
+        /// bkz. REST-183/184 - imza, tek bir productVariantId/organizationUnitId çiftinden bir
+        /// istek nesnesine genişletildi (SelectedModifierOptionIds dahil) - bu genişleme REST-184
+        /// (kombo) ile PAYLAŞILAN tek seferlik bir değişiklik.
+        /// </summary>
+        public async Task<Dictionary<Guid, (decimal Quantity, string UnitCode)>> ResolveAsync(ProductConsumptionRequest request)
         {
-            var product = await _productRepository.GetAsync(productId);
+            var variant = await _productVariantRepository.GetAsync(request.ProductVariantId);
 
-            switch (product.StockMode)
+            var result = variant.StockMode switch
             {
-                case ProductStockMode.DirectStockLink:
-                    // bkz. REST-200: bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
-                    // "bu üründen 1 adet satılınca ne kadar düşer" oranını taşır.
-                    return new Dictionary<Guid, (decimal, string)>
+                // bkz. REST-200: bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
+                // "bu varyanttan 1 adet satılınca ne kadar düşer" oranını taşır.
+                ProductStockMode.DirectStockLink => new Dictionary<Guid, (decimal, string)>
+                {
+                    [variant.StockIngredientDefinitionId!.Value] = (variant.StockQuantity!.Value, variant.StockUnitCode!)
+                },
+
+                // Bilinçli bir tercih - hata DEĞİL, geçerli bir cevap (bkz. kuver, servis ücreti).
+                ProductStockMode.None => new Dictionary<Guid, (decimal, string)>(),
+
+                _ => await ResolveFromRecipeAsync(variant, request.OrganizationUnitId)
+            };
+
+            if (request.SelectedModifierOptionIds.Count > 0)
+            {
+                await ApplyModifierIngredientDeltasAsync(result, request.SelectedModifierOptionIds);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// bkz. REST-183 - seçili modifier opsiyonlarının reçeteye etkisini (ekleme/azaltma
+        /// delta'sı) temel tüketim sözlüğüne UYGULAR. Azaltma delta'sı, o ingredient için
+        /// sözlükteki MEVCUT miktarla clamp'lenir (max(0, mevcut+delta)) - reçetede/sözlükte hiç
+        /// olmayan bir malzemeyi negatife düşürmek NO-OP'tur (ticket'ın "çıkarma reçetedeki
+        /// miktarla sınırlanır" kararı). Sıfıra düşen bir kalem sözlükten TAMAMEN silinir - 0
+        /// miktarlı bir tüketim kaydı anlamsızdır.
+        /// </summary>
+        private async Task ApplyModifierIngredientDeltasAsync(
+            Dictionary<Guid, (decimal Quantity, string UnitCode)> result,
+            List<Guid> selectedOptionIds)
+        {
+            var selectedOptions = await _modifierOptionRepository.GetListAsync(
+                o => selectedOptionIds.Contains(o.Id), includeDetails: true);
+
+            foreach (var option in selectedOptions)
+            {
+                foreach (var delta in option.IngredientDeltas)
+                {
+                    var currentQuantity = result.TryGetValue(delta.IngredientDefinitionId, out var existing)
+                        ? existing.Quantity
+                        : 0m;
+
+                    var newQuantity = Math.Max(0, currentQuantity + delta.DeltaQuantity);
+
+                    if (newQuantity > 0)
                     {
-                        [product.StockIngredientDefinitionId!.Value] = (product.StockQuantity!.Value, product.StockUnitCode!)
-                    };
-
-                case ProductStockMode.None:
-                    // Bilinçli bir tercih - hata DEĞİL, geçerli bir cevap (bkz. kuver, servis ücreti).
-                    return new Dictionary<Guid, (decimal, string)>();
-
-                case ProductStockMode.Recipe:
-                default:
-                    return await ResolveFromRecipeAsync(product, organizationUnitId);
+                        result[delta.IngredientDefinitionId] = (newQuantity, delta.UnitCode);
+                    }
+                    else
+                    {
+                        result.Remove(delta.IngredientDefinitionId);
+                    }
+                }
             }
         }
 
-        private async Task<Dictionary<Guid, (decimal, string)>> ResolveFromRecipeAsync(Product product, Guid organizationUnitId)
+        private async Task<Dictionary<Guid, (decimal, string)>> ResolveFromRecipeAsync(ProductVariant variant, Guid organizationUnitId)
         {
-            var recipe = await FindApplicableRecipeAsync(product.Id, organizationUnitId);
+            var recipe = await FindApplicableRecipeAsync(variant.Id, organizationUnitId);
 
             if (recipe == null)
             {
-                await HandleMissingRecipeAsync(product.Id);
+                await HandleMissingRecipeAsync(variant.Id);
                 return new Dictionary<Guid, (decimal, string)>();
             }
 
@@ -92,10 +153,10 @@ namespace Restaurant.Inventory.Services
         /// Reçete şubeye özelse önce o, yoksa tenant geneli reçete geçerli olur (bkz. REST-134,
         /// Recipe.IsAvailableIn/IsTenantWide).
         /// </summary>
-        private async Task<Recipe?> FindApplicableRecipeAsync(Guid productId, Guid organizationUnitId)
+        private async Task<Recipe?> FindApplicableRecipeAsync(Guid productVariantId, Guid organizationUnitId)
         {
             var candidates = await _recipeRepository.GetListAsync(
-                r => r.OutputProductId == productId && r.IsActive,
+                r => r.OutputProductVariantId == productVariantId && r.IsActive,
                 includeDetails: true);
 
             return candidates.FirstOrDefault(r => !r.IsTenantWide && r.IsAvailableIn(organizationUnitId))
@@ -106,22 +167,22 @@ namespace Restaurant.Inventory.Services
         /// Reçetesiz ürün politikası (REST-136): InventorySettings.RejectSaleWithoutRecipe true
         /// ise satış reddedilir; false (varsayılan) ise uyarı loglanıp boş sonuç dönülür (çağıran
         /// bu satır için malzeme düşümü yapmaz). Resolver sipariş bağlamından (OrderId) habersiz
-        /// olduğundan - iki parametreli (productId, organizationUnitId) sözleşmeye bilerek sadık
-        /// kalındı - log/istisna yalnızca ProductId taşır.
+        /// olduğundan - iki parametreli (productVariantId, organizationUnitId) sözleşmeye bilerek
+        /// sadık kalındı - log/istisna yalnızca ProductVariantId taşır.
         /// </summary>
-        private async Task HandleMissingRecipeAsync(Guid productId)
+        private async Task HandleMissingRecipeAsync(Guid productVariantId)
         {
             var shouldReject = await _settingProvider.GetAsync<bool>(InventorySettings.RejectSaleWithoutRecipe);
 
             if (shouldReject)
             {
                 throw new BusinessException(InventoryErrorCodes.ProductHasNoActiveRecipeForSale)
-                    .WithData("ProductId", productId);
+                    .WithData("ProductVariantId", productVariantId);
             }
 
             _logger.LogWarning(
-                "Product {ProductId} has no active recipe for this branch; stock was not consumed.",
-                productId);
+                "ProductVariant {ProductVariantId} has no active recipe for this branch; stock was not consumed.",
+                productVariantId);
         }
 
         /// <summary>

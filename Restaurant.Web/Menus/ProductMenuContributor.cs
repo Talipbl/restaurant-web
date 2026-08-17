@@ -45,6 +45,15 @@ public class ProductMenuContributor : IMenuContributor
             )
             .RequirePermissions(ProductPermissions.ProductCategories.Default));
 
+        productMenu.AddItem(
+            new ApplicationMenuItem(
+                ProductMenus.ModifierGroups,
+                displayName: l["Menu:ModifierGroups"],
+                "~/ModifierGroups",
+                icon: "fa fa-list-check"
+            )
+            .RequirePermissions(ProductPermissions.Products.Default));
+
         context.Menu.AddItem(productMenu);
 
         return Task.CompletedTask;

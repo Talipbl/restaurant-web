@@ -36,6 +36,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<OrderEntity, Guid> _orderRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly ILocalEventBus _localEventBus;
 
     public OrderAppService_EventPublishing_Tests()
@@ -45,6 +46,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _localEventBus = GetRequiredService<ILocalEventBus>();
     }
 
@@ -55,29 +57,39 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
     }
 
+    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; Order.AddLine artık bir ProductVariantId bekler.</summary>
     private async Task<Guid> CreateProductAsync(ProductStockMode stockMode = ProductStockMode.Recipe)
     {
         var product = new Product(
             Guid.NewGuid(),
             $"Product-{Guid.NewGuid():N}",
             $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid());
+        await _productRepository.InsertAsync(product, autoSave: true);
+
+        var variant = new ProductVariant(
             Guid.NewGuid(),
+            product.Id,
+            name: null,
+            code: $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
             price: 25m,
             unit: "adet",
-            currency: "TRY");
+            currency: "TRY",
+            isDefault: true);
+
         if (stockMode != ProductStockMode.Recipe)
         {
-            product.SetStockMode(stockMode, ingredientDefinitionId: null, quantity: null, unitCode: null);
+            variant.SetStockMode(stockMode, ingredientDefinitionId: null, quantity: null, unitCode: null);
         }
-        await _productRepository.InsertAsync(product, autoSave: true);
-        return product.Id;
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+        return variant.Id;
     }
 
     private async Task<OrderEntity> CreateOrderWithOneLineAsync(Guid branchId, Guid? productId = null)
     {
         var order = await _orderManager.CreateOrderAsync(branchId);
         var resolvedProductId = productId ?? await CreateProductAsync();
-        order.AddLine(resolvedProductId, quantity: 1, unitPrice: 25m);
+        order.AddLine(resolvedProductId, quantity: 1, unitPrice: 25m, taxRate: 0);
         await _orderRepository.InsertAsync(order, autoSave: true);
         return order;
     }

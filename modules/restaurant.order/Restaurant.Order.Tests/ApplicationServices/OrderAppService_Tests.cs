@@ -5,6 +5,7 @@ using Restaurant.Order.Dtos;
 using Restaurant.Order.Entities;
 using Restaurant.Order.Services;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
@@ -51,7 +52,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
 
             var dto = await _orderAppService.CreateAsync(new CreateOrderDto
             {
-                ServiceType = (int)ServiceType.Takeaway
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
             });
 
             dto.ServiceType.ShouldBe((int)ServiceType.Takeaway);
@@ -74,7 +76,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             var dto = await _orderAppService.CreateAsync(new CreateOrderDto
             {
                 ServiceType = (int)ServiceType.DineIn,
-                TableId = table.Id
+                TableId = table.Id,
+                SalesChannel = (int)SalesChannel.InStore
             });
 
             dto.ServiceType.ShouldBe((int)ServiceType.DineIn);
@@ -95,7 +98,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
 
             var exception = await Record.ExceptionAsync(() => _orderAppService.CreateAsync(new CreateOrderDto
             {
-                ServiceType = (int)ServiceType.DineIn
+                ServiceType = (int)ServiceType.DineIn,
+                SalesChannel = (int)SalesChannel.InStore
             }));
 
             exception.ShouldNotBeNull();
@@ -115,8 +119,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             var table = new Table(Guid.NewGuid(), branch.Id, "T1");
             await _tableRepository.InsertAsync(table, autoSave: true);
 
-            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway });
-            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.DineIn, TableId = table.Id });
+            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.DineIn, TableId = table.Id, SalesChannel = (int)SalesChannel.InStore });
 
             var result = await _orderAppService.GetListAsync(new GetOrderListDto
             {

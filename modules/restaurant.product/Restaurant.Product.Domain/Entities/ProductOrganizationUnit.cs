@@ -8,13 +8,15 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Product ile OrganizationUnit arasındaki şubeye özel kayıt. Bir satırın varlığı tek başına
-    /// "satışa açık" anlamına gelmez (bkz. IsAvailableForSale) - maliyet (Cost) o şubede henüz
-    /// satışa açılmamış bir ürün için de hesaplanıp saklanabilir (bkz. RecipeAppService).
+    /// bkz. REST-203 - ProductVariant ile OrganizationUnit arasındaki şubeye özel kayıt (eskiden
+    /// Product ile kurulurdu; artık "satışa açık" varyant bazlı bir kavram). Bir satırın varlığı
+    /// tek başına "satışa açık" anlamına gelmez (bkz. IsAvailableForSale) - maliyet (Cost) o
+    /// şubede henüz satışa açılmamış bir varyant için de hesaplanıp saklanabilir (bkz.
+    /// RecipeAppService).
     /// </summary>
     public class ProductOrganizationUnit : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
-        public Guid ProductId { get; private set; }
+        public Guid ProductVariantId { get; private set; }
 
         /// <summary>
         /// Bu ürün bu şubede satışa açık mı? Eskiden satır varlığı (+ soft-delete) bu anlama
@@ -57,11 +59,11 @@ namespace Restaurant.Products.Entities
 
         public ProductOrganizationUnit(
             Guid id,
-            Guid productId,
+            Guid productVariantId,
             Guid organizationUnitId
         ) : base(id)
         {
-            ProductId = productId;
+            ProductVariantId = productVariantId;
             OrganizationUnitId = organizationUnitId;
             IsAvailableForSale = false;
         }

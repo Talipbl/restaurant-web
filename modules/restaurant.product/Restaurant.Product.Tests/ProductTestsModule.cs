@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -26,13 +27,16 @@ namespace Restaurant.Products.Tests;
 /// <summary>
 /// RecipeEntityFrameworkCoreModule/RecipeDbContext, ProductsAppService.DeleteAsync'in artık
 /// kullandığı IRecipeRepository için gerekli (bkz. REST-77 - reçetesi olan aktif bir ürün
-/// silinemiyor).
+/// silinemiyor). SharedEntityFrameworkCoreModule/SharedDbContext (ConfigureIdentity() içerir) -
+/// bkz. REST-183b - ModifierGroupsAppService artık şube adı görüntülemek için
+/// IRepository&lt;OrganizationUnit, Guid&gt;'e ihtiyaç duyuyor (Order.Tests'teki AYNI desen).
 /// </summary>
 [DependsOn(
     typeof(ProductApplicationModule),
     typeof(ProductEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
     typeof(InventoryEntityFrameworkCoreModule),
+    typeof(SharedEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
@@ -108,6 +112,11 @@ public class ProductTestsModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
+        context.Services.AddAbpDbContext<SharedDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
         context.Services.AddAbpDbContext<SettingManagementDbContext>(options => { });
 
         // Override SQL Server configuration from ProductEntityFrameworkCoreModule
@@ -115,12 +124,14 @@ public class ProductTestsModule : AbpModule
         {
             options.PreConfigure<ProductDbContext>(opts =>
             {
-                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.UseSqlite(_sqliteConnection, sqliteOpts =>
+                    sqliteOpts.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
             });
 
             options.Configure<ProductDbContext>(opts =>
             {
-                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.UseSqlite(_sqliteConnection, sqliteOpts =>
+                    sqliteOpts.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
                 opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
             });
 
@@ -144,6 +155,26 @@ public class ProductTestsModule : AbpModule
             {
                 opts.DbContextOptions.UseSqlite(_sqliteConnection);
                 opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
+            });
+
+            options.PreConfigure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+            });
+
+            options.Configure<SharedDbContext>(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
+                opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
+            });
+
+            // bkz. REST-183b - Identity/diğer alt modüller kendi dahili DbContext tiplerini
+            // kullanıyor (bu izole modül testinde host'taki [ReplaceDbContext] yok); bu global
+            // fallback tip-özel bir override'ı olmayan HERHANGİ bir DbContext'i (ör. IdentityDbContext)
+            // aynı SQLite bağlantısına yönlendiriyor (Order.Tests'teki AYNI desen).
+            options.Configure(opts =>
+            {
+                opts.DbContextOptions.UseSqlite(_sqliteConnection);
             });
 
             // Restaurant.Shared.EntityFrameworkCore -> AbpSettingManagementEntityFrameworkCoreModule
@@ -226,6 +257,17 @@ public class ProductTestsModule : AbpModule
             .Options;
 
         using (var context = new InventoryDbContext(inventoryOptions))
+        {
+            context.GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        // bkz. REST-183b - SharedDbContext.OnModelCreating ConfigureIdentity() çağırır; Identity
+        // tablolarının (OrganizationUnit dahil) bu bağlantıda gerçekten var olması gerekiyor.
+        var sharedOptions = new DbContextOptionsBuilder<SharedDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using (var context = new SharedDbContext(sharedOptions))
         {
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }

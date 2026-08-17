@@ -26,6 +26,7 @@ namespace Restaurant.Order
             orders.AddChild(OrderPermissions.Orders.Waste, L("Permission:Waste"));
             orders.AddChild(OrderPermissions.Orders.TakePayment, L("Permission:TakePayment"));
             orders.AddChild(OrderPermissions.Orders.ManualReturn, L("Permission:ManualReturn"));
+            orders.AddChild(OrderPermissions.Orders.ApplyDiscount, L("Permission:ApplyDiscount"));
 
             var tables = myGroup.AddPermission(OrderPermissions.Tables.Default, L("Permission:Tables"));
             tables.AddChild(OrderPermissions.Tables.View, L("Permission:View"));

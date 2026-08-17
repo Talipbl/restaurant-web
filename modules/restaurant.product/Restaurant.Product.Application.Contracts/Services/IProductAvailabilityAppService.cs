@@ -40,8 +40,10 @@ namespace Restaurant.Products.Services
         Task SetOrganizationUnitsAsync(Guid productId, List<Guid> organizationUnitIds);
 
         /// <summary>
-        /// Belirtilen şubede satışa açık ürünleri getirir (şube menü ekranı için).
+        /// bkz. REST-203 - belirtilen şubede satışa açık ürün VARYANTLARINI getirir (şube menü/sipariş
+        /// ekranı için - Order.AddLine artık bir ProductVariantId bekler, bu yüzden dönüş
+        /// varyant-seviyesindedir; ProductLookupDto.Id = ProductVariant.Id).
         /// </summary>
-        Task<PagedResultDto<ProductDto>> GetAvailableProductsAsync(Guid organizationUnitId, GetProductListInput input);
+        Task<PagedResultDto<ProductLookupDto>> GetAvailableProductsAsync(Guid organizationUnitId, GetProductListInput input);
     }
 }

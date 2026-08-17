@@ -90,6 +90,7 @@ namespace Restaurant.Products.Services
             category.SetIconUrl(input.IconUrl);
             category.SetColorCode(input.ColorCode);
             category.SetDisplayOrder(input.DisplayOrder);
+            category.SetTaxRate(input.TaxRate);
 
             await _categoryRepository.InsertAsync(category);
 
@@ -122,6 +123,7 @@ namespace Restaurant.Products.Services
             category.SetIconUrl(input.IconUrl);
             category.SetColorCode(input.ColorCode);
             category.SetDisplayOrder(input.DisplayOrder);
+            category.SetTaxRate(input.TaxRate);
 
             await _categoryRepository.UpdateAsync(category);
 

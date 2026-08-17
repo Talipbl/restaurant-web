@@ -13,7 +13,13 @@ public interface IProductDbContext : IEfCoreDbContext
      */
 
     DbSet<Product> Products { get; set; }
+    DbSet<ProductVariant> ProductVariants { get; set; }
     DbSet<ProductCategory> ProductCategories { get; set; }
     DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
     DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
+    DbSet<ProductVariantPrice> ProductVariantPrices { get; set; }
+    DbSet<ModifierGroup> ModifierGroups { get; set; }
+    DbSet<ModifierOption> ModifierOptions { get; set; }
+    DbSet<ModifierOptionOrganizationUnit> ModifierOptionOrganizationUnits { get; set; }
+    DbSet<ProductModifierGroupAssignment> ProductModifierGroupAssignments { get; set; }
 }

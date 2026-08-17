@@ -162,5 +162,14 @@ namespace Restaurant.Order.Controllers
         {
             return await _orderAppService.AddPaymentAsync(id, input);
         }
+
+        /// <summary>
+        /// Apply a discount to the order total (distributed pro-rata across lines - bkz. REST-204)
+        /// </summary>
+        [HttpPost("{id}/discount")]
+        public async Task<OrderDto> ApplyDiscountAsync(Guid id, [FromBody] ApplyDiscountDto input)
+        {
+            return await _orderAppService.ApplyDiscountAsync(id, input);
+        }
     }
 }

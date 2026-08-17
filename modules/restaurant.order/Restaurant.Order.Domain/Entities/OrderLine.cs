@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp;
 
@@ -17,7 +19,8 @@ namespace Restaurant.Order.Entities
     {
         public int Id { get; private set; }
 
-        public Guid ProductId { get; private set; }
+        /// <summary>bkz. REST-203 - Product'ın DEĞİL, satılan gerçek ProductVariant'ın id'si (Product artık şemsiye katalog, fiyat/stok varyant seviyesinde).</summary>
+        public Guid ProductVariantId { get; private set; }
 
         public decimal Quantity { get; private set; }
 
@@ -32,10 +35,44 @@ namespace Restaurant.Order.Entities
         public decimal? UnitCost { get; private set; }
 
         /// <summary>
-        /// Quantity * UnitPrice - ancak satır İkram/Zayi/İptal durumundaysa 0 (bkz. REST-99/124:
-        /// bu üç durumda ciro 0 sayılır).
+        /// bkz. REST-204 - sipariş toplamına uygulanan indirimden bu satıra pro-rata düşen pay
+        /// (bkz. Order.ApplyDiscount). İkram/Zayi/İptal durumuna geçtikten SONRA bile SIFIRLANMAZ -
+        /// "ne kadar indirim verdik" ile "ne kadar ikram ettik" Faz 5'te ayrı sorulabilir sorulardır.
+        /// </summary>
+        public decimal DiscountAmount { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-183 - seçili modifier opsiyonlarının (adet başına) ExtraCharge toplamı, satır
+        /// eklenirken DONDURULMUŞ (bkz. OrderManager.AddLineAsync/ResolveModifierSelectionsAsync).
+        /// UnitPrice'a EKLENMEZ - ayrı bir alan olarak tutulur (fiyat/modifier ayrımı denetlenebilir
+        /// kalsın diye), ancak LineTotal hesabına adet başına yansır (bkz. RecalculateLineTotal).
+        /// </summary>
+        public decimal ModifierChargeAmount { get; private set; }
+
+        public List<OrderLineModifierSelection> SelectedModifiers { get; private set; }
+
+        /// <summary>
+        /// (Quantity * (UnitPrice + ModifierChargeAmount)) - DiscountAmount - ancak satır İkram/Zayi/İptal durumundaysa 0
+        /// (bkz. REST-99/124: bu üç durumda ciro 0 sayılır). UnitPrice HER ZAMAN brüt (KDV dahil)
+        /// olduğundan, LineTotal da brüttür - REST-181'de bu ayrıca doğrulandı.
         /// </summary>
         public decimal LineTotal { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-181 - satır oluşturulduğunda Product.TaxRate (veya kategori/ayar zincirinden
+        /// çözümlenen) oranından donmuş KDV yüzdesi - UnitCost ile AYNI "sonradan değişmez"
+        /// gerekçesi (REST-99): oran sonradan değişirse geçmiş siparişlerin KDV'si geriye dönük
+        /// değişmemeli.
+        /// </summary>
+        public decimal TaxRate { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-181 - LineTotal'ın (yani indirim/terminal-durum sonrası GERÇEK brüt tutarın)
+        /// İÇİNDEN AYRIŞTIRILAN KDV payı - LineTotal/TotalAmount BRÜT kalmaya devam eder, bu alan
+        /// yalnızca bilgi amaçlı ayrıştırma. LineTotal 0 ise TaxAmount da otomatik 0 olur (ayrı bir
+        /// dallanma gerekmiyor).
+        /// </summary>
+        public decimal TaxAmount { get; private set; }
 
         /// <summary>Satırın asıl yaşam döngüsü - bkz. OrderLineStatus.</summary>
         public OrderLineStatus Status { get; private set; }
@@ -61,12 +98,21 @@ namespace Restaurant.Order.Entities
 
         private OrderLine() { }
 
-        internal OrderLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)
+        internal OrderLine(
+            Guid productVariantId,
+            decimal quantity,
+            decimal unitPrice,
+            decimal taxRate,
+            decimal? unitCost = null,
+            IEnumerable<OrderLineModifierSelection>? selectedModifiers = null)
         {
-            ProductId = productId;
+            ProductVariantId = productVariantId;
             SetQuantityCore(quantity);
             SetUnitPriceCore(unitPrice);
+            SetTaxRateCore(taxRate);
             UnitCost = unitCost;
+            SelectedModifiers = selectedModifiers?.ToList() ?? new List<OrderLineModifierSelection>();
+            ModifierChargeAmount = SelectedModifiers.Sum(m => m.ExtraCharge);
             Status = OrderLineStatus.New;
             RecalculateLineTotal();
         }
@@ -80,6 +126,32 @@ namespace Restaurant.Order.Entities
         internal void SetUnitPrice(decimal unitPrice)
         {
             SetUnitPriceCore(unitPrice);
+            RecalculateLineTotal();
+        }
+
+        /// <summary>
+        /// bkz. REST-204 - Order.ApplyDiscount tarafından çağrılır, doğrudan çağıran kod bu satırın
+        /// brüt tutarını (Quantity*UnitPrice) aşan bir indirim atayamaz.
+        /// </summary>
+        internal void SetDiscount(decimal discountAmount)
+        {
+            if (discountAmount < 0)
+            {
+                throw new BusinessException(OrderErrorCodes.DiscountAmountCannotBeNegative)
+                    .WithData("DiscountAmount", discountAmount)
+                    .WithData("LineId", Id);
+            }
+
+            var grossAmount = Quantity * (UnitPrice + ModifierChargeAmount);
+            if (discountAmount > grossAmount)
+            {
+                throw new BusinessException(OrderErrorCodes.DiscountExceedsLineAmount)
+                    .WithData("DiscountAmount", discountAmount)
+                    .WithData("LineAmount", grossAmount)
+                    .WithData("LineId", Id);
+            }
+
+            DiscountAmount = discountAmount;
             RecalculateLineTotal();
         }
 
@@ -181,11 +253,28 @@ namespace Restaurant.Order.Entities
             UnitPrice = unitPrice;
         }
 
+        private void SetTaxRateCore(decimal taxRate)
+        {
+            if (taxRate < 0 || taxRate > 100)
+            {
+                throw new BusinessException(OrderErrorCodes.TaxRateOutOfRange)
+                    .WithData("TaxRate", taxRate);
+            }
+
+            TaxRate = taxRate;
+        }
+
         private void RecalculateLineTotal()
         {
+            // bkz. REST-204 - Max(0, ...): bir satırın miktarı/fiyatı DiscountAmount atandıktan
+            // SONRA düşürülürse (UpdateLineQuantity/UpdateLineUnitPrice) LineTotal negatife
+            // düşmesin - DiscountAmount o durumda BİLEREK yeniden dağıtılmaz, ciro asla eksi olamaz.
             LineTotal = Status is OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste
                 ? 0
-                : Quantity * UnitPrice;
+                : Math.Max(0, (Quantity * (UnitPrice + ModifierChargeAmount)) - DiscountAmount);
+
+            // bkz. REST-181 - LineTotal (brüt) İÇİNDEKİ KDV payı: TaxAmount = LineTotal * TaxRate / (100 + TaxRate).
+            TaxAmount = Math.Round(LineTotal * TaxRate / (100 + TaxRate), 2, MidpointRounding.AwayFromZero);
         }
     }
 }

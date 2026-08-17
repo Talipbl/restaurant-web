@@ -18,7 +18,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
         }
 
         public async Task<List<Recipe>> GetListAsync(
-            Guid? productId = null,
+            Guid? productVariantId = null,
             bool? isActive = null,
             Guid? organizationUnitId = null,
             string? filter = null,
@@ -26,7 +26,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
             int maxResultCount = int.MaxValue,
             CancellationToken cancellationToken = default)
         {
-            var query = await ApplyFilterAsync(productId, isActive, organizationUnitId, filter);
+            var query = await ApplyFilterAsync(productVariantId, isActive, organizationUnitId, filter);
 
             return await query
                 .OrderBy(r => r.CreationTime)
@@ -36,13 +36,13 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
         }
 
         public async Task<long> GetCountAsync(
-            Guid? productId = null,
+            Guid? productVariantId = null,
             bool? isActive = null,
             Guid? organizationUnitId = null,
             string? filter = null,
             CancellationToken cancellationToken = default)
         {
-            var query = await ApplyFilterAsync(productId, isActive, organizationUnitId, filter);
+            var query = await ApplyFilterAsync(productVariantId, isActive, organizationUnitId, filter);
 
             return await query.LongCountAsync(GetCancellationToken(cancellationToken));
         }
@@ -54,7 +54,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
             CancellationToken cancellationToken = default)
         {
             var query = await ApplyFilterAsync(
-                productId: null,
+                productVariantId: null,
                 isActive: isActive,
                 organizationUnitId: organizationUnitId,
                 filter: null,
@@ -75,7 +75,7 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
         }
 
         private async Task<IQueryable<Recipe>> ApplyFilterAsync(
-            Guid? productId,
+            Guid? productVariantId,
             bool? isActive,
             Guid? organizationUnitId,
             string? filter,
@@ -83,9 +83,9 @@ namespace Restaurant.Recipes.EntityFrameworkCore.Repositories
         {
             var query = await GetQueryableAsync();
 
-            if (productId.HasValue)
+            if (productVariantId.HasValue)
             {
-                query = query.Where(r => r.OutputProductId == productId.Value);
+                query = query.Where(r => r.OutputProductVariantId == productVariantId.Value);
             }
 
             if (isActive.HasValue)

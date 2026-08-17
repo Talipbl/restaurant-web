@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using Restaurant.Order.Entities;
 using Restaurant.Order.Services;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -24,7 +26,13 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     private readonly OrderManager _orderManager;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+    private readonly IRepository<ProductVariantPrice, Guid> _productVariantPriceRepository;
+    private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
+    private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
+    private readonly IRepository<ModifierOptionOrganizationUnit, Guid> _modifierOptionOrganizationUnitRepository;
+    private readonly IRepository<ProductModifierGroupAssignment, Guid> _productModifierGroupAssignmentRepository;
     private readonly IRepository<Table, Guid> _tableRepository;
 
     public OrderManager_Tests()
@@ -32,8 +40,20 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         _orderManager = GetRequiredService<OrderManager>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+        _productVariantPriceRepository = GetRequiredService<IRepository<ProductVariantPrice, Guid>>();
+        _modifierGroupRepository = GetRequiredService<IRepository<ModifierGroup, Guid>>();
+        _modifierOptionRepository = GetRequiredService<IRepository<ModifierOption, Guid>>();
+        _modifierOptionOrganizationUnitRepository = GetRequiredService<IRepository<ModifierOptionOrganizationUnit, Guid>>();
+        _productModifierGroupAssignmentRepository = GetRequiredService<IRepository<ProductModifierGroupAssignment, Guid>>();
         _tableRepository = GetRequiredService<IRepository<Table, Guid>>();
+    }
+
+    private async Task CreateVariantPriceAsync(Guid productVariantId, Guid organizationUnitId, SalesChannel? salesChannel, decimal price)
+    {
+        var variantPrice = new ProductVariantPrice(Guid.NewGuid(), productVariantId, organizationUnitId, salesChannel, price);
+        await _productVariantPriceRepository.InsertAsync(variantPrice, autoSave: true);
     }
 
     private async Task<Table> CreateTableAsync(Guid organizationUnitId, string number = "1")
@@ -49,26 +69,40 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
     }
 
-    private async Task<Product> CreateProductAsync(decimal price = 50m)
+    /// <summary>
+    /// bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; fiyat/birim/para birimi tek varyantlı
+    /// ürünün ProductVariant'ında tutuluyor. Testler tarihsel olarak "ürün" ile ilgilendiği için
+    /// (fiyat/maliyet dondurma, AddLineAsync) burada asıl döndürülen - ve OrderLine/ProductOrganizationUnit
+    /// tarafından referans alınan - şey varyanttır.
+    /// </summary>
+    private async Task<ProductVariant> CreateProductAsync(decimal price = 50m)
     {
         var product = new Product(
             Guid.NewGuid(),
             $"Product-{Guid.NewGuid():N}",
             $"SKU-{Guid.NewGuid():N}".Substring(0, 15),
-            Guid.NewGuid(),
-            price,
-            "adet",
-            "TRY");
+            Guid.NewGuid());
+        await _productRepository.InsertAsync(product, autoSave: true);
 
-        return await _productRepository.InsertAsync(product, autoSave: true);
+        var variant = new ProductVariant(
+            Guid.NewGuid(),
+            product.Id,
+            name: null,
+            code: $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: price,
+            unit: "adet",
+            currency: "TRY",
+            isDefault: true);
+
+        return await _productVariantRepository.InsertAsync(variant, autoSave: true);
     }
 
     private async Task<ProductOrganizationUnit> CreateProductOrganizationUnitAsync(
-        Guid productId,
+        Guid productVariantId,
         Guid organizationUnitId,
         decimal? cost = null)
     {
-        var link = new ProductOrganizationUnit(Guid.NewGuid(), productId, organizationUnitId);
+        var link = new ProductOrganizationUnit(Guid.NewGuid(), productVariantId, organizationUnitId);
         if (cost.HasValue)
         {
             link.UpdateCost(cost.Value, "TRY", Guid.NewGuid(), 1);
@@ -165,7 +199,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await CreateProductOrganizationUnitAsync(product.Id, branch.Id, cost: 22.5m);
 
             var order = await _orderManager.CreateOrderAsync(branch.Id);
-            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 2, unitPrice: 50m);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 2);
 
             line.UnitPrice.ShouldBe(50m);
             line.UnitCost.ShouldBe(22.5m);
@@ -182,7 +216,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             // Bu üründen bu şube için hiç ProductOrganizationUnit kaydı yok.
 
             var order = await _orderManager.CreateOrderAsync(branch.Id);
-            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1, unitPrice: 50m);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
 
             line.UnitCost.ShouldBeNull();
         });
@@ -199,7 +233,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await CreateProductOrganizationUnitAsync(product.Id, branch.Id, cost: null);
 
             var order = await _orderManager.CreateOrderAsync(branch.Id);
-            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1, unitPrice: 50m);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
 
             line.UnitCost.ShouldBeNull();
         });
@@ -217,7 +251,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await CreateProductOrganizationUnitAsync(product.Id, branchB.Id, cost: 99m);
 
             var orderInBranchA = await _orderManager.CreateOrderAsync(branchA.Id);
-            var line = await _orderManager.AddLineAsync(orderInBranchA, product.Id, quantity: 1, unitPrice: 50m);
+            var line = await _orderManager.AddLineAsync(orderInBranchA, product.Id, quantity: 1);
 
             line.UnitCost.ShouldBe(10m);
         });
@@ -241,15 +275,15 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await CreateProductOrganizationUnitAsync(product.Id, branch.Id, cost: 20m);
 
             var order = await _orderManager.CreateOrderAsync(branch.Id);
-            await _orderManager.AddLineAsync(order, product.Id, quantity: 1, unitPrice: 50m);
+            await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
             await orderRepository.InsertAsync(order, autoSave: true);
 
             // Ürünün fiyatı ve şubedeki maliyeti, sipariş açıldıktan SONRA değişiyor.
             product.SetPrice(80m, "TRY");
-            await _productRepository.UpdateAsync(product, autoSave: true);
+            await _productVariantRepository.UpdateAsync(product, autoSave: true);
 
             var productOrganizationUnit = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                x => x.ProductId == product.Id && x.OrganizationUnitId == branch.Id);
+                x => x.ProductVariantId == product.Id && x.OrganizationUnitId == branch.Id);
             productOrganizationUnit!.UpdateCost(999m, "TRY", Guid.NewGuid(), 1);
             await _productOrganizationUnitRepository.UpdateAsync(productOrganizationUnit, autoSave: true);
 
@@ -263,6 +297,100 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
             reloadedLine.UnitPrice.ShouldBe(50m);
             reloadedLine.UnitCost.ShouldBe(20m);
+        });
+    }
+
+    #endregion
+
+    #region KDV (REST-181)
+
+    private async Task<(ProductVariant Variant, Product Product, ProductCategory Category)> CreateProductWithCategoryAsync(
+        decimal? productTaxRate = null, decimal? categoryTaxRate = null)
+    {
+        var categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
+        var category = new ProductCategory(
+            Guid.NewGuid(), $"Cat-{Guid.NewGuid():N}", $"CAT-{Guid.NewGuid():N}".Substring(0, 15));
+        category.SetTaxRate(categoryTaxRate);
+        await categoryRepository.InsertAsync(category, autoSave: true);
+
+        var product = new Product(
+            Guid.NewGuid(), $"Product-{Guid.NewGuid():N}", $"SKU-{Guid.NewGuid():N}".Substring(0, 15), category.Id);
+        product.SetTaxRate(productTaxRate);
+        await _productRepository.InsertAsync(product, autoSave: true);
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null, code: $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: 50m, unit: "adet", currency: "TRY", isDefault: true);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+
+        return (variant, product, category);
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Freeze_TaxRate_From_Product_Override()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var (variant, _, _) = await CreateProductWithCategoryAsync(productTaxRate: 1m, categoryTaxRate: 8m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, variant.Id, quantity: 1);
+
+            line.TaxRate.ShouldBe(1m);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Freeze_TaxRate_From_Category_When_Product_Has_No_Override()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var (variant, _, _) = await CreateProductWithCategoryAsync(productTaxRate: null, categoryTaxRate: 8m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, variant.Id, quantity: 1);
+
+            line.TaxRate.ShouldBe(8m);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Freeze_TaxRate_From_Setting_When_No_Override_Anywhere()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var (variant, _, _) = await CreateProductWithCategoryAsync(productTaxRate: null, categoryTaxRate: null);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, variant.Id, quantity: 1);
+
+            line.TaxRate.ShouldBe(10m); // bkz. ProductSettingDefinitionProvider.DefaultTaxRatePercentage
+        });
+    }
+
+    /// <summary>
+    /// bkz. ProductCategoryAppService.DeleteAsync - yalnızca alt kategori var mı diye kontrol
+    /// ediyor, kendisine bağlı ürün var mı diye BAKMIYOR - bu yüzden bir ürünün kategorisi,
+    /// ürün oluşturulduktan SONRA silinmiş olabilir. AddLineAsync bu durumda hata fırlatmak
+    /// yerine ayar varsayılanına düşmeli (bkz. OrderManager.GetEffectiveTaxRateAsync - FindAsync).
+    /// </summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Not_Throw_When_Products_Category_No_Longer_Exists()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
+            var branch = await CreateBranchAsync();
+            var (variant, _, category) = await CreateProductWithCategoryAsync(productTaxRate: null, categoryTaxRate: 8m);
+            await categoryRepository.DeleteAsync(category, autoSave: true);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, variant.Id, quantity: 1);
+
+            line.TaxRate.ShouldBe(10m);
         });
     }
 
@@ -326,7 +454,8 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             var branch = await CreateBranchAsync();
             var table = await CreateTableAsync(branch.Id);
             var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.DineIn, table.Id);
-            var line = await _orderManager.AddLineAsync(order, Guid.NewGuid(), quantity: 1, unitPrice: 10m);
+            var product = await CreateProductAsync(price: 10m);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
             order.FireLines(new[] { line }, DateTime.Now);
             order.MarkLineReady(line);
             order.MarkLineDelivered(line);
@@ -368,7 +497,8 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         {
             var branch = await CreateBranchAsync();
             var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.Takeaway);
-            var line = await _orderManager.AddLineAsync(order, Guid.NewGuid(), quantity: 1, unitPrice: 10m);
+            var product = await CreateProductAsync(price: 10m);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
             order.FireLines(new[] { line }, DateTime.Now);
             order.MarkLineReady(line);
             order.MarkLineDelivered(line);
@@ -377,6 +507,253 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await Should.NotThrowAsync(() => _orderManager.CloseOrderAsync(order));
 
             order.Status.ShouldBe(OrderStatus.Closed);
+        });
+    }
+
+    #endregion
+
+    #region Şube+Kanal Bazlı Fiyat (REST-180)
+
+    [Fact]
+    public async Task AddLineAsync_Should_Fall_Back_To_Variant_Default_Price_When_No_Override_Exists()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 50m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id, salesChannel: SalesChannel.OnlinePlatform);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            line.UnitPrice.ShouldBe(50m);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Use_Branch_Price_When_No_Channel_Specific_Override_Exists()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 50m);
+            await CreateVariantPriceAsync(product.Id, branch.Id, salesChannel: null, price: 45m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id, salesChannel: SalesChannel.Phone);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            line.UnitPrice.ShouldBe(45m);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Prefer_Channel_Specific_Price_Over_Branch_And_Default()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 50m);
+            await CreateVariantPriceAsync(product.Id, branch.Id, salesChannel: null, price: 45m);
+            await CreateVariantPriceAsync(product.Id, branch.Id, salesChannel: SalesChannel.OnlinePlatform, price: 60m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id, salesChannel: SalesChannel.OnlinePlatform);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            line.UnitPrice.ShouldBe(60m);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Not_Use_Another_Branchs_Price_Override()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchA = await CreateBranchAsync("00001");
+            var branchB = await CreateBranchAsync("00002");
+            var product = await CreateProductAsync(price: 50m);
+            await CreateVariantPriceAsync(product.Id, branchB.Id, salesChannel: null, price: 999m);
+
+            var order = await _orderManager.CreateOrderAsync(branchA.Id, salesChannel: SalesChannel.InStore);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            line.UnitPrice.ShouldBe(50m);
+        });
+    }
+
+    #endregion
+
+    #region Modifier Grupları (REST-183)
+
+    /// <summary>bkz. REST-183b - ExtraCharge/aktiflik artık şubeye özel (ModifierOptionOrganizationUnit); helper bu satırı da oluşturur.</summary>
+    private async Task<(ModifierGroup Group, ModifierOption Option)> CreateModifierGroupWithOptionAsync(
+        Guid productId, Guid organizationUnitId, bool isRequired, ModifierSelectionType selectionType, decimal extraCharge = 0m, bool optionActive = true)
+    {
+        var group = new ModifierGroup(
+            Guid.NewGuid(), $"Group-{Guid.NewGuid():N}", $"MG-{Guid.NewGuid():N}".Substring(0, 15),
+            isRequired, selectionType);
+        await _modifierGroupRepository.InsertAsync(group, autoSave: true);
+
+        var option = new ModifierOption(Guid.NewGuid(), group.Id, "Test Option");
+        await _modifierOptionRepository.InsertAsync(option, autoSave: true);
+
+        await CreateModifierOptionBranchSettingAsync(option.Id, organizationUnitId, extraCharge, optionActive);
+
+        await _productModifierGroupAssignmentRepository.InsertAsync(
+            new ProductModifierGroupAssignment(Guid.NewGuid(), productId, group.Id), autoSave: true);
+
+        return (group, option);
+    }
+
+    private async Task CreateModifierOptionBranchSettingAsync(Guid modifierOptionId, Guid organizationUnitId, decimal extraCharge = 0m, bool isAvailableForSale = true)
+    {
+        var branchSetting = new ModifierOptionOrganizationUnit(Guid.NewGuid(), modifierOptionId, organizationUnitId);
+        if (isAvailableForSale) branchSetting.Enable();
+        branchSetting.SetExtraCharge(extraCharge);
+        await _modifierOptionOrganizationUnitRepository.InsertAsync(branchSetting, autoSave: true);
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Succeed_Without_Selecting_From_Optional_Group()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productEntity = await _productRepository.GetAsync((await _productVariantRepository.GetAsync(product.Id)).ProductId);
+            await CreateModifierGroupWithOptionAsync(productEntity.Id, branch.Id, isRequired: false, ModifierSelectionType.Multi);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            line.ModifierChargeAmount.ShouldBe(0m);
+            line.SelectedModifiers.ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Required_Group_Not_Selected()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: true, ModifierSelectionType.Single);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1));
+
+            exception.Code.ShouldBe(OrderErrorCodes.RequiredModifierGroupNotSelected);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_SingleSelect_Group_Has_Multiple_Selections()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            var (group, firstOption) = await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: false, ModifierSelectionType.Single);
+            var secondOption = new ModifierOption(Guid.NewGuid(), group.Id, "Second Option");
+            await _modifierOptionRepository.InsertAsync(secondOption, autoSave: true);
+            await CreateModifierOptionBranchSettingAsync(secondOption.Id, branch.Id);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1, new List<Guid> { firstOption.Id, secondOption.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.MultipleOptionsSelectedForSingleSelectGroup);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Option_Not_Assigned_To_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var unrelatedProduct = await CreateProductAsync(price: 50m);
+            var unrelatedProductId = (await _productVariantRepository.GetAsync(unrelatedProduct.Id)).ProductId;
+            var (_, foreignOption) = await CreateModifierGroupWithOptionAsync(unrelatedProductId, branch.Id, isRequired: false, ModifierSelectionType.Multi);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1, new List<Guid> { foreignOption.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.ModifierOptionNotApplicableToProduct);
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Option_Is_Inactive()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            var (_, option) = await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: false, ModifierSelectionType.Multi, optionActive: false);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1, new List<Guid> { option.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.ModifierOptionInactive);
+        });
+    }
+
+    /// <summary>bkz. REST-183 - kullanıcı kararı: modifier ek ücreti ADET BAŞINA uygulanır (LineTotal = Quantity*(UnitPrice+ModifierChargeAmount)-Discount).</summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Apply_ModifierChargeAmount_Per_Unit_To_LineTotal()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            var (_, option) = await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: false, ModifierSelectionType.Multi, extraCharge: 10m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 2, new List<Guid> { option.Id });
+
+            line.ModifierChargeAmount.ShouldBe(10m);
+            line.SelectedModifiers.Count.ShouldBe(1);
+            line.SelectedModifiers[0].Name.ShouldBe("Test Option");
+            line.SelectedModifiers[0].ExtraCharge.ShouldBe(10m);
+            line.LineTotal.ShouldBe(220m); // 2 * (100 + 10)
+        });
+    }
+
+    /// <summary>bkz. REST-183b - fiyat/satış uygunluğu şubeye özel: AYNI opsiyon iki farklı şubede farklı davranmalı.</summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Use_Selected_Branch_Price_And_Reject_When_Not_Available_In_Other_Branch()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchA = await CreateBranchAsync("00001");
+            var branchB = await CreateBranchAsync("00002");
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+
+            var (_, option) = await CreateModifierGroupWithOptionAsync(productId, branchA.Id, isRequired: false, ModifierSelectionType.Multi, extraCharge: 10m);
+            await CreateModifierOptionBranchSettingAsync(option.Id, branchB.Id, extraCharge: 25m, isAvailableForSale: false);
+
+            var orderInBranchA = await _orderManager.CreateOrderAsync(branchA.Id);
+            var lineInBranchA = await _orderManager.AddLineAsync(orderInBranchA, product.Id, quantity: 1, new List<Guid> { option.Id });
+            lineInBranchA.ModifierChargeAmount.ShouldBe(10m);
+
+            var orderInBranchB = await _orderManager.CreateOrderAsync(branchB.Id);
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(orderInBranchB, product.Id, quantity: 1, new List<Guid> { option.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.ModifierOptionInactive);
         });
     }
 

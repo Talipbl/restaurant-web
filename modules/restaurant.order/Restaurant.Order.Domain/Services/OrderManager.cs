@@ -1,6 +1,10 @@
 using Restaurant.Order.Entities;
 using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
+using Restaurant.Products.Repositories;
+using Restaurant.Products.Settings;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -11,6 +15,7 @@ using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Identity;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Order.Services
 {
@@ -32,19 +37,46 @@ namespace Restaurant.Order.Services
 
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+        private readonly IProductVariantPriceRepository _productVariantPriceRepository;
+        private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
+        private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
+        private readonly IRepository<ModifierOptionOrganizationUnit, Guid> _modifierOptionOrganizationUnitRepository;
+        private readonly IRepository<ProductModifierGroupAssignment, Guid> _productModifierGroupAssignmentRepository;
         private readonly ITableRepository _tableRepository;
         private readonly IDataFilter _dataFilter;
+        private readonly ISettingProvider _settingProvider;
 
         public OrderManager(
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IRepository<ProductVariant, Guid> productVariantRepository,
+            IRepository<Product, Guid> productRepository,
+            IRepository<ProductCategory, Guid> categoryRepository,
+            IProductVariantPriceRepository productVariantPriceRepository,
+            IRepository<ModifierGroup, Guid> modifierGroupRepository,
+            IRepository<ModifierOption, Guid> modifierOptionRepository,
+            IRepository<ModifierOptionOrganizationUnit, Guid> modifierOptionOrganizationUnitRepository,
+            IRepository<ProductModifierGroupAssignment, Guid> productModifierGroupAssignmentRepository,
             ITableRepository tableRepository,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            ISettingProvider settingProvider)
         {
             _organizationUnitRepository = organizationUnitRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _productVariantRepository = productVariantRepository;
+            _productRepository = productRepository;
+            _categoryRepository = categoryRepository;
+            _productVariantPriceRepository = productVariantPriceRepository;
+            _modifierGroupRepository = modifierGroupRepository;
+            _modifierOptionRepository = modifierOptionRepository;
+            _modifierOptionOrganizationUnitRepository = modifierOptionOrganizationUnitRepository;
+            _productModifierGroupAssignmentRepository = productModifierGroupAssignmentRepository;
             _tableRepository = tableRepository;
             _dataFilter = dataFilter;
+            _settingProvider = settingProvider;
         }
 
         /// <summary>
@@ -54,10 +86,11 @@ namespace Restaurant.Order.Services
         public virtual async Task<Entities.Order> CreateOrderAsync(
             Guid organizationUnitId,
             ServiceType serviceType = ServiceType.Takeaway,
-            Guid? tableId = null)
+            Guid? tableId = null,
+            SalesChannel salesChannel = SalesChannel.InStore)
         {
             var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
-            var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId);
+            var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId, salesChannel);
 
             if (serviceType == ServiceType.DineIn)
             {
@@ -147,19 +180,107 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// Siparişe satır ekler; birim maliyet, siparişin açıldığı şubenin
-        /// ProductOrganizationUnit.Cost'undan otomatik okunup satıra donuk olarak yazılır (REST-99).
-        /// Şube için kayıt yoksa veya Cost hesaplanmamışsa (null), satır yine oluşur - maliyet null
-        /// kalır, 0 ile karıştırılmaz.
+        /// bkz. REST-180 - siparişe satır ekler; birim FİYAT artık istemciden GELMEZ, siparişin
+        /// kendi şube+kanalından (ProductVariantPrice fallback zinciri: varyant+şube+kanal →
+        /// varyant+şube → varyant varsayılanı) sunucu tarafından çözülüp donduğu gibi, birim maliyet
+        /// de siparişin açıldığı şubenin ProductOrganizationUnit.Cost'undan otomatik okunup satıra
+        /// donuk olarak yazılır (REST-99). Şube için kayıt yoksa veya Cost hesaplanmamışsa (null),
+        /// satır yine oluşur - maliyet null kalır, 0 ile karıştırılmaz.
         /// </summary>
         public virtual async Task<OrderLine> AddLineAsync(
             Entities.Order order,
-            Guid productId,
+            Guid productVariantId,
             decimal quantity,
-            decimal unitPrice)
+            List<Guid>? selectedModifierOptionIds = null)
         {
-            var unitCost = await GetProductCostAsync(productId, order.OrganizationUnitId);
-            return order.AddLine(productId, quantity, unitPrice, unitCost);
+            var variant = await _productVariantRepository.GetAsync(productVariantId);
+            var unitCost = await GetProductCostAsync(productVariantId, order.OrganizationUnitId);
+            var taxRate = await GetEffectiveTaxRateAsync(variant);
+            var unitPrice = await GetEffectivePriceAsync(variant, order.OrganizationUnitId, order.SalesChannel);
+            var selectedModifiers = await ResolveModifierSelectionsAsync(variant.ProductId, order.OrganizationUnitId, selectedModifierOptionIds ?? new List<Guid>());
+            return order.AddLine(productVariantId, quantity, unitPrice, taxRate, unitCost, selectedModifiers);
+        }
+
+        /// <summary>
+        /// bkz. REST-183 - seçili modifier opsiyonlarını ürüne atanmış AKTİF gruplara/opsiyonlara
+        /// göre doğrular (zorunlu grup atlanmışsa/single-select grupta birden fazla seçim varsa/
+        /// opsiyon bu ürüne ait değilse ya da BU ŞUBEDE satışa açık değilse hata) ve Name+ExtraCharge'ı
+        /// O ANDAKİ değerlerinden DONDURUP OrderLineModifierSelection listesi olarak döner (UnitPrice/
+        /// UnitCost/TaxRate ile AYNI freeze-at-add-time deseni).
+        ///
+        /// bkz. REST-183b - ExtraCharge ve satış uygunluğu artık ModifierOption'ın kendi alanı DEĞİL,
+        /// ŞUBEYE ÖZEL (ModifierOptionOrganizationUnit) - GetProductCostAsync İLE AYNI şekilde ambient
+        /// OU filtresi devre dışı bırakılıp organizationUnitId AÇIKÇA sorguya verilir.
+        /// </summary>
+        private async Task<List<OrderLineModifierSelection>> ResolveModifierSelectionsAsync(
+            Guid productId, Guid organizationUnitId, List<Guid> selectedOptionIds)
+        {
+            var assignedGroupIds = (await _productModifierGroupAssignmentRepository.GetListAsync(
+                a => a.ProductId == productId)).Select(a => a.ModifierGroupId).ToList();
+
+            var groups = await _modifierGroupRepository.GetListAsync(
+                g => assignedGroupIds.Contains(g.Id) && g.IsActive);
+            var groupIds = groups.Select(g => g.Id).ToHashSet();
+
+            // bkz. ModifierOption sınıf üstü açıklaması - BAĞIMSIZ bir aggregate (ProductVariantPrice
+            // İLE AYNI desen), ModifierGroup'un owned koleksiyonu DEĞİL.
+            var optionsInAssignedGroups = groupIds.Count == 0
+                ? new List<ModifierOption>()
+                : await _modifierOptionRepository.GetListAsync(o => groupIds.Contains(o.ModifierGroupId));
+
+            var selections = new List<OrderLineModifierSelection>();
+            var selectedIdSet = new HashSet<Guid>(selectedOptionIds);
+
+            List<ModifierOptionOrganizationUnit> branchSettings;
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                branchSettings = selectedIdSet.Count == 0
+                    ? new List<ModifierOptionOrganizationUnit>()
+                    : await _modifierOptionOrganizationUnitRepository.GetListAsync(
+                        x => selectedIdSet.Contains(x.ModifierOptionId) && x.OrganizationUnitId == organizationUnitId);
+            }
+
+            foreach (var optionId in selectedOptionIds)
+            {
+                var option = optionsInAssignedGroups.FirstOrDefault(o => o.Id == optionId);
+
+                if (option == null)
+                {
+                    throw new BusinessException(OrderErrorCodes.ModifierOptionNotApplicableToProduct)
+                        .WithData("ProductId", productId)
+                        .WithData("ModifierOptionId", optionId);
+                }
+
+                var branchSetting = branchSettings.FirstOrDefault(b => b.ModifierOptionId == optionId);
+
+                if (branchSetting == null || !branchSetting.IsAvailableForSale)
+                {
+                    throw new BusinessException(OrderErrorCodes.ModifierOptionInactive)
+                        .WithData("ModifierOptionId", optionId)
+                        .WithData("OrganizationUnitId", organizationUnitId);
+                }
+
+                selections.Add(new OrderLineModifierSelection(option.ModifierGroupId, option.Id, option.Name, branchSetting.ExtraCharge));
+            }
+
+            foreach (var group in groups)
+            {
+                var selectedInGroup = optionsInAssignedGroups.Count(o => o.ModifierGroupId == group.Id && selectedIdSet.Contains(o.Id));
+
+                if (group.IsRequired && selectedInGroup == 0)
+                {
+                    throw new BusinessException(OrderErrorCodes.RequiredModifierGroupNotSelected)
+                        .WithData("ModifierGroupId", group.Id);
+                }
+
+                if (group.SelectionType == ModifierSelectionType.Single && selectedInGroup > 1)
+                {
+                    throw new BusinessException(OrderErrorCodes.MultipleOptionsSelectedForSingleSelectGroup)
+                        .WithData("ModifierGroupId", group.Id);
+                }
+            }
+
+            return selections;
         }
 
         /// <summary>
@@ -167,15 +288,57 @@ namespace Restaurant.Order.Services
         /// göre çalışan global IMultiOrganizationUnit filtresi burada bilinçli olarak devre dışı
         /// bırakılır (bkz. ProductManager - aynı desen).
         /// </summary>
-        private async Task<decimal?> GetProductCostAsync(Guid productId, Guid organizationUnitId)
+        private async Task<decimal?> GetProductCostAsync(Guid productVariantId, Guid organizationUnitId)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+                    x => x.ProductVariantId == productVariantId && x.OrganizationUnitId == organizationUnitId);
 
                 return link?.Cost;
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-181 - Product.TaxRate (override) → ProductCategory.TaxRate (kategori
+        /// varsayılanı) → ProductSettings.DefaultTaxRatePercentage (tenant ayarı, her zaman bir
+        /// değeri var) zincirini Order.Domain'den DOĞRUDAN çözer - Restaurant.Product.Domain'in
+        /// ProductManager.GetEffectiveTaxRateAsync'ini DomainService-to-DomainService çağırmak bu
+        /// modüldeki desende YOK (GetProductCostAsync'in de yaptığı gibi Order, Product'ın
+        /// repository'lerine doğrudan bakar) - bu yüzden AYNI 3 katmanlı çözümleme burada
+        /// TEKRARLANIR.
+        /// </summary>
+        private async Task<decimal> GetEffectiveTaxRateAsync(ProductVariant variant)
+        {
+            var product = await _productRepository.GetAsync(variant.ProductId);
+
+            if (product.TaxRate.HasValue)
+            {
+                return product.TaxRate.Value;
+            }
+
+            // FindAsync (GetAsync DEĞİL) - kategori ürün oluşturulduktan sonra silinmiş olabilir,
+            // bu durumda hata fırlatmak yerine ayar varsayılanına düşülür (bkz. ProductManager'daki
+            // AYNI gerekçe).
+            var category = await _categoryRepository.FindAsync(product.CategoryId);
+            if (category?.TaxRate.HasValue == true)
+            {
+                return category.TaxRate!.Value;
+            }
+
+            return await _settingProvider.GetAsync<decimal>(ProductSettings.DefaultTaxRatePercentage);
+        }
+
+        /// <summary>
+        /// bkz. REST-180 - varyant+şube+kanal → varyant+şube (kanaldan bağımsız) → ProductVariant.Price
+        /// (varsayılan) zincirini Order.Domain'den DOĞRUDAN çözer - GetEffectiveTaxRateAsync'in
+        /// zaten yaptığı gibi Restaurant.Product.Domain'in ProductManager'ını DomainService-to-
+        /// DomainService çağırmak bu modüldeki desende YOK, Order kendi repository'lerine bakar.
+        /// </summary>
+        private async Task<decimal> GetEffectivePriceAsync(ProductVariant variant, Guid organizationUnitId, SalesChannel salesChannel)
+        {
+            var overridePrice = await _productVariantPriceRepository.FindEffectiveAsync(variant.Id, organizationUnitId, salesChannel);
+            return overridePrice?.Price ?? variant.Price;
         }
 
         #region Satır yaşam döngüsü (REST-104/119/192/193/194)

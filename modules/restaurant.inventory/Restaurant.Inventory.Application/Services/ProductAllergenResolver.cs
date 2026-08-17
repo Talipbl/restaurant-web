@@ -27,34 +27,34 @@ namespace Restaurant.Inventory.Services
         /// <summary>bkz. RecipeAppService.DeriveAllergenInfoRecursiveAsync - AYNI derinlik sınırı.</summary>
         private const int MaxDepth = 5;
 
-        private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
         private readonly IRecipeRepository _recipeRepository;
         private readonly IIngredientDefinitionRepository _ingredientDefinitionRepository;
 
         public ProductAllergenResolver(
-            IRepository<Product, Guid> productRepository,
+            IRepository<ProductVariant, Guid> productVariantRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             IRecipeRepository recipeRepository,
             IIngredientDefinitionRepository ingredientDefinitionRepository)
         {
-            _productRepository = productRepository;
+            _productVariantRepository = productVariantRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _recipeRepository = recipeRepository;
             _ingredientDefinitionRepository = ingredientDefinitionRepository;
         }
 
-        public async Task<ProductAllergenResolution> ResolveAsync(Guid productId, Guid organizationUnitId)
+        public async Task<ProductAllergenResolution> ResolveAsync(Guid productVariantId, Guid organizationUnitId)
         {
-            await _productRepository.GetAsync(productId);
+            await _productVariantRepository.GetAsync(productVariantId);
 
             // bkz. ManualAllergenTags/ManualCrossContaminationNote XML doc - elle eklenen bilgi
             // türetilen taraf "bilinmiyor" olsa BİLE gösterilir/UNUTULMAZ.
             var manualInfo = (await _productOrganizationUnitRepository.GetListAsync(
-                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId))
+                    x => x.ProductVariantId == productVariantId && x.OrganizationUnitId == organizationUnitId))
                 .FirstOrDefault();
 
-            var recipe = await FindApplicableRecipeAsync(productId, organizationUnitId);
+            var recipe = await FindApplicableRecipeAsync(productVariantId, organizationUnitId);
 
             if (recipe == null)
             {
@@ -81,10 +81,10 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>bkz. ProductConsumptionResolver.FindApplicableRecipeAsync - BİREBİR AYNI mantık (ticket'ın "AYNI" şartı).</summary>
-        private async Task<Recipe?> FindApplicableRecipeAsync(Guid productId, Guid organizationUnitId)
+        private async Task<Recipe?> FindApplicableRecipeAsync(Guid productVariantId, Guid organizationUnitId)
         {
             var candidates = await _recipeRepository.GetListAsync(
-                r => r.OutputProductId == productId && r.IsActive,
+                r => r.OutputProductVariantId == productVariantId && r.IsActive,
                 includeDetails: true);
 
             return candidates.FirstOrDefault(r => !r.IsTenantWide && r.IsAvailableIn(organizationUnitId))

@@ -50,10 +50,16 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<RecipeVersion> RecipeVersions { get; set; }
 
     public DbSet<Product> Products { get; set; }
+    public DbSet<ProductVariant> ProductVariants { get; set; }
     public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
 
     public DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
+    public DbSet<ProductVariantPrice> ProductVariantPrices { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
+    public DbSet<ModifierGroup> ModifierGroups { get; set; }
+    public DbSet<ModifierOption> ModifierOptions { get; set; }
+    public DbSet<ModifierOptionOrganizationUnit> ModifierOptionOrganizationUnits { get; set; }
+    public DbSet<ProductModifierGroupAssignment> ProductModifierGroupAssignments { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }
     public DbSet<SupplierIngredient> SupplierIngredients { get; set; }
     public DbSet<PurchaseOrder> PurchaseOrders { get; set; }

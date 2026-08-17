@@ -191,6 +191,213 @@
       }, ajaxParams));
     };
 
+    // bkz. REST-182
+
+    restaurant.products.controllers.product.getVariantList = function(productId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/' + productId + '/variants',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.createVariant = function(productId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/' + productId + '/variants',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.updateVariant = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.deleteVariant = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.activateVariant = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/activate',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.deactivateVariant = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/deactivate',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.getVariantOrganizationUnitIds = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/branches',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.setVariantOrganizationUnits = function(id, organizationUnitIds, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/branches',
+        type: 'PUT',
+        dataType: null,
+        data: JSON.stringify(organizationUnitIds)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.getVariantCostHistory = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/cost-history' + abp.utils.buildQueryString([{ name: 'fromDate', value: input ? input.fromDate : null }, { name: 'toDate', value: input ? input.toDate : null }]),
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    // bkz. REST-180
+
+    restaurant.products.controllers.product.getVariantPrices = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/prices',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.setVariantPrice = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/prices',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.deleteVariantPrice = function(priceId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/prices/' + priceId + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
+    // bkz. REST-183
+
+    restaurant.products.controllers.product.getModifierGroupIds = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/' + id + '/modifier-groups',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.setModifierGroups = function(id, modifierGroupIds, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/' + id + '/modifier-groups',
+        type: 'PUT',
+        dataType: null,
+        data: JSON.stringify(modifierGroupIds)
+      }, ajaxParams));
+    };
+
+    // bkz. REST-183b
+
+    restaurant.products.controllers.product.getModifierGroupsForBranch = function(id, organizationUnitId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/' + id + '/modifier-groups-for-branch?organizationUnitId=' + organizationUnitId,
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.products.controllers.modifierGroup
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.products.controllers.modifierGroup');
+
+    restaurant.products.controllers.modifierGroup.getList = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup.update = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/' + id + '',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup['delete'] = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/' + id + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup.activate = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/' + id + '/activate',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup.deactivate = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/' + id + '/deactivate',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    // bkz. REST-183b
+
+    restaurant.products.controllers.modifierGroup.getOptionBranchSettings = function(optionId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/options/' + optionId + '/branch-settings',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup.setOptionBranchSetting = function(optionId, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/options/' + optionId + '/branch-settings',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.modifierGroup.deleteOptionBranchSetting = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/modifier-groups/options/branch-settings/' + id + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
   })();
 
   // controller restaurant.products.controllers.productSettings

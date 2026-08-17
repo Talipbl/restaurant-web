@@ -51,6 +51,9 @@ namespace Restaurant.Products.Entities
         /// </summary>
         public int DisplayOrder { get; private set; }
 
+        /// <summary>bkz. REST-181 - bu kategorideki ürünler için varsayılan KDV oranı yüzdesi (ör. 10 = %10). Boşsa ProductSettings.DefaultTaxRatePercentage kullanılır (bkz. ProductManager.GetEffectiveTaxRateAsync).</summary>
+        public decimal? TaxRate { get; private set; }
+
         public Guid? TenantId {  get; private set; }
 
         private ProductCategory() { }
@@ -108,6 +111,17 @@ namespace Restaurant.Products.Entities
         public void SetDisplayOrder(int order)
         {
             DisplayOrder = order;
+        }
+
+        /// <summary>bkz. REST-181 - null geçilirse override kaldırılır, ayar/varsayılan zincirine geri döner.</summary>
+        public void SetTaxRate(decimal? taxRate)
+        {
+            if (taxRate.HasValue && (taxRate.Value < 0 || taxRate.Value > 100))
+            {
+                throw new ArgumentException("TaxRate must be between 0 and 100");
+            }
+
+            TaxRate = taxRate;
         }
 
         public void Activate()

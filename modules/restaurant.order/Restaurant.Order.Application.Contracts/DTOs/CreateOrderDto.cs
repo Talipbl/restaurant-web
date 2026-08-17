@@ -11,5 +11,12 @@ namespace Restaurant.Order.Dtos
 
         /// <summary>Yalnızca ServiceType=DineIn iken zorunlu.</summary>
         public Guid? TableId { get; set; }
+
+        /// <summary>
+        /// SalesChannel enum değeri (InStore=1, Phone=2, OnlinePlatform=3) - bkz. REST-180.
+        /// Sipariş oluşturulduktan SONRA değiştirilemez (satır fiyatları buna göre donuyor).
+        /// </summary>
+        [Required]
+        public int SalesChannel { get; set; }
     }
 }

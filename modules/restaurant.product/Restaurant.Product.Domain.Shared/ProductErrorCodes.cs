@@ -11,6 +11,13 @@ public static class ProductErrorCodes
     public const string ProductHasActiveRecipe = "Product:ProductHasActiveRecipe";
 
     /* ========================================
+     * PRODUCT VARIANT (REST-203)
+     * ======================================== */
+    public const string DuplicateVariantCode = "Product:DuplicateVariantCode";
+    public const string CannotDeleteLastVariant = "Product:CannotDeleteLastVariant";
+    public const string VariantNotFound = "Product:VariantNotFound";
+
+    /* ========================================
      * PRODUCT CATEGORY APP SERVICE
      * ======================================== */
     public const string DuplicateCategoryCode = "Product:DuplicateCategoryCode";
@@ -27,4 +34,10 @@ public static class ProductErrorCodes
     public const string NonDirectStockLinkCannotHaveStockFields = "Product:NonDirectStockLinkCannotHaveStockFields";
     public const string StockIngredientDefinitionNotFound = "Product:StockIngredientDefinitionNotFound";
     public const string StockUnitIncompatible = "Product:StockUnitIncompatible";
+
+    /* ========================================
+     * MODIFIER GROUPS (REST-183)
+     * ======================================== */
+    public const string DuplicateModifierGroupCode = "Product:DuplicateModifierGroupCode";
+    public const string ModifierGroupRequiresAtLeastOneOption = "Product:ModifierGroupRequiresAtLeastOneOption";
 }

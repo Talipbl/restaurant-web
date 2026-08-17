@@ -49,8 +49,8 @@ public class EditModel : RecipePageModel
 
     public RecipeCostDto Cost { get; set; }
 
-    /// <summary>bkz. REST-202 - reçetenin çıktısı satılan bir menü öğesiyse dolu. OutputIngredientDefinitionId ile en fazla biri dolu olabilir.</summary>
-    public Guid? OutputProductId { get; set; }
+    /// <summary>bkz. REST-202/203 - reçetenin çıktısı satılan bir ürün varyantıysa dolu. OutputIngredientDefinitionId ile en fazla biri dolu olabilir.</summary>
+    public Guid? OutputProductVariantId { get; set; }
 
     public string Name { get; set; }
 
@@ -92,7 +92,7 @@ public class EditModel : RecipePageModel
         {
             var recipe = await _recipeAppService.GetAsync(Id!.Value);
 
-            OutputProductId = recipe.OutputProductId;
+            OutputProductVariantId = recipe.OutputProductVariantId;
             Name = recipe.Name;
             Description = recipe.Description;
             PortionSize = recipe.PortionSize;

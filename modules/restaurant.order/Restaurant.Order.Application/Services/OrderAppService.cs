@@ -5,6 +5,7 @@ using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -19,7 +20,7 @@ namespace Restaurant.Order.Services
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
-        private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly OrderManager _orderManager;
@@ -28,7 +29,7 @@ namespace Restaurant.Order.Services
         public OrderAppService(
             IOrderRepository orderRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
-            IRepository<Product, Guid> productRepository,
+            IRepository<ProductVariant, Guid> productVariantRepository,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
             OrderManager orderManager,
@@ -36,7 +37,7 @@ namespace Restaurant.Order.Services
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
-            _productRepository = productRepository;
+            _productVariantRepository = productVariantRepository;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
             _orderManager = orderManager;
@@ -71,7 +72,7 @@ namespace Restaurant.Order.Services
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
             var order = await _orderManager.CreateOrderAsync(
-                organizationUnitId, (ServiceType)input.ServiceType, input.TableId);
+                organizationUnitId, (ServiceType)input.ServiceType, input.TableId, (SalesChannel)input.SalesChannel);
             await _orderRepository.InsertAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -92,9 +93,9 @@ namespace Restaurant.Order.Services
         {
             var order = await _orderRepository.GetAsync(id);
 
-            await EnsureProductAvailableForSaleAsync(input.ProductId, order.OrganizationUnitId);
+            await EnsureProductAvailableForSaleAsync(input.ProductVariantId, order.OrganizationUnitId);
 
-            await _orderManager.AddLineAsync(order, input.ProductId, input.Quantity, input.UnitPrice);
+            await _orderManager.AddLineAsync(order, input.ProductVariantId, input.Quantity, input.SelectedModifierOptionIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -174,8 +175,9 @@ namespace Restaurant.Order.Services
                     Lines = lines.Select(l => new FiredOrderLineEto
                     {
                         OrderLineId = l.Id,
-                        ProductId = l.ProductId,
-                        Quantity = l.Quantity
+                        ProductVariantId = l.ProductVariantId,
+                        Quantity = l.Quantity,
+                        SelectedModifierOptionIds = l.SelectedModifiers.Select(m => m.ModifierOptionId).ToList()
                     }).ToList()
                 },
                 onUnitOfWorkComplete: false);
@@ -218,11 +220,11 @@ namespace Restaurant.Order.Services
             var targetLines = order.Lines.Where(l => input.LineIds.Contains(l.Id)).ToList();
             foreach (var line in targetLines)
             {
-                var product = await _productRepository.GetAsync(line.ProductId);
-                if (product.StockMode == ProductStockMode.Recipe)
+                var variant = await _productVariantRepository.GetAsync(line.ProductVariantId);
+                if (variant.StockMode == ProductStockMode.Recipe)
                 {
                     throw new BusinessException(OrderErrorCodes.ProductRequiresKitchenPreparation)
-                        .WithData("ProductId", product.Id)
+                        .WithData("ProductVariantId", variant.Id)
                         .WithData("LineId", line.Id);
                 }
             }
@@ -240,8 +242,9 @@ namespace Restaurant.Order.Services
                     Lines = lines.Select(l => new DeliveredOrderLineEto
                     {
                         OrderLineId = l.Id,
-                        ProductId = l.ProductId,
-                        Quantity = l.Quantity
+                        ProductVariantId = l.ProductVariantId,
+                        Quantity = l.Quantity,
+                        SelectedModifierOptionIds = l.SelectedModifiers.Select(m => m.ModifierOptionId).ToList()
                     }).ToList()
                 },
                 onUnitOfWorkComplete: false);
@@ -297,6 +300,17 @@ namespace Restaurant.Order.Services
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
+        [Authorize(Policy = OrderPermissions.Orders.ApplyDiscount)]
+        public virtual async Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            order.ApplyDiscount(input.Amount);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(
@@ -317,17 +331,17 @@ namespace Restaurant.Order.Services
         /// göre çalışan global IMultiOrganizationUnit filtresi burada bilinçli olarak devre dışı
         /// bırakılır (bkz. ProductAvailabilityAppService - aynı desen).
         /// </summary>
-        private async Task EnsureProductAvailableForSaleAsync(Guid productId, Guid organizationUnitId)
+        private async Task EnsureProductAvailableForSaleAsync(Guid productVariantId, Guid organizationUnitId)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+                    x => x.ProductVariantId == productVariantId && x.OrganizationUnitId == organizationUnitId);
 
                 if (link is not { IsAvailableForSale: true })
                 {
                     throw new BusinessException(OrderErrorCodes.ProductNotAvailableForSale)
-                        .WithData("ProductId", productId)
+                        .WithData("ProductVariantId", productVariantId)
                         .WithData("OrganizationUnitId", organizationUnitId);
                 }
             }

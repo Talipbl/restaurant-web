@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Order.Domain;
 using Restaurant.Order.Entities;
+using Restaurant.Products.Constants;
+using Restaurant.Shared.Enums;
 using System;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -33,6 +35,11 @@ public static class OrderDbContextModelCreatingExtensions
                 .HasPrecision(18, 4)
                 .HasDefaultValue(0);
 
+            // bkz. REST-181
+            b.Property(x => x.TotalTaxAmount)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0);
+
             b.Property(x => x.Status)
                 .HasConversion<int>()
                 .HasDefaultValue(OrderStatus.Open)
@@ -45,6 +52,12 @@ public static class OrderDbContextModelCreatingExtensions
 
             b.Property(x => x.TableId)
                 .IsRequired(false);
+
+            // bkz. REST-180
+            b.Property(x => x.SalesChannel)
+                .HasConversion<int>()
+                .HasDefaultValue(SalesChannel.InStore)
+                .IsRequired();
 
             /* ========================================
              * INDEXES
@@ -84,7 +97,7 @@ public static class OrderDbContextModelCreatingExtensions
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
 
-                line.Property(x => x.ProductId)
+                line.Property(x => x.ProductVariantId)
                     .IsRequired();
 
                 line.Property(x => x.Quantity)
@@ -99,8 +112,23 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .IsRequired(false);
 
+                line.Property(x => x.DiscountAmount)
+                    .HasPrecision(18, 4)
+                    .HasDefaultValue(0)
+                    .IsRequired();
+
                 line.Property(x => x.LineTotal)
                     .HasPrecision(18, 4)
+                    .IsRequired();
+
+                // bkz. REST-181
+                line.Property(x => x.TaxRate)
+                    .HasPrecision(5, 2)
+                    .IsRequired();
+
+                line.Property(x => x.TaxAmount)
+                    .HasPrecision(18, 4)
+                    .HasDefaultValue(0)
                     .IsRequired();
 
                 line.Property(x => x.Status)
@@ -119,14 +147,54 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasMaxLength(OrderLineConsts.MaxWasteReasonNoteLength)
                     .IsRequired(false);
 
+                // bkz. REST-183
+                line.Property(x => x.ModifierChargeAmount)
+                    .HasPrecision(18, 4)
+                    .HasDefaultValue(0)
+                    .IsRequired();
+
                 line.HasIndex("OrderId")
                     .HasDatabaseName("IX_OrderLines_OrderId");
 
-                line.HasIndex(x => x.ProductId)
-                    .HasDatabaseName("IX_OrderLines_ProductId");
+                line.HasIndex(x => x.ProductVariantId)
+                    .HasDatabaseName("IX_OrderLines_ProductVariantId");
 
                 line.HasIndex(x => x.Status)
                     .HasDatabaseName("IX_OrderLines_Status");
+
+                /* ========================================
+                 * OWNED COLLECTION (Lines İÇİNDE nested): SelectedModifiers (bkz. REST-183)
+                 * ======================================== */
+
+                line.OwnsMany(x => x.SelectedModifiers, sel =>
+                {
+                    sel.ToTable(
+                        OrderDbProperties.DbTablePrefix + "OrderLineModifierSelections",
+                        OrderDbProperties.DbSchema
+                    );
+
+                    sel.WithOwner().HasForeignKey("OrderLineId");
+
+                    sel.HasKey(x => x.Id);
+                    sel.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                    sel.Property(x => x.ModifierGroupId)
+                        .IsRequired();
+
+                    sel.Property(x => x.ModifierOptionId)
+                        .IsRequired();
+
+                    sel.Property(x => x.Name)
+                        .IsRequired()
+                        .HasMaxLength(ModifierOptionConsts.MaxNameLength);
+
+                    sel.Property(x => x.ExtraCharge)
+                        .HasPrecision(18, 4)
+                        .IsRequired();
+
+                    sel.HasIndex("OrderLineId")
+                        .HasDatabaseName("IX_OrderLineModifierSelections_OrderLineId");
+                });
             });
 
             /* ========================================

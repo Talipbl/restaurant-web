@@ -56,13 +56,13 @@ public class Recipe_Domain_Tests
 
     /// <summary>
     /// bkz. REST-202: bir reçetenin çıktısı en fazla bir türden olabilir - hem satılan bir ürün
-    /// hem stoklanan bir ara ürün OLAMAZ. OutputProductId constructor'da set edildikten sonra
+    /// hem stoklanan bir ara ürün OLAMAZ. OutputProductVariantId constructor'da set edildikten sonra
     /// SetOutputIngredientDefinition çağrısı bunu reddetmeli.
     /// </summary>
     [Fact]
     public void SetOutputIngredientDefinition_Should_Reject_When_Recipe_Already_Has_OutputProductId()
     {
-        var recipe = new Recipe(Guid.NewGuid(), outputProductId: Guid.NewGuid());
+        var recipe = new Recipe(Guid.NewGuid(), outputProductVariantId: Guid.NewGuid());
 
         var exception = Should.Throw<BusinessException>(() =>
             recipe.SetOutputIngredientDefinition(Guid.NewGuid()));
@@ -70,11 +70,11 @@ public class Recipe_Domain_Tests
         exception.Code.ShouldBe("Recipe:RecipeCannotHaveBothOutputs");
     }
 
-    /// <summary>Çıktısı olmayan (null OutputProductId) bir reçeteye OutputIngredientDefinitionId serbestçe atanabilmeli.</summary>
+    /// <summary>Çıktısı olmayan (null OutputProductVariantId) bir reçeteye OutputIngredientDefinitionId serbestçe atanabilmeli.</summary>
     [Fact]
     public void SetOutputIngredientDefinition_Should_Succeed_When_Recipe_Has_No_OutputProductId()
     {
-        var recipe = new Recipe(Guid.NewGuid(), outputProductId: null);
+        var recipe = new Recipe(Guid.NewGuid(), outputProductVariantId: null);
         var ingredientDefinitionId = Guid.NewGuid();
 
         recipe.SetOutputIngredientDefinition(ingredientDefinitionId);
@@ -86,9 +86,9 @@ public class Recipe_Domain_Tests
     [Fact]
     public void Recipe_Can_Be_Created_Without_Any_Output()
     {
-        var recipe = new Recipe(Guid.NewGuid(), outputProductId: null);
+        var recipe = new Recipe(Guid.NewGuid(), outputProductVariantId: null);
 
-        recipe.OutputProductId.ShouldBeNull();
+        recipe.OutputProductVariantId.ShouldBeNull();
         recipe.OutputIngredientDefinitionId.ShouldBeNull();
     }
 }

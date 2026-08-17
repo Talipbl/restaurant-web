@@ -14,12 +14,14 @@ namespace Restaurant.Recipes
     public class Recipe : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         /// <summary>
-        /// Reçetenin çıktısı satılan bir menü öğesiyse (Product modülünden referans) o ürün.
-        /// bkz. REST-202 - OutputIngredientDefinitionId ile en fazla biri dolu olabilir; ikisi de
-        /// null ise bu reçete phantom bir demettir, yalnızca başka bir reçetede alt reçete olarak
+        /// Reçetenin çıktısı satılan bir menü öğesiyse (Product modülünden referans) o ürünün
+        /// SATILABİLİR BİRİMİ, yani ProductVariant (bkz. REST-203 - Product artık şemsiye katalog,
+        /// gerçek fiyat/stok/reçete bağlantısı varyant seviyesinde). bkz. REST-202 -
+        /// OutputIngredientDefinitionId ile en fazla biri dolu olabilir; ikisi de null ise bu
+        /// reçete phantom bir demettir, yalnızca başka bir reçetede alt reçete olarak
         /// kullanılabilir (üretilebilir/satılabilir DEĞİLDİR).
         /// </summary>
-        public Guid? OutputProductId { get; private set; }
+        public Guid? OutputProductVariantId { get; private set; }
 
         /// <summary>
         /// Reçete adı (opsiyonel - ürün adı kullanılabilir)
@@ -81,7 +83,7 @@ namespace Restaurant.Recipes
         /// Inventory.IngredientDefinition'a stok olarak girer. Doluysa bu reçete üretim emrine konu
         /// olabilir VE başka bir reçetede alt reçete olarak kullanıldığında "stoklanan" sayılır -
         /// ayrım artık ayrı bir bayrakla değil, bu alanın dolu olup olmamasından TÜRETİLİR (bkz.
-        /// REST-202). OutputProductId ile en fazla biri dolu olabilir (bkz. AssertSingleOutput).
+        /// REST-202). OutputProductVariantId ile en fazla biri dolu olabilir (bkz. AssertSingleOutput).
         /// Tanımın var olup olmadığı ve birim uyumu (PortionUnit, bu tanımın GetRecipeUnits()
         /// listesinde olmalı) cross-module olduğundan Application katmanında doğrulanır, burada
         /// yalnızca opak bir Guid olarak tutulur.
@@ -108,7 +110,7 @@ namespace Restaurant.Recipes
 
         public Recipe(
             Guid id,
-            Guid? outputProductId,
+            Guid? outputProductVariantId,
             decimal portionSize = 1,
             string portionUnit = "pcs",
             string? name = null,
@@ -116,7 +118,7 @@ namespace Restaurant.Recipes
             DateTime? createdAt = null
         ) : base(id)
         {
-            OutputProductId = outputProductId;
+            OutputProductVariantId = outputProductVariantId;
             SetPortionSize(portionSize, portionUnit);
             Name = name;
             CurrentVersionNumber = 1;
@@ -173,7 +175,7 @@ namespace Restaurant.Recipes
         /// <summary>bkz. OutputIngredientDefinitionId - var olma/birim uyumu doğrulaması Application katmanında yapılır.</summary>
         public void SetOutputIngredientDefinition(Guid? ingredientDefinitionId)
         {
-            if (ingredientDefinitionId.HasValue && OutputProductId.HasValue)
+            if (ingredientDefinitionId.HasValue && OutputProductVariantId.HasValue)
             {
                 throw new BusinessException(RecipeErrorCodes.RecipeCannotHaveBothOutputs)
                     .WithData("RecipeId", Id);

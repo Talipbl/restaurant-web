@@ -19,7 +19,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
         {
         }
 
-        public async Task<List<Product>> GetAvailableProductsAsync(
+        public async Task<List<ProductVariant>> GetAvailableProductsAsync(
             Guid organizationUnitId,
             List<Guid>? categoryIds = null,
             bool? isActive = null,
@@ -36,7 +36,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
                 var query = await BuildQueryAsync(organizationUnitId, categoryIds, isActive, isAvailableInMenu, filter);
 
                 return await query
-                    .OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name)
+                    .OrderBy(v => v.DisplayOrder).ThenBy(v => v.Name)
                     .Skip(skipCount)
                     .Take(maxResultCount)
                     .ToListAsync(GetCancellationToken(cancellationToken));
@@ -59,7 +59,8 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
             }
         }
 
-        private async Task<IQueryable<Product>> BuildQueryAsync(
+        /// <summary>bkz. REST-203 - satışa açık kaydı artık ProductVariant'a bağlı; sahibi Product'ın filtre alanlarına göre süzülür.</summary>
+        private async Task<IQueryable<ProductVariant>> BuildQueryAsync(
             Guid organizationUnitId,
             List<Guid>? categoryIds,
             bool? isActive,
@@ -71,32 +72,34 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
             var query =
                 from link in dbContext.ProductOrganizationUnits
                 where link.OrganizationUnitId == organizationUnitId && link.IsAvailableForSale
-                join product in dbContext.Products on link.ProductId equals product.Id
-                select product;
+                join variant in dbContext.ProductVariants on link.ProductVariantId equals variant.Id
+                join product in dbContext.Products on variant.ProductId equals product.Id
+                select new { variant, product };
 
             if (categoryIds != null && categoryIds.Count > 0)
             {
-                query = query.Where(p => categoryIds.Contains(p.CategoryId));
+                query = query.Where(x => categoryIds.Contains(x.product.CategoryId));
             }
 
             if (isActive.HasValue)
             {
-                query = query.Where(p => p.IsActive == isActive.Value);
+                query = query.Where(x => x.product.IsActive == isActive.Value);
             }
 
             if (isAvailableInMenu.HasValue)
             {
-                query = query.Where(p => p.IsAvailableInMenu == isAvailableInMenu.Value);
+                query = query.Where(x => x.product.IsAvailableInMenu == isAvailableInMenu.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(filter))
             {
-                query = query.Where(p =>
-                    p.Name.Contains(filter) ||
-                    p.Code.Contains(filter));
+                query = query.Where(x =>
+                    x.product.Name.Contains(filter) ||
+                    x.product.Code.Contains(filter) ||
+                    x.variant.Code.Contains(filter));
             }
 
-            return query;
+            return query.Select(x => x.variant);
         }
     }
 }

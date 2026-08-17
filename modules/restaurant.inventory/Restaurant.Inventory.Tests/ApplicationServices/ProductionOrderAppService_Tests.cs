@@ -34,6 +34,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
 
     private readonly OrganizationUnit _branch;
@@ -49,6 +50,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
 
         _branch = new OrganizationUnit(Guid.NewGuid(), "Production Test Branch");
@@ -68,14 +70,20 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         return await _definitionRepository.InsertAsync(definition, autoSave: true);
     }
 
-    /// <summary>bkz. REST-201: ProductConsumptionResolver gerçek bir Product satırı üzerinden StockMode okuyor.</summary>
+    /// <summary>bkz. REST-201/203: ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
     private async Task<Guid> CreateProductAsync()
     {
         var product = new Product(
             Guid.NewGuid(), $"Product-{Guid.NewGuid():N}", $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
-            Guid.NewGuid(), price: 10m, unit: "pcs", currency: "TRY");
+            Guid.NewGuid());
         await _productRepository.InsertAsync(product, autoSave: true);
-        return product.Id;
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null,
+            $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: 10m, unit: "pcs", currency: "TRY", isDefault: true);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+        return variant.Id;
     }
 
     private async Task<Ingredient> CreateStockAsync(Guid definitionId, decimal initialStock, decimal unitCost, decimal wasteRate = 0)
@@ -97,7 +105,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     private async Task<Recipe> CreateProducibleRecipeAsync(Guid componentDefinitionId, decimal quantityPerPortion, Guid outputDefinitionId)
     {
         // bkz. REST-202: çıktısı ara ürün olan bir reçete aynı anda Product çıktısına sahip OLAMAZ.
-        var recipe = new Recipe(Guid.NewGuid(), outputProductId: null, portionSize: 1, portionUnit: "kg");
+        var recipe = new Recipe(Guid.NewGuid(), outputProductVariantId: null, portionSize: 1, portionUnit: "kg");
         recipe.AddItem(componentDefinitionId, quantityPerPortion, "kg");
         recipe.SetOutputIngredientDefinition(outputDefinitionId);
         return await _recipeRepository.InsertAsync(recipe, autoSave: true);
@@ -215,7 +223,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             var output = await CreateDefinitionAsync();
             await CreateStockAsync(output.Id, initialStock: 0, unitCost: 0m);
 
-            var recipe = new Recipe(Guid.NewGuid(), outputProductId: null, portionSize: 1, portionUnit: "kg");
+            var recipe = new Recipe(Guid.NewGuid(), outputProductVariantId: null, portionSize: 1, portionUnit: "kg");
             recipe.AddItem(sufficientDefinition.Id, 1m, "kg");
             recipe.AddItem(insufficientDefinition.Id, 5m, "kg"); // 5kg net, stokta yalnızca 1kg var
             recipe.SetOutputIngredientDefinition(output.Id);
@@ -282,7 +290,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
                 FiredAt = DateTime.Now,
                 Lines = new List<FiredOrderLineEto>
                 {
-                    new() { OrderLineId = 1, ProductId = pizzaProductId, Quantity = 1m } // 1 pizza * 2kg sos
+                    new() { OrderLineId = 1, ProductVariantId = pizzaProductId, Quantity = 1m } // 1 pizza * 2kg sos
                 }
             };
 

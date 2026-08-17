@@ -24,7 +24,8 @@ namespace Restaurant.Products.Services
             return new ProductSettingsDto
             {
                 MinimumProfitMarginPercentage = await SettingProvider.GetAsync<decimal>(ProductSettings.MinimumProfitMarginPercentage),
-                DefaultCurrency = await SettingProvider.GetOrNullAsync(ProductSettings.DefaultCurrency) ?? "TRY"
+                DefaultCurrency = await SettingProvider.GetOrNullAsync(ProductSettings.DefaultCurrency) ?? "TRY",
+                DefaultTaxRatePercentage = await SettingProvider.GetAsync<decimal>(ProductSettings.DefaultTaxRatePercentage)
             };
         }
 
@@ -38,6 +39,10 @@ namespace Restaurant.Products.Services
             await _settingManager.SetForCurrentTenantAsync(
                 ProductSettings.DefaultCurrency,
                 input.DefaultCurrency);
+
+            await _settingManager.SetForCurrentTenantAsync(
+                ProductSettings.DefaultTaxRatePercentage,
+                input.DefaultTaxRatePercentage.ToString(CultureInfo.InvariantCulture));
         }
     }
 }

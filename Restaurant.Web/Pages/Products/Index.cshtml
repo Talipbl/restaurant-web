@@ -107,6 +107,8 @@
                     <abp-input asp-for="NewProduct.Price" />
                     <abp-select asp-for="NewProduct.Currency" asp-items="Model.CurrencyItems" />
                     <abp-select asp-for="NewProduct.Unit" asp-items="Model.UnitItems" />
+                    <abp-input asp-for="NewProduct.TaxRate" />
+                    <div class="form-text mb-2">@L["TaxRateHint"]</div>
                     <abp-input asp-for="NewProduct.ImageUrl" />
                     <abp-input asp-for="NewProduct.IsAvailableInMenu" />
                     <abp-input asp-for="NewProduct.DisplayOrder" />
@@ -193,6 +195,8 @@
                     </abp-select>
                     <abp-input asp-for="EditingProduct.Price" />
                     <abp-select asp-for="EditingProduct.Unit" asp-items="Model.UnitItems" />
+                    <abp-input asp-for="EditingProduct.TaxRate" />
+                    <div class="form-text mb-2">@L["TaxRateHint"]</div>
                     <abp-input asp-for="EditingProduct.ImageUrl" />
                     <abp-input asp-for="EditingProduct.IsAvailableInMenu" />
                     <abp-input asp-for="EditingProduct.DisplayOrder" />
@@ -245,6 +249,7 @@
         <div class="modal-content">
             <form id="manageBranchesForm">
                 <input type="hidden" id="ManageBranches_ProductId" />
+                <input type="hidden" id="ManageBranches_Context" value="product" />
                 <div class="modal-header">
                     <h5 class="modal-title">@L["ManageBranches"] <small class="text-muted" id="ManageBranches_ProductName"></small></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -266,6 +271,28 @@
                             <div class="text-muted">@L["NoBranchesFound"]</div>
                         }
                     </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Modifier Groups Modal (bkz. REST-183 - ürün-seviyesi atama, Şubeler ile AYNI desen) -->
+<div class="modal fade" id="manageModifierGroupsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="manageModifierGroupsForm">
+                <input type="hidden" id="ManageModifierGroups_ProductId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">@L["AssignModifierGroups"] <small class="text-muted" id="ManageModifierGroups_ProductName"></small></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="border rounded p-2" id="ManageModifierGroups_Checkboxes"></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
@@ -310,6 +337,175 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
                 <button type="button" class="btn btn-primary" id="AllergensModal_SaveButton">@L["Save"]</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Variants Modal (shared, populated dynamically per ürün - bkz. REST-182) -->
+<div class="modal fade" id="manageVariantsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <input type="hidden" id="ManageVariants_ProductId" />
+            <div class="modal-header">
+                <h5 class="modal-title">@L["Variants"] &mdash; <span id="ManageVariantsModal_ProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- List view -->
+            <div id="ManageVariants_ListView">
+                <div class="modal-body">
+                    <button type="button" class="btn btn-sm btn-primary mb-2" id="ManageVariants_NewButton">
+                        <i class="fa fa-plus"></i> @L["NewVariant"]
+                    </button>
+                    <div id="ManageVariants_TableBody"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+                </div>
+            </div>
+
+            <!-- Form view (create/edit) -->
+            <form id="ManageVariants_Form" hidden>
+                <input type="hidden" id="ManageVariants_EditingVariantId" />
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label">@L["VariantName"]</label>
+                        <input type="text" class="form-control" id="ManageVariants_Name" maxlength="200" />
+                        <div class="form-text">@L["VariantNameHint"]</div>
+                    </div>
+                    <div class="mb-2" id="ManageVariants_CodeGroup">
+                        <label class="form-label">@L["VariantCode"]</label>
+                        <input type="text" class="form-control" id="ManageVariants_Code" maxlength="50" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label">@L["Price"]</label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="ManageVariants_Price" required />
+                        </div>
+                        <div class="col-6" id="ManageVariants_CurrencyGroup">
+                            <label class="form-label">@L["Currency"]</label>
+                            <select class="form-select" id="ManageVariants_Currency">
+                                @foreach (var currency in Model.CurrencyItems)
+                                {
+                                    <option value="@currency.Value">@currency.Text</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label">@L["Unit"]</label>
+                            <select class="form-select" id="ManageVariants_Unit">
+                                @foreach (var unit in Model.UnitItems)
+                                {
+                                    <option value="@unit.Value">@unit.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">@L["DisplayOrder"]</label>
+                            <input type="number" class="form-control" id="ManageVariants_DisplayOrder" value="0" />
+                        </div>
+                    </div>
+
+                    <label class="form-label mt-2">@L["StockMode"]</label>
+                    <select class="form-select" id="ManageVariants_StockMode">
+                        <option value="0">@L["StockModeRecipe"]</option>
+                        <option value="1">@L["StockModeDirectStockLink"]</option>
+                        <option value="2">@L["StockModeNone"]</option>
+                    </select>
+                    <div class="form-text mb-2">@L["StockModeHint"]</div>
+                    <div id="ManageVariants_StockLinkGroup" hidden>
+                        <label class="form-label">@L["StockIngredient"]</label>
+                        <select class="form-select mb-2" id="ManageVariants_StockIngredientDefinitionId">
+                            <option value="">@L["SelectStockIngredient"]</option>
+                            @foreach (var ingredient in Model.Ingredients)
+                            {
+                                <option value="@ingredient.Id">@ingredient.Name (@ingredient.Code)</option>
+                            }
+                        </select>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label">@L["StockQuantity"]</label>
+                                <input type="number" step="0.0001" class="form-control" id="ManageVariants_StockQuantity" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">@L["StockUnit"]</label>
+                                <select class="form-select" id="ManageVariants_StockUnitCode">
+                                    @foreach (var unit in Model.UnitItems)
+                                    {
+                                        <option value="@unit.Value">@unit.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="ManageVariants_BackButton">@L["BackToList"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Variant Prices Modal (shared, populated dynamically per varyant - bkz. REST-180) -->
+<div class="modal fade" id="manageVariantPricesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <input type="hidden" id="ManageVariantPrices_VariantId" />
+            <div class="modal-header">
+                <h5 class="modal-title">@L["Prices"] &mdash; <span id="ManageVariantPricesModal_VariantName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- List view -->
+            <div id="ManageVariantPrices_ListView">
+                <div class="modal-body">
+                    <button type="button" class="btn btn-sm btn-primary mb-2" id="ManageVariantPrices_NewButton">
+                        <i class="fa fa-plus"></i> @L["NewPrice"]
+                    </button>
+                    <div id="ManageVariantPrices_TableBody"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+                </div>
+            </div>
+
+            <!-- Form view (create/update - upsert) -->
+            <form id="ManageVariantPrices_Form" hidden>
+                <input type="hidden" id="ManageVariantPrices_EditingPriceId" />
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label">@L["Branch"]</label>
+                        <select class="form-select" id="ManageVariantPrices_OrganizationUnitId" required>
+                            <option value="">@L["SelectBranch"]</option>
+                            @foreach (var item in Model.OrganizationUnitItems)
+                            {
+                                <option value="@item.Value">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">@L["SalesChannel"]</label>
+                        <select class="form-select" id="ManageVariantPrices_SalesChannel">
+                            <option value="">@L["AllChannels"]</option>
+                            <option value="1">@L["SalesChannelInStore"]</option>
+                            <option value="2">@L["SalesChannelPhone"]</option>
+                            <option value="3">@L["SalesChannelOnlinePlatform"]</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">@L["Price"]</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="ManageVariantPrices_Price" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="ManageVariantPrices_BackButton">@L["BackToList"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
