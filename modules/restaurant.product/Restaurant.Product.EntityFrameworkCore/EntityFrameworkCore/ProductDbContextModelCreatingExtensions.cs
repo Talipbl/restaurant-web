@@ -631,5 +631,296 @@ public static class ProductDbContextModelCreatingExtensions
             b.HasIndex(x => x.ModifierGroupId)
                 .HasDatabaseName("IX_Product_ProductModifierGroupAssignments_ModifierGroupId");
         });
+
+        /* ========================================
+         * PRODUCT COMPONENT (bkz. REST-184 - kombo/set menü bileşeni, ProductVariantPrice İLE AYNI
+         * desen: FK yok, cross-referans bütünlüğü Application katmanında sağlanır)
+         * ======================================== */
+        builder.Entity<ProductComponent>(b =>
+        {
+            b.ToTable(ProductDbProperties.DbTablePrefix + "ProductComponents", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.ProductVariantId)
+                .IsRequired();
+
+            b.Property(x => x.ComponentProductVariantId)
+                .IsRequired();
+
+            b.Property(x => x.Quantity)
+                .HasPrecision(18, 4);
+
+            b.HasIndex(x => new { x.ProductVariantId, x.ComponentProductVariantId })
+                .IsUnique()
+                .HasDatabaseName("IX_Product_ProductComponents_ProductVariantId_ComponentProductVariantId");
+
+            b.HasIndex(x => x.ComponentProductVariantId)
+                .HasDatabaseName("IX_Product_ProductComponents_ComponentProductVariantId");
+        });
+
+        /* ========================================
+         * MENU (bkz. REST-184 - zaman/gün/şube/kanal bazlı ürün gruplandırması, ModifierGroup İLE
+         * AYNI tenant-geneli paylaşılan master data deseni; OrganizationUnits/SalesChannels owned
+         * koleksiyonları Recipe.OrganizationUnits İLE AYNI "boş=kısıtsız" deseni)
+         * ======================================== */
+        builder.Entity<Menu>(b =>
+        {
+            b.ToTable(ProductDbProperties.DbTablePrefix + "Menus", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.Name)
+                .IsRequired()
+                .HasMaxLength(MenuConsts.MaxNameLength);
+
+            b.Property(x => x.Code)
+                .IsRequired()
+                .HasMaxLength(MenuConsts.MaxCodeLength);
+
+            b.Property(x => x.StartTime)
+                .IsRequired(false);
+
+            b.Property(x => x.EndTime)
+                .IsRequired(false);
+
+            b.Property(x => x.ApplicableDays)
+                .HasConversion<int>();
+
+            b.Property(x => x.DisplayOrder)
+                .HasDefaultValue(0);
+
+            b.OwnsMany(x => x.OrganizationUnits, ou =>
+            {
+                ou.ToTable(ProductDbProperties.DbTablePrefix + "MenuOrganizationUnits", ProductDbProperties.DbSchema);
+
+                ou.WithOwner()
+                    .HasForeignKey("MenuId");
+
+                ou.HasKey(x => x.Id);
+
+                ou.Property(x => x.Id)
+                    .ValueGeneratedNever();
+
+                ou.Property(x => x.OrganizationUnitId)
+                    .IsRequired();
+
+                ou.HasIndex("MenuId", nameof(MenuOrganizationUnit.OrganizationUnitId))
+                    .IsUnique()
+                    .HasDatabaseName("IX_Product_MenuOrganizationUnits_MenuId_OrganizationUnitId");
+            });
+
+            b.OwnsMany(x => x.SalesChannels, sc =>
+            {
+                sc.ToTable(ProductDbProperties.DbTablePrefix + "MenuSalesChannels", ProductDbProperties.DbSchema);
+
+                sc.WithOwner()
+                    .HasForeignKey("MenuId");
+
+                sc.Property(x => x.Channel)
+                    .HasConversion<int>();
+
+                sc.HasKey("MenuId", nameof(MenuSalesChannel.Channel));
+            });
+
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(Menu.Code))
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Product_Menus_TenantId_Code");
+
+            b.HasIndex(x => x.TenantId);
+
+            b.HasIndex(x => x.IsActive)
+                .HasDatabaseName("IX_Product_Menus_IsActive");
+        });
+
+        /* ========================================
+         * MENU ITEM (bkz. REST-184 - ProductModifierGroupAssignment İLE BİREBİR AYNI desen)
+         * ======================================== */
+        builder.Entity<MenuItem>(b =>
+        {
+            b.ToTable(ProductDbProperties.DbTablePrefix + "MenuItems", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.MenuId)
+                .IsRequired();
+
+            b.Property(x => x.ProductVariantId)
+                .IsRequired();
+
+            b.Property(x => x.DisplayOrder)
+                .HasDefaultValue(0);
+
+            b.HasIndex(x => new { x.MenuId, x.ProductVariantId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Product_MenuItems_MenuId_ProductVariantId");
+
+            b.HasIndex(x => x.ProductVariantId)
+                .HasDatabaseName("IX_Product_MenuItems_ProductVariantId");
+        });
+
+        /* ========================================
+         * CAMPAIGN (bkz. REST-185 - zaman/gün/tarih-aralığı/ürün/varyant/kategori/menü/şube/kanal
+         * bazlı indirim kampanyaları; Menu İLE AYNI tenant-geneli paylaşılan master data + owned-
+         * koleksiyon "boş=kısıtsız" deseni, ProductVariants/Categories/Menus scope'u için de AYNI
+         * desen genişletilmiş)
+         * ======================================== */
+        builder.Entity<Campaign>(b =>
+        {
+            b.ToTable(ProductDbProperties.DbTablePrefix + "Campaigns", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.Name)
+                .IsRequired()
+                .HasMaxLength(CampaignConsts.MaxNameLength);
+
+            b.Property(x => x.Code)
+                .IsRequired()
+                .HasMaxLength(CampaignConsts.MaxCodeLength);
+
+            b.Property(x => x.DiscountType)
+                .HasConversion<int>();
+
+            b.Property(x => x.DiscountValue)
+                .HasPrecision(18, 2);
+
+            b.Property(x => x.StartTime)
+                .IsRequired(false);
+
+            b.Property(x => x.EndTime)
+                .IsRequired(false);
+
+            b.Property(x => x.ApplicableDays)
+                .HasConversion<int>();
+
+            b.Property(x => x.ValidFrom)
+                .IsRequired(false);
+
+            b.Property(x => x.ValidTo)
+                .IsRequired(false);
+
+            b.Property(x => x.DisplayOrder)
+                .HasDefaultValue(0);
+
+            b.OwnsMany(x => x.OrganizationUnits, ou =>
+            {
+                ou.ToTable(ProductDbProperties.DbTablePrefix + "CampaignOrganizationUnits", ProductDbProperties.DbSchema);
+
+                ou.WithOwner()
+                    .HasForeignKey("CampaignId");
+
+                ou.HasKey(x => x.Id);
+
+                ou.Property(x => x.Id)
+                    .ValueGeneratedNever();
+
+                ou.Property(x => x.OrganizationUnitId)
+                    .IsRequired();
+
+                ou.HasIndex("CampaignId", nameof(CampaignOrganizationUnit.OrganizationUnitId))
+                    .IsUnique()
+                    .HasDatabaseName("IX_Product_CampaignOrganizationUnits_CampaignId_OrganizationUnitId");
+            });
+
+            b.OwnsMany(x => x.SalesChannels, sc =>
+            {
+                sc.ToTable(ProductDbProperties.DbTablePrefix + "CampaignSalesChannels", ProductDbProperties.DbSchema);
+
+                sc.WithOwner()
+                    .HasForeignKey("CampaignId");
+
+                sc.Property(x => x.Channel)
+                    .HasConversion<int>();
+
+                sc.HasKey("CampaignId", nameof(CampaignSalesChannel.Channel));
+            });
+
+            b.OwnsMany(x => x.ProductVariants, pv =>
+            {
+                pv.ToTable(ProductDbProperties.DbTablePrefix + "CampaignProductVariants", ProductDbProperties.DbSchema);
+
+                pv.WithOwner()
+                    .HasForeignKey("CampaignId");
+
+                pv.HasKey(x => x.Id);
+
+                pv.Property(x => x.Id)
+                    .ValueGeneratedNever();
+
+                pv.Property(x => x.ProductVariantId)
+                    .IsRequired();
+
+                pv.HasIndex("CampaignId", nameof(CampaignProductVariant.ProductVariantId))
+                    .IsUnique()
+                    .HasDatabaseName("IX_Product_CampaignProductVariants_CampaignId_ProductVariantId");
+            });
+
+            b.OwnsMany(x => x.Categories, cc =>
+            {
+                cc.ToTable(ProductDbProperties.DbTablePrefix + "CampaignCategories", ProductDbProperties.DbSchema);
+
+                cc.WithOwner()
+                    .HasForeignKey("CampaignId");
+
+                cc.HasKey(x => x.Id);
+
+                cc.Property(x => x.Id)
+                    .ValueGeneratedNever();
+
+                cc.Property(x => x.CategoryId)
+                    .IsRequired();
+
+                cc.HasIndex("CampaignId", nameof(CampaignCategory.CategoryId))
+                    .IsUnique()
+                    .HasDatabaseName("IX_Product_CampaignCategories_CampaignId_CategoryId");
+            });
+
+            b.OwnsMany(x => x.Menus, cm =>
+            {
+                cm.ToTable(ProductDbProperties.DbTablePrefix + "CampaignMenus", ProductDbProperties.DbSchema);
+
+                cm.WithOwner()
+                    .HasForeignKey("CampaignId");
+
+                cm.HasKey(x => x.Id);
+
+                cm.Property(x => x.Id)
+                    .ValueGeneratedNever();
+
+                cm.Property(x => x.MenuId)
+                    .IsRequired();
+
+                cm.HasIndex("CampaignId", nameof(CampaignMenu.MenuId))
+                    .IsUnique()
+                    .HasDatabaseName("IX_Product_CampaignMenus_CampaignId_MenuId");
+            });
+
+            b.Property<Guid>("TenantIdForUniqueness")
+                .HasComputedColumnSql("COALESCE([TenantId], '00000000-0000-0000-0000-000000000000')", stored: true);
+
+            b.HasIndex("TenantIdForUniqueness", nameof(Campaign.Code))
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Product_Campaigns_TenantId_Code");
+
+            b.HasIndex(x => x.TenantId);
+
+            b.HasIndex(x => x.IsActive)
+                .HasDatabaseName("IX_Product_Campaigns_IsActive");
+        });
     }
 }

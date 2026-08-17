@@ -69,5 +69,11 @@ namespace Restaurant.Order.Services
         /// reddedilir (bkz. Order.ApplyDiscount).
         /// </summary>
         Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input);
+
+        /// <summary>
+        /// bkz. REST-185 - belirli bir tarih aralığındaki (opsiyonel şube bazlı) siparişlerin
+        /// indirimin kâr marjına etkisini (net fiyat üzerinden - bkz. REST-181) raporlar.
+        /// </summary>
+        Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null);
     }
 }

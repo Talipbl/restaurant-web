@@ -286,6 +286,23 @@
       }, ajaxParams));
     };
 
+    // bkz. REST-184
+
+    restaurant.products.controllers.product.getVariantComponents = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/components',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.product.setVariantComponents = function(id, components, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/products/variants/' + id + '/components',
+        type: 'PUT',
+        data: JSON.stringify(components)
+      }, ajaxParams));
+    };
+
     // bkz. REST-183
 
     restaurant.products.controllers.product.getModifierGroupIds = function(id, ajaxParams) {
@@ -395,6 +412,126 @@
         url: abp.appPath + 'api/modifier-groups/options/branch-settings/' + id + '',
         type: 'DELETE',
         dataType: null
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.products.controllers.menu (bkz. REST-184)
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.products.controllers.menu');
+
+    restaurant.products.controllers.menu.getList = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/menus',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.menu.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/menus/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.menu.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/menus',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.menu.update = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/menus/' + id + '',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.menu['delete'] = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/menus/' + id + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.menu.activate = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/menus/' + id + '/activate',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.menu.deactivate = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/menus/' + id + '/deactivate',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+  })();
+
+  // controller restaurant.products.controllers.campaign (bkz. REST-185)
+
+  (function(){
+
+    abp.utils.createNamespace(window, 'restaurant.products.controllers.campaign');
+
+    restaurant.products.controllers.campaign.getList = function(ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/campaigns',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.campaign.get = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/campaigns/' + id + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.campaign.create = function(input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/campaigns',
+        type: 'POST',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.campaign.update = function(id, input, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/campaigns/' + id + '',
+        type: 'PUT',
+        data: JSON.stringify(input)
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.campaign['delete'] = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/campaigns/' + id + '',
+        type: 'DELETE',
+        dataType: null
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.campaign.activate = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/campaigns/' + id + '/activate',
+        type: 'POST'
+      }, ajaxParams));
+    };
+
+    restaurant.products.controllers.campaign.deactivate = function(id, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/campaigns/' + id + '/deactivate',
+        type: 'POST'
       }, ajaxParams));
     };
 

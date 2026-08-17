@@ -131,6 +131,7 @@
     "Permission:TakePayment": "Take Payment",
     "Permission:ManualReturn": "Manual Stock Return",
     "Permission:ApplyDiscount": "Apply Discount",
+    "Permission:ViewDiscountMarginReport": "View Discount/Margin Report",
 
     "DiscountAmount": "Discount",
     "TaxRate": "Tax Rate",
@@ -160,9 +161,28 @@
     "Order:ModifierOptionInactive": "The selected modifier option is not available for sale at this branch.",
     "Order:RequiredModifierGroupNotSelected": "A selection is required from a required modifier group.",
     "Order:MultipleOptionsSelectedForSingleSelectGroup": "Only one option can be selected from a single-select group.",
+    "Order:ProductNotAvailableOnActiveMenu": "This product is not available on any active menu right now.",
 
     "Modifiers": "Modifiers",
     "ModifierCharge": "Modifier Charge",
-    "NoModifiersSelected": "No modifiers selected"
+    "NoModifiersSelected": "No modifiers selected",
+
+    "DiscountMarginReport": "Discount / Margin Report",
+    "FromDate": "From Date",
+    "ToDate": "To Date",
+    "Branch": "Branch",
+    "AllBranches": "All Branches",
+    "GrossRevenue": "Gross Revenue",
+    "TotalDiscountAmount": "Total Discount",
+    "NetRevenueAfterDiscount": "Net Revenue After Discount",
+    "TotalCost": "Total Cost",
+    "NetRevenueExcludingTax": "Net Revenue (Excl. Tax)",
+    "MarginBeforeDiscount": "Margin Before Discount",
+    "MarginAfterDiscount": "Margin After Discount",
+    "MarginPercentBeforeDiscount": "Margin % Before Discount",
+    "MarginPercentAfterDiscount": "Margin % After Discount",
+    "OrderCount": "Order Count",
+    "LineCount": "Line Count",
+    "GenerateReport": "Generate Report"
   }
 }

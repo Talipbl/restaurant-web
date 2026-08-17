@@ -1,7 +1,7 @@
 namespace Restaurant.Products.Enums
 {
     /// <summary>
-    /// Bir ürünün satıldığında stoktan ne düşeceğini belirler (bkz. REST-200). Üç durum
+    /// Bir ürünün satıldığında stoktan ne düşeceğini belirler (bkz. REST-200/REST-184). Dört durum
     /// birbirini dışlar - bir ürün aynı anda birden fazla modda olamaz.
     /// </summary>
     public enum ProductStockMode
@@ -13,6 +13,9 @@ namespace Restaurant.Products.Enums
         DirectStockLink = 1,
 
         /// <summary>Stok hareketi yoktur; bilinçli bir tercihtir. Örn. kuver, servis ücreti, garsoniye.</summary>
-        None = 2
+        None = 2,
+
+        /// <summary>bkz. REST-184 - kombo/set menü; bileşenleri ProductComponent üzerinden ayrı ProductVariant'lardır.</summary>
+        Composite = 3
     }
 }

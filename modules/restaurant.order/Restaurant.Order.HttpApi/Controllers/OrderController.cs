@@ -171,5 +171,15 @@ namespace Restaurant.Order.Controllers
         {
             return await _orderAppService.ApplyDiscountAsync(id, input);
         }
+
+        /// <summary>
+        /// bkz. REST-185 - indirimin kâr marjına etkisini (net fiyat üzerinden) raporlar.
+        /// </summary>
+        [HttpGet("discount-margin-report")]
+        public async Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(
+            [FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, [FromQuery] Guid? organizationUnitId = null)
+        {
+            return await _orderAppService.GetDiscountMarginReportAsync(fromDate, toDate, organizationUnitId);
+        }
     }
 }

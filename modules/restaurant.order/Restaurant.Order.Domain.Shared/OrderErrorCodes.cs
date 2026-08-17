@@ -69,5 +69,10 @@
         public const string ModifierOptionInactive = "Order:ModifierOptionInactive";
         public const string RequiredModifierGroupNotSelected = "Order:RequiredModifierGroupNotSelected";
         public const string MultipleOptionsSelectedForSingleSelectGroup = "Order:MultipleOptionsSelectedForSingleSelectGroup";
+
+        /* ========================================
+         * MENU (REST-184)
+         * ======================================== */
+        public const string ProductNotAvailableOnActiveMenu = "Order:ProductNotAvailableOnActiveMenu";
     }
 }

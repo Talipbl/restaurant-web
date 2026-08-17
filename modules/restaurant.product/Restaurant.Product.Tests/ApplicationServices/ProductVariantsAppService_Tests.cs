@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Products.Dtos;
@@ -244,6 +245,157 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
             history[0].Cost.ShouldBe(40m);
         });
     }
+
+    #region Kombo Bileşenleri (REST-184)
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Save_And_Return_Components()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-001");
+            var burgerVariantId = await CreateVariantAsync(category.Id, "COMBO-001-BURGER");
+            var friesVariantId = await CreateVariantAsync(category.Id, "COMBO-001-FRIES");
+
+            var saved = await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 1m },
+                new() { ComponentProductVariantId = friesVariantId, Quantity = 2m }
+            });
+
+            saved.Count.ShouldBe(2);
+
+            var fetched = await _productVariantsAppService.GetComponentsAsync(comboVariantId);
+            fetched.Count.ShouldBe(2);
+            fetched.ShouldContain(c => c.ComponentProductVariantId == burgerVariantId && c.Quantity == 1m);
+            fetched.ShouldContain(c => c.ComponentProductVariantId == friesVariantId && c.Quantity == 2m);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Fully_Replace_On_Second_Call()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-002");
+            var burgerVariantId = await CreateVariantAsync(category.Id, "COMBO-002-BURGER");
+            var friesVariantId = await CreateVariantAsync(category.Id, "COMBO-002-FRIES");
+            var colaVariantId = await CreateVariantAsync(category.Id, "COMBO-002-COLA");
+
+            await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 1m },
+                new() { ComponentProductVariantId = friesVariantId, Quantity = 1m }
+            });
+
+            // İkinci çağrı: fries kaldırılır (miktar değişmez), cola eklenir, burger miktarı güncellenir
+            var replaced = await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 3m },
+                new() { ComponentProductVariantId = colaVariantId, Quantity = 1m }
+            });
+
+            replaced.Count.ShouldBe(2);
+            replaced.ShouldContain(c => c.ComponentProductVariantId == burgerVariantId && c.Quantity == 3m);
+            replaced.ShouldContain(c => c.ComponentProductVariantId == colaVariantId);
+            replaced.ShouldNotContain(c => c.ComponentProductVariantId == friesVariantId);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Reject_Direct_Self_Reference()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-SELF");
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+                {
+                    new() { ComponentProductVariantId = comboVariantId, Quantity = 1m }
+                }));
+
+            exception.Code.ShouldBe(ProductErrorCodes.CircularComponentReference);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Reject_Transitive_Circular_Reference()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var variantAId = await CreateVariantAsync(category.Id, "COMBO-CYCLE-A");
+            var variantBId = await CreateVariantAsync(category.Id, "COMBO-CYCLE-B");
+
+            // A -> B (geçerli)
+            await _productVariantsAppService.SetComponentsAsync(variantAId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = variantBId, Quantity = 1m }
+            });
+
+            // B -> A (A zaten B'yi içeriyor - dairesel)
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _productVariantsAppService.SetComponentsAsync(variantBId, new List<SetProductComponentDto>
+                {
+                    new() { ComponentProductVariantId = variantAId, Quantity = 1m }
+                }));
+
+            exception.Code.ShouldBe(ProductErrorCodes.CircularComponentReference);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Reject_Depth_Exceeded()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+
+            // Zincir: v0 -> v1 -> v2 -> v3 -> v4 -> v5 -> v6 (6 hop/seviye, maxDepth=5'i aşıyor -
+            // BFS derinliği "doğrudan çocuk=1" olarak saydığından 7 varyant/6 hop gerekiyor).
+            var variantIds = new List<Guid>();
+            for (var i = 0; i <= 6; i++)
+            {
+                variantIds.Add(await CreateVariantAsync(category.Id, $"COMBO-DEEP-{i}"));
+            }
+
+            for (var i = 5; i >= 0; i--)
+            {
+                var current = variantIds[i];
+                var next = variantIds[i + 1];
+
+                if (i == 0)
+                {
+                    var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                        await _productVariantsAppService.SetComponentsAsync(current, new List<SetProductComponentDto>
+                        {
+                            new() { ComponentProductVariantId = next, Quantity = 1m }
+                        }));
+
+                    exception.Code.ShouldBe(ProductErrorCodes.ComponentDepthExceeded);
+                }
+                else
+                {
+                    await _productVariantsAppService.SetComponentsAsync(current, new List<SetProductComponentDto>
+                    {
+                        new() { ComponentProductVariantId = next, Quantity = 1m }
+                    });
+                }
+            }
+        });
+    }
+
+    private async Task<Guid> CreateVariantAsync(Guid categoryId, string code)
+    {
+        var product = await _productsAppService.CreateAsync(NewProduct(code, code, categoryId));
+        return (await _productVariantsAppService.GetListAsync(product.Id)).Single().Id;
+    }
+
+    #endregion
 
     private static CreateProductDto NewProduct(string name, string code, Guid categoryId, decimal price = 10m)
     {

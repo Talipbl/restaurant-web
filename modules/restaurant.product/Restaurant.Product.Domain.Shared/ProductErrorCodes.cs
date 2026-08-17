@@ -40,4 +40,18 @@ public static class ProductErrorCodes
      * ======================================== */
     public const string DuplicateModifierGroupCode = "Product:DuplicateModifierGroupCode";
     public const string ModifierGroupRequiresAtLeastOneOption = "Product:ModifierGroupRequiresAtLeastOneOption";
+
+    /* ========================================
+     * MENU / PRODUCT COMPONENT (REST-184)
+     * ======================================== */
+    public const string DuplicateMenuCode = "Product:DuplicateMenuCode";
+    public const string CircularComponentReference = "Product:CircularComponentReference";
+    public const string ComponentDepthExceeded = "Product:ComponentDepthExceeded";
+
+    /* ========================================
+     * CAMPAIGN (REST-185)
+     * ======================================== */
+    public const string DuplicateCampaignCode = "Product:DuplicateCampaignCode";
+    public const string InvalidCampaignDiscountValue = "Product:InvalidCampaignDiscountValue";
+    public const string CampaignValidToBeforeValidFrom = "Product:CampaignValidToBeforeValidFrom";
 }

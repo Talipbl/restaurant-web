@@ -35,6 +35,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
     private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
+    private readonly IRepository<ProductComponent, Guid> _productComponentRepository;
     private readonly ISettingManager _settingManager;
 
     public OrderLineFiredEventHandler_Tests()
@@ -48,6 +49,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _modifierGroupRepository = GetRequiredService<IRepository<ModifierGroup, Guid>>();
         _modifierOptionRepository = GetRequiredService<IRepository<ModifierOption, Guid>>();
+        _productComponentRepository = GetRequiredService<IRepository<ProductComponent, Guid>>();
         _settingManager = GetRequiredService<ISettingManager>();
     }
 
@@ -690,6 +692,192 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 
             var transactions = await _stockTransactionRepository.GetListAsync(x => x.Type == StockTransactionType.Sale);
             transactions.ShouldBeEmpty();
+        });
+    }
+
+    #endregion
+
+    #region Kombo (REST-184)
+
+    private async Task<Guid> CreateCompositeProductAsync()
+    {
+        var product = new Product(
+            Guid.NewGuid(),
+            $"Product-{Guid.NewGuid():N}",
+            $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
+            Guid.NewGuid());
+        await _productRepository.InsertAsync(product, autoSave: true);
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null,
+            $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: 10m, unit: "pcs", currency: "TRY", isDefault: true);
+        variant.SetStockMode(ProductStockMode.Composite, null, null, null);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+        return variant.Id;
+    }
+
+    private async Task AddComponentAsync(Guid compositeVariantId, Guid componentVariantId, decimal quantity)
+    {
+        var component = new ProductComponent(Guid.NewGuid(), compositeVariantId, componentVariantId, quantity);
+        await _productComponentRepository.InsertAsync(component, autoSave: true);
+    }
+
+    [Fact]
+    public async Task HandleEventAsync_Should_Sum_DirectStockLink_Components_Scaled_By_Order_Quantity()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var beefDefinition = await CreateDefinitionAsync();
+            var potatoDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(beefDefinition.Id, branchId, initialStock: 100);
+            await CreateStockAsync(potatoDefinition.Id, branchId, initialStock: 100);
+
+            var burgerVariantId = await CreateDirectStockLinkProductAsync(beefDefinition.Id, quantity: 0.2m, unitCode: "kg");
+            var friesVariantId = await CreateDirectStockLinkProductAsync(potatoDefinition.Id, quantity: 0.15m, unitCode: "kg");
+
+            var comboVariantId = await CreateCompositeProductAsync();
+            await AddComponentAsync(comboVariantId, burgerVariantId, quantity: 1m);
+            await AddComponentAsync(comboVariantId, friesVariantId, quantity: 2m);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductVariantId = comboVariantId, Quantity = 3m } // 3 kombo
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var beefIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == beefDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+            var potatoIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == potatoDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            beefIngredient.CurrentStock.ShouldBe(99.4m); // 100 - (3 * 1 * 0.2)
+            potatoIngredient.CurrentStock.ShouldBe(99.1m); // 100 - (3 * 2 * 0.15)
+        });
+    }
+
+    [Fact]
+    public async Task HandleEventAsync_Should_Recursively_Expand_Recipe_Mode_Component()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var beefDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(beefDefinition.Id, branchId, initialStock: 100);
+
+            var burgerVariantId = await CreateProductAsync(); // varsayılan StockMode=Recipe
+            await CreateRecipeAsync(burgerVariantId, beefDefinition.Id, quantityPerPortion: 0.3m);
+
+            var comboVariantId = await CreateCompositeProductAsync();
+            await AddComponentAsync(comboVariantId, burgerVariantId, quantity: 2m); // kombo başına 2 burger
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductVariantId = comboVariantId, Quantity = 1m } // 1 kombo
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var beefIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == beefDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            beefIngredient.CurrentStock.ShouldBe(99.4m); // 100 - (1 kombo * 2 burger * 0.3kg)
+        });
+    }
+
+    [Fact]
+    public async Task HandleEventAsync_Should_Resolve_Nested_Composite_Two_Levels_Deep()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var sauceDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(sauceDefinition.Id, branchId, initialStock: 100);
+
+            var sauceVariantId = await CreateDirectStockLinkProductAsync(sauceDefinition.Id, quantity: 0.1m, unitCode: "kg");
+
+            var innerComboVariantId = await CreateCompositeProductAsync(); // "İkili Sos Paketi"
+            await AddComponentAsync(innerComboVariantId, sauceVariantId, quantity: 2m);
+
+            var outerComboVariantId = await CreateCompositeProductAsync(); // "Aile Menüsü" - içinde İkili Sos Paketi var
+            await AddComponentAsync(outerComboVariantId, innerComboVariantId, quantity: 1m);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductVariantId = outerComboVariantId, Quantity = 1m }
+            });
+
+            await _handler.HandleEventAsync(eventData);
+
+            var sauceIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == sauceDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            sauceIngredient.CurrentStock.ShouldBe(99.8m); // 100 - (1 * 1 * 2 * 0.1)
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-184 - ProductVariantsAppService.SetComponentsAsync yazma-zamanında dairesel
+    /// referansı reddeder; bu test resolver'ın KENDİ (runtime) korumasını, doğrulamayı BYPASS
+    /// EDEREK repository'ye DOĞRUDAN dairesel veri yazıp izole doğrular - Recipe'nin "sessiz son
+    /// savunma hattı, satış akışını bloke etme" felsefesiyle AYNI.
+    /// </summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Not_Throw_On_Circular_Composite_Reference()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var variantAId = await CreateCompositeProductAsync();
+            var variantBId = await CreateCompositeProductAsync();
+
+            await AddComponentAsync(variantAId, variantBId, quantity: 1m);
+            await AddComponentAsync(variantBId, variantAId, quantity: 1m); // dairesel - validasyonu bypass ederek doğrudan repository'ye yazıldı
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductVariantId = variantAId, Quantity = 1m }
+            });
+
+            await Should.NotThrowAsync(() => _handler.HandleEventAsync(eventData));
+        });
+    }
+
+    [Fact]
+    public async Task HandleEventAsync_Should_Not_Throw_When_Composite_Chain_Exceeds_Max_Depth()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var beefDefinition = await CreateDefinitionAsync();
+            await CreateStockAsync(beefDefinition.Id, branchId, initialStock: 100);
+
+            // Zincir: v0 -> v1 -> v2 -> v3 -> v4 -> v5 -> v6 (7 seviye, maxDepth=5'i aşıyor)
+            var leafVariantId = await CreateDirectStockLinkProductAsync(beefDefinition.Id, quantity: 1m, unitCode: "kg");
+
+            var previousId = leafVariantId;
+            Guid topVariantId = default;
+            for (var i = 0; i < 7; i++)
+            {
+                var currentId = await CreateCompositeProductAsync();
+                await AddComponentAsync(currentId, previousId, quantity: 1m);
+                previousId = currentId;
+                topVariantId = currentId;
+            }
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductVariantId = topVariantId, Quantity = 1m }
+            });
+
+            await Should.NotThrowAsync(() => _handler.HandleEventAsync(eventData));
+
+            // Derinlik aşıldığı için en dipteki yaprağa hiç ulaşılamaz - stok DEĞİŞMEMELİ.
+            var beefIngredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == beefDefinition.Id && x.OrganizationUnitId == branchId)).Single();
+            beefIngredient.CurrentStock.ShouldBe(100m);
         });
     }
 

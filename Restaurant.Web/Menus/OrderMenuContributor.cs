@@ -44,6 +44,15 @@ public class OrderMenuContributor : IMenuContributor
             )
             .RequirePermissions(OrderPermissions.Tables.Default));
 
+        orderMenu.AddItem(
+            new ApplicationMenuItem(
+                OrderMenus.DiscountMarginReport,
+                displayName: l["DiscountMarginReport"],
+                "~/Reports/DiscountMargin",
+                icon: "fa fa-chart-line"
+            )
+            .RequirePermissions(OrderPermissions.Orders.ViewDiscountMarginReport));
+
         context.Menu.AddItem(orderMenu);
 
         return Task.CompletedTask;

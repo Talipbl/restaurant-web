@@ -30,6 +30,10 @@ public class ProductDbContext : OrganizationUnitFilteredDbContext<ProductDbConte
     public DbSet<ModifierOption> ModifierOptions { get; set; }
     public DbSet<ModifierOptionOrganizationUnit> ModifierOptionOrganizationUnits { get; set; }
     public DbSet<ProductModifierGroupAssignment> ProductModifierGroupAssignments { get; set; }
+    public DbSet<ProductComponent> ProductComponents { get; set; }
+    public DbSet<Menu> Menus { get; set; }
+    public DbSet<MenuItem> MenuItems { get; set; }
+    public DbSet<Campaign> Campaigns { get; set; }
 
     public ProductDbContext(DbContextOptions<ProductDbContext> options)
         : base(options)

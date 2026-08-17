@@ -199,6 +199,20 @@ namespace Restaurant.Products.Controllers
             await _productVariantsAppService.DeletePriceAsync(priceId);
         }
 
+        /// <summary>bkz. REST-184 - kombo/set menü varyantının (StockMode=Composite) tüm bileşenleri</summary>
+        [HttpGet("variants/{id}/components")]
+        public async Task<List<ProductComponentDto>> GetVariantComponentsAsync(Guid id)
+        {
+            return await _productVariantsAppService.GetComponentsAsync(id);
+        }
+
+        /// <summary>Tam replace - TAM liste gönderilir, gönderilmeyen bileşenler kaldırılır</summary>
+        [HttpPut("variants/{id}/components")]
+        public async Task<List<ProductComponentDto>> SetVariantComponentsAsync(Guid id, [FromBody] List<SetProductComponentDto> components)
+        {
+            return await _productVariantsAppService.SetComponentsAsync(id, components);
+        }
+
         /// <summary>bkz. REST-183 - ürüne atanmış modifier grubu ID'leri</summary>
         [HttpGet("{id}/modifier-groups")]
         public async Task<List<Guid>> GetModifierGroupIdsAsync(Guid id)

@@ -118,6 +118,7 @@
                         <option value="0">@L["StockModeRecipe"]</option>
                         <option value="1">@L["StockModeDirectStockLink"]</option>
                         <option value="2">@L["StockModeNone"]</option>
+                        <option value="3">@L["StockModeComposite"]</option>
                     </select>
                     <div class="form-text mb-2">@L["StockModeHint"]</div>
                     <div id="NewProduct_StockLinkGroup" hidden>
@@ -206,6 +207,7 @@
                         <option value="0">@L["StockModeRecipe"]</option>
                         <option value="1">@L["StockModeDirectStockLink"]</option>
                         <option value="2">@L["StockModeNone"]</option>
+                        <option value="3">@L["StockModeComposite"]</option>
                     </select>
                     <div class="form-text mb-2">@L["StockModeHint"]</div>
                     <div id="EditingProduct_StockLinkGroup" hidden>
@@ -413,6 +415,7 @@
                         <option value="0">@L["StockModeRecipe"]</option>
                         <option value="1">@L["StockModeDirectStockLink"]</option>
                         <option value="2">@L["StockModeNone"]</option>
+                        <option value="3">@L["StockModeComposite"]</option>
                     </select>
                     <div class="form-text mb-2">@L["StockModeHint"]</div>
                     <div id="ManageVariants_StockLinkGroup" hidden>
@@ -509,6 +512,51 @@
         </div>
     </div>
 </div>
+
+<!-- Manage Variant Components Modal (bkz. REST-184 - StockMode=Composite kombo/set menü bileşenleri) -->
+<div class="modal fade" id="manageComponentsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <input type="hidden" id="ManageComponents_VariantId" />
+            <div class="modal-header">
+                <h5 class="modal-title">@L["Components"] &mdash; <span id="ManageComponentsModal_VariantName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="ManageComponentsForm">
+                <div class="modal-body">
+                    <button type="button" id="ManageComponents_AddRowButton" class="btn btn-sm btn-outline-primary mb-2">
+                        <i class="fa fa-plus"></i> @L["NewComponent"]
+                    </button>
+                    <div id="ManageComponents_RowsContainer"></div>
+                    <p id="NoComponentsMessage" class="text-muted d-none">@L["NoComponentsFound"]</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Component row template -->
+<template id="componentRowTemplate">
+    <div class="row g-2 align-items-end mt-1 component-row">
+        <div class="col-md-6">
+            <select class="form-select component-variant-select">
+                <option value="">@L["SelectComponentVariant"]</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <input type="number" step="0.0001" min="0.0001" class="form-control component-quantity" placeholder="@L["Quantity"]" value="1" />
+        </div>
+        <div class="col-md-2 text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-component-button">
+                <i class="fa fa-trash"></i>
+            </button>
+        </div>
+    </div>
+</template>
 
 <!-- Cost History Modal (shared, populated dynamically per ürün - bkz. REST-201) -->
 <div class="modal fade" id="costHistoryModal" tabindex="-1" aria-hidden="true">

@@ -117,6 +117,10 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasDefaultValue(0)
                     .IsRequired();
 
+                // bkz. REST-185 - bu satıra uygulanmış kampanyanın Id'si (manuel indirimde null).
+                line.Property(x => x.CampaignId)
+                    .IsRequired(false);
+
                 line.Property(x => x.LineTotal)
                     .HasPrecision(18, 4)
                     .IsRequired();

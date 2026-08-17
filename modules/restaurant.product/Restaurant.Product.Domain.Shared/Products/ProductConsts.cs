@@ -29,4 +29,16 @@ namespace Restaurant.Products.Constants
     {
         public const int MaxNameLength = 100;
     }
+
+    public static class MenuConsts
+    {
+        public const int MaxNameLength = 100;
+        public const int MaxCodeLength = 50;
+    }
+
+    public static class CampaignConsts
+    {
+        public const int MaxNameLength = 100;
+        public const int MaxCodeLength = 50;
+    }
 }

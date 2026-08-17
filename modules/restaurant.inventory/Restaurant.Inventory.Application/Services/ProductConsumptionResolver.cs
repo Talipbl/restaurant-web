@@ -45,6 +45,7 @@ namespace Restaurant.Inventory.Services
         private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
         private readonly IRepository<Recipe, Guid> _recipeRepository;
         private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
+        private readonly IRepository<ProductComponent, Guid> _productComponentRepository;
         private readonly RecipeManager _recipeManager;
         private readonly ISettingProvider _settingProvider;
         private readonly ILogger<ProductConsumptionResolver> _logger;
@@ -53,6 +54,7 @@ namespace Restaurant.Inventory.Services
             IRepository<ProductVariant, Guid> productVariantRepository,
             IRepository<Recipe, Guid> recipeRepository,
             IRepository<ModifierOption, Guid> modifierOptionRepository,
+            IRepository<ProductComponent, Guid> productComponentRepository,
             RecipeManager recipeManager,
             ISettingProvider settingProvider,
             ILogger<ProductConsumptionResolver> logger)
@@ -60,6 +62,7 @@ namespace Restaurant.Inventory.Services
             _productVariantRepository = productVariantRepository;
             _recipeRepository = recipeRepository;
             _modifierOptionRepository = modifierOptionRepository;
+            _productComponentRepository = productComponentRepository;
             _recipeManager = recipeManager;
             _settingProvider = settingProvider;
             _logger = logger;
@@ -72,22 +75,8 @@ namespace Restaurant.Inventory.Services
         /// </summary>
         public async Task<Dictionary<Guid, (decimal Quantity, string UnitCode)>> ResolveAsync(ProductConsumptionRequest request)
         {
-            var variant = await _productVariantRepository.GetAsync(request.ProductVariantId);
-
-            var result = variant.StockMode switch
-            {
-                // bkz. REST-200: bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
-                // "bu varyanttan 1 adet satılınca ne kadar düşer" oranını taşır.
-                ProductStockMode.DirectStockLink => new Dictionary<Guid, (decimal, string)>
-                {
-                    [variant.StockIngredientDefinitionId!.Value] = (variant.StockQuantity!.Value, variant.StockUnitCode!)
-                },
-
-                // Bilinçli bir tercih - hata DEĞİL, geçerli bir cevap (bkz. kuver, servis ücreti).
-                ProductStockMode.None => new Dictionary<Guid, (decimal, string)>(),
-
-                _ => await ResolveFromRecipeAsync(variant, request.OrganizationUnitId)
-            };
+            var result = new Dictionary<Guid, (decimal, string)>();
+            await ResolveVariantAsync(request.ProductVariantId, request.OrganizationUnitId, 1m, result, new HashSet<Guid>(), depth: 0);
 
             if (request.SelectedModifierOptionIds.Count > 0)
             {
@@ -95,6 +84,90 @@ namespace Restaurant.Inventory.Services
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// bkz. REST-184 - bir ProductVariant'ın (numberOfUnits kadarının) tüketimini accumulator'a
+        /// ÖZYİNELEMELİ olarak ekler. `variantAncestorPath`/`depth`, ExpandRecipeRequirementsAsync'in
+        /// Recipe.Id bazlı `ancestorPath`'inden TAMAMEN AYRI, ProductVariant.Id bazlı İKİNCİ bir
+        /// koruma katmanıdır - iç içe geçmiş reçete-özyinelemesi ile kombo-özyinelemesi birbirine
+        /// karışmaz. Aynı felsefe: satış akışını bloke etme, sessiz son savunma hattı (yazma-zamanı
+        /// doğrulama - bkz. ProductVariantsAppService.SetComponentsAsync - zaten çoğu döngüyü engeller).
+        /// </summary>
+        private async Task ResolveVariantAsync(
+            Guid productVariantId,
+            Guid organizationUnitId,
+            decimal numberOfUnits,
+            Dictionary<Guid, (decimal Quantity, string UnitCode)> accumulator,
+            HashSet<Guid> variantAncestorPath,
+            int depth)
+        {
+            const int maxDepth = 5;
+
+            if (depth > maxDepth || !variantAncestorPath.Add(productVariantId))
+            {
+                _logger.LogWarning(
+                    "ProductVariant {ProductVariantId}: circular or excessively deep composite reference detected during consumption resolution; this branch was skipped.",
+                    productVariantId);
+                return;
+            }
+
+            try
+            {
+                var variant = await _productVariantRepository.GetAsync(productVariantId);
+
+                switch (variant.StockMode)
+                {
+                    // bkz. REST-200: bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
+                    // "bu varyanttan 1 adet satılınca ne kadar düşer" oranını taşır.
+                    case ProductStockMode.DirectStockLink:
+                        var definitionId = variant.StockIngredientDefinitionId!.Value;
+                        var quantity = variant.StockQuantity!.Value * numberOfUnits;
+
+                        accumulator[definitionId] = accumulator.TryGetValue(definitionId, out var existingDirect)
+                            ? (existingDirect.Quantity + quantity, variant.StockUnitCode!)
+                            : (quantity, variant.StockUnitCode!);
+                        break;
+
+                    // Bilinçli bir tercih - hata DEĞİL, geçerli bir cevap (bkz. kuver, servis ücreti).
+                    case ProductStockMode.None:
+                        break;
+
+                    // bkz. REST-184 - kombo/set menü: bileşenler AYRI ProductVariant'lardır, her biri
+                    // KENDİ StockMode'una göre (Recipe/DirectStockLink/hatta iç içe Composite) özyinelemeli çözülür.
+                    case ProductStockMode.Composite:
+                        var components = await _productComponentRepository.GetListAsync(c => c.ProductVariantId == productVariantId);
+
+                        foreach (var component in components)
+                        {
+                            await ResolveVariantAsync(
+                                component.ComponentProductVariantId,
+                                organizationUnitId,
+                                component.Quantity * numberOfUnits,
+                                accumulator,
+                                variantAncestorPath,
+                                depth + 1);
+                        }
+                        break;
+
+                    // Recipe (varsayılan)
+                    default:
+                        var recipe = await FindApplicableRecipeAsync(variant.Id, organizationUnitId);
+
+                        if (recipe == null)
+                        {
+                            await HandleMissingRecipeAsync(variant.Id);
+                            break;
+                        }
+
+                        await ExpandRecipeRequirementsAsync(recipe, numberOfUnits, accumulator, new HashSet<Guid>(), depth: 0);
+                        break;
+                }
+            }
+            finally
+            {
+                variantAncestorPath.Remove(productVariantId);
+            }
         }
 
         /// <summary>
@@ -132,21 +205,6 @@ namespace Restaurant.Inventory.Services
                     }
                 }
             }
-        }
-
-        private async Task<Dictionary<Guid, (decimal, string)>> ResolveFromRecipeAsync(ProductVariant variant, Guid organizationUnitId)
-        {
-            var recipe = await FindApplicableRecipeAsync(variant.Id, organizationUnitId);
-
-            if (recipe == null)
-            {
-                await HandleMissingRecipeAsync(variant.Id);
-                return new Dictionary<Guid, (decimal, string)>();
-            }
-
-            var result = new Dictionary<Guid, (decimal, string)>();
-            await ExpandRecipeRequirementsAsync(recipe, numberOfUnits: 1m, result, new HashSet<Guid>(), depth: 0);
-            return result;
         }
 
         /// <summary>

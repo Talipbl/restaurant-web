@@ -42,6 +42,14 @@ namespace Restaurant.Order.Entities
         public decimal DiscountAmount { get; private set; }
 
         /// <summary>
+        /// bkz. REST-185 - bu satıra o an uygulanmış kampanyanın Id'si (varsa). Manuel indirim
+        /// (Order.ApplyDiscount) tek-parametreli SetDiscount(decimal) overload'unu çağırdığında
+        /// null'a döner - "kampanya kaynaklı değil" anlamına gelir. DiscountAmount GİBİ, terminal
+        /// duruma geçtikten SONRA da KORUNUR.
+        /// </summary>
+        public Guid? CampaignId { get; private set; }
+
+        /// <summary>
         /// bkz. REST-183 - seçili modifier opsiyonlarının (adet başına) ExtraCharge toplamı, satır
         /// eklenirken DONDURULMUŞ (bkz. OrderManager.AddLineAsync/ResolveModifierSelectionsAsync).
         /// UnitPrice'a EKLENMEZ - ayrı bir alan olarak tutulur (fiyat/modifier ayrımı denetlenebilir
@@ -130,10 +138,21 @@ namespace Restaurant.Order.Entities
         }
 
         /// <summary>
-        /// bkz. REST-204 - Order.ApplyDiscount tarafından çağrılır, doğrudan çağıran kod bu satırın
-        /// brüt tutarını (Quantity*UnitPrice) aşan bir indirim atayamaz.
+        /// bkz. REST-204 - Order.ApplyDiscount (manuel indirim) tarafından çağrılır, kampanya
+        /// atıfını (CampaignId) null'a çeker - manuel indirim bir kampanyadan kaynaklanmaz.
         /// </summary>
         internal void SetDiscount(decimal discountAmount)
+        {
+            SetDiscount(discountAmount, campaignId: null);
+        }
+
+        /// <summary>
+        /// bkz. REST-185 - Order.ApplyCampaignDiscounts tarafından çağrılır; campaignId, indirimin
+        /// hangi kampanyadan geldiğini işaretler (manuel indirim için null). Doğrudan çağıran kod
+        /// bu satırın brüt tutarını (Quantity*UnitPrice+ModifierChargeAmount) aşan bir indirim
+        /// atayamaz - iki overload da AYNI doğrulamayı paylaşır.
+        /// </summary>
+        internal void SetDiscount(decimal discountAmount, Guid? campaignId)
         {
             if (discountAmount < 0)
             {
@@ -152,6 +171,7 @@ namespace Restaurant.Order.Entities
             }
 
             DiscountAmount = discountAmount;
+            CampaignId = campaignId;
             RecalculateLineTotal();
         }
 

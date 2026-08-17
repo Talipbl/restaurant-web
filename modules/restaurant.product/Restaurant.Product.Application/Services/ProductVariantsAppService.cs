@@ -32,6 +32,8 @@ namespace Restaurant.Products.Services
         private readonly IProductVariantPriceRepository _productVariantPriceRepository;
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+        private readonly IRepository<ProductComponent, Guid> _productComponentRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
@@ -43,6 +45,8 @@ namespace Restaurant.Products.Services
             IProductVariantPriceRepository productVariantPriceRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
+            IRepository<ProductComponent, Guid> productComponentRepository,
+            IRepository<Product, Guid> productRepository,
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter)
@@ -53,6 +57,8 @@ namespace Restaurant.Products.Services
             _productVariantPriceRepository = productVariantPriceRepository;
             _ingredientDefinitionRepository = ingredientDefinitionRepository;
             _organizationUnitRepository = organizationUnitRepository;
+            _productComponentRepository = productComponentRepository;
+            _productRepository = productRepository;
             _productManager = productManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
@@ -227,6 +233,139 @@ namespace Restaurant.Products.Services
         public async Task DeletePriceAsync(Guid priceId)
         {
             await _productManager.DeleteVariantPriceAsync(priceId);
+        }
+
+        /// <summary>bkz. REST-184 - bir kombo/set menü varyantının TÜM bileşenleri.</summary>
+        public async Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId)
+        {
+            await _productVariantRepository.GetAsync(compositeVariantId);
+
+            var components = await _productComponentRepository.GetListAsync(c => c.ProductVariantId == compositeVariantId);
+
+            var dtos = new List<ProductComponentDto>();
+            foreach (var component in components)
+            {
+                dtos.Add(await MapToComponentDtoAsync(component));
+            }
+
+            return dtos;
+        }
+
+        /// <summary>
+        /// bkz. REST-184 - TAM liste gönderilir, tam replace uygulanır (Recipe.SetOrganizationUnits
+        /// İLE AYNI desen). Kaydetmeden ÖNCE dairesel/aşırı derin referans BFS ile doğrulanır -
+        /// RecipeAppService.EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync İLE AYNI desen.
+        /// </summary>
+        [Authorize(Policy = ProductPermissions.Products.Update)]
+        public async Task<List<ProductComponentDto>> SetComponentsAsync(Guid compositeVariantId, List<SetProductComponentDto> components)
+        {
+            await _productVariantRepository.GetAsync(compositeVariantId);
+            components ??= new List<SetProductComponentDto>();
+
+            await EnsureNoCircularOrExcessiveDepthComponentReferencesAsync(
+                compositeVariantId, components.Select(c => c.ComponentProductVariantId));
+
+            var existingComponents = await _productComponentRepository.GetListAsync(c => c.ProductVariantId == compositeVariantId);
+            var submittedVariantIds = components.Select(c => c.ComponentProductVariantId).ToHashSet();
+
+            foreach (var toRemove in existingComponents.Where(c => !submittedVariantIds.Contains(c.ComponentProductVariantId)))
+            {
+                await _productComponentRepository.DeleteAsync(toRemove);
+            }
+
+            var finalComponents = new List<ProductComponent>();
+            foreach (var input in components)
+            {
+                var existing = existingComponents.FirstOrDefault(c => c.ComponentProductVariantId == input.ComponentProductVariantId);
+                if (existing != null)
+                {
+                    existing.SetQuantity(input.Quantity);
+                    await _productComponentRepository.UpdateAsync(existing);
+                    finalComponents.Add(existing);
+                }
+                else
+                {
+                    var created = new ProductComponent(GuidGenerator.Create(), compositeVariantId, input.ComponentProductVariantId, input.Quantity);
+                    await _productComponentRepository.InsertAsync(created);
+                    finalComponents.Add(created);
+                }
+            }
+
+            var dtos = new List<ProductComponentDto>();
+            foreach (var component in finalComponents)
+            {
+                dtos.Add(await MapToComponentDtoAsync(component));
+            }
+
+            return dtos;
+        }
+
+        /// <summary>
+        /// bkz. RecipeAppService.EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync İLE AYNI
+        /// BFS deseni - "productVariantId'ye geri dönülebiliyor mu" ve "azami derinlik aşıldı mı"
+        /// kontrol edilir. Aynı düğüme birden fazla yoldan ulaşmak (elmas bağımlılık) döngü DEĞİLDİR;
+        /// global visited set bunu güvenle bir kez işleyip atlar.
+        /// </summary>
+        private async Task EnsureNoCircularOrExcessiveDepthComponentReferencesAsync(Guid productVariantId, IEnumerable<Guid> directComponentIds)
+        {
+            const int maxDepth = 5;
+
+            var queue = new Queue<(Guid Id, int Depth)>(directComponentIds.Distinct().Select(id => (id, 1)));
+            var visited = new HashSet<Guid>();
+
+            while (queue.Count > 0)
+            {
+                var (currentId, depth) = queue.Dequeue();
+
+                if (currentId == productVariantId)
+                {
+                    throw new BusinessException(ProductErrorCodes.CircularComponentReference)
+                        .WithData("ProductVariantId", productVariantId);
+                }
+
+                if (depth > maxDepth)
+                {
+                    throw new BusinessException(ProductErrorCodes.ComponentDepthExceeded)
+                        .WithData("MaxDepth", maxDepth);
+                }
+
+                if (!visited.Add(currentId))
+                {
+                    continue;
+                }
+
+                var nestedComponents = await _productComponentRepository.GetListAsync(c => c.ProductVariantId == currentId);
+                foreach (var nested in nestedComponents)
+                {
+                    queue.Enqueue((nested.ComponentProductVariantId, depth + 1));
+                }
+            }
+        }
+
+        private async Task<ProductComponentDto> MapToComponentDtoAsync(ProductComponent component)
+        {
+            var dto = new ProductComponentDto
+            {
+                Id = component.Id,
+                ComponentProductVariantId = component.ComponentProductVariantId,
+                Quantity = component.Quantity
+            };
+
+            var componentVariant = await _productVariantRepository.FindAsync(component.ComponentProductVariantId);
+            if (componentVariant != null)
+            {
+                var componentProduct = await _productRepository.FindAsync(componentVariant.ProductId);
+                dto.ComponentProductVariantName = componentProduct != null
+                    ? BuildVariantDisplayName(componentProduct.Name, componentVariant.Name)
+                    : componentVariant.Code;
+            }
+
+            return dto;
+        }
+
+        private static string BuildVariantDisplayName(string? productName, string? variantName)
+        {
+            return variantName != null ? $"{productName} - {variantName}" : productName ?? string.Empty;
         }
 
         private async Task<ProductVariantPriceDto> MapToPriceDtoAsync(ProductVariantPrice price)

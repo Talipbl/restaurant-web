@@ -22,4 +22,8 @@ public interface IProductDbContext : IEfCoreDbContext
     DbSet<ModifierOption> ModifierOptions { get; set; }
     DbSet<ModifierOptionOrganizationUnit> ModifierOptionOrganizationUnits { get; set; }
     DbSet<ProductModifierGroupAssignment> ProductModifierGroupAssignments { get; set; }
+    DbSet<ProductComponent> ProductComponents { get; set; }
+    DbSet<Menu> Menus { get; set; }
+    DbSet<MenuItem> MenuItems { get; set; }
+    DbSet<Campaign> Campaigns { get; set; }
 }

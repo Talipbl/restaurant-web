@@ -45,6 +45,9 @@ namespace Restaurant.Order.Services
         private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
         private readonly IRepository<ModifierOptionOrganizationUnit, Guid> _modifierOptionOrganizationUnitRepository;
         private readonly IRepository<ProductModifierGroupAssignment, Guid> _productModifierGroupAssignmentRepository;
+        private readonly IRepository<Menu, Guid> _menuRepository;
+        private readonly IRepository<MenuItem, Guid> _menuItemRepository;
+        private readonly IRepository<Campaign, Guid> _campaignRepository;
         private readonly ITableRepository _tableRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ISettingProvider _settingProvider;
@@ -60,6 +63,9 @@ namespace Restaurant.Order.Services
             IRepository<ModifierOption, Guid> modifierOptionRepository,
             IRepository<ModifierOptionOrganizationUnit, Guid> modifierOptionOrganizationUnitRepository,
             IRepository<ProductModifierGroupAssignment, Guid> productModifierGroupAssignmentRepository,
+            IRepository<Menu, Guid> menuRepository,
+            IRepository<MenuItem, Guid> menuItemRepository,
+            IRepository<Campaign, Guid> campaignRepository,
             ITableRepository tableRepository,
             IDataFilter dataFilter,
             ISettingProvider settingProvider)
@@ -74,6 +80,9 @@ namespace Restaurant.Order.Services
             _modifierOptionRepository = modifierOptionRepository;
             _modifierOptionOrganizationUnitRepository = modifierOptionOrganizationUnitRepository;
             _productModifierGroupAssignmentRepository = productModifierGroupAssignmentRepository;
+            _menuRepository = menuRepository;
+            _menuItemRepository = menuItemRepository;
+            _campaignRepository = campaignRepository;
             _tableRepository = tableRepository;
             _dataFilter = dataFilter;
             _settingProvider = settingProvider;
@@ -194,11 +203,141 @@ namespace Restaurant.Order.Services
             List<Guid>? selectedModifierOptionIds = null)
         {
             var variant = await _productVariantRepository.GetAsync(productVariantId);
+            await EnsureVariantIsOnAnActiveMenuAsync(variant.Id, order.OrganizationUnitId, order.SalesChannel);
             var unitCost = await GetProductCostAsync(productVariantId, order.OrganizationUnitId);
             var taxRate = await GetEffectiveTaxRateAsync(variant);
             var unitPrice = await GetEffectivePriceAsync(variant, order.OrganizationUnitId, order.SalesChannel);
             var selectedModifiers = await ResolveModifierSelectionsAsync(variant.ProductId, order.OrganizationUnitId, selectedModifierOptionIds ?? new List<Guid>());
             return order.AddLine(productVariantId, quantity, unitPrice, taxRate, unitCost, selectedModifiers);
+        }
+
+        /// <summary>
+        /// bkz. REST-184 - satır eklenen varyantın, siparişin ANDAKİ şube/kanal/saat/gününde
+        /// geçerli en az bir Menu'ye ait olduğunu doğrular. KRİTİK geriye-uyumluluk kuralı: bir
+        /// varyant HİÇBİR menüye atanmamışsa kısıtlanmaz - aksi halde bu ticket'tan ÖNCE var olan
+        /// (menüsüz) tüm ürünler menüye atanana kadar satılamaz hale gelirdi.
+        /// </summary>
+        private async Task EnsureVariantIsOnAnActiveMenuAsync(Guid productVariantId, Guid organizationUnitId, SalesChannel salesChannel)
+        {
+            var menuIds = (await _menuItemRepository.GetListAsync(mi => mi.ProductVariantId == productVariantId))
+                .Select(mi => mi.MenuId)
+                .ToList();
+
+            if (menuIds.Count == 0)
+            {
+                return;
+            }
+
+            var menus = await _menuRepository.GetListAsync(m => menuIds.Contains(m.Id) && m.IsActive, includeDetails: true);
+            var now = Clock.Now;
+
+            var isOnValidMenu = menus.Any(m =>
+                m.IsAvailableIn(organizationUnitId) && m.IsAvailableForChannel(salesChannel) && m.IsValidAt(now));
+
+            if (!isOnValidMenu)
+            {
+                throw new BusinessException(OrderErrorCodes.ProductNotAvailableOnActiveMenu)
+                    .WithData("ProductVariantId", productVariantId);
+            }
+        }
+
+        /// <summary>
+        /// bkz. REST-185 - siparişin geçerli (terminal olmayan) satırları için aktif kampanyaları
+        /// çözer, her satır için EN İYİ (tek) kampanyanın indirim tutarını hesaplar ve
+        /// Order.ApplyCampaignDiscounts ile idempotent uygular (additif/stacking DEĞİL - kullanıcı
+        /// kararı). Ödeme ALINMIŞSA (kısmi dahi olsa) SESSİZCE HİÇBİR ŞEY YAPMADAN döner -
+        /// Order.AddLine bugün EnsureNoPaymentReceived KONTROLÜ YAPMADIĞINDAN (yalnızca EnsureOpen),
+        /// kısmi ödemeli açık bir siparişe hâlâ satır eklenebiliyor; bu durumda
+        /// ApplyCampaignDiscounts'u çağırmak DiscountCannotBeChangedAfterPayment fırlatıp
+        /// AddLineAsync/VoidLineAsync/... akışlarını KIRARDI - bu yüzden burada ÖNCEDEN guard'lanır.
+        /// </summary>
+        public virtual async Task RecalculateCampaignDiscountsAsync(Entities.Order order)
+        {
+            if (order.CalculateAmountPaid() > 0)
+            {
+                return;
+            }
+
+            var eligibleLines = order.Lines
+                .Where(l => l.Status is not (OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste))
+                .ToList();
+
+            if (eligibleLines.Count == 0)
+            {
+                order.ApplyCampaignDiscounts(new Dictionary<OrderLine, (decimal Amount, Guid CampaignId)>());
+                return;
+            }
+
+            var now = Clock.Now;
+            var activeCampaigns = (await _campaignRepository.GetListAsync(c => c.IsActive, includeDetails: true))
+                .Where(c => c.IsAvailableIn(order.OrganizationUnitId) && c.IsAvailableForChannel(order.SalesChannel) && c.IsValidAt(now))
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.Id)
+                .ToList();
+
+            if (activeCampaigns.Count == 0)
+            {
+                order.ApplyCampaignDiscounts(new Dictionary<OrderLine, (decimal Amount, Guid CampaignId)>());
+                return;
+            }
+
+            // Satırlardaki varyantların kategori + "hangi menülerde" bilgisini toplu çöz (N+1 önle).
+            var variantIds = eligibleLines.Select(l => l.ProductVariantId).Distinct().ToList();
+            var variants = (await _productVariantRepository.GetListAsync(v => variantIds.Contains(v.Id))).ToDictionary(v => v.Id);
+            var productIds = variants.Values.Select(v => v.ProductId).Distinct().ToList();
+            var products = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id))).ToDictionary(p => p.Id);
+            var menuItems = await _menuItemRepository.GetListAsync(mi => variantIds.Contains(mi.ProductVariantId));
+            var variantMenuIds = menuItems.GroupBy(mi => mi.ProductVariantId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyCollection<Guid>)g.Select(mi => mi.MenuId).ToList());
+
+            Guid CategoryOf(Guid variantId) =>
+                variants.TryGetValue(variantId, out var v) && products.TryGetValue(v.ProductId, out var p) ? p.CategoryId : Guid.Empty;
+
+            // campaignId -> (satır referansı -> aday tutar). OrderLine.Id (int) DEĞİL, referans
+            // anahtarlanır - bkz. Order.ApplyCampaignDiscounts üstü açıklama (Id, henüz kaydedilmemiş
+            // birden fazla satırda 0 olarak çakışabilir).
+            var candidates = new Dictionary<Guid, Dictionary<OrderLine, decimal>>();
+
+            foreach (var campaign in activeCampaigns)
+            {
+                var matchingLines = eligibleLines.Where(l =>
+                    campaign.IsApplicableToVariant(l.ProductVariantId, CategoryOf(l.ProductVariantId),
+                        variantMenuIds.TryGetValue(l.ProductVariantId, out var m) ? m : Array.Empty<Guid>())).ToList();
+
+                if (matchingLines.Count == 0)
+                {
+                    continue;
+                }
+
+                candidates[campaign.Id] = campaign.DiscountType == CampaignDiscountType.Percentage
+                    ? matchingLines.ToDictionary(l => l, l =>
+                        Math.Min(l.Quantity * l.UnitPrice, Math.Round(l.Quantity * l.UnitPrice * campaign.DiscountValue / 100m, 2, MidpointRounding.AwayFromZero)))
+                    : Entities.Order.DistributeProportionally(matchingLines, Math.Min(campaign.DiscountValue, matchingLines.Sum(l => l.Quantity * l.UnitPrice)));
+            }
+
+            // Satır başına: en yüksek aday tutarlı TEK kampanya kazanır (additif DEĞİL - bkz. kullanıcı kararı).
+            var winners = new Dictionary<OrderLine, (decimal Amount, Guid CampaignId)>();
+            foreach (var line in eligibleLines)
+            {
+                var best = 0m;
+                Guid? bestCampaignId = null;
+
+                foreach (var (campaignId, perLine) in candidates)
+                {
+                    if (perLine.TryGetValue(line, out var amount) && amount > best)
+                    {
+                        best = amount;
+                        bestCampaignId = campaignId;
+                    }
+                }
+
+                if (bestCampaignId.HasValue)
+                {
+                    winners[line] = (best, bestCampaignId.Value);
+                }
+            }
+
+            order.ApplyCampaignDiscounts(winners);
         }
 
         /// <summary>

@@ -26,6 +26,9 @@ namespace Restaurant.Order.Dtos
         /// <summary>bkz. REST-204 - sipariş toplamına uygulanan indirimden bu satıra pro-rata düşen pay.</summary>
         public decimal DiscountAmount { get; set; }
 
+        /// <summary>bkz. REST-185 - bu satıra o an uygulanmış kampanyanın Id'si (varsa; manuel indirimde null).</summary>
+        public Guid? CampaignId { get; set; }
+
         public decimal LineTotal { get; set; }
 
         /// <summary>bkz. REST-181 - satır oluşturulduğunda donmuş KDV oranı yüzdesi.</summary>

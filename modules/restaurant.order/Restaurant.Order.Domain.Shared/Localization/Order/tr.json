@@ -131,6 +131,7 @@
     "Permission:TakePayment": "Ödeme Al",
     "Permission:ManualReturn": "Elle Stok İadesi",
     "Permission:ApplyDiscount": "İndirim Uygula",
+    "Permission:ViewDiscountMarginReport": "İndirim/Marj Raporunu Görüntüle",
 
     "DiscountAmount": "İndirim",
     "TaxRate": "KDV Oranı",
@@ -160,9 +161,28 @@
     "Order:ModifierOptionInactive": "Seçilen modifier opsiyonu bu şubede satışa açık değil.",
     "Order:RequiredModifierGroupNotSelected": "Zorunlu bir modifier grubundan seçim yapılmadı.",
     "Order:MultipleOptionsSelectedForSingleSelectGroup": "Tekli seçim grubundan birden fazla opsiyon seçilemez.",
+    "Order:ProductNotAvailableOnActiveMenu": "Bu ürün şu anda hiçbir aktif menüde satışa açık değil.",
 
     "Modifiers": "Modifierlar",
     "ModifierCharge": "Modifier Ek Ücreti",
-    "NoModifiersSelected": "Modifier seçilmedi"
+    "NoModifiersSelected": "Modifier seçilmedi",
+
+    "DiscountMarginReport": "İndirim / Marj Raporu",
+    "FromDate": "Başlangıç Tarihi",
+    "ToDate": "Bitiş Tarihi",
+    "Branch": "Şube",
+    "AllBranches": "Tüm Şubeler",
+    "GrossRevenue": "Brüt Ciro",
+    "TotalDiscountAmount": "Toplam İndirim",
+    "NetRevenueAfterDiscount": "İndirim Sonrası Ciro",
+    "TotalCost": "Toplam Maliyet",
+    "NetRevenueExcludingTax": "Net Ciro (KDV Hariç)",
+    "MarginBeforeDiscount": "İndirim Öncesi Kâr Marjı",
+    "MarginAfterDiscount": "İndirim Sonrası Kâr Marjı",
+    "MarginPercentBeforeDiscount": "İndirim Öncesi Marj %",
+    "MarginPercentAfterDiscount": "İndirim Sonrası Marj %",
+    "OrderCount": "Sipariş Sayısı",
+    "LineCount": "Satır Sayısı",
+    "GenerateReport": "Rapor Oluştur"
   }
 }
