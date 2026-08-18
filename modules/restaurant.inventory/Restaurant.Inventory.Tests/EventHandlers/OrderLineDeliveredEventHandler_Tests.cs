@@ -29,6 +29,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
 
     public OrderLineDeliveredEventHandler_Tests()
     {
@@ -37,6 +38,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
     }
 
     private static OrderLineDeliveredEto CreateEventData(
@@ -84,14 +86,16 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
             Guid.NewGuid(),
             $"Product-{Guid.NewGuid():N}",
             $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
-            Guid.NewGuid(),
-            price: 10m,
-            unit: "pcs",
-            currency: "TRY");
-
-        product.SetStockMode(ProductStockMode.DirectStockLink, ingredientDefinitionId, quantity, unitCode);
+            Guid.NewGuid());
         await _productRepository.InsertAsync(product, autoSave: true);
-        return product.Id;
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null,
+            $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: 10m, unit: "pcs", currency: "TRY", isDefault: true);
+        variant.SetStockMode(ProductStockMode.DirectStockLink, ingredientDefinitionId, quantity, unitCode);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+        return variant.Id;
     }
 
     private async Task<Guid> CreateNoneModeProductAsync()
@@ -100,14 +104,16 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
             Guid.NewGuid(),
             $"Product-{Guid.NewGuid():N}",
             $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
-            Guid.NewGuid(),
-            price: 10m,
-            unit: "pcs",
-            currency: "TRY");
-
-        product.SetStockMode(ProductStockMode.None, null, null, null);
+            Guid.NewGuid());
         await _productRepository.InsertAsync(product, autoSave: true);
-        return product.Id;
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null,
+            $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: 10m, unit: "pcs", currency: "TRY", isDefault: true);
+        variant.SetStockMode(ProductStockMode.None, null, null, null);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+        return variant.Id;
     }
 
     /// <summary>Ana senaryo: "kolayı mutfağa gönderemem" - satır hiç InKitchen'a uğramadan (Fire hiç tetiklenmeden) doğrudan Teslim ile stoktan düşer.</summary>
@@ -124,7 +130,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
 
             var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<DeliveredOrderLineEto>
             {
-                new() { OrderLineId = 1, ProductId = colaProductId, Quantity = 5m } // 5 kola * 1kg = 5kg
+                new() { OrderLineId = 1, ProductVariantId = colaProductId, Quantity = 5m } // 5 kola * 1kg = 5kg
             });
 
             await _handler.HandleEventAsync(eventData);
@@ -148,7 +154,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
 
             var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<DeliveredOrderLineEto>
             {
-                new() { OrderLineId = 7, ProductId = colaProductId, Quantity = 2m }
+                new() { OrderLineId = 7, ProductVariantId = colaProductId, Quantity = 2m }
             });
 
             await _handler.HandleEventAsync(eventData);
@@ -171,7 +177,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
 
             var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<DeliveredOrderLineEto>
             {
-                new() { OrderLineId = 1, ProductId = kuverProductId, Quantity = 1m }
+                new() { OrderLineId = 1, ProductVariantId = kuverProductId, Quantity = 1m }
             });
 
             await Should.NotThrowAsync(() => _handler.HandleEventAsync(eventData));
@@ -193,7 +199,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
 
             var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<DeliveredOrderLineEto>
             {
-                new() { OrderLineId = 1, ProductId = colaProductId, Quantity = 1m }
+                new() { OrderLineId = 1, ProductVariantId = colaProductId, Quantity = 1m }
             });
 
             var exception = await Record.ExceptionAsync(() => _handler.HandleEventAsync(eventData));

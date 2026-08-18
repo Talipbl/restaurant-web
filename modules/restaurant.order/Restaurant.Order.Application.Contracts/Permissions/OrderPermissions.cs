@@ -26,6 +26,12 @@ namespace Restaurant.Order
             public const string Waste = Default + ".Waste";
             public const string TakePayment = Default + ".TakePayment";
 
+            /// <summary>bkz. REST-204 - sipariş toplamına indirim uygulama (satırlara pro-rata dağıtılır).</summary>
+            public const string ApplyDiscount = Default + ".ApplyDiscount";
+
+            /// <summary>bkz. REST-185 - indirimin kâr marjına etkisini (net fiyat üzerinden) raporlama.</summary>
+            public const string ViewDiscountMarginReport = Default + ".ViewDiscountMarginReport";
+
             /// <summary>
             /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
             /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel

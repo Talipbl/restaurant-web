@@ -29,6 +29,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     private readonly IRecipeAppService _recipeAppService;
     private readonly IRepository<Recipe, Guid> _recipeRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
@@ -43,6 +44,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         _recipeAppService = GetRequiredService<IRecipeAppService>();
         _recipeRepository = GetRequiredService<IRepository<Recipe, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
@@ -74,7 +76,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 Name = "Test Recipe",
                 PortionSize = 1,
                 PortionUnit = "pcs",
@@ -86,8 +88,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             dto.ShouldNotBeNull();
             dto.Id.ShouldNotBe(Guid.Empty);
-            dto.OutputProductId.ShouldBe(product.Id);
-            dto.OutputProductName.ShouldBe(product.Name);
+            dto.OutputProductVariantId.ShouldBe(product.Id);
+            dto.OutputProductName.ShouldBe("Test Product"); // bkz. REST-203 - varsayılan varyantın Name'i null, gösterilen isim sahibi Product'ın adı
             dto.Items.Count.ShouldBe(1);
             dto.Items[0].IngredientName.ShouldBe("Flour");
             dto.IsActive.ShouldBeTrue();
@@ -105,7 +107,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             {
                 await _recipeAppService.CreateAsync(new CreateRecipeDto
                 {
-                    OutputProductId = Guid.NewGuid(),
+                    OutputProductVariantId = Guid.NewGuid(),
                     PortionSize = 1,
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
@@ -131,7 +133,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             {
                 await _recipeAppService.CreateAsync(new CreateRecipeDto
                 {
-                    OutputProductId = product.Id,
+                    OutputProductVariantId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
@@ -163,7 +165,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -195,7 +197,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             {
                 await _recipeAppService.CreateAsync(new CreateRecipeDto
                 {
-                    OutputProductId = product.Id,
+                    OutputProductVariantId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
@@ -224,7 +226,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -259,7 +261,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -291,7 +293,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -319,7 +321,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var created = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -330,7 +332,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var fetched = await _recipeAppService.GetAsync(created.Id);
 
-            fetched.OutputProductName.ShouldBe(product.Name);
+            fetched.OutputProductName.ShouldBe("Test Product"); // bkz. REST-203 - varsayılan varyantın Name'i null, gösterilen isim sahibi Product'ın adı
             fetched.Items.Single().IngredientName.ShouldBe(ingredient.Name);
             fetched.Items.Single().IngredientCode.ShouldBe(ingredient.Code);
         });
@@ -363,10 +365,10 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var recipe1 = await _recipeAppService.CreateAsync(NewRecipe(product1.Id, ingredient.Id));
             await _recipeAppService.CreateAsync(NewRecipe(product2.Id, ingredient.Id));
 
-            var result = await _recipeAppService.GetListAsync(new GetRecipeListDto { ProductId = product1.Id });
+            var result = await _recipeAppService.GetListAsync(new GetRecipeListDto { ProductVariantId = product1.Id });
 
             result.Items.ShouldContain(r => r.Id == recipe1.Id);
-            result.Items.ShouldAllBe(r => r.OutputProductId == product1.Id);
+            result.Items.ShouldAllBe(r => r.OutputProductVariantId == product1.Id);
         });
     }
 
@@ -443,7 +445,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var created = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -528,7 +530,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var created = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -601,7 +603,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var created = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -653,7 +655,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
                 var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
                 {
-                    OutputProductId = product.Id,
+                    OutputProductVariantId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
@@ -709,7 +711,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -765,7 +767,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var branchSpecific = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -798,7 +800,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var branch1Recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = branch1Product.Id,
+                OutputProductVariantId = branch1Product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -840,7 +842,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var multiBranchRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -873,7 +875,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             _currentOu.Change(branch2.Id);
             var branch2Recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -888,7 +890,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             {
                 await _recipeAppService.CreateAsync(new CreateRecipeDto
                 {
-                    OutputProductId = product.Id,
+                    OutputProductVariantId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "pcs",
                     Items = new List<CreateRecipeItemDto>
@@ -923,7 +925,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -960,7 +962,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var sauceRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = sauceProduct.Id,
+                OutputProductVariantId = sauceProduct.Id,
                 PortionSize = 100,
                 PortionUnit = "g",
                 Items = new List<CreateRecipeItemDto>
@@ -974,7 +976,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var pizzaRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = pizzaProduct.Id,
+                OutputProductVariantId = pizzaProduct.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -1009,7 +1011,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             // doğrudan elle set ediliyor, tıpkı canlıda manuel bir düzeltme/alışla dolacağı gibi.
             var sauceIntermediate = await CreateTestIngredientAsync("Stocked Sauce", "ING-STOCKSAUCE", unitCost: 8m);
 
-            // bkz. REST-202: sauceRecipe'nin çıktısı SADECE ara ürün - OutputProductId BİLEREK
+            // bkz. REST-202: sauceRecipe'nin çıktısı SADECE ara ürün - OutputProductVariantId BİLEREK
             // verilmiyor (bir reçete aynı anda hem Product hem IngredientDefinition çıktısına sahip olamaz).
             var sauceRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
@@ -1029,7 +1031,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var pizzaRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = pizzaProduct.Id,
+                OutputProductVariantId = pizzaProduct.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -1066,7 +1068,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var recipeA = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = productA.Id,
+                OutputProductVariantId = productA.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } }
@@ -1074,7 +1076,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var recipeB = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = productB.Id,
+                OutputProductVariantId = productB.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
@@ -1109,7 +1111,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var subRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = subProduct.Id,
+                OutputProductVariantId = subProduct.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } }
@@ -1117,7 +1119,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = parentProduct.Id,
+                OutputProductVariantId = parentProduct.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
@@ -1145,7 +1147,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var ingredient = await CreateTestIngredientAsync("Output Ingredient", "ING-OUTPUT", unitCost: 1m);
             var output = await CreateTestIngredientAsync("Sauce Output", "ING-SAUCEOUT", unitCost: 1m);
 
-            // bkz. REST-202: bu reçetenin çıktısı SADECE ara ürün - OutputProductId BİLEREK verilmiyor.
+            // bkz. REST-202: bu reçetenin çıktısı SADECE ara ürün - OutputProductVariantId BİLEREK verilmiyor.
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
                 Name = "Output Recipe",
@@ -1173,7 +1175,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             {
                 await _recipeAppService.CreateAsync(new CreateRecipeDto
                 {
-                    OutputProductId = product.Id,
+                    OutputProductVariantId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "pcs", // output tanımının BaseUnit'i "g" - "pcs" için hiçbir dönüşüm tanımlı değil.
                     Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
@@ -1204,7 +1206,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             {
                 await _recipeAppService.CreateAsync(new CreateRecipeDto
                 {
-                    OutputProductId = product.Id,
+                    OutputProductVariantId = product.Id,
                     PortionSize = 1,
                     PortionUnit = "g", // output tanımıyla uyumlu - bu testte OutputUnitIncompatible'a takılmasın diye.
                     Items = new List<CreateRecipeItemDto> { new() { IngredientDefinitionId = ingredient.Id, Quantity = 1, UnitCode = "g" } },
@@ -1237,7 +1239,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 OutputIngredientDefinitionId = output.Id
             });
 
-            dto.OutputProductId.ShouldBeNull();
+            dto.OutputProductVariantId.ShouldBeNull();
             dto.OutputProductName.ShouldBeNull();
             dto.OutputIngredientDefinitionId.ShouldBe(output.Id);
         });
@@ -1267,7 +1269,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     {
         return new CreateRecipeDto
         {
-            OutputProductId = productId,
+            OutputProductVariantId = productId,
             PortionSize = 1,
             PortionUnit = "pcs",
             Items = new List<CreateRecipeItemDto>
@@ -1284,22 +1286,26 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         return await _categoryRepository.InsertAsync(category, autoSave: true);
     }
 
-    private async Task<Product> CreateTestProductAsync(string name = "Test Product", string code = null, decimal price = 100m)
+    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; dönen ProductVariant, Recipe.OutputProductVariantId/ProductOrganizationUnit'in referans aldığı asıl birim.</summary>
+    private async Task<ProductVariant> CreateTestProductAsync(string name = "Test Product", string code = null, decimal price = 100m)
     {
         var category = await CreateTestCategoryAsync();
         code ??= $"PRD-{Guid.NewGuid():N}".Substring(0, 15);
-        var product = new Product(Guid.NewGuid(), name, code, category.Id, price, "pcs", "TRY");
-        return await _productRepository.InsertAsync(product, autoSave: true);
+        var product = new Product(Guid.NewGuid(), name, code, category.Id);
+        await _productRepository.InsertAsync(product, autoSave: true);
+
+        var variant = new ProductVariant(Guid.NewGuid(), product.Id, name: null, code, price, "pcs", "TRY", isDefault: true);
+        return await _productVariantRepository.InsertAsync(variant, autoSave: true);
     }
 
     /// <summary>
     /// Madde 3: Maliyet artık Product üzerinde değil, şubeye özel ProductOrganizationUnit
     /// üzerinde (bkz. RecipeAppService.UpdateProductCostFromRecipeAsync).
     /// </summary>
-    private async Task<decimal?> GetProductCostAsync(Guid productId, Guid organizationUnitId)
+    private async Task<decimal?> GetProductCostAsync(Guid productVariantId, Guid organizationUnitId)
     {
         var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-            x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+            x => x.ProductVariantId == productVariantId && x.OrganizationUnitId == organizationUnitId);
         return link?.Cost;
     }
 

@@ -55,6 +55,7 @@
                     <th>@L["Name"]</th>
                     <th>@L["Code"]</th>
                     <th>@L["DisplayOrder"]</th>
+                    <th>@L["TaxRate"]</th>
                     <th>@L["Status"]</th>
                     <th style="width: 220px;">@L["Actions"]</th>
                 </tr>
@@ -82,6 +83,8 @@
                     <abp-input asp-for="NewCategory.IconUrl" />
                     <abp-input asp-for="NewCategory.ColorCode" type="color" />
                     <abp-input asp-for="NewCategory.DisplayOrder" />
+                    <abp-input asp-for="NewCategory.TaxRate" />
+                    <div class="form-text mb-2">@L["TaxRateHint"]</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
@@ -111,6 +114,8 @@
                     <abp-input asp-for="EditingCategory.IconUrl" />
                     <abp-input asp-for="EditingCategory.ColorCode" type="color" />
                     <abp-input asp-for="EditingCategory.DisplayOrder" />
+                    <abp-input asp-for="EditingCategory.TaxRate" />
+                    <div class="form-text mb-2">@L["TaxRateHint"]</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>

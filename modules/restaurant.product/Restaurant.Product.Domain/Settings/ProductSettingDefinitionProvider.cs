@@ -25,6 +25,15 @@ public class ProductSettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true
             )
         );
+
+        context.Add(
+            new SettingDefinition(
+                ProductSettings.DefaultTaxRatePercentage,
+                defaultValue: "10",
+                displayName: L("Setting:DefaultTaxRatePercentage"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

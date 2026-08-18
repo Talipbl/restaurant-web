@@ -62,5 +62,18 @@ namespace Restaurant.Order.Services
 
         /// <summary>Siparişe ödeme ekler. Ödeme, kalan ödenmemiş tutarı aşamaz (bkz. Order.AddPayment).</summary>
         Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input);
+
+        /// <summary>
+        /// bkz. REST-204 - sipariş toplamına indirim uygular; satırlara brüt tutarlarıyla orantılı
+        /// olarak (yuvarlama artığı en büyük satıra) dağıtılır. Ödeme alınmış bir siparişte
+        /// reddedilir (bkz. Order.ApplyDiscount).
+        /// </summary>
+        Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input);
+
+        /// <summary>
+        /// bkz. REST-185 - belirli bir tarih aralığındaki (opsiyonel şube bazlı) siparişlerin
+        /// indirimin kâr marjına etkisini (net fiyat üzerinden - bkz. REST-181) raporlar.
+        /// </summary>
+        Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null);
     }
 }

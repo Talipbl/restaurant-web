@@ -15,7 +15,7 @@ public class Order_Payment_Tests
     private static OrderEntity CreateOrderWithLine(decimal unitPrice = 100m)
     {
         var order = new OrderEntity(Guid.NewGuid(), Guid.NewGuid(), "00001-20260801-0001");
-        order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: unitPrice);
+        order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: unitPrice, taxRate: 0);
         return order;
     }
 

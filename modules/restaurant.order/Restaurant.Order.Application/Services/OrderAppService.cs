@@ -5,6 +5,7 @@ using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -19,7 +20,7 @@ namespace Restaurant.Order.Services
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
-        private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly OrderManager _orderManager;
@@ -28,7 +29,7 @@ namespace Restaurant.Order.Services
         public OrderAppService(
             IOrderRepository orderRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
-            IRepository<Product, Guid> productRepository,
+            IRepository<ProductVariant, Guid> productVariantRepository,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
             OrderManager orderManager,
@@ -36,7 +37,7 @@ namespace Restaurant.Order.Services
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
-            _productRepository = productRepository;
+            _productVariantRepository = productVariantRepository;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
             _orderManager = orderManager;
@@ -71,7 +72,7 @@ namespace Restaurant.Order.Services
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
             var order = await _orderManager.CreateOrderAsync(
-                organizationUnitId, (ServiceType)input.ServiceType, input.TableId);
+                organizationUnitId, (ServiceType)input.ServiceType, input.TableId, (SalesChannel)input.SalesChannel);
             await _orderRepository.InsertAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -92,9 +93,10 @@ namespace Restaurant.Order.Services
         {
             var order = await _orderRepository.GetAsync(id);
 
-            await EnsureProductAvailableForSaleAsync(input.ProductId, order.OrganizationUnitId);
+            await EnsureProductAvailableForSaleAsync(input.ProductVariantId, order.OrganizationUnitId);
 
-            await _orderManager.AddLineAsync(order, input.ProductId, input.Quantity, input.UnitPrice);
+            await _orderManager.AddLineAsync(order, input.ProductVariantId, input.Quantity, input.SelectedModifierOptionIds);
+            await _orderManager.RecalculateCampaignDiscountsAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -114,6 +116,7 @@ namespace Restaurant.Order.Services
             }
 
             order.RemoveLine(line);
+            await _orderManager.RecalculateCampaignDiscountsAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -174,8 +177,9 @@ namespace Restaurant.Order.Services
                     Lines = lines.Select(l => new FiredOrderLineEto
                     {
                         OrderLineId = l.Id,
-                        ProductId = l.ProductId,
-                        Quantity = l.Quantity
+                        ProductVariantId = l.ProductVariantId,
+                        Quantity = l.Quantity,
+                        SelectedModifierOptionIds = l.SelectedModifiers.Select(m => m.ModifierOptionId).ToList()
                     }).ToList()
                 },
                 onUnitOfWorkComplete: false);
@@ -218,11 +222,11 @@ namespace Restaurant.Order.Services
             var targetLines = order.Lines.Where(l => input.LineIds.Contains(l.Id)).ToList();
             foreach (var line in targetLines)
             {
-                var product = await _productRepository.GetAsync(line.ProductId);
-                if (product.StockMode == ProductStockMode.Recipe)
+                var variant = await _productVariantRepository.GetAsync(line.ProductVariantId);
+                if (variant.StockMode == ProductStockMode.Recipe)
                 {
                     throw new BusinessException(OrderErrorCodes.ProductRequiresKitchenPreparation)
-                        .WithData("ProductId", product.Id)
+                        .WithData("ProductVariantId", variant.Id)
                         .WithData("LineId", line.Id);
                 }
             }
@@ -240,8 +244,9 @@ namespace Restaurant.Order.Services
                     Lines = lines.Select(l => new DeliveredOrderLineEto
                     {
                         OrderLineId = l.Id,
-                        ProductId = l.ProductId,
-                        Quantity = l.Quantity
+                        ProductVariantId = l.ProductVariantId,
+                        Quantity = l.Quantity,
+                        SelectedModifierOptionIds = l.SelectedModifiers.Select(m => m.ModifierOptionId).ToList()
                     }).ToList()
                 },
                 onUnitOfWorkComplete: false);
@@ -255,6 +260,7 @@ namespace Restaurant.Order.Services
             var order = await _orderRepository.GetAsync(id);
 
             _orderManager.VoidLine(order, lineId);
+            await _orderManager.RecalculateCampaignDiscountsAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -266,6 +272,7 @@ namespace Restaurant.Order.Services
             var order = await _orderRepository.GetAsync(id);
 
             var line = _orderManager.CompLine(order, lineId);
+            await _orderManager.RecalculateCampaignDiscountsAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             await PublishLineVoidedEventAsync(order, line);
@@ -279,6 +286,7 @@ namespace Restaurant.Order.Services
             var order = await _orderRepository.GetAsync(id);
 
             var line = _orderManager.WasteLine(order, lineId, input.Reason, input.Note);
+            await _orderManager.RecalculateCampaignDiscountsAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             await PublishLineVoidedEventAsync(order, line);
@@ -295,6 +303,69 @@ namespace Restaurant.Order.Services
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.ApplyDiscount)]
+        public virtual async Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            order.ApplyDiscount(input.Amount);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        /// <summary>
+        /// bkz. REST-185 - eligibleLines (terminal olmayan) satırların brüt/net tutarlarından
+        /// marj hesaplar; TotalDiscountAmount TÜM satırlar (terminal DAHİL) üzerinden - bkz.
+        /// OrderLine.DiscountAmount "ne kadar indirim verdik" felsefesi (REST-204).
+        /// </summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewDiscountMarginReport)]
+        public virtual async Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null)
+        {
+            var orders = await _orderRepository.GetListAsync(fromDate: fromDate, toDate: toDate, maxResultCount: int.MaxValue);
+
+            if (organizationUnitId.HasValue)
+            {
+                orders = orders.Where(o => o.OrganizationUnitId == organizationUnitId.Value).ToList();
+            }
+
+            var allLines = orders.SelectMany(o => o.Lines).ToList();
+            var eligibleLines = allLines
+                .Where(l => l.Status is not (OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste))
+                .ToList();
+
+            var grossRevenue = eligibleLines.Sum(l => l.Quantity * (l.UnitPrice + l.ModifierChargeAmount));
+            var grossRevenueTax = eligibleLines.Sum(l =>
+                Math.Round(l.Quantity * (l.UnitPrice + l.ModifierChargeAmount) * l.TaxRate / (100 + l.TaxRate), 2, MidpointRounding.AwayFromZero));
+            var totalDiscountAmount = allLines.Sum(l => l.DiscountAmount);
+            var netRevenueAfterDiscount = allLines.Sum(l => l.LineTotal);
+            var totalCost = eligibleLines.Where(l => l.UnitCost.HasValue).Sum(l => l.Quantity * l.UnitCost!.Value);
+            var netRevenueExcludingTax = allLines.Sum(l => l.LineTotal - l.TaxAmount);
+
+            var grossRevenueExcludingTax = grossRevenue - grossRevenueTax;
+            var marginBeforeDiscount = grossRevenueExcludingTax - totalCost;
+            var marginAfterDiscount = netRevenueExcludingTax - totalCost;
+
+            return new DiscountMarginReportDto
+            {
+                GrossRevenue = grossRevenue,
+                TotalDiscountAmount = totalDiscountAmount,
+                NetRevenueAfterDiscount = netRevenueAfterDiscount,
+                TotalCost = totalCost,
+                NetRevenueExcludingTax = netRevenueExcludingTax,
+                MarginBeforeDiscount = marginBeforeDiscount,
+                MarginAfterDiscount = marginAfterDiscount,
+                MarginPercentBeforeDiscount = grossRevenueExcludingTax == 0
+                    ? 0
+                    : Math.Round(marginBeforeDiscount / grossRevenueExcludingTax * 100, 2, MidpointRounding.AwayFromZero),
+                MarginPercentAfterDiscount = netRevenueExcludingTax == 0
+                    ? 0
+                    : Math.Round(marginAfterDiscount / netRevenueExcludingTax * 100, 2, MidpointRounding.AwayFromZero),
+                OrderCount = orders.Count,
+                LineCount = eligibleLines.Count
+            };
         }
 
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
@@ -317,17 +388,17 @@ namespace Restaurant.Order.Services
         /// göre çalışan global IMultiOrganizationUnit filtresi burada bilinçli olarak devre dışı
         /// bırakılır (bkz. ProductAvailabilityAppService - aynı desen).
         /// </summary>
-        private async Task EnsureProductAvailableForSaleAsync(Guid productId, Guid organizationUnitId)
+        private async Task EnsureProductAvailableForSaleAsync(Guid productVariantId, Guid organizationUnitId)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                    x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+                    x => x.ProductVariantId == productVariantId && x.OrganizationUnitId == organizationUnitId);
 
                 if (link is not { IsAvailableForSale: true })
                 {
                     throw new BusinessException(OrderErrorCodes.ProductNotAvailableForSale)
-                        .WithData("ProductId", productId)
+                        .WithData("ProductVariantId", productVariantId)
                         .WithData("OrganizationUnitId", organizationUnitId);
                 }
             }

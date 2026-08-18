@@ -17,7 +17,8 @@ namespace Restaurant.Order.Mappers
         {
             config.NewConfig<Entities.Order, OrderDto>()
                 .Map(dest => dest.Status, src => (int)src.Status)
-                .Map(dest => dest.ServiceType, src => (int)src.ServiceType);
+                .Map(dest => dest.ServiceType, src => (int)src.ServiceType)
+                .Map(dest => dest.SalesChannel, src => (int)src.SalesChannel);
         }
     }
 }

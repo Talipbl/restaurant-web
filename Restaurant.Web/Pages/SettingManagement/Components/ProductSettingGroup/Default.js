@@ -13,7 +13,8 @@
 
             var input = {
                 minimumProfitMarginPercentage: parseFloat($('#ProductSettings_MinimumProfitMarginPercentage').val()) || 0,
-                defaultCurrency: $('#ProductSettings_DefaultCurrency').val()
+                defaultCurrency: $('#ProductSettings_DefaultCurrency').val(),
+                defaultTaxRatePercentage: parseFloat($('#ProductSettings_DefaultTaxRatePercentage').val()) || 0
             };
 
             restaurant.products.controllers.productSettings.update(input).then(function () {

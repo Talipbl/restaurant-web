@@ -20,6 +20,7 @@ public class ProductAllergenResolver_Tests : InventoryIntegrationTestBase
 {
     private readonly ProductAllergenResolver _resolver;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<Recipe, Guid> _recipeRepository;
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
@@ -28,6 +29,7 @@ public class ProductAllergenResolver_Tests : InventoryIntegrationTestBase
     {
         _resolver = GetRequiredService<ProductAllergenResolver>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _recipeRepository = GetRequiredService<IRepository<Recipe, Guid>>();
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
@@ -127,18 +129,21 @@ public class ProductAllergenResolver_Tests : InventoryIntegrationTestBase
 
     #region Helpers
 
-    private async Task<Product> CreateProductAsync()
+    /// <summary>bkz. REST-203 - dönen ProductVariant, resolver'ın/Recipe'nin/ProductOrganizationUnit'in referans aldığı asıl birim.</summary>
+    private async Task<ProductVariant> CreateProductAsync()
     {
         var product = new Product(
             Guid.NewGuid(),
             $"Product-{Guid.NewGuid():N}",
             $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
-            Guid.NewGuid(),
-            price: 10m,
-            unit: "pcs",
-            currency: "TRY");
+            Guid.NewGuid());
+        await _productRepository.InsertAsync(product, autoSave: true);
 
-        return await _productRepository.InsertAsync(product, autoSave: true);
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null,
+            $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: 10m, unit: "pcs", currency: "TRY", isDefault: true);
+        return await _productVariantRepository.InsertAsync(variant, autoSave: true);
     }
 
     private async Task<IngredientDefinition> CreateDefinitionAsync(AllergenType allergenTags, decimal? caloriesPerBaseUnit = null)

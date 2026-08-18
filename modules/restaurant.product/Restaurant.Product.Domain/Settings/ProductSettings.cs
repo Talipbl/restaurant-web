@@ -13,4 +13,10 @@ public static class ProductSettings
     /// Yeni ürün oluştururken para birimi belirtilmezse kullanılacak varsayılan para birimi.
     /// </summary>
     public const string DefaultCurrency = GroupName + ".DefaultCurrency";
+
+    /// <summary>
+    /// bkz. REST-181 - Product.TaxRate ve ProductCategory.TaxRate ikisi de boşsa kullanılacak
+    /// KDV oranı yüzdesi (bkz. ProductManager.GetEffectiveTaxRateAsync).
+    /// </summary>
+    public const string DefaultTaxRatePercentage = GroupName + ".DefaultTaxRatePercentage";
 }

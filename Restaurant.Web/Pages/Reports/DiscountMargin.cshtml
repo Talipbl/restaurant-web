@@ -1,0 +1,106 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Order.Localization
+@using Restaurant.Order.Web.Pages.Reports
+@model Restaurant.Order.Web.Pages.Reports.DiscountMarginModel
+@inject IStringLocalizer<OrderResource> L
+
+@{
+}
+<abp-card>
+    <abp-card-header>
+        <h2>@L["DiscountMarginReport"]</h2>
+    </abp-card-header>
+    <abp-card-body>
+        <div class="row g-2 mb-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">@L["FromDate"]</label>
+                <input type="date" class="form-control" id="Report_FromDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["ToDate"]</label>
+                <input type="date" class="form-control" id="Report_ToDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["Branch"]</label>
+                <select class="form-select" id="Report_OrganizationUnitId">
+                    <option value="">@L["AllBranches"]</option>
+                    @foreach (var item in Model.OrganizationUnitItems)
+                    {
+                        <option value="@item.Value">@item.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="button" id="generateReportButton" class="btn btn-primary w-100">@L["GenerateReport"]</button>
+            </div>
+        </div>
+
+        <div id="reportResults" class="d-none">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["GrossRevenue"]</div>
+                        <div class="fs-4" id="Result_GrossRevenue">-</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["TotalDiscountAmount"]</div>
+                        <div class="fs-4" id="Result_TotalDiscountAmount">-</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["NetRevenueAfterDiscount"]</div>
+                        <div class="fs-4" id="Result_NetRevenueAfterDiscount">-</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["TotalCost"]</div>
+                        <div class="fs-4" id="Result_TotalCost">-</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["NetRevenueExcludingTax"]</div>
+                        <div class="fs-4" id="Result_NetRevenueExcludingTax">-</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["MarginBeforeDiscount"]</div>
+                        <div class="fs-4" id="Result_MarginBeforeDiscount">-</div>
+                        <div class="text-muted small" id="Result_MarginPercentBeforeDiscount"></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["MarginAfterDiscount"]</div>
+                        <div class="fs-4" id="Result_MarginAfterDiscount">-</div>
+                        <div class="text-muted small" id="Result_MarginPercentAfterDiscount"></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["OrderCount"]</div>
+                        <div class="fs-4" id="Result_OrderCount">-</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center">
+                        <div class="text-muted small">@L["LineCount"]</div>
+                        <div class="fs-4" id="Result_LineCount">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </abp-card-body>
+</abp-card>
+
+@section scripts
+{
+    <script src="~/client-proxies/order-proxy.js"></script>
+    <script src="~/Pages/Reports/DiscountMargin.js"></script>
+}

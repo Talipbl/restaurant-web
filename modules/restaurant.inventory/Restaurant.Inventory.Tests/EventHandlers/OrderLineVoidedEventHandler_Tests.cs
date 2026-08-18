@@ -29,6 +29,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
 
     public OrderLineVoidedEventHandler_Tests()
     {
@@ -39,22 +40,25 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
     }
 
-    /// <summary>bkz. REST-201: ProductConsumptionResolver gerçek bir Product satırı üzerinden StockMode okuyor.</summary>
+    /// <summary>bkz. REST-201/203: ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
     private async Task<Guid> CreateProductAsync()
     {
         var product = new Product(
             Guid.NewGuid(),
             $"Product-{Guid.NewGuid():N}",
             $"PRD-{Guid.NewGuid():N}".Substring(0, 15),
-            Guid.NewGuid(),
-            price: 10m,
-            unit: "pcs",
-            currency: "TRY");
-
+            Guid.NewGuid());
         await _productRepository.InsertAsync(product, autoSave: true);
-        return product.Id;
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null,
+            $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: 10m, unit: "pcs", currency: "TRY", isDefault: true);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+        return variant.Id;
     }
 
     private async Task<IngredientDefinition> CreateDefinitionAsync()
@@ -90,7 +94,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
             FiredAt = DateTime.Now,
             Lines = new List<FiredOrderLineEto>
             {
-                new() { OrderLineId = orderLineId, ProductId = productId, Quantity = quantity }
+                new() { OrderLineId = orderLineId, ProductVariantId = productId, Quantity = quantity }
             }
         });
 

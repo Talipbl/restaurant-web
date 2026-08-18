@@ -15,7 +15,7 @@ namespace Restaurant.Products.Repositories
         /// </summary>
         Task<List<ProductCostSnapshot>> GetListAsync(
             Guid organizationUnitId,
-            Guid productId,
+            Guid productVariantId,
             DateTime? fromDate = null,
             DateTime? toDate = null,
             CancellationToken cancellationToken = default);

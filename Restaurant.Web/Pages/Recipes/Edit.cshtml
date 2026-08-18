@@ -27,7 +27,7 @@
                     <label class="form-label">@L["RecipeOutput"]</label>
                     <div class="btn-group d-block" role="group">
                         <input type="radio" class="btn-check" name="OutputType" id="OutputType_Product" value="product" autocomplete="off"
-                               disabled="@(Model.IsEditMode && !Model.OutputProductId.HasValue ? "disabled" : null)" />
+                               disabled="@(Model.IsEditMode && !Model.OutputProductVariantId.HasValue ? "disabled" : null)" />
                         <label class="btn btn-outline-primary" for="OutputType_Product">@L["OutputTypeProduct"]</label>
 
                         <input type="radio" class="btn-check" name="OutputType" id="OutputType_Ingredient" value="ingredient" autocomplete="off" />
@@ -44,7 +44,7 @@
                         <option value="">@L["SelectProduct"]</option>
                         @foreach (var item in Model.ProductItems)
                         {
-                            <option value="@item.Value" selected="@(Model.OutputProductId.ToString() == item.Value ? "selected" : null)">@item.Text</option>
+                            <option value="@item.Value" selected="@(Model.OutputProductVariantId.ToString() == item.Value ? "selected" : null)">@item.Text</option>
                         }
                     </select>
                 </div>
@@ -293,7 +293,7 @@
                     &nbsp;|&nbsp;
                     <strong>@L["CostPerPortion"]:</strong> @Model.Cost.Currency @Model.Cost.CostPerPortion.ToString("F2")
                 </p>
-                @if (Model.Cost.OutputProductId.HasValue)
+                @if (Model.Cost.OutputProductVariantId.HasValue)
                 {
                     <button type="button" class="btn btn-outline-success btn-sm" id="applyCostToProductButton">
                         <i class="fa fa-sync"></i> @L["ApplyCostToProduct"]

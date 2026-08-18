@@ -27,5 +27,17 @@ namespace Restaurant.Products.Services
 
         /// <summary>bkz. REST-201 - ürünün (o anki şubede) maliyet geçmişi, tarihe göre artan sıralı.</summary>
         Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, DateTime? fromDate = null, DateTime? toDate = null);
+
+        /// <summary>bkz. REST-183 - ürüne atanmış modifier grubu ID'leri (ProductVariantsAppService.GetOrganizationUnitIdsAsync İLE AYNI desen).</summary>
+        Task<List<Guid>> GetModifierGroupIdsAsync(Guid id);
+
+        /// <summary>Diff-based set - ProductVariantsAppService.SetOrganizationUnitsAsync İLE AYNI desen.</summary>
+        Task SetModifierGroupsAsync(Guid id, List<Guid> modifierGroupIds);
+
+        /// <summary>
+        /// bkz. REST-183b - sipariş satırı eklerken kullanılan, ŞUBEYE göre çözümlenmiş modifier
+        /// grupları (yalnızca o şubede satışa açık opsiyonlar, ExtraCharge o şubenin değeri).
+        /// </summary>
+        Task<List<ModifierGroupDto>> GetModifierGroupsForBranchAsync(Guid id, Guid organizationUnitId);
     }
 }

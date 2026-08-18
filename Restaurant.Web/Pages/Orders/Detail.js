@@ -5,6 +5,8 @@
 
     var orderApi = restaurant.order.controllers.order;
     var productApi = restaurant.products.controllers.product;
+    // bkz. REST-183 - l() Order kaynağından okur, modifier grup/opsiyon adları ise ürün verisinden geliyor (lokalize edilmez).
+    var lProduct = abp.localization.getResource('Product');
 
     var canAddLine = abp.auth.isGranted('Order.Orders.AddLine');
     var canRemoveLine = abp.auth.isGranted('Order.Orders.RemoveLine');
@@ -63,6 +65,12 @@
         3: l('ServiceTypePickUp')
     };
 
+    var salesChannelLabels = {
+        1: l('SalesChannelInStore'),
+        2: l('SalesChannelPhone'),
+        3: l('SalesChannelOnlinePlatform')
+    };
+
     // ProductStockMode: Recipe=0, DirectStockLink=1, None=2 (bkz. REST-200) - Recipe DIŞINDAKİLER
     // mutfağı atlayıp doğrudan Teslim'e geçebilir (bkz. REST-201 "kolayı mutfağa gönderemem").
     var PRODUCT_STOCK_MODE_RECIPE = 0;
@@ -103,7 +111,9 @@
             '<span class="badge ' + (statusBadgeClasses[order.status] || 'bg-secondary') + '">' +
             (statusLabels[order.status] || order.status) + '</span>';
         document.getElementById('OrderServiceType').textContent = serviceTypeLabels[order.serviceType] || order.serviceType;
+        document.getElementById('OrderSalesChannel').textContent = salesChannelLabels[order.salesChannel] || order.salesChannel;
         document.getElementById('OrderTotalAmount').textContent = Number(order.totalAmount).toFixed(2);
+        document.getElementById('OrderTotalTaxAmount').textContent = Number(order.totalTaxAmount).toFixed(2);
 
         var amountPaid = calculateAmountPaid(order);
         document.getElementById('OrderAmountPaid').textContent = amountPaid.toFixed(2);
@@ -144,7 +154,7 @@
         if (line.status === 1) { // New
             // bkz. REST-200/201: mutfak gerektirmeyen (StockMode≠Recipe, ör. kola) ürünler
             // InKitchen/Ready adımlarını atlayıp doğrudan Teslim'e geçebilir.
-            var stockMode = productStockModeById[line.productId];
+            var stockMode = productStockModeById[line.productVariantId];
             if (canDeliverDirectly && stockMode !== undefined && stockMode !== PRODUCT_STOCK_MODE_RECIPE) {
                 buttons.push('<button type="button" class="btn btn-success btn-sm action-deliver-directly" data-line-id="' + line.id + '" title="' + l('DeliverDirectly') + '"><i class="fa fa-truck"></i></button>');
             }
@@ -188,7 +198,12 @@
         order.lines.forEach(function (line) {
             var tr = document.createElement('tr');
 
-            var productName = productNameById[line.productId] || line.productId;
+            var productName = productNameById[line.productVariantId] || line.productVariantId;
+
+            if (line.selectedModifiers && line.selectedModifiers.length > 0) {
+                var modifierNames = line.selectedModifiers.map(function (m) { return m.name; }).join(', ');
+                productName += '<br><small class="text-muted">' + modifierNames + '</small>';
+            }
 
             var checkboxHtml = '';
             if (open && canFireToKitchen && line.status === 1) {
@@ -208,6 +223,7 @@
                 '<td>' + line.quantity + '</td>' +
                 '<td>' + Number(line.unitPrice).toFixed(2) + '</td>' +
                 '<td>' + Number(line.lineTotal).toFixed(2) + '</td>' +
+                '<td>' + Number(line.taxAmount).toFixed(2) + '</td>' +
                 '<td>' + statusHtml + '</td>' +
                 '<td>' + buildLineActionsHtml(order, line) + '</td>';
 
@@ -244,7 +260,7 @@
 
     function resolveProductNamesAsync(order) {
         var missingIds = order.lines
-            .map(function (l) { return l.productId; })
+            .map(function (l) { return l.productVariantId; })
             .filter(function (id) { return !(id in productNameById); });
 
         if (missingIds.length === 0) {
@@ -467,11 +483,12 @@
 
     var addLineModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('addLineModal'));
     var productSelect = document.getElementById('NewLine_ProductId');
-    var unitPriceInput = document.getElementById('NewLine_UnitPrice');
+    var modifierGroupsContainer = document.getElementById('NewLine_ModifierGroups');
     var availableProducts = [];
 
     document.getElementById('addLineButton').addEventListener('click', function () {
         document.getElementById('addLineForm').reset();
+        modifierGroupsContainer.innerHTML = '';
 
         productApi.getAvailableProducts(currentOrder.organizationUnitId, { maxResultCount: 1000, sorting: 'name' }).then(function (result) {
             availableProducts = result.items;
@@ -485,18 +502,65 @@
         });
     });
 
+    // bkz. REST-183/REST-183b - ürün seçilince o ürüne atanmış modifier gruplarını, BU ŞUBEDE satışa
+    // açık opsiyonları ve şubeye özel fiyatlarını sunucudan çözümlenmiş halde çeker/render eder.
     productSelect.addEventListener('change', function () {
+        modifierGroupsContainer.innerHTML = '';
+
         var selected = availableProducts.find(function (p) { return p.id === productSelect.value; });
-        unitPriceInput.value = selected ? selected.price : '';
+        if (!selected) {
+            return;
+        }
+
+        productApi.getModifierGroupsForBranch(selected.productId, currentOrder.organizationUnitId).then(function (groups) {
+            var applicableGroups = groups.filter(function (g) { return g.options.length > 0; });
+            renderModifierGroups(applicableGroups);
+        });
     });
+
+    function renderModifierGroups(groups) {
+        modifierGroupsContainer.innerHTML = groups.map(function (group) {
+            var inputType = group.selectionType === 1 ? 'radio' : 'checkbox';
+            var inputName = 'modifierGroup_' + group.id;
+
+            var optionsHtml = group.options.map(function (option) {
+                var extraChargeText = option.extraCharge > 0 ? ' (+' + Number(option.extraCharge).toFixed(2) + ')' : '';
+                return '<div class="form-check">' +
+                    '<input class="form-check-input modifier-option-input" type="' + inputType + '" name="' + inputName + '" value="' + option.id + '" id="ModifierOption_' + option.id + '" />' +
+                    '<label class="form-check-label" for="ModifierOption_' + option.id + '">' + option.name + extraChargeText + '</label>' +
+                    '</div>';
+            }).join('');
+
+            var noneOptionHtml = (!group.isRequired && inputType === 'radio')
+                ? '<div class="form-check">' +
+                    '<input class="form-check-input" type="radio" name="' + inputName + '" value="" id="ModifierOption_None_' + group.id + '" checked />' +
+                    '<label class="form-check-label text-muted" for="ModifierOption_None_' + group.id + '">' + l('NoModifiersSelected') + '</label>' +
+                    '</div>'
+                : '';
+
+            var requiredBadge = group.isRequired ? ' <span class="badge bg-danger">' + lProduct('Required') + '</span>' : '';
+
+            return '<div class="mb-3">' +
+                '<label class="form-label">' + group.name + requiredBadge + '</label>' +
+                '<div class="border rounded p-2">' + noneOptionHtml + optionsHtml + '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    function collectSelectedModifierOptionIds() {
+        return Array.prototype.map.call(
+            modifierGroupsContainer.querySelectorAll('.modifier-option-input:checked'),
+            function (input) { return input.value; }
+        );
+    }
 
     document.getElementById('addLineForm').addEventListener('submit', function (e) {
         e.preventDefault();
 
         var input = {
-            productId: productSelect.value,
+            productVariantId: productSelect.value,
             quantity: parseFloat(document.getElementById('NewLine_Quantity').value),
-            unitPrice: parseFloat(unitPriceInput.value)
+            selectedModifierOptionIds: collectSelectedModifierOptionIds()
         };
 
         orderApi.addLine(orderId, input).then(function () {

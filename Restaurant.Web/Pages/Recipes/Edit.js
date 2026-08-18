@@ -259,8 +259,8 @@
         if (isEditMode) {
             request = recipeApi.update(recipeId, dto);
         } else {
-            // bkz. REST-202: OutputProductId artık opsiyonel - "ingredient"/"none" seçiliyken null gider.
-            dto.outputProductId = productId || null;
+            // bkz. REST-202/203: OutputProductVariantId artık opsiyonel - "ingredient"/"none" seçiliyken null gider.
+            dto.outputProductVariantId = productId || null;
             dto.organizationUnitIds = organizationUnitIds;
 
             request = recipeApi.create(dto);

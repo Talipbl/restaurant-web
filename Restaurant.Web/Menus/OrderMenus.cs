@@ -7,4 +7,6 @@ public class OrderMenus
     public const string Orders = Prefix + ".Orders";
 
     public const string Tables = Prefix + ".Tables";
+
+    public const string DiscountMarginReport = Prefix + ".DiscountMarginReport";
 }

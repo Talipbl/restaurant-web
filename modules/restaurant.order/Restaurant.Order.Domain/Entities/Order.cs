@@ -1,3 +1,4 @@
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -43,12 +44,23 @@ namespace Restaurant.Order.Entities
 
         public decimal TotalAmount { get; private set; }
 
+        /// <summary>bkz. REST-181 - Lines.Sum(TaxAmount); LineTotal/TotalAmount BRÜT kalmaya devam eder, bu yalnızca içindeki KDV payının toplamı.</summary>
+        public decimal TotalTaxAmount { get; private set; }
+
         public OrderStatus Status { get; private set; }
 
         public ServiceType ServiceType { get; private set; }
 
         /// <summary>Yalnızca ServiceType=DineIn iken set edilebilir (bkz. SetServiceType).</summary>
         public Guid? TableId { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-180 - Order.ServiceType'tan (teslimat biçimi) TAMAMEN bağımsız: hangi SATIŞ
+        /// PLATFORMU üzerinden geldiği. Satır fiyatları bu alan üzerinden çözülüp donduğundan
+        /// (bkz. OrderManager.AddLineAsync), sipariş oluşturulduktan SONRA DEĞİŞTİRİLEMEZ - kanal,
+        /// ServiceType/TableId gibi lojistik bir ayrıntı değil, siparişin KÖKENİdir.
+        /// </summary>
+        public SalesChannel SalesChannel { get; private set; }
 
         public Guid? TenantId { get; set; }
 
@@ -69,16 +81,19 @@ namespace Restaurant.Order.Entities
             Guid organizationUnitId,
             string orderNumber,
             ServiceType serviceType = ServiceType.Takeaway,
-            Guid? tableId = null
+            Guid? tableId = null,
+            SalesChannel salesChannel = SalesChannel.InStore
         ) : base(id)
         {
             OrganizationUnitId = organizationUnitId;
             SetOrderNumber(orderNumber);
             SetServiceType(serviceType, tableId);
+            SalesChannel = salesChannel;
 
             Lines = new List<OrderLine>();
             Payments = new List<Payment>();
             TotalAmount = 0;
+            TotalTaxAmount = 0;
             Status = OrderStatus.Open;
         }
 
@@ -123,11 +138,17 @@ namespace Restaurant.Order.Entities
 
         #region Satır ekleme/çıkarma/güncelleme (yalnızca Yeni satırlar)
 
-        public OrderLine AddLine(Guid productId, decimal quantity, decimal unitPrice, decimal? unitCost = null)
+        public OrderLine AddLine(
+            Guid productVariantId,
+            decimal quantity,
+            decimal unitPrice,
+            decimal taxRate,
+            decimal? unitCost = null,
+            IEnumerable<OrderLineModifierSelection>? selectedModifiers = null)
         {
             EnsureOpen();
 
-            var line = new OrderLine(productId, quantity, unitPrice, unitCost);
+            var line = new OrderLine(productVariantId, quantity, unitPrice, taxRate, unitCost, selectedModifiers);
             Lines.Add(line);
             RecalculateTotal();
             return line;
@@ -370,6 +391,151 @@ namespace Restaurant.Order.Entities
 
         #endregion
 
+        #region İndirim (REST-204)
+
+        /// <summary>
+        /// Sipariş toplamına uygulanan indirim, TERMİNAL OLMAYAN (İptal/İkram/Zayi DIŞINDAKİ)
+        /// satırlara brüt tutarlarıyla (Quantity*UnitPrice) orantılı olarak dağıtılır - Order
+        /// üzerinde ayrı bir indirim alanı YOK, TotalAmount her zaman Lines.Sum(LineTotal)
+        /// değişmezini korur (bkz. sınıf üstü açıklama). Her çağrı, uygun satırların
+        /// DiscountAmount'ını SIFIRDAN yeniden hesaplar (önceki dağıtımın üstüne eklemez) -
+        /// idempotent, REST-185 (kampanya motoru) her yeniden hesaplamada bu metodu tekrar
+        /// çağırabilir. Terminal satırların ÖNCEDEN atanmış DiscountAmount'ına DOKUNULMAZ (bkz.
+        /// OrderLine.DiscountAmount - "ne kadar indirim verdik" ile "ne kadar ikram ettik" ayrı
+        /// sorulardır). Yuvarlama artığı (kuruş hassasiyetine yuvarlamadan kaynaklanan fark) en
+        /// büyük brüt tutarlı satıra eklenir - küçük tutarlı çok satırlı siparişlerde kuruş
+        /// farkının kaybolmaması için.
+        /// </summary>
+        public void ApplyDiscount(decimal totalDiscountAmount)
+        {
+            EnsureOpen();
+            EnsureNoPaymentReceived();
+
+            if (totalDiscountAmount < 0)
+            {
+                throw new BusinessException(OrderErrorCodes.DiscountAmountCannotBeNegative)
+                    .WithData("DiscountAmount", totalDiscountAmount);
+            }
+
+            var eligibleLines = Lines.Where(l => l.Status is not (
+                OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste)).ToList();
+
+            var grossTotal = eligibleLines.Sum(l => l.Quantity * l.UnitPrice);
+
+            if (totalDiscountAmount > grossTotal)
+            {
+                throw new BusinessException(OrderErrorCodes.DiscountExceedsOrderTotal)
+                    .WithData("DiscountAmount", totalDiscountAmount)
+                    .WithData("OrderGrossTotal", grossTotal);
+            }
+
+            var shares = DistributeProportionally(eligibleLines, totalDiscountAmount);
+            foreach (var line in eligibleLines)
+            {
+                line.SetDiscount(shares[line]);
+            }
+
+            RecalculateTotal();
+        }
+
+        /// <summary>
+        /// bkz. REST-185 - kampanya motorunun ÖNCEDEN hesapladığı, HER SATIR için ayrı ayrı
+        /// (tutar, kampanya) çiftlerini idempotent uygular. Sözlükte OLMAYAN uygun (terminal
+        /// olmayan) satırların DiscountAmount'ı SIFIRLANIR (önceki hesaplamada bir kampanya
+        /// uygulanabilirken artık uygulanamıyorsa temizlenmeli - ör. satır Comp'a geçti ya da
+        /// hiçbir kampanya artık eşleşmiyor). Terminal satırlara (Voided/Comp/Waste) DOKUNULMAZ -
+        /// ApplyDiscount İLE AYNI gerekçe (REST-204). ApplyDiscount(decimal) (manuel, REST-204) ile
+        /// TAMAMEN BAĞIMSIZ bir yazma yoludur - ikisi de aynı alanı idempotent YENİDEN YAZAR, "son
+        /// çağrı kazanır" (bilinçli basitlik tercihi - REST-185 planına bkz). OrderLine.Id (int)
+        /// DEĞİL, OrderLine REFERANSI anahtar olarak kullanılır - Id DB tarafından üretildiğinden
+        /// (ValueGeneratedOnAdd), henüz kaydedilmemiş birden fazla satır aynı Id'yi (0) paylaşabilir;
+        /// referans anahtarlama bu çakışmadan tamamen bağışıktır (VoidLine/CompLine gibi diğer Order
+        /// metodlarının zaten OrderLine referansı almasıyla AYNI tutarlılık).
+        /// </summary>
+        public void ApplyCampaignDiscounts(IReadOnlyDictionary<OrderLine, (decimal Amount, Guid CampaignId)> lineDiscounts)
+        {
+            EnsureOpen();
+            EnsureNoPaymentReceived();
+
+            var eligibleLines = Lines.Where(l => l.Status is not (
+                OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste)).ToList();
+
+            foreach (var line in eligibleLines)
+            {
+                if (lineDiscounts.TryGetValue(line, out var winner))
+                {
+                    line.SetDiscount(winner.Amount, winner.CampaignId);
+                }
+                else
+                {
+                    line.SetDiscount(0m, null);
+                }
+            }
+
+            RecalculateTotal();
+        }
+
+        /// <summary>
+        /// bkz. REST-204 - toplam bir tutarı, verilen satırlara brüt (Quantity*UnitPrice)
+        /// tutarlarıyla orantılı dağıtır, yuvarlama artığını en büyük brüt tutarlı satıra ekler.
+        /// ApplyDiscount(decimal) VE REST-185 kampanya motorunun (FixedAmount kampanyaların havuz
+        /// dağıtımı için, bkz. OrderManager.RecalculateCampaignDiscountsAsync) ORTAK kullandığı TEK
+        /// algoritma - kopyalanmaz. totalAmount &lt;= lines.Sum(gross) OLMALIDIR (çağıran taraf
+        /// garanti eder; bu metod kendi başına üst sınır kontrolü YAPMAZ). OrderLine REFERANSI
+        /// anahtar olarak kullanılır (bkz. ApplyCampaignDiscounts üstü açıklama - Id çakışması riski YOK).
+        /// </summary>
+        internal static Dictionary<OrderLine, decimal> DistributeProportionally(IReadOnlyCollection<OrderLine> lines, decimal totalAmount)
+        {
+            var result = new Dictionary<OrderLine, decimal>();
+            var grossTotal = lines.Sum(l => l.Quantity * l.UnitPrice);
+
+            if (grossTotal == 0 || totalAmount == 0)
+            {
+                foreach (var line in lines)
+                {
+                    result[line] = 0m;
+                }
+                return result;
+            }
+
+            var allocated = 0m;
+            OrderLine? largestLine = null;
+            var largestGrossAmount = -1m;
+
+            foreach (var line in lines)
+            {
+                var grossAmount = line.Quantity * line.UnitPrice;
+                var share = Math.Round(totalAmount * grossAmount / grossTotal, 2, MidpointRounding.AwayFromZero);
+                result[line] = share;
+                allocated += share;
+
+                if (grossAmount > largestGrossAmount)
+                {
+                    largestGrossAmount = grossAmount;
+                    largestLine = line;
+                }
+            }
+
+            var remainder = totalAmount - allocated;
+            if (remainder != 0 && largestLine != null)
+            {
+                result[largestLine] += remainder;
+            }
+
+            return result;
+        }
+
+        private void EnsureNoPaymentReceived()
+        {
+            if (CalculateAmountPaid() > 0)
+            {
+                throw new BusinessException(OrderErrorCodes.DiscountCannotBeChangedAfterPayment)
+                    .WithData("AmountPaid", CalculateAmountPaid());
+            }
+        }
+
+        #endregion
+
         #region Yardımcılar
 
         private bool IsFulfillmentComplete()
@@ -439,6 +605,7 @@ namespace Restaurant.Order.Entities
         private void RecalculateTotal()
         {
             TotalAmount = Lines.Sum(l => l.LineTotal);
+            TotalTaxAmount = Lines.Sum(l => l.TaxAmount);
         }
 
         #endregion

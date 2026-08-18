@@ -27,7 +27,7 @@
         var isActive = document.getElementById('RecipesFilterIsActive').value;
 
         if (filterText) result.filter = filterText;
-        if (productId) result.productId = productId;
+        if (productId) result.productVariantId = productId;
         if (isActive) result.isActive = isActive;
 
         return result;

@@ -138,6 +138,13 @@
                     data: 'displayOrder'
                 },
                 {
+                    title: l('TaxRate'),
+                    data: 'taxRate',
+                    render: function (data) {
+                        return data != null ? (parseFloat(data).toFixed(2) + '%') : '<span class="text-muted">&mdash;</span>';
+                    }
+                },
+                {
                     title: l('Status'),
                     data: 'isActive',
                     render: function (data) {
@@ -257,17 +264,20 @@
         document.getElementById('EditingCategory_IconUrl').value = record.iconUrl || '';
         document.getElementById('EditingCategory_ColorCode').value = record.colorCode || '';
         document.getElementById('EditingCategory_DisplayOrder').value = record.displayOrder;
+        document.getElementById('EditingCategory_TaxRate').value = record.taxRate != null ? record.taxRate : '';
         editCategoryModal.show();
     }
 
     function buildUpdateCategoryDto() {
+        var taxRateValue = document.getElementById('EditingCategory_TaxRate').value;
         return {
             name: document.getElementById('EditingCategory_Name').value,
             description: document.getElementById('EditingCategory_Description').value,
             parentCategoryId: document.getElementById('EditingCategory_ParentCategoryId').value || null,
             iconUrl: document.getElementById('EditingCategory_IconUrl').value,
             colorCode: document.getElementById('EditingCategory_ColorCode').value,
-            displayOrder: parseInt(document.getElementById('EditingCategory_DisplayOrder').value, 10) || 0
+            displayOrder: parseInt(document.getElementById('EditingCategory_DisplayOrder').value, 10) || 0,
+            taxRate: taxRateValue !== '' ? parseFloat(taxRateValue) : null
         };
     }
 
@@ -285,6 +295,7 @@
     var createCategoryModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('createCategoryModal'));
 
     function buildCreateCategoryDto() {
+        var taxRateValue = document.getElementById('NewCategory_TaxRate').value;
         return {
             name: document.getElementById('NewCategory_Name').value,
             code: document.getElementById('NewCategory_Code').value,
@@ -292,7 +303,8 @@
             parentCategoryId: document.getElementById('NewCategory_ParentCategoryId').value || null,
             iconUrl: document.getElementById('NewCategory_IconUrl').value,
             colorCode: document.getElementById('NewCategory_ColorCode').value,
-            displayOrder: parseInt(document.getElementById('NewCategory_DisplayOrder').value, 10) || 0
+            displayOrder: parseInt(document.getElementById('NewCategory_DisplayOrder').value, 10) || 0,
+            taxRate: taxRateValue !== '' ? parseFloat(taxRateValue) : null
         };
     }
 

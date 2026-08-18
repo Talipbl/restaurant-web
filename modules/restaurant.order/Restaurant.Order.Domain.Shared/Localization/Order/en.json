@@ -13,6 +13,12 @@
     "ServiceTypeDineIn": "Dine In",
     "ServiceTypeTakeaway": "Takeaway",
     "ServiceTypePickUp": "Pick Up",
+
+    "SalesChannel": "Sales Channel",
+    "SelectSalesChannel": "Select a sales channel",
+    "SalesChannelInStore": "In-Store",
+    "SalesChannelPhone": "Phone",
+    "SalesChannelOnlinePlatform": "Online Platform",
     "StatusOpen": "Open",
     "StatusClosed": "Closed",
     "StatusCancelled": "Cancelled",
@@ -124,6 +130,13 @@
     "Permission:Waste": "Waste",
     "Permission:TakePayment": "Take Payment",
     "Permission:ManualReturn": "Manual Stock Return",
+    "Permission:ApplyDiscount": "Apply Discount",
+    "Permission:ViewDiscountMarginReport": "View Discount/Margin Report",
+
+    "DiscountAmount": "Discount",
+    "TaxRate": "Tax Rate",
+    "TaxAmount": "Tax",
+    "TotalTaxAmount": "Total Tax",
 
     "Order:ProductNotAvailableForSale": "This product is not available for sale in this branch.",
     "Order:DuplicateTableNumber": "A table with this number already exists in this branch.",
@@ -137,6 +150,39 @@
     "Order:WasteReasonNoteRequired": "A note is required for this waste reason.",
     "Order:InvalidWasteReason": "A valid waste reason must be selected.",
     "Order:TipCannotBeNegative": "Tip amount cannot be negative.",
-    "Order:ProductRequiresKitchenPreparation": "This product must be prepared in the kitchen and cannot be delivered directly."
+    "Order:ProductRequiresKitchenPreparation": "This product must be prepared in the kitchen and cannot be delivered directly.",
+    "Order:DiscountAmountCannotBeNegative": "Discount amount cannot be negative.",
+    "Order:DiscountExceedsLineAmount": "Discount amount cannot exceed the line's own amount.",
+    "Order:DiscountExceedsOrderTotal": "Discount amount cannot exceed the order total.",
+    "Order:DiscountCannotBeChangedAfterPayment": "Discount cannot be added or changed on an order that has already received payment.",
+    "Order:TaxRateOutOfRange": "Tax rate must be between 0 and 100.",
+
+    "Order:ModifierOptionNotApplicableToProduct": "The selected modifier option does not belong to a group assigned to this product.",
+    "Order:ModifierOptionInactive": "The selected modifier option is not available for sale at this branch.",
+    "Order:RequiredModifierGroupNotSelected": "A selection is required from a required modifier group.",
+    "Order:MultipleOptionsSelectedForSingleSelectGroup": "Only one option can be selected from a single-select group.",
+    "Order:ProductNotAvailableOnActiveMenu": "This product is not available on any active menu right now.",
+
+    "Modifiers": "Modifiers",
+    "ModifierCharge": "Modifier Charge",
+    "NoModifiersSelected": "No modifiers selected",
+
+    "DiscountMarginReport": "Discount / Margin Report",
+    "FromDate": "From Date",
+    "ToDate": "To Date",
+    "Branch": "Branch",
+    "AllBranches": "All Branches",
+    "GrossRevenue": "Gross Revenue",
+    "TotalDiscountAmount": "Total Discount",
+    "NetRevenueAfterDiscount": "Net Revenue After Discount",
+    "TotalCost": "Total Cost",
+    "NetRevenueExcludingTax": "Net Revenue (Excl. Tax)",
+    "MarginBeforeDiscount": "Margin Before Discount",
+    "MarginAfterDiscount": "Margin After Discount",
+    "MarginPercentBeforeDiscount": "Margin % Before Discount",
+    "MarginPercentAfterDiscount": "Margin % After Discount",
+    "OrderCount": "Order Count",
+    "LineCount": "Line Count",
+    "GenerateReport": "Generate Report"
   }
 }

@@ -1,0 +1,224 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Restaurant.Products.Localization
+@using Restaurant.Products.Web.Pages.ModifierGroups
+@model Restaurant.Products.Web.Pages.ModifierGroups.IndexModel
+@inject IStringLocalizer<ProductResource> L
+
+@{
+}
+<abp-card>
+    <abp-card-header>
+        <abp-row>
+            <abp-column size-md="_6">
+                <h2>@L["ModifierGroups"]</h2>
+            </abp-column>
+            <abp-column size-md="_6" class="text-end">
+                <button type="button" id="newModifierGroupButton" class="btn btn-primary">
+                    <i class="fa fa-plus"></i> @L["NewModifierGroup"]
+                </button>
+            </abp-column>
+        </abp-row>
+    </abp-card-header>
+    <abp-card-body>
+        <table class="table table-striped" id="modifierGroupsTable">
+            <thead>
+                <tr>
+                    <th>@L["Name"]</th>
+                    <th>@L["Code"]</th>
+                    <th>@L["Required"]</th>
+                    <th>@L["SelectionType"]</th>
+                    <th>@L["Options"]</th>
+                    <th>@L["Status"]</th>
+                    <th style="width: 220px;">@L["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody id="modifierGroupsTableBody"></tbody>
+        </table>
+        <p id="NoModifierGroupsMessage" class="text-muted d-none">@L["NoModifierGroupsFound"]</p>
+    </abp-card-body>
+</abp-card>
+
+<!-- Create/Edit Modal -->
+<div class="modal fade" id="modifierGroupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="modifierGroupForm">
+                <input type="hidden" id="ModifierGroup_Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modifierGroupModalTitle">@L["NewModifierGroup"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">@L["ModifierGroupName"]</label>
+                            <input type="text" class="form-control" id="ModifierGroup_Name" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["ModifierGroupCode"]</label>
+                            <input type="text" class="form-control" id="ModifierGroup_Code" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L["DisplayOrder"]</label>
+                            <input type="number" class="form-control" id="ModifierGroup_DisplayOrder" value="0" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1 align-items-center">
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="ModifierGroup_IsRequired" />
+                                <label class="form-check-label" for="ModifierGroup_IsRequired">@L["Required"]</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L["SelectionType"]</label>
+                            <select class="form-select" id="ModifierGroup_SelectionType">
+                                <option value="1">@L["SelectionTypeSingle"]</option>
+                                <option value="2">@L["SelectionTypeMulti"]</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">@L["Options"]</h6>
+                        <button type="button" id="addOptionButton" class="btn btn-sm btn-outline-primary">
+                            <i class="fa fa-plus"></i> @L["AddOption"]
+                        </button>
+                    </div>
+                    <div class="form-text mb-2">@L["ModifierGroupRequiresAtLeastOneOptionHint"]</div>
+                    <div id="optionsContainer"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Option row template -->
+<template id="optionRowTemplate">
+    <div class="card mb-2 option-row">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label">@L["OptionName"]</label>
+                    <input type="text" class="form-control option-name" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@L["DisplayOrder"]</label>
+                    <input type="number" class="form-control option-display-order" value="0" />
+                </div>
+                <div class="col-md-5 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary branch-settings-button" disabled title="@L["SaveOptionBeforeBranchSettingsHint"]">
+                        <i class="fa fa-store"></i> @L["BranchSettings"]
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-option-button">
+                        <i class="fa fa-trash"></i> @L["Delete"]
+                    </button>
+                </div>
+            </div>
+            <div class="mt-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label class="form-label mb-0">@L["IngredientDeltas"]</label>
+                    <button type="button" class="btn btn-sm btn-outline-secondary add-delta-button">
+                        <i class="fa fa-plus"></i> @L["AddIngredientDelta"]
+                    </button>
+                </div>
+                <div class="form-text">@L["DeltaQuantityHint"]</div>
+                <div class="deltas-container"></div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Ingredient delta row template -->
+<template id="deltaRowTemplate">
+    <div class="row g-2 align-items-end mt-1 delta-row">
+        <div class="col-md-5">
+            <select class="form-select delta-ingredient">
+                <option value="">@L["SelectIngredient"]</option>
+                @foreach (var ingredient in Model.Ingredients)
+                {
+                    <option value="@ingredient.Id">@ingredient.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="number" step="0.0001" class="form-control delta-quantity" placeholder="@L["DeltaQuantity"]" value="0" />
+        </div>
+        <div class="col-md-2">
+            <input type="text" class="form-control delta-unit-code" placeholder="kg/lt/pcs" />
+        </div>
+        <div class="col-md-2 text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-delta-button">
+                <i class="fa fa-trash"></i>
+            </button>
+        </div>
+    </div>
+</template>
+
+<!-- Şube Fiyatları sub-modal (bkz. REST-183b - Products/Index.cshtml'deki manageVariantPricesModal İLE AYNI desen) -->
+<div class="modal fade" id="optionBranchSettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <input type="hidden" id="OptionBranchSettings_OptionId" />
+            <div class="modal-header">
+                <h5 class="modal-title">@L["BranchSettings"] &mdash; <span id="OptionBranchSettingsModal_OptionName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- List view -->
+            <div id="OptionBranchSettings_ListView">
+                <div class="modal-body">
+                    <button type="button" class="btn btn-sm btn-primary mb-2" id="OptionBranchSettings_NewButton">
+                        <i class="fa fa-plus"></i> @L["NewBranchSetting"]
+                    </button>
+                    <div id="OptionBranchSettings_TableBody"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Close"]</button>
+                </div>
+            </div>
+
+            <!-- Form view (create/update - upsert) -->
+            <form id="OptionBranchSettings_Form" hidden>
+                <input type="hidden" id="OptionBranchSettings_EditingId" />
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label">@L["Branch"]</label>
+                        <select class="form-select" id="OptionBranchSettings_OrganizationUnitId" required>
+                            <option value="">@L["SelectBranch"]</option>
+                            @foreach (var item in Model.OrganizationUnitItems)
+                            {
+                                <option value="@item.Value">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2 form-check">
+                        <input type="checkbox" class="form-check-input" id="OptionBranchSettings_IsAvailableForSale" />
+                        <label class="form-check-label" for="OptionBranchSettings_IsAvailableForSale">@L["AvailableForSale"]</label>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">@L["ExtraCharge"]</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="OptionBranchSettings_ExtraCharge" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="OptionBranchSettings_BackButton">@L["BackToList"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script src="~/client-proxies/product-proxy.js"></script>
+    <script src="~/Pages/ModifierGroups/Index.js"></script>
+}

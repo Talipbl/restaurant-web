@@ -1,0 +1,419 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Restaurant.Products.Dtos;
+using Restaurant.Products.Entities;
+using Restaurant.Products.Repositories;
+using Restaurant.Products.Services;
+using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
+using Shouldly;
+using Volo.Abp;
+using Volo.Abp.Data;
+using Volo.Abp.Domain.Repositories;
+using Xunit;
+
+namespace Restaurant.Products.Tests.ApplicationServices;
+
+/// <summary>
+/// bkz. REST-182 - var olan bir ürüne EK varyant eklemek ve varyantları doğrudan variantId
+/// üzerinden (varsayılan varyanta çözümleme OLMADAN) yönetmek. ProductsAppService_Tests.cs
+/// ile AYNI entegrasyon test deseni (WithUnitOfWorkAsync).
+/// </summary>
+public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
+{
+    private readonly IProductsAppService _productsAppService;
+    private readonly IProductVariantsAppService _productVariantsAppService;
+    private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+    private readonly IProductVariantRepository _productVariantRepository;
+    private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly IDataFilter _dataFilter;
+
+    public ProductVariantsAppService_Tests()
+    {
+        _productsAppService = GetRequiredService<IProductsAppService>();
+        _productVariantsAppService = GetRequiredService<IProductVariantsAppService>();
+        _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
+        _productVariantRepository = GetRequiredService<IProductVariantRepository>();
+        _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _dataFilter = GetRequiredService<IDataFilter>();
+    }
+
+    [Fact]
+    public async Task Should_Create_NonDefault_Variant_For_Existing_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Pizza", "VAR-PZ-001", category.Id));
+
+            var variant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Name = "Large",
+                Code = "VAR-PZ-001-L",
+                Price = 150m,
+                Currency = "TRY",
+                Unit = "pcs"
+            });
+
+            variant.ShouldNotBeNull();
+            variant.ProductId.ShouldBe(product.Id);
+            variant.Name.ShouldBe("Large");
+            variant.Code.ShouldBe("VAR-PZ-001-L");
+            variant.IsDefault.ShouldBeFalse();
+            variant.IsActive.ShouldBeTrue();
+
+            var allVariants = await _productVariantsAppService.GetListAsync(product.Id);
+            allVariants.Count.ShouldBe(2);
+            allVariants.ShouldContain(v => v.Id == variant.Id);
+            allVariants.ShouldContain(v => v.IsDefault);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Creating_Variant_With_Duplicate_Code()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Pizza", "VAR-DUP-001", category.Id));
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+                {
+                    Code = "VAR-DUP-001", // aynı kod, varsayılan varyantla çakışıyor
+                    Price = 50m,
+                    Unit = "pcs"
+                });
+            });
+
+            exception.Code.ShouldBe(ProductErrorCodes.DuplicateVariantCode);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Creating_Variant_For_NonExistent_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var exception = await Record.ExceptionAsync(async () =>
+            {
+                await _productVariantsAppService.CreateAsync(Guid.NewGuid(), new CreateProductVariantDto
+                {
+                    Code = "ORPHAN-001",
+                    Price = 10m,
+                    Unit = "pcs"
+                });
+            });
+
+            exception.ShouldNotBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Deleting_The_Last_Remaining_Variant()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Single Variant", "VAR-LAST-001", category.Id));
+            var defaultVariant = (await _productVariantsAppService.GetListAsync(product.Id)).Single();
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _productVariantsAppService.DeleteAsync(defaultVariant.Id);
+            });
+
+            exception.Code.ShouldBe(ProductErrorCodes.CannotDeleteLastVariant);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Delete_NonDefault_Variant_When_Another_Remains()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Pizza", "VAR-DEL-001", category.Id));
+            var extraVariant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Name = "Large",
+                Code = "VAR-DEL-001-L",
+                Price = 150m,
+                Unit = "pcs"
+            });
+
+            await _productVariantsAppService.DeleteAsync(extraVariant.Id);
+
+            var remaining = await _productVariantsAppService.GetListAsync(product.Id);
+            remaining.Count.ShouldBe(1);
+            remaining.ShouldNotContain(v => v.Id == extraVariant.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Activate_And_Deactivate_Variant()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Pizza", "VAR-TOG-001", category.Id));
+            var variant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Code = "VAR-TOG-001-L",
+                Price = 150m,
+                Unit = "pcs"
+            });
+
+            var deactivated = await _productVariantsAppService.DeactivateAsync(variant.Id);
+            deactivated.IsActive.ShouldBeFalse();
+
+            var reactivated = await _productVariantsAppService.ActivateAsync(variant.Id);
+            reactivated.IsActive.ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// Bir varyantın şube açıklığı, AYNI ürünün varsayılan varyantının şube açıklığından
+    /// BAĞIMSIZ olmalı - variantId doğrudan kullanılıyor, productId'ye çözümleme YOK.
+    /// </summary>
+    [Fact]
+    public async Task Should_Manage_OrganizationUnits_Independently_Per_Variant()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (_dataFilter.Enable<IMultiOrganizationUnit>())
+            {
+                var ou1 = Guid.NewGuid();
+                var ou2 = Guid.NewGuid();
+                var category = await CreateTestCategoryAsync();
+
+                _currentOu.Change(ou1);
+                var product = await _productsAppService.CreateAsync(NewProduct("Pizza", "VAR-OU-001", category.Id));
+                var defaultVariant = (await _productVariantsAppService.GetListAsync(product.Id)).Single();
+
+                var extraVariant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+                {
+                    Code = "VAR-OU-001-L",
+                    Price = 150m,
+                    Unit = "pcs"
+                });
+
+                await _productVariantsAppService.SetOrganizationUnitsAsync(extraVariant.Id, new() { ou2 });
+
+                var extraVariantOus = await _productVariantsAppService.GetOrganizationUnitIdsAsync(extraVariant.Id);
+                extraVariantOus.ShouldContain(ou2);
+
+                var defaultVariantOus = await _productVariantsAppService.GetOrganizationUnitIdsAsync(defaultVariant.Id);
+                defaultVariantOus.ShouldContain(ou1);
+                defaultVariantOus.ShouldNotContain(ou2);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Return_Cost_History_For_Variant_Directly()
+    {
+        var ouId = Guid.NewGuid();
+        Guid variantId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Pizza", "VAR-COST-001", category.Id));
+            var extraVariant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Code = "VAR-COST-001-L",
+                Price = 150m,
+                Unit = "pcs"
+            });
+            variantId = extraVariant.Id;
+
+            var productManager = GetRequiredService<ProductManager>();
+            await productManager.UpdateProductCostForOrganizationUnitAsync(variantId, ouId, 40m, "TRY", Guid.NewGuid(), 1);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var history = await _productVariantsAppService.GetCostHistoryAsync(variantId);
+
+            history.Count.ShouldBe(1);
+            history[0].Cost.ShouldBe(40m);
+        });
+    }
+
+    #region Kombo Bileşenleri (REST-184)
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Save_And_Return_Components()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-001");
+            var burgerVariantId = await CreateVariantAsync(category.Id, "COMBO-001-BURGER");
+            var friesVariantId = await CreateVariantAsync(category.Id, "COMBO-001-FRIES");
+
+            var saved = await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 1m },
+                new() { ComponentProductVariantId = friesVariantId, Quantity = 2m }
+            });
+
+            saved.Count.ShouldBe(2);
+
+            var fetched = await _productVariantsAppService.GetComponentsAsync(comboVariantId);
+            fetched.Count.ShouldBe(2);
+            fetched.ShouldContain(c => c.ComponentProductVariantId == burgerVariantId && c.Quantity == 1m);
+            fetched.ShouldContain(c => c.ComponentProductVariantId == friesVariantId && c.Quantity == 2m);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Fully_Replace_On_Second_Call()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-002");
+            var burgerVariantId = await CreateVariantAsync(category.Id, "COMBO-002-BURGER");
+            var friesVariantId = await CreateVariantAsync(category.Id, "COMBO-002-FRIES");
+            var colaVariantId = await CreateVariantAsync(category.Id, "COMBO-002-COLA");
+
+            await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 1m },
+                new() { ComponentProductVariantId = friesVariantId, Quantity = 1m }
+            });
+
+            // İkinci çağrı: fries kaldırılır (miktar değişmez), cola eklenir, burger miktarı güncellenir
+            var replaced = await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 3m },
+                new() { ComponentProductVariantId = colaVariantId, Quantity = 1m }
+            });
+
+            replaced.Count.ShouldBe(2);
+            replaced.ShouldContain(c => c.ComponentProductVariantId == burgerVariantId && c.Quantity == 3m);
+            replaced.ShouldContain(c => c.ComponentProductVariantId == colaVariantId);
+            replaced.ShouldNotContain(c => c.ComponentProductVariantId == friesVariantId);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Reject_Direct_Self_Reference()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-SELF");
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+                {
+                    new() { ComponentProductVariantId = comboVariantId, Quantity = 1m }
+                }));
+
+            exception.Code.ShouldBe(ProductErrorCodes.CircularComponentReference);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Reject_Transitive_Circular_Reference()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var variantAId = await CreateVariantAsync(category.Id, "COMBO-CYCLE-A");
+            var variantBId = await CreateVariantAsync(category.Id, "COMBO-CYCLE-B");
+
+            // A -> B (geçerli)
+            await _productVariantsAppService.SetComponentsAsync(variantAId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = variantBId, Quantity = 1m }
+            });
+
+            // B -> A (A zaten B'yi içeriyor - dairesel)
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _productVariantsAppService.SetComponentsAsync(variantBId, new List<SetProductComponentDto>
+                {
+                    new() { ComponentProductVariantId = variantAId, Quantity = 1m }
+                }));
+
+            exception.Code.ShouldBe(ProductErrorCodes.CircularComponentReference);
+        });
+    }
+
+    [Fact]
+    public async Task SetComponentsAsync_Should_Reject_Depth_Exceeded()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+
+            // Zincir: v0 -> v1 -> v2 -> v3 -> v4 -> v5 -> v6 (6 hop/seviye, maxDepth=5'i aşıyor -
+            // BFS derinliği "doğrudan çocuk=1" olarak saydığından 7 varyant/6 hop gerekiyor).
+            var variantIds = new List<Guid>();
+            for (var i = 0; i <= 6; i++)
+            {
+                variantIds.Add(await CreateVariantAsync(category.Id, $"COMBO-DEEP-{i}"));
+            }
+
+            for (var i = 5; i >= 0; i--)
+            {
+                var current = variantIds[i];
+                var next = variantIds[i + 1];
+
+                if (i == 0)
+                {
+                    var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                        await _productVariantsAppService.SetComponentsAsync(current, new List<SetProductComponentDto>
+                        {
+                            new() { ComponentProductVariantId = next, Quantity = 1m }
+                        }));
+
+                    exception.Code.ShouldBe(ProductErrorCodes.ComponentDepthExceeded);
+                }
+                else
+                {
+                    await _productVariantsAppService.SetComponentsAsync(current, new List<SetProductComponentDto>
+                    {
+                        new() { ComponentProductVariantId = next, Quantity = 1m }
+                    });
+                }
+            }
+        });
+    }
+
+    private async Task<Guid> CreateVariantAsync(Guid categoryId, string code)
+    {
+        var product = await _productsAppService.CreateAsync(NewProduct(code, code, categoryId));
+        return (await _productVariantsAppService.GetListAsync(product.Id)).Single().Id;
+    }
+
+    #endregion
+
+    private static CreateProductDto NewProduct(string name, string code, Guid categoryId, decimal price = 10m)
+    {
+        return new CreateProductDto
+        {
+            Name = name,
+            Code = code,
+            CategoryId = categoryId,
+            Price = price,
+            Unit = "pcs",
+            Currency = "TRY"
+        };
+    }
+
+    private async Task<ProductCategory> CreateTestCategoryAsync(string name = "Test Category", string code = "TEST-CAT")
+    {
+        code = code == "TEST-CAT" ? $"TEST-CAT-{Guid.NewGuid():N}".Substring(0, 15) : code;
+        var category = new ProductCategory(Guid.NewGuid(), name, code);
+        return await _categoryRepository.InsertAsync(category, autoSave: true);
+    }
+}

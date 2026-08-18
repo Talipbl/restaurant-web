@@ -33,8 +33,8 @@ public class Order_Tests
     {
         var order = CreateOrder();
 
-        order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m);
-        order.AddLine(Guid.NewGuid(), quantity: 3, unitPrice: 5m);
+        order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m, taxRate: 0);
+        order.AddLine(Guid.NewGuid(), quantity: 3, unitPrice: 5m, taxRate: 0);
 
         order.TotalAmount.ShouldBe(35m); // (2*10) + (3*5)
         order.Lines.Count.ShouldBe(2);
@@ -44,8 +44,8 @@ public class Order_Tests
     public void RemoveLine_Should_Recalculate_TotalAmount()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m);
-        order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 15m);
+        var line = order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m, taxRate: 0);
+        order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 15m, taxRate: 0);
 
         order.RemoveLine(line);
 
@@ -57,7 +57,7 @@ public class Order_Tests
     public void UpdateLineQuantity_Should_Recalculate_TotalAmount()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m);
+        var line = order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m, taxRate: 0);
 
         order.UpdateLineQuantity(line, 5);
 
@@ -70,7 +70,7 @@ public class Order_Tests
     public void UpdateLineUnitPrice_Should_Recalculate_TotalAmount()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m);
+        var line = order.AddLine(Guid.NewGuid(), quantity: 2, unitPrice: 10m, taxRate: 0);
 
         order.UpdateLineUnitPrice(line, 20m);
 
@@ -84,7 +84,7 @@ public class Order_Tests
         var order = CreateOrder();
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddLine(Guid.NewGuid(), quantity: 0, unitPrice: 10m));
+            order.AddLine(Guid.NewGuid(), quantity: 0, unitPrice: 10m, taxRate: 0));
 
         exception.Code.ShouldBe(OrderErrorCodes.QuantityMustBePositive);
     }
@@ -95,7 +95,7 @@ public class Order_Tests
         var order = CreateOrder();
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: -1m));
+            order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: -1m, taxRate: 0));
 
         exception.Code.ShouldBe(OrderErrorCodes.UnitPriceCannotBeNegative);
     }
@@ -105,7 +105,7 @@ public class Order_Tests
     {
         var order = CreateOrder();
         var otherOrder = CreateOrder();
-        var foreignLine = otherOrder.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m);
+        var foreignLine = otherOrder.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m, taxRate: 0);
 
         var exception = Assert.Throws<BusinessException>(() =>
             order.UpdateLineQuantity(foreignLine, 5));

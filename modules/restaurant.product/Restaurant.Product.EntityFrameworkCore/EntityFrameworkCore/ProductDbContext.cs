@@ -20,10 +20,20 @@ public class ProductDbContext : OrganizationUnitFilteredDbContext<ProductDbConte
      */
 
     public DbSet<Product> Products { get; set; }
+    public DbSet<ProductVariant> ProductVariants { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
 
     public DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
+    public DbSet<ProductVariantPrice> ProductVariantPrices { get; set; }
+    public DbSet<ModifierGroup> ModifierGroups { get; set; }
+    public DbSet<ModifierOption> ModifierOptions { get; set; }
+    public DbSet<ModifierOptionOrganizationUnit> ModifierOptionOrganizationUnits { get; set; }
+    public DbSet<ProductModifierGroupAssignment> ProductModifierGroupAssignments { get; set; }
+    public DbSet<ProductComponent> ProductComponents { get; set; }
+    public DbSet<Menu> Menus { get; set; }
+    public DbSet<MenuItem> MenuItems { get; set; }
+    public DbSet<Campaign> Campaigns { get; set; }
 
     public ProductDbContext(DbContextOptions<ProductDbContext> options)
         : base(options)

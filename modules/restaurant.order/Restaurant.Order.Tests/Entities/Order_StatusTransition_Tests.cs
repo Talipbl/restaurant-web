@@ -22,7 +22,7 @@ public class Order_StatusTransition_Tests
 
     private static OrderLine AddAndFireLine(OrderEntity order, decimal quantity = 1, decimal unitPrice = 10m)
     {
-        var line = order.AddLine(Guid.NewGuid(), quantity, unitPrice);
+        var line = order.AddLine(Guid.NewGuid(), quantity, unitPrice, taxRate: 0);
         order.FireLines(new[] { line }, DateTime.Now);
         return line;
     }
@@ -50,7 +50,7 @@ public class Order_StatusTransition_Tests
     public void FireLines_Should_Move_Line_To_InKitchen_And_Stamp_FiredAt()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m, taxRate: 0);
         var firedAt = DateTime.Now;
 
         order.FireLines(new[] { line }, firedAt);
@@ -88,7 +88,7 @@ public class Order_StatusTransition_Tests
     public void DeliverLinesDirectly_Should_Move_Line_To_Delivered_And_Stamp_FiredAt()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m, taxRate: 0);
         var deliveredAt = DateTime.Now;
 
         order.DeliverLinesDirectly(new[] { line }, deliveredAt);
@@ -125,7 +125,7 @@ public class Order_StatusTransition_Tests
     public void WasteLine_Should_Succeed_After_DeliverLinesDirectly()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m, taxRate: 0);
         order.DeliverLinesDirectly(new[] { line }, DateTime.Now);
 
         order.WasteLine(line, WasteReason.Dropped, note: null);
@@ -137,7 +137,7 @@ public class Order_StatusTransition_Tests
     public void Close_Should_Succeed_When_Line_Delivered_Directly_And_Fully_Paid()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m, taxRate: 0);
         order.DeliverLinesDirectly(new[] { line }, DateTime.Now);
         order.AddPayment(PaymentType.Cash, 10m, tip: 0, DateTime.Now);
 
@@ -150,7 +150,7 @@ public class Order_StatusTransition_Tests
     public void VoidLine_Should_Succeed_Only_For_New_Line()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m, taxRate: 0);
 
         order.VoidLine(line);
 
@@ -173,7 +173,7 @@ public class Order_StatusTransition_Tests
     public void CompLine_Should_Throw_When_Line_Not_Fired_Yet()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m, taxRate: 0);
 
         var exception = Assert.Throws<BusinessException>(() => order.CompLine(line));
 
@@ -234,7 +234,7 @@ public class Order_StatusTransition_Tests
         order.Close();
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m));
+            order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m, taxRate: 0));
 
         exception.Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
     }
@@ -246,7 +246,7 @@ public class Order_StatusTransition_Tests
         order.Cancel(wasteReason: null, wasteReasonNote: null);
 
         var exception = Assert.Throws<BusinessException>(() =>
-            order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m));
+            order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m, taxRate: 0));
 
         exception.Code.ShouldBe(OrderErrorCodes.OrderClosedOrCancelled);
     }
@@ -324,7 +324,7 @@ public class Order_StatusTransition_Tests
     public void Cancel_With_Only_New_Lines_Should_Void_Them_Without_Waste_Reason()
     {
         var order = CreateOrder();
-        var line = order.AddLine(Guid.NewGuid(), 1, 10m);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10m, taxRate: 0);
 
         order.Cancel(wasteReason: null, wasteReasonNote: null);
 

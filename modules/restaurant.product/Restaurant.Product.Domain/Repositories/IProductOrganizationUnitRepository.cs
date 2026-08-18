@@ -10,11 +10,12 @@ namespace Restaurant.Products.Repositories
     public interface IProductOrganizationUnitRepository : IRepository<ProductOrganizationUnit, Guid>
     {
         /// <summary>
-        /// Belirtilen şubede satışa açık ürünleri getirir. Şube ID'si açıkça verildiğinden,
-        /// ambient/current-OU'ya göre çalışan global IMultiOrganizationUnit filtresi bu metot
-        /// içinde bilinçli olarak devre dışı bırakılır (bkz. ProductAvailabilityAppService).
+        /// bkz. REST-203 - belirtilen şubede satışa açık ürün VARYANTLARINI (sahibi Product'ın
+        /// filtre alanlarına - kategori/aktiflik/menü/isim - göre süzülmüş) getirir. Şube ID'si
+        /// açıkça verildiğinden, ambient/current-OU'ya göre çalışan global IMultiOrganizationUnit
+        /// filtresi bu metot içinde bilinçli olarak devre dışı bırakılır (bkz. ProductAvailabilityAppService).
         /// </summary>
-        Task<List<Product>> GetAvailableProductsAsync(
+        Task<List<ProductVariant>> GetAvailableProductsAsync(
             Guid organizationUnitId,
             List<Guid>? categoryIds = null,
             bool? isActive = null,

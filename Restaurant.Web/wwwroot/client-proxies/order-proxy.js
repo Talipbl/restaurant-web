@@ -30,6 +30,14 @@
       }, ajaxParams));
     };
 
+    // bkz. REST-185 - elle eklendi, OrderController.GetDiscountMarginReportAsync ile eşleşiyor.
+    restaurant.order.controllers.order.getDiscountMarginReport = function(fromDate, toDate, organizationUnitId, ajaxParams) {
+      return abp.ajax($.extend(true, {
+        url: abp.appPath + 'api/order/orders/discount-margin-report' + abp.utils.buildQueryString([{ name: 'fromDate', value: fromDate }, { name: 'toDate', value: toDate }, { name: 'organizationUnitId', value: organizationUnitId }]) + '',
+        type: 'GET'
+      }, ajaxParams));
+    };
+
     restaurant.order.controllers.order.create = function(input, ajaxParams) {
       return abp.ajax($.extend(true, {
         url: abp.appPath + 'api/order/orders',

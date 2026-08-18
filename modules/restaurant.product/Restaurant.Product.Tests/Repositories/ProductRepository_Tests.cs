@@ -10,15 +10,17 @@ namespace Restaurant.Products.Tests.Repositories
 {
     public class ProductRepository_Tests : ProductIntegrationTestBase
     {
-        private readonly IRepository<Entities.Product, Guid> _productRepository;
+        private readonly IRepository<Restaurant.Products.Entities.Product, Guid> _productRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
 
         public ProductRepository_Tests()
         {
-            _productRepository = GetRequiredService<IRepository<Entities.Product, Guid>>();
+            _productRepository = GetRequiredService<IRepository<Restaurant.Products.Entities.Product, Guid>>();
             _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
             _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+            _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         }
 
         [Fact]
@@ -33,22 +35,30 @@ namespace Restaurant.Products.Tests.Repositories
                     productId,
                     "Test Pizza",
                     "TST-001",
-                    category.Id,
+                    category.Id
+                );
+                var variant = new ProductVariant(
+                    Guid.NewGuid(),
+                    productId,
+                    null,
+                    "TST-001",
                     25.50m,
                     "pcs",
-                    "TRY"
+                    "TRY",
+                    isDefault: true
                 );
 
                 // Act
                 var insertedProduct = await _productRepository.InsertAsync(product, autoSave: true);
+                var insertedVariant = await _productVariantRepository.InsertAsync(variant, autoSave: true);
 
                 // Assert
                 insertedProduct.ShouldNotBeNull();
                 insertedProduct.Id.ShouldBe(productId);
                 insertedProduct.Name.ShouldBe("Test Pizza");
                 insertedProduct.Code.ShouldBe("TST-001");
-                insertedProduct.Price.ShouldBe(25.50m);
                 insertedProduct.IsActive.ShouldBeTrue();
+                insertedVariant.Price.ShouldBe(25.50m);
             });
         }
 
@@ -80,18 +90,21 @@ namespace Restaurant.Products.Tests.Repositories
                 // Arrange
                 var category = await CreateTestCategoryAsync();
                 var product = await CreateTestProductAsync(category.Id);
+                var variant = await _productVariantRepository.GetAsync(v => v.ProductId == product.Id);
                 var newName = "Updated Pizza Name";
                 var newPrice = 30.00m;
 
                 // Act
                 product.SetName(newName);
-                product.SetPrice(newPrice);
+                variant.SetPrice(newPrice);
                 await _productRepository.UpdateAsync(product, autoSave: true);
+                await _productVariantRepository.UpdateAsync(variant, autoSave: true);
 
                 // Assert
                 var updatedProduct = await _productRepository.GetAsync(product.Id);
+                var updatedVariant = await _productVariantRepository.GetAsync(variant.Id);
                 updatedProduct.Name.ShouldBe(newName);
-                updatedProduct.Price.ShouldBe(newPrice);
+                updatedVariant.Price.ShouldBe(newPrice);
             });
         }
 
@@ -301,8 +314,9 @@ namespace Restaurant.Products.Tests.Repositories
                 // Arrange
                 var category = await CreateTestCategoryAsync();
                 var product = await CreateTestProductAsync(category.Id);
+                var variant = await _productVariantRepository.GetAsync(v => v.ProductId == product.Id);
                 var organizationUnitId = Guid.NewGuid();
-                var link = new ProductOrganizationUnit(Guid.NewGuid(), product.Id, organizationUnitId);
+                var link = new ProductOrganizationUnit(Guid.NewGuid(), variant.Id, organizationUnitId);
                 await _productOrganizationUnitRepository.InsertAsync(link, autoSave: true);
                 var newCost = 15.75m;
 
@@ -330,20 +344,31 @@ namespace Restaurant.Products.Tests.Repositories
         }
 
         private async Task<Product> CreateTestProductAsync(
-            Guid categoryId, 
-            string name = "Test Product", 
+            Guid categoryId,
+            string name = "Test Product",
             string code = "TEST-PRD")
         {
             var product = new Product(
                 Guid.NewGuid(),
                 name,
                 code,
-                categoryId,
+                categoryId
+            );
+            var insertedProduct = await _productRepository.InsertAsync(product, autoSave: true);
+
+            var variant = new ProductVariant(
+                Guid.NewGuid(),
+                insertedProduct.Id,
+                null,
+                code,
                 25.00m,
                 "pcs",
-                "TRY"
+                "TRY",
+                isDefault: true
             );
-            return await _productRepository.InsertAsync(product, autoSave: true);
+            await _productVariantRepository.InsertAsync(variant, autoSave: true);
+
+            return insertedProduct;
         }
 
         #endregion

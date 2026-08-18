@@ -9,6 +9,7 @@
     var productApi = restaurant.products.controllers.product;
     var availabilityApi = restaurant.products.controllers.productAvailability;
     var allergenApi = restaurant.inventory.controllers.allergen;
+    var modifierGroupApi = restaurant.products.controllers.modifierGroup;
 
     var canCreate = abp.auth.isGranted('Product.Products.Create');
     var canUpdate = abp.auth.isGranted('Product.Products.Update');
@@ -41,6 +42,7 @@
 
     wireStockModeToggle('NewProduct');
     wireStockModeToggle('EditingProduct');
+    wireStockModeToggle('ManageVariants');
 
     function buildStockModeFields(prefix) {
         var stockMode = parseInt(document.getElementById(prefix + '_StockMode').value, 10);
@@ -137,6 +139,8 @@
                         if (canUpdate) {
                             html += '<button type="button" class="btn btn-primary btn-sm action-edit" title="' + l('Edit') + '"><i class="fa fa-edit"></i></button>';
                             html += '<button type="button" class="btn btn-secondary btn-sm action-branches" title="' + l('Branches') + '"><i class="fa fa-code-branch"></i></button>';
+                            html += '<button type="button" class="btn btn-secondary btn-sm action-variants" title="' + l('Variants') + '"><i class="fa fa-layer-group"></i></button>';
+                            html += '<button type="button" class="btn btn-secondary btn-sm action-modifier-groups" title="' + l('ModifierGroups') + '"><i class="fa fa-list-check"></i></button>';
                             html += row.isActive
                                 ? '<button type="button" class="btn btn-secondary btn-sm action-deactivate" title="' + l('Deactivate') + '"><i class="fa fa-ban"></i></button>'
                                 : '<button type="button" class="btn btn-success btn-sm action-activate" title="' + l('Activate') + '"><i class="fa fa-check"></i></button>';
@@ -220,6 +224,11 @@
         openManageBranchesModalForExisting(record);
     });
 
+    productsTableBody.on('click', '.action-modifier-groups', function () {
+        var record = dataTable.row($(this).closest('tr')).data();
+        openManageModifierGroupsModal(record.id, record.name);
+    });
+
     productsTableBody.on('click', '.action-activate', function () {
         var record = dataTable.row($(this).closest('tr')).data();
         productApi.activate(record.id).then(function () {
@@ -242,6 +251,11 @@
     productsTableBody.on('click', '.action-cost-history', function () {
         var record = dataTable.row($(this).closest('tr')).data();
         openCostHistoryModal(record);
+    });
+
+    productsTableBody.on('click', '.action-variants', function () {
+        var record = dataTable.row($(this).closest('tr')).data();
+        openManageVariantsModal(record);
     });
 
     productsTableBody.on('click', '.action-delete', function () {
@@ -267,6 +281,7 @@
         document.getElementById('EditingProduct_CategoryId').value = record.categoryId;
         document.getElementById('EditingProduct_Price').value = record.price;
         document.getElementById('EditingProduct_Unit').value = record.unit;
+        document.getElementById('EditingProduct_TaxRate').value = record.taxRate != null ? record.taxRate : '';
         document.getElementById('EditingProduct_ImageUrl').value = record.imageUrl || '';
         document.getElementById('EditingProduct_IsAvailableInMenu').checked = record.isAvailableInMenu;
         document.getElementById('EditingProduct_DisplayOrder').value = record.displayOrder;
@@ -283,6 +298,7 @@
     }
 
     function buildUpdateProductDto() {
+        var taxRateValue = document.getElementById('EditingProduct_TaxRate').value;
         var dto = {
             name: document.getElementById('EditingProduct_Name').value,
             description: document.getElementById('EditingProduct_Description').value,
@@ -291,7 +307,8 @@
             unit: document.getElementById('EditingProduct_Unit').value,
             imageUrl: document.getElementById('EditingProduct_ImageUrl').value,
             isAvailableInMenu: document.getElementById('EditingProduct_IsAvailableInMenu').checked,
-            displayOrder: parseInt(document.getElementById('EditingProduct_DisplayOrder').value, 10) || 0
+            displayOrder: parseInt(document.getElementById('EditingProduct_DisplayOrder').value, 10) || 0,
+            taxRate: taxRateValue !== '' ? parseFloat(taxRateValue) : null
         };
 
         Object.assign(dto, buildStockModeFields('EditingProduct'));
@@ -327,6 +344,7 @@
             organizationUnitIds.push(cb.value);
         });
 
+        var taxRateValue = document.getElementById('NewProduct_TaxRate').value;
         var dto = {
             name: document.getElementById('NewProduct_Name').value,
             code: document.getElementById('NewProduct_Code').value,
@@ -338,7 +356,8 @@
             imageUrl: document.getElementById('NewProduct_ImageUrl').value,
             isAvailableInMenu: document.getElementById('NewProduct_IsAvailableInMenu').checked,
             displayOrder: parseInt(document.getElementById('NewProduct_DisplayOrder').value, 10) || 0,
-            organizationUnitIds: organizationUnitIds
+            organizationUnitIds: organizationUnitIds,
+            taxRate: taxRateValue !== '' ? parseFloat(taxRateValue) : null
         };
 
         Object.assign(dto, buildStockModeFields('NewProduct'));
@@ -384,22 +403,94 @@
     }
 
     function openManageBranchesModalForExisting(record) {
+        document.getElementById('ManageBranches_Context').value = 'product';
         availabilityApi.getOrganizationUnitIds(record.id).then(function (organizationUnitIds) {
             openManageBranchesModalWithIds(record.id, record.name, organizationUnitIds);
         });
     }
 
+    // bkz. REST-182 - varsayılan olmayan bir varyantın şube açıklığını, productId'ye
+    // çözümleme OLMADAN doğrudan variantId ile yönetmek için (ManageBranches_Context ayırt eder).
+    // Aynı z-index'i paylaşan iki Bootstrap modalı ÜST ÜSTE açmak alttakini görünmez kılıyor - bu
+    // yüzden Variants modalı önce gizlenir, Branches modalı kapanınca ('hidden.bs.modal') geri açılır.
+    function openManageBranchesModalForVariant(variantId, variantName) {
+        document.getElementById('ManageBranches_Context').value = 'variant';
+        manageVariantsModal.hide();
+        productApi.getVariantOrganizationUnitIds(variantId).then(function (organizationUnitIds) {
+            openManageBranchesModalWithIds(variantId, variantName, organizationUnitIds);
+        });
+    }
+
+    document.getElementById('manageBranchesModal').addEventListener('hidden.bs.modal', function () {
+        if (document.getElementById('ManageBranches_Context').value === 'variant') {
+            manageVariantsModal.show();
+        }
+    });
+
     document.getElementById('manageBranchesForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        var productId = document.getElementById('ManageBranches_ProductId').value;
+        var id = document.getElementById('ManageBranches_ProductId').value;
+        var context = document.getElementById('ManageBranches_Context').value;
         var organizationUnitIds = [];
         document.querySelectorAll('.manage-branch-checkbox:checked').forEach(function (cb) {
             organizationUnitIds.push(cb.value);
         });
 
-        availabilityApi.setOrganizationUnits(productId, organizationUnitIds).then(function () {
+        var request = context === 'variant'
+            ? productApi.setVariantOrganizationUnits(id, organizationUnitIds)
+            : availabilityApi.setOrganizationUnits(id, organizationUnitIds);
+
+        request.then(function () {
             manageBranchesModal.hide();
             dataTable.ajax.reload();
+        });
+    });
+
+    // --- Manage Modifier Groups modal (bkz. REST-183 - ürün-seviyesi atama, Şubeler ile AYNI desen) ---
+
+    var manageModifierGroupsModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('manageModifierGroupsModal'));
+
+    function openManageModifierGroupsModal(productId, productName) {
+        document.getElementById('ManageModifierGroups_ProductId').value = productId;
+        document.getElementById('ManageModifierGroups_ProductName').textContent = productName || '';
+
+        var container = document.getElementById('ManageModifierGroups_Checkboxes');
+        container.innerHTML = '<div class="text-muted">' + l('NoModifierGroupsFound') + '</div>';
+
+        Promise.all([
+            modifierGroupApi.getList(),
+            productApi.getModifierGroupIds(productId)
+        ]).then(function (results) {
+            var groups = results[0];
+            var assignedIds = (results[1] || []).map(String);
+
+            if (groups.length === 0) {
+                return;
+            }
+
+            container.innerHTML = groups.map(function (g) {
+                var checked = assignedIds.indexOf(g.id) !== -1 ? 'checked' : '';
+                return '<div class="form-check">' +
+                    '<input class="form-check-input manage-modifier-group-checkbox" type="checkbox" value="' + g.id + '" id="ManageModifierGroups_MG_' + g.id + '" ' + checked + ' />' +
+                    '<label class="form-check-label" for="ManageModifierGroups_MG_' + g.id + '">' + g.name + '</label>' +
+                    '</div>';
+            }).join('');
+        });
+
+        manageModifierGroupsModal.show();
+    }
+
+    document.getElementById('manageModifierGroupsForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        var id = document.getElementById('ManageModifierGroups_ProductId').value;
+        var modifierGroupIds = Array.prototype.map.call(
+            document.querySelectorAll('.manage-modifier-group-checkbox:checked'),
+            function (cb) { return cb.value; }
+        );
+
+        productApi.setModifierGroups(id, modifierGroupIds).then(function () {
+            manageModifierGroupsModal.hide();
         });
     });
 
@@ -524,4 +615,462 @@
             document.getElementById('CostHistoryModal_Body').innerHTML = renderCostHistoryTable(result);
         });
     }
+
+    // bkz. REST-182 - aynı modal/render fonksiyonu, tek fark hangi API'nin çağrıldığı (variantId ile
+    // doğrudan). Manage Branches ile AYNI stacking sorunu: Variants modalı önce gizlenir, bu modal
+    // kapanınca ('hidden.bs.modal') geri açılır.
+    var costHistoryOpenedFromVariantsModal = false;
+
+    document.getElementById('costHistoryModal').addEventListener('hidden.bs.modal', function () {
+        if (costHistoryOpenedFromVariantsModal) {
+            costHistoryOpenedFromVariantsModal = false;
+            manageVariantsModal.show();
+        }
+    });
+
+    function openVariantCostHistoryModal(variantId, variantName) {
+        document.getElementById('CostHistoryModal_ProductName').textContent = variantName;
+        document.getElementById('CostHistoryModal_Body').innerHTML = '';
+
+        costHistoryOpenedFromVariantsModal = true;
+        manageVariantsModal.hide();
+        costHistoryModal.show();
+
+        productApi.getVariantCostHistory(variantId).then(function (result) {
+            document.getElementById('CostHistoryModal_Body').innerHTML = renderCostHistoryTable(result);
+        });
+    }
+
+    // --- Manage Variants modal (bkz. REST-182) ---
+
+    var manageVariantsModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('manageVariantsModal'));
+    var manageVariantsNewButton = document.getElementById('ManageVariants_NewButton');
+    var manageVariantsListView = document.getElementById('ManageVariants_ListView');
+    var manageVariantsForm = document.getElementById('ManageVariants_Form');
+    var currentVariants = [];
+
+    if (!canCreate) {
+        manageVariantsNewButton.style.display = 'none';
+    }
+
+    function findVariant(id) {
+        return currentVariants.filter(function (v) { return v.id === id; })[0];
+    }
+
+    function variantDisplayLabel(variant) {
+        var productName = document.getElementById('ManageVariantsModal_ProductName').textContent;
+        return variant.name ? (productName + ' - ' + variant.name) : productName;
+    }
+
+    function renderVariantsTable(variants) {
+        if (!variants || variants.length === 0) {
+            return '<div class="text-muted">' + l('NoVariantsFound') + '</div>';
+        }
+
+        var canDeleteVariant = variants.length > 1;
+
+        var html = '<table class="table table-sm"><thead><tr>' +
+            '<th>' + l('VariantName') + '</th><th>' + l('VariantCode') + '</th><th>' + l('Price') + '</th>' +
+            '<th>' + l('Unit') + '</th><th>' + l('Status') + '</th><th>' + l('Actions') + '</th>' +
+            '</tr></thead><tbody>';
+
+        variants.forEach(function (v) {
+            html += '<tr data-variant-id="' + v.id + '">';
+            html += '<td>' + (v.name || '<span class="text-muted">&mdash;</span>') +
+                (v.isDefault ? ' <span class="badge bg-info">' + l('DefaultVariant') + '</span>' : '') + '</td>';
+            html += '<td>' + v.code + '</td>';
+            html += '<td>' + v.currency + ' ' + parseFloat(v.price).toFixed(2) + '</td>';
+            html += '<td>' + v.unit + '</td>';
+            html += '<td>' + (v.isActive
+                ? '<span class="badge bg-success">' + l('Active') + '</span>'
+                : '<span class="badge bg-secondary">' + l('Passive') + '</span>') + '</td>';
+            html += '<td><div class="d-flex gap-1">';
+            html += '<button type="button" class="btn btn-primary btn-sm variant-action-edit" title="' + l('Edit') + '"><i class="fa fa-edit"></i></button>';
+            html += '<button type="button" class="btn btn-secondary btn-sm variant-action-branches" title="' + l('Branches') + '"><i class="fa fa-code-branch"></i></button>';
+            html += '<button type="button" class="btn btn-secondary btn-sm variant-action-prices" title="' + l('Prices') + '"><i class="fa fa-tags"></i></button>';
+            if (v.stockMode === 3) {
+                html += '<button type="button" class="btn btn-secondary btn-sm variant-action-components" title="' + l('Components') + '"><i class="fa fa-cubes-stacked"></i></button>';
+            }
+            if (canViewCostHistory) {
+                html += '<button type="button" class="btn btn-secondary btn-sm variant-action-cost-history" title="' + l('CostHistory') + '"><i class="fa fa-clock-rotate-left"></i></button>';
+            }
+            html += v.isActive
+                ? '<button type="button" class="btn btn-secondary btn-sm variant-action-deactivate" title="' + l('Deactivate') + '"><i class="fa fa-ban"></i></button>'
+                : '<button type="button" class="btn btn-success btn-sm variant-action-activate" title="' + l('Activate') + '"><i class="fa fa-check"></i></button>';
+            if (canDelete) {
+                html += '<button type="button" class="btn btn-danger btn-sm variant-action-delete" title="' + l('Delete') + '"' + (canDeleteVariant ? '' : ' disabled') + '><i class="fa fa-trash"></i></button>';
+            }
+            html += '</div></td>';
+            html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+        return html;
+    }
+
+    function loadVariantsList(productId) {
+        return productApi.getVariantList(productId).then(function (variants) {
+            currentVariants = variants;
+            document.getElementById('ManageVariants_TableBody').innerHTML = renderVariantsTable(variants);
+        });
+    }
+
+    function showVariantsListView() {
+        manageVariantsForm.hidden = true;
+        manageVariantsListView.hidden = false;
+    }
+
+    function showVariantForm(variant) {
+        manageVariantsListView.hidden = true;
+        manageVariantsForm.hidden = false;
+
+        var isEdit = !!variant;
+        document.getElementById('ManageVariants_EditingVariantId').value = isEdit ? variant.id : '';
+        document.getElementById('ManageVariants_Name').value = isEdit ? (variant.name || '') : '';
+        document.getElementById('ManageVariants_Code').value = isEdit ? variant.code : '';
+        if (isEdit) {
+            document.getElementById('ManageVariants_Currency').value = variant.currency;
+        }
+        document.getElementById('ManageVariants_Price').value = isEdit ? variant.price : '';
+        if (isEdit) {
+            document.getElementById('ManageVariants_Unit').value = variant.unit;
+        }
+        document.getElementById('ManageVariants_DisplayOrder').value = isEdit ? variant.displayOrder : 0;
+
+        document.getElementById('ManageVariants_StockMode').value = isEdit ? variant.stockMode : 0;
+        document.getElementById('ManageVariants_StockIngredientDefinitionId').value = isEdit ? (variant.stockIngredientDefinitionId || '') : '';
+        document.getElementById('ManageVariants_StockQuantity').value = isEdit ? (variant.stockQuantity || '') : '';
+        if (isEdit && variant.stockUnitCode) {
+            document.getElementById('ManageVariants_StockUnitCode').value = variant.stockUnitCode;
+        }
+        updateStockModeVisibility('ManageVariants');
+
+        document.getElementById('ManageVariants_CodeGroup').hidden = isEdit;
+        document.getElementById('ManageVariants_Code').required = !isEdit;
+        document.getElementById('ManageVariants_CurrencyGroup').hidden = isEdit;
+    }
+
+    function openManageVariantsModal(record) {
+        document.getElementById('ManageVariants_ProductId').value = record.id;
+        document.getElementById('ManageVariantsModal_ProductName').textContent = record.name;
+        showVariantsListView();
+        manageVariantsModal.show();
+        loadVariantsList(record.id);
+    }
+
+    manageVariantsNewButton.addEventListener('click', function () {
+        showVariantForm(null);
+    });
+
+    document.getElementById('ManageVariants_BackButton').addEventListener('click', function () {
+        showVariantsListView();
+    });
+
+    manageVariantsForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var editingId = document.getElementById('ManageVariants_EditingVariantId').value;
+        var productId = document.getElementById('ManageVariants_ProductId').value;
+
+        var dto = {
+            name: document.getElementById('ManageVariants_Name').value || null,
+            price: parseFloat(document.getElementById('ManageVariants_Price').value) || 0,
+            unit: document.getElementById('ManageVariants_Unit').value,
+            displayOrder: parseInt(document.getElementById('ManageVariants_DisplayOrder').value, 10) || 0
+        };
+        Object.assign(dto, buildStockModeFields('ManageVariants'));
+
+        var request;
+        if (editingId) {
+            request = productApi.updateVariant(editingId, dto);
+        } else {
+            dto.code = document.getElementById('ManageVariants_Code').value;
+            dto.currency = document.getElementById('ManageVariants_Currency').value;
+            request = productApi.createVariant(productId, dto);
+        }
+
+        request.then(function () {
+            abp.notify.success(editingId ? l('VariantSuccessfullyUpdated') : l('VariantSuccessfullyCreated'));
+            showVariantsListView();
+            loadVariantsList(productId);
+        });
+    });
+
+    var manageVariantsTableBody = $('#ManageVariants_TableBody');
+
+    manageVariantsTableBody.on('click', '.variant-action-edit', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        showVariantForm(findVariant(id));
+    });
+
+    manageVariantsTableBody.on('click', '.variant-action-activate', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        productApi.activateVariant(id).then(function () {
+            loadVariantsList(document.getElementById('ManageVariants_ProductId').value);
+        });
+    });
+
+    manageVariantsTableBody.on('click', '.variant-action-deactivate', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        productApi.deactivateVariant(id).then(function () {
+            loadVariantsList(document.getElementById('ManageVariants_ProductId').value);
+        });
+    });
+
+    manageVariantsTableBody.on('click', '.variant-action-delete', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        abp.message.confirm(l('AreYouSureToDeleteVariant')).then(function (confirmed) {
+            if (confirmed) {
+                productApi.deleteVariant(id).then(function () {
+                    abp.notify.success(l('SuccessfullyDeleted'));
+                    loadVariantsList(document.getElementById('ManageVariants_ProductId').value);
+                });
+            }
+        });
+    });
+
+    manageVariantsTableBody.on('click', '.variant-action-branches', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        var variant = findVariant(id);
+        openManageBranchesModalForVariant(id, variantDisplayLabel(variant));
+    });
+
+    manageVariantsTableBody.on('click', '.variant-action-cost-history', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        var variant = findVariant(id);
+        openVariantCostHistoryModal(id, variantDisplayLabel(variant));
+    });
+
+    manageVariantsTableBody.on('click', '.variant-action-prices', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        var variant = findVariant(id);
+        openManageVariantPricesModal(id, variantDisplayLabel(variant));
+    });
+
+    manageVariantsTableBody.on('click', '.variant-action-components', function () {
+        var id = $(this).closest('tr').attr('data-variant-id');
+        var variant = findVariant(id);
+        openManageComponentsModal(id, variantDisplayLabel(variant));
+    });
+
+    // --- Manage Variant Prices modal (bkz. REST-180) ---
+    // Manage Branches/Cost History ile AYNI stacking düzeltmesi: Variants modalı önce gizlenir,
+    // bu modal kapanınca ('hidden.bs.modal') geri açılır.
+
+    var manageVariantPricesModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('manageVariantPricesModal'));
+    var manageVariantPricesNewButton = document.getElementById('ManageVariantPrices_NewButton');
+    var manageVariantPricesListView = document.getElementById('ManageVariantPrices_ListView');
+    var manageVariantPricesForm = document.getElementById('ManageVariantPrices_Form');
+    var currentVariantPrices = [];
+
+    if (!canCreate) {
+        manageVariantPricesNewButton.style.display = 'none';
+    }
+
+    document.getElementById('manageVariantPricesModal').addEventListener('hidden.bs.modal', function () {
+        manageVariantsModal.show();
+    });
+
+    var salesChannelLabels = {
+        1: l('SalesChannelInStore'),
+        2: l('SalesChannelPhone'),
+        3: l('SalesChannelOnlinePlatform')
+    };
+
+    function findVariantPrice(id) {
+        return currentVariantPrices.filter(function (p) { return p.id === id; })[0];
+    }
+
+    function renderVariantPricesTable(prices) {
+        if (!prices || prices.length === 0) {
+            return '<div class="text-muted">' + l('NoPricesFound') + '</div>';
+        }
+
+        var html = '<table class="table table-sm"><thead><tr>' +
+            '<th>' + l('Branch') + '</th><th>' + l('SalesChannel') + '</th><th>' + l('Price') + '</th>' +
+            '<th>' + l('Actions') + '</th>' +
+            '</tr></thead><tbody>';
+
+        prices.forEach(function (p) {
+            html += '<tr data-price-id="' + p.id + '">';
+            html += '<td>' + p.organizationUnitName + '</td>';
+            html += '<td>' + (p.salesChannel != null ? (salesChannelLabels[p.salesChannel] || p.salesChannel) : '<span class="text-muted">' + l('AllChannels') + '</span>') + '</td>';
+            html += '<td>' + parseFloat(p.price).toFixed(2) + '</td>';
+            html += '<td><div class="d-flex gap-1">';
+            html += '<button type="button" class="btn btn-primary btn-sm price-action-edit" title="' + l('Edit') + '"><i class="fa fa-edit"></i></button>';
+            if (canDelete) {
+                html += '<button type="button" class="btn btn-danger btn-sm price-action-delete" title="' + l('Delete') + '"><i class="fa fa-trash"></i></button>';
+            }
+            html += '</div></td>';
+            html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+        return html;
+    }
+
+    function loadVariantPricesList(variantId) {
+        return productApi.getVariantPrices(variantId).then(function (prices) {
+            currentVariantPrices = prices;
+            document.getElementById('ManageVariantPrices_TableBody').innerHTML = renderVariantPricesTable(prices);
+        });
+    }
+
+    function showVariantPricesListView() {
+        manageVariantPricesForm.hidden = true;
+        manageVariantPricesListView.hidden = false;
+    }
+
+    function showVariantPriceForm(price) {
+        manageVariantPricesListView.hidden = true;
+        manageVariantPricesForm.hidden = false;
+
+        var isEdit = !!price;
+        document.getElementById('ManageVariantPrices_EditingPriceId').value = isEdit ? price.id : '';
+        document.getElementById('ManageVariantPrices_OrganizationUnitId').value = isEdit ? price.organizationUnitId : '';
+        document.getElementById('ManageVariantPrices_SalesChannel').value = isEdit && price.salesChannel != null ? price.salesChannel : '';
+        document.getElementById('ManageVariantPrices_Price').value = isEdit ? price.price : '';
+    }
+
+    function openManageVariantPricesModal(variantId, variantName) {
+        document.getElementById('ManageVariantPrices_VariantId').value = variantId;
+        document.getElementById('ManageVariantPricesModal_VariantName').textContent = variantName;
+        showVariantPricesListView();
+
+        manageVariantsModal.hide();
+        manageVariantPricesModal.show();
+
+        loadVariantPricesList(variantId);
+    }
+
+    manageVariantPricesNewButton.addEventListener('click', function () {
+        showVariantPriceForm(null);
+    });
+
+    document.getElementById('ManageVariantPrices_BackButton').addEventListener('click', function () {
+        showVariantPricesListView();
+    });
+
+    manageVariantPricesForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var variantId = document.getElementById('ManageVariantPrices_VariantId').value;
+        var channelValue = document.getElementById('ManageVariantPrices_SalesChannel').value;
+
+        var dto = {
+            organizationUnitId: document.getElementById('ManageVariantPrices_OrganizationUnitId').value,
+            salesChannel: channelValue !== '' ? parseInt(channelValue, 10) : null,
+            price: parseFloat(document.getElementById('ManageVariantPrices_Price').value) || 0
+        };
+
+        productApi.setVariantPrice(variantId, dto).then(function () {
+            abp.notify.success(l('PriceSuccessfullySaved'));
+            showVariantPricesListView();
+            loadVariantPricesList(variantId);
+        });
+    });
+
+    var manageVariantPricesTableBody = $('#ManageVariantPrices_TableBody');
+
+    manageVariantPricesTableBody.on('click', '.price-action-edit', function () {
+        var id = $(this).closest('tr').attr('data-price-id');
+        showVariantPriceForm(findVariantPrice(id));
+    });
+
+    manageVariantPricesTableBody.on('click', '.price-action-delete', function () {
+        var id = $(this).closest('tr').attr('data-price-id');
+        abp.message.confirm(l('AreYouSureToDeletePrice')).then(function (confirmed) {
+            if (confirmed) {
+                productApi.deleteVariantPrice(id).then(function () {
+                    abp.notify.success(l('SuccessfullyDeleted'));
+                    loadVariantPricesList(document.getElementById('ManageVariantPrices_VariantId').value);
+                });
+            }
+        });
+    });
+
+    // --- Manage Variant Components modal (bkz. REST-184 - StockMode=Composite kombo/set menü bileşenleri) ---
+    // Manage Branches/Prices İLE AYNI stacking düzeltmesi: Variants modalı önce gizlenir, bu modal
+    // kapanınca ('hidden.bs.modal') geri açılır. Bileşen listesi TAM REPLACE ile kaydedilir (Recipe.
+    // Items/ModifierGroup.Options'taki "tek form, tam liste" deseniyle AYNI).
+
+    var manageComponentsModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('manageComponentsModal'));
+    var componentRowTemplate = document.getElementById('componentRowTemplate');
+    var componentsRowsContainer = document.getElementById('ManageComponents_RowsContainer');
+    var allVariantsLookup = null;
+
+    document.getElementById('manageComponentsModal').addEventListener('hidden.bs.modal', function () {
+        manageVariantsModal.show();
+    });
+
+    function loadVariantsLookupAsync() {
+        return allVariantsLookup ? Promise.resolve(allVariantsLookup) : productApi.getLookup().then(function (variants) {
+            allVariantsLookup = variants;
+            return variants;
+        });
+    }
+
+    function createComponentRow(component) {
+        var node = componentRowTemplate.content.cloneNode(true).firstElementChild;
+        var select = node.querySelector('.component-variant-select');
+
+        allVariantsLookup.forEach(function (v) {
+            var option = document.createElement('option');
+            option.value = v.id;
+            option.text = v.name;
+            select.appendChild(option);
+        });
+
+        if (component) {
+            select.value = component.componentProductVariantId;
+            node.querySelector('.component-quantity').value = component.quantity;
+        }
+
+        return node;
+    }
+
+    document.getElementById('ManageComponents_AddRowButton').addEventListener('click', function () {
+        componentsRowsContainer.appendChild(createComponentRow(null));
+        document.getElementById('NoComponentsMessage').classList.add('d-none');
+    });
+
+    componentsRowsContainer.addEventListener('click', function (e) {
+        var removeButton = e.target.closest('.remove-component-button');
+        if (removeButton) {
+            removeButton.closest('.component-row').remove();
+        }
+    });
+
+    function openManageComponentsModal(variantId, variantName) {
+        document.getElementById('ManageComponents_VariantId').value = variantId;
+        document.getElementById('ManageComponentsModal_VariantName').textContent = variantName;
+        componentsRowsContainer.innerHTML = '';
+
+        manageVariantsModal.hide();
+
+        loadVariantsLookupAsync().then(function () {
+            return productApi.getVariantComponents(variantId);
+        }).then(function (components) {
+            document.getElementById('NoComponentsMessage').classList.toggle('d-none', components.length > 0);
+            components.forEach(function (c) {
+                componentsRowsContainer.appendChild(createComponentRow(c));
+            });
+            manageComponentsModal.show();
+        });
+    }
+
+    document.getElementById('ManageComponentsForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var variantId = document.getElementById('ManageComponents_VariantId').value;
+
+        var components = Array.prototype.map.call(componentsRowsContainer.querySelectorAll('.component-row'), function (row) {
+            return {
+                componentProductVariantId: row.querySelector('.component-variant-select').value,
+                quantity: parseFloat(row.querySelector('.component-quantity').value || '0')
+            };
+        }).filter(function (c) { return c.componentProductVariantId; });
+
+        productApi.setVariantComponents(variantId, components).then(function () {
+            abp.notify.success(l('ComponentsSuccessfullySaved'));
+            manageComponentsModal.hide();
+        });
+    });
 })();

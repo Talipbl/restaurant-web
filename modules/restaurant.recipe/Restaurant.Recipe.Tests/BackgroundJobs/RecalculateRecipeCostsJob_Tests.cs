@@ -30,6 +30,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
     private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
@@ -46,6 +47,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
@@ -73,7 +75,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
 
             var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -134,7 +136,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
 
             var parentRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -195,7 +197,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
 
             var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
-                OutputProductId = product.Id,
+                OutputProductVariantId = product.Id,
                 PortionSize = 1,
                 PortionUnit = "pcs",
                 Items = new List<CreateRecipeItemDto>
@@ -226,10 +228,10 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
         await _ingredientRepository.UpdateAsync(stock, autoSave: true);
     }
 
-    private async Task<ProductOrganizationUnit?> GetProductOrganizationUnitAsync(Guid productId, Guid organizationUnitId)
+    private async Task<ProductOrganizationUnit?> GetProductOrganizationUnitAsync(Guid productVariantId, Guid organizationUnitId)
     {
         return await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-            x => x.ProductId == productId && x.OrganizationUnitId == organizationUnitId);
+            x => x.ProductVariantId == productVariantId && x.OrganizationUnitId == organizationUnitId);
     }
 
     private async Task<OrganizationUnit> CreateTestOrganizationUnitAsync(string displayName = "Test Branch")
@@ -245,12 +247,15 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
         return await _categoryRepository.InsertAsync(category, autoSave: true);
     }
 
-    private async Task<Product> CreateTestProductAsync(string name = "Test Product", string code = null)
+    private async Task<ProductVariant> CreateTestProductAsync(string name = "Test Product", string code = null)
     {
         var category = await CreateTestCategoryAsync();
         code ??= $"PRD-{Guid.NewGuid():N}".Substring(0, 15);
-        var product = new Product(Guid.NewGuid(), name, code, category.Id, 100m, "pcs", "TRY");
-        return await _productRepository.InsertAsync(product, autoSave: true);
+        var product = new Product(Guid.NewGuid(), name, code, category.Id);
+        await _productRepository.InsertAsync(product, autoSave: true);
+
+        var variant = new ProductVariant(Guid.NewGuid(), product.Id, name: null, code, 100m, "pcs", "TRY", isDefault: true);
+        return await _productVariantRepository.InsertAsync(variant, autoSave: true);
     }
 
     private async Task<IngredientDefinition> CreateTestIngredientAsync(

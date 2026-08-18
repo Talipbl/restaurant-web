@@ -17,11 +17,16 @@ namespace Restaurant.Products.Controllers
     {
         private readonly IProductsAppService _productAppService;
         private readonly IProductAvailabilityAppService _productAvailabilityAppService;
+        private readonly IProductVariantsAppService _productVariantsAppService;
 
-        public ProductController(IProductsAppService productAppService, IProductAvailabilityAppService productAvailabilityAppService)
+        public ProductController(
+            IProductsAppService productAppService,
+            IProductAvailabilityAppService productAvailabilityAppService,
+            IProductVariantsAppService productVariantsAppService)
         {
             _productAppService = productAppService;
             _productAvailabilityAppService = productAvailabilityAppService;
+            _productVariantsAppService = productVariantsAppService;
         }
 
         /// <summary>
@@ -55,7 +60,7 @@ namespace Restaurant.Products.Controllers
         /// Get products available (satışa açık) in the given organization unit
         /// </summary>
         [HttpGet("available/{organizationUnitId}")]
-        public async Task<PagedResultDto<ProductDto>> GetAvailableProductsAsync(Guid organizationUnitId, [FromQuery] GetProductListInput input)
+        public async Task<PagedResultDto<ProductLookupDto>> GetAvailableProductsAsync(Guid organizationUnitId, [FromQuery] GetProductListInput input)
         {
             return await _productAvailabilityAppService.GetAvailableProductsAsync(organizationUnitId, input);
         }
@@ -112,6 +117,121 @@ namespace Restaurant.Products.Controllers
         public async Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
         {
             return await _productAppService.GetCostHistoryAsync(id, fromDate, toDate);
+        }
+
+        /// <summary>bkz. REST-182 - bir ürünün tüm varyantlarını (varsayılan dahil) listeler</summary>
+        [HttpGet("{productId}/variants")]
+        public async Task<List<ProductVariantDto>> GetVariantListAsync(Guid productId)
+        {
+            return await _productVariantsAppService.GetListAsync(productId);
+        }
+
+        /// <summary>bkz. REST-182 - var olan bir ürüne EK (varsayılan olmayan) bir varyant ekler</summary>
+        [HttpPost("{productId}/variants")]
+        public async Task<ProductVariantDto> CreateVariantAsync(Guid productId, [FromBody] CreateProductVariantDto input)
+        {
+            return await _productVariantsAppService.CreateAsync(productId, input);
+        }
+
+        [HttpPut("variants/{id}")]
+        public async Task<ProductVariantDto> UpdateVariantAsync(Guid id, [FromBody] UpdateProductVariantDto input)
+        {
+            return await _productVariantsAppService.UpdateAsync(id, input);
+        }
+
+        /// <summary>Son kalan varyant silinemez (bkz. ProductManager.EnsureVariantIsNotLastAsync)</summary>
+        [HttpDelete("variants/{id}")]
+        public async Task DeleteVariantAsync(Guid id)
+        {
+            await _productVariantsAppService.DeleteAsync(id);
+        }
+
+        [HttpPost("variants/{id}/activate")]
+        public async Task<ProductVariantDto> ActivateVariantAsync(Guid id)
+        {
+            return await _productVariantsAppService.ActivateAsync(id);
+        }
+
+        [HttpPost("variants/{id}/deactivate")]
+        public async Task<ProductVariantDto> DeactivateVariantAsync(Guid id)
+        {
+            return await _productVariantsAppService.DeactivateAsync(id);
+        }
+
+        /// <summary>Varyantın açık olduğu şube ID'lerini getirir (varsayılan varyanta çözümleme olmadan, doğrudan variantId ile)</summary>
+        [HttpGet("variants/{id}/branches")]
+        public async Task<List<Guid>> GetVariantOrganizationUnitIdsAsync(Guid id)
+        {
+            return await _productVariantsAppService.GetOrganizationUnitIdsAsync(id);
+        }
+
+        [HttpPut("variants/{id}/branches")]
+        public async Task SetVariantOrganizationUnitsAsync(Guid id, [FromBody] List<Guid> organizationUnitIds)
+        {
+            await _productVariantsAppService.SetOrganizationUnitsAsync(id, organizationUnitIds);
+        }
+
+        /// <summary>Varyantın (o anki şubede) maliyet geçmişi - bkz. REST-201</summary>
+        [HttpGet("variants/{id}/cost-history")]
+        public async Task<List<ProductCostSnapshotDto>> GetVariantCostHistoryAsync(Guid id, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
+        {
+            return await _productVariantsAppService.GetCostHistoryAsync(id, fromDate, toDate);
+        }
+
+        /// <summary>bkz. REST-180 - varyantın tanımlı tüm şube+kanal fiyat override'ları</summary>
+        [HttpGet("variants/{id}/prices")]
+        public async Task<List<ProductVariantPriceDto>> GetVariantPricesAsync(Guid id)
+        {
+            return await _productVariantsAppService.GetPricesAsync(id);
+        }
+
+        /// <summary>Upsert - aynı şube+kanal anahtarıyla ikinci çağrı var olan fiyatı günceller</summary>
+        [HttpPost("variants/{id}/prices")]
+        public async Task<ProductVariantPriceDto> SetVariantPriceAsync(Guid id, [FromBody] CreateOrUpdateProductVariantPriceDto input)
+        {
+            return await _productVariantsAppService.SetPriceAsync(id, input);
+        }
+
+        /// <summary>Override'ı kaldırır - fallback zincirinde bir alt katmana düşülür</summary>
+        [HttpDelete("variants/prices/{priceId}")]
+        public async Task DeleteVariantPriceAsync(Guid priceId)
+        {
+            await _productVariantsAppService.DeletePriceAsync(priceId);
+        }
+
+        /// <summary>bkz. REST-184 - kombo/set menü varyantının (StockMode=Composite) tüm bileşenleri</summary>
+        [HttpGet("variants/{id}/components")]
+        public async Task<List<ProductComponentDto>> GetVariantComponentsAsync(Guid id)
+        {
+            return await _productVariantsAppService.GetComponentsAsync(id);
+        }
+
+        /// <summary>Tam replace - TAM liste gönderilir, gönderilmeyen bileşenler kaldırılır</summary>
+        [HttpPut("variants/{id}/components")]
+        public async Task<List<ProductComponentDto>> SetVariantComponentsAsync(Guid id, [FromBody] List<SetProductComponentDto> components)
+        {
+            return await _productVariantsAppService.SetComponentsAsync(id, components);
+        }
+
+        /// <summary>bkz. REST-183 - ürüne atanmış modifier grubu ID'leri</summary>
+        [HttpGet("{id}/modifier-groups")]
+        public async Task<List<Guid>> GetModifierGroupIdsAsync(Guid id)
+        {
+            return await _productAppService.GetModifierGroupIdsAsync(id);
+        }
+
+        /// <summary>Diff-based set - gönderilen liste dışında kalan atamalar kaldırılır</summary>
+        [HttpPut("{id}/modifier-groups")]
+        public async Task SetModifierGroupsAsync(Guid id, [FromBody] List<Guid> modifierGroupIds)
+        {
+            await _productAppService.SetModifierGroupsAsync(id, modifierGroupIds);
+        }
+
+        /// <summary>bkz. REST-183b - sipariş satırı eklerken kullanılan, ŞUBEYE göre çözümlenmiş modifier grupları.</summary>
+        [HttpGet("{id}/modifier-groups-for-branch")]
+        public async Task<List<ModifierGroupDto>> GetModifierGroupsForBranchAsync(Guid id, [FromQuery] Guid organizationUnitId)
+        {
+            return await _productAppService.GetModifierGroupsForBranchAsync(id, organizationUnitId);
         }
     }
 }

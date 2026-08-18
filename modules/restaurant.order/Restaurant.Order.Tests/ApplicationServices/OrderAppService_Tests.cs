@@ -4,7 +4,10 @@ using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Entities;
 using Restaurant.Order.Services;
+using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
@@ -24,6 +27,11 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
     private readonly IOrderAppService _orderAppService;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<Table, Guid> _tableRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
+    private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+    private readonly IRepository<Campaign, Guid> _campaignRepository;
+    private readonly IRepository<OrderEntity, Guid> _orderRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
 
     public OrderAppService_Tests()
@@ -31,6 +39,11 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         _orderAppService = GetRequiredService<IOrderAppService>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _tableRepository = GetRequiredService<IRepository<Table, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
+        _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+        _campaignRepository = GetRequiredService<IRepository<Campaign, Guid>>();
+        _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
     }
 
@@ -39,6 +52,29 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         var branch = new OrganizationUnit(Guid.NewGuid(), "Test Branch");
         typeof(OrganizationUnit).GetProperty(nameof(OrganizationUnit.Code))!.SetValue(branch, code);
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
+    }
+
+    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; satılabilmesi için branch'te ProductOrganizationUnit.IsAvailableForSale=true gerekir (bkz. OrderAppService.EnsureProductAvailableForSaleAsync).</summary>
+    private async Task<ProductVariant> CreateSellableProductAsync(Guid organizationUnitId, decimal price, decimal? cost = null)
+    {
+        var product = new Product(
+            Guid.NewGuid(), $"Product-{Guid.NewGuid():N}", $"SKU-{Guid.NewGuid():N}".Substring(0, 15), Guid.NewGuid());
+        await _productRepository.InsertAsync(product, autoSave: true);
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null, code: $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: price, unit: "adet", currency: "TRY", isDefault: true);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+
+        var link = new ProductOrganizationUnit(Guid.NewGuid(), variant.Id, organizationUnitId);
+        link.Enable();
+        if (cost.HasValue)
+        {
+            link.UpdateCost(cost.Value, "TRY", Guid.NewGuid(), 1);
+        }
+        await _productOrganizationUnitRepository.InsertAsync(link, autoSave: true);
+
+        return variant;
     }
 
     [Fact]
@@ -51,7 +87,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
 
             var dto = await _orderAppService.CreateAsync(new CreateOrderDto
             {
-                ServiceType = (int)ServiceType.Takeaway
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
             });
 
             dto.ServiceType.ShouldBe((int)ServiceType.Takeaway);
@@ -74,7 +111,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             var dto = await _orderAppService.CreateAsync(new CreateOrderDto
             {
                 ServiceType = (int)ServiceType.DineIn,
-                TableId = table.Id
+                TableId = table.Id,
+                SalesChannel = (int)SalesChannel.InStore
             });
 
             dto.ServiceType.ShouldBe((int)ServiceType.DineIn);
@@ -95,7 +133,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
 
             var exception = await Record.ExceptionAsync(() => _orderAppService.CreateAsync(new CreateOrderDto
             {
-                ServiceType = (int)ServiceType.DineIn
+                ServiceType = (int)ServiceType.DineIn,
+                SalesChannel = (int)SalesChannel.InStore
             }));
 
             exception.ShouldNotBeNull();
@@ -115,8 +154,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             var table = new Table(Guid.NewGuid(), branch.Id, "T1");
             await _tableRepository.InsertAsync(table, autoSave: true);
 
-            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway });
-            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.DineIn, TableId = table.Id });
+            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+            await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.DineIn, TableId = table.Id, SalesChannel = (int)SalesChannel.InStore });
 
             var result = await _orderAppService.GetListAsync(new GetOrderListDto
             {
@@ -127,4 +166,94 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             result.Items.Single().ServiceType.ShouldBe((int)ServiceType.DineIn);
         });
     }
+
+    #region Kampanya İndirimleri - Otomatik Orkestrasyon (REST-185)
+
+    /// <summary>
+    /// bkz. REST-185 kullanıcı kararı - kampanya indirimleri OTOMATİK uygulanır: kasiyer/istemci
+    /// tarafında REST-204'ün manuel POST {id}/discount'u gibi AYRI bir çağrı GEREKMEZ.
+    /// OrderManager.RecalculateCampaignDiscountsAsync'in AddLineAsync'ten HEMEN SONRA
+    /// OrderAppService orkestrasyonunda çağrıldığını uçtan uca (gerçek AppService.AddLineAsync
+    /// üzerinden) doğrular - OrderManager_Tests.cs'teki testler bu metodu DOĞRUDAN çağırıyordu,
+    /// burası GERÇEK orkestrasyon telinin çalıştığını kanıtlıyor.
+    /// </summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Automatically_Apply_Active_Campaign_Discount_Without_A_Separate_Call()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+
+            var campaign = new Campaign(Guid.NewGuid(), "Otomatik Kampanya", $"CAMP-AUTO-{Guid.NewGuid():N}".Substring(0, 15), CampaignDiscountType.Percentage, 15m);
+            campaign.SetProductVariants(new[] { variant.Id });
+            await _campaignRepository.InsertAsync(campaign, autoSave: true);
+
+            var order = await _orderAppService.CreateAsync(new CreateOrderDto
+            {
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
+            });
+
+            var updated = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto
+            {
+                ProductVariantId = variant.Id,
+                Quantity = 1
+            });
+
+            var line = updated.Lines.Single();
+            line.DiscountAmount.ShouldBe(15m); // 100 * %15, hiçbir manuel indirim çağrısı yapılmadı
+            line.CampaignId.ShouldBe(campaign.Id);
+        });
+    }
+
+    #endregion
+
+    #region İndirim / Marj Raporu (REST-185)
+
+    [Fact]
+    public async Task GetDiscountMarginReportAsync_Should_Compute_Gross_Discount_Cost_And_Margin_Correctly()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            // Fiyat 100, maliyet 40, KDV oranı varsayılan ayar (%10 - bkz. ProductSettingDefinitionProvider).
+            var variant = await CreateSellableProductAsync(branch.Id, price: 100m, cost: 40m);
+
+            var campaign = new Campaign(Guid.NewGuid(), "Rapor Kampanyası", $"CAMP-REPORT-{Guid.NewGuid():N}".Substring(0, 15), CampaignDiscountType.Percentage, 10m);
+            campaign.SetProductVariants(new[] { variant.Id });
+            await _campaignRepository.InsertAsync(campaign, autoSave: true);
+
+            var order = await _orderAppService.CreateAsync(new CreateOrderDto
+            {
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
+            });
+            await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+
+            var fromDate = DateTime.Now.Date;
+            var toDate = DateTime.Now.Date;
+            var report = await _orderAppService.GetDiscountMarginReportAsync(fromDate, toDate, branch.Id);
+
+            // Brüt (indirim öncesi, KDV dahil): 100. İndirim: %10 => 10. Net (indirim sonrası, KDV dahil): 90.
+            report.GrossRevenue.ShouldBe(100m);
+            report.TotalDiscountAmount.ShouldBe(10m);
+            report.NetRevenueAfterDiscount.ShouldBe(90m);
+            report.TotalCost.ShouldBe(40m);
+
+            // KDV oranı %10 (varsayılan ayar) - brüt tutarın İÇİNDEKİ pay: 100*10/110 = 9.09; net: 90*10/110 = 8.18.
+            var expectedGrossExcludingTax = Math.Round(100m - (100m * 10m / 110m), 2, MidpointRounding.AwayFromZero);
+            var expectedNetExcludingTax = Math.Round(90m - (90m * 10m / 110m), 2, MidpointRounding.AwayFromZero);
+
+            report.NetRevenueExcludingTax.ShouldBe(expectedNetExcludingTax);
+            report.MarginBeforeDiscount.ShouldBe(expectedGrossExcludingTax - 40m);
+            report.MarginAfterDiscount.ShouldBe(expectedNetExcludingTax - 40m);
+            report.OrderCount.ShouldBe(1);
+            report.LineCount.ShouldBe(1);
+        });
+    }
+
+    #endregion
 }

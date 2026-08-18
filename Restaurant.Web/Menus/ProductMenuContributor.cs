@@ -45,6 +45,33 @@ public class ProductMenuContributor : IMenuContributor
             )
             .RequirePermissions(ProductPermissions.ProductCategories.Default));
 
+        productMenu.AddItem(
+            new ApplicationMenuItem(
+                ProductMenus.ModifierGroups,
+                displayName: l["Menu:ModifierGroups"],
+                "~/ModifierGroups",
+                icon: "fa fa-list-check"
+            )
+            .RequirePermissions(ProductPermissions.Products.Default));
+
+        productMenu.AddItem(
+            new ApplicationMenuItem(
+                ProductMenus.Menus,
+                displayName: l["Menu:Menus"],
+                "~/Menus",
+                icon: "fa fa-calendar-days"
+            )
+            .RequirePermissions(ProductPermissions.Products.Default));
+
+        productMenu.AddItem(
+            new ApplicationMenuItem(
+                ProductMenus.Campaigns,
+                displayName: l["Menu:Campaigns"],
+                "~/Campaigns",
+                icon: "fa fa-percent"
+            )
+            .RequirePermissions(ProductPermissions.Products.Default));
+
         context.Menu.AddItem(productMenu);
 
         return Task.CompletedTask;

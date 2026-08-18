@@ -20,7 +20,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
         public async Task<List<ProductCostSnapshot>> GetListAsync(
             Guid organizationUnitId,
-            Guid productId,
+            Guid productVariantId,
             DateTime? fromDate = null,
             DateTime? toDate = null,
             CancellationToken cancellationToken = default)
@@ -29,7 +29,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
             query = query.Where(s =>
                 s.OrganizationUnitId == organizationUnitId &&
-                s.ProductId == productId);
+                s.ProductVariantId == productVariantId);
 
             if (fromDate.HasValue)
             {

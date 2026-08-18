@@ -49,7 +49,7 @@ namespace Restaurant.Inventory.Services
         public async Task ConsumeAsync(
             Guid organizationUnitId,
             string orderNumber,
-            IReadOnlyList<(int OrderLineId, Guid ProductId, decimal Quantity)> lines)
+            IReadOnlyList<(int OrderLineId, Guid ProductVariantId, decimal Quantity, List<Guid> SelectedModifierOptionIds)> lines)
         {
             var (lineRequirements, combinedRequirements) = await CalculateRequirementsAsync(organizationUnitId, lines);
 
@@ -87,14 +87,19 @@ namespace Restaurant.Inventory.Services
         private async Task<(
             Dictionary<int, Dictionary<Guid, (decimal Quantity, string UnitCode)>> LineRequirements,
             Dictionary<Guid, (decimal Quantity, string UnitCode)> CombinedRequirements)>
-            CalculateRequirementsAsync(Guid organizationUnitId, IReadOnlyList<(int OrderLineId, Guid ProductId, decimal Quantity)> lines)
+            CalculateRequirementsAsync(Guid organizationUnitId, IReadOnlyList<(int OrderLineId, Guid ProductVariantId, decimal Quantity, List<Guid> SelectedModifierOptionIds)> lines)
         {
             var lineRequirements = new Dictionary<int, Dictionary<Guid, (decimal Quantity, string UnitCode)>>();
             var combinedRequirements = new Dictionary<Guid, (decimal Quantity, string UnitCode)>();
 
             foreach (var line in lines)
             {
-                var unitRequirements = await _productConsumptionResolver.ResolveAsync(line.ProductId, organizationUnitId);
+                var unitRequirements = await _productConsumptionResolver.ResolveAsync(new ProductConsumptionRequest
+                {
+                    ProductVariantId = line.ProductVariantId,
+                    OrganizationUnitId = organizationUnitId,
+                    SelectedModifierOptionIds = line.SelectedModifierOptionIds
+                });
 
                 var perLine = new Dictionary<Guid, (decimal Quantity, string UnitCode)>();
 

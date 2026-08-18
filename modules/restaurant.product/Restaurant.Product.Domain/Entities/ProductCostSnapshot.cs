@@ -13,7 +13,7 @@ namespace Restaurant.Products.Entities
     /// </summary>
     public class ProductCostSnapshot : CreationAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
-        public Guid ProductId { get; private set; }
+        public Guid ProductVariantId { get; private set; }
 
         public decimal Cost { get; private set; }
 
@@ -31,7 +31,7 @@ namespace Restaurant.Products.Entities
 
         public ProductCostSnapshot(
             Guid id,
-            Guid productId,
+            Guid productVariantId,
             decimal cost,
             string currency,
             Guid organizationUnitId,
@@ -39,7 +39,7 @@ namespace Restaurant.Products.Entities
             int sourceRecipeVersionNumber
         ) : base(id)
         {
-            ProductId = productId;
+            ProductVariantId = productVariantId;
             Cost = cost;
             Currency = currency;
             OrganizationUnitId = organizationUnitId;

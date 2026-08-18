@@ -10,5 +10,8 @@ namespace Restaurant.Products.Dtos
         [Required]
         [StringLength(3)]
         public string DefaultCurrency { get; set; }
+
+        [Range(0, 100)]
+        public decimal DefaultTaxRatePercentage { get; set; }
     }
 }

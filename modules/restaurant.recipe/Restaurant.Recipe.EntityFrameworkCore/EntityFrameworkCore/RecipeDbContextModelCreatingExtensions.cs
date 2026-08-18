@@ -26,11 +26,12 @@ public static class RecipeDbContextModelCreatingExtensions
              * SCALAR PROPERTIES
              * ======================================== */
 
-            // bkz. REST-202: eski zorunlu ProductId, nullable OutputProductId'ye dönüştü. Fiziksel
-            // kolon adı BİLEREK "ProductId" olarak korunuyor (HasColumnName) - böylece migration
-            // yalnızca NOT NULL kısıtını kaldırır, veri taşıma/kayıp riski taşıyan bir rename gerekmez.
-            b.Property(x => x.OutputProductId)
-                .HasColumnName("ProductId")
+            // bkz. REST-202: eski zorunlu ProductId, nullable OutputProductId'ye dönüştü (kolon adı
+            // o zaman BİLEREK korunmuştu). bkz. REST-203: artık hedef değişiyor (Product DEĞİL,
+            // ProductVariant) - bu GERÇEK bir veri migration'ı gerektirir (bkz.
+            // REST203_ProductVariant migration'ı), bu yüzden kolon da fiziksel olarak
+            // ProductVariantId'ye taşınıyor (artık HasColumnName override'ı yok).
+            b.Property(x => x.OutputProductVariantId)
                 .IsRequired(false);
 
             b.Property(x => x.Name)
@@ -215,9 +216,9 @@ public static class RecipeDbContextModelCreatingExtensions
 
             b.HasIndex(x => x.TenantId);
 
-            // OutputProductId ile arama için
-            b.HasIndex(x => x.OutputProductId)
-                .HasDatabaseName("IX_Recipes_ProductId");
+            // OutputProductVariantId ile arama için
+            b.HasIndex(x => x.OutputProductVariantId)
+                .HasDatabaseName("IX_Recipes_ProductVariantId");
 
             // OutputIngredientDefinitionId ile arama için (bkz. REST-175 - üretilebilir reçeteler)
             b.HasIndex(x => x.OutputIngredientDefinitionId)
@@ -227,11 +228,11 @@ public static class RecipeDbContextModelCreatingExtensions
             b.HasIndex(x => x.IsActive)
                 .HasDatabaseName("IX_Recipes_IsActive");
 
-            // Composite: OutputProductId + IsActive (aktif reçete bulma için; şube eşleşmesi artık
-            // OrganizationUnits ara tablosu üzerinden uygulama katmanında kontrol ediliyor -
+            // Composite: OutputProductVariantId + IsActive (aktif reçete bulma için; şube eşleşmesi
+            // artık OrganizationUnits ara tablosu üzerinden uygulama katmanında kontrol ediliyor -
             // bkz. RecipeAppService.ValidateRecipeScopeAsync)
-            b.HasIndex(x => new { x.OutputProductId, x.IsActive })
-                .HasDatabaseName("IX_Recipes_ProductId_IsActive");
+            b.HasIndex(x => new { x.OutputProductVariantId, x.IsActive })
+                .HasDatabaseName("IX_Recipes_ProductVariantId_IsActive");
 
             // Soft delete filtresi
             //b.HasQueryFilter(x => !x.IsDeleted);

@@ -55,7 +55,7 @@ public class RecipeRepository_Tests : RecipeIntegrationTestBase
         // Assert
         result.ShouldNotBeNull();
         result.Id.ShouldNotBe(Guid.Empty);
-        result.OutputProductId.ShouldBe(_testProductId);
+        result.OutputProductVariantId.ShouldBe(_testProductId);
         result.Name.ShouldBe("Margherita Pizza");
         result.Description.ShouldBe("Classic Margherita pizza");
         result.PortionSize.ShouldBe(1);
@@ -133,11 +133,11 @@ public class RecipeRepository_Tests : RecipeIntegrationTestBase
 
         // Act
         var recipes = await _recipeRepository.GetListAsync();
-        var result = recipes.Where(r => r.OutputProductId == _testProductId).ToList();
+        var result = recipes.Where(r => r.OutputProductVariantId == _testProductId).ToList();
 
         // Assert
         result.ShouldNotBeEmpty();
-        result.All(r => r.OutputProductId == _testProductId).ShouldBeTrue();
+        result.All(r => r.OutputProductVariantId == _testProductId).ShouldBeTrue();
     }
 
     [Fact]

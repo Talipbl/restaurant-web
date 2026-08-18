@@ -374,8 +374,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
 
             var lookup = await _productsAppService.GetLookupAsync();
 
-            lookup.ShouldContain(p => p.Id == active.Id);
-            lookup.ShouldNotContain(p => p.Id == inactive.Id);
+            lookup.ShouldContain(p => p.ProductId == active.Id);
+            lookup.ShouldNotContain(p => p.ProductId == inactive.Id);
         });
     }
 
@@ -450,8 +450,9 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var created = await _productsAppService.CreateAsync(NewProduct("Margin Product", "MARGIN-001", category.Id, 100m));
 
             // CreateAsync ürünü ambient şubede otomatik açtığı için satır zaten var.
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(created.Id);
             var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                x => x.ProductId == created.Id && x.OrganizationUnitId == ouId);
+                x => x.ProductVariantId == defaultVariant.Id && x.OrganizationUnitId == ouId);
             link.ShouldNotBeNull();
             link!.UpdateCost(90m, "TRY", Guid.NewGuid(), 1); // %20 altında marj gerektirecek bir maliyet
             await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
@@ -521,7 +522,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var created = await _productsAppService.CreateAsync(NewProduct("Has Recipe", "REC-001", category.Id));
 
             var recipeRepository = GetRequiredService<IRecipeRepository>();
-            var recipe = new Recipe(Guid.NewGuid(), created.Id, name: "Main Recipe");
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(created.Id);
+            var recipe = new Recipe(Guid.NewGuid(), defaultVariant.Id, name: "Main Recipe");
             await recipeRepository.InsertAsync(recipe, autoSave: true);
 
             var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
@@ -550,7 +552,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var created = await _productsAppService.CreateAsync(NewProduct("Has Inactive Recipe", "REC-002", category.Id));
 
             var recipeRepository = GetRequiredService<IRecipeRepository>();
-            var recipe = new Recipe(Guid.NewGuid(), created.Id, name: "Old Recipe");
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(created.Id);
+            var recipe = new Recipe(Guid.NewGuid(), defaultVariant.Id, name: "Old Recipe");
             recipe.Deactivate();
             await recipeRepository.InsertAsync(recipe, autoSave: true);
 
@@ -613,20 +616,20 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 var product = await _productsAppService.CreateAsync(NewProduct("OU1 Only Product", "OU1-ONLY-001", category.Id));
 
                 var ou1Result = await _availabilityAppService.GetAvailableProductsAsync(ou1, new GetProductListInput());
-                ou1Result.Items.ShouldContain(p => p.Id == product.Id);
+                ou1Result.Items.ShouldContain(p => p.ProductId == product.Id);
 
                 var ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
-                ou2Result.Items.ShouldNotContain(p => p.Id == product.Id);
+                ou2Result.Items.ShouldNotContain(p => p.ProductId == product.Id);
 
                 await _availabilityAppService.EnableAsync(product.Id, ou2);
 
                 ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
-                ou2Result.Items.ShouldContain(p => p.Id == product.Id);
+                ou2Result.Items.ShouldContain(p => p.ProductId == product.Id);
 
                 await _availabilityAppService.DisableAsync(product.Id, ou2);
 
                 ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
-                ou2Result.Items.ShouldNotContain(p => p.Id == product.Id);
+                ou2Result.Items.ShouldNotContain(p => p.ProductId == product.Id);
             }
         });
     }
@@ -648,8 +651,9 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 var category = await CreateTestCategoryAsync();
 
                 var first = await _productsAppService.CreateAsync(NewProduct("QCount Product 1", "QCOUNT-001", category.Id));
+                var firstDefaultVariant = await _productManager.GetDefaultVariantAsync(first.Id);
                 var firstLink = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                    x => x.ProductId == first.Id && x.OrganizationUnitId == ouId);
+                    x => x.ProductVariantId == firstDefaultVariant.Id && x.OrganizationUnitId == ouId);
                 firstLink!.UpdateCost(10m, "TRY", Guid.NewGuid(), 1);
                 await _productOrganizationUnitRepository.UpdateAsync(firstLink, autoSave: true);
 
@@ -660,8 +664,9 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 for (var i = 2; i <= 5; i++)
                 {
                     var product = await _productsAppService.CreateAsync(NewProduct($"QCount Product {i}", $"QCOUNT-00{i}", category.Id));
+                    var defaultVariant = await _productManager.GetDefaultVariantAsync(product.Id);
                     var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                        x => x.ProductId == product.Id && x.OrganizationUnitId == ouId);
+                        x => x.ProductVariantId == defaultVariant.Id && x.OrganizationUnitId == ouId);
                     link!.UpdateCost(10m, "TRY", Guid.NewGuid(), 1);
                     await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
                 }
@@ -723,11 +728,12 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var category = await CreateTestCategoryAsync();
             var product = await _productsAppService.CreateAsync(NewProduct("Cost History Product", "COSTHIST-001", category.Id));
             productId = product.Id;
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
 
             var recipeId = Guid.NewGuid();
-            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
-            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 15m, "TRY", recipeId, 2);
-            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 12m, "TRY", recipeId, 3);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ouId, 10m, "TRY", recipeId, 1);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ouId, 15m, "TRY", recipeId, 2);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ouId, 12m, "TRY", recipeId, 3);
         });
 
         await WithUnitOfWorkAsync(async () =>
@@ -755,10 +761,11 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var category = await CreateTestCategoryAsync();
             var product = await _productsAppService.CreateAsync(NewProduct("Stable Cost Product", "COSTHIST-002", category.Id));
             productId = product.Id;
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
 
             var recipeId = Guid.NewGuid();
-            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
-            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ouId, 10m, "TRY", recipeId, 1);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ouId, 10m, "TRY", recipeId, 1);
         });
 
         await WithUnitOfWorkAsync(async () =>
@@ -786,10 +793,11 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 _currentOu.Change(ou1);
                 var product = await _productsAppService.CreateAsync(NewProduct("Multi OU Cost Product", "COSTHIST-003", category.Id));
                 productId = product.Id;
+                var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
 
                 var recipeId = Guid.NewGuid();
-                await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ou1, 10m, "TRY", recipeId, 1);
-                await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ou2, 99m, "TRY", recipeId, 1);
+                await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ou1, 10m, "TRY", recipeId, 1);
+                await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ou2, 99m, "TRY", recipeId, 1);
             }
         });
 
@@ -822,9 +830,10 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             var category = await CreateTestCategoryAsync();
             var product = await _productsAppService.CreateAsync(NewProduct("Dated Cost Product", "COSTHIST-004", category.Id));
             productId = product.Id;
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
 
             var recipeId = Guid.NewGuid();
-            await _productManager.UpdateProductCostForOrganizationUnitAsync(productId, ouId, 10m, "TRY", recipeId, 1);
+            await _productManager.UpdateProductCostForOrganizationUnitAsync(defaultVariant.Id, ouId, 10m, "TRY", recipeId, 1);
         });
 
         await WithUnitOfWorkAsync(async () =>
@@ -1037,6 +1046,135 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
 
             result.StockMode.ShouldBe(ProductStockMode.None);
             result.StockIngredientDefinitionId.ShouldBeNull();
+        });
+    }
+
+    #endregion
+
+    #region Tax / KDV (REST-181)
+
+    [Fact]
+    public async Task GetEffectiveTaxRateAsync_Should_Prefer_Product_Override_Over_Category_And_Setting()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            category.SetTaxRate(8m);
+            await _categoryRepository.UpdateAsync(category, autoSave: true);
+
+            var created = await _productsAppService.CreateAsync(NewProduct("Override Product", "TAXPRI-001", category.Id));
+            await _productsAppService.UpdateAsync(created.Id, new UpdateProductDto
+            {
+                Name = "Override Product",
+                CategoryId = category.Id,
+                Price = created.Price,
+                Unit = "pcs",
+                TaxRate = 1m
+            });
+
+            var product = await _productRepository.GetAsync(created.Id);
+            var effectiveRate = await _productManager.GetEffectiveTaxRateAsync(product);
+
+            effectiveRate.ShouldBe(1m);
+        });
+    }
+
+    [Fact]
+    public async Task GetEffectiveTaxRateAsync_Should_Use_Category_TaxRate_When_Product_Has_No_Override()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            category.SetTaxRate(8m);
+            await _categoryRepository.UpdateAsync(category, autoSave: true);
+
+            var created = await _productsAppService.CreateAsync(NewProduct("Category Rate Product", "TAXPRI-002", category.Id));
+
+            var product = await _productRepository.GetAsync(created.Id);
+            var effectiveRate = await _productManager.GetEffectiveTaxRateAsync(product);
+
+            effectiveRate.ShouldBe(8m);
+        });
+    }
+
+    [Fact]
+    public async Task GetEffectiveTaxRateAsync_Should_Fall_Back_To_Setting_When_No_Product_Or_Category_Override()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync(); // TaxRate varsayılan olarak null
+            var created = await _productsAppService.CreateAsync(NewProduct("Default Rate Product", "TAXPRI-003", category.Id));
+
+            var product = await _productRepository.GetAsync(created.Id);
+            var effectiveRate = await _productManager.GetEffectiveTaxRateAsync(product);
+
+            effectiveRate.ShouldBe(10m); // bkz. ProductSettingDefinitionProvider.DefaultTaxRatePercentage defaultValue
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-181 - bugün canlıda mevcut hatanın regresyon testi: cost NET (100), fiyat artık
+    /// BRÜT. Eski (hatalı) hesap (price-cost)/cost brüt 125 için %25 marj bulup asgari %20'yi
+    /// YANLIŞLIKLA geçerdi. Doğru hesap net fiyat üzerinden (125/1.10=113.64) yapılınca marj
+    /// yalnızca ~%13.6 çıkıyor ve asgari %20'nin ALTINDA kaldığından reddedilmesi gerekiyor.
+    /// </summary>
+    [Fact]
+    public async Task Should_Reject_Price_When_Net_Margin_Insufficient_Even_If_Gross_Margin_Looks_Sufficient()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ouId = Guid.NewGuid();
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var created = await _productsAppService.CreateAsync(NewProduct("Tax Margin Product", "TAXMARGIN-001", category.Id, 100m));
+
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(created.Id);
+            var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                x => x.ProductVariantId == defaultVariant.Id && x.OrganizationUnitId == ouId);
+            link!.UpdateCost(100m, "TRY", Guid.NewGuid(), 1); // NET maliyet
+            await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _productsAppService.UpdateAsync(created.Id, new UpdateProductDto
+                {
+                    Name = "Tax Margin Product",
+                    CategoryId = category.Id,
+                    Price = 125m, // brüt - varsayılan %10 KDV ile net 113.64
+                    Unit = "pcs"
+                });
+            });
+
+            exception.Code.ShouldBe(ProductErrorCodes.InsufficientProfitMargin);
+        });
+    }
+
+    /// <summary>Aynı senaryonun ters ucu: net marj yeterliyse kabul edilmeli.</summary>
+    [Fact]
+    public async Task Should_Accept_Price_When_Net_Margin_Is_Sufficient()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ouId = Guid.NewGuid();
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var created = await _productsAppService.CreateAsync(NewProduct("Tax Margin Product 2", "TAXMARGIN-002", category.Id, 100m));
+
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(created.Id);
+            var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                x => x.ProductVariantId == defaultVariant.Id && x.OrganizationUnitId == ouId);
+            link!.UpdateCost(100m, "TRY", Guid.NewGuid(), 1);
+            await _productOrganizationUnitRepository.UpdateAsync(link, autoSave: true);
+
+            var updated = await _productsAppService.UpdateAsync(created.Id, new UpdateProductDto
+            {
+                Name = "Tax Margin Product 2",
+                CategoryId = category.Id,
+                Price = 140m, // brüt - varsayılan %10 KDV ile net 127.27, marj ~%27.3
+                Unit = "pcs"
+            });
+
+            updated.Price.ShouldBe(140m);
         });
     }
 

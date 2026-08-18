@@ -20,23 +20,28 @@ namespace Restaurant.Products.Services
     /// parametreyle çakışır (ör. current OU = A iken organizationUnitId = B için sorgu yapılırsa,
     /// filtre sonucu sessizce A'ya kilitler) - bu yüzden her metotta bilinçli olarak devre dışı
     /// bırakılıyor. Yetkilendirme zaten [Authorize] ile sağlanıyor.
+    ///
+    /// bkz. REST-203: "satışa açık" artık ProductVariant bazlı bir kavram (ProductOrganizationUnit.
+    /// ProductVariantId). Bu servisin dış sözleşmesi (productId parametreleri) KORUNUYOR - Products
+    /// sayfası hâlâ Product.Id ile çalışıyor; içeride varsayılan varyanta çözülüyor (tek-varyantlı
+    /// ürünlerde "varyant" kullanıcı için görünmez bir kavram kalmalı, bkz. ProductManager.GetDefaultVariantAsync).
     /// </summary>
     [Authorize(Policy = ProductPermissions.Products.Update)]
     public class ProductAvailabilityAppService : AppService, IProductAvailabilityAppService
     {
         private readonly IRepository<Product, Guid> _productRepository;
-        private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+        private readonly IProductVariantRepository _productVariantRepository;
         private readonly IProductOrganizationUnitRepository _productOrganizationUnitRepository;
         private readonly ProductManager _productManager;
 
         public ProductAvailabilityAppService(
             IRepository<Product, Guid> productRepository,
-            IRepository<ProductCategory, Guid> categoryRepository,
+            IProductVariantRepository productVariantRepository,
             IProductOrganizationUnitRepository productOrganizationUnitRepository,
             ProductManager productManager)
         {
             _productRepository = productRepository;
-            _categoryRepository = categoryRepository;
+            _productVariantRepository = productVariantRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _productManager = productManager;
         }
@@ -45,8 +50,8 @@ namespace Restaurant.Products.Services
         {
             using (DataFilter.Disable<IMultiOrganizationUnit>())
             {
-                await _productRepository.GetAsync(productId);
-                await _productManager.EnableForOrganizationUnitAsync(productId, organizationUnitId);
+                var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
+                await _productManager.EnableForOrganizationUnitAsync(defaultVariant.Id, organizationUnitId);
             }
         }
 
@@ -54,8 +59,8 @@ namespace Restaurant.Products.Services
         {
             using (DataFilter.Disable<IMultiOrganizationUnit>())
             {
-                await _productRepository.GetAsync(productId);
-                await _productManager.DisableForOrganizationUnitAsync(productId, organizationUnitId);
+                var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
+                await _productManager.DisableForOrganizationUnitAsync(defaultVariant.Id, organizationUnitId);
             }
         }
 
@@ -63,12 +68,12 @@ namespace Restaurant.Products.Services
         {
             using (DataFilter.Disable<IMultiOrganizationUnit>())
             {
-                await _productRepository.GetAsync(productId);
+                var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
 
                 // Satır varlığı artık "satışa açık" anlamına gelmiyor (bkz. IsAvailableForSale) -
                 // maliyet-yalnızca kayıtlar burada listelenmemeli.
                 var links = await _productOrganizationUnitRepository.GetListAsync(
-                    x => x.ProductId == productId && x.IsAvailableForSale);
+                    x => x.ProductVariantId == defaultVariant.Id && x.IsAvailableForSale);
                 return links.Select(x => x.OrganizationUnitId).ToList();
             }
         }
@@ -79,11 +84,16 @@ namespace Restaurant.Products.Services
             {
                 productIds ??= new List<Guid>();
 
+                var defaultVariants = await _productVariantRepository.GetListAsync(
+                    v => productIds.Contains(v.ProductId) && v.IsDefault);
+                var productIdByVariantId = defaultVariants.ToDictionary(v => v.Id, v => v.ProductId);
+                var variantIds = defaultVariants.Select(v => v.Id).ToList();
+
                 var links = await _productOrganizationUnitRepository.GetListAsync(
-                    x => productIds.Contains(x.ProductId) && x.IsAvailableForSale);
+                    x => variantIds.Contains(x.ProductVariantId) && x.IsAvailableForSale);
 
                 return links
-                    .GroupBy(x => x.ProductId)
+                    .GroupBy(x => productIdByVariantId[x.ProductVariantId])
                     .ToDictionary(g => g.Key, g => g.Select(x => x.OrganizationUnitId).ToList());
             }
         }
@@ -92,14 +102,14 @@ namespace Restaurant.Products.Services
         {
             using (DataFilter.Disable<IMultiOrganizationUnit>())
             {
-                await _productRepository.GetAsync(productId);
+                var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
 
                 organizationUnitIds ??= new List<Guid>();
 
                 // Yalnızca hâlihazırda satışa açık olanlar "existing" sayılmalı - maliyet-yalnızca
                 // (henüz satışa açılmamış) kayıtlar bu diff'e dahil edilmemeli.
                 var existingLinks = await _productOrganizationUnitRepository.GetListAsync(
-                    x => x.ProductId == productId && x.IsAvailableForSale);
+                    x => x.ProductVariantId == defaultVariant.Id && x.IsAvailableForSale);
                 var existingIds = existingLinks.Select(x => x.OrganizationUnitId).ToList();
 
                 var toAdd = organizationUnitIds.Except(existingIds);
@@ -107,17 +117,17 @@ namespace Restaurant.Products.Services
 
                 foreach (var organizationUnitId in toAdd)
                 {
-                    await _productManager.EnableForOrganizationUnitAsync(productId, organizationUnitId);
+                    await _productManager.EnableForOrganizationUnitAsync(defaultVariant.Id, organizationUnitId);
                 }
 
                 foreach (var organizationUnitId in toRemove)
                 {
-                    await _productManager.DisableForOrganizationUnitAsync(productId, organizationUnitId);
+                    await _productManager.DisableForOrganizationUnitAsync(defaultVariant.Id, organizationUnitId);
                 }
             }
         }
 
-        public async Task<PagedResultDto<ProductDto>> GetAvailableProductsAsync(Guid organizationUnitId, GetProductListInput input)
+        public async Task<PagedResultDto<ProductLookupDto>> GetAvailableProductsAsync(Guid organizationUnitId, GetProductListInput input)
         {
             var totalCount = await _productOrganizationUnitRepository.GetAvailableProductsCountAsync(
                 organizationUnitId: organizationUnitId,
@@ -126,7 +136,7 @@ namespace Restaurant.Products.Services
                 isAvailableInMenu: input.IsAvailableInMenu,
                 filter: input.Filter);
 
-            var products = await _productOrganizationUnitRepository.GetAvailableProductsAsync(
+            var variants = await _productOrganizationUnitRepository.GetAvailableProductsAsync(
                 organizationUnitId: organizationUnitId,
                 categoryIds: input.CategoryIds,
                 isActive: input.IsActive,
@@ -135,47 +145,33 @@ namespace Restaurant.Products.Services
                 skipCount: input.SkipCount,
                 maxResultCount: input.MaxResultCount);
 
-            if (products.Count == 0)
+            if (variants.Count == 0)
             {
-                return new PagedResultDto<ProductDto>(totalCount, new List<ProductDto>());
+                return new PagedResultDto<ProductLookupDto>(totalCount, new List<ProductLookupDto>());
             }
 
-            // Sayfa başına sabit sayıda toplu sorgu (bkz. REST-75) - ürün başına ayrı kategori ve
-            // ProductOrganizationUnit sorgusu yerine, sayfadaki tüm ürünler için tek seferde çekilir.
-            var categoryIds = products.Select(p => p.CategoryId).Distinct().ToList();
-            var categoryNameById = (await _categoryRepository.GetListAsync(c => categoryIds.Contains(c.Id)))
-                .ToDictionary(c => c.Id, c => c.Name);
+            // Sayfa başına sabit sayıda toplu sorgu (bkz. REST-75) - varyant başına ayrı Product
+            // sorgusu yerine, sayfadaki tüm varyantların sahibi Product'ları tek seferde çekilir.
+            var productIds = variants.Select(v => v.ProductId).Distinct().ToList();
+            var productDict = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id)))
+                .ToDictionary(p => p.Id);
 
-            var productIds = products.Select(p => p.Id).ToList();
-            Dictionary<Guid, ProductOrganizationUnit> costLinkByProductId;
-            using (DataFilter.Disable<IMultiOrganizationUnit>())
+            var dtos = variants.Select(v =>
             {
-                var links = await _productOrganizationUnitRepository.GetListAsync(
-                    x => productIds.Contains(x.ProductId) && x.OrganizationUnitId == organizationUnitId);
+                productDict.TryGetValue(v.ProductId, out var product);
 
-                costLinkByProductId = links.ToDictionary(x => x.ProductId);
-            }
-
-            var dtos = new List<ProductDto>();
-            foreach (var product in products)
-            {
-                var dto = ObjectMapper.Map<Product, ProductDto>(product);
-                dto.CategoryName = categoryNameById.TryGetValue(product.CategoryId, out var categoryName) ? categoryName : null;
-
-                if (costLinkByProductId.TryGetValue(product.Id, out var link))
+                return new ProductLookupDto
                 {
-                    dto.Cost = link.Cost;
-                    if (link.Cost is > 0)
-                    {
-                        dto.ProfitMargin = ((product.Price - link.Cost.Value) / link.Cost.Value) * 100;
-                        dto.ProfitAmount = product.Price - link.Cost.Value;
-                    }
-                }
+                    Id = v.Id,
+                    ProductId = v.ProductId,
+                    Name = v.Name != null ? $"{product?.Name} - {v.Name}" : product?.Name ?? string.Empty,
+                    Code = v.Code,
+                    Price = v.Price,
+                    StockMode = v.StockMode
+                };
+            }).ToList();
 
-                dtos.Add(dto);
-            }
-
-            return new PagedResultDto<ProductDto>(totalCount, dtos);
+            return new PagedResultDto<ProductLookupDto>(totalCount, dtos);
         }
     }
 }

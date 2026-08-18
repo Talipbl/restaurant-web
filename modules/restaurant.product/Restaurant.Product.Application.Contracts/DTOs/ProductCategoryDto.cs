@@ -14,6 +14,10 @@ namespace Restaurant.Products.Dtos
         public string ColorCode { get; set; }
         public bool IsActive { get; set; }
         public int DisplayOrder { get; set; }
+
+        /// <summary>bkz. REST-181 - boşsa ProductSettings.DefaultTaxRatePercentage kullanılır.</summary>
+        public decimal? TaxRate { get; set; }
+
         public DateTime CreationTime { get; set; }
     }
 }

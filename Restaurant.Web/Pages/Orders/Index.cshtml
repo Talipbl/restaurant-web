@@ -90,6 +90,14 @@
                             <option value="3">@L["ServiceTypePickUp"]</option>
                         </select>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L["SalesChannel"]</label>
+                        <select class="form-select" id="NewOrder_SalesChannel" required>
+                            <option value="1" selected>@L["SalesChannelInStore"]</option>
+                            <option value="2">@L["SalesChannelPhone"]</option>
+                            <option value="3">@L["SalesChannelOnlinePlatform"]</option>
+                        </select>
+                    </div>
                     <div class="mb-3 d-none" id="NewOrder_TableGroup">
                         <label class="form-label">@L["Table"]</label>
                         <select class="form-select" id="NewOrder_TableId">

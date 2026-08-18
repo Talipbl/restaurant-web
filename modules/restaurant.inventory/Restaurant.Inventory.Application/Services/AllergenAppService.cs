@@ -32,7 +32,11 @@ namespace Restaurant.Inventory.Services
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
-            var resolution = await _resolver.ResolveAsync(productId, organizationUnitId);
+            // bkz. REST-203: alerjen bilgisi artık varyant bazlı - dışarıya (Products/Index.cshtml)
+            // hâlâ productId sözleşmesi sunulur, içeride varsayılan varyanta çözülür (tek-varyantlı
+            // ürünlerde "varyant" kullanıcı için görünmez bir kavram kalmalı).
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
+            var resolution = await _resolver.ResolveAsync(defaultVariant.Id, organizationUnitId);
 
             return new ProductAllergenInfoDto
             {
@@ -54,8 +58,10 @@ namespace Restaurant.Inventory.Services
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
+            var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
+
             await _productManager.SetManualAllergenInfoAsync(
-                productId, organizationUnitId, AllergenTypeConverter.ToFlags(input.AllergenNames), input.CrossContaminationNote);
+                defaultVariant.Id, organizationUnitId, AllergenTypeConverter.ToFlags(input.AllergenNames), input.CrossContaminationNote);
         }
     }
 }
