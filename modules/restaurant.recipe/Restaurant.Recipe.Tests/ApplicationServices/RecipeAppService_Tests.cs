@@ -816,6 +816,40 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         });
     }
 
+    [Fact]
+    public async Task Should_Return_Selected_Branch_Cost_For_TenantWide_Recipe_In_List()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch1 = await CreateTestOrganizationUnitAsync("Cost Branch 1");
+            var branch2 = await CreateTestOrganizationUnitAsync("Cost Branch 2");
+            var productVariant = await CreateTestProductAsync("Tenant Wide Cost Product", "TWCOST-PRD");
+            var ingredient = await CreateTestIngredientAsync("Tenant Wide Cost Ingredient", "ING-TWCOST", unitCost: 1m);
+
+            var recipe = await _recipeAppService.CreateAsync(
+                NewRecipe(productVariant.Id, ingredient.Id, applyToAllOrganizationUnits: true));
+
+            var branch1Link = new ProductOrganizationUnit(Guid.NewGuid(), productVariant.Id, branch1.Id);
+            branch1Link.UpdateCost(125m, "TRY", recipe.Id, recipe.CurrentVersionNumber);
+            await _productOrganizationUnitRepository.InsertAsync(branch1Link, autoSave: true);
+
+            var branch2Link = new ProductOrganizationUnit(Guid.NewGuid(), productVariant.Id, branch2.Id);
+            branch2Link.UpdateCost(275m, "EUR", recipe.Id, recipe.CurrentVersionNumber);
+            await _productOrganizationUnitRepository.InsertAsync(branch2Link, autoSave: true);
+
+            _currentOu.Change(branch1.Id);
+
+            var result = await _recipeAppService.GetListAsync(new GetRecipeListDto
+            {
+                OrganizationUnitId = branch2.Id
+            });
+
+            var listedRecipe = result.Items.Single(r => r.Id == recipe.Id);
+            listedRecipe.CostPerPortion.ShouldBe(275m);
+            listedRecipe.Currency.ShouldBe("EUR");
+        });
+    }
+
     /// <summary>
     /// Bir reçete birden fazla (ama tümü değil) belirli şubeye açıkça atanabilmeli: yalnızca o
     /// şubelerde listelenmeli/geçerli olmalı, diğer şubelerde görünmemeli; maliyet senkronizasyonu

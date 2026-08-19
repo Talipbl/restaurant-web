@@ -392,7 +392,6 @@ namespace Restaurant.Products.Services
             var category = await _categoryRepository.GetAsync(product.CategoryId);
             dto.CategoryName = category.Name;
 
-            // bkz. REST-203: Price/Currency/Unit/StockMode+link alanları artık varsayılan
             // ProductVariant'tan okunuyor - tek varyantlı ürünlerde bu dışarıya eskisiyle AYNI
             // görünür (varyant kavramı kullanıcı için görünmez kalır).
             defaultVariant ??= await _productManager.GetDefaultVariantAsync(product.Id);
@@ -408,8 +407,7 @@ namespace Restaurant.Products.Services
             // bkz. REST-181
             dto.EffectiveTaxRate = await _productManager.GetEffectiveTaxRateAsync(product);
 
-            // Maliyet o anki (ambient) şubenin ProductOrganizationUnit kaydından geliyor - tek bir
-            // tenant geneli maliyet artık yok (bkz. Recipe modülü, Ingredient.UnitCost).
+            // Maliyet o anki (ambient) şubenin ProductOrganizationUnit kaydından geliyor.
             if (_currentOu.Id.HasValue)
             {
                 using (_dataFilter.Disable<IMultiOrganizationUnit>())

@@ -97,7 +97,7 @@ namespace Restaurant.Recipes.Services
                 maxResultCount: input.MaxResultCount);
 
             // Map to DTO with cross-module data - sayfa başına sabit sayıda toplu sorgu (bkz. REST-75)
-            var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes);
+            var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes, input.OrganizationUnitId);
 
             return new PagedResultDto<RecipeDto>(totalCount, recipeDtos);
         }
@@ -1392,7 +1392,7 @@ namespace Restaurant.Recipes.Services
         {
             if (recipe.IsTenantWide)
             {
-                return targetOrganizationUnitId;
+                return targetOrganizationUnitId ?? _currentOu.Id;
             }
 
             if (targetOrganizationUnitId.HasValue && recipe.OrganizationUnitIds.Contains(targetOrganizationUnitId.Value))
@@ -1507,7 +1507,9 @@ namespace Restaurant.Recipes.Services
         /// sorguyu tek seferde (id listeleriyle) çalıştırıp sonucu bellekte eşleştiriyor - sayfa
         /// başına sorgu sayısı artık kayıt sayısından bağımsız (sabit).
         /// </summary>
-        private async Task<List<RecipeDto>> MapToRecipeDtoListWithDetailsAsync(List<Recipe> recipes)
+        private async Task<List<RecipeDto>> MapToRecipeDtoListWithDetailsAsync(
+            List<Recipe> recipes,
+            Guid? targetOrganizationUnitId = null)
         {
             if (recipes.Count == 0)
             {
@@ -1563,7 +1565,7 @@ namespace Restaurant.Recipes.Services
             // kaydından gelir - artık tek bir paylaşılan Product.Cost yok, her şubenin kendi maliyeti var.
             var effectiveOuByRecipeId = recipes.ToDictionary(
                 r => r.Id,
-                r => ResolveEffectiveOrganizationUnitId(r, targetOrganizationUnitId: null));
+                r => ResolveEffectiveOrganizationUnitId(r, targetOrganizationUnitId));
 
             // bkz. REST-202/203: ProductOrganizationUnit.Cost kaydı yalnızca çıktısı ProductVariant olan reçetelerde vardır.
             var costLookupPairs = recipes

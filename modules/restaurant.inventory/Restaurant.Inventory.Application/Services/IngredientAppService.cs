@@ -264,10 +264,6 @@ namespace Restaurant.Inventory.Services
                 ?? await SettingProvider.GetAsync<decimal>(InventorySettings.DefaultWasteRate);
 
             // Stok kaydı hangi şube(ler)de açılacak?
-            // - input.OrganizationUnitIds açıkça verilmişse (ör. merkez operatör birden fazla/tüm
-            //   şubeyi seçmiştir) TAM OLARAK o şubelerde açılır.
-            // - Verilmemişse, bir şubenin kendi hammaddesini eklemesi senaryosu: SADECE o anki
-            //   (current) şubede açılır - başka hiçbir şubeye otomatik yayılmaz.
             List<Guid> targetOrganizationUnitIds;
             if (input.OrganizationUnitIds != null && input.OrganizationUnitIds.Any())
             {
@@ -320,8 +316,6 @@ namespace Restaurant.Inventory.Services
 
             if (primaryStock == null)
             {
-                // Buraya normalde düşülmez (yukarıda ya explicit liste ya current OU zorunlu
-                // kılınıyor) - yine de tanım-only DTO fallback'i korunuyor.
                 return BuildIngredientDtoWithoutStock(definition, input, wastePercentage);
             }
 
