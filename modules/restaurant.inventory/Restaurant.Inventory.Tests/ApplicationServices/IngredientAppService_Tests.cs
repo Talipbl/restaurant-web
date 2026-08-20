@@ -88,6 +88,32 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     }
 
     [Fact]
+    public async Task Definition_Lookup_Should_Return_Recipe_Units()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var input = NewIngredient("Recipe Unit Ingredient", "ING-RCP-UNIT");
+            input.UnitConversions = new List<CreateIngredientUnitConversionDto>
+            {
+                new()
+                {
+                    UnitCode = "g",
+                    ConversionFactor = 0.001m,
+                    IsForPurchase = false,
+                    IsForRecipe = true
+                }
+            };
+
+            var created = await _ingredientAppService.CreateAsync(input);
+            var lookup = await _ingredientAppService.GetDefinitionLookupAsync();
+            var definition = lookup.Single(x => x.Id == created.IngredientDefinitionId);
+
+            definition.RecipeUnitCodes.ShouldContain("kg");
+            definition.RecipeUnitCodes.ShouldContain("g");
+        });
+    }
+
+    [Fact]
     public async Task Should_Throw_When_Creating_Ingredient_With_Duplicate_Code()
     {
         await WithUnitOfWorkAsync(async () =>

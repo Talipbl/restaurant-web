@@ -275,6 +275,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             costDto.TotalCost.ShouldBe(1250m);
             costDto.CostPerPortion.ShouldBe(1250m);
             costDto.ItemCosts.Single().TotalCost.ShouldBe(1250m);
+            costDto.ItemCosts.Single().UnitCost.ShouldBe(10m);
+            costDto.ItemCosts.Single().WastePercentage.ShouldBe(20m);
         });
     }
 

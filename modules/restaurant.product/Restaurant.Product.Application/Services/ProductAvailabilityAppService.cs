@@ -3,6 +3,7 @@ using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Permissions;
 using Restaurant.Products.Repositories;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -31,17 +32,20 @@ namespace Restaurant.Products.Services
     {
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IProductVariantRepository _productVariantRepository;
+        private readonly IProductVariantPriceRepository _productVariantPriceRepository;
         private readonly IProductOrganizationUnitRepository _productOrganizationUnitRepository;
         private readonly ProductManager _productManager;
 
         public ProductAvailabilityAppService(
             IRepository<Product, Guid> productRepository,
             IProductVariantRepository productVariantRepository,
+            IProductVariantPriceRepository productVariantPriceRepository,
             IProductOrganizationUnitRepository productOrganizationUnitRepository,
             ProductManager productManager)
         {
             _productRepository = productRepository;
             _productVariantRepository = productVariantRepository;
+            _productVariantPriceRepository = productVariantPriceRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _productManager = productManager;
         }
@@ -156,9 +160,40 @@ namespace Restaurant.Products.Services
             var productDict = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id)))
                 .ToDictionary(p => p.Id);
 
+            var effectivePriceByVariantId = new Dictionary<Guid, decimal>();
+            if (input.SalesChannel.HasValue)
+            {
+                var salesChannel = (SalesChannel)input.SalesChannel.Value;
+                var variantIds = variants.Select(v => v.Id).ToList();
+                List<ProductVariantPrice> priceOverrides;
+
+                using (DataFilter.Disable<IMultiOrganizationUnit>())
+                {
+                    priceOverrides = await _productVariantPriceRepository.GetListAsync(p =>
+                        variantIds.Contains(p.ProductVariantId)
+                        && p.OrganizationUnitId == organizationUnitId
+                        && (p.SalesChannel == salesChannel || p.SalesChannel == null));
+                }
+
+                var overridesByVariantId = priceOverrides.ToLookup(p => p.ProductVariantId);
+                foreach (var variant in variants)
+                {
+                    var candidates = overridesByVariantId[variant.Id];
+                    var effectiveOverride = candidates.FirstOrDefault(p => p.SalesChannel == salesChannel)
+                        ?? candidates.FirstOrDefault(p => p.SalesChannel == null);
+                    if (effectiveOverride != null)
+                    {
+                        effectivePriceByVariantId[variant.Id] = effectiveOverride.Price;
+                    }
+                }
+            }
+
             var dtos = variants.Select(v =>
             {
                 productDict.TryGetValue(v.ProductId, out var product);
+                var price = effectivePriceByVariantId.TryGetValue(v.Id, out var effectivePrice)
+                    ? effectivePrice
+                    : v.Price;
 
                 return new ProductLookupDto
                 {
@@ -166,7 +201,7 @@ namespace Restaurant.Products.Services
                     ProductId = v.ProductId,
                     Name = v.Name != null ? $"{product?.Name} - {v.Name}" : product?.Name ?? string.Empty,
                     Code = v.Code,
-                    Price = v.Price,
+                    Price = price,
                     StockMode = v.StockMode
                 };
             }).ToList();

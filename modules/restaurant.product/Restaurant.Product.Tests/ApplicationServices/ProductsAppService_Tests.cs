@@ -12,6 +12,7 @@ using Restaurant.Recipes;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
@@ -634,6 +635,40 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         });
     }
 
+    [Fact]
+    public async Task GetAvailableProductsAsync_Should_Return_Effective_Price_For_Selected_Sales_Channel()
+    {
+        var ouId = Guid.NewGuid();
+        Guid productId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(
+                NewProduct("Channel Priced Product", "CHANNEL-PRICE-001", category.Id));
+            productId = product.Id;
+            var variant = await _productManager.GetDefaultVariantAsync(product.Id);
+
+            await _productManager.SetVariantPriceForChannelAsync(
+                variant.Id, ouId, salesChannel: null, price: 120m, validateMargin: false);
+            await _productManager.SetVariantPriceForChannelAsync(
+                variant.Id, ouId, SalesChannel.Phone, price: 150m, validateMargin: false);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var phoneResult = await _availabilityAppService.GetAvailableProductsAsync(
+                ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.Phone });
+            var onlineResult = await _availabilityAppService.GetAvailableProductsAsync(
+                ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.OnlinePlatform });
+
+            phoneResult.Items.Single(x => x.ProductId == productId).Price.ShouldBe(150m);
+            onlineResult.Items.Single(x => x.ProductId == productId).Price.ShouldBe(120m);
+        });
+    }
+
     /// <summary>
     /// REST-75: GetAvailableProductsAsync artık ürün başına ayrı kategori/ProductOrganizationUnit
     /// sorgusu atmıyor - sayfa başına sorgu sayısı ürün sayısından bağımsız (sabit) olmalı.
@@ -658,7 +693,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 await _productOrganizationUnitRepository.UpdateAsync(firstLink, autoSave: true);
 
                 _queryCounter.Reset();
-                await _availabilityAppService.GetAvailableProductsAsync(ouId, new GetProductListInput());
+                await _availabilityAppService.GetAvailableProductsAsync(
+                    ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.Phone });
                 var queriesForOneProduct = _queryCounter.Count;
 
                 for (var i = 2; i <= 5; i++)
@@ -672,7 +708,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 }
 
                 _queryCounter.Reset();
-                var fiveProductsResult = await _availabilityAppService.GetAvailableProductsAsync(ouId, new GetProductListInput());
+                var fiveProductsResult = await _availabilityAppService.GetAvailableProductsAsync(
+                    ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.Phone });
                 var queriesForFiveProducts = _queryCounter.Count;
 
                 fiveProductsResult.Items.Count.ShouldBe(5);

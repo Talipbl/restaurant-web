@@ -19,5 +19,8 @@ namespace Restaurant.Inventory.Dtos
         /// Tedarikçi fiyatı girilirken PurchaseUnitCode bu listeden seçilmelidir.
         /// </summary>
         public List<string> PurchaseUnitCodes { get; set; } = new();
+
+        /// <summary>Reçetelerde kullanılabilir birim kodları.</summary>
+        public List<string> RecipeUnitCodes { get; set; } = new();
     }
 }

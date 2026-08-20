@@ -1081,7 +1081,8 @@ namespace Restaurant.Recipes.Services
                     QuantityInBaseUnit = ic.QuantityInBaseUnit,
                     BaseUnitCode = ic.BaseUnitCode,
                     UnitCost = ic.UnitCost,
-                    TotalCost = ic.TotalCost
+                    TotalCost = ic.TotalCost,
+                    WastePercentage = ic.WastePercentage
                 }).ToList(),
                 SubRecipeCosts = costResult.SubRecipeCosts.Select(sc => new RecipeSubRecipeCostDto
                 {
