@@ -50,6 +50,9 @@ namespace Restaurant.Inventory.Dtos
 
         public bool IsActive { get; set; }
 
+        /// <summary>Bu hammadde tanımının stok kaydı bulunan şubeler.</summary>
+        public List<Guid> OrganizationUnitIds { get; set; } = new();
+
         // Unit conversions
         public List<IngredientUnitConversionDto> UnitConversions { get; set; }
 

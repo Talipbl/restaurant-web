@@ -26,6 +26,7 @@ public class ProductEntityFrameworkCoreModule : AbpModule
             options.AddRepository<ProductOrganizationUnit, EfCoreProductOrganizationUnitRepository>();
             options.AddRepository<ProductCostSnapshot, EfCoreProductCostSnapshotRepository>();
             options.AddRepository<ProductVariantPrice, EfCoreProductVariantPriceRepository>();
+            options.AddRepository<ModifierOption, EfCoreModifierOptionRepository>();
         });
         
         Configure<AbpDbContextOptions>(options =>
