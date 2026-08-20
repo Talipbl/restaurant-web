@@ -143,6 +143,11 @@ namespace Restaurant.Inventory.Services
             );
 
             supplier.SetDescription(input.Description);
+            supplier.SetTaxOffice(input.TaxOffice);
+            supplier.SetContactPerson(input.ContactPerson);
+            supplier.SetPhoneNumber(input.PhoneNumber);
+            supplier.SetEmail(input.Email);
+            supplier.SetAddress(input.Address);
 
             await _supplierRepository.InsertAsync(supplier);
 
@@ -182,15 +187,11 @@ namespace Restaurant.Inventory.Services
             supplier.SetCode(input.Code);
             supplier.SetIdentityNumber(input.IdentityNumber);
             supplier.SetDescription(input.Description);
-
-            if (input.IsActive)
-            {
-                supplier.Activate();
-            }
-            else
-            {
-                supplier.Deactivate();
-            }
+            supplier.SetTaxOffice(input.TaxOffice);
+            supplier.SetContactPerson(input.ContactPerson);
+            supplier.SetPhoneNumber(input.PhoneNumber);
+            supplier.SetEmail(input.Email);
+            supplier.SetAddress(input.Address);
 
             await _supplierRepository.UpdateAsync(supplier);
 

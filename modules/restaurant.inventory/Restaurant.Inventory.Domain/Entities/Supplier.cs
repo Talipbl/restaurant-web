@@ -31,6 +31,31 @@ namespace Restaurant.Inventory.Entities
         public string? Description { get; private set; }
 
         /// <summary>
+        /// Vergi Dairesi
+        /// </summary>
+        public string? TaxOffice { get; private set; }
+
+        /// <summary>
+        /// Yetkili kişi / iletişim kişisi
+        /// </summary>
+        public string? ContactPerson { get; private set; }
+
+        /// <summary>
+        /// Telefon
+        /// </summary>
+        public string? PhoneNumber { get; private set; }
+
+        /// <summary>
+        /// E-posta
+        /// </summary>
+        public string? Email { get; private set; }
+
+        /// <summary>
+        /// Adres
+        /// </summary>
+        public string? Address { get; private set; }
+
+        /// <summary>
         /// Aktif/Pasif durumu
         /// </summary>
         public bool IsActive { get; private set; }
@@ -108,7 +133,32 @@ namespace Restaurant.Inventory.Entities
 
         public void SetDescription(string? description)
         {
-            Description = description;
+            Description = Check.Length(description, nameof(description), SupplierConsts.MaxDescriptionLength);
+        }
+
+        public void SetTaxOffice(string? taxOffice)
+        {
+            TaxOffice = Check.Length(taxOffice, nameof(taxOffice), SupplierConsts.MaxTaxOfficeLength);
+        }
+
+        public void SetContactPerson(string? contactPerson)
+        {
+            ContactPerson = Check.Length(contactPerson, nameof(contactPerson), SupplierConsts.MaxContactPersonLength);
+        }
+
+        public void SetPhoneNumber(string? phoneNumber)
+        {
+            PhoneNumber = Check.Length(phoneNumber, nameof(phoneNumber), SupplierConsts.MaxPhoneNumberLength);
+        }
+
+        public void SetEmail(string? email)
+        {
+            Email = Check.Length(email, nameof(email), SupplierConsts.MaxEmailLength);
+        }
+
+        public void SetAddress(string? address)
+        {
+            Address = Check.Length(address, nameof(address), SupplierConsts.MaxAddressLength);
         }
 
         public void Activate()

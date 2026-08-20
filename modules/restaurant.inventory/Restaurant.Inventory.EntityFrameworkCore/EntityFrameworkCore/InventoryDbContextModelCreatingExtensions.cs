@@ -323,6 +323,21 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.Description)
                 .HasMaxLength(SupplierConsts.MaxDescriptionLength);
 
+            b.Property(x => x.TaxOffice)
+                .HasMaxLength(SupplierConsts.MaxTaxOfficeLength);
+
+            b.Property(x => x.ContactPerson)
+                .HasMaxLength(SupplierConsts.MaxContactPersonLength);
+
+            b.Property(x => x.PhoneNumber)
+                .HasMaxLength(SupplierConsts.MaxPhoneNumberLength);
+
+            b.Property(x => x.Email)
+                .HasMaxLength(SupplierConsts.MaxEmailLength);
+
+            b.Property(x => x.Address)
+                .HasMaxLength(SupplierConsts.MaxAddressLength);
+
             b.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 

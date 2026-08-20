@@ -358,6 +358,20 @@ namespace Restaurant.Products.Services
                 dto.ComponentProductVariantName = componentProduct != null
                     ? BuildVariantDisplayName(componentProduct.Name, componentVariant.Name)
                     : componentVariant.Code;
+
+                // Kombo maliyeti, bileşenlerin aktif şubedeki güncel maliyetlerinden türetilir.
+                // Şube bağlamı yoksa yönetim ekranı yine bileşenleri gösterebilir; maliyet bilinmez kalır.
+                if (_currentOu.Id.HasValue)
+                {
+                    using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                    {
+                        var branchRecord = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                            x => x.ProductVariantId == component.ComponentProductVariantId
+                                 && x.OrganizationUnitId == _currentOu.Id.Value);
+                        dto.ComponentCost = branchRecord?.Cost;
+                        dto.CostCurrency = branchRecord?.Currency;
+                    }
+                }
             }
 
             return dto;

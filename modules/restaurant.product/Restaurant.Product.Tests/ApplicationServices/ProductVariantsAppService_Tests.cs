@@ -274,6 +274,38 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
     }
 
     [Fact]
+    public async Task GetComponentsAsync_Should_Return_CurrentBranch_ComponentCosts()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            _currentOu.Change(organizationUnitId);
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-COST");
+            var burgerVariantId = await CreateVariantAsync(category.Id, "COMBO-COST-BURGER");
+            var friesVariantId = await CreateVariantAsync(category.Id, "COMBO-COST-FRIES");
+            var productManager = GetRequiredService<ProductManager>();
+
+            await productManager.UpdateProductCostForOrganizationUnitAsync(
+                burgerVariantId, organizationUnitId, 85m, "TRY", Guid.NewGuid(), 1);
+            await productManager.UpdateProductCostForOrganizationUnitAsync(
+                friesVariantId, organizationUnitId, 20m, "TRY", Guid.NewGuid(), 1);
+
+            await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 1m },
+                new() { ComponentProductVariantId = friesVariantId, Quantity = 2m }
+            });
+
+            var components = await _productVariantsAppService.GetComponentsAsync(comboVariantId);
+
+            components.Single(c => c.ComponentProductVariantId == burgerVariantId).ComponentCost.ShouldBe(85m);
+            components.Single(c => c.ComponentProductVariantId == friesVariantId).ComponentCost.ShouldBe(20m);
+            components.ShouldAllBe(c => c.CostCurrency == "TRY");
+        });
+    }
+
+    [Fact]
     public async Task SetComponentsAsync_Should_Fully_Replace_On_Second_Call()
     {
         await WithUnitOfWorkAsync(async () =>

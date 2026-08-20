@@ -27,6 +27,31 @@ namespace Restaurant.Inventory.Dtos.SupplierDtos
         public string? Description { get; set; }
 
         /// <summary>
+        /// Vergi Dairesi
+        /// </summary>
+        public string? TaxOffice { get; set; }
+
+        /// <summary>
+        /// Yetkili kişi / iletişim kişisi
+        /// </summary>
+        public string? ContactPerson { get; set; }
+
+        /// <summary>
+        /// Telefon
+        /// </summary>
+        public string? PhoneNumber { get; set; }
+
+        /// <summary>
+        /// E-posta
+        /// </summary>
+        public string? Email { get; set; }
+
+        /// <summary>
+        /// Adres
+        /// </summary>
+        public string? Address { get; set; }
+
+        /// <summary>
         /// Aktif/Pasif
         /// </summary>
         public bool IsActive { get; set; }
