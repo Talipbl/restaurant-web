@@ -1,11 +1,18 @@
 ﻿using Restaurant.Products.Enums;
 using System;
+using System.Collections.Generic;
 using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
 {
     public class ProductDto : EntityDto<Guid>
     {
+        /// <summary>
+        /// Ürün listesi için EF'den Product ile birlikte yüklenen varyantlar. Products sayfası
+        /// bu alanı kullanarak her satır için ayrı varyant isteği yapmaz.
+        /// </summary>
+        public List<ProductVariantDto> Variants { get; set; } = new();
+
         public string Name { get; set; }
         public string Code { get; set; }
         public string Description { get; set; }

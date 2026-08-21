@@ -31,6 +31,7 @@ namespace Restaurant.Products.Services
         private readonly IProductCostSnapshotRepository _productCostSnapshotRepository;
         private readonly IProductVariantPriceRepository _productVariantPriceRepository;
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
+        private readonly IRepository<Ingredient, Guid> _ingredientRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly IRepository<ProductComponent, Guid> _productComponentRepository;
         private readonly IRepository<Product, Guid> _productRepository;
@@ -44,6 +45,7 @@ namespace Restaurant.Products.Services
             IProductCostSnapshotRepository productCostSnapshotRepository,
             IProductVariantPriceRepository productVariantPriceRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
+            IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             IRepository<ProductComponent, Guid> productComponentRepository,
             IRepository<Product, Guid> productRepository,
@@ -56,6 +58,7 @@ namespace Restaurant.Products.Services
             _productCostSnapshotRepository = productCostSnapshotRepository;
             _productVariantPriceRepository = productVariantPriceRepository;
             _ingredientDefinitionRepository = ingredientDefinitionRepository;
+            _ingredientRepository = ingredientRepository;
             _organizationUnitRepository = organizationUnitRepository;
             _productComponentRepository = productComponentRepository;
             _productRepository = productRepository;
@@ -235,8 +238,8 @@ namespace Restaurant.Products.Services
             await _productManager.DeleteVariantPriceAsync(priceId);
         }
 
-        /// <summary>bkz. REST-184 - bir kombo/set menü varyantının TÜM bileşenleri.</summary>
-        public async Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId)
+        /// <summary>Bir kombo/set menü varyantının TÜM bileşenleri.</summary>
+        public async Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId, Guid? organizationUnitId = null)
         {
             await _productVariantRepository.GetAsync(compositeVariantId);
 
@@ -245,7 +248,7 @@ namespace Restaurant.Products.Services
             var dtos = new List<ProductComponentDto>();
             foreach (var component in components)
             {
-                dtos.Add(await MapToComponentDtoAsync(component));
+                dtos.Add(await MapToComponentDtoAsync(component, organizationUnitId ?? _currentOu.Id));
             }
 
             return dtos;
@@ -342,7 +345,7 @@ namespace Restaurant.Products.Services
             }
         }
 
-        private async Task<ProductComponentDto> MapToComponentDtoAsync(ProductComponent component)
+        private async Task<ProductComponentDto> MapToComponentDtoAsync(ProductComponent component, Guid? organizationUnitId = null)
         {
             var dto = new ProductComponentDto
             {
@@ -359,23 +362,129 @@ namespace Restaurant.Products.Services
                     ? BuildVariantDisplayName(componentProduct.Name, componentVariant.Name)
                     : componentVariant.Code;
 
-                // Kombo maliyeti, bileşenlerin aktif şubedeki güncel maliyetlerinden türetilir.
-                // Şube bağlamı yoksa yönetim ekranı yine bileşenleri gösterebilir; maliyet bilinmez kalır.
-                if (_currentOu.Id.HasValue)
+                // Reçeteli ürünlerin maliyeti ProductOrganizationUnit'te tutulur. Doğrudan stok bağlı
+                // ürünler ise bu alanı hiç yazmaz; maliyetleri şubedeki Ingredient.UnitCost'tan gelir.
+                // Kombo bileşeni de olabileceğinden maliyet, bileşenin stok moduna göre çözülür.
+                if (organizationUnitId.HasValue)
                 {
-                    using (_dataFilter.Disable<IMultiOrganizationUnit>())
-                    {
-                        var branchRecord = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                            x => x.ProductVariantId == component.ComponentProductVariantId
-                                 && x.OrganizationUnitId == _currentOu.Id.Value);
-                        dto.ComponentCost = branchRecord?.Cost;
-                        dto.CostCurrency = branchRecord?.Currency;
-                    }
+                    var resolvedCost = await ResolveVariantCostAsync(
+                        componentVariant, organizationUnitId.Value, new HashSet<Guid>(), 0);
+                    dto.ComponentCost = resolvedCost?.Cost;
+                    dto.CostCurrency = resolvedCost?.Currency;
                 }
             }
 
             return dto;
         }
+
+        /// <summary>
+        /// Bir varyantın tek satış birimi maliyetini, stok modunun gerçek maliyet kaynağından çözer.
+        /// Kombo maliyeti kalıcı olarak ProductOrganizationUnit.Cost'a yazılmaz; bileşenlerin güncel
+        /// maliyetlerinden dinamik türetildiği için iç içe kombolar da burada özyinelemeli hesaplanır.
+        /// </summary>
+        private async Task<ResolvedVariantCost?> ResolveVariantCostAsync(
+            ProductVariant variant,
+            Guid organizationUnitId,
+            HashSet<Guid> path,
+            int depth)
+        {
+            const int maxDepth = 5;
+            if (depth > maxDepth || !path.Add(variant.Id))
+            {
+                return null;
+            }
+
+            try
+            {
+                switch (variant.StockMode)
+                {
+                    case ProductStockMode.Recipe:
+                        using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                        {
+                            var branchRecord = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
+                                x => x.ProductVariantId == variant.Id && x.OrganizationUnitId == organizationUnitId);
+                            return branchRecord?.Cost.HasValue == true
+                                ? new ResolvedVariantCost(branchRecord.Cost.Value, branchRecord.Currency)
+                                : null;
+                        }
+
+                    case ProductStockMode.DirectStockLink:
+                        if (!variant.StockIngredientDefinitionId.HasValue
+                            || !variant.StockQuantity.HasValue
+                            || string.IsNullOrWhiteSpace(variant.StockUnitCode))
+                        {
+                            return null;
+                        }
+
+                        using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                        {
+                            var ingredient = await _ingredientRepository.FirstOrDefaultAsync(
+                                x => x.IngredientDefinitionId == variant.StockIngredientDefinitionId.Value
+                                     && x.OrganizationUnitId == organizationUnitId
+                                     && x.IsActive);
+                            if (ingredient == null)
+                            {
+                                return null;
+                            }
+
+                            var definition = await _ingredientDefinitionRepository.FindAsync(
+                                variant.StockIngredientDefinitionId.Value);
+                            if (definition == null)
+                            {
+                                return null;
+                            }
+
+                            var quantityInBaseUnit = definition.ConvertToBaseUnit(
+                                variant.StockQuantity.Value, variant.StockUnitCode);
+                            return new ResolvedVariantCost(quantityInBaseUnit * ingredient.UnitCost, ingredient.Currency);
+                        }
+
+                    case ProductStockMode.Composite:
+                        var components = await _productComponentRepository.GetListAsync(
+                            x => x.ProductVariantId == variant.Id);
+                        if (components.Count == 0)
+                        {
+                            return null;
+                        }
+
+                        decimal compositeCost = 0;
+                        string? currency = null;
+                        foreach (var component in components)
+                        {
+                            var componentVariant = await _productVariantRepository.FindAsync(
+                                component.ComponentProductVariantId);
+                            if (componentVariant == null)
+                            {
+                                return null;
+                            }
+
+                            var componentCost = await ResolveVariantCostAsync(
+                                componentVariant, organizationUnitId, path, depth + 1);
+                            if (componentCost == null || (currency != null && componentCost.Currency != currency))
+                            {
+                                return null;
+                            }
+
+                            currency ??= componentCost.Currency;
+                            compositeCost += component.Quantity * componentCost.Cost;
+                        }
+
+                        return new ResolvedVariantCost(compositeCost, currency ?? variant.Currency);
+
+                    case ProductStockMode.None:
+                        return new ResolvedVariantCost(0m, variant.Currency);
+
+                    default:
+                        return null;
+                }
+            }
+            finally
+            {
+                path.Remove(variant.Id);
+            }
+        }
+
+        private sealed record ResolvedVariantCost(decimal Cost, string? Currency);
 
         private static string BuildVariantDisplayName(string? productName, string? variantName)
         {

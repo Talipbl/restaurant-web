@@ -98,7 +98,7 @@ namespace Restaurant.Products.Services
             var dtos = new List<ProductDto>();
             foreach (var product in products)
             {
-                dtos.Add(await MapToProductDtoAsync(product));
+                dtos.Add(await MapToProductDtoAsync(product, variants: product.Variants));
             }
 
             return new PagedResultDto<ProductDto>(totalCount, dtos);
@@ -384,9 +384,18 @@ namespace Restaurant.Products.Services
             return dtos;
         }
 
-        private async Task<ProductDto> MapToProductDtoAsync(Product product, ProductVariant? defaultVariant = null)
+        private async Task<ProductDto> MapToProductDtoAsync(
+            Product product,
+            ProductVariant? defaultVariant = null,
+            IReadOnlyCollection<ProductVariant>? variants = null)
         {
             var dto = ObjectMapper.Map<Product, ProductDto>(product);
+
+            if (variants != null)
+            {
+                dto.Variants = ObjectMapper.Map<List<ProductVariant>, List<ProductVariantDto>>(
+                    variants.OrderBy(v => v.DisplayOrder).ToList());
+            }
 
             // Category name (cross-module data)
             var category = await _categoryRepository.GetAsync(product.CategoryId);
@@ -394,7 +403,8 @@ namespace Restaurant.Products.Services
 
             // ProductVariant'tan okunuyor - tek varyantlı ürünlerde bu dışarıya eskisiyle AYNI
             // görünür (varyant kavramı kullanıcı için görünmez kalır).
-            defaultVariant ??= await _productManager.GetDefaultVariantAsync(product.Id);
+            defaultVariant ??= variants?.SingleOrDefault(v => v.IsDefault)
+                ?? await _productManager.GetDefaultVariantAsync(product.Id);
 
             dto.Price = defaultVariant.Price;
             dto.Currency = defaultVariant.Currency;

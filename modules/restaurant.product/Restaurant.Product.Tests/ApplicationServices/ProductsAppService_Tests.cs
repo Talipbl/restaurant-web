@@ -26,6 +26,7 @@ namespace Restaurant.Products.Tests.ApplicationServices;
 public class ProductsAppService_Tests : ProductIntegrationTestBase
 {
     private readonly IProductsAppService _productsAppService;
+    private readonly IProductVariantsAppService _productVariantsAppService;
     private readonly IProductAvailabilityAppService _availabilityAppService;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
@@ -39,6 +40,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     public ProductsAppService_Tests()
     {
         _productsAppService = GetRequiredService<IProductsAppService>();
+        _productVariantsAppService = GetRequiredService<IProductVariantsAppService>();
         _availabilityAppService = GetRequiredService<IProductAvailabilityAppService>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
@@ -632,6 +634,40 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 ou2Result = await _availabilityAppService.GetAvailableProductsAsync(ou2, new GetProductListInput());
                 ou2Result.Items.ShouldNotContain(p => p.ProductId == product.Id);
             }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Include_Product_Variants_In_GetListAsync()
+    {
+        var productId = Guid.Empty;
+        var extraVariantId = Guid.Empty;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Variant Product", "VAR-LIST-001", category.Id));
+            productId = product.Id;
+
+            var extraVariant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Name = "Large",
+                Code = "VAR-LIST-001-L",
+                Price = 25m,
+                Unit = "pcs",
+                Currency = "TRY"
+            });
+            extraVariantId = extraVariant.Id;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _productsAppService.GetListAsync(new GetProductListInput { Filter = "VAR-LIST-001" });
+            var product = result.Items.Single(x => x.Id == productId);
+
+            product.Variants.Count.ShouldBe(2);
+            product.Variants.ShouldContain(x => x.IsDefault);
+            product.Variants.ShouldContain(x => x.Id == extraVariantId && x.Name == "Large");
         });
     }
 

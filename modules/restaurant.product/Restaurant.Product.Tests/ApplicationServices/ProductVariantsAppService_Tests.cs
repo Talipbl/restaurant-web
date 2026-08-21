@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Restaurant.Inventory;
+using Restaurant.Inventory.Entities;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Products.Repositories;
 using Restaurant.Products.Services;
 using Restaurant.Shared.Data;
@@ -27,6 +30,8 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
     private readonly IProductVariantsAppService _productVariantsAppService;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IProductVariantRepository _productVariantRepository;
+    private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
+    private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
 
@@ -36,6 +41,8 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
         _productVariantsAppService = GetRequiredService<IProductVariantsAppService>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _productVariantRepository = GetRequiredService<IProductVariantRepository>();
+        _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
+        _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
     }
@@ -302,6 +309,47 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
             components.Single(c => c.ComponentProductVariantId == burgerVariantId).ComponentCost.ShouldBe(85m);
             components.Single(c => c.ComponentProductVariantId == friesVariantId).ComponentCost.ShouldBe(20m);
             components.ShouldAllBe(c => c.CostCurrency == "TRY");
+        });
+    }
+
+    [Fact]
+    public async Task GetComponentsAsync_Should_Calculate_DirectStockLink_Cost_For_Requested_Branch()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var requestedOrganizationUnitId = Guid.NewGuid();
+            _currentOu.Change(Guid.NewGuid()); // Çağrının ambient şubeden değil, parametresinden hesapladığını doğrular.
+            var category = await CreateTestCategoryAsync();
+            var definition = new IngredientDefinition(
+                Guid.NewGuid(), "Kutu İçecek", "COMBO-DRINK", new UnitOfMeasure("pcs", "Adet", UnitType.Count));
+            await _ingredientDefinitionRepository.InsertAsync(definition, autoSave: true);
+
+            var stock = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 18.50m, currency: "TRY")
+            {
+                OrganizationUnitId = requestedOrganizationUnitId
+            };
+            await _ingredientRepository.InsertAsync(stock, autoSave: true);
+
+            var directStockProduct = NewProduct("Kutu İçecek", "COMBO-DRINK-PRD", category.Id);
+            directStockProduct.StockMode = ProductStockMode.DirectStockLink;
+            directStockProduct.StockIngredientDefinitionId = definition.Id;
+            directStockProduct.StockQuantity = 1m;
+            directStockProduct.StockUnitCode = "pcs";
+            var createdDirectStockProduct = await _productsAppService.CreateAsync(directStockProduct);
+            var directStockVariantId = (await _productVariantsAppService.GetListAsync(createdDirectStockProduct.Id)).Single().Id;
+
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-DIRECT-COST");
+            await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = directStockVariantId, Quantity = 2m }
+            });
+
+            var components = await _productVariantsAppService.GetComponentsAsync(comboVariantId, requestedOrganizationUnitId);
+
+            components.Count.ShouldBe(1);
+            components[0].ComponentCost.ShouldBe(18.50m);
+            components[0].CostCurrency.ShouldBe("TRY");
+            (components[0].Quantity * components[0].ComponentCost).ShouldBe(37m);
         });
     }
 
