@@ -84,11 +84,13 @@ namespace Restaurant.Inventory.Services
             var totalCount = await _ingredientRepository.GetCountWithDefinitionAsync(
                 isActive: input.IsActive,
                 isBelowReorderPoint: input.IsBelowReorderPoint,
+                preferredSupplierId: input.PreferredSupplierId,
                 filter: input.Filter);
 
             var results = await _ingredientRepository.GetListWithDefinitionAsync(
                 isActive: input.IsActive,
                 isBelowReorderPoint: input.IsBelowReorderPoint,
+                preferredSupplierId: input.PreferredSupplierId,
                 filter: input.Filter,
                 sorting: input.Sorting,
                 skipCount: input.SkipCount,

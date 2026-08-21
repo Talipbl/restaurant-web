@@ -21,13 +21,14 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
         public async Task<List<IngredientWithDefinition>> GetListWithDefinitionAsync(
             bool? isActive = null,
             bool? isBelowReorderPoint = null,
+            Guid? preferredSupplierId = null,
             string? filter = null,
             string? sorting = null,
             int skipCount = 0,
             int maxResultCount = int.MaxValue,
             CancellationToken cancellationToken = default)
         {
-            var query = await ApplyFilterAsync(isActive, isBelowReorderPoint, filter);
+            var query = await ApplyFilterAsync(isActive, isBelowReorderPoint, preferredSupplierId, filter);
 
             query = !string.IsNullOrWhiteSpace(sorting)
                 ? sorting switch
@@ -54,10 +55,11 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
         public async Task<long> GetCountWithDefinitionAsync(
             bool? isActive = null,
             bool? isBelowReorderPoint = null,
+            Guid? preferredSupplierId = null,
             string? filter = null,
             CancellationToken cancellationToken = default)
         {
-            var query = await ApplyFilterAsync(isActive, isBelowReorderPoint, filter);
+            var query = await ApplyFilterAsync(isActive, isBelowReorderPoint, preferredSupplierId, filter);
 
             return await query.LongCountAsync(GetCancellationToken(cancellationToken));
         }
@@ -118,6 +120,7 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
         private async Task<IQueryable<JoinedRow>> ApplyFilterAsync(
             bool? isActive,
             bool? isBelowReorderPoint,
+            Guid? preferredSupplierId,
             string? filter)
         {
             var dbContext = await GetDbContextAsync();
@@ -135,6 +138,11 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
             if (isBelowReorderPoint.HasValue && isBelowReorderPoint.Value)
             {
                 query = query.Where(x => x.Ingredient.CurrentStock <= x.Ingredient.ReorderPoint);
+            }
+
+            if (preferredSupplierId.HasValue)
+            {
+                query = query.Where(x => x.Ingredient.PreferredSupplierId == preferredSupplierId.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(filter))
