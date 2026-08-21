@@ -37,6 +37,7 @@ namespace Restaurant.Products.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly IRecipeRepository _recipeRepository;
+        private readonly ProductVariantCostResolver _productVariantCostResolver;
 
         public ProductsAppService(
             IProductRepository productRepository,
@@ -52,7 +53,8 @@ namespace Restaurant.Products.Services
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
-            IRecipeRepository recipeRepository)
+            IRecipeRepository recipeRepository,
+            ProductVariantCostResolver productVariantCostResolver)
         {
             _productRepository = productRepository;
             _productVariantRepository = productVariantRepository;
@@ -68,6 +70,7 @@ namespace Restaurant.Products.Services
             _currentOu = currentOu;
             _dataFilter = dataFilter;
             _recipeRepository = recipeRepository;
+            _productVariantCostResolver = productVariantCostResolver;
         }
 
         public async Task<ProductDto> GetAsync(Guid id)
@@ -417,18 +420,14 @@ namespace Restaurant.Products.Services
             // bkz. REST-181
             dto.EffectiveTaxRate = await _productManager.GetEffectiveTaxRateAsync(product);
 
-            // Maliyet o anki (ambient) şubenin ProductOrganizationUnit kaydından geliyor.
+            // Maliyet, stok modunun gerçek kaynağından aktif şube için çözülür.
             if (_currentOu.Id.HasValue)
             {
-                using (_dataFilter.Disable<IMultiOrganizationUnit>())
-                {
-                    var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                        x => x.ProductVariantId == defaultVariant.Id && x.OrganizationUnitId == _currentOu.Id.Value);
+                var resolvedCost = await _productVariantCostResolver.ResolveAsync(defaultVariant, _currentOu.Id.Value);
 
-                    // bkz. REST-181 - kâr marjı/tutarı NET fiyat üzerinden (Price artık BRÜT, Cost hep NET'ti).
-                    var netPrice = defaultVariant.Price / (1 + dto.EffectiveTaxRate / 100m);
-                    ApplyCost(dto, netPrice, link?.Cost);
-                }
+                // bkz. REST-181 - kâr marjı/tutarı NET fiyat üzerinden (Price artık BRÜT, Cost hep NET'ti).
+                var netPrice = defaultVariant.Price / (1 + dto.EffectiveTaxRate / 100m);
+                ApplyCost(dto, netPrice, resolvedCost?.Cost);
             }
 
             // bkz. REST-200: StockIngredientDefinitionId doluysa (DirectStockLink) cross-module isim gösterimi.

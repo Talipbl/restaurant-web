@@ -32,6 +32,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
+    private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
     private readonly QueryCountInterceptor _queryCounter;
@@ -46,6 +47,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
+        _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
         _queryCounter = GetRequiredService<QueryCountInterceptor>();
@@ -1004,6 +1006,49 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             result.StockIngredientDefinitionName.ShouldBe(definition.Name);
             result.StockQuantity.ShouldBe(1m);
             result.StockUnitCode.ShouldBe("kg");
+        });
+    }
+
+    [Fact]
+    public async Task GetListAsync_Should_Return_DirectStockLink_And_Composite_Costs_For_Current_Branch()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            _currentOu.Change(organizationUnitId);
+            var category = await CreateTestCategoryAsync();
+            var definition = await CreateTestIngredientDefinitionAsync("List Cost Ingredient");
+            var stock = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 20m, currency: "TRY")
+            {
+                OrganizationUnitId = organizationUnitId
+            };
+            await _ingredientRepository.InsertAsync(stock, autoSave: true);
+
+            var directStockInput = NewProduct("List Direct Stock", "LIST-DIRECT-001", category.Id);
+            directStockInput.StockMode = ProductStockMode.DirectStockLink;
+            directStockInput.StockIngredientDefinitionId = definition.Id;
+            directStockInput.StockQuantity = 2m;
+            directStockInput.StockUnitCode = "kg";
+            var directStockProduct = await _productsAppService.CreateAsync(directStockInput);
+            var directStockVariant = await _productManager.GetDefaultVariantAsync(directStockProduct.Id);
+
+            var compositeInput = NewProduct("List Composite", "LIST-COMBO-001", category.Id);
+            compositeInput.StockMode = ProductStockMode.Composite;
+            var compositeProduct = await _productsAppService.CreateAsync(compositeInput);
+            var compositeVariant = await _productManager.GetDefaultVariantAsync(compositeProduct.Id);
+            await _productVariantsAppService.SetComponentsAsync(compositeVariant.Id, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = directStockVariant.Id, Quantity = 2m }
+            });
+
+            var result = await _productsAppService.GetListAsync(new GetProductListInput
+            {
+                Filter = "List",
+                MaxResultCount = 20
+            });
+
+            result.Items.Single(x => x.Id == directStockProduct.Id).Cost.ShouldBe(40m);
+            result.Items.Single(x => x.Id == compositeProduct.Id).Cost.ShouldBe(80m);
         });
     }
 
