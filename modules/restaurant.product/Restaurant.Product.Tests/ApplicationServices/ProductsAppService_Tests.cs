@@ -1031,6 +1031,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             directStockInput.StockUnitCode = "kg";
             var directStockProduct = await _productsAppService.CreateAsync(directStockInput);
             var directStockVariant = await _productManager.GetDefaultVariantAsync(directStockProduct.Id);
+            await _productManager.SetVariantPriceForChannelAsync(
+                directStockVariant.Id, organizationUnitId, salesChannel: null, price: 55m, validateMargin: false);
 
             var compositeInput = NewProduct("List Composite", "LIST-COMBO-001", category.Id);
             compositeInput.StockMode = ProductStockMode.Composite;
@@ -1047,7 +1049,9 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 MaxResultCount = 20
             });
 
-            result.Items.Single(x => x.Id == directStockProduct.Id).Cost.ShouldBe(40m);
+            var directStockListItem = result.Items.Single(x => x.Id == directStockProduct.Id);
+            directStockListItem.Price.ShouldBe(55m);
+            directStockListItem.Cost.ShouldBe(40m);
             result.Items.Single(x => x.Id == compositeProduct.Id).Cost.ShouldBe(80m);
         });
     }

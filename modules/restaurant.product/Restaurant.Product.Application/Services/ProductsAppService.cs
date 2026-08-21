@@ -8,6 +8,7 @@ using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -101,7 +102,10 @@ namespace Restaurant.Products.Services
             var dtos = new List<ProductDto>();
             foreach (var product in products)
             {
-                dtos.Add(await MapToProductDtoAsync(product, variants: product.Variants));
+                dtos.Add(await MapToProductDtoAsync(
+                    product,
+                    variants: product.Variants,
+                    salesChannel: (SalesChannel?)input.SalesChannel));
             }
 
             return new PagedResultDto<ProductDto>(totalCount, dtos);
@@ -390,7 +394,8 @@ namespace Restaurant.Products.Services
         private async Task<ProductDto> MapToProductDtoAsync(
             Product product,
             ProductVariant? defaultVariant = null,
-            IReadOnlyCollection<ProductVariant>? variants = null)
+            IReadOnlyCollection<ProductVariant>? variants = null,
+            SalesChannel? salesChannel = null)
         {
             var dto = ObjectMapper.Map<Product, ProductDto>(product);
 
@@ -409,7 +414,9 @@ namespace Restaurant.Products.Services
             defaultVariant ??= variants?.SingleOrDefault(v => v.IsDefault)
                 ?? await _productManager.GetDefaultVariantAsync(product.Id);
 
-            dto.Price = defaultVariant.Price;
+            dto.Price = _currentOu.Id.HasValue
+                ? await _productManager.GetEffectivePriceAsync(defaultVariant, _currentOu.Id.Value, salesChannel)
+                : defaultVariant.Price;
             dto.Currency = defaultVariant.Currency;
             dto.Unit = defaultVariant.Unit;
             dto.StockMode = defaultVariant.StockMode;

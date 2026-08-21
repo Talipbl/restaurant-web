@@ -82,22 +82,29 @@ namespace Restaurant.Recipes.Services
 
         public async Task<PagedResultDto<RecipeDto>> GetListAsync(GetRecipeListDto input)
         {
+            // Reçete aggregate'i IMultiOrganizationUnit ile filtrelenmediğinden, OU parametresi
+            // verilmezse repository tüm tenant reçetelerini döndürür. Listeleme her zaman aktif
+            // şube kapsamında yapılır; farklı bir şube için istek açıkça OrganizationUnitId ile
+            // gönderilmelidir.
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
             var totalCount = await _recipeRepository.GetCountAsync(
                 productVariantId: input.ProductVariantId,
                 isActive: input.IsActive,
-                organizationUnitId: input.OrganizationUnitId,
+                organizationUnitId: organizationUnitId,
                 filter: input.Filter);
 
             var recipes = await _recipeRepository.GetListAsync(
                 productVariantId: input.ProductVariantId,
                 isActive: input.IsActive,
-                organizationUnitId: input.OrganizationUnitId,
+                organizationUnitId: organizationUnitId,
                 filter: input.Filter,
                 skipCount: input.SkipCount,
                 maxResultCount: input.MaxResultCount);
 
             // Map to DTO with cross-module data - sayfa başına sabit sayıda toplu sorgu (bkz. REST-75)
-            var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes, input.OrganizationUnitId);
+            var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes, organizationUnitId);
 
             return new PagedResultDto<RecipeDto>(totalCount, recipeDtos);
         }
