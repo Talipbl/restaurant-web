@@ -40,10 +40,14 @@ namespace Restaurant.Inventory.Repositories
 
         /// <summary>
         /// Verilen ingredient'lerden, belirtilen andan SONRA (tip fark etmeksizin) en az bir stok
-        /// hareketi olanların ID'lerini döner (bkz. REST-167 - sayım onay ekranı, StockCount.
-        /// SnapshotTime'dan sonra oluşan hareketler için uyarı gösterir, engellemez).
+        /// hareketi olanlar için EN SON hareket zamanını döner (hiç hareketi olmayan ingredient
+        /// sonuçta YER ALMAZ). bkz. REST-167/REST-212 - sayım onay ekranı, her satırın KENDİ
+        /// referans anından (CountedAt varsa o, yoksa StockCount.SnapshotTime) sonra oluşan
+        /// hareketler için uyarı gösterir, engellemez; `since` yalnızca sorgu alt sınırıdır (en
+        /// erken olası referans = oturumun SnapshotTime'ı), asıl karşılaştırma çağıran tarafta
+        /// satır bazında yapılır.
         /// </summary>
-        Task<List<Guid>> GetIngredientIdsWithActivitySinceAsync(
+        Task<Dictionary<Guid, DateTime>> GetLatestActivityTimeByIngredientAsync(
             IEnumerable<Guid> ingredientIds,
             DateTime since,
             CancellationToken cancellationToken = default);

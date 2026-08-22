@@ -47,6 +47,7 @@
     "Inventory:DuplicateIngredientInStockCount": "Один и тот же ингредиент не может встречаться в инвентаризации более одного раза",
     "Inventory:StockCountActualQuantityCannotBeNegative": "Фактическое количество не может быть отрицательным. Введено: {ActualQuantity}",
     "Inventory:StockCountSessionAlreadyOpen": "В этом филиале уже есть открытая (Черновик или В процессе) сессия инвентаризации",
+    "Inventory:StockCountBranchHasOpenOrders": "В этом филиале есть {OpenOrderCount} открытых заказов; все заказы должны быть закрыты перед началом инвентаризации",
     "Inventory:StockTransferSourceEqualsDestination": "Филиал отправления и филиал назначения не могут совпадать",
     "Inventory:StockTransferNotEditableInCurrentStatus": "Строки нельзя редактировать, пока перемещение в статусе '{Status}'",
     "Inventory:StockTransferMustHaveAtLeastOneLine": "Перемещение должно содержать хотя бы одну строку",

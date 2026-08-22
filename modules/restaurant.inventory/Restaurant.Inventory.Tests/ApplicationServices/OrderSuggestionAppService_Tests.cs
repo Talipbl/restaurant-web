@@ -7,6 +7,7 @@ using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Dtos.SupplierIngredientDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
+using Restaurant.Inventory.Tests.Fakes;
 using Restaurant.Shared.Data;
 using Shouldly;
 using Volo.Abp;
@@ -29,6 +30,7 @@ public class OrderSuggestionAppService_Tests : InventoryIntegrationTestBase
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IClock _clock;
+    private readonly FakeStockVisibilityGuard _stockVisibilityGuard;
 
     private static int _identitySequence;
     private static int _nextOuCode = 2000;
@@ -45,6 +47,7 @@ public class OrderSuggestionAppService_Tests : InventoryIntegrationTestBase
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _clock = GetRequiredService<IClock>();
+        _stockVisibilityGuard = (FakeStockVisibilityGuard)GetRequiredService<IStockVisibilityGuard>();
 
         var ou = CreateOrganizationUnitInstance("Test Branch", (_nextOuCode++).ToString());
         _organizationUnitRepository.InsertAsync(ou, autoSave: true).GetAwaiter().GetResult();
@@ -350,6 +353,48 @@ public class OrderSuggestionAppService_Tests : InventoryIntegrationTestBase
             // 7.3/25 = 0.292 çuval -> yukarı yuvarlanınca 1, ancak MOQ=2 olduğundan 2'ye yükseltilir
             suggestion.SuggestedPurchaseQuantity.ShouldBe(2m);
             suggestion.BaseUnitEquivalentAfterRounding.ShouldBe(50m);
+        });
+    }
+
+    #endregion
+
+    #region REST-211 - Stok Görünürlük Kısıtı
+
+    [Fact]
+    public async Task Should_Exclude_Suggestion_When_Branch_Is_Hidden()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Gizli Malzeme", "ING-OS-HIDDEN");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 30, reorderPoint: 50, leadTimeDays: 5);
+            await SeedConsumptionAsync(ingredient, totalConsumed: 300);
+
+            _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, true);
+            try
+            {
+                var suggestions = await _orderSuggestionAppService.GetListAsync();
+
+                suggestions.ShouldNotContain(s => s.IngredientDefinitionId == definition.Id);
+            }
+            finally
+            {
+                _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, false);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Include_Suggestion_When_Branch_Is_Not_Hidden()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Görünür Malzeme", "ING-OS-VISIBLE");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 30, reorderPoint: 50, leadTimeDays: 5);
+            await SeedConsumptionAsync(ingredient, totalConsumed: 300);
+
+            var suggestions = await _orderSuggestionAppService.GetListAsync();
+
+            suggestions.ShouldContain(s => s.IngredientDefinitionId == definition.Id);
         });
     }
 

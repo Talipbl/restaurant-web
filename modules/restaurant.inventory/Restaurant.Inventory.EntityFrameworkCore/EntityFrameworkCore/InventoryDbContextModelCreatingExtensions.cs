@@ -781,6 +781,13 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.ApprovedAt)
                 .IsRequired(false);
 
+            // bkz. REST-208 - private property, EF Core'a string-tabanlı Property() ile mapleniyor
+            // (ConfigureByConvention yalnızca public property'leri otomatik yakalar). Yalnızca kısmi
+            // sayımda dolu; sorgulanmaz, tek okuyucusu StockCountAppService.StartAsync.
+            b.Property<string>("ScopeIngredientIdsCsv")
+                .HasColumnName("ScopeIngredientIds")
+                .IsRequired(false);
+
             /* ========================================
              * INDEXES
              * ======================================== */

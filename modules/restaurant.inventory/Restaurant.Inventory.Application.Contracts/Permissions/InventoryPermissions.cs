@@ -49,9 +49,13 @@ public class InventoryPermissions
         public const string Default = GroupName + ".StockCounts";
         public const string View = Default + ".View";
         public const string Create = Default + ".Create";
+        public const string Start = Default + ".Start";
         public const string Update = Default + ".Update";
         public const string Approve = Default + ".Approve";
         public const string Cancel = Default + ".Cancel";
+
+        /// <summary>bkz. REST-211 - kör sayım sırasında (şube donmuşken) sistemin stok miktarını görebilme izni. Sayımı yapan personelden bilerek AYRI tutulur.</summary>
+        public const string ViewSystemStock = Default + ".ViewSystemStock";
     }
 
     /// <summary>Şubeler arası stok transferi (bkz. REST-147). Send/Receive ayrı yetkiler - REST-172'nin iki ayrı adımını yansıtır.</summary>

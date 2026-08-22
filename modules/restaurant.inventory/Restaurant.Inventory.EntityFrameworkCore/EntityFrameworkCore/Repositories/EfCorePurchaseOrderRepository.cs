@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
+using Restaurant.Shared.Organizations;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -14,9 +16,12 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
 {
     public class EfCorePurchaseOrderRepository : EfCoreRepository<InventoryDbContext, PurchaseOrder, Guid>, IPurchaseOrderRepository
     {
-        public EfCorePurchaseOrderRepository(IDbContextProvider<InventoryDbContext> dbContextProvider)
+        private readonly IDataFilter _dataFilter;
+
+        public EfCorePurchaseOrderRepository(IDbContextProvider<InventoryDbContext> dbContextProvider, IDataFilter dataFilter)
             : base(dbContextProvider)
         {
+            _dataFilter = dataFilter;
         }
 
         public async Task<List<PurchaseOrder>> GetListAsync(
@@ -60,6 +65,29 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
             var query = await GetQueryableAsync();
 
             return await query.CountAsync(x => x.OrderDate == date.Date, GetCancellationToken(cancellationToken));
+        }
+
+        /// <summary>
+        /// bkz. REST-209 - PurchaseOrder IMultiOrganizationUnit uyguladığından ambient global filtre
+        /// yalnızca o anki (current) OU'yu görür; burada AÇIKÇA verilen (muhtemelen ambient'ten
+        /// farklı) bir OU sorgulanması gerektiğinden filtre bilinçli olarak devre dışı bırakılır
+        /// (bkz. OrderManager.GetProductCostAsync - aynı desen).
+        /// </summary>
+        public async Task<int> GetCountByOrganizationUnitAsync(Guid organizationUnitId, int? status = null, CancellationToken cancellationToken = default)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var query = await GetQueryableAsync();
+
+                query = query.Where(x => x.OrganizationUnitId == organizationUnitId);
+
+                if (status.HasValue)
+                {
+                    query = query.Where(x => (int)x.Status == status.Value);
+                }
+
+                return await query.CountAsync(GetCancellationToken(cancellationToken));
+            }
         }
 
         private async Task<IQueryable<PurchaseOrder>> ApplyFilterAsync(

@@ -8,6 +8,8 @@ using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Data;
@@ -37,6 +39,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     private readonly IDbContextProvider<InventoryDbContext> _dbContextProvider;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IClock _clock;
+    private readonly BranchOperationStateManager _branchOperationStateManager;
 
     public InventoryManager_Tests()
     {
@@ -49,6 +52,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
         _dbContextProvider = GetRequiredService<IDbContextProvider<InventoryDbContext>>();
         _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
         _clock = GetRequiredService<IClock>();
+        _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
     }
 
     /// <summary>Bir ingredient için, geçmişte belirli bir günde oluşmuş bir stok hareketi üretir (bkz. REST-161 testleri).</summary>
@@ -778,6 +782,104 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
             });
 
             exception.Code.ShouldBe("Inventory:InsufficientStock");
+        });
+    }
+
+    #endregion
+
+    #region Şube dondurulduğunda stok engeli (REST-209)
+
+    [Fact]
+    public async Task AddStockAsync_Should_Throw_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 5m, organizationUnitId: organizationUnitId);
+
+            await _branchOperationStateManager.FreezeAsync(organizationUnitId, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _inventoryManager.AddStockAsync(ingredient.Id, quantity: 5, unitCode: "kg", type: StockTransactionType.Purchase);
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    [Fact]
+    public async Task ConsumeStockAsync_Should_Throw_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 5m, organizationUnitId: organizationUnitId);
+
+            await _branchOperationStateManager.FreezeAsync(organizationUnitId, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _inventoryManager.ConsumeStockAsync(ingredient.Id, quantity: 5, unitCode: "kg", type: StockTransactionType.Sale);
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-209 - istisna StockTransactionType.Adjustment'a göre DEĞİL, açık
+    /// overrideBranchFreeze parametresine göre çalışır; bu yüzden Purchase/Sale gibi ADJUSTMENT
+    /// OLMAYAN tiplerle de override:true verildiğinde geçmeli (StockCountAppService.ApproveAsync
+    /// zaten Adjustment ile çağırıyor ama guard'ın kendisi type'tan tamamen bağımsız).
+    /// </summary>
+    [Fact]
+    public async Task AddStockAsync_Should_Succeed_When_Frozen_But_OverrideBranchFreeze_Is_True()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 5m, organizationUnitId: organizationUnitId);
+
+            await _branchOperationStateManager.FreezeAsync(organizationUnitId, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            await _inventoryManager.AddStockAsync(
+                ingredient.Id, quantity: 5, unitCode: "kg", type: StockTransactionType.Adjustment, overrideBranchFreeze: true);
+
+            var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+            reloaded.CurrentStock.ShouldBe(15m);
+        });
+    }
+
+    [Fact]
+    public async Task ConsumeStockAsync_Should_Succeed_When_Frozen_But_OverrideBranchFreeze_Is_True()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 5m, organizationUnitId: organizationUnitId);
+
+            await _branchOperationStateManager.FreezeAsync(organizationUnitId, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            await _inventoryManager.ConsumeStockAsync(
+                ingredient.Id, quantity: 4, unitCode: "kg", type: StockTransactionType.Adjustment, overrideBranchFreeze: true);
+
+            var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+            reloaded.CurrentStock.ShouldBe(6m);
+        });
+    }
+
+    [Fact]
+    public async Task AddStockAsync_Should_Succeed_When_Branch_Is_Not_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateTestIngredientAsync(initialStock: 10, unitCost: 5m);
+
+            await _inventoryManager.AddStockAsync(ingredient.Id, quantity: 5, unitCode: "kg", type: StockTransactionType.Purchase);
+
+            var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+            reloaded.CurrentStock.ShouldBe(15m);
         });
     }
 

@@ -798,6 +798,10 @@ namespace Restaurant.Web.Migrations
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ScopeIngredientIdsCsv")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ScopeIngredientIds");
+
                     b.Property<DateTime?>("SnapshotTime")
                         .HasColumnType("datetime2");
 
@@ -2940,6 +2944,80 @@ namespace Restaurant.Web.Migrations
                         .HasDatabaseName("IX_RecipeVersions_RecipeId_ValidFrom_ValidTo");
 
                     b.ToTable("Recipe_RecipeVersions", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Shared.Entities.BranchOperationState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<DateTime?>("FrozenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("FrozenByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("FrozenReason")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("FrozenReferenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<bool>("IsStockFrozen")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsStockFrozen")
+                        .HasDatabaseName("IX_BranchOperationStates_IsStockFrozen");
+
+                    b.ToTable("Shared_BranchOperationStates", (string)null);
                 });
 
             modelBuilder.Entity("Volo.Abp.AuditLogging.AuditLog", b =>
@@ -5205,6 +5283,9 @@ namespace Restaurant.Web.Migrations
                             b1.Property<decimal?>("ActualQuantity")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
+
+                            b1.Property<DateTime?>("CountedAt")
+                                .HasColumnType("datetime2");
 
                             b1.Property<Guid>("IngredientId")
                                 .HasColumnType("uniqueidentifier");

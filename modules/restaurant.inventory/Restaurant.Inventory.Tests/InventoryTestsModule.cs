@@ -4,7 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Inventory.Services;
+using Restaurant.Inventory.Tests.Fakes;
+using Restaurant.Order.Services;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
@@ -66,6 +70,28 @@ public class InventoryTestsModule : AbpModule
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
+        ConfigureFakeOrderAppService(context);
+        ConfigureFakeStockVisibilityGuard(context);
+    }
+
+    /// <summary>
+    /// bkz. REST-211 - AddAlwaysAllowAuthorization() gercek StockVisibilityGuard'in "izinsiz"
+    /// dalini bu test host'unda tetiklenemez kildigindan, AppService testleri gizleme senaryosunu
+    /// bu sahte uzerinden kurar (bkz. FakeStockVisibilityGuard).
+    /// </summary>
+    private static void ConfigureFakeStockVisibilityGuard(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IStockVisibilityGuard, FakeStockVisibilityGuard>());
+    }
+
+    /// <summary>
+    /// bkz. REST-208 - StockCountAppService.StartAsync artık IOrderAppService.GetOpenOrderCountAsync'i
+    /// çağırıyor. Gerçek OrderApplicationModule'ü (+ kendi DbContext'ini) bu izole modül testine
+    /// eklemek yerine hafif bir test double'ı ile değiştiriyoruz (bkz. FakeOrderAppService).
+    /// </summary>
+    private static void ConfigureFakeOrderAppService(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IOrderAppService, FakeOrderAppService>());
     }
 
     /// <summary>

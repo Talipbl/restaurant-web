@@ -44,6 +44,7 @@ namespace Restaurant.Inventory.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly ILogger<ProductionOrderAppService> _logger;
         private readonly IBackgroundJobManager _backgroundJobManager;
+        private readonly IStockVisibilityGuard _stockVisibilityGuard;
 
         public ProductionOrderAppService(
             IProductionOrderRepository productionOrderRepository,
@@ -55,7 +56,8 @@ namespace Restaurant.Inventory.Services
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             ICurrentOrganizationUnit currentOu,
             ILogger<ProductionOrderAppService> logger,
-            IBackgroundJobManager backgroundJobManager)
+            IBackgroundJobManager backgroundJobManager,
+            IStockVisibilityGuard stockVisibilityGuard)
         {
             _productionOrderRepository = productionOrderRepository;
             _recipeRepository = recipeRepository;
@@ -67,6 +69,7 @@ namespace Restaurant.Inventory.Services
             _currentOu = currentOu;
             _logger = logger;
             _backgroundJobManager = backgroundJobManager;
+            _stockVisibilityGuard = stockVisibilityGuard;
         }
 
         [Authorize(Policy = InventoryPermissions.ProductionOrders.View)]
@@ -127,7 +130,7 @@ namespace Restaurant.Inventory.Services
             var accumulator = new Dictionary<Guid, RequirementEntry>();
             await ExpandProductionRequirementsAsync(recipe, input.TargetQuantity, organizationUnitId, accumulator, new HashSet<Guid>(), depth: 0);
 
-            return await BuildRequirementDtosAsync(accumulator);
+            return await BuildRequirementDtosAsync(accumulator, organizationUnitId);
         }
 
         [Authorize(Policy = InventoryPermissions.ProductionOrders.Create)]
@@ -348,7 +351,8 @@ namespace Restaurant.Inventory.Services
             }
         }
 
-        private async Task<List<ProductionRequirementDto>> BuildRequirementDtosAsync(Dictionary<Guid, RequirementEntry> accumulator)
+        private async Task<List<ProductionRequirementDto>> BuildRequirementDtosAsync(
+            Dictionary<Guid, RequirementEntry> accumulator, Guid organizationUnitId)
         {
             if (accumulator.Count == 0)
             {
@@ -363,6 +367,11 @@ namespace Restaurant.Inventory.Services
 
             var definitionIds = accumulator.Keys.ToList();
             var definitions = (await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id);
+
+            // bkz. REST-211 - Preview tek ambient OU üzerinde çalışır, CreateAsync bu helper'ı hiç
+            // çağırmaz (zaten sızıntı yok) - tek bir OU kontrolü tüm satırlara uygulanır.
+            var hiddenOuIds = await _stockVisibilityGuard.GetHiddenOrganizationUnitIdsAsync(new[] { organizationUnitId });
+            var hideSystemStock = hiddenOuIds.Contains(organizationUnitId);
 
             return accumulator.Select(kvp =>
             {
@@ -379,8 +388,8 @@ namespace Restaurant.Inventory.Services
                     NetQuantity = entry.NetQuantity,
                     WasteRate = entry.WasteRate,
                     GrossQuantity = entry.GrossQuantity,
-                    CurrentStock = stockInfo.CurrentStock,
-                    IsStockSufficient = stockInfo.IsAvailable,
+                    CurrentStock = hideSystemStock ? null : stockInfo.CurrentStock,
+                    IsStockSufficient = hideSystemStock ? null : stockInfo.IsAvailable,
                     EstimatedUnitCost = ingredient.UnitCost,
                     EstimatedTotalCost = stockInfo.RequiredStock * ingredient.UnitCost
                 };

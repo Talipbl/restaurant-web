@@ -37,5 +37,11 @@ namespace Restaurant.Inventory.Repositories
         /// sipariş sayısı (bkz. PurchaseOrderAppService.GenerateOrderNumberAsync).
         /// </summary>
         Task<int> GetCountForDateAsync(DateTime date, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// bkz. REST-209 - StockCountAppService.StartAsync'in "bekleyen mal kabul" uyarısı için,
+        /// AÇIKÇA verilen (ambient'ten bağımsız) bir şubede belirli durumdaki sipariş sayısı.
+        /// </summary>
+        Task<int> GetCountByOrganizationUnitAsync(Guid organizationUnitId, int? status = null, CancellationToken cancellationToken = default);
     }
 }

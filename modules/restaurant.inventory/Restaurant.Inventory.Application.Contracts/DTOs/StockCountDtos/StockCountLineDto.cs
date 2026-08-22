@@ -17,7 +17,11 @@ namespace Restaurant.Inventory.Dtos.StockCountDtos
 
         public string BaseUnitCode { get; set; }
 
-        public decimal TheoreticalQuantity { get; set; }
+        /// <summary>bkz. REST-211 - kör sayım: ViewSystemStock izni olmayan sayımcı için (şube donmuşken) null döner ki sistem sayısını kopyalayamasın.</summary>
+        public decimal? TheoreticalQuantity { get; set; }
+
+        /// <summary>bkz. REST-212 - bu satırın fiilen sayıldığı an. Null = hiç sayılmadı/geri alındı.</summary>
+        public DateTime? CountedAt { get; set; }
 
         /// <summary>Null = sayılmadı. 0 = fiilen sıfır bulundu (bkz. REST-164 - null/sıfır ayrımı).</summary>
         public decimal? ActualQuantity { get; set; }

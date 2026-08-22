@@ -61,6 +61,15 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
                 GetCancellationToken(cancellationToken));
         }
 
+        public async Task<int> GetIncomingInTransitCountAsync(Guid destinationOrganizationUnitId, CancellationToken cancellationToken = default)
+        {
+            var query = await GetQueryableAsync();
+
+            return await query.CountAsync(
+                x => x.DestinationOrganizationUnitId == destinationOrganizationUnitId && x.Status == StockTransferStatus.Sent,
+                GetCancellationToken(cancellationToken));
+        }
+
         private async Task<IQueryable<StockTransfer>> ApplyFilterAsync(
             Guid organizationUnitId,
             int? status,

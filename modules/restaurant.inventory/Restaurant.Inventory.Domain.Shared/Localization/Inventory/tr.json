@@ -16,6 +16,7 @@
     "Permission:MarkAsSent": "Gönderildi Olarak İşaretle",
     "Permission:Close": "Kapat",
     "Permission:Cancel": "İptal",
+    "Permission:ViewSystemStock": "Sistem Stok Miktarını Görüntüle",
     "Permission:GoodsReceipts": "Mal Kabuller",
     "Permission:OrderSuggestions": "Sipariş Önerileri",
     "Permission:StockCounts": "Envanter Sayımı",
@@ -24,6 +25,7 @@
     "Permission:ProductionOrders": "Üretim (Prep)",
     "Permission:Send": "Gönder",
     "Permission:Receive": "Teslim Al",
+    "Permission:Start": "Başlat",
     "Permission:Settings": "Ayarlar",
     "Permission:Manage": "Yönet",
     "Permission:StockBatches": "Partiler / SKT",
@@ -284,6 +286,7 @@
     "Inventory:DuplicateIngredientInStockCount": "Aynı malzeme sayım kapsamında birden fazla kez yer alamaz",
     "Inventory:StockCountActualQuantityCannotBeNegative": "Fiili miktar negatif olamaz. Girilen: {ActualQuantity}",
     "Inventory:StockCountSessionAlreadyOpen": "Bu şubede zaten açık (Taslak veya Sayımda) bir sayım oturumu var",
+    "Inventory:StockCountBranchHasOpenOrders": "Bu şubede {OpenOrderCount} açık adisyon var; sayım başlatılamadan önce tüm adisyonlar kapatılmalı",
 
     "StockTransfers": "Şubeler Arası Transfer",
     "NewStockTransfer": "Yeni Transfer",

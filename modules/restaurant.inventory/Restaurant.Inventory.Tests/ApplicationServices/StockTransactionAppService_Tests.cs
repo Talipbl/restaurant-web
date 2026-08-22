@@ -4,6 +4,8 @@ using Restaurant.Inventory.Dtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -18,6 +20,7 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly BranchOperationStateManager _branchOperationStateManager;
 
     private static int _nextOuCode = 6000;
 
@@ -27,6 +30,7 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
 
         var ou = CreateOrganizationUnitInstance("Test Branch", (_nextOuCode++).ToString());
         _organizationUnitRepository.InsertAsync(ou, autoSave: true).GetAwaiter().GetResult();
@@ -75,6 +79,37 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
             });
 
             exception.Code.ShouldBe("Inventory:InvalidTransactionType");
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-209 - manuel stok girişi/çıkışı, şube "Sayımda" iken (admin dahil, izin bazlı
+    /// bypass olmadan) reddedilir. Adjustment tipiyle de aynı sonuç: guard type'a göre değil, açık
+    /// overrideBranchFreeze parametresine göre çalışır (bkz. InventoryManager) - manuel ekran bunu
+    /// hiç geçmediğinden Adjustment seçilerek freeze bypass EDİLEMEZ.
+    /// </summary>
+    [Fact]
+    public async Task Should_Reject_Manual_Adjustment_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Şeker", "ING-ST-SUGAR-FROZEN");
+
+            await _branchOperationStateManager.FreezeAsync(
+                _currentOu.Id!.Value, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _stockTransactionAppService.CreateAsync(new CreateStockTransactionDto
+                {
+                    IngredientDefinitionId = definition.Id,
+                    Quantity = 5,
+                    UnitCode = "kg",
+                    Type = 3 // StockTransactionType.Adjustment
+                });
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
         });
     }
 }

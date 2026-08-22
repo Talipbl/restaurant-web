@@ -96,6 +96,7 @@ public static class InventoryErrorCodes
     public const string DuplicateIngredientInStockCount = "Inventory:DuplicateIngredientInStockCount";
     public const string StockCountActualQuantityCannotBeNegative = "Inventory:StockCountActualQuantityCannotBeNegative";
     public const string StockCountSessionAlreadyOpen = "Inventory:StockCountSessionAlreadyOpen";
+    public const string StockCountBranchHasOpenOrders = "Inventory:StockCountBranchHasOpenOrders";
 
     /* ========================================
      * STOCK TRANSFER (REST-147/170/171/172/173)

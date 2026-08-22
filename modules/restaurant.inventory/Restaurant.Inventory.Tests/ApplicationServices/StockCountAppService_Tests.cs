@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -6,7 +7,10 @@ using Restaurant.Inventory.Dtos.StockCountDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
+using Restaurant.Inventory.Tests.Fakes;
+using Restaurant.Order.Services;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -29,6 +33,9 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     private readonly ISettingManager _settingManager;
     private readonly IClock _clock;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
+    private readonly FakeOrderAppService _fakeOrderAppService;
+    private readonly BranchOperationStateManager _branchOperationStateManager;
+    private readonly FakeStockVisibilityGuard _stockVisibilityGuard;
 
     private static int _nextOuCode = 3000;
 
@@ -43,6 +50,9 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
         _settingManager = GetRequiredService<ISettingManager>();
         _clock = GetRequiredService<IClock>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
+        _fakeOrderAppService = (FakeOrderAppService)GetRequiredService<IOrderAppService>();
+        _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
+        _stockVisibilityGuard = (FakeStockVisibilityGuard)GetRequiredService<IStockVisibilityGuard>();
 
         var ou = CreateOrganizationUnitInstance("Test Branch", (_nextOuCode++).ToString());
         _organizationUnitRepository.InsertAsync(ou, autoSave: true).GetAwaiter().GetResult();
@@ -60,6 +70,24 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     }
 
     #region Helpers
+
+    /// <summary>
+    /// bkz. REST-208 - CreateAsync artık yalnızca Taslak üretir; testlerin çoğu Counting'e ihtiyaç
+    /// duyduğundan (SetLineActualQuantityAsync/ApproveAsync yalnızca Counting'de çalışır) bu helper
+    /// Create+Start'ı art arda çağırır. StartAsync tam sayımda BranchOperationStateManager.
+    /// FreezeAsync'i CurrentUser.GetId() ile çağırdığından (bkz. StockCountAppService.StartAsync),
+    /// bir current user set edilmesi gerekir - testin kendi SetCurrentUser'ı ile çakışmaması için
+    /// rastgele bir kullanıcı kullanılır (FrozenByUserId hiçbir testte assert edilmiyor).
+    /// </summary>
+    private async Task<StockCountDto> CreateAndStartAsync(CreateStockCountDto input)
+    {
+        var created = await _stockCountAppService.CreateAsync(input);
+
+        using (SetCurrentUser(Guid.NewGuid()))
+        {
+            return await _stockCountAppService.StartAsync(created.Id);
+        }
+    }
 
     private async Task<IngredientDefinition> CreateDefinitionAsync(string name, string code)
     {
@@ -108,10 +136,26 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
 
     #endregion
 
-    #region Oturum açma ve dondurma (REST-165)
+    #region Taslak/Sayımda ayrımı ve şube dondurma (REST-208)
 
     [Fact]
-    public async Task Should_Create_Session_And_Freeze_Theoretical_Stock_For_Full_Count()
+    public async Task Should_Create_Draft_Without_Lines_Or_Snapshot()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Un", "ING-SC-FLOUR-DRAFT");
+            await CreateIngredientAsync(definition, currentStock: 100, unitCost: 10);
+
+            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+
+            stockCount.Status.ShouldBe(1); // Draft
+            stockCount.SnapshotTime.ShouldBeNull();
+            stockCount.Lines.ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Start_Session_And_Freeze_Theoretical_Stock_For_Full_Count()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -120,7 +164,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             await CreateIngredientAsync(definition1, currentStock: 100, unitCost: 10);
             await CreateIngredientAsync(definition2, currentStock: 50, unitCost: 20);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             stockCount.Status.ShouldBe(2); // Counting
             stockCount.SnapshotTime.ShouldNotBeNull();
@@ -136,8 +180,187 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var flourLine = stockCount.Lines.Single(l => l.IngredientCode == "ING-SC-FLOUR");
             flourLine.TheoreticalQuantity.ShouldBe(100m);
             flourLine.UnitCostAtSnapshot.ShouldBe(10m);
+
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeTrue();
         });
     }
+
+    [Fact]
+    public async Task Should_Not_Freeze_Branch_For_Partial_Count()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Tuz", "ING-SC-SALT-NOFREEZE");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { ingredient.Id }
+            });
+
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Starting_With_Open_Orders_In_Branch()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Zencefil", "ING-SC-GINGER");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            _fakeOrderAppService.SetOpenOrderCount(_currentOu.Id!.Value, 3);
+
+            var created = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _stockCountAppService.StartAsync(created.Id);
+            });
+
+            exception.Code.ShouldBe("Inventory:StockCountBranchHasOpenOrders");
+            exception.Data["OpenOrderCount"].ShouldBe(3);
+
+            // Şube dondurulmamış olmalı - dondurma yalnızca başarılı Start'ta gerçekleşir
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Unfreeze_Branch_On_Approve_For_Full_Count()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Kimyon", "ING-SC-CUMIN");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeTrue();
+
+            using (SetCurrentUser(Guid.NewGuid()))
+            {
+                await _stockCountAppService.ApproveAsync(stockCount.Id);
+            }
+
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Unfreeze_Branch_On_Cancel_After_Start_For_Full_Count()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Karanfil", "ING-SC-CLOVE");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeTrue();
+
+            await _stockCountAppService.CancelAsync(stockCount.Id);
+
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeFalse();
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-208 (2) - kritik regresyon: Taslak'tan (hiç Start edilmemiş) iptal edilen tam sayım
+    /// hiçbir zaman dondurulmamıştır. CancelAsync körlemesine Unfreeze çağırırsa
+    /// BranchOperationState satırı olmadığından EntityNotFoundException fırlardı.
+    /// </summary>
+    [Fact]
+    public async Task Should_Cancel_Draft_Full_Count_Without_Throwing_When_Branch_Was_Never_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Nane Kurusu", "ING-SC-DRIEDMINT");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+
+            var exception = await Record.ExceptionAsync(async () =>
+            {
+                await _stockCountAppService.CancelAsync(stockCount.Id);
+            });
+
+            exception.ShouldBeNull();
+            (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeFalse();
+        });
+    }
+
+    #endregion
+
+    #region Yolda transfer / bekleyen mal kabul uyarısı (REST-209)
+
+    [Fact]
+    public async Task StartAsync_Should_Report_Incoming_In_Transit_Transfer_Count()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Fesleğen", "ING-SC-INTRANSIT");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var otherOu = CreateOrganizationUnitInstance("Diğer Şube", (_nextOuCode++).ToString());
+            await _organizationUnitRepository.InsertAsync(otherOu, autoSave: true);
+
+            var transferRepository = GetRequiredService<IRepository<StockTransfer, Guid>>();
+            var transfer = new StockTransfer(Guid.NewGuid(), otherOu.Id, _currentOu.Id!.Value, "TR-INTRANSIT-001");
+            transfer.AddLines(new[] { (definition.Id, 5m, "kg") });
+            transfer.Send(Guid.NewGuid(), _clock.Now, new Dictionary<Guid, decimal> { [definition.Id] = 1m });
+            await transferRepository.InsertAsync(transfer, autoSave: true);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
+
+            stockCount.InTransitTransferCount.ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task StartAsync_Should_Report_Pending_GoodsReceipt_Count()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Kişniş", "ING-SC-PENDINGPO");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var purchaseOrderRepository = GetRequiredService<IRepository<PurchaseOrder, Guid>>();
+            var purchaseOrder = new PurchaseOrder(
+                Guid.NewGuid(), _currentOu.Id!.Value, Guid.NewGuid(), "PO-PENDING-001", _clock.Now, "TRY");
+            purchaseOrder.AddLine(definition.Id, 10, "kg", 5, 0);
+            purchaseOrder.SubmitForApproval();
+            purchaseOrder.Approve(Guid.NewGuid(), _clock.Now);
+            purchaseOrder.MarkAsSent();
+            await purchaseOrderRepository.InsertAsync(purchaseOrder, autoSave: true);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
+
+            stockCount.PendingGoodsReceiptCount.ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task GetAsync_Should_Not_Report_InTransitTransferCount_Or_PendingGoodsReceiptCount()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Zerdeçal", "ING-SC-NOWARN");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
+
+            // bkz. tasarım kararı 5 - bu iki alan yalnızca StartAsync yanıtında dolu, GetAsync'te 0.
+            var reloaded = await _stockCountAppService.GetAsync(stockCount.Id);
+
+            reloaded.InTransitTransferCount.ShouldBe(0);
+            reloaded.PendingGoodsReceiptCount.ShouldBe(0);
+        });
+    }
+
+    #endregion
+
+    #region Oturum açma (REST-165)
 
     [Fact]
     public async Task Should_Create_Partial_Count_With_Only_Selected_Ingredients()
@@ -151,7 +374,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var ingredient2 = await CreateIngredientAsync(definition2, currentStock: 20, unitCost: 2);
             await CreateIngredientAsync(definition3, currentStock: 30, unitCost: 3);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
             {
                 IsFullCount = false,
                 IngredientIds = new() { ingredient1.Id, ingredient2.Id }
@@ -212,7 +435,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var ingredient1 = await CreateIngredientAsync(definition1, currentStock: 10, unitCost: 5);
             await CreateIngredientAsync(definition2, currentStock: 10, unitCost: 5);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // Yalnızca ilk malzeme sayılıyor - fiilen SIFIR bulundu (10 birim eksik demek)
             var updated = await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient1.Id, ActualQuantity(0));
@@ -240,7 +463,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             await _definitionRepository.InsertAsync(definition, autoSave: true);
 
             var ingredient = await CreateIngredientAsync(definition, currentStock: 100, unitCost: 4);
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // 2 çuval = 50 kg olarak saklanmalı
             var updated = await _stockCountAppService.SetLineActualQuantityAsync(
@@ -258,7 +481,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Zeytinyağı", "ING-SC-OIL");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 20, unitCost: 10);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // Dondurmadan SONRA maliyet değişiyor (ör. araya giren bir alış) - fark tutarı yine de
             // dondurulmuş (10) maliyetle hesaplanmalı, yeni (15) maliyetle DEĞİL (bkz. REST-166).
@@ -287,8 +510,15 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Dana Eti", "ING-SC-BEEF");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 100, unitCost: 200);
 
-            // Dondurma anında teorik = 100
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            // bkz. REST-209 - kısmi sayım kasıtlı: tam sayım donmuş olurdu ve aşağıdaki "onaya kadar
+            // satışla stok düşüyor" adımı guard tarafından reddedilirdi (donmuş şubede hiçbir stok
+            // hareketi yazılamaz). Bu test Approve'un delta mantığını doğruluyor, dondurmayı DEĞİL -
+            // o senaryo StockCountAppService_Tests'teki REST-209 bölümünde ayrıca test ediliyor.
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { ingredient.Id }
+            });
 
             // Fiili sayım: 95 (gerçek kayıp 5)
             await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(95));
@@ -321,7 +551,12 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Somon", "ING-SC-SALMON");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 5, unitCost: 50);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            // bkz. REST-209 - kısmi sayım kasıtlı, bkz. Should_Apply_Delta_Not_Absolute_Assignment_On_Approve'daki gerekçe.
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { ingredient.Id }
+            });
 
             // Fiili sayım: 0 (fark: -5)
             await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(0));
@@ -351,7 +586,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var uncountedIngredient = await CreateIngredientAsync(definition1, currentStock: 10, unitCost: 2);
             var exactIngredient = await CreateIngredientAsync(definition2, currentStock: 10, unitCost: 2);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // exactIngredient sayılıyor ama fark yok (10 = 10); uncountedIngredient hiç dokunulmuyor
             await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, exactIngredient.Id, ActualQuantity(10));
@@ -381,7 +616,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Tavuk", "ING-SC-CHICKEN");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 20, unitCost: 30);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // Fazla bulundu (25 > 20 teorik) - REST-167 (4): maliyet YİNE DE güncellenmemeli
             await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(25));
@@ -404,7 +639,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Patates", "ING-SC-POTATO");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 10, unitCost: 3);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
             using (SetCurrentUser(Guid.NewGuid()))
             {
                 await _stockCountAppService.ApproveAsync(stockCount.Id);
@@ -421,6 +656,127 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
 
     #endregion
 
+    #region REST-212 - Satır Bazlı Teorik Stok Dondurma (Kısmi Sayımda Çift Sayım)
+
+    /// <summary>
+    /// Ticket'ın somut senaryosu birebir: teorik 100, T0→Tc arası satış 10 (fiziksel raf 90),
+    /// sayımcı 90 yazar, Tc→onay arası satış 5 daha (sistem 85). Eski davranış (teorik hep T0=100)
+    /// delta=90-100=-10 uygulayıp 85-10=75 üretirdi (10 birim hayalet kayıp). Düzeltmeyle teorik
+    /// Tc anında (90) yeniden damgalandığından delta=0, sonuç zaten doğru olan 85'te kalır.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Double_Count_Movement_Between_Session_Start_And_Actual_Count_In_Partial_Count()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Kayısı", "ING-SC-APRICOT");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 100, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { ingredient.Id }
+            });
+
+            var inventoryManager = GetRequiredService<InventoryManager>();
+
+            // T0 -> Tc arası: 10 birim satılıyor (fiziksel raf artık 90, sistem de 90).
+            await inventoryManager.ConsumeStockAsync(ingredient.Id, 10, "kg", StockTransactionType.Sale);
+
+            // Tc: sayımcı fiziksel rafı sayıyor -> 90 (doğru fiziksel sayım).
+            var updated = await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(90));
+
+            var line = updated.Lines.Single();
+            line.TheoreticalQuantity.ShouldBe(90m); // T0 (100) DEĞİL, Tc anındaki güncel stok
+            line.DifferenceQuantity.ShouldBe(0m);
+            line.CountedAt.ShouldNotBeNull();
+
+            // Tc -> onay arası: 5 birim daha satılıyor (sistem 85).
+            await inventoryManager.ConsumeStockAsync(ingredient.Id, 5, "kg", StockTransactionType.Sale);
+
+            using (SetCurrentUser(Guid.NewGuid()))
+            {
+                await _stockCountAppService.ApproveAsync(stockCount.Id);
+            }
+
+            var reloaded = await _ingredientRepository.GetAsync(ingredient.Id);
+            reloaded.CurrentStock.ShouldBe(85m); // 75 DEĞİL - hayalet kayıp yok
+        });
+    }
+
+    /// <summary>Bir satır düzeltilirse (SetActualQuantity tekrar çağrılırsa), teorik değer İKİNCİ çağrının anındaki güncel stoğa yeniden damgalanır.</summary>
+    [Fact]
+    public async Task Should_Restamp_TheoreticalQuantity_On_Correction()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Kiraz", "ING-SC-CHERRY");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 50, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { ingredient.Id }
+            });
+
+            var first = await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(48));
+            first.Lines.Single().TheoreticalQuantity.ShouldBe(50m);
+            var firstCountedAt = first.Lines.Single().CountedAt;
+            firstCountedAt.ShouldNotBeNull();
+
+            var inventoryManager = GetRequiredService<InventoryManager>();
+            await inventoryManager.ConsumeStockAsync(ingredient.Id, 3, "kg", StockTransactionType.Sale); // sistem artık 47
+
+            // Sayımcı düzeltiyor: 45 (ikinci çağrı GÜNCEL 47'yi görmeli, eski 50'yi DEĞİL).
+            var corrected = await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(45));
+
+            var correctedLine = corrected.Lines.Single();
+            correctedLine.TheoreticalQuantity.ShouldBe(47m);
+            correctedLine.DifferenceQuantity.ShouldBe(-2m);
+            correctedLine.CountedAt.ShouldNotBeNull();
+            correctedLine.CountedAt.ShouldNotBe(firstCountedAt);
+        });
+    }
+
+    /// <summary>Sayılmamış (ActualQuantity=null) bir satır damgalanmaz - TheoreticalQuantity T0'da kalır ve Approve'a hiç girmez (mevcut kural, REST-212 ile bozulmamalı).</summary>
+    [Fact]
+    public async Task Should_Not_Stamp_Uncounted_Line_And_Should_Not_Affect_Approve()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var countedDefinition = await CreateDefinitionAsync("Elma", "ING-SC-APPLE");
+            var uncountedDefinition = await CreateDefinitionAsync("Armut", "ING-SC-PEAR");
+            var countedIngredient = await CreateIngredientAsync(countedDefinition, currentStock: 20, unitCost: 1);
+            var uncountedIngredient = await CreateIngredientAsync(uncountedDefinition, currentStock: 30, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { countedIngredient.Id, uncountedIngredient.Id }
+            });
+
+            await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, countedIngredient.Id, ActualQuantity(20));
+
+            var inventoryManager = GetRequiredService<InventoryManager>();
+            await inventoryManager.ConsumeStockAsync(uncountedIngredient.Id, 5, "kg", StockTransactionType.Sale); // sayılmayan malzemede hareket
+
+            using (SetCurrentUser(Guid.NewGuid()))
+            {
+                await _stockCountAppService.ApproveAsync(stockCount.Id);
+            }
+
+            var uncountedStock = await _ingredientRepository.GetAsync(uncountedIngredient.Id);
+            uncountedStock.CurrentStock.ShouldBe(25m); // yalnızca gerçek satış etkiledi, sayım hiç dokunmadı
+
+            var reloaded = await _stockCountAppService.GetAsync(stockCount.Id);
+            var uncountedLine = reloaded.Lines.Single(l => l.IngredientId == uncountedIngredient.Id);
+            uncountedLine.IsCounted.ShouldBeFalse();
+            uncountedLine.CountedAt.ShouldBeNull();
+        });
+    }
+
+    #endregion
+
     #region Aktivite uyarısı ve iptal
 
     [Fact]
@@ -431,7 +787,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Karabiber", "ING-SC-BLACKPEPPER");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 10, unitCost: 5);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // Dondurmadan SONRA (ör. servis sürerken) bir satış oluşuyor
             await SeedTransactionAsync(ingredient, -2, StockTransactionType.Sale, minutesAgo: 0);
@@ -447,6 +803,64 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// bkz. REST-212 - bir satır SAYILDIKTAN SONRA (kendi CountedAt'inden sonra) oluşan bir hareket
+    /// hâlâ uyarı göstermeli - bu, sayım sonucunun artık yansıtmadığı GERÇEK bir sonradan-değişim.
+    /// </summary>
+    [Fact]
+    public async Task Should_Flag_Counted_Line_When_Activity_Happens_After_Its_Own_CountedAt()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Tarçın", "ING-SC-CINNAMON");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { ingredient.Id }
+            });
+
+            await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(10));
+
+            // Sayımdan SONRA bir hareket oluşuyor.
+            await SeedTransactionAsync(ingredient, -1, StockTransactionType.Sale, minutesAgo: 0);
+
+            var reloaded = await _stockCountAppService.GetAsync(stockCount.Id);
+
+            reloaded.Lines.Single().HasActivitySinceSnapshot.ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-212 - T0→Tc arasında (sayımdan ÖNCE) oluşan ve REST-212'nin restamp'iyle zaten
+    /// doğru şekilde absorbe edilen bir hareket, sayılmış bir satırda ARTIK yanlış alarm üretmemeli
+    /// (referans artık kendi CountedAt'i, oturumun T0'ı DEĞİL).
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Flag_Counted_Line_For_Activity_That_Happened_Before_Its_Own_CountedAt()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Muskat", "ING-SC-NUTMEG");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto
+            {
+                IsFullCount = false,
+                IngredientIds = new() { ingredient.Id }
+            });
+
+            var inventoryManager = GetRequiredService<InventoryManager>();
+            // T0 -> Tc arası (sayımdan ÖNCE) bir hareket - REST-212 restamp'iyle zaten absorbe edilir.
+            await inventoryManager.ConsumeStockAsync(ingredient.Id, 2, "kg", StockTransactionType.Sale);
+
+            var updated = await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(8));
+
+            updated.Lines.Single().HasActivitySinceSnapshot.ShouldBeFalse();
+        });
+    }
+
     [Fact]
     public async Task Should_Cancel_Session_And_Make_It_Read_Only()
     {
@@ -455,7 +869,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Fesleğen", "ING-SC-BASIL");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
 
-            var stockCount = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
             var cancelled = await _stockCountAppService.CancelAsync(stockCount.Id);
 
             cancelled.Status.ShouldBe(4); // Cancelled
@@ -466,6 +880,64 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             });
 
             exception.Code.ShouldBe("Inventory:StockCountNotEditableInCurrentStatus");
+        });
+    }
+
+    #endregion
+
+    #region REST-211 - Stok Görünürlük Kısıtı
+
+    /// <summary>
+    /// bkz. REST-211 kritik bulgu: TheoreticalQuantity gizlense bile Difference alanları açık
+    /// kalırsa sayan kişi kendi girdiği ActualQuantity'den Theoretical = Actual - Difference ile
+    /// geri hesaplayabilir - bu yüzden üçü birden (Theoretical/DifferenceQuantity/DifferenceAmount)
+    /// ve toplam (TotalDifferenceAmount) maskelenmeli.
+    /// </summary>
+    [Fact]
+    public async Task Should_Mask_TheoreticalQuantity_And_Difference_Fields_When_Branch_Is_Hidden()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Gizli Un", "ING-SC-HIDDEN-FLOUR");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 100, unitCost: 10);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
+            await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(95));
+
+            _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, true);
+            try
+            {
+                var reloaded = await _stockCountAppService.GetAsync(stockCount.Id);
+
+                var line = reloaded.Lines.Single();
+                line.TheoreticalQuantity.ShouldBeNull();
+                line.DifferenceQuantity.ShouldBeNull();
+                line.DifferenceAmount.ShouldBeNull();
+                line.ActualQuantity.ShouldBe(95m); // sayanın kendi girdiği değer gizlenmez
+                reloaded.TotalDifferenceAmount.ShouldBeNull();
+            }
+            finally
+            {
+                _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, false);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Not_Mask_TheoreticalQuantity_When_Branch_Is_Not_Hidden()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Görünür Un", "ING-SC-VISIBLE-FLOUR");
+            var ingredient = await CreateIngredientAsync(definition, currentStock: 100, unitCost: 10);
+
+            var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
+            var updated = await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(95));
+
+            var line = updated.Lines.Single();
+            line.TheoreticalQuantity.ShouldBe(100m);
+            line.DifferenceQuantity.ShouldBe(-5m);
+            updated.TotalDifferenceAmount.ShouldNotBeNull();
         });
     }
 

@@ -36,6 +36,7 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientCostHistoryRepository _ingredientCostHistoryRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly ISettingProvider _settingProvider;
+        private readonly BranchOperationStateManager _branchOperationStateManager;
 
         public InventoryManager(
             IIngredientRepository ingredientRepository,
@@ -44,7 +45,8 @@ namespace Restaurant.Inventory.Services
             IStockBatchRepository stockBatchRepository,
             IIngredientCostHistoryRepository ingredientCostHistoryRepository,
             ICurrentOrganizationUnit currentOu,
-            ISettingProvider settingProvider)
+            ISettingProvider settingProvider,
+            BranchOperationStateManager branchOperationStateManager)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
@@ -53,6 +55,7 @@ namespace Restaurant.Inventory.Services
             _ingredientCostHistoryRepository = ingredientCostHistoryRepository;
             _currentOu = currentOu;
             _settingProvider = settingProvider;
+            _branchOperationStateManager = branchOperationStateManager;
         }
 
         private Task<bool> IsNegativeStockAllowedAsync()
@@ -159,11 +162,12 @@ namespace Restaurant.Inventory.Services
             string? referenceNumber = null,
             string? notes = null,
             int? orderLineId = null,
-            bool? overrideAllowNegative = null)
+            bool? overrideAllowNegative = null,
+            bool overrideBranchFreeze = false)
         {
             return ExecuteWithConcurrencyRetryAsync(
                 ingredientId,
-                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes, orderLineId, overrideAllowNegative));
+                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes, orderLineId, overrideAllowNegative, overrideBranchFreeze));
         }
 
         private async Task<List<StockTransaction>> ConsumeStockOnceAsync(
@@ -174,9 +178,22 @@ namespace Restaurant.Inventory.Services
             string? referenceNumber,
             string? notes,
             int? orderLineId = null,
-            bool? overrideAllowNegative = null)
+            bool? overrideAllowNegative = null,
+            bool overrideBranchFreeze = false)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
+
+            // bkz. REST-209 - altı stok etkili akışın (mal kabul, manuel işlem, fire, transfer,
+            // üretim) TEK merkezi noktası burası; her AppService'e ayrı bir kontrol dağıtılmaz.
+            // İstisna (sayım onayının kendi Adjustment hareketleri) StockTransactionType'a göre
+            // DEĞİL, açıkça geçilen overrideBranchFreeze ile sağlanır - aksi halde
+            // StockTransactionAppService'in manuel "Düzeltme" ekranından da Adjustment tipi
+            // seçilebildiğinden, type bazlı bir istisna izin bazlı bir bypass kapısı açardı.
+            if (!overrideBranchFreeze)
+            {
+                await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
+            }
+
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
             // bkz. REST-176 KARAR 2: SKT'si geçmiş partiler, bu ingredient'e her dokunulduğunda
@@ -349,7 +366,8 @@ namespace Restaurant.Inventory.Services
             int? orderLineId = null,
             bool? overrideAllowNegative = null,
             string? batchNumber = null,
-            DateTime? expirationDate = null)
+            DateTime? expirationDate = null,
+            bool overrideBranchFreeze = false)
         {
             if (expirationDate.HasValue && string.IsNullOrWhiteSpace(batchNumber))
             {
@@ -358,7 +376,7 @@ namespace Restaurant.Inventory.Services
 
             return ExecuteWithConcurrencyRetryAsync(
                 ingredientId,
-                () => AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes, orderLineId, overrideAllowNegative, batchNumber, expirationDate));
+                () => AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes, orderLineId, overrideAllowNegative, batchNumber, expirationDate, overrideBranchFreeze));
         }
 
         private async Task<StockTransaction> AddStockOnceAsync(
@@ -372,9 +390,17 @@ namespace Restaurant.Inventory.Services
             int? orderLineId = null,
             bool? overrideAllowNegative = null,
             string? batchNumber = null,
-            DateTime? expirationDate = null)
+            DateTime? expirationDate = null,
+            bool overrideBranchFreeze = false)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
+
+            // bkz. REST-209 - ConsumeStockOnceAsync'teki aynı merkezi guard, aynı gerekçeyle.
+            if (!overrideBranchFreeze)
+            {
+                await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
+            }
+
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
             // Birim dönüşümü

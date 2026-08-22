@@ -14,21 +14,21 @@ namespace Restaurant.Inventory.Dtos
 
         public string Description { get; set; }
 
-        // Base unit
         public string BaseUnitCode { get; set; }
 
         public string BaseUnitName { get; set; }
 
         public int BaseUnitType { get; set; }
 
-        // Stock
-        public decimal CurrentStock { get; set; }
+        /// <summary>
+        /// Kör sayım sırasında (şube donmuşken) ViewSystemStock izni olmayan kullanıcı için null döner. 0 ≠ gizli (bkz. ProductOrganizationUnit.Cost presedanı).
+        /// </summary>
+        public decimal? CurrentStock { get; set; }
 
         public decimal ReorderPoint { get; set; }
 
         public decimal? TargetStockLevel { get; set; }
 
-        // Cost
         public decimal UnitCost { get; set; }
 
         public string Currency { get; set; }
@@ -38,25 +38,33 @@ namespace Restaurant.Inventory.Dtos
         /// </summary>
         public decimal WastePercentage { get; set; }
 
-        // Calculated
-        public decimal TotalValue { get; set; }
+        /// <summary>
+        /// CurrentStock ile aynı gizlilik kuralı.
+        /// </summary>
+        public decimal? TotalValue { get; set; }
 
-        public bool IsBelowReorderPoint { get; set; }
+        /// <summary>
+        /// CurrentStock ile aynı gizlilik kuralı (evet/hayır de olsa dolaylı miktar bilgisi taşır).
+        /// </summary>
+        public bool? IsBelowReorderPoint { get; set; }
 
-        // Supplier
         public Guid? PreferredSupplierId { get; set; }
 
         public int? LeadTimeDays { get; set; }
 
         public bool IsActive { get; set; }
 
-        /// <summary>Bu hammadde tanımının stok kaydı bulunan şubeler.</summary>
+        /// <summary>
+        /// Bu hammadde tanımının stok kaydı bulunan şubeler.
+        /// </summary>
         public List<Guid> OrganizationUnitIds { get; set; } = new();
 
-        // Unit conversions
         public List<IngredientUnitConversionDto> UnitConversions { get; set; }
 
-        /// <summary>bkz. REST-179 - AllergenType enum değer adları.</summary>
+        /// <summary>
+        /// AllergenType enum değer adları.
+        /// bkz. <see cref="AllergenType"/>
+        /// </summary>
         public List<string> AllergenNames { get; set; } = new();
 
         public decimal? CaloriesPerBaseUnit { get; set; }

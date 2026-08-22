@@ -7,6 +7,8 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Services;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -598,6 +600,53 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
 
             var exception = await Assert.ThrowsAsync<BusinessException>(async () => await _stockTransferAppService.CancelAsync(transfer.Id));
             exception.Code.ShouldBe("Inventory:StockTransferOnlyDestinationBranchCanCancel");
+        });
+    }
+
+    #endregion
+
+    #region Şube dondurulduğunda transfer engeli (REST-209)
+
+    [Fact]
+    public async Task Should_Reject_Send_When_Source_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Tarçın", "ING-TR-CINNAMON");
+            await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 50, unitCost: 20);
+
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 20);
+
+            var branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
+            await branchOperationStateManager.FreezeAsync(
+                _sourceOu.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () => await SendAsUserAsync(transfer.Id));
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    [Fact]
+    public async Task Should_Reject_Receive_When_Destination_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Muskat", "ING-TR-NUTMEG");
+            await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 50, unitCost: 20);
+
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 20);
+            var sent = await SendAsUserAsync(transfer.Id);
+            var lineId = sent.Lines.Single().Id;
+
+            var branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
+            await branchOperationStateManager.FreezeAsync(
+                _destinationOu.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await ReceiveAsUserAsync(transfer.Id, lineId, receivedQuantity: 20));
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
         });
     }
 

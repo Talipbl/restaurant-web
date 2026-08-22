@@ -14,30 +14,26 @@ using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Services
 {
-    /// <summary>
-    /// Otomatik sipariş önerisi (bkz. REST-145/161/162/163). Kalıcı bir aggregate DEĞİLDİR - her
-    /// istekte, o anki stok/tüketim/fiyat verisinden anlık hesaplanır. Tedarikçi seçimi ve fiyat
-    /// karşılaştırması ISupplierIngredientAppService.GetPriceComparisonAsync üzerinden yapılır
-    /// (aynı normalize-fiyat mantığının tekrarlanmaması için); siparişe dönüştürme ise
-    /// IPurchaseOrderAppService.CreateAsync/AddLineAsync'i tedarikçi bazında gruplayarak çağırır.
-    /// </summary>
     public class OrderSuggestionAppService : AppService, IOrderSuggestionAppService
     {
         private readonly IIngredientRepository _ingredientRepository;
         private readonly ISupplierIngredientAppService _supplierIngredientAppService;
         private readonly IPurchaseOrderAppService _purchaseOrderAppService;
         private readonly InventoryManager _inventoryManager;
+        private readonly IStockVisibilityGuard _stockVisibilityGuard;
 
         public OrderSuggestionAppService(
             IIngredientRepository ingredientRepository,
             ISupplierIngredientAppService supplierIngredientAppService,
             IPurchaseOrderAppService purchaseOrderAppService,
-            InventoryManager inventoryManager)
+            InventoryManager inventoryManager,
+            IStockVisibilityGuard stockVisibilityGuard)
         {
             _ingredientRepository = ingredientRepository;
             _supplierIngredientAppService = supplierIngredientAppService;
             _purchaseOrderAppService = purchaseOrderAppService;
             _inventoryManager = inventoryManager;
+            _stockVisibilityGuard = stockVisibilityGuard;
         }
 
         [Authorize(Policy = ProcurementPermissions.OrderSuggestions.View)]
@@ -57,12 +53,22 @@ namespace Restaurant.Inventory.Services
             var ingredientIds = candidates.Select(c => c.Ingredient.Id).ToList();
             var dailyRates = await _inventoryManager.GetDailyConsumptionRatesAsync(ingredientIds, lookbackDays);
 
+            // Bir önerinin LİSTEDE YER ALMASI bile "bu malzeme az/tükeniyor"
+            // bilgisi taşıdığından, donmuş şubeye ait adaylar tamamen atlanır (alan maskeleme değil).
+            var hiddenOuIds = await _stockVisibilityGuard.GetHiddenOrganizationUnitIdsAsync(
+                candidates.Select(c => c.Ingredient.OrganizationUnitId).Distinct());
+
             var result = new List<OrderSuggestionDto>();
 
             foreach (var candidate in candidates)
             {
                 var ingredient = candidate.Ingredient;
                 var definition = candidate.Definition;
+
+                if (hiddenOuIds.Contains(ingredient.OrganizationUnitId))
+                {
+                    continue;
+                }
 
                 var usedDefaultLeadTime = !ingredient.LeadTimeDays.HasValue;
                 var effectiveLeadTimeDays = ingredient.LeadTimeDays ?? defaultLeadTimeDays;
@@ -112,12 +118,6 @@ namespace Restaurant.Inventory.Services
             return result.OrderBy(r => r.IngredientName).ToList();
         }
 
-        /// <summary>
-        /// Not: bu metot ProcurementPermissions.PurchaseOrders.Create ile korunur, ancak içeride
-        /// çağrılan AddLineAsync kendi başına .Update iznini de gerektirir (ABP yetkilendirme
-        /// interceptor'ı in-process AppService çağrılarında da devrededir) - önerileri siparişe
-        /// dönüştürecek kullanıcının her ikisine de sahip olması beklenir.
-        /// </summary>
         [Authorize(Policy = ProcurementPermissions.PurchaseOrders.Create)]
         public async Task<List<PurchaseOrderDto>> ConvertToPurchaseOrdersAsync(ConvertOrderSuggestionsToPurchaseOrdersDto input)
         {
@@ -128,9 +128,7 @@ namespace Restaurant.Inventory.Services
 
             var results = new List<PurchaseOrderDto>();
 
-            // Sıra numarası üretimi (bkz. PurchaseOrderAppService.GenerateOrderNumberAsync) o günkü
-            // sipariş sayısına bakıyor - gruplar arasında SIRAYLA (paralel değil) işlenmeli ki bir
-            // önceki grubun eklediği sipariş bir sonrakinin sayımına yansısın.
+            // Gruplama, her tedarikçi için ayrı bir sipariş oluşturmak için yapılır.
             foreach (var group in input.Lines.GroupBy(l => l.SupplierId))
             {
                 var firstLine = group.First();

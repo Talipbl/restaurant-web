@@ -39,6 +39,12 @@ namespace Restaurant.Inventory.Controllers
             return await _stockCountAppService.CreateAsync(input);
         }
 
+        [HttpPost("{id}/start")]
+        public async Task<StockCountDto> StartAsync(Guid id)
+        {
+            return await _stockCountAppService.StartAsync(id);
+        }
+
         [HttpPut("{id}/lines/{ingredientId}")]
         public async Task<StockCountDto> SetLineActualQuantityAsync(Guid id, Guid ingredientId, [FromBody] SetStockCountLineActualQuantityDto input)
         {

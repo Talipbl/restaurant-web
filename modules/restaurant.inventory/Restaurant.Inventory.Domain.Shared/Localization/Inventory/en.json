@@ -16,6 +16,7 @@
     "Permission:MarkAsSent": "Mark as Sent",
     "Permission:Close": "Close",
     "Permission:Cancel": "Cancel",
+    "Permission:ViewSystemStock": "View System Stock Quantity",
     "Permission:GoodsReceipts": "Goods Receipts",
     "Permission:OrderSuggestions": "Order Suggestions",
     "Permission:StockCounts": "Stock Counts",
@@ -23,6 +24,7 @@
     "Permission:StockTransfers": "Inter-Branch Transfers",
     "Permission:ProductionOrders": "Production (Prep)",
     "Permission:Send": "Send",
+    "Permission:Start": "Start",
     "Permission:Receive": "Receive",
     "Permission:Settings": "Settings",
     "Permission:Manage": "Manage",
@@ -302,6 +304,7 @@
     "Inventory:DuplicateIngredientInStockCount": "The same ingredient cannot appear more than once in a stock count",
     "Inventory:StockCountActualQuantityCannotBeNegative": "Actual quantity cannot be negative. Provided: {ActualQuantity}",
     "Inventory:StockCountSessionAlreadyOpen": "This branch already has an open (Draft or Counting) stock count session",
+    "Inventory:StockCountBranchHasOpenOrders": "This branch has {OpenOrderCount} open order(s); all orders must be closed before starting a stock count",
 
     "StockTransfers": "Inter-Branch Transfers",
     "NewStockTransfer": "New Transfer",

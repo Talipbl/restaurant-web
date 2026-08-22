@@ -10,6 +10,8 @@ using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -506,6 +508,36 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
             });
 
             exception.Code.ShouldBe("Inventory:PurchaseOrderHasReceivedGoods");
+        });
+    }
+
+    #endregion
+
+    #region Şube dondurulduğunda mal kabul engeli (REST-209)
+
+    [Fact]
+    public async Task Should_Reject_GoodsReceipt_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var supplierId = await CreateSupplierAsync("Frozen Supplier", "SUP-GR-FROZEN");
+            var definition = await CreateDefinitionAsync("Zeytin", "ING-GR-OLIVE");
+            var order = await CreateDraftOrderAsync(supplierId);
+            var withLine = await _purchaseOrderAppService.AddLineAsync(order.Id, NewLine(definition.Id, 10, 10, 0));
+            var lineId = withLine.Lines.Single().Id;
+            await MoveOrderToSentAsync(order.Id);
+
+            var branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
+            await branchOperationStateManager.FreezeAsync(
+                _currentOu.Id!.Value, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _goodsReceiptAppService.CreateAsync(
+                    NewReceipt(order.Id, "IRS-FROZEN-001", ReceiptLine(lineId, 4, 10)));
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
         });
     }
 

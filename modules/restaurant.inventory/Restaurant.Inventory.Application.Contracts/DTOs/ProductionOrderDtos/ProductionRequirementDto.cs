@@ -17,9 +17,11 @@ namespace Restaurant.Inventory.Dtos.ProductionOrderDtos
 
         public decimal GrossQuantity { get; set; }
 
-        public decimal CurrentStock { get; set; }
+        /// <summary>bkz. REST-211 - kör sayım sırasında (şube donmuşken) ViewSystemStock izni olmayan kullanıcı için null döner.</summary>
+        public decimal? CurrentStock { get; set; }
 
-        public bool IsStockSufficient { get; set; }
+        /// <summary>bkz. REST-211 - CurrentStock ile aynı gizlilik kuralı.</summary>
+        public bool? IsStockSufficient { get; set; }
 
         public decimal EstimatedUnitCost { get; set; }
 

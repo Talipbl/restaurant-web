@@ -25,8 +25,6 @@ namespace Restaurant.Inventory.Services
 {
     /// <summary>
     /// Ingredient (stok kaydı) ve tenant geneli IngredientDefinition (tanım) birlikte yönetilir.
-    /// CreateAsync/UpdateAsync tek çağrıda hem tanımı hem de o anki şubenin stok kaydını
-    /// oluşturur/günceller - istemci tarafında eski (bölünmemiş) API sözleşmesi korunur.
     /// </summary>
     public class IngredientAppService : AppService, IIngredientAppService
     {
@@ -41,6 +39,7 @@ namespace Restaurant.Inventory.Services
         private readonly IRecipeRepository _recipeRepository;
         private readonly IBackgroundJobManager _backgroundJobManager;
         private readonly IDataFilter _dataFilter;
+        private readonly IStockVisibilityGuard _stockVisibilityGuard;
 
         public IngredientAppService(
             IIngredientRepository ingredientRepository,
@@ -53,7 +52,8 @@ namespace Restaurant.Inventory.Services
             InventoryManager inventoryManager,
             IRecipeRepository recipeRepository,
             IBackgroundJobManager backgroundJobManager,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            IStockVisibilityGuard stockVisibilityGuard)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
@@ -66,6 +66,7 @@ namespace Restaurant.Inventory.Services
             _recipeRepository = recipeRepository;
             _backgroundJobManager = backgroundJobManager;
             _dataFilter = dataFilter;
+            _stockVisibilityGuard = stockVisibilityGuard;
         }
 
         [Authorize(Policy = InventoryPermissions.Ingredients.View)]
@@ -75,6 +76,13 @@ namespace Restaurant.Inventory.Services
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId, includeDetails: true);
             var dto = MapToIngredientDto(ingredient, definition);
             dto.OrganizationUnitIds = await GetOrganizationUnitIdsAsync(definition.Id);
+
+            var hiddenOuIds = await _stockVisibilityGuard.GetHiddenOrganizationUnitIdsAsync(new[] { ingredient.OrganizationUnitId });
+            if (hiddenOuIds.Contains(ingredient.OrganizationUnitId))
+            {
+                MaskSystemStock(dto);
+            }
+
             return dto;
         }
 
@@ -98,6 +106,20 @@ namespace Restaurant.Inventory.Services
 
             var dtos = results.Select(x => MapToIngredientDto(x.Ingredient, x.Definition)).ToList();
 
+            var hiddenOuIds = await _stockVisibilityGuard.GetHiddenOrganizationUnitIdsAsync(
+                results.Select(x => x.Ingredient.OrganizationUnitId).Distinct());
+
+            if (hiddenOuIds.Count > 0)
+            {
+                foreach (var (dto, result) in dtos.Zip(results, (dto, result) => (dto, result)))
+                {
+                    if (hiddenOuIds.Contains(result.Ingredient.OrganizationUnitId))
+                    {
+                        MaskSystemStock(dto);
+                    }
+                }
+            }
+
             return new PagedResultDto<IngredientDto>(totalCount, dtos);
         }
 
@@ -120,6 +142,22 @@ namespace Restaurant.Inventory.Services
         public async Task<List<LowStockIngredientDto>> GetLowStockListAsync()
         {
             var lowStockIngredients = await _inventoryManager.GetLowStockIngredientsAsync();
+
+            if (!lowStockIngredients.Any())
+            {
+                return new List<LowStockIngredientDto>();
+            }
+
+            // Burada bir kalemin LİSTEDE YER ALMASI bile "bu malzeme kritik
+            // seviyenin altında" bilgisini sızdırır; bu yüzden alan bazlı maskeleme değil,
+            // donmuş şubeye ait kalemler tamamen çıkarılır.
+            var hiddenOuIds = await _stockVisibilityGuard.GetHiddenOrganizationUnitIdsAsync(
+                lowStockIngredients.Select(i => i.OrganizationUnitId).Distinct());
+
+            if (hiddenOuIds.Count > 0)
+            {
+                lowStockIngredients = lowStockIngredients.Where(i => !hiddenOuIds.Contains(i.OrganizationUnitId)).ToList();
+            }
 
             if (!lowStockIngredients.Any())
             {
@@ -242,7 +280,7 @@ namespace Restaurant.Inventory.Services
 
             definition.SetDescription(input.Description);
 
-            // bkz. REST-179 - alerjen/nutrisyon HAM malzemede tamamen elle girilir (bu tanım
+            // Alerjen/nutrisyon HAM malzemede tamamen elle girilir (bu tanım
             // hiçbir üretim reçetesinin çıktısı olamaz, henüz yeni oluşturuluyor).
             definition.SetAllergenInfo(
                 AllergenTypeConverter.ToFlags(input.AllergenNames),
@@ -343,9 +381,6 @@ namespace Restaurant.Inventory.Services
             definition.SetName(input.Name);
             definition.SetDescription(input.Description);
 
-            // bkz. REST-179 - bu tanım AYNI ZAMANDA bir üretim reçetesinin çıktısıysa buradaki
-            // elle girilen değer bir sonraki reçete değişikliğinde job tarafından ezilecek (bkz.
-            // AllergenTags XML doc) - domain seviyesinde ayrım yapılmaz, burası koşulsuz yazar.
             var oldAllergenTags = definition.AllergenTags;
             var oldCalories = definition.CaloriesPerBaseUnit;
             var oldProtein = definition.ProteinPerBaseUnit;
@@ -363,7 +398,7 @@ namespace Restaurant.Inventory.Services
                 oldFat != input.FatPerBaseUnit ||
                 oldCarbs != input.CarbsPerBaseUnit;
 
-            // Unit conversions güncelle (basit yaklaşım: clear + add)
+            // Unit conversions güncelle
             if (input.UnitConversions != null)
             {
                 var existingConversions = definition.UnitConversions.ToList();
@@ -389,10 +424,10 @@ namespace Restaurant.Inventory.Services
 
             if (allergenInfoChanged)
             {
-                // bkz. REST-179 - bu tanımı (doğrudan Item olarak veya stoklanan alt reçete
+                // Bu tanımı (doğrudan Item olarak veya stoklanan alt reçete
                 // olarak) kullanan üst üretim reçetelerinin alerjen/nutrisyon bilgisi asenkron
                 // yeniden hesaplanır.
-                await _backgroundJobManager.EnqueueAsync<RecalculateIngredientAllergenInfoJobArgs>(
+                await _backgroundJobManager.EnqueueAsync(
                     new RecalculateIngredientAllergenInfoJobArgs
                     {
                         IngredientDefinitionIds = new List<Guid> { definition.Id }
@@ -487,8 +522,6 @@ namespace Restaurant.Inventory.Services
         {
             var ingredient = await _ingredientRepository.GetAsync(id);
 
-            // RecipeItem.IngredientDefinitionId aslında IngredientDefinition.Id'ye işaret ediyor (bkz.
-            // RecipeAppService) - bu yüzden bu şubede aktif olan reçeteler tanım üzerinden aranıyor.
             var activeRecipes = await _recipeRepository.GetListByIngredientDefinitionIdAsync(
                 ingredient.IngredientDefinitionId,
                 isActive: true,
@@ -501,8 +534,6 @@ namespace Restaurant.Inventory.Services
                     .WithData("RecipeNames", string.Join(", ", activeRecipes.Select(r => r.Name ?? r.Id.ToString())));
             }
 
-            // Soft delete (ABP otomatik yapar) - yalnızca bu şubenin stok kaydı silinir,
-            // tanım ve diğer şubelerin stok kayıtları etkilenmez.
             await _ingredientRepository.DeleteAsync(id);
         }
 
@@ -561,10 +592,7 @@ namespace Restaurant.Inventory.Services
             return MapToIngredientDto(ingredient, definition);
         }
 
-        /* ========================================
-         * PRIVATE HELPERS
-         * ======================================== */
-
+        #region Private Helpers
         private IngredientDto MapToIngredientDto(Ingredient ingredient, IngredientDefinition definition)
         {
             var dto = ObjectMapper.Map<Ingredient, IngredientDto>(ingredient);
@@ -585,6 +613,14 @@ namespace Restaurant.Inventory.Services
             dto.CarbsPerBaseUnit = definition.CarbsPerBaseUnit;
 
             return dto;
+        }
+
+        /// <summary>null ≠ 0 (bkz. ProductOrganizationUnit.Cost presedanı): gizliyken alanlar null'lanır.</summary>
+        private static void MaskSystemStock(IngredientDto dto)
+        {
+            dto.CurrentStock = null;
+            dto.TotalValue = null;
+            dto.IsBelowReorderPoint = null;
         }
 
         private async Task<List<Guid>> GetOrganizationUnitIdsAsync(Guid ingredientDefinitionId)
@@ -679,5 +715,7 @@ namespace Restaurant.Inventory.Services
                     .WithData("UnitCode", unitCode)
             };
         }
+
+        #endregion
     }
 }

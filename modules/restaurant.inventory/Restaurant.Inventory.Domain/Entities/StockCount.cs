@@ -49,6 +49,21 @@ namespace Restaurant.Inventory.Entities
 
         public virtual ICollection<StockCountLine> Lines { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-208 - yalnızca kısmi sayımda (IsFullCount=false) doludur: Taslak'ta seçilen
+        /// malzeme kapsamı, StartAsync çağrılıp teorik miktar/maliyet TAZE okunana kadar burada
+        /// bekletilir. Sorgulanabilir bir domain kavramı DEĞİL, yalnızca Create→Start arası köprü
+        /// kuran dahili bir alan - CSV olarak saklanması bilinçli: hiçbir yerde SQL ile sorgulanmaz/
+        /// join edilmez, tek okuyucusu StartAsync; ayrı bir owned-collection tablosu (Recipe'nin
+        /// Subrecipes'ı JSON'dan ilişkisel tabloya taşımasının aksine) orantısız olurdu.
+        /// </summary>
+        private string? ScopeIngredientIdsCsv { get; set; }
+
+        public IReadOnlyList<Guid> ScopeIngredientIds =>
+            string.IsNullOrEmpty(ScopeIngredientIdsCsv)
+                ? Array.Empty<Guid>()
+                : ScopeIngredientIdsCsv.Split(',').Select(Guid.Parse).ToList();
+
         protected StockCount()
         {
             Lines = new List<StockCountLine>();
@@ -74,6 +89,21 @@ namespace Restaurant.Inventory.Entities
         public void SetCountNumber(string countNumber)
         {
             CountNumber = Check.NotNullOrWhiteSpace(countNumber, nameof(countNumber), StockCountConsts.MaxCountNumberLength);
+        }
+
+        /// <summary>
+        /// bkz. REST-208 - kısmi sayımda Taslak'ta seçilen malzeme kapsamını saklar; yalnızca
+        /// Draft'ta çağrılabilir (Start() sonrası kapsam değişmez).
+        /// </summary>
+        public void SetScope(IEnumerable<Guid> ingredientIds)
+        {
+            if (Status != StockCountStatus.Draft)
+            {
+                throw new BusinessException(InventoryErrorCodes.StockCountNotEditableInCurrentStatus)
+                    .WithData("Status", Status);
+            }
+
+            ScopeIngredientIdsCsv = string.Join(",", ingredientIds.Distinct());
         }
 
         /// <summary>
@@ -108,13 +138,18 @@ namespace Restaurant.Inventory.Entities
             Status = StockCountStatus.Counting;
         }
 
-        /// <summary>Yalnızca Sayımda durumunda satır düzenlenebilir - onaylanan/iptal edilen oturum salt okunur.</summary>
-        public void SetLineActualQuantity(Guid ingredientId, decimal? actualQuantity)
+        /// <summary>
+        /// Yalnızca Sayımda durumunda satır düzenlenebilir - onaylanan/iptal edilen oturum salt okunur.
+        /// bkz. REST-212 - theoreticalQuantityAtCountTime, çağıran taraf (AppService) tarafından bu
+        /// ÇAĞRI ANINDA ilgili Ingredient'ten TAZE okunmuş olmalı; yalnızca actualQuantity dolu
+        /// geçildiğinde kullanılır (bkz. StockCountLine.SetActualQuantity).
+        /// </summary>
+        public void SetLineActualQuantity(Guid ingredientId, decimal? actualQuantity, decimal? theoreticalQuantityAtCountTime, DateTime countedAt)
         {
             EnsureCounting();
 
             var line = GetLineOrThrow(ingredientId);
-            line.SetActualQuantity(actualQuantity);
+            line.SetActualQuantity(actualQuantity, theoreticalQuantityAtCountTime, countedAt);
         }
 
         /// <summary>
