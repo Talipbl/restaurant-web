@@ -7,11 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Mal kabul (bkz. REST-144/157/158). CreateAsync tek adımda: belgeyi oluşturur, ilgili
-    /// PurchaseOrderLine'ların ReceivedQuantity'sini günceller, InventoryManager.AddStockAsync
-    /// üzerinden stok/maliyeti günceller ve sipariş tüm satırlarda tamamlandıysa otomatik
-    /// kapatır. Belge oluşturulduktan sonra güncellenemez/silinemez (StockTransaction gibi
-    /// immutable bir kayıt) - düzeltme gerekiyorsa yeni bir stok hareketiyle telafi edilir.
+    /// Mal kabul işlemlerini yönetir.
     /// </summary>
     public interface IGoodsReceiptAppService : IApplicationService
     {
@@ -19,6 +15,12 @@ namespace Restaurant.Inventory.Services
 
         Task<PagedResultDto<GoodsReceiptDto>> GetListAsync(GetGoodsReceiptListDto input);
 
+        /// <summary>
+        /// Tek adımda: belgeyi oluşturur, ilgili
+        /// PurchaseOrderLine'ların ReceivedQuantity'sini günceller, InventoryManager.AddStockAsync
+        /// üzerinden stok/maliyeti günceller ve sipariş tüm satırlarda tamamlandıysa otomatik
+        /// kapatır.
+        /// </summary>
         Task<GoodsReceiptDto> CreateAsync(CreateGoodsReceiptDto input);
     }
 }

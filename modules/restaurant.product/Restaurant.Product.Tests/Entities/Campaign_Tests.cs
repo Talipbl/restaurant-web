@@ -5,6 +5,7 @@ using Shouldly;
 using System;
 using System.Collections.Generic;
 using Volo.Abp;
+using Volo.Abp.Guids;
 using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
@@ -112,13 +113,13 @@ public class Campaign_Tests
         var ou1 = Guid.NewGuid();
         var ou2 = Guid.NewGuid();
 
-        campaign.SetOrganizationUnits(new List<Guid> { ou1, ou2 });
+        campaign.SetOrganizationUnits(new List<Guid> { ou1, ou2 }, SimpleGuidGenerator.Instance);
 
         campaign.IsTenantWide.ShouldBeFalse();
         campaign.IsAvailableIn(ou1).ShouldBeTrue();
         campaign.IsAvailableIn(Guid.NewGuid()).ShouldBeFalse();
 
-        campaign.SetOrganizationUnits(new List<Guid>());
+        campaign.SetOrganizationUnits(new List<Guid>(), SimpleGuidGenerator.Instance);
 
         campaign.IsTenantWide.ShouldBeTrue();
         campaign.IsAvailableIn(Guid.NewGuid()).ShouldBeTrue();
@@ -148,10 +149,10 @@ public class Campaign_Tests
         var v1 = Guid.NewGuid();
         var v2 = Guid.NewGuid();
 
-        campaign.SetProductVariants(new List<Guid> { v1, v2 });
+        campaign.SetProductVariants(new List<Guid> { v1, v2 }, SimpleGuidGenerator.Instance);
         campaign.ProductVariantIds.ShouldBe(new[] { v1, v2 }, ignoreOrder: true);
 
-        campaign.SetProductVariants(new List<Guid> { v1 });
+        campaign.SetProductVariants(new List<Guid> { v1 }, SimpleGuidGenerator.Instance);
         campaign.ProductVariantIds.ShouldBe(new[] { v1 });
     }
 
@@ -162,10 +163,10 @@ public class Campaign_Tests
         var c1 = Guid.NewGuid();
         var c2 = Guid.NewGuid();
 
-        campaign.SetCategories(new List<Guid> { c1, c2 });
+        campaign.SetCategories(new List<Guid> { c1, c2 }, SimpleGuidGenerator.Instance);
         campaign.CategoryIds.ShouldBe(new[] { c1, c2 }, ignoreOrder: true);
 
-        campaign.SetCategories(new List<Guid>());
+        campaign.SetCategories(new List<Guid>(), SimpleGuidGenerator.Instance);
         campaign.CategoryIds.ShouldBeEmpty();
     }
 
@@ -175,10 +176,10 @@ public class Campaign_Tests
         var campaign = CreateCampaign();
         var m1 = Guid.NewGuid();
 
-        campaign.SetMenus(new List<Guid> { m1 });
+        campaign.SetMenus(new List<Guid> { m1 }, SimpleGuidGenerator.Instance);
         campaign.MenuIds.ShouldBe(new[] { m1 });
 
-        campaign.SetMenus(new List<Guid>());
+        campaign.SetMenus(new List<Guid>(), SimpleGuidGenerator.Instance);
         campaign.MenuIds.ShouldBeEmpty();
     }
 
@@ -190,9 +191,9 @@ public class Campaign_Tests
         var targetCategory = Guid.NewGuid();
         var targetMenu = Guid.NewGuid();
 
-        campaign.SetProductVariants(new List<Guid> { targetVariant });
-        campaign.SetCategories(new List<Guid> { targetCategory });
-        campaign.SetMenus(new List<Guid> { targetMenu });
+        campaign.SetProductVariants(new List<Guid> { targetVariant }, SimpleGuidGenerator.Instance);
+        campaign.SetCategories(new List<Guid> { targetCategory }, SimpleGuidGenerator.Instance);
+        campaign.SetMenus(new List<Guid> { targetMenu }, SimpleGuidGenerator.Instance);
 
         // Doğrudan varyant eşleşmesi.
         campaign.IsApplicableToVariant(targetVariant, Guid.NewGuid(), Array.Empty<Guid>()).ShouldBeTrue();

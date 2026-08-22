@@ -4,6 +4,7 @@ using Restaurant.Shared.Enums;
 using Shouldly;
 using System;
 using System.Collections.Generic;
+using Volo.Abp.Guids;
 using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
@@ -43,13 +44,13 @@ public class Menu_Tests
         var ou1 = Guid.NewGuid();
         var ou2 = Guid.NewGuid();
 
-        menu.SetOrganizationUnits(new List<Guid> { ou1, ou2 });
+        menu.SetOrganizationUnits(new List<Guid> { ou1, ou2 }, SimpleGuidGenerator.Instance);
 
         menu.IsTenantWide.ShouldBeFalse();
         menu.IsAvailableIn(ou1).ShouldBeTrue();
         menu.IsAvailableIn(Guid.NewGuid()).ShouldBeFalse();
 
-        menu.SetOrganizationUnits(new List<Guid>());
+        menu.SetOrganizationUnits(new List<Guid>(), SimpleGuidGenerator.Instance);
 
         menu.IsTenantWide.ShouldBeTrue();
         menu.IsAvailableIn(Guid.NewGuid()).ShouldBeTrue();

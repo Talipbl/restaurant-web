@@ -122,10 +122,10 @@ namespace Restaurant.Products.Services
             return await MapToDtoAsync(menu);
         }
 
-        private static void ApplyInput(Menu menu, CreateOrUpdateMenuDto input)
+        private void ApplyInput(Menu menu, CreateOrUpdateMenuDto input)
         {
             menu.SetSchedule(input.StartTime, input.EndTime, (MenuDaysOfWeek)input.ApplicableDays);
-            menu.SetOrganizationUnits(input.OrganizationUnitIds ?? new List<Guid>());
+            menu.SetOrganizationUnits(input.OrganizationUnitIds ?? new List<Guid>(), GuidGenerator);
             menu.SetSalesChannels((input.SalesChannels ?? new List<int>()).Select(c => (SalesChannel)c));
         }
 

@@ -13,10 +13,9 @@ using Volo.Abp.EventBus;
 namespace Restaurant.Inventory.EventHandlers
 {
     /// <summary>
-    /// Bir sipariş satırı İkram veya Zayi olarak işaretlendiğinde (OrderLineVoidedEto) tetiklenir
-    /// (bkz. REST-137/193/194). Type=Comp iken stok hareketi YOKTUR (ikram edilen ürün fiilen
-    /// üretilip tüketilmiştir - bkz. REST-193). Type=Waste iken, bu satır için daha önce
-    /// (mutfağa gönderilirken) düşülmüş Sale hareketleri StockTransaction.OrderLineId üzerinden
+    /// Bir sipariş satırı İkram veya Zayi olarak işaretlendiğinde (OrderLineVoidedEto) tetiklenir.
+    /// Type=Comp iken stok hareketi YOKTUR (ikram edilen ürün fiilen üretilip tüketilmiştir). 
+    /// Type=Waste iken, bu satır için daha önce düşülmüş Sale hareketleri StockTransaction.OrderLineId üzerinden
     /// bulunur ve TERS KAYIT ÇİFTİ ile telafi edilir: pozitif bir "+Sale" kaydı orijinal düşümü
     /// nötrler, ardından aynı miktar "Waste" tipinde tekrar düşülür. Böylece: (a) orijinal Sale
     /// hareketi hiç DEĞİŞTİRİLMEZ (StockTransaction mutasyonsuz bir defter - bkz. REST-137), (b)

@@ -16,23 +16,7 @@ using Volo.Abp.Settings;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// bkz. REST-183/184 - ProductConsumptionResolver.ResolveAsync'in istek nesnesi. SelectedModifierOptionIds
-    /// boş bırakılabilir (modifier'sız çağrı, REST-183 öncesi davranışla AYNI sonucu verir).
-    /// </summary>
-    public class ProductConsumptionRequest
-    {
-        public Guid ProductVariantId { get; set; }
-
-        public Guid OrganizationUnitId { get; set; }
-
-        public List<Guid> SelectedModifierOptionIds { get; set; } = new();
-    }
-
-    /// <summary>
-    /// bkz. REST-201: "bir ürün neyi tüketir" sorusunun TEK kaynağı. REST-200 ile bu soru artık iki
-    /// yoldan cevaplanabiliyor (reçete ya da doğrudan stok bağlantısı); bu resolver o çatallanmayı
-    /// tek bir yerde toplar - çağıranlar (bkz. OrderLineFiredEventHandler) iki yol olduğunu hiç bilmez.
-    ///
+    /// "bir ürün neyi tüketir" sorusunun TEK kaynağı.
     /// Dönüş değeri, ürünün TEK BİRİMİ satıldığında ihtiyaç duyulan miktardır (birim oran) -
     /// IngredientDefinitionId bazında, henüz hiçbir şubeye özel Ingredient stok kaydı
     /// oluşturulmadan/dokunulmadan. Çağıran, gerçek satılan miktarla çarpıp (line.Quantity) ve
@@ -68,11 +52,6 @@ namespace Restaurant.Inventory.Services
             _logger = logger;
         }
 
-        /// <summary>
-        /// bkz. REST-183/184 - imza, tek bir productVariantId/organizationUnitId çiftinden bir
-        /// istek nesnesine genişletildi (SelectedModifierOptionIds dahil) - bu genişleme REST-184
-        /// (kombo) ile PAYLAŞILAN tek seferlik bir değişiklik.
-        /// </summary>
         public async Task<Dictionary<Guid, (decimal Quantity, string UnitCode)>> ResolveAsync(ProductConsumptionRequest request)
         {
             var result = new Dictionary<Guid, (decimal, string)>();
@@ -86,14 +65,6 @@ namespace Restaurant.Inventory.Services
             return result;
         }
 
-        /// <summary>
-        /// bkz. REST-184 - bir ProductVariant'ın (numberOfUnits kadarının) tüketimini accumulator'a
-        /// ÖZYİNELEMELİ olarak ekler. `variantAncestorPath`/`depth`, ExpandRecipeRequirementsAsync'in
-        /// Recipe.Id bazlı `ancestorPath`'inden TAMAMEN AYRI, ProductVariant.Id bazlı İKİNCİ bir
-        /// koruma katmanıdır - iç içe geçmiş reçete-özyinelemesi ile kombo-özyinelemesi birbirine
-        /// karışmaz. Aynı felsefe: satış akışını bloke etme, sessiz son savunma hattı (yazma-zamanı
-        /// doğrulama - bkz. ProductVariantsAppService.SetComponentsAsync - zaten çoğu döngüyü engeller).
-        /// </summary>
         private async Task ResolveVariantAsync(
             Guid productVariantId,
             Guid organizationUnitId,
@@ -118,7 +89,7 @@ namespace Restaurant.Inventory.Services
 
                 switch (variant.StockMode)
                 {
-                    // bkz. REST-200: bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
+                    // Bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
                     // "bu varyanttan 1 adet satılınca ne kadar düşer" oranını taşır.
                     case ProductStockMode.DirectStockLink:
                         var definitionId = variant.StockIngredientDefinitionId!.Value;
@@ -133,7 +104,7 @@ namespace Restaurant.Inventory.Services
                     case ProductStockMode.None:
                         break;
 
-                    // bkz. REST-184 - kombo/set menü: bileşenler AYRI ProductVariant'lardır, her biri
+                    // Kombo/set menü: bileşenler AYRI ProductVariant'lardır, her biri
                     // KENDİ StockMode'una göre (Recipe/DirectStockLink/hatta iç içe Composite) özyinelemeli çözülür.
                     case ProductStockMode.Composite:
                         var components = await _productComponentRepository.GetListAsync(c => c.ProductVariantId == productVariantId);
@@ -171,7 +142,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// bkz. REST-183 - seçili modifier opsiyonlarının reçeteye etkisini (ekleme/azaltma
+        /// Seçili modifier opsiyonlarının reçeteye etkisini (ekleme/azaltma
         /// delta'sı) temel tüketim sözlüğüne UYGULAR. Azaltma delta'sı, o ingredient için
         /// sözlükteki MEVCUT miktarla clamp'lenir (max(0, mevcut+delta)) - reçetede/sözlükte hiç
         /// olmayan bir malzemeyi negatife düşürmek NO-OP'tur (ticket'ın "çıkarma reçetedeki
@@ -208,7 +179,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Reçete şubeye özelse önce o, yoksa tenant geneli reçete geçerli olur (bkz. REST-134,
+        /// Reçete şubeye özelse önce o, yoksa tenant geneli reçete geçerli olur.
         /// Recipe.IsAvailableIn/IsTenantWide).
         /// </summary>
         private async Task<Recipe?> FindApplicableRecipeAsync(Guid productVariantId, Guid organizationUnitId)
@@ -222,7 +193,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Reçetesiz ürün politikası (REST-136): InventorySettings.RejectSaleWithoutRecipe true
+        /// Reçetesiz ürün politikası: InventorySettings.RejectSaleWithoutRecipe true
         /// ise satış reddedilir; false (varsayılan) ise uyarı loglanıp boş sonuç dönülür (çağıran
         /// bu satır için malzeme düşümü yapmaz). Resolver sipariş bağlamından (OrderId) habersiz
         /// olduğundan - iki parametreli (productVariantId, organizationUnitId) sözleşmeye bilerek
@@ -244,7 +215,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// bkz. REST-174/REST-202: bir reçetenin (numberOfUnits kadarının) malzeme ihtiyacını
+        /// Bir reçetenin (numberOfUnits kadarının) malzeme ihtiyacını
         /// accumulator'a ÖZYİNELEMELİ olarak ekler, IngredientDefinitionId bazında (henüz hiçbir
         /// Ingredient stok kaydı oluşturulmaz - bkz. sınıf dokümanı). Phantom alt reçeteler kendi
         /// bileşenlerine PATLATILIR; stoklanan alt reçeteler (referans verilen reçetenin KENDİ
@@ -316,5 +287,14 @@ namespace Restaurant.Inventory.Services
                 ancestorPath.Remove(recipe.Id);
             }
         }
+    }
+
+    public class ProductConsumptionRequest
+    {
+        public Guid ProductVariantId { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        public List<Guid> SelectedModifierOptionIds { get; set; } = new();
     }
 }

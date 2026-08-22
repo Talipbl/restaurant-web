@@ -97,15 +97,15 @@ namespace Restaurant.Products.Services
             return MapToDto(campaign);
         }
 
-        private static void ApplyInput(Campaign campaign, CreateOrUpdateCampaignDto input)
+        private void ApplyInput(Campaign campaign, CreateOrUpdateCampaignDto input)
         {
             campaign.SetDiscount((CampaignDiscountType)input.DiscountType, input.DiscountValue);
             campaign.SetSchedule(input.StartTime, input.EndTime, (MenuDaysOfWeek)input.ApplicableDays, input.ValidFrom, input.ValidTo);
-            campaign.SetOrganizationUnits(input.OrganizationUnitIds ?? new List<Guid>());
+            campaign.SetOrganizationUnits(input.OrganizationUnitIds ?? new List<Guid>(), GuidGenerator);
             campaign.SetSalesChannels((input.SalesChannels ?? new List<int>()).Select(c => (SalesChannel)c));
-            campaign.SetProductVariants(input.ProductVariantIds ?? new List<Guid>());
-            campaign.SetCategories(input.CategoryIds ?? new List<Guid>());
-            campaign.SetMenus(input.MenuIds ?? new List<Guid>());
+            campaign.SetProductVariants(input.ProductVariantIds ?? new List<Guid>(), GuidGenerator);
+            campaign.SetCategories(input.CategoryIds ?? new List<Guid>(), GuidGenerator);
+            campaign.SetMenus(input.MenuIds ?? new List<Guid>(), GuidGenerator);
         }
 
         private async Task EnsureCodeIsUniqueAsync(string code, Guid? excludingId)

@@ -12,7 +12,6 @@ using Volo.Abp.Application.Services;
 
 namespace Restaurant.Inventory.Services
 {
-    /// <summary>bkz. REST-178 - malzeme maliyet geçmişi ve trend raporlama.</summary>
     [Authorize(Policy = InventoryPermissions.CostReports.View)]
     public class CostReportAppService : ApplicationService, ICostReportAppService
     {
@@ -34,8 +33,6 @@ namespace Restaurant.Inventory.Services
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
-            // bkz. IIngredientCostHistoryRepository.GetListAsync - tarihe göre ARTAN sıralı döner,
-            // bu yüzden her grubun ilk satırı en eski, son satırı en yeni değişikliktir.
             var history = await _ingredientCostHistoryRepository.GetListAsync(organizationUnitId, input.FromDate, input.ToDate);
 
             if (history.Count == 0)

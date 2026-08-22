@@ -84,7 +84,7 @@ namespace Restaurant.Inventory
     }
 
     /// <summary>
-    /// AB'nin bildirimi zorunlu 14 majör alerjeni (bkz. REST-179). Bitmask - bir malzeme/ürün
+    /// AB'nin bildirimi zorunlu 14 majör alerjeni. Bitmask - bir malzeme/ürün
     /// birden fazla alerjen taşıyabilir, tek bir `long` kolonda saklanır.
     /// </summary>
     [Flags]

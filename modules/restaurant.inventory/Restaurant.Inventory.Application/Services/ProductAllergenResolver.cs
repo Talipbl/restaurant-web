@@ -13,14 +13,9 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// bkz. REST-179 - "bir ürünün alerjen/nutrisyon bilgisi nedir" sorusunun tek kaynağı.
-    /// ProductConsumptionResolver (REST-201) ile AYNI şube-öncelikli reçete seçim mantığını
-    /// kullanır (ticket'ın "AYNI mantık" şartı) ama amacı farklı olduğundan (miktar değil
-    /// alerjen/nutrisyon) o sınıfa dokunulmadan AYRI bir sınıf olarak yazılmıştır.
-    ///
-    /// SONUÇ CANLI HESAPLANIR, hiçbir yerde CACHE'LENMEZ - "reçete değiştiğinde yeniden
-    /// türetiliyor" kriteri bu sayede bayatlama riski olmadan karşılanır (bkz. REST-178'in
-    /// aksine, burada ağırlıklı ortalama/geçmiş gerekmiyor - ucuz bir union+toplama).
+    /// "bir ürünün alerjen/nutrisyon bilgisi nedir" sorusunun tek kaynağı.
+    /// Sonuç anlık hesaplanır, hiçbir yerde kaydedilmez
+    /// "reçete değiştiğinde yeniden türetiliyor" kriteri bu sayede bayatlama riski olmadan karşılanır.
     /// </summary>
     public class ProductAllergenResolver : ITransientDependency
     {
@@ -80,7 +75,6 @@ namespace Restaurant.Inventory.Services
             };
         }
 
-        /// <summary>bkz. ProductConsumptionResolver.FindApplicableRecipeAsync - BİREBİR AYNI mantık (ticket'ın "AYNI" şartı).</summary>
         private async Task<Recipe?> FindApplicableRecipeAsync(Guid productVariantId, Guid organizationUnitId)
         {
             var candidates = await _recipeRepository.GetListAsync(
@@ -91,21 +85,11 @@ namespace Restaurant.Inventory.Services
                 ?? candidates.FirstOrDefault(r => r.IsTenantWide);
         }
 
-        /// <summary>
-        /// bkz. RecipeAppService.DeriveAllergenInfoRecursiveAsync - AYNI özyinelemeli desen
-        /// (phantom patlatma / stoklanan doğrudan-okuma, ancestorPath döngü koruması), ama giriş
-        /// noktası bir "satılan ürünün reçetesi" (dönüş = 1 birim SATILDIĞINDA'nın değerleri,
-        /// ProductConsumptionResolver.ExpandRecipeRequirementsAsync'in numberOfUnits=1 konvansiyonuyla
-        /// AYNI - recipe.PortionSize/PortionUnit "1 satış birimi" ile eşleniktir).
-        /// </summary>
         private async Task<(AllergenType Tags, decimal? Calories, decimal? Protein, decimal? Fat, decimal? Carbs)> DeriveAllergenInfoAsync(
             Recipe recipe, HashSet<Guid> ancestorPath, int depth)
         {
             if (depth > MaxDepth || !ancestorPath.Add(recipe.Id))
             {
-                // bkz. ProductConsumptionResolver.ExpandRecipeRequirementsAsync - Create/Update
-                // zaten döngü/aşırı derinliği yapısal olarak reddeder, burası veri tutarsızlığına
-                // karşı SESSİZ bir son savunma hattıdır (satış/menü görüntüleme akışını bloklamamalı).
                 return (AllergenType.None, null, null, null, null);
             }
 

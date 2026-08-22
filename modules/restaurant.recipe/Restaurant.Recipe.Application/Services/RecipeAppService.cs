@@ -28,8 +28,6 @@ namespace Restaurant.Recipes.Services
         private readonly IRecipeRepository _recipeRepository;
         private readonly IRecipeVersionRepository _recipeVersionRepository;
         private readonly RecipeManager _recipeManager;
-
-        // ✅ Cross-module repositories (Application layer'da)
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
         private readonly IRepository<Product, Guid> _productRepository;
@@ -39,8 +37,6 @@ namespace Restaurant.Recipes.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly IBackgroundJobManager _backgroundJobManager;
-
-        // ✅ Cross-module domain service
         private readonly ProductManager _productManager;
 
         public RecipeAppService(
@@ -194,8 +190,6 @@ namespace Restaurant.Recipes.Services
 
             // 6. Domain validation (yalnızca yapısal - stok/maliyet kontrolü YOK, bkz. CalculateCostAsync)
             _recipeManager.ValidateRecipeStructure(recipe);
-
-            // 7. Persist
             await _recipeRepository.InsertAsync(recipe);
 
             // bkz. REST-179 - yeni reçetenin (kendisi üretim reçetesiyse) ve olası üst
@@ -213,16 +207,14 @@ namespace Restaurant.Recipes.Services
         {
             var recipe = await _recipeRepository.GetAsync(id);
 
-            // bkz. REST-177: versiyonlanacak alanların ESKİ halini, aşağıdaki hiçbir mutasyondan
-            // ÖNCE yakala (Items/SubRecipes listelerinin KOPYASI - ClearItems() orijinal listeyi
-            // temizler, referans değil kopya tutmazsak eski hali kaybederiz).
+            // versiyonlanacak alanların ESKİ halini, aşağıdaki hiçbir mutasyondan önce yakala
             var oldPortionSize = recipe.PortionSize;
             var oldPortionUnit = recipe.PortionUnit;
             var oldOutputIngredientDefinitionId = recipe.OutputIngredientDefinitionId;
             var oldItems = recipe.Items.ToList();
             var oldSubRecipes = recipe.SubRecipes.ToList();
 
-            // 1. Temel bilgileri güncelle (Name/Description BİLEREK versiyonlanmıyor - bkz. kabul kriteri)
+            // 1. Temel bilgileri güncelle
             recipe.SetName(input.Name);
             recipe.SetDescription(input.Description);
             recipe.SetPortionSize(input.PortionSize, input.PortionUnit);

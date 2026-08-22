@@ -16,13 +16,6 @@ using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Services
 {
-    /// <summary>
-    /// Mal kabul (bkz. REST-144/157/158). CreateAsync tek işlemde: belgeyi oluşturur, sipariş
-    /// satırlarının ReceivedQuantity'sini günceller (kısmi kabul takibi), tüm satırlar
-    /// tamamlandıysa siparişi otomatik kapatır ve InventoryManager.AddStockAsync üzerinden her
-    /// satır için stok/maliyet günceller. Belge oluşturulduktan sonra DEĞİŞTİRİLEMEZ - GoodsReceipt
-    /// entity'sinde olduğu gibi, StockTransaction'a benzer bir geçmiş kaydıdır.
-    /// </summary>
     public class GoodsReceiptAppService : AppService, IGoodsReceiptAppService
     {
         private readonly IGoodsReceiptRepository _goodsReceiptRepository;
@@ -174,18 +167,11 @@ namespace Restaurant.Inventory.Services
             await _goodsReceiptRepository.InsertAsync(goodsReceipt, autoSave: true);
             await _purchaseOrderRepository.UpdateAsync(purchaseOrder, autoSave: true);
 
-            // Stok/maliyet güncellemesi belge kaydedildikten SONRA yapılır - AddStockAsync kendi
-            // içinde ayrı bir concurrency-retry/autoSave döngüsü çalıştırır (bkz. InventoryManager);
-            // GoodsReceipt/PurchaseOrder yazımıyla aynı DB transaction'ında olmasına gerek yok,
-            // StockTransactionAppService de aynı şekilde çalışır.
             foreach (var (lineInput, poLine, _) in resolvedLines)
             {
                 var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(
                     poLine.IngredientDefinitionId, purchaseOrder.OrganizationUnitId);
 
-                // REST-197/2: AddStockAsync'in unitCost parametresi artık quantity ile AYNI unitCode'a
-                // göredir (base unit'e çevrimi metodun kendisi yapar) - burada elle normalize etmeye
-                // gerek yok, fatura fiyatı (alış birimi başına) doğrudan geçilir.
                 await _inventoryManager.AddStockAsync(
                     ingredient.Id,
                     lineInput.Quantity,
@@ -198,10 +184,9 @@ namespace Restaurant.Inventory.Services
                     expirationDate: lineInput.ExpirationDate);
             }
 
-            // bkz. REST-178: irsaliyedeki TÜM satırların malzeme tanımları TEK bir job'ta kuyruğa
-            // bırakılır (gerçekten maliyet değişmemiş olsa bile - yeniden hesap idempotent/ucuz) -
-            // kullanıcı isteğini bloklamaz.
-            await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
+            // İrsaliyedeki TÜM satırların malzeme tanımları TEK bir job'ta kuyruğa
+            // bırakılır (gerçekten maliyet değişmemiş olsa bile - yeniden hesap idempotent/ucuz) - kullanıcı isteğini bloklamaz.
+            await _backgroundJobManager.EnqueueAsync(new RecalculateRecipeCostsJobArgs
             {
                 IngredientDefinitionIds = resolvedLines.Select(x => x.PoLine.IngredientDefinitionId).Distinct().ToList()
             });
@@ -210,10 +195,7 @@ namespace Restaurant.Inventory.Services
             return await MapToDtoAsync(goodsReceipt, purchaseOrder, supplier, definitions, threshold);
         }
 
-        /* ========================================
-         * PRIVATE HELPERS
-         * ======================================== */
-
+        #region Private Methods
         private async Task<Dictionary<Guid, IngredientDefinition>> LoadDefinitionsAsync(IEnumerable<PurchaseOrderLine> lines)
         {
             var definitionIds = lines.Select(l => l.IngredientDefinitionId).Distinct().ToList();
@@ -280,5 +262,7 @@ namespace Restaurant.Inventory.Services
 
             return Task.FromResult(dto);
         }
+
+        #endregion
     }
 }

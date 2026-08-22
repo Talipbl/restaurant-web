@@ -6,7 +6,7 @@ using Volo.Abp.Application.Services;
 
 namespace Restaurant.Inventory.Services
 {
-    /// <summary>bkz. REST-178 - malzeme maliyet geçmişi ve trend raporlama.</summary>
+    /// <summary>Malzeme maliyet geçmişi ve trend raporlama.</summary>
     public interface ICostReportAppService : IApplicationService
     {
         /// <summary>
