@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Shared.Organizations;
 using Volo.Abp.Domain;
 using Volo.Abp.Modularity;
 
@@ -11,6 +13,10 @@ public class SharedDomainModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-
+        // bkz. REST-210 - ABP'nin conventional registration'ı bir arayüzü yalnızca sınıf adı o
+        // arayüzün adıyla (I öneki hariç) BİTİYORSA otomatik kaydeder ("BranchOperationStateManager"
+        // "BranchOperationGuard" ile bitmiyor) - bu yüzden IBranchOperationGuard'ı Order gibi dış
+        // tüketicilerin enjekte edebilmesi için açıkça kaydedilmesi gerekiyor.
+        context.Services.AddTransient<IBranchOperationGuard, BranchOperationStateManager>();
     }
 }

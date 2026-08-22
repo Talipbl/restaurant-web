@@ -75,5 +75,12 @@ namespace Restaurant.Order.Services
         /// indirimin kâr marjına etkisini (net fiyat üzerinden - bkz. REST-181) raporlar.
         /// </summary>
         Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null);
+
+        /// <summary>
+        /// bkz. REST-208 - StockCountAppService.StartAsync, tam sayımı başlatıp şubeyi dondurmadan
+        /// önce bu metotla açık (Status=Open) adisyon sayısını kontrol eder. Hassas sipariş verisi
+        /// döndürmediğinden bilinçli olarak ayrı bir permission gerektirmez.
+        /// </summary>
+        Task<int> GetOpenOrderCountAsync(Guid organizationUnitId);
     }
 }
