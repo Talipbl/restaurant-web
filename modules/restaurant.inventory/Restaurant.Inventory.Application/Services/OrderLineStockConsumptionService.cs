@@ -13,16 +13,10 @@ using Volo.Abp.Settings;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Sipariş satırlarının stok tüketimini gerçekleştirir - hem mutfağa gönderme (bkz.
-    /// OrderLineFiredEventHandler) hem de mutfağı atlayan doğrudan teslim (bkz.
-    /// OrderLineDeliveredEventHandler, REST-200/201: "kolayı mutfağa gönderemem") aynı bu servisi
-    /// çağırır. "Hangi olay tetikledi" bilgisi bu servise hiç ulaşmaz - ikisi de aynı şekilde
-    /// ProductConsumptionResolver'a (REST-201) sorup şubeye özel stok kartlarına çevirir ve
-    /// StockTransactionType.Sale olarak düşer.
-    /// Stok düşümü İKİ AŞAMALIDIR: (1) tüm satırların TOPLAM ihtiyacı TEK seferde kontrol edilir
-    /// (atomiklik/verimlilik), (2) asıl düşüm SATIR BAZINDA yapılır - her StockTransaction kendi
-    /// OrderLineId'sini taşır ki ileride bu satır tek başına Zayi'ye çevrildiğinde (REST-137)
-    /// yalnızca o satırın tükettiği miktar geri alınabilsin.
+    /// Sipariş satırlarının stok tüketimini gerçekleştirir. 
+    /// Hem mutfağa gönderme hem de mutfağı atlayan doğrudan teslim aynı bu servisi çağırır.
+    /// "Hangi olay tetikledi" bilgisi bu servise hiç ulaşmaz. İkisi de aynı şekilde
+    /// ProductConsumptionResolver'a sorup şubeye özel stok kartlarına çevirir ve StockTransactionType.Sale olarak düşer.
     /// </summary>
     public class OrderLineStockConsumptionService : ITransientDependency
     {
@@ -77,7 +71,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Satırlardaki her ürün için ProductConsumptionResolver'ı (bkz. REST-201) çağırıp birim
+        /// Satırlardaki her ürün için ProductConsumptionResolver'ı çağırıp birim
         /// başına malzeme ihtiyacını alır, satırın gerçek miktarıyla çarpar ve şubeye özel
         /// Ingredient stok kaydına çevirir (bkz. InventoryManager.GetOrCreateIngredientAsync -
         /// resolver bu materyalizasyonu YAPMAZ, yalnızca "ne kadar" sorusunu cevaplar). Satır bazlı

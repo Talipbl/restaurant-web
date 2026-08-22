@@ -12,6 +12,7 @@ using Restaurant.Recipes;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
@@ -25,11 +26,13 @@ namespace Restaurant.Products.Tests.ApplicationServices;
 public class ProductsAppService_Tests : ProductIntegrationTestBase
 {
     private readonly IProductsAppService _productsAppService;
+    private readonly IProductVariantsAppService _productVariantsAppService;
     private readonly IProductAvailabilityAppService _availabilityAppService;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
+    private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
     private readonly QueryCountInterceptor _queryCounter;
@@ -38,11 +41,13 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     public ProductsAppService_Tests()
     {
         _productsAppService = GetRequiredService<IProductsAppService>();
+        _productVariantsAppService = GetRequiredService<IProductVariantsAppService>();
         _availabilityAppService = GetRequiredService<IProductAvailabilityAppService>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
+        _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
         _queryCounter = GetRequiredService<QueryCountInterceptor>();
@@ -634,6 +639,74 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         });
     }
 
+    [Fact]
+    public async Task Should_Include_Product_Variants_In_GetListAsync()
+    {
+        var productId = Guid.Empty;
+        var extraVariantId = Guid.Empty;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Variant Product", "VAR-LIST-001", category.Id));
+            productId = product.Id;
+
+            var extraVariant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Name = "Large",
+                Code = "VAR-LIST-001-L",
+                Price = 25m,
+                Unit = "pcs",
+                Currency = "TRY"
+            });
+            extraVariantId = extraVariant.Id;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _productsAppService.GetListAsync(new GetProductListInput { Filter = "VAR-LIST-001" });
+            var product = result.Items.Single(x => x.Id == productId);
+
+            product.Variants.Count.ShouldBe(2);
+            product.Variants.ShouldContain(x => x.IsDefault);
+            product.Variants.ShouldContain(x => x.Id == extraVariantId && x.Name == "Large");
+        });
+    }
+
+    [Fact]
+    public async Task GetAvailableProductsAsync_Should_Return_Effective_Price_For_Selected_Sales_Channel()
+    {
+        var ouId = Guid.NewGuid();
+        Guid productId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(
+                NewProduct("Channel Priced Product", "CHANNEL-PRICE-001", category.Id));
+            productId = product.Id;
+            var variant = await _productManager.GetDefaultVariantAsync(product.Id);
+
+            await _productManager.SetVariantPriceForChannelAsync(
+                variant.Id, ouId, salesChannel: null, price: 120m, validateMargin: false);
+            await _productManager.SetVariantPriceForChannelAsync(
+                variant.Id, ouId, SalesChannel.Phone, price: 150m, validateMargin: false);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+            var phoneResult = await _availabilityAppService.GetAvailableProductsAsync(
+                ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.Phone });
+            var onlineResult = await _availabilityAppService.GetAvailableProductsAsync(
+                ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.OnlinePlatform });
+
+            phoneResult.Items.Single(x => x.ProductId == productId).Price.ShouldBe(150m);
+            onlineResult.Items.Single(x => x.ProductId == productId).Price.ShouldBe(120m);
+        });
+    }
+
     /// <summary>
     /// REST-75: GetAvailableProductsAsync artık ürün başına ayrı kategori/ProductOrganizationUnit
     /// sorgusu atmıyor - sayfa başına sorgu sayısı ürün sayısından bağımsız (sabit) olmalı.
@@ -658,7 +731,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 await _productOrganizationUnitRepository.UpdateAsync(firstLink, autoSave: true);
 
                 _queryCounter.Reset();
-                await _availabilityAppService.GetAvailableProductsAsync(ouId, new GetProductListInput());
+                await _availabilityAppService.GetAvailableProductsAsync(
+                    ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.Phone });
                 var queriesForOneProduct = _queryCounter.Count;
 
                 for (var i = 2; i <= 5; i++)
@@ -672,7 +746,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 }
 
                 _queryCounter.Reset();
-                var fiveProductsResult = await _availabilityAppService.GetAvailableProductsAsync(ouId, new GetProductListInput());
+                var fiveProductsResult = await _availabilityAppService.GetAvailableProductsAsync(
+                    ouId, new GetProductListInput { SalesChannel = (int)SalesChannel.Phone });
                 var queriesForFiveProducts = _queryCounter.Count;
 
                 fiveProductsResult.Items.Count.ShouldBe(5);
@@ -931,6 +1006,53 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
             result.StockIngredientDefinitionName.ShouldBe(definition.Name);
             result.StockQuantity.ShouldBe(1m);
             result.StockUnitCode.ShouldBe("kg");
+        });
+    }
+
+    [Fact]
+    public async Task GetListAsync_Should_Return_DirectStockLink_And_Composite_Costs_For_Current_Branch()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var organizationUnitId = Guid.NewGuid();
+            _currentOu.Change(organizationUnitId);
+            var category = await CreateTestCategoryAsync();
+            var definition = await CreateTestIngredientDefinitionAsync("List Cost Ingredient");
+            var stock = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 20m, currency: "TRY")
+            {
+                OrganizationUnitId = organizationUnitId
+            };
+            await _ingredientRepository.InsertAsync(stock, autoSave: true);
+
+            var directStockInput = NewProduct("List Direct Stock", "LIST-DIRECT-001", category.Id);
+            directStockInput.StockMode = ProductStockMode.DirectStockLink;
+            directStockInput.StockIngredientDefinitionId = definition.Id;
+            directStockInput.StockQuantity = 2m;
+            directStockInput.StockUnitCode = "kg";
+            var directStockProduct = await _productsAppService.CreateAsync(directStockInput);
+            var directStockVariant = await _productManager.GetDefaultVariantAsync(directStockProduct.Id);
+            await _productManager.SetVariantPriceForChannelAsync(
+                directStockVariant.Id, organizationUnitId, salesChannel: null, price: 55m, validateMargin: false);
+
+            var compositeInput = NewProduct("List Composite", "LIST-COMBO-001", category.Id);
+            compositeInput.StockMode = ProductStockMode.Composite;
+            var compositeProduct = await _productsAppService.CreateAsync(compositeInput);
+            var compositeVariant = await _productManager.GetDefaultVariantAsync(compositeProduct.Id);
+            await _productVariantsAppService.SetComponentsAsync(compositeVariant.Id, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = directStockVariant.Id, Quantity = 2m }
+            });
+
+            var result = await _productsAppService.GetListAsync(new GetProductListInput
+            {
+                Filter = "List",
+                MaxResultCount = 20
+            });
+
+            var directStockListItem = result.Items.Single(x => x.Id == directStockProduct.Id);
+            directStockListItem.Price.ShouldBe(55m);
+            directStockListItem.Cost.ShouldBe(40m);
+            result.Items.Single(x => x.Id == compositeProduct.Id).Cost.ShouldBe(80m);
         });
     }
 

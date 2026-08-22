@@ -16,6 +16,7 @@ namespace Restaurant.Inventory.Repositories
         Task<List<IngredientWithDefinition>> GetListWithDefinitionAsync(
             bool? isActive = null,
             bool? isBelowReorderPoint = null,
+            Guid? preferredSupplierId = null,
             string? filter = null,
             string? sorting = null,
             int skipCount = 0,
@@ -25,6 +26,7 @@ namespace Restaurant.Inventory.Repositories
         Task<long> GetCountWithDefinitionAsync(
             bool? isActive = null,
             bool? isBelowReorderPoint = null,
+            Guid? preferredSupplierId = null,
             string? filter = null,
             CancellationToken cancellationToken = default);
 

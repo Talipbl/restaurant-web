@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
+using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Products.Entities
@@ -174,11 +175,11 @@ namespace Restaurant.Products.Entities
 
         public IReadOnlyList<Guid> OrganizationUnitIds => OrganizationUnits.Select(x => x.OrganizationUnitId).ToList();
 
-        public void SetOrganizationUnits(IEnumerable<Guid> organizationUnitIds)
+        public void SetOrganizationUnits(IEnumerable<Guid> organizationUnitIds, IGuidGenerator guidGenerator)
         {
             OrganizationUnits = organizationUnitIds
                 .Distinct()
-                .Select(ouId => new CampaignOrganizationUnit(Guid.NewGuid(), ouId))
+                .Select(ouId => new CampaignOrganizationUnit(guidGenerator.Create(), ouId))
                 .ToList();
         }
 
@@ -206,31 +207,31 @@ namespace Restaurant.Products.Entities
 
         public IReadOnlyList<Guid> ProductVariantIds => ProductVariants.Select(x => x.ProductVariantId).ToList();
 
-        public void SetProductVariants(IEnumerable<Guid> productVariantIds)
+        public void SetProductVariants(IEnumerable<Guid> productVariantIds, IGuidGenerator guidGenerator)
         {
             ProductVariants = productVariantIds
                 .Distinct()
-                .Select(id => new CampaignProductVariant(Guid.NewGuid(), id))
+                .Select(id => new CampaignProductVariant(guidGenerator.Create(), id))
                 .ToList();
         }
 
         public IReadOnlyList<Guid> CategoryIds => Categories.Select(x => x.CategoryId).ToList();
 
-        public void SetCategories(IEnumerable<Guid> categoryIds)
+        public void SetCategories(IEnumerable<Guid> categoryIds, IGuidGenerator guidGenerator)
         {
             Categories = categoryIds
                 .Distinct()
-                .Select(id => new CampaignCategory(Guid.NewGuid(), id))
+                .Select(id => new CampaignCategory(guidGenerator.Create(), id))
                 .ToList();
         }
 
         public IReadOnlyList<Guid> MenuIds => Menus.Select(x => x.MenuId).ToList();
 
-        public void SetMenus(IEnumerable<Guid> menuIds)
+        public void SetMenus(IEnumerable<Guid> menuIds, IGuidGenerator guidGenerator)
         {
             Menus = menuIds
                 .Distinct()
-                .Select(id => new CampaignMenu(Guid.NewGuid(), id))
+                .Select(id => new CampaignMenu(guidGenerator.Create(), id))
                 .ToList();
         }
 

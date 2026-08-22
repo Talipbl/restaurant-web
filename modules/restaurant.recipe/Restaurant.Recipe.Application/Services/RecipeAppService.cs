@@ -28,8 +28,6 @@ namespace Restaurant.Recipes.Services
         private readonly IRecipeRepository _recipeRepository;
         private readonly IRecipeVersionRepository _recipeVersionRepository;
         private readonly RecipeManager _recipeManager;
-
-        // ✅ Cross-module repositories (Application layer'da)
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly IRepository<Ingredient, Guid> _ingredientRepository;
         private readonly IRepository<Product, Guid> _productRepository;
@@ -39,8 +37,6 @@ namespace Restaurant.Recipes.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly IBackgroundJobManager _backgroundJobManager;
-
-        // ✅ Cross-module domain service
         private readonly ProductManager _productManager;
 
         public RecipeAppService(
@@ -82,22 +78,29 @@ namespace Restaurant.Recipes.Services
 
         public async Task<PagedResultDto<RecipeDto>> GetListAsync(GetRecipeListDto input)
         {
+            // Reçete aggregate'i IMultiOrganizationUnit ile filtrelenmediğinden, OU parametresi
+            // verilmezse repository tüm tenant reçetelerini döndürür. Listeleme her zaman aktif
+            // şube kapsamında yapılır; farklı bir şube için istek açıkça OrganizationUnitId ile
+            // gönderilmelidir.
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
             var totalCount = await _recipeRepository.GetCountAsync(
                 productVariantId: input.ProductVariantId,
                 isActive: input.IsActive,
-                organizationUnitId: input.OrganizationUnitId,
+                organizationUnitId: organizationUnitId,
                 filter: input.Filter);
 
             var recipes = await _recipeRepository.GetListAsync(
                 productVariantId: input.ProductVariantId,
                 isActive: input.IsActive,
-                organizationUnitId: input.OrganizationUnitId,
+                organizationUnitId: organizationUnitId,
                 filter: input.Filter,
                 skipCount: input.SkipCount,
                 maxResultCount: input.MaxResultCount);
 
             // Map to DTO with cross-module data - sayfa başına sabit sayıda toplu sorgu (bkz. REST-75)
-            var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes);
+            var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes, organizationUnitId);
 
             return new PagedResultDto<RecipeDto>(totalCount, recipeDtos);
         }
@@ -187,8 +190,6 @@ namespace Restaurant.Recipes.Services
 
             // 6. Domain validation (yalnızca yapısal - stok/maliyet kontrolü YOK, bkz. CalculateCostAsync)
             _recipeManager.ValidateRecipeStructure(recipe);
-
-            // 7. Persist
             await _recipeRepository.InsertAsync(recipe);
 
             // bkz. REST-179 - yeni reçetenin (kendisi üretim reçetesiyse) ve olası üst
@@ -206,16 +207,14 @@ namespace Restaurant.Recipes.Services
         {
             var recipe = await _recipeRepository.GetAsync(id);
 
-            // bkz. REST-177: versiyonlanacak alanların ESKİ halini, aşağıdaki hiçbir mutasyondan
-            // ÖNCE yakala (Items/SubRecipes listelerinin KOPYASI - ClearItems() orijinal listeyi
-            // temizler, referans değil kopya tutmazsak eski hali kaybederiz).
+            // versiyonlanacak alanların ESKİ halini, aşağıdaki hiçbir mutasyondan önce yakala
             var oldPortionSize = recipe.PortionSize;
             var oldPortionUnit = recipe.PortionUnit;
             var oldOutputIngredientDefinitionId = recipe.OutputIngredientDefinitionId;
             var oldItems = recipe.Items.ToList();
             var oldSubRecipes = recipe.SubRecipes.ToList();
 
-            // 1. Temel bilgileri güncelle (Name/Description BİLEREK versiyonlanmıyor - bkz. kabul kriteri)
+            // 1. Temel bilgileri güncelle
             recipe.SetName(input.Name);
             recipe.SetDescription(input.Description);
             recipe.SetPortionSize(input.PortionSize, input.PortionUnit);
@@ -1081,7 +1080,8 @@ namespace Restaurant.Recipes.Services
                     QuantityInBaseUnit = ic.QuantityInBaseUnit,
                     BaseUnitCode = ic.BaseUnitCode,
                     UnitCost = ic.UnitCost,
-                    TotalCost = ic.TotalCost
+                    TotalCost = ic.TotalCost,
+                    WastePercentage = ic.WastePercentage
                 }).ToList(),
                 SubRecipeCosts = costResult.SubRecipeCosts.Select(sc => new RecipeSubRecipeCostDto
                 {
@@ -1392,7 +1392,7 @@ namespace Restaurant.Recipes.Services
         {
             if (recipe.IsTenantWide)
             {
-                return targetOrganizationUnitId;
+                return targetOrganizationUnitId ?? _currentOu.Id;
             }
 
             if (targetOrganizationUnitId.HasValue && recipe.OrganizationUnitIds.Contains(targetOrganizationUnitId.Value))
@@ -1507,7 +1507,9 @@ namespace Restaurant.Recipes.Services
         /// sorguyu tek seferde (id listeleriyle) çalıştırıp sonucu bellekte eşleştiriyor - sayfa
         /// başına sorgu sayısı artık kayıt sayısından bağımsız (sabit).
         /// </summary>
-        private async Task<List<RecipeDto>> MapToRecipeDtoListWithDetailsAsync(List<Recipe> recipes)
+        private async Task<List<RecipeDto>> MapToRecipeDtoListWithDetailsAsync(
+            List<Recipe> recipes,
+            Guid? targetOrganizationUnitId = null)
         {
             if (recipes.Count == 0)
             {
@@ -1563,7 +1565,7 @@ namespace Restaurant.Recipes.Services
             // kaydından gelir - artık tek bir paylaşılan Product.Cost yok, her şubenin kendi maliyeti var.
             var effectiveOuByRecipeId = recipes.ToDictionary(
                 r => r.Id,
-                r => ResolveEffectiveOrganizationUnitId(r, targetOrganizationUnitId: null));
+                r => ResolveEffectiveOrganizationUnitId(r, targetOrganizationUnitId));
 
             // bkz. REST-202/203: ProductOrganizationUnit.Cost kaydı yalnızca çıktısı ProductVariant olan reçetelerde vardır.
             var costLookupPairs = recipes

@@ -17,9 +17,23 @@ namespace Restaurant.Inventory
         Sale = 2,          // Satış (sipariş)
         Adjustment = 3,    // Düzeltme/sayım
         Waste = 4,         // Fire/kayıp
-        Return = 5,        // İade
+        Return = 5,        // Müşteri iadesi (stok ARTIRIR) - bkz. REST-196: bu anlam DEĞİŞTİRİLMEDİ
         Transfer = 6,      // Şubeler arası transfer (bkz. REST-147/170) - yalnızca StockTransfer belgesi üzerinden oluşur
-        Production = 7     // Üretim/Prep (bkz. REST-175) - bileşen düşümü VE ara ürün girişi için; yalnızca ProductionOrder belgesi üzerinden oluşur
+        Production = 7,    // Üretim/Prep (bkz. REST-175) - bileşen düşümü VE ara ürün girişi için; yalnızca ProductionOrder belgesi üzerinden oluşur
+        SupplierReturn = 8 // Tedarikçiye iade (bkz. REST-196) - stok AZALTIR, kabul fiyatı üzerinden değerlenir; yalnızca SupplierReturn belgesi üzerinden oluşur
+    }
+
+    /// <summary>
+    /// Tedarikçiye iade nedeni (bkz. REST-196). SupplierReturnLine bazında tutulur - tek belgede
+    /// farklı malzemelerin farklı nedenleri olabilir (bkz. Order.WasteReason ile aynı granülerlik).
+    /// </summary>
+    public enum SupplierReturnReasonType
+    {
+        Damaged = 1,      // Bozuk
+        ShortWeight = 2,  // Eksik gramaj
+        WrongItem = 3,    // Yanlış ürün
+        Expired = 4,      // Tarih geçmiş
+        Other = 5         // Diğer - ReasonNote zorunlu
     }
 
     /// <summary>
@@ -84,7 +98,7 @@ namespace Restaurant.Inventory
     }
 
     /// <summary>
-    /// AB'nin bildirimi zorunlu 14 majör alerjeni (bkz. REST-179). Bitmask - bir malzeme/ürün
+    /// AB'nin bildirimi zorunlu 14 majör alerjeni. Bitmask - bir malzeme/ürün
     /// birden fazla alerjen taşıyabilir, tek bir `long` kolonda saklanır.
     /// </summary>
     [Flags]

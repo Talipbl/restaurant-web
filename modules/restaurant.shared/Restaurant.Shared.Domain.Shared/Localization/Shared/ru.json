@@ -5,6 +5,9 @@
     "Shared:OrganizationUnit:CurrentNotSelected": "Необходимо выбрать организационную единицу. Укажите её через заголовок '{Header}'.",
     "Shared:OrganizationUnit:CannotMoveToSelf": "Организационную единицу нельзя переместить саму в себя",
     "Shared:OrganizationUnit:CannotMoveToDescendant": "Организационную единицу нельзя переместить в одно из её собственных дочерних подразделений",
-    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Пользователь '{UserName}' уже является членом организационной единицы '{OrganizationUnitName}'"
+    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Пользователь '{UserName}' уже является членом организационной единицы '{OrganizationUnitName}'",
+
+    "Shared:BranchOperation:AlreadyFrozen": "Организационная единица '{OrganizationUnitId}' уже заморожена",
+    "Shared:BranchOperation:StockFrozen": "Организационная единица '{OrganizationUnitId}' заморожена с {FrozenAt} из-за инвентаризации, эта операция невозможна"
   }
 }

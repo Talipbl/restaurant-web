@@ -26,6 +26,10 @@ public class ProcurementPermissionDefinitionProvider : PermissionDefinitionProvi
         goodsReceipts.AddChild(ProcurementPermissions.GoodsReceipts.View, L("Permission:View"));
         goodsReceipts.AddChild(ProcurementPermissions.GoodsReceipts.Create, L("Permission:Create"));
 
+        var supplierReturns = myGroup.AddPermission(ProcurementPermissions.SupplierReturns.Default, L("Permission:SupplierReturns"));
+        supplierReturns.AddChild(ProcurementPermissions.SupplierReturns.View, L("Permission:View"));
+        supplierReturns.AddChild(ProcurementPermissions.SupplierReturns.Create, L("Permission:Create"));
+
         var orderSuggestions = myGroup.AddPermission(ProcurementPermissions.OrderSuggestions.Default, L("Permission:OrderSuggestions"));
         orderSuggestions.AddChild(ProcurementPermissions.OrderSuggestions.View, L("Permission:View"));
     }

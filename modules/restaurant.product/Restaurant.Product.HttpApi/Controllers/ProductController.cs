@@ -201,9 +201,9 @@ namespace Restaurant.Products.Controllers
 
         /// <summary>bkz. REST-184 - kombo/set menü varyantının (StockMode=Composite) tüm bileşenleri</summary>
         [HttpGet("variants/{id}/components")]
-        public async Task<List<ProductComponentDto>> GetVariantComponentsAsync(Guid id)
+        public async Task<List<ProductComponentDto>> GetVariantComponentsAsync(Guid id, [FromQuery] Guid? organizationUnitId = null)
         {
-            return await _productVariantsAppService.GetComponentsAsync(id);
+            return await _productVariantsAppService.GetComponentsAsync(id, organizationUnitId);
         }
 
         /// <summary>Tam replace - TAM liste gönderilir, gönderilmeyen bileşenler kaldırılır</summary>

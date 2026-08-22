@@ -33,5 +33,12 @@ namespace Restaurant.Inventory.Repositories
 
         /// <summary>Transfer numarası üretiminde kullanılan, kaynak şubede belirli bir tarihte oluşturulmuş transfer sayısı.</summary>
         Task<int> GetCountForDateAsync(Guid sourceOrganizationUnitId, DateTime date, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// bkz. REST-209 - bu şubeye "yolda" olan (gönderilmiş ama henüz teslim alınmamış) transfer
+        /// sayısı. Mevcut GetCountAsync kaynak-VEYA-hedef karıştırdığından (bkz. sınıf üstü doc)
+        /// yalnızca HEDEF tarafı için bu ayrı metot gerekiyor.
+        /// </summary>
+        Task<int> GetIncomingInTransitCountAsync(Guid destinationOrganizationUnitId, CancellationToken cancellationToken = default);
     }
 }

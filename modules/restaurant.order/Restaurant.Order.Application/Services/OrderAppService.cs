@@ -164,7 +164,7 @@ namespace Restaurant.Order.Services
         {
             var order = await _orderRepository.GetAsync(id);
 
-            var lines = _orderManager.FireLines(order, input.LineIds);
+            var lines = await _orderManager.FireLinesAsync(order, input.LineIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             await _localEventBus.PublishAsync(
@@ -231,7 +231,7 @@ namespace Restaurant.Order.Services
                 }
             }
 
-            var lines = _orderManager.DeliverLinesDirectly(order, input.LineIds);
+            var lines = await _orderManager.DeliverLinesDirectlyAsync(order, input.LineIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             await _localEventBus.PublishAsync(
@@ -366,6 +366,23 @@ namespace Restaurant.Order.Services
                 OrderCount = orders.Count,
                 LineCount = eligibleLines.Count
             };
+        }
+
+        /// <summary>
+        /// bkz. REST-208 - EnsureProductAvailableForSaleAsync ile aynı desen: OU açıkça parametre
+        /// olarak geldiğinden ambient IMultiOrganizationUnit filtresi devre dışı bırakılıp tüm açık
+        /// siparişler çekilip bellekte OU'ya göre sayılır (bkz. GetDiscountMarginReportAsync'teki
+        /// aynı in-memory filtreleme emsali - IOrderRepository.GetCountAsync'e OU parametresi yok).
+        /// </summary>
+        public virtual async Task<int> GetOpenOrderCountAsync(Guid organizationUnitId)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var openOrders = await _orderRepository.GetListAsync(
+                    status: (int)OrderStatus.Open, maxResultCount: int.MaxValue);
+
+                return openOrders.Count(o => o.OrganizationUnitId == organizationUnitId);
+            }
         }
 
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)

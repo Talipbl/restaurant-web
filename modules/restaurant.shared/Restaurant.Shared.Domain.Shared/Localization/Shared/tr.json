@@ -40,6 +40,7 @@
     "BackToList": "Listeye Dön",
     "Permission:Shared": "Paylaşılan Modül",
     "Permission:OrganizationUnits": "Organizasyon Birimleri",
+    "Permission:OrganizationUnits.View": "Görüntüle",
     "Permission:OrganizationUnits.Create": "Oluştur",
     "Permission:OrganizationUnits.Edit": "Düzenle",
     "Permission:OrganizationUnits.Delete": "Sil",
@@ -50,6 +51,9 @@
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
     "Shared:OrganizationUnit:CannotMoveToSelf": "Bir organizasyon birimi kendi altına taşınamaz",
     "Shared:OrganizationUnit:CannotMoveToDescendant": "Bir organizasyon birimi kendi alt birimlerinden birinin altına taşınamaz",
-    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'"
+    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'",
+
+    "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
+    "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez"
   }
 }

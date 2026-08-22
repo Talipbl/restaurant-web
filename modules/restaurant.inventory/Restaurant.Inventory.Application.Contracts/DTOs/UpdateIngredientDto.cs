@@ -46,5 +46,11 @@ namespace Restaurant.Inventory.Dtos
         public decimal? ProteinPerBaseUnit { get; set; }
         public decimal? FatPerBaseUnit { get; set; }
         public decimal? CarbsPerBaseUnit { get; set; }
+
+        /// <summary>
+        /// Bu tanımın stok kaydı bulunması gereken şubeler. Null bırakılırsa mevcut kapsam
+        /// korunur; boş gönderilirse aktif şube (yoksa düzenlenen kaydın şubesi) kullanılır.
+        /// </summary>
+        public List<Guid>? OrganizationUnitIds { get; set; }
     }
 }

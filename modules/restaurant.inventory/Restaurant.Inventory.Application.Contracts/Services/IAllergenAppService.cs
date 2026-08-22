@@ -5,7 +5,7 @@ using Volo.Abp.Application.Services;
 
 namespace Restaurant.Inventory.Services
 {
-    /// <summary>bkz. REST-179 - ürün alerjen/nutrisyon bilgisi (türetilen ∪ elle eklenen, şubeye özel).</summary>
+    /// <summary>Ürün alerjen/nutrisyon bilgisi</summary>
     public interface IAllergenAppService : IApplicationService
     {
         /// <summary>Ambient şubede ürünün türetilen ∪ elle eklenen alerjen/nutrisyon bilgisi.</summary>

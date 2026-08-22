@@ -275,6 +275,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             costDto.TotalCost.ShouldBe(1250m);
             costDto.CostPerPortion.ShouldBe(1250m);
             costDto.ItemCosts.Single().TotalCost.ShouldBe(1250m);
+            costDto.ItemCosts.Single().UnitCost.ShouldBe(10m);
+            costDto.ItemCosts.Single().WastePercentage.ShouldBe(20m);
         });
     }
 
@@ -813,6 +815,70 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             result.Items.ShouldContain(r => r.Id == tenantWide.Id);
             result.Items.ShouldNotContain(r => r.Id == branch1Recipe.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Default_List_To_Current_OrganizationUnit_When_No_OrganizationUnit_Filter_Is_Provided()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch1 = await CreateTestOrganizationUnitAsync("Default Scope Branch 1");
+            var branch2 = await CreateTestOrganizationUnitAsync("Default Scope Branch 2");
+            var ingredient = await CreateTestIngredientAsync("Default Scope Ingredient", "ING-DEFAULT-SCOPE", unitCost: 1m);
+
+            var tenantWideProduct = await CreateTestProductAsync("Tenant Wide Scope Product", "TWSCOPE-PRD");
+            var tenantWideRecipe = await _recipeAppService.CreateAsync(
+                NewRecipe(tenantWideProduct.Id, ingredient.Id, applyToAllOrganizationUnits: true));
+
+            _currentOu.Change(branch1.Id);
+            var branch1Product = await CreateTestProductAsync("Default Scope Product 1", "DFSCOPE-PRD-1");
+            var branch1Recipe = await _recipeAppService.CreateAsync(NewRecipe(branch1Product.Id, ingredient.Id));
+
+            _currentOu.Change(branch2.Id);
+            var branch2Product = await CreateTestProductAsync("Default Scope Product 2", "DFSCOPE-PRD-2");
+            var branch2Recipe = await _recipeAppService.CreateAsync(NewRecipe(branch2Product.Id, ingredient.Id));
+
+            _currentOu.Change(branch1.Id);
+            var result = await _recipeAppService.GetListAsync(new GetRecipeListDto());
+
+            result.Items.ShouldContain(r => r.Id == tenantWideRecipe.Id);
+            result.Items.ShouldContain(r => r.Id == branch1Recipe.Id);
+            result.Items.ShouldNotContain(r => r.Id == branch2Recipe.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Return_Selected_Branch_Cost_For_TenantWide_Recipe_In_List()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch1 = await CreateTestOrganizationUnitAsync("Cost Branch 1");
+            var branch2 = await CreateTestOrganizationUnitAsync("Cost Branch 2");
+            var productVariant = await CreateTestProductAsync("Tenant Wide Cost Product", "TWCOST-PRD");
+            var ingredient = await CreateTestIngredientAsync("Tenant Wide Cost Ingredient", "ING-TWCOST", unitCost: 1m);
+
+            var recipe = await _recipeAppService.CreateAsync(
+                NewRecipe(productVariant.Id, ingredient.Id, applyToAllOrganizationUnits: true));
+
+            var branch1Link = new ProductOrganizationUnit(Guid.NewGuid(), productVariant.Id, branch1.Id);
+            branch1Link.UpdateCost(125m, "TRY", recipe.Id, recipe.CurrentVersionNumber);
+            await _productOrganizationUnitRepository.InsertAsync(branch1Link, autoSave: true);
+
+            var branch2Link = new ProductOrganizationUnit(Guid.NewGuid(), productVariant.Id, branch2.Id);
+            branch2Link.UpdateCost(275m, "EUR", recipe.Id, recipe.CurrentVersionNumber);
+            await _productOrganizationUnitRepository.InsertAsync(branch2Link, autoSave: true);
+
+            _currentOu.Change(branch1.Id);
+
+            var result = await _recipeAppService.GetListAsync(new GetRecipeListDto
+            {
+                OrganizationUnitId = branch2.Id
+            });
+
+            var listedRecipe = result.Items.Single(r => r.Id == recipe.Id);
+            listedRecipe.CostPerPortion.ShouldBe(275m);
+            listedRecipe.Currency.ShouldBe("EUR");
         });
     }
 

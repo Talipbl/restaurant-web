@@ -5,11 +5,6 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-184 - bir kombo/set menü varyantının (StockMode=Composite) bileşeni: BAŞKA bir
-    /// ProductVariant'tan ne kadar. BAĞIMSIZ bir aggregate root - ProductVariantPrice/ModifierOption
-    /// İLE AYNI desen (bileşen listesi tam-liste-diff'lenecek, EF owned-koleksiyon karışık ekle/
-    /// güncelle riskinden kaçınmak için, bkz. ModifierOption sınıf üstü açıklaması).
-    ///
     /// Doğrudan döngü (ComponentProductVariantId == ProductVariantId) burada anlık reddedilir;
     /// TRANSİTİF döngüler (A -> B -> A) ve derinlik aşımı, Recipe.AddSubRecipe/RecipeAppService'in
     /// İKİ KATMANLI savunmasıyla AYNI şekilde, application katmanında (ProductVariantsAppService.

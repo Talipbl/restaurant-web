@@ -323,6 +323,21 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.Description)
                 .HasMaxLength(SupplierConsts.MaxDescriptionLength);
 
+            b.Property(x => x.TaxOffice)
+                .HasMaxLength(SupplierConsts.MaxTaxOfficeLength);
+
+            b.Property(x => x.ContactPerson)
+                .HasMaxLength(SupplierConsts.MaxContactPersonLength);
+
+            b.Property(x => x.PhoneNumber)
+                .HasMaxLength(SupplierConsts.MaxPhoneNumberLength);
+
+            b.Property(x => x.Email)
+                .HasMaxLength(SupplierConsts.MaxEmailLength);
+
+            b.Property(x => x.Address)
+                .HasMaxLength(SupplierConsts.MaxAddressLength);
+
             b.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 
@@ -730,6 +745,133 @@ public static class InventoryDbContextModelCreatingExtensions
             //b.HasQueryFilter(x => !x.IsDeleted);
         });
 
+        builder.Entity<SupplierReturn>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "SupplierReturns", InventoryDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.GoodsReceiptId)
+                .IsRequired();
+
+            b.Property(x => x.SupplierId)
+                .IsRequired();
+
+            b.Property(x => x.ReturnDate)
+                .IsRequired();
+
+            b.Property(x => x.DocumentNumber)
+                .IsRequired()
+                .HasMaxLength(SupplierReturnConsts.MaxDocumentNumberLength);
+
+            b.Property(x => x.Notes)
+                .HasMaxLength(SupplierReturnConsts.MaxNotesLength)
+                .IsRequired(false);
+
+            b.Property(x => x.TotalAmount)
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
+
+            /* ========================================
+             * RELATIONSHIPS
+             * ======================================== */
+
+            // GoodsReceipt/Supplier silinemez - geçmiş iadeler raporlama/mutabakat için korunmalı
+            // (bkz. GoodsReceipt -> PurchaseOrder ile aynı gerekçe).
+            b.HasOne<GoodsReceipt>()
+                .WithMany()
+                .HasForeignKey(x => x.GoodsReceiptId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne<Supplier>()
+                .WithMany()
+                .HasForeignKey(x => x.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            b.HasIndex(x => x.GoodsReceiptId)
+                .HasDatabaseName("IX_SupplierReturns_GoodsReceiptId");
+
+            b.HasIndex(x => x.SupplierId)
+                .HasDatabaseName("IX_SupplierReturns_SupplierId");
+
+            b.HasIndex(x => x.DocumentNumber)
+                .HasDatabaseName("IX_SupplierReturns_DocumentNumber");
+
+            /* ========================================
+             * OWNED COLLECTION: Lines
+             * ======================================== */
+
+            b.OwnsMany(x => x.Lines, line =>
+            {
+                line.ToTable(
+                    InventoryDbProperties.DbTablePrefix + "SupplierReturnLines",
+                    InventoryDbProperties.DbSchema
+                );
+
+                line.WithOwner().HasForeignKey("SupplierReturnId");
+
+                line.HasKey(x => x.Id);
+                line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                line.Property(x => x.GoodsReceiptLineId)
+                    .IsRequired();
+
+                line.Property(x => x.IngredientDefinitionId)
+                    .IsRequired();
+
+                line.Property(x => x.Quantity)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.PurchaseUnitCode)
+                    .IsRequired()
+                    .HasMaxLength(SupplierIngredientConsts.MaxPurchaseUnitCodeLength);
+
+                line.Property(x => x.UnitCostAtReceipt)
+                    .HasPrecision(18, 4)
+                    .IsRequired();
+
+                line.Property(x => x.ReasonType)
+                    .IsRequired();
+
+                line.Property(x => x.ReasonNote)
+                    .HasMaxLength(SupplierReturnConsts.MaxReasonNoteLength)
+                    .IsRequired(false);
+
+                line.Property(x => x.LineAmount)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                line.HasOne<IngredientDefinition>()
+                    .WithMany()
+                    .HasForeignKey(x => x.IngredientDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                line.HasIndex("SupplierReturnId")
+                    .HasDatabaseName("IX_SupplierReturnLines_SupplierReturnId");
+
+                line.HasIndex(x => x.IngredientDefinitionId)
+                    .HasDatabaseName("IX_SupplierReturnLines_IngredientDefinitionId");
+
+                line.HasIndex(x => x.GoodsReceiptLineId)
+                    .HasDatabaseName("IX_SupplierReturnLines_GoodsReceiptLineId");
+            });
+
+            // Soft delete filtresi (ABP otomatik ekler)
+            //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
         builder.Entity<StockCount>(b =>
         {
             //Configure table & schema name
@@ -764,6 +906,13 @@ public static class InventoryDbContextModelCreatingExtensions
                 .IsRequired(false);
 
             b.Property(x => x.ApprovedAt)
+                .IsRequired(false);
+
+            // bkz. REST-208 - private property, EF Core'a string-tabanlı Property() ile mapleniyor
+            // (ConfigureByConvention yalnızca public property'leri otomatik yakalar). Yalnızca kısmi
+            // sayımda dolu; sorgulanmaz, tek okuyucusu StockCountAppService.StartAsync.
+            b.Property<string>("ScopeIngredientIdsCsv")
+                .HasColumnName("ScopeIngredientIds")
                 .IsRequired(false);
 
             /* ========================================

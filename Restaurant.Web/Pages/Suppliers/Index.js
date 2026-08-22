@@ -189,6 +189,11 @@
         document.getElementById('EditingSupplier_IsActive').value = record.isActive;
         document.getElementById('EditingSupplier_Title').value = record.title;
         document.getElementById('EditingSupplier_IdentityNumber').value = record.identityNumber;
+        document.getElementById('EditingSupplier_TaxOffice').value = record.taxOffice || '';
+        document.getElementById('EditingSupplier_ContactPerson').value = record.contactPerson || '';
+        document.getElementById('EditingSupplier_PhoneNumber').value = record.phoneNumber || '';
+        document.getElementById('EditingSupplier_Email').value = record.email || '';
+        document.getElementById('EditingSupplier_Address').value = record.address || '';
         document.getElementById('EditingSupplier_Description').value = record.description || '';
         editSupplierModal.show();
     }
@@ -198,6 +203,11 @@
             title: document.getElementById('EditingSupplier_Title').value,
             identityNumber: document.getElementById('EditingSupplier_IdentityNumber').value,
             code: document.getElementById('EditingSupplier_Code').value,
+            taxOffice: document.getElementById('EditingSupplier_TaxOffice').value,
+            contactPerson: document.getElementById('EditingSupplier_ContactPerson').value,
+            phoneNumber: document.getElementById('EditingSupplier_PhoneNumber').value,
+            email: document.getElementById('EditingSupplier_Email').value,
+            address: document.getElementById('EditingSupplier_Address').value,
             description: document.getElementById('EditingSupplier_Description').value,
             isActive: document.getElementById('EditingSupplier_IsActive').value === 'true'
         };
@@ -221,6 +231,11 @@
             title: document.getElementById('NewSupplier_Title').value,
             identityNumber: document.getElementById('NewSupplier_IdentityNumber').value,
             code: document.getElementById('NewSupplier_Code').value,
+            taxOffice: document.getElementById('NewSupplier_TaxOffice').value,
+            contactPerson: document.getElementById('NewSupplier_ContactPerson').value,
+            phoneNumber: document.getElementById('NewSupplier_PhoneNumber').value,
+            email: document.getElementById('NewSupplier_Email').value,
+            address: document.getElementById('NewSupplier_Address').value,
             description: document.getElementById('NewSupplier_Description').value
         };
     }

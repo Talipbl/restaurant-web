@@ -55,6 +55,25 @@ public class ModifierGroupsAppService_Tests : ProductIntegrationTestBase
     }
 
     [Fact]
+    public async Task Should_Create_ModifierGroup_With_IngredientDelta()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var dto = NewGroupDto();
+            dto.Options[0].IngredientDeltas.Add(new CreateOrUpdateModifierIngredientDeltaDto
+            {
+                IngredientDefinitionId = Guid.NewGuid(),
+                DeltaQuantity = 1m,
+                UnitCode = "pcs"
+            });
+
+            var created = await _modifierGroupsAppService.CreateAsync(dto);
+
+            created.Options.Single().IngredientDeltas.ShouldHaveSingleItem();
+        });
+    }
+
+    [Fact]
     public async Task Should_Throw_When_Creating_With_Duplicate_Code()
     {
         await WithUnitOfWorkAsync(async () =>
@@ -110,6 +129,43 @@ public class ModifierGroupsAppService_Tests : ProductIntegrationTestBase
             updated.Options.Count.ShouldBe(2);
             updated.Options.ShouldContain(o => o.Id == existingOptionId && o.Name == "Bol Peynir");
             updated.Options.ShouldContain(o => o.Name == "Ekstra Sos");
+        });
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Should_Add_IngredientDelta_To_Existing_Option()
+    {
+        ModifierGroupDto created = null!;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            created = await _modifierGroupsAppService.CreateAsync(NewGroupDto());
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var updateDto = NewGroupDto(code: created.Code);
+            updateDto.Options = new List<CreateOrUpdateModifierOptionDto>
+            {
+                new()
+                {
+                    Id = created.Options[0].Id,
+                    Name = created.Options[0].Name,
+                    IngredientDeltas = new List<CreateOrUpdateModifierIngredientDeltaDto>
+                    {
+                        new()
+                        {
+                            IngredientDefinitionId = Guid.NewGuid(),
+                            DeltaQuantity = 1m,
+                            UnitCode = "pcs"
+                        }
+                    }
+                }
+            };
+
+            var updated = await _modifierGroupsAppService.UpdateAsync(created.Id, updateDto);
+
+            updated.Options.Single().IngredientDeltas.ShouldHaveSingleItem();
+            updated.Options.Single().IngredientDeltas.Single().UnitCode.ShouldBe("pcs");
         });
     }
 

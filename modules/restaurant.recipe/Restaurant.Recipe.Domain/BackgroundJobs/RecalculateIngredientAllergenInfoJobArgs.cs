@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Restaurant.Recipes.BackgroundJobs
 {
     /// <summary>
-    /// bkz. REST-179 - iki farklı tetikleyici tek job'ta birleşir: bir ham malzemenin alerjen/
+    /// İki farklı tetikleyici tek job'ta birleşir: bir ham malzemenin alerjen/
     /// nutrisyon etiketi ELLE değiştiğinde (<see cref="IngredientDefinitionIds"/> - ilk hop
     /// IRecipeRepository.GetListByIngredientDefinitionIdAsync ile bulunur) VEYA bir reçetenin
     /// yapısı değiştiğinde (<see cref="RecipeIds"/> - reçetenin kendisi doğrudan derinlik-0 olarak

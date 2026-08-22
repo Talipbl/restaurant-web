@@ -37,6 +37,7 @@ namespace Restaurant.Products.Services
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
+        private readonly ProductVariantCostResolver _productVariantCostResolver;
 
         public ProductVariantsAppService(
             IProductVariantRepository productVariantRepository,
@@ -49,7 +50,8 @@ namespace Restaurant.Products.Services
             IRepository<Product, Guid> productRepository,
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            ProductVariantCostResolver productVariantCostResolver)
         {
             _productVariantRepository = productVariantRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -62,6 +64,7 @@ namespace Restaurant.Products.Services
             _productManager = productManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
+            _productVariantCostResolver = productVariantCostResolver;
         }
 
         public async Task<List<ProductVariantDto>> GetListAsync(Guid productId)
@@ -235,8 +238,8 @@ namespace Restaurant.Products.Services
             await _productManager.DeleteVariantPriceAsync(priceId);
         }
 
-        /// <summary>bkz. REST-184 - bir kombo/set menü varyantının TÜM bileşenleri.</summary>
-        public async Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId)
+        /// <summary>Bir kombo/set menü varyantının TÜM bileşenleri.</summary>
+        public async Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId, Guid? organizationUnitId = null)
         {
             await _productVariantRepository.GetAsync(compositeVariantId);
 
@@ -245,7 +248,7 @@ namespace Restaurant.Products.Services
             var dtos = new List<ProductComponentDto>();
             foreach (var component in components)
             {
-                dtos.Add(await MapToComponentDtoAsync(component));
+                dtos.Add(await MapToComponentDtoAsync(component, organizationUnitId ?? _currentOu.Id));
             }
 
             return dtos;
@@ -342,7 +345,7 @@ namespace Restaurant.Products.Services
             }
         }
 
-        private async Task<ProductComponentDto> MapToComponentDtoAsync(ProductComponent component)
+        private async Task<ProductComponentDto> MapToComponentDtoAsync(ProductComponent component, Guid? organizationUnitId = null)
         {
             var dto = new ProductComponentDto
             {
@@ -358,6 +361,17 @@ namespace Restaurant.Products.Services
                 dto.ComponentProductVariantName = componentProduct != null
                     ? BuildVariantDisplayName(componentProduct.Name, componentVariant.Name)
                     : componentVariant.Code;
+
+                // Reçeteli ürünlerin maliyeti ProductOrganizationUnit'te tutulur. Doğrudan stok bağlı
+                // ürünler ise bu alanı hiç yazmaz; maliyetleri şubedeki Ingredient.UnitCost'tan gelir.
+                // Kombo bileşeni de olabileceğinden maliyet, bileşenin stok moduna göre çözülür.
+                if (organizationUnitId.HasValue)
+                {
+                    var resolvedCost = await _productVariantCostResolver.ResolveAsync(
+                        componentVariant, organizationUnitId.Value);
+                    dto.ComponentCost = resolvedCost?.Cost;
+                    dto.CostCurrency = resolvedCost?.Currency;
+                }
             }
 
             return dto;

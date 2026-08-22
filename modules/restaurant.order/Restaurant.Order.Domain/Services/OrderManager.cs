@@ -51,6 +51,7 @@ namespace Restaurant.Order.Services
         private readonly ITableRepository _tableRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ISettingProvider _settingProvider;
+        private readonly IBranchOperationGuard _branchOperationGuard;
 
         public OrderManager(
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
@@ -68,7 +69,8 @@ namespace Restaurant.Order.Services
             IRepository<Campaign, Guid> campaignRepository,
             ITableRepository tableRepository,
             IDataFilter dataFilter,
-            ISettingProvider settingProvider)
+            ISettingProvider settingProvider,
+            IBranchOperationGuard branchOperationGuard)
         {
             _organizationUnitRepository = organizationUnitRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -86,6 +88,7 @@ namespace Restaurant.Order.Services
             _tableRepository = tableRepository;
             _dataFilter = dataFilter;
             _settingProvider = settingProvider;
+            _branchOperationGuard = branchOperationGuard;
         }
 
         /// <summary>
@@ -98,6 +101,11 @@ namespace Restaurant.Order.Services
             Guid? tableId = null,
             SalesChannel salesChannel = SalesChannel.InStore)
         {
+            // bkz. REST-210 - yeni sipariş stoğa gideceğinden, şube "Sayımda" iken açılamaz. Order,
+            // Inventory'ye bağımlı olmadan (bkz. OrderApplicationModule DependsOn - değişmez)
+            // doğrudan Shared'daki guard'a bakar.
+            await _branchOperationGuard.EnsureStockOperationsAllowedAsync(organizationUnitId);
+
             var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
             var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId, salesChannel);
 
@@ -202,6 +210,9 @@ namespace Restaurant.Order.Services
             decimal quantity,
             List<Guid>? selectedModifierOptionIds = null)
         {
+            // bkz. REST-210 - mevcut adisyona satır eklemek de stoğa gidecek, aynı guard uygulanır.
+            await _branchOperationGuard.EnsureStockOperationsAllowedAsync(order.OrganizationUnitId);
+
             var variant = await _productVariantRepository.GetAsync(productVariantId);
             await EnsureVariantIsOnAnActiveMenuAsync(variant.Id, order.OrganizationUnitId, order.SalesChannel);
             var unitCost = await GetProductCostAsync(productVariantId, order.OrganizationUnitId);
@@ -488,9 +499,15 @@ namespace Restaurant.Order.Services
         /// olmadığını bilemeyeceğinden, damga "mutfağa gönderildi" anlamına gelir, "stok düşüldü"
         /// anlamına gelmez). Geriye dönen liste, OrderAppService'in OrderLineFiredEto yayınlaması
         /// için kullanılır.
+        ///
+        /// bkz. REST-210 - mutfağa geçiş asıl stok hareketini TETİKLEYEN adım olduğundan guard
+        /// burada da uygulanır (bu yüzden metot async'e çevrildi - tek çağıran yer
+        /// OrderAppService.FireLinesAsync).
         /// </summary>
-        public virtual IReadOnlyList<OrderLine> FireLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        public virtual async Task<IReadOnlyList<OrderLine>> FireLinesAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
+            await _branchOperationGuard.EnsureStockOperationsAllowedAsync(order.OrganizationUnitId);
+
             var lines = ResolveLines(order, lineIds);
             order.FireLines(lines, Clock.Now);
             return lines;
@@ -517,9 +534,16 @@ namespace Restaurant.Order.Services
         /// ürünlerin bu yola girebileceğinin (StockMode) doğrulanması OrderAppService'te (cross-module)
         /// yapılır - bu metod çağrıldığında zaten doğrulanmış olduğunu varsayar. Geriye dönen liste,
         /// OrderAppService'in OrderLineDeliveredEto yayınlaması için kullanılır.
+        ///
+        /// bkz. REST-210 - mutfaksız ürünler için bu, FireLinesAsync'in TAM fonksiyonel eşdeğeri
+        /// (stok hareketini tetikleyen adım burası) - aynı guard, aynı gerekçeyle uygulanır. Guard
+        /// olmadan Order satırı "Teslim Edildi" işaretlerdi ama Inventory'nin event handler'ı
+        /// REST-209 guard'ına takılıp stok hiç düşmezdi - sessiz bir tutarsızlık.
         /// </summary>
-        public virtual IReadOnlyList<OrderLine> DeliverLinesDirectly(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        public virtual async Task<IReadOnlyList<OrderLine>> DeliverLinesDirectlyAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
+            await _branchOperationGuard.EnsureStockOperationsAllowedAsync(order.OrganizationUnitId);
+
             var lines = ResolveLines(order, lineIds);
             order.DeliverLinesDirectly(lines, Clock.Now);
             return lines;

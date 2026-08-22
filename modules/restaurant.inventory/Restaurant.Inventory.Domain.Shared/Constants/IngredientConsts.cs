@@ -28,7 +28,17 @@ namespace Restaurant.Inventory
         // 11 = TCKN
         public const int IdentityNumberLength = 11;
 
-        public static int MaxDescriptionLength = 100;
+        public const int MaxDescriptionLength = 1000;
+
+        public const int MaxTaxOfficeLength = 100;
+
+        public const int MaxContactPersonLength = 150;
+
+        public const int MaxPhoneNumberLength = 30;
+
+        public const int MaxEmailLength = 256;
+
+        public const int MaxAddressLength = 500;
     }
 
     public static class SupplierIngredientConsts
@@ -52,6 +62,15 @@ namespace Restaurant.Inventory
         public const int MaxDocumentNumberLength = 50;
 
         public const int MaxNotesLength = 1000;
+    }
+
+    public static class SupplierReturnConsts
+    {
+        public const int MaxDocumentNumberLength = 50;
+
+        public const int MaxNotesLength = 1000;
+
+        public const int MaxReasonNoteLength = 500;
     }
 
     public static class StockCountConsts

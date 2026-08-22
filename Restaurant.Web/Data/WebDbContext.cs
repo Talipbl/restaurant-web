@@ -9,6 +9,7 @@ using Restaurant.Products.Entities;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Shared.Entities;
 using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
@@ -70,6 +71,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<GoodsReceipt> GoodsReceipts { get; set; }
 
+    public DbSet<SupplierReturn> SupplierReturns { get; set; }
+
     public DbSet<StockCount> StockCounts { get; set; }
 
     public DbSet<StockTransfer> StockTransfers { get; set; }
@@ -83,6 +86,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<OrderEntity> Orders { get; set; }
     public DbSet<OrderSequenceEntity> OrderSequences { get; set; }
     public DbSet<OrderTableEntity> Tables { get; set; }
+
+    public DbSet<BranchOperationState> BranchOperationStates { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

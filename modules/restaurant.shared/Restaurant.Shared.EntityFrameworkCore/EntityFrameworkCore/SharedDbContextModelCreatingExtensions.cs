@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Shared.Entities;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 using Volo.Abp;
 
@@ -11,24 +12,17 @@ public static class SharedDbContextModelCreatingExtensions
     {
         Check.NotNull(builder, nameof(builder));
 
-        /* Configure all entities here. Example:
-
-        builder.Entity<Question>(b =>
+        builder.Entity<BranchOperationState>(b =>
         {
-            //Configure table & schema name
-            b.ToTable(ProductDbProperties.DbTablePrefix + "Questions", ProductDbProperties.DbSchema);
+            b.ToTable(SharedDbProperties.DbTablePrefix + "BranchOperationStates", SharedDbProperties.DbSchema);
 
             b.ConfigureByConvention();
 
-            //Properties
-            b.Property(q => q.Title).IsRequired().HasMaxLength(QuestionConsts.MaxTitleLength);
+            b.Property(x => x.FrozenReason).HasConversion<int?>();
 
-            //Relations
-            b.HasMany(question => question.Tags).WithOne().HasForeignKey(qt => qt.QuestionId);
-
-            //Indexes
-            b.HasIndex(q => q.CreationTime);
+            // "Hangi şubeler donmuş" sorgusu bu index üzerinden çalışır (bkz. REST-207 kabul kriteri).
+            b.HasIndex(x => x.IsStockFrozen)
+                .HasDatabaseName("IX_BranchOperationStates_IsStockFrozen");
         });
-        */
     }
 }

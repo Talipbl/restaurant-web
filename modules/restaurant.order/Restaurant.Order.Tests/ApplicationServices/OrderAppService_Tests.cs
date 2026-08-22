@@ -12,6 +12,7 @@ using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Guids;
 using Volo.Abp.Identity;
 using Xunit;
 using OrderEntity = Restaurant.Order.Entities.Order;
@@ -33,6 +34,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
     private readonly IRepository<Campaign, Guid> _campaignRepository;
     private readonly IRepository<OrderEntity, Guid> _orderRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly BranchOperationStateManager _branchOperationStateManager;
 
     public OrderAppService_Tests()
     {
@@ -45,6 +47,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         _campaignRepository = GetRequiredService<IRepository<Campaign, Guid>>();
         _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
     }
 
     private async Task<OrganizationUnit> CreateBranchAsync(string code = "00001")
@@ -187,7 +190,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
 
             var campaign = new Campaign(Guid.NewGuid(), "Otomatik Kampanya", $"CAMP-AUTO-{Guid.NewGuid():N}".Substring(0, 15), CampaignDiscountType.Percentage, 15m);
-            campaign.SetProductVariants(new[] { variant.Id });
+            campaign.SetProductVariants(new[] { variant.Id }, SimpleGuidGenerator.Instance);
             await _campaignRepository.InsertAsync(campaign, autoSave: true);
 
             var order = await _orderAppService.CreateAsync(new CreateOrderDto
@@ -223,7 +226,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             var variant = await CreateSellableProductAsync(branch.Id, price: 100m, cost: 40m);
 
             var campaign = new Campaign(Guid.NewGuid(), "Rapor Kampanyası", $"CAMP-REPORT-{Guid.NewGuid():N}".Substring(0, 15), CampaignDiscountType.Percentage, 10m);
-            campaign.SetProductVariants(new[] { variant.Id });
+            campaign.SetProductVariants(new[] { variant.Id }, SimpleGuidGenerator.Instance);
             await _campaignRepository.InsertAsync(campaign, autoSave: true);
 
             var order = await _orderAppService.CreateAsync(new CreateOrderDto
@@ -252,6 +255,82 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             report.MarginAfterDiscount.ShouldBe(expectedNetExcludingTax - 40m);
             report.OrderCount.ShouldBe(1);
             report.LineCount.ShouldBe(1);
+        });
+    }
+
+    #endregion
+
+    #region Şube dondurulduğunda POS satışının engellenmesi (REST-210)
+
+    [Fact]
+    public async Task CreateAsync_Should_Throw_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+
+            await _branchOperationStateManager.FreezeAsync(
+                branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.Takeaway,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-210 kabul kriteri - donmuş şubede sipariş açma reddedilir AMA dondurulmadan ÖNCE
+    /// açılmış bir siparişte ödeme alma ve adisyon kapatma engellenmez (stoğa dokunmuyorlar).
+    /// </summary>
+    [Fact]
+    public async Task AddPaymentAsync_And_CloseAsync_Should_Succeed_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+
+            var order = await _orderAppService.CreateAsync(new CreateOrderDto
+            {
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
+            });
+
+            var withLine = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto
+            {
+                ProductVariantId = variant.Id,
+                Quantity = 1
+            });
+            var lineId = withLine.Lines.Single().Id;
+
+            // Fulfillment donmadan ÖNCE tamamlanır (Close() bunu şart koşuyor; Fire zaten guard'a
+            // tabi - bu test onu değil, Payment/Close'un ETKİLENMEDİĞİNİ doğruluyor).
+            await _orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
+            await _orderAppService.MarkLinesReadyAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
+            await _orderAppService.MarkLinesDeliveredAsync(order.Id, new OrderLineIdsDto { LineIds = { lineId } });
+
+            await _branchOperationStateManager.FreezeAsync(
+                branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var paid = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+            {
+                PaymentType = PaymentType.Cash,
+                Amount = 100m,
+                Tip = 0m
+            });
+            paid.Payments.Sum(p => p.Amount).ShouldBe(100m);
+
+            var closed = await _orderAppService.CloseAsync(order.Id);
+            closed.Status.ShouldBe((int)OrderStatus.Closed);
         });
     }
 

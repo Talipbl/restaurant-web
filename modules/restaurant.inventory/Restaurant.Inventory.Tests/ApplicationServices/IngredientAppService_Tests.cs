@@ -6,6 +6,7 @@ using Restaurant.Inventory.Dtos;
 using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
+using Restaurant.Inventory.Tests.Fakes;
 using Restaurant.Recipes;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared.Data;
@@ -29,6 +30,7 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
+    private readonly FakeStockVisibilityGuard _stockVisibilityGuard;
 
     private static int _supplierIdentitySequence;
 
@@ -41,6 +43,7 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
+        _stockVisibilityGuard = (FakeStockVisibilityGuard)GetRequiredService<IStockVisibilityGuard>();
 
         // CreateAsync artık tenant'a ait TÜM OrganizationUnit'lar için stok kaydı açıyor (Faz B);
         // bu yüzden testlerde gerçek bir OrganizationUnit satırı olması gerekiyor (eskiden
@@ -84,6 +87,32 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
             dto.Code.ShouldBe("ING-TOM");
             dto.BaseUnitCode.ShouldBe("kg");
             dto.IsActive.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public async Task Definition_Lookup_Should_Return_Recipe_Units()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var input = NewIngredient("Recipe Unit Ingredient", "ING-RCP-UNIT");
+            input.UnitConversions = new List<CreateIngredientUnitConversionDto>
+            {
+                new()
+                {
+                    UnitCode = "g",
+                    ConversionFactor = 0.001m,
+                    IsForPurchase = false,
+                    IsForRecipe = true
+                }
+            };
+
+            var created = await _ingredientAppService.CreateAsync(input);
+            var lookup = await _ingredientAppService.GetDefinitionLookupAsync();
+            var definition = lookup.Single(x => x.Id == created.IngredientDefinitionId);
+
+            definition.RecipeUnitCodes.ShouldContain("kg");
+            definition.RecipeUnitCodes.ShouldContain("g");
         });
     }
 
@@ -357,6 +386,94 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
 
     #endregion
 
+    #region REST-211 - Stok Görünürlük Kısıtı
+
+    [Fact]
+    public async Task Should_Mask_CurrentStock_When_Branch_Is_Hidden_On_GetAsync()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Hidden Get", "ING-HIDE-GET"));
+
+            _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, true);
+            try
+            {
+                var fetched = await _ingredientAppService.GetAsync(created.Id);
+
+                fetched.CurrentStock.ShouldBeNull();
+                fetched.TotalValue.ShouldBeNull();
+                fetched.IsBelowReorderPoint.ShouldBeNull();
+            }
+            finally
+            {
+                _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, false);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Not_Mask_CurrentStock_When_Branch_Is_Not_Hidden_On_GetAsync()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Visible Get", "ING-VIS-GET"));
+
+            var fetched = await _ingredientAppService.GetAsync(created.Id);
+
+            fetched.CurrentStock.ShouldNotBeNull();
+            fetched.TotalValue.ShouldNotBeNull();
+            fetched.IsBelowReorderPoint.ShouldNotBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Mask_CurrentStock_When_Branch_Is_Hidden_On_GetListAsync()
+    {
+        var created = await WithUnitOfWorkAsync(async () =>
+            await _ingredientAppService.CreateAsync(NewIngredient("Hidden List", "ING-HIDE-LIST")));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, true);
+            try
+            {
+                var result = await _ingredientAppService.GetListAsync(new GetIngredientListDto());
+
+                var item = result.Items.Single(i => i.Id == created.Id);
+                item.CurrentStock.ShouldBeNull();
+            }
+            finally
+            {
+                _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, false);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Ingredient_From_LowStockList_When_Branch_Is_Hidden()
+    {
+        var input = NewIngredient("Hidden Low Stock", "ING-HIDE-LOW");
+        input.ReorderPoint = 100;
+        var created = await WithUnitOfWorkAsync(async () => await _ingredientAppService.CreateAsync(input));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, true);
+            try
+            {
+                var result = await _ingredientAppService.GetLowStockListAsync();
+
+                result.ShouldNotContain(i => i.Id == created.Id);
+            }
+            finally
+            {
+                _stockVisibilityGuard.SetHidden(_currentOu.Id!.Value, false);
+            }
+        });
+    }
+
+    #endregion
+
     #region Update
 
     [Fact]
@@ -378,6 +495,51 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
             updated.Name.ShouldBe("Updated Name");
             updated.UnitCost.ShouldBe(12.5m);
             updated.ReorderPoint.ShouldBe(5);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Update_OrganizationUnit_Scope_And_Return_It()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Scoped Ingredient", "ING-SCOPE"));
+            var secondOu = await CreateAdditionalOrganizationUnitAsync();
+
+            var updated = await _ingredientAppService.UpdateAsync(created.Id, new UpdateIngredientDto
+            {
+                Name = created.Name,
+                UnitCost = created.UnitCost,
+                Currency = created.Currency,
+                ReorderPoint = created.ReorderPoint,
+                WastePercentage = created.WastePercentage,
+                OrganizationUnitIds = new List<Guid> { _currentOu.Id!.Value, secondOu.Id }
+            });
+
+            updated.OrganizationUnitIds.Count.ShouldBe(2);
+            updated.OrganizationUnitIds.ShouldContain(_currentOu.Id!.Value);
+            updated.OrganizationUnitIds.ShouldContain(secondOu.Id);
+
+            var stockRecords = await _ingredientRepository.GetListAsync(
+                stock => stock.IngredientDefinitionId == created.IngredientDefinitionId);
+            stockRecords.Count.ShouldBe(2);
+            stockRecords.ShouldContain(stock => stock.OrganizationUnitId == secondOu.Id);
+
+            var narrowed = await _ingredientAppService.UpdateAsync(created.Id, new UpdateIngredientDto
+            {
+                Name = created.Name,
+                UnitCost = created.UnitCost,
+                Currency = created.Currency,
+                ReorderPoint = created.ReorderPoint,
+                WastePercentage = created.WastePercentage,
+                OrganizationUnitIds = new List<Guid> { _currentOu.Id!.Value }
+            });
+
+            narrowed.OrganizationUnitIds.ShouldBe(new List<Guid> { _currentOu.Id!.Value });
+            stockRecords = await _ingredientRepository.GetListAsync(
+                stock => stock.IngredientDefinitionId == created.IngredientDefinitionId);
+            stockRecords.Count.ShouldBe(1);
+            stockRecords[0].OrganizationUnitId.ShouldBe(_currentOu.Id!.Value);
         });
     }
 
@@ -556,6 +718,15 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
             input.OrganizationUnitIds = new List<Guid> { _currentOu.Id!.Value, secondOu.Id };
 
             var created = await _ingredientAppService.CreateAsync(input);
+
+            created.OrganizationUnitIds.Count.ShouldBe(2);
+            created.OrganizationUnitIds.ShouldContain(_currentOu.Id!.Value);
+            created.OrganizationUnitIds.ShouldContain(secondOu.Id);
+
+            var loaded = await _ingredientAppService.GetAsync(created.Id);
+            loaded.OrganizationUnitIds.Count.ShouldBe(2);
+            loaded.OrganizationUnitIds.ShouldContain(_currentOu.Id!.Value);
+            loaded.OrganizationUnitIds.ShouldContain(secondOu.Id);
 
             var stockRecords = await _ingredientRepository.GetListAsync(
                 i => i.IngredientDefinitionId == created.IngredientDefinitionId);

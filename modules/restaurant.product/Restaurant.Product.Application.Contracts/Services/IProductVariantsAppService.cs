@@ -41,8 +41,8 @@ namespace Restaurant.Products.Services
         /// <summary>Override'ı kaldırır - fallback zincirinde bir alt katmana düşülür.</summary>
         Task DeletePriceAsync(Guid priceId);
 
-        /// <summary>bkz. REST-184 - bir kombo/set menü varyantının (StockMode=Composite) TÜM bileşenleri.</summary>
-        Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId);
+        /// <summary>bkz. REST-184 - bir kombo/set menü varyantının (StockMode=Composite) TÜM bileşenleri ve seçilen şubedeki maliyetleri.</summary>
+        Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId, Guid? organizationUnitId = null);
 
         /// <summary>Tam replace - TAM liste gönderilir, gönderilmeyen bileşenler kaldırılır (Recipe.SetOrganizationUnits İLE AYNI desen). Dairesel/aşırı derin referans reddedilir.</summary>
         Task<List<ProductComponentDto>> SetComponentsAsync(Guid compositeVariantId, List<SetProductComponentDto> components);

@@ -13,6 +13,11 @@ namespace Restaurant.Products.Dtos
         public string ComponentProductVariantName { get; set; }
 
         public decimal Quantity { get; set; }
+
+        /// <summary>Aktif şubedeki güncel birim maliyet; henüz hesaplanmadıysa null.</summary>
+        public decimal? ComponentCost { get; set; }
+
+        public string? CostCurrency { get; set; }
     }
 
     /// <summary>bkz. ProductVariantsAppService.SetComponentsAsync - TAM liste gönderilir, tam replace uygulanır (Recipe.SetOrganizationUnits İLE AYNI desen).</summary>

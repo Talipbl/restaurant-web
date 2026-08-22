@@ -96,6 +96,7 @@ public static class InventoryErrorCodes
     public const string DuplicateIngredientInStockCount = "Inventory:DuplicateIngredientInStockCount";
     public const string StockCountActualQuantityCannotBeNegative = "Inventory:StockCountActualQuantityCannotBeNegative";
     public const string StockCountSessionAlreadyOpen = "Inventory:StockCountSessionAlreadyOpen";
+    public const string StockCountBranchHasOpenOrders = "Inventory:StockCountBranchHasOpenOrders";
 
     /* ========================================
      * STOCK TRANSFER (REST-147/170/171/172/173)
@@ -125,4 +126,15 @@ public static class InventoryErrorCodes
      * STOCK BATCH / EXPIRATION TRACKING (REST-176)
      * ======================================== */
     public const string BatchNumberRequiredWhenExpirationDateSet = "Inventory:BatchNumberRequiredWhenExpirationDateSet";
+
+    /* ========================================
+     * SUPPLIER RETURN (REST-196)
+     * ======================================== */
+    public const string SupplierReturnQuantityMustBePositive = "Inventory:SupplierReturnQuantityMustBePositive";
+    public const string SupplierReturnMustHaveAtLeastOneLine = "Inventory:SupplierReturnMustHaveAtLeastOneLine";
+    public const string DuplicateSupplierReturnLineForGoodsReceiptLine = "Inventory:DuplicateSupplierReturnLineForGoodsReceiptLine";
+    public const string SupplierReturnLineNotFoundOnGoodsReceipt = "Inventory:SupplierReturnLineNotFoundOnGoodsReceipt";
+    public const string SupplierReturnQuantityExceedsReceived = "Inventory:SupplierReturnQuantityExceedsReceived";
+    public const string SupplierReturnReasonNoteRequired = "Inventory:SupplierReturnReasonNoteRequired";
+    public const string InvalidSupplierReturnReasonType = "Inventory:InvalidSupplierReturnReasonType";
 }

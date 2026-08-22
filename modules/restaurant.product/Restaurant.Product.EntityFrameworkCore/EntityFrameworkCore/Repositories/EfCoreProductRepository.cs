@@ -30,9 +30,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
             CancellationToken cancellationToken = default)
         {
             var query = await ApplyFilterAsync(categoryIds, isActive, isAvailableInMenu, filter, organizationUnitId);
-
-            // bkz. REST-203: Price artık Product'ta değil, varsayılan ProductVariant'ta - sıralama
-            // varsayılan varyantın fiyatına göre yapılır (korelasyonlu alt sorgu).
+            query = query.Include(p => p.Variants).ThenInclude(v => v.ProductOrganizationUnits);
             query = !string.IsNullOrWhiteSpace(sorting)
                 ? sorting switch
                 {

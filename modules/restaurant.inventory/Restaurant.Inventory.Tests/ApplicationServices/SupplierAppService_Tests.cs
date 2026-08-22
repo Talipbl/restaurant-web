@@ -42,6 +42,31 @@ public class SupplierAppService_Tests : InventoryIntegrationTestBase
     }
 
     [Fact]
+    public async Task Should_Create_Supplier_With_TaxOffice_And_Contact_Info()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var dto = await _supplierAppService.CreateAsync(new CreateSupplierDto
+            {
+                Title = "Pepsico",
+                Code = "PEPSICO",
+                IdentityNumber = NextIdentityNumber(),
+                TaxOffice = "Kadıköy Vergi Dairesi",
+                ContactPerson = "Ahmet Yılmaz",
+                PhoneNumber = "0532 123 45 67",
+                Email = "ornek@firma.com",
+                Address = "Örnek adres"
+            });
+
+            dto.TaxOffice.ShouldBe("Kadıköy Vergi Dairesi");
+            dto.ContactPerson.ShouldBe("Ahmet Yılmaz");
+            dto.PhoneNumber.ShouldBe("0532 123 45 67");
+            dto.Email.ShouldBe("ornek@firma.com");
+            dto.Address.ShouldBe("Örnek adres");
+        });
+    }
+
+    [Fact]
     public async Task Should_Throw_When_Creating_Supplier_With_Duplicate_Code()
     {
         await WithUnitOfWorkAsync(async () =>
@@ -155,7 +180,7 @@ public class SupplierAppService_Tests : InventoryIntegrationTestBase
     #region Update
 
     [Fact]
-    public async Task Should_Update_Supplier_Fields()
+    public async Task Should_Update_Supplier_Fields_Without_Changing_Status()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -166,10 +191,20 @@ public class SupplierAppService_Tests : InventoryIntegrationTestBase
                 Title = "Renamed Supplier",
                 Code = created.Code,
                 IdentityNumber = created.IdentityNumber,
-                IsActive = true
+                TaxOffice = "Beşiktaş Vergi Dairesi",
+                ContactPerson = "Ayşe Demir",
+                PhoneNumber = "0212 555 66 77",
+                Email = "guncel@firma.com",
+                Address = "Güncellenmiş adres"
             });
 
             updated.Title.ShouldBe("Renamed Supplier");
+            updated.TaxOffice.ShouldBe("Beşiktaş Vergi Dairesi");
+            updated.ContactPerson.ShouldBe("Ayşe Demir");
+            updated.PhoneNumber.ShouldBe("0212 555 66 77");
+            updated.Email.ShouldBe("guncel@firma.com");
+            updated.Address.ShouldBe("Güncellenmiş adres");
+            updated.IsActive.ShouldBeTrue();
         });
     }
 

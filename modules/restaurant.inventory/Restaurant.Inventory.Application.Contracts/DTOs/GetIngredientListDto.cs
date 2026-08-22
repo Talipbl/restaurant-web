@@ -6,6 +6,7 @@ namespace Restaurant.Inventory.Dtos
     {
         public bool? IsActive { get; set; }
         public bool? IsBelowReorderPoint { get; set; }
+        public System.Guid? PreferredSupplierId { get; set; }
         public string Filter { get; set; }
     }
 }

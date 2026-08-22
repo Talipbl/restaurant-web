@@ -28,11 +28,38 @@ namespace Restaurant.Inventory.Dtos.SupplierDtos
         /// <summary>
         /// Açıklama
         /// </summary>
+        [StringLength(SupplierConsts.MaxDescriptionLength)]
         public string? Description { get; set; }
 
         /// <summary>
-        /// Aktif/Pasif durumu
+        /// Vergi Dairesi
         /// </summary>
-        public bool IsActive { get; set; }
+        [StringLength(SupplierConsts.MaxTaxOfficeLength)]
+        public string? TaxOffice { get; set; }
+
+        /// <summary>
+        /// Yetkili kişi / iletişim kişisi
+        /// </summary>
+        [StringLength(SupplierConsts.MaxContactPersonLength)]
+        public string? ContactPerson { get; set; }
+
+        /// <summary>
+        /// Telefon
+        /// </summary>
+        [StringLength(SupplierConsts.MaxPhoneNumberLength)]
+        public string? PhoneNumber { get; set; }
+
+        /// <summary>
+        /// E-posta
+        /// </summary>
+        [StringLength(SupplierConsts.MaxEmailLength)]
+        public string? Email { get; set; }
+
+        /// <summary>
+        /// Adres
+        /// </summary>
+        [StringLength(SupplierConsts.MaxAddressLength)]
+        public string? Address { get; set; }
+
     }
 }

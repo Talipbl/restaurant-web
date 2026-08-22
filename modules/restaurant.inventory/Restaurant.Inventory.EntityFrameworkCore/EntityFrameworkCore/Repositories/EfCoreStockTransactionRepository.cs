@@ -77,7 +77,7 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
             return grouped.ToDictionary(x => x.IngredientId, x => x.Sum);
         }
 
-        public async Task<List<Guid>> GetIngredientIdsWithActivitySinceAsync(
+        public async Task<Dictionary<Guid, DateTime>> GetLatestActivityTimeByIngredientAsync(
             IEnumerable<Guid> ingredientIds,
             DateTime since,
             CancellationToken cancellationToken = default)
@@ -86,16 +86,18 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
 
             if (idList.Count == 0)
             {
-                return new List<Guid>();
+                return new Dictionary<Guid, DateTime>();
             }
 
             var query = await GetQueryableAsync();
 
-            return await query
+            var grouped = await query
                 .Where(t => idList.Contains(t.IngredientId) && t.CreationTime >= since)
-                .Select(t => t.IngredientId)
-                .Distinct()
+                .GroupBy(t => t.IngredientId)
+                .Select(g => new { IngredientId = g.Key, LatestActivity = g.Max(t => t.CreationTime) })
                 .ToListAsync(GetCancellationToken(cancellationToken));
+
+            return grouped.ToDictionary(x => x.IngredientId, x => x.LatestActivity);
         }
 
         private async Task<IQueryable<StockTransaction>> ApplyFilterAsync(

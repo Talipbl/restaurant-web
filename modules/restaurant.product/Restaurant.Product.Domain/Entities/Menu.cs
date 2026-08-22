@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
+using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Products.Entities
@@ -108,11 +109,11 @@ namespace Restaurant.Products.Entities
 
         public IReadOnlyList<Guid> OrganizationUnitIds => OrganizationUnits.Select(x => x.OrganizationUnitId).ToList();
 
-        public void SetOrganizationUnits(IEnumerable<Guid> organizationUnitIds)
+        public void SetOrganizationUnits(IEnumerable<Guid> organizationUnitIds, IGuidGenerator guidGenerator)
         {
             OrganizationUnits = organizationUnitIds
                 .Distinct()
-                .Select(ouId => new MenuOrganizationUnit(Guid.NewGuid(), ouId))
+                .Select(ouId => new MenuOrganizationUnit(guidGenerator.Create(), ouId))
                 .ToList();
         }
 

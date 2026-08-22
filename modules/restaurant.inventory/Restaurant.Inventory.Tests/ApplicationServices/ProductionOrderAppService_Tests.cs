@@ -6,6 +6,7 @@ using Restaurant.Inventory.Dtos.ProductionOrderDtos;
 using Restaurant.Inventory.EventHandlers;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
+using Restaurant.Inventory.Tests.Fakes;
 using Restaurant.Order.Etos;
 using Restaurant.Products.Entities;
 using Restaurant.Recipes;
@@ -303,4 +304,99 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             sauceAfterSale.CurrentStock.ShouldBe(8m); // 10 - 2 (yalnızca ara ürünün kendisi düştü)
         });
     }
+
+    /// <summary>bkz. REST-209 - üretim emri (hem bileşen tüketimi hem çıktı girişi) şube "Sayımda" iken reddedilir.</summary>
+    [Fact]
+    public async Task CreateAsync_Should_Reject_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var tomato = await CreateDefinitionAsync();
+            await CreateStockAsync(tomato.Id, initialStock: 100, unitCost: 10m);
+
+            var sauceOutput = await CreateDefinitionAsync();
+            await CreateStockAsync(sauceOutput.Id, initialStock: 0, unitCost: 0m);
+
+            var recipe = await CreateProducibleRecipeAsync(tomato.Id, quantityPerPortion: 1m, sauceOutput.Id);
+
+            var branchOperationStateManager = GetRequiredService<Restaurant.Shared.Organizations.BranchOperationStateManager>();
+            await branchOperationStateManager.FreezeAsync(
+                _branch.Id, Restaurant.Shared.Enums.BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _productionOrderAppService.CreateAsync(new CreateProductionOrderDto
+                {
+                    RecipeId = recipe.Id,
+                    TargetQuantity = 10m,
+                    ActualQuantity = 10m
+                });
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    #region REST-211 - Stok Görünürlük Kısıtı
+
+    [Fact]
+    public async Task PreviewAsync_Should_Mask_CurrentStock_When_Branch_Is_Hidden()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var tomato = await CreateDefinitionAsync();
+            await CreateStockAsync(tomato.Id, initialStock: 100, unitCost: 10m);
+
+            var sauceOutput = await CreateDefinitionAsync();
+            await CreateStockAsync(sauceOutput.Id, initialStock: 0, unitCost: 0m);
+
+            var recipe = await CreateProducibleRecipeAsync(tomato.Id, quantityPerPortion: 1m, sauceOutput.Id);
+
+            var stockVisibilityGuard = (FakeStockVisibilityGuard)GetRequiredService<IStockVisibilityGuard>();
+            stockVisibilityGuard.SetHidden(_branch.Id, true);
+            try
+            {
+                var requirements = await _productionOrderAppService.PreviewAsync(new PreviewProductionOrderDto
+                {
+                    RecipeId = recipe.Id,
+                    TargetQuantity = 10m
+                });
+
+                var requirement = requirements.Single();
+                requirement.CurrentStock.ShouldBeNull();
+                requirement.IsStockSufficient.ShouldBeNull();
+            }
+            finally
+            {
+                stockVisibilityGuard.SetHidden(_branch.Id, false);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task PreviewAsync_Should_Not_Mask_CurrentStock_When_Branch_Is_Not_Hidden()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var tomato = await CreateDefinitionAsync();
+            await CreateStockAsync(tomato.Id, initialStock: 100, unitCost: 10m);
+
+            var sauceOutput = await CreateDefinitionAsync();
+            await CreateStockAsync(sauceOutput.Id, initialStock: 0, unitCost: 0m);
+
+            var recipe = await CreateProducibleRecipeAsync(tomato.Id, quantityPerPortion: 1m, sauceOutput.Id);
+
+            var requirements = await _productionOrderAppService.PreviewAsync(new PreviewProductionOrderDto
+            {
+                RecipeId = recipe.Id,
+                TargetQuantity = 10m
+            });
+
+            var requirement = requirements.Single();
+            requirement.CurrentStock.ShouldNotBeNull();
+            requirement.IsStockSufficient.ShouldNotBeNull();
+        });
+    }
+
+    #endregion
 }

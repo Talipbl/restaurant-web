@@ -11,11 +11,10 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Recipes.Services
 {
     /// <summary>
-    /// bkz. REST-179 - bir malzemenin alerjen/nutrisyon etiketi (elle) ya da bir reçetenin yapısı
+    /// Bir malzemenin alerjen/nutrisyon etiketi (elle) ya da bir reçetenin yapısı
     /// değiştiğinde, bundan etkilenen VE çıktısı bir IngredientDefinition olan (dolayısıyla o
     /// tanımın kendi AllergenTags/nutrisyon alanlarını yazan) TÜM reçetelerin ASENKRON yeniden
-    /// hesaplanması - RecalculateRecipeCostsJob (REST-178) ile AYNI BFS-yukarı iskeleti, farklı
-    /// hedef filtre ve farklı yazma noktası.
+    /// hesaplanması.
     /// </summary>
     public class RecalculateIngredientAllergenInfoJob : AsyncBackgroundJob<RecalculateIngredientAllergenInfoJobArgs>, ITransientDependency
     {
@@ -36,7 +35,7 @@ namespace Restaurant.Recipes.Services
             var affectedRecipeIds = await FindAffectedIngredientOutputRecipeIdsAsync(
                 args.IngredientDefinitionIds.Distinct(), args.RecipeIds.Distinct());
 
-            // bkz. sınıf dokümanı: SIRA önemli - bir ara ürünün etiketi kendisini kullanan üst
+            // SIRA önemli - bir ara ürünün etiketi kendisini kullanan üst
             // reçeteyi de etkileyebilir. affectedRecipeIds ziyaret sırasına (artan derinlik) göre
             // döner, bu yüzden burada SIRAYLA işlenir - liste HashSet'e DÖNÜŞTÜRÜLMEZ.
             foreach (var recipeId in affectedRecipeIds)
@@ -47,7 +46,7 @@ namespace Restaurant.Recipes.Services
                 }
                 catch (Exception ex)
                 {
-                    // bkz. REST-178 - bir reçetedeki hata diğerlerini engellemesin; log + devam.
+                    // Bir reçetedeki hata diğerlerini engellemesin; log + devam.
                     Logger.LogWarning(
                         ex,
                         "RecalculateIngredientAllergenInfoJob: {RecipeId} reçetesinin alerjen/nutrisyon bilgisi yeniden hesaplanamadı, diğer reçetelerle devam ediliyor.",
@@ -82,7 +81,7 @@ namespace Restaurant.Recipes.Services
 
             foreach (var recipeId in recipeIds)
             {
-                // bkz. sınıf dokümanı: DB'deki hali zaten YENİ yapıyı yansıtıyor, dolayısıyla
+                // DB'deki hali zaten YENİ yapıyı yansıtıyor, dolayısıyla
                 // doğrudan derinlik-0 olarak kuyruğa girer (ingredientDefinitionId üzerinden ilk
                 // hop'a gerek yok).
                 var recipe = await _recipeRepository.FindAsync(recipeId);
@@ -107,7 +106,7 @@ namespace Restaurant.Recipes.Services
                 {
                     affectedRecipeIds.Add(recipe.Id);
 
-                    // bkz. REST-202 "hem satılan hem malzeme" kalıbı (ör. Ekmek): bir stoklanan
+                    // "hem satılan hem malzeme" kalıbı (ör. Ekmek): bir stoklanan
                     // ara ürün çoğunlukla SubRecipe bağlantısıyla DEĞİL, doğrudan bir Item olarak
                     // (RecipeItem.IngredientDefinitionId = bu tanımın id'si) kullanılır - yalnızca
                     // GetListBySubRecipeIdAsync ile yukarı yürümek bu zinciri KAÇIRIR, bu yüzden

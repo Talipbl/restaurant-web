@@ -75,10 +75,6 @@ namespace Restaurant.Inventory.Entities
             Description = description;
         }
 
-        /// <summary>
-        /// bkz. REST-179 - hem ham malzemede ELLE hem üretilen ara üründe job tarafından TÜRETİLEREK
-        /// çağrılır (bkz. AllergenTags XML doc) - domain seviyesinde ayrım yapılmaz, çağıran bilir.
-        /// </summary>
         public void SetAllergenInfo(
             AllergenType allergenTags,
             decimal? caloriesPerBaseUnit,

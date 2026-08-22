@@ -11,7 +11,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Recipes.Services
 {
     /// <summary>
-    /// bkz. REST-178 - malzeme birim maliyeti değiştiğinde (senkron olarak yazılan
+    /// Malzeme birim maliyeti değiştiğinde (senkron olarak yazılan
     /// IngredientCostHistory'nin yanı sıra) reçete/ürün maliyet snapshot'larının ASENKRON yeniden
     /// hesaplanması. Mal kabul/transfer/üretim/manuel düzenleme işlemleri bu job'ı TEK seferde,
     /// o işlemde gerçekten değişen tüm IngredientDefinitionId'lerle kuyruğa bırakır (bkz.
@@ -52,8 +52,7 @@ namespace Restaurant.Recipes.Services
                 }
                 catch (Exception ex)
                 {
-                    // bkz. REST-178 - bir reçetedeki hata (ör. stok eksik) diğerlerinin
-                    // hesaplanmasını engellemesin; log + devam.
+                    // Bir reçetedeki hata (ör. stok eksik) diğerlerinin hesaplanmasını engellemesin; log + devam.
                     Logger.LogWarning(
                         ex,
                         "RecalculateRecipeCostsJob: {RecipeId} reçetesinin maliyeti yeniden hesaplanamadı, diğer reçetelerle devam ediliyor.",

@@ -8,9 +8,11 @@ using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Guids;
 using Volo.Abp.Identity;
 using Xunit;
 using OrderEntity = Restaurant.Order.Entities.Order;
@@ -38,10 +40,12 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     private readonly IRepository<Campaign, Guid> _campaignRepository;
     private readonly IRepository<Table, Guid> _tableRepository;
     private readonly IRepository<OrderEntity, Guid> _orderRepository;
+    private readonly BranchOperationStateManager _branchOperationStateManager;
 
     public OrderManager_Tests()
     {
         _orderManager = GetRequiredService<OrderManager>();
+        _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
@@ -775,7 +779,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
         if (organizationUnitId.HasValue)
         {
-            menu.SetOrganizationUnits(new[] { organizationUnitId.Value });
+            menu.SetOrganizationUnits(new[] { organizationUnitId.Value }, SimpleGuidGenerator.Instance);
         }
 
         if (salesChannel.HasValue)
@@ -991,7 +995,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
         if (organizationUnitId.HasValue)
         {
-            campaign.SetOrganizationUnits(new[] { organizationUnitId.Value });
+            campaign.SetOrganizationUnits(new[] { organizationUnitId.Value }, SimpleGuidGenerator.Instance);
         }
 
         if (salesChannel.HasValue)
@@ -1001,12 +1005,12 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
         if (productVariantIds != null)
         {
-            campaign.SetProductVariants(productVariantIds);
+            campaign.SetProductVariants(productVariantIds, SimpleGuidGenerator.Instance);
         }
 
         if (categoryIds != null)
         {
-            campaign.SetCategories(categoryIds);
+            campaign.SetCategories(categoryIds, SimpleGuidGenerator.Instance);
         }
 
         if (!isActive)
@@ -1277,6 +1281,121 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await _orderManager.RecalculateCampaignDiscountsAsync(order);
 
             line.DiscountAmount.ShouldBe(0m);
+        });
+    }
+
+    #endregion
+
+    #region Şube dondurulduğunda satış engeli (REST-210)
+
+    [Fact]
+    public async Task CreateOrderAsync_Should_Throw_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00201");
+            await _branchOperationStateManager.FreezeAsync(branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _orderManager.CreateOrderAsync(branch.Id);
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00202");
+            var product = await CreateProductAsync();
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            await _branchOperationStateManager.FreezeAsync(branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    [Fact]
+    public async Task FireLinesAsync_Should_Throw_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00203");
+            var product = await CreateProductAsync();
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            await _branchOperationStateManager.FreezeAsync(branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _orderManager.FireLinesAsync(order, new[] { line.Id });
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    [Fact]
+    public async Task DeliverLinesDirectlyAsync_Should_Throw_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00204");
+            var product = await CreateProductAsync();
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            await _branchOperationStateManager.FreezeAsync(branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _orderManager.DeliverLinesDirectlyAsync(order, new[] { line.Id });
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
+        });
+    }
+
+    /// <summary>bkz. REST-210 kabul kriteri - ödeme/kapatma stoğa dokunmadığından donmuş şubede de çalışmalı.</summary>
+    [Fact]
+    public async Task CloseOrderAsync_Should_Succeed_When_Branch_Is_Frozen()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00205");
+            var product = await CreateProductAsync(price: 10m);
+            var order = await _orderManager.CreateOrderAsync(branch.Id, ServiceType.Takeaway);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            // Fulfillment (Fire/Ready/Delivered) donmadan ÖNCE tamamlanır - Close() bunu şart
+            // koşuyor ve zaten Fire, guard'a tabi (bu testte donmuş şubede Close/Payment'ın
+            // engellenmediğini doğruluyoruz, Fire'ın engellendiğini değil - o ayrı testte var).
+            await _orderManager.FireLinesAsync(order, new[] { line.Id });
+            _orderManager.MarkLinesReady(order, new[] { line.Id });
+            _orderManager.MarkLinesDelivered(order, new[] { line.Id });
+
+            await _branchOperationStateManager.FreezeAsync(branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
+
+            order.AddPayment(PaymentType.Cash, 10m, tip: 0m, DateTime.Now);
+
+            var exception = await Record.ExceptionAsync(async () =>
+            {
+                await _orderManager.CloseOrderAsync(order);
+            });
+
+            exception.ShouldBeNull();
+            order.Status.ShouldBe(OrderStatus.Closed);
         });
     }
 

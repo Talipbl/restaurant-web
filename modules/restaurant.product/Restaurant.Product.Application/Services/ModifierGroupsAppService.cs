@@ -4,6 +4,7 @@ using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Products.Permissions;
+using Restaurant.Products.Repositories;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -31,7 +32,7 @@ namespace Restaurant.Products.Services
     public class ModifierGroupsAppService : ApplicationService, IModifierGroupsAppService
     {
         private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
-        private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
+        private readonly IModifierOptionRepository _modifierOptionRepository;
         private readonly IRepository<ModifierOptionOrganizationUnit, Guid> _modifierOptionOrganizationUnitRepository;
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
@@ -39,7 +40,7 @@ namespace Restaurant.Products.Services
 
         public ModifierGroupsAppService(
             IRepository<ModifierGroup, Guid> modifierGroupRepository,
-            IRepository<ModifierOption, Guid> modifierOptionRepository,
+            IModifierOptionRepository modifierOptionRepository,
             IRepository<ModifierOptionOrganizationUnit, Guid> modifierOptionOrganizationUnitRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
@@ -137,8 +138,9 @@ namespace Restaurant.Products.Services
                     var existing = existingOptions.First(o => o.Id == optionInput.Id.Value);
                     existing.SetName(optionInput.Name);
                     existing.SetDisplayOrder(optionInput.DisplayOrder);
-                    existing.SetIngredientDeltas(MapDeltas(optionInput.IngredientDeltas));
-                    await _modifierOptionRepository.UpdateAsync(existing);
+                    await _modifierOptionRepository.ReplaceIngredientDeltasAsync(
+                        existing,
+                        MapDeltas(optionInput.IngredientDeltas));
                     finalOptions.Add(existing);
                 }
                 else

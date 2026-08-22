@@ -40,6 +40,7 @@
     "BackToList": "Back to List",
     "Permission:Shared": "Shared Module",
     "Permission:OrganizationUnits": "Organization Units",
+    "Permission:OrganizationUnits.View": "View",
     "Permission:OrganizationUnits.Create": "Create",
     "Permission:OrganizationUnits.Edit": "Edit",
     "Permission:OrganizationUnits.Delete": "Delete",
@@ -50,6 +51,9 @@
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
     "Shared:OrganizationUnit:CannotMoveToSelf": "An organization unit cannot be moved to itself",
     "Shared:OrganizationUnit:CannotMoveToDescendant": "An organization unit cannot be moved to one of its own descendants",
-    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "User '{UserName}' is already a member of the organization unit '{OrganizationUnitName}'"
+    "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "User '{UserName}' is already a member of the organization unit '{OrganizationUnitName}'",
+
+    "Shared:BranchOperation:AlreadyFrozen": "Organization unit '{OrganizationUnitId}' is already frozen",
+    "Shared:BranchOperation:StockFrozen": "Organization unit '{OrganizationUnitId}' has been frozen since {FrozenAt} due to a stock count, this operation cannot be performed"
   }
 }

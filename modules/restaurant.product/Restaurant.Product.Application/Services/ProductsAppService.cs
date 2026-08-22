@@ -8,6 +8,7 @@ using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -37,6 +38,7 @@ namespace Restaurant.Products.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly IRecipeRepository _recipeRepository;
+        private readonly ProductVariantCostResolver _productVariantCostResolver;
 
         public ProductsAppService(
             IProductRepository productRepository,
@@ -52,7 +54,8 @@ namespace Restaurant.Products.Services
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
-            IRecipeRepository recipeRepository)
+            IRecipeRepository recipeRepository,
+            ProductVariantCostResolver productVariantCostResolver)
         {
             _productRepository = productRepository;
             _productVariantRepository = productVariantRepository;
@@ -68,6 +71,7 @@ namespace Restaurant.Products.Services
             _currentOu = currentOu;
             _dataFilter = dataFilter;
             _recipeRepository = recipeRepository;
+            _productVariantCostResolver = productVariantCostResolver;
         }
 
         public async Task<ProductDto> GetAsync(Guid id)
@@ -98,7 +102,10 @@ namespace Restaurant.Products.Services
             var dtos = new List<ProductDto>();
             foreach (var product in products)
             {
-                dtos.Add(await MapToProductDtoAsync(product));
+                dtos.Add(await MapToProductDtoAsync(
+                    product,
+                    variants: product.Variants,
+                    salesChannel: (SalesChannel?)input.SalesChannel));
             }
 
             return new PagedResultDto<ProductDto>(totalCount, dtos);
@@ -384,20 +391,32 @@ namespace Restaurant.Products.Services
             return dtos;
         }
 
-        private async Task<ProductDto> MapToProductDtoAsync(Product product, ProductVariant? defaultVariant = null)
+        private async Task<ProductDto> MapToProductDtoAsync(
+            Product product,
+            ProductVariant? defaultVariant = null,
+            IReadOnlyCollection<ProductVariant>? variants = null,
+            SalesChannel? salesChannel = null)
         {
             var dto = ObjectMapper.Map<Product, ProductDto>(product);
+
+            if (variants != null)
+            {
+                dto.Variants = ObjectMapper.Map<List<ProductVariant>, List<ProductVariantDto>>(
+                    variants.OrderBy(v => v.DisplayOrder).ToList());
+            }
 
             // Category name (cross-module data)
             var category = await _categoryRepository.GetAsync(product.CategoryId);
             dto.CategoryName = category.Name;
 
-            // bkz. REST-203: Price/Currency/Unit/StockMode+link alanları artık varsayılan
             // ProductVariant'tan okunuyor - tek varyantlı ürünlerde bu dışarıya eskisiyle AYNI
             // görünür (varyant kavramı kullanıcı için görünmez kalır).
-            defaultVariant ??= await _productManager.GetDefaultVariantAsync(product.Id);
+            defaultVariant ??= variants?.SingleOrDefault(v => v.IsDefault)
+                ?? await _productManager.GetDefaultVariantAsync(product.Id);
 
-            dto.Price = defaultVariant.Price;
+            dto.Price = _currentOu.Id.HasValue
+                ? await _productManager.GetEffectivePriceAsync(defaultVariant, _currentOu.Id.Value, salesChannel)
+                : defaultVariant.Price;
             dto.Currency = defaultVariant.Currency;
             dto.Unit = defaultVariant.Unit;
             dto.StockMode = defaultVariant.StockMode;
@@ -408,19 +427,14 @@ namespace Restaurant.Products.Services
             // bkz. REST-181
             dto.EffectiveTaxRate = await _productManager.GetEffectiveTaxRateAsync(product);
 
-            // Maliyet o anki (ambient) şubenin ProductOrganizationUnit kaydından geliyor - tek bir
-            // tenant geneli maliyet artık yok (bkz. Recipe modülü, Ingredient.UnitCost).
+            // Maliyet, stok modunun gerçek kaynağından aktif şube için çözülür.
             if (_currentOu.Id.HasValue)
             {
-                using (_dataFilter.Disable<IMultiOrganizationUnit>())
-                {
-                    var link = await _productOrganizationUnitRepository.FirstOrDefaultAsync(
-                        x => x.ProductVariantId == defaultVariant.Id && x.OrganizationUnitId == _currentOu.Id.Value);
+                var resolvedCost = await _productVariantCostResolver.ResolveAsync(defaultVariant, _currentOu.Id.Value);
 
-                    // bkz. REST-181 - kâr marjı/tutarı NET fiyat üzerinden (Price artık BRÜT, Cost hep NET'ti).
-                    var netPrice = defaultVariant.Price / (1 + dto.EffectiveTaxRate / 100m);
-                    ApplyCost(dto, netPrice, link?.Cost);
-                }
+                // bkz. REST-181 - kâr marjı/tutarı NET fiyat üzerinden (Price artık BRÜT, Cost hep NET'ti).
+                var netPrice = defaultVariant.Price / (1 + dto.EffectiveTaxRate / 100m);
+                ApplyCost(dto, netPrice, resolvedCost?.Cost);
             }
 
             // bkz. REST-200: StockIngredientDefinitionId doluysa (DirectStockLink) cross-module isim gösterimi.
