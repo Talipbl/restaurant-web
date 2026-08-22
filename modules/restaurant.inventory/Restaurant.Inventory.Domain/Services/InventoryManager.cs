@@ -522,6 +522,159 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
+        /// bkz. REST-196 - tedarikçiye iade: stok ÇIKIŞI yazar ama ConsumeStockAsync'ten İKİ
+        /// önemli noktada FARKLIDIR: (1) değerleme İADE ANINDAKİ Ingredient.UnitCost ağırlıklı
+        /// ortalaması DEĞİL, çağıranın verdiği <paramref name="unitCostAtReceipt"/> (malın kabul
+        /// edildiği fiyat) üzerindendir; (2) Ingredient.UnitCost, bu iadeyi yansıtacak şekilde
+        /// AddStockAsync'in ağırlıklı ortalama formülünün TERSİ ile yeniden hesaplanır (aksi halde
+        /// ortalama maliyet, artık depoda olmayan bu malın değerini taşımaya devam ederdi).
+        /// StockBatch fiziksel/SKT izi İÇİN kullanılır (bkz. StockBatch KARAR 1 - değerleme birimi
+        /// DEĞİLDİR), FEFO ile düşülür - tıpkı ConsumeStockAsync gibi.
+        /// </summary>
+        public Task<StockTransaction> ReturnStockToSupplierAsync(
+            Guid ingredientId,
+            decimal quantity,
+            string unitCode,
+            decimal unitCostAtReceipt,
+            string? referenceNumber = null,
+            string? notes = null,
+            bool overrideBranchFreeze = false)
+        {
+            return ExecuteWithConcurrencyRetryAsync(
+                ingredientId,
+                () => ReturnStockToSupplierOnceAsync(ingredientId, quantity, unitCode, unitCostAtReceipt, referenceNumber, notes, overrideBranchFreeze));
+        }
+
+        private async Task<StockTransaction> ReturnStockToSupplierOnceAsync(
+            Guid ingredientId,
+            decimal quantity,
+            string unitCode,
+            decimal unitCostAtReceipt,
+            string? referenceNumber,
+            string? notes,
+            bool overrideBranchFreeze)
+        {
+            var ingredient = await _ingredientRepository.GetAsync(ingredientId);
+
+            // bkz. REST-209 - diğer beş stok-etkili akışla (mal kabul, manuel işlem, fire, transfer,
+            // üretim) AYNI merkezi guard.
+            if (!overrideBranchFreeze)
+            {
+                await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
+            }
+
+            var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
+
+            ingredient = await SweepExpiredBatchesAsync(ingredient, definition);
+
+            var quantityInBase = definition.ConvertToBaseUnit(quantity, unitCode);
+            var unitCostAtReceiptInBase = definition.ConvertUnitCostToBaseUnit(unitCostAtReceipt, unitCode);
+
+            var allowNegativeStock = await IsNegativeStockAllowedAsync();
+
+            if (!allowNegativeStock && ingredient.CurrentStock < quantityInBase)
+            {
+                throw new BusinessException(InventoryErrorCodes.InsufficientStock)
+                    .WithData("IngredientName", definition.Name)
+                    .WithData("Required", quantityInBase)
+                    .WithData("Available", ingredient.CurrentStock)
+                    .WithData("UnitCode", definition.BaseUnit.Code);
+            }
+
+            // bkz. REST-196 - AddStockOnceAsync'in ağırlıklı ortalama formülünün TERSİ: stok
+            // düşürülmeden ÖNCEKİ toplam değerden, iade edilen miktarın KABUL FİYATIYLA değeri
+            // çıkarılır, kalan yeni toplam stoğa bölünür. Kalan stok <= 0 ise (tüm stok veya fazlası
+            // iade ediliyor) ortalama anlamsız kalır - AddStockOnceAsync'in negatif-başlangıç
+            // istisnasıyla simetrik olarak mevcut UnitCost korunur.
+            var stockBeforeReturn = ingredient.CurrentStock;
+            var remainingStock = stockBeforeReturn - quantityInBase;
+            var oldUnitCost = ingredient.UnitCost;
+            decimal newUnitCost;
+
+            if (remainingStock <= 0)
+            {
+                newUnitCost = oldUnitCost;
+            }
+            else
+            {
+                var totalValueBefore = stockBeforeReturn * oldUnitCost;
+                var totalValueAfter = totalValueBefore - (quantityInBase * unitCostAtReceiptInBase);
+                newUnitCost = Math.Max(totalValueAfter, 0) / remainingStock;
+            }
+
+            ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
+
+            // bkz. REST-176 KARAR 1: FEFO ile düşülür - ConsumeStockOnceAsync ile AYNI mantık,
+            // yalnızca değerleme (yukarısı) ve StockTransactionType farklı.
+            var remaining = quantityInBase;
+            Guid? lastBatchId = null;
+
+            var fefoBatches = await _stockBatchRepository.GetFefoOrderedWithStockAsync(ingredientId);
+            foreach (var batch in fefoBatches)
+            {
+                if (remaining <= 0)
+                {
+                    break;
+                }
+
+                var drawn = Math.Min(remaining, batch.Quantity);
+                if (drawn <= 0)
+                {
+                    continue;
+                }
+
+                batch.Decrease(drawn);
+                await _stockBatchRepository.UpdateAsync(batch, autoSave: true);
+                lastBatchId = batch.Id;
+                remaining -= drawn;
+            }
+
+            if (remaining > 0)
+            {
+                var untrackedBatch = await GetOrCreateBatchAsync(ingredient, batchNumber: null, expirationDate: null);
+                untrackedBatch.Decrease(remaining);
+                await _stockBatchRepository.UpdateAsync(untrackedBatch, autoSave: true);
+                lastBatchId = untrackedBatch.Id;
+            }
+
+            ingredient.AdjustStock(-quantityInBase, notes ?? "Supplier return", allowNegativeStock);
+
+            await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+
+            if (oldUnitCost != newUnitCost)
+            {
+                await _ingredientCostHistoryRepository.InsertAsync(
+                    new IngredientCostHistory(
+                        GuidGenerator.Create(),
+                        ingredient.Id,
+                        ingredient.IngredientDefinitionId,
+                        oldUnitCost,
+                        newUnitCost,
+                        ingredient.Currency,
+                        ingredient.OrganizationUnitId,
+                        referenceNumber: referenceNumber,
+                        transactionType: StockTransactionType.SupplierReturn),
+                    autoSave: true);
+            }
+
+            var transaction = new StockTransaction(
+                GuidGenerator.Create(),
+                ingredientId,
+                -quantityInBase,
+                StockTransactionType.SupplierReturn,
+                unitCostAtReceiptInBase,
+                ingredient.OrganizationUnitId,
+                referenceNumber,
+                orderLineId: null,
+                notes,
+                lastBatchId);
+
+            await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
+
+            return transaction;
+        }
+
+        /// <summary>
         /// Bir ingredient için verilen parti no + SKT'ye (ikisi de null ise İZLENMEYEN KOVAYA) tam
         /// eşleşen partiyi bulur; yoksa (miktarı 0 olarak) yeni bir StockBatch açar (bkz. REST-176 -
         /// StockBatch sınıf dokümanındaki "izlenmeyen kova" kuralı). Aynı parti no + SKT ile tekrar

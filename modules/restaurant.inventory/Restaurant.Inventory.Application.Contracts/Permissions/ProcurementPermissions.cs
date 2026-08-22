@@ -39,6 +39,14 @@ public class ProcurementPermissions
         public const string Create = Default + ".Create";
     }
 
+    /// <summary>Tedarikçiye iade (bkz. REST-196). GoodsReceipts ile AYNI desen - belgeler immutable olduğundan Update/Delete yok.</summary>
+    public static class SupplierReturns
+    {
+        public const string Default = GroupName + ".SupplierReturns";
+        public const string View = Default + ".View";
+        public const string Create = Default + ".Create";
+    }
+
     /// <summary>
     /// Otomatik sipariş önerisi (bkz. REST-145). Siparişe dönüştürme, PurchaseOrders.Create
     /// (ve satır eklendiği için Update) iznini de gerektirir - ayrı bir Create izni tanımlanmaz.

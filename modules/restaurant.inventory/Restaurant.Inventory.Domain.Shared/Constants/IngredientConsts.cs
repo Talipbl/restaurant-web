@@ -64,6 +64,15 @@ namespace Restaurant.Inventory
         public const int MaxNotesLength = 1000;
     }
 
+    public static class SupplierReturnConsts
+    {
+        public const int MaxDocumentNumberLength = 50;
+
+        public const int MaxNotesLength = 1000;
+
+        public const int MaxReasonNoteLength = 500;
+    }
+
     public static class StockCountConsts
     {
         public const int MaxCountNumberLength = 50;

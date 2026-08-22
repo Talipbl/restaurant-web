@@ -71,6 +71,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<GoodsReceipt> GoodsReceipts { get; set; }
 
+    public DbSet<SupplierReturn> SupplierReturns { get; set; }
+
     public DbSet<StockCount> StockCounts { get; set; }
 
     public DbSet<StockTransfer> StockTransfers { get; set; }
