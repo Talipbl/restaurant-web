@@ -8,14 +8,22 @@ using Xunit;
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
 /// <summary>
-/// SharedPermissions.OrganizationUnits içinde Create/Edit/Delete/ManageUsers/ViewAll izinleri
-/// tanımlı, ancak OrganizationUnitAppService'teki HİÇBİR metotta [Authorize] uygulanmamış durumda.
-/// Bu, modülün en kritik güvenlik yüzeyi (organizasyon birimi/şube yönetimi) olmasına rağmen
-/// tamamen korumasız olduğu anlamına geliyor.
-/// Bu testler şu anki kodda TAMAMI FAIL verir.
+/// Organizasyon birimi yönetimi ve üye verileri, ilgili izinler olmadan erişilemez olmalıdır.
 /// </summary>
 public class OrganizationUnitAppService_Authorization_Tests
 {
+    [Theory]
+    [InlineData(nameof(OrganizationUnitAppService.GetAsync), SharedPermissions.OrganizationUnits.View)]
+    [InlineData(nameof(OrganizationUnitAppService.GetListAsync), SharedPermissions.OrganizationUnits.View)]
+    [InlineData(nameof(OrganizationUnitAppService.GetChildrenAsync), SharedPermissions.OrganizationUnits.View)]
+    [InlineData(nameof(OrganizationUnitAppService.GetRootListAsync), SharedPermissions.OrganizationUnits.View)]
+    [InlineData(nameof(OrganizationUnitAppService.GetUsersAsync), SharedPermissions.OrganizationUnits.ManageUsers)]
+    [InlineData(nameof(OrganizationUnitAppService.GetAvailableUsersAsync), SharedPermissions.OrganizationUnits.ManageUsers)]
+    public void OrganizationUnitAppService_Read_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        AssertMethodPolicy(methodName, expectedPolicy);
+    }
+
     [Theory]
     [InlineData(nameof(OrganizationUnitAppService.CreateAsync), SharedPermissions.OrganizationUnits.Create)]
     [InlineData(nameof(OrganizationUnitAppService.UpdateAsync), SharedPermissions.OrganizationUnits.Edit)]
@@ -24,6 +32,11 @@ public class OrganizationUnitAppService_Authorization_Tests
     [InlineData(nameof(OrganizationUnitAppService.AddUserAsync), SharedPermissions.OrganizationUnits.ManageUsers)]
     [InlineData(nameof(OrganizationUnitAppService.RemoveUserAsync), SharedPermissions.OrganizationUnits.ManageUsers)]
     public void OrganizationUnitAppService_Mutating_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        AssertMethodPolicy(methodName, expectedPolicy);
+    }
+
+    private static void AssertMethodPolicy(string methodName, string expectedPolicy)
     {
         var method = typeof(OrganizationUnitAppService).GetMethod(methodName);
         method.ShouldNotBeNull($"OrganizationUnitAppService.{methodName} bulunamadı.");

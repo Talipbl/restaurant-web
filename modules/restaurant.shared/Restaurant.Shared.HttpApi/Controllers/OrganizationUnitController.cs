@@ -79,13 +79,23 @@ namespace Restaurant.Shared.Controllers
         }
 
         [HttpGet("{id}/users")]
-        public Task<PagedResultDto<OrganizationUnitUserDto>> GetUsersAsync(GetOrganizationUnitUsersInput input)
+        public Task<PagedResultDto<OrganizationUnitUserDto>> GetUsersAsync(
+            Guid id,
+            [FromQuery] GetOrganizationUnitUsersInput input)
+        {
+            input.OrganizationUnitId = id;
+            return _organizationUnitAppService.GetUsersAsync(input);
+        }
+
+        Task<PagedResultDto<OrganizationUnitUserDto>> IOrganizationUnitAppService.GetUsersAsync(
+            GetOrganizationUnitUsersInput input)
         {
             return _organizationUnitAppService.GetUsersAsync(input);
         }
 
         [HttpGet("available-users")]
-        public Task<PagedResultDto<UserLookupDto>> GetAvailableUsersAsync(GetOrganizationUnitUsersInput input)
+        public Task<PagedResultDto<UserLookupDto>> GetAvailableUsersAsync(
+            [FromQuery] GetOrganizationUnitUsersInput input)
         {
             return _organizationUnitAppService.GetAvailableUsersAsync(input);
         }

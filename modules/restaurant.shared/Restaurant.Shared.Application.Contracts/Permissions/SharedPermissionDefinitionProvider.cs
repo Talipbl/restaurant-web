@@ -15,6 +15,10 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
             L("Permission:OrganizationUnits"));
 
         organizationUnitsPermission.AddChild(
+            SharedPermissions.OrganizationUnits.View,
+            L("Permission:OrganizationUnits.View"));
+
+        organizationUnitsPermission.AddChild(
             SharedPermissions.OrganizationUnits.Create,
             L("Permission:OrganizationUnits.Create"));
 

@@ -28,6 +28,7 @@ namespace Restaurant.Shared.Samples
             _userRepository = userRepository;
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.View)]
         public async Task<OrganizationUnitDto> GetAsync(Guid id)
         {
             var organizationUnit = await _organizationUnitRepository.GetAsync(id);
@@ -43,6 +44,7 @@ namespace Restaurant.Shared.Samples
             return dto;
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.View)]
         public async Task<PagedResultDto<OrganizationUnitDto>> GetListAsync(
             GetOrganizationUnitInput input)
         {
@@ -68,6 +70,7 @@ namespace Restaurant.Shared.Samples
             return new PagedResultDto<OrganizationUnitDto>(totalCount, dtos);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.View)]
         public async Task<ListResultDto<OrganizationUnitDto>> GetChildrenAsync(Guid? parentId)
         {
             var organizationUnits = (await _organizationUnitRepository.GetListAsync()).Where(x => x.ParentId == parentId).ToList();
@@ -87,6 +90,7 @@ namespace Restaurant.Shared.Samples
             return new ListResultDto<OrganizationUnitDto>(dtos);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.View)]
         public async Task<ListResultDto<OrganizationUnitDto>> GetRootListAsync()
         {
             return await GetChildrenAsync(null);
@@ -139,6 +143,7 @@ namespace Restaurant.Shared.Samples
             return await GetAsync(id);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.ManageUsers)]
         public async Task<PagedResultDto<OrganizationUnitUserDto>> GetUsersAsync(
         GetOrganizationUnitUsersInput input)
         {
@@ -182,6 +187,7 @@ namespace Restaurant.Shared.Samples
             return new PagedResultDto<OrganizationUnitUserDto>(totalCount, dtos);
         }
 
+        [Authorize(Policy = SharedPermissions.OrganizationUnits.ManageUsers)]
         public async Task<PagedResultDto<UserLookupDto>> GetAvailableUsersAsync(
             GetOrganizationUnitUsersInput input)
         {

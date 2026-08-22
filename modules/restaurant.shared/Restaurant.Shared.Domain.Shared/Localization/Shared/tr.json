@@ -40,6 +40,7 @@
     "BackToList": "Listeye Dön",
     "Permission:Shared": "Paylaşılan Modül",
     "Permission:OrganizationUnits": "Organizasyon Birimleri",
+    "Permission:OrganizationUnits.View": "Görüntüle",
     "Permission:OrganizationUnits.Create": "Oluştur",
     "Permission:OrganizationUnits.Edit": "Düzenle",
     "Permission:OrganizationUnits.Delete": "Sil",
