@@ -9,6 +9,15 @@ namespace Restaurant.Order.Dtos
 
         public Guid ProductVariantId { get; set; }
 
+        /// <summary>Satırın gösterim adı; KDS/POS'un ayrı ürün lookup çağrısı yapmasına gerek kalmaması için ürün ve varyanttan oluşturulur.</summary>
+        public string? ProductVariantName { get; set; }
+
+        /// <summary>Ürün ailesinin adı.</summary>
+        public string? ProductName { get; set; }
+
+        /// <summary>Satılan varyantın stok davranışı.</summary>
+        public int? StockMode { get; set; }
+
         public decimal Quantity { get; set; }
 
         public decimal UnitPrice { get; set; }

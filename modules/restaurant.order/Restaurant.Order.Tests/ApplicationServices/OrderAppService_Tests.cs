@@ -170,6 +170,37 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         });
     }
 
+    [Fact]
+    public async Task GetListAsync_Should_Include_Product_Display_Details_On_Lines()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+            variant.SetStockMode(ProductStockMode.Composite, null, null, null);
+            await _productVariantRepository.UpdateAsync(variant, autoSave: true);
+
+            var order = await _orderAppService.CreateAsync(new CreateOrderDto
+            {
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
+            });
+            await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto
+            {
+                ProductVariantId = variant.Id,
+                Quantity = 1
+            });
+
+            var line = (await _orderAppService.GetListAsync(new GetOrderListDto())).Items.Single().Lines.Single();
+            var product = await _productRepository.GetAsync(variant.ProductId);
+
+            line.ProductName.ShouldBe(product.Name);
+            line.ProductVariantName.ShouldBe(product.Name);
+            line.StockMode.ShouldBe((int)ProductStockMode.Composite);
+        });
+    }
+
     #region Kampanya İndirimleri - Otomatik Orkestrasyon (REST-185)
 
     /// <summary>

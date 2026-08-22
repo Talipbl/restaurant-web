@@ -20,6 +20,7 @@ namespace Restaurant.Order.Services
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
         private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
@@ -29,6 +30,7 @@ namespace Restaurant.Order.Services
         public OrderAppService(
             IOrderRepository orderRepository,
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
+            IRepository<Product, Guid> productRepository,
             IRepository<ProductVariant, Guid> productVariantRepository,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
@@ -37,6 +39,7 @@ namespace Restaurant.Order.Services
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
+            _productRepository = productRepository;
             _productVariantRepository = productVariantRepository;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
@@ -62,6 +65,7 @@ namespace Restaurant.Order.Services
                 input.Sorting, input.SkipCount, input.MaxResultCount);
 
             var dtos = orders.Select(x => ObjectMapper.Map<OrderEntity, OrderDto>(x)).ToList();
+            await PopulateLineProductDetailsAsync(dtos);
 
             return new PagedResultDto<OrderDto>(totalCount, dtos);
         }
@@ -418,6 +422,49 @@ namespace Restaurant.Order.Services
                         .WithData("ProductVariantId", productVariantId)
                         .WithData("OrganizationUnitId", organizationUnitId);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Sipariş listesindeki benzersiz varyantları tek seferde çözer. KDS gibi ekranlar ürün
+        /// adını ve stok modunu zaten sipariş cevabından alır; ayrıca geniş ürün lookup yüklemez.
+        /// </summary>
+        private async Task PopulateLineProductDetailsAsync(IReadOnlyCollection<OrderDto> orders)
+        {
+            var variantIds = orders
+                .SelectMany(order => order.Lines)
+                .Select(line => line.ProductVariantId)
+                .Distinct()
+                .ToList();
+
+            if (variantIds.Count == 0)
+            {
+                return;
+            }
+
+            var variants = (await _productVariantRepository.GetListAsync(variant => variantIds.Contains(variant.Id)))
+                .ToDictionary(variant => variant.Id);
+            var productIds = variants.Values.Select(variant => variant.ProductId).Distinct().ToList();
+            var products = (await _productRepository.GetListAsync(product => productIds.Contains(product.Id)))
+                .ToDictionary(product => product.Id);
+
+            foreach (var line in orders.SelectMany(order => order.Lines))
+            {
+                if (!variants.TryGetValue(line.ProductVariantId, out var variant))
+                {
+                    continue;
+                }
+
+                line.StockMode = (int)variant.StockMode;
+                if (!products.TryGetValue(variant.ProductId, out var product))
+                {
+                    continue;
+                }
+
+                line.ProductName = product.Name;
+                line.ProductVariantName = variant.Name is null
+                    ? product.Name
+                    : $"{product.Name} - {variant.Name}";
             }
         }
     }

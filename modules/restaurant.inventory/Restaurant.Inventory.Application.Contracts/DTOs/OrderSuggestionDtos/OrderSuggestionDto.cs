@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Restaurant.Inventory.Dtos.OrderSuggestionDtos
 {
@@ -12,6 +13,12 @@ namespace Restaurant.Inventory.Dtos.OrderSuggestionDtos
         public string IngredientCode { get; set; }
 
         public string BaseUnitCode { get; set; }
+
+        /// <summary>
+        /// Bu öneri satırında seçilebilen alış birimleri ve base unit karşılıkları.
+        /// İstemcinin ayrıca malzeme listesi çekmesine gerek kalmaması için öneriyle birlikte döner.
+        /// </summary>
+        public List<OrderSuggestionPurchaseUnitDto> AllowedPurchaseUnits { get; set; } = new();
 
         public decimal CurrentStock { get; set; }
 

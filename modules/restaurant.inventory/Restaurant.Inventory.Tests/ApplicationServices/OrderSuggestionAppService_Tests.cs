@@ -353,6 +353,8 @@ public class OrderSuggestionAppService_Tests : InventoryIntegrationTestBase
             // 7.3/25 = 0.292 çuval -> yukarı yuvarlanınca 1, ancak MOQ=2 olduğundan 2'ye yükseltilir
             suggestion.SuggestedPurchaseQuantity.ShouldBe(2m);
             suggestion.BaseUnitEquivalentAfterRounding.ShouldBe(50m);
+            suggestion.AllowedPurchaseUnits.ShouldContain(unit =>
+                unit.Code == "sack" && unit.ConversionFactor == 25m);
         });
     }
 

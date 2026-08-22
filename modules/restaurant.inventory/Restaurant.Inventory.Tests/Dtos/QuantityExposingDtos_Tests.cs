@@ -86,6 +86,7 @@ namespace Restaurant.Inventory.Tests.Dtos
                 (nameof(OrderSuggestionDto.IngredientName), typeof(string)),
                 (nameof(OrderSuggestionDto.IngredientCode), typeof(string)),
                 (nameof(OrderSuggestionDto.BaseUnitCode), typeof(string)),
+                (nameof(OrderSuggestionDto.AllowedPurchaseUnits), typeof(List<OrderSuggestionPurchaseUnitDto>)),
                 (nameof(OrderSuggestionDto.CurrentStock), typeof(decimal)),
                 (nameof(OrderSuggestionDto.ReorderPoint), typeof(decimal)),
                 (nameof(OrderSuggestionDto.TargetStockLevel), typeof(decimal?)),

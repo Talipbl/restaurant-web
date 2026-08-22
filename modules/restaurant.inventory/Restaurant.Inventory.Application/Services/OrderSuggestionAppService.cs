@@ -95,6 +95,16 @@ namespace Restaurant.Inventory.Services
                     IngredientName = definition.Name,
                     IngredientCode = definition.Code,
                     BaseUnitCode = definition.BaseUnit.Code,
+                    AllowedPurchaseUnits = definition.GetPurchaseUnits()
+                        .Select(unit => new OrderSuggestionPurchaseUnitDto
+                        {
+                            Code = unit.Code,
+                            Label = unit.Code == definition.BaseUnit.Code
+                                ? $"{unit.Code} (Ana Birim)"
+                                : $"{unit.Code} ({definition.ConvertToBaseUnit(1, unit.Code)} {definition.BaseUnit.Code})",
+                            ConversionFactor = definition.ConvertToBaseUnit(1, unit.Code)
+                        })
+                        .ToList(),
                     CurrentStock = ingredient.CurrentStock,
                     ReorderPoint = ingredient.ReorderPoint,
                     TargetStockLevel = ingredient.TargetStockLevel,
