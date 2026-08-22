@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Shared.Entities;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -7,7 +8,5 @@ namespace Restaurant.Shared.EntityFrameworkCore;
 [ConnectionStringName(SharedDbProperties.ConnectionStringName)]
 public interface ISharedDbContext : IEfCoreDbContext
 {
-    /* Add DbSet for each Aggregate Root here. Example:
-     * DbSet<Question> Questions { get; }
-     */
+    DbSet<BranchOperationState> BranchOperationStates { get; }
 }
