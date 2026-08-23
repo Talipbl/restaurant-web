@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Order.Services;
+using Restaurant.Products.Services;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Tests.Fakes;
@@ -64,6 +65,7 @@ public class SharedTestsModule : AbpModule
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
         ConfigureFakeOrderAppService(context);
+        ConfigureFakeDepartmentAppService(context);
     }
 
     /// <summary>
@@ -75,6 +77,15 @@ public class SharedTestsModule : AbpModule
     private static void ConfigureFakeOrderAppService(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IOrderAppService, FakeOrderAppService>());
+    }
+
+    /// <summary>
+    /// bkz. REST-219 - ConfigureFakeOrderAppService İLE AYNI gerekçe: DayEndReportGenerator
+    /// IDepartmentAppService'e bağımlı, ama gerçek Product modülü bu test host'unda yüklü değil.
+    /// </summary>
+    private static void ConfigureFakeDepartmentAppService(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IDepartmentAppService, FakeDepartmentAppService>());
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

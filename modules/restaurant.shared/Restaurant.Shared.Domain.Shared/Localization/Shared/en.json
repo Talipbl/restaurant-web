@@ -56,6 +56,9 @@
     "Permission:CashSessions.Open": "Open Session",
     "Permission:CashSessions.Close": "Close Session",
     "Permission:CashSessions.RecordMovement": "Record Cash Movement",
+    "Permission:DayEndReports": "Day-End (Z) Reports",
+    "Permission:DayEndReports.View": "View",
+    "Permission:DayEndReports.Regenerate": "Regenerate",
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
@@ -79,6 +82,10 @@
     "Shared:CashSession:AlreadyOpen": "You already have an open cash session: '{ExistingCashSessionId}'",
     "Shared:CashSession:AlreadyClosed": "Cash session '{CashSessionId}' is already closed",
     "Shared:CashSession:MovementAmountMustBePositive": "Cash movement amount must be positive, got: {Amount}",
-    "Shared:CashSession:MovementDescriptionRequired": "A description is required for cash movements"
+    "Shared:CashSession:MovementDescriptionRequired": "A description is required for cash movements",
+
+    "Shared:DayEndReport:NotFound": "No day-end report found for this business day",
+    "Shared:DayEndReport:AlreadyExists": "A day-end report has already been generated for this business day",
+    "Shared:DayEndReport:BusinessDayNotClosed": "Only a closed day's report can be regenerated"
   }
 }

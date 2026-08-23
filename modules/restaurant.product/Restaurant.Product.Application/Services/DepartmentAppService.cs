@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using static Restaurant.Products.Permissions.ProductPermissions;
 
@@ -20,15 +21,18 @@ namespace Restaurant.Products.Services
         private readonly IRepository<Department, Guid> _departmentRepository;
         private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
+        private readonly IDataFilter _dataFilter;
 
         public DepartmentAppService(
             IRepository<Department, Guid> departmentRepository,
             IRepository<ProductVariant, Guid> productVariantRepository,
-            ICurrentOrganizationUnit currentOu)
+            ICurrentOrganizationUnit currentOu,
+            IDataFilter dataFilter)
         {
             _departmentRepository = departmentRepository;
             _productVariantRepository = productVariantRepository;
             _currentOu = currentOu;
+            _dataFilter = dataFilter;
         }
 
         public async Task<DepartmentDto> GetAsync(Guid id)
@@ -129,6 +133,34 @@ namespace Restaurant.Products.Services
             await _departmentRepository.UpdateAsync(department);
 
             return ObjectMapper.Map<Department, DepartmentDto>(department);
+        }
+
+        /// <summary>
+        /// bkz. REST-219 - çağıran taraf (DayEndReportGenerator) belirli bir şubenin (Order'dan
+        /// gelen VariantSales) varyantlarını çözer; ambient current-OU'dan BAĞIMSIZ olmalı (rapor
+        /// üretimi herhangi bir kullanıcı isteği/current-OU bağlamında tetiklenebilir) - bu yüzden
+        /// Department'ın IMultiOrganizationUnit filtresi GetOpenOrderCountAsync İLE AYNI gerekçeyle
+        /// devre dışı bırakılır.
+        /// </summary>
+        public async Task<List<VariantDepartmentDto>> GetVariantDepartmentsAsync(List<Guid> productVariantIds)
+        {
+            var variants = await _productVariantRepository.GetListAsync(v => productVariantIds.Contains(v.Id));
+
+            var departmentIds = variants.Where(v => v.DepartmentId.HasValue).Select(v => v.DepartmentId!.Value).Distinct().ToList();
+
+            Dictionary<Guid, string> departmentNames;
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var departments = await _departmentRepository.GetListAsync(d => departmentIds.Contains(d.Id));
+                departmentNames = departments.ToDictionary(d => d.Id, d => d.Name);
+            }
+
+            return variants.Select(v => new VariantDepartmentDto
+            {
+                ProductVariantId = v.Id,
+                DepartmentId = v.DepartmentId,
+                DepartmentName = v.DepartmentId.HasValue ? departmentNames.GetValueOrDefault(v.DepartmentId.Value) : null
+            }).ToList();
         }
     }
 }

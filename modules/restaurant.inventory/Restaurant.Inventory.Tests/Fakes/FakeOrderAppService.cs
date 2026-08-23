@@ -69,5 +69,8 @@ namespace Restaurant.Inventory.Tests.Fakes
 
         public Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync(List<Guid> cashSessionIds) =>
             throw new NotImplementedException();
+
+        public Task<BusinessDaySalesSummaryDto> GetBusinessDaySalesSummaryAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime) =>
+            throw new NotImplementedException();
     }
 }

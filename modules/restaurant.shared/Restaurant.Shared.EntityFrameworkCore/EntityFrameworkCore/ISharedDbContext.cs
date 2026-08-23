@@ -17,4 +17,6 @@ public interface ISharedDbContext : IEfCoreDbContext
     DbSet<CashSession> CashSessions { get; }
 
     DbSet<CashMovement> CashMovements { get; }
+
+    DbSet<DayEndReport> DayEndReports { get; }
 }

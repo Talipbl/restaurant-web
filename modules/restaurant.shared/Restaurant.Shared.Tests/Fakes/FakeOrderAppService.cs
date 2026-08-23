@@ -18,6 +18,7 @@ namespace Restaurant.Shared.Tests.Fakes
     {
         private readonly Dictionary<Guid, int> _openOrderCountsByOu = new();
         private readonly Dictionary<Guid, CashSessionPaymentSummaryDto> _paymentSummariesBySession = new();
+        private readonly Dictionary<Guid, BusinessDaySalesSummaryDto> _salesSummariesByOu = new();
 
         public void SetOpenOrderCount(Guid organizationUnitId, int count)
         {
@@ -27,6 +28,12 @@ namespace Restaurant.Shared.Tests.Fakes
         public void SetCashSessionPaymentSummary(Guid cashSessionId, CashSessionPaymentSummaryDto summary)
         {
             _paymentSummariesBySession[cashSessionId] = summary;
+        }
+
+        /// <summary>bkz. REST-219 - test double, tarih aralığını YOK SAYAR; şube başına TEK bir sabit özet döner.</summary>
+        public void SetBusinessDaySalesSummary(Guid organizationUnitId, BusinessDaySalesSummaryDto summary)
+        {
+            _salesSummariesByOu[organizationUnitId] = summary;
         }
 
         public Task<int> GetOpenOrderCountAsync(Guid organizationUnitId)
@@ -48,6 +55,13 @@ namespace Restaurant.Shared.Tests.Fakes
                 .ToDictionary(kv => kv.Key, kv => kv.Value);
 
             return Task.FromResult(result);
+        }
+
+        public Task<BusinessDaySalesSummaryDto> GetBusinessDaySalesSummaryAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            return Task.FromResult(_salesSummariesByOu.TryGetValue(organizationUnitId, out var summary)
+                ? summary
+                : new BusinessDaySalesSummaryDto());
         }
 
         public Task<OrderDto> GetAsync(Guid id) => throw new NotImplementedException();

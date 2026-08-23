@@ -28,6 +28,9 @@
         <!-- bkz. REST-215 - BusinessDayAppService.CloseAsync, StockCountAppService.StartAsync ile
              AYNI desende (REST-208) açık adisyon sayısını IOrderAppService üzerinden sorar. -->
         <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.Application.Contracts\Restaurant.Order.Application.Contracts.csproj" />
+        <!-- bkz. REST-219 - gün sonu (Z) raporunun departman kırılımı için IDepartmentAppService
+             (varyant->departman eşlemesi) üzerinden Product'a sorar. -->
+        <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
     </ItemGroup>
 
 </Project>

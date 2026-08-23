@@ -38,4 +38,11 @@ public static class SharedErrorCodes
     public const string CashSessionAlreadyClosed = "Shared:CashSession:AlreadyClosed";
     public const string CashMovementAmountMustBePositive = "Shared:CashSession:MovementAmountMustBePositive";
     public const string CashMovementDescriptionRequired = "Shared:CashSession:MovementDescriptionRequired";
+
+    /* ========================================
+     * DAY END REPORT (REST-219)
+     * ======================================== */
+    public const string DayEndReportNotFound = "Shared:DayEndReport:NotFound";
+    public const string DayEndReportAlreadyExists = "Shared:DayEndReport:AlreadyExists";
+    public const string DayEndReportBusinessDayNotClosed = "Shared:DayEndReport:BusinessDayNotClosed";
 }

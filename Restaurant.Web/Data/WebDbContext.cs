@@ -98,6 +98,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<CashMovement> CashMovements { get; set; }
 
+    public DbSet<DayEndReport> DayEndReports { get; set; }
+
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)
     {

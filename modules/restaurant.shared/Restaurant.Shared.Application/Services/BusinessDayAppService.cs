@@ -23,19 +23,22 @@ namespace Restaurant.Shared.Organizations
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IOrderAppService _orderAppService;
         private readonly CashSessionManager _cashSessionManager;
+        private readonly DayEndReportGenerator _dayEndReportGenerator;
 
         public BusinessDayAppService(
             BusinessDayManager businessDayManager,
             IRepository<BusinessDay, Guid> businessDayRepository,
             ICurrentOrganizationUnit currentOu,
             IOrderAppService orderAppService,
-            CashSessionManager cashSessionManager)
+            CashSessionManager cashSessionManager,
+            DayEndReportGenerator dayEndReportGenerator)
         {
             _businessDayManager = businessDayManager;
             _businessDayRepository = businessDayRepository;
             _currentOu = currentOu;
             _orderAppService = orderAppService;
             _cashSessionManager = cashSessionManager;
+            _dayEndReportGenerator = dayEndReportGenerator;
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.View)]
@@ -102,6 +105,13 @@ namespace Restaurant.Shared.Organizations
             }
 
             var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);
+
+            // bkz. REST-219 - gün sonu (Z) raporu TAM OLARAK burada, gün kapandıktan HEMEN SONRA
+            // (açık adisyon/kasa oturumu kontrolleri zaten geçmişken) üretilip kalıcılaştırılır -
+            // kabul kriteri "açık adisyon/kasa oturumu varken üretilemiyor" böylece yapısal olarak
+            // garanti edilir (ayrı bir kontrol tekrarına gerek yok).
+            await _dayEndReportGenerator.GenerateForClosedDayAsync(day, CurrentUser.GetId());
+
             return ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
         }
 

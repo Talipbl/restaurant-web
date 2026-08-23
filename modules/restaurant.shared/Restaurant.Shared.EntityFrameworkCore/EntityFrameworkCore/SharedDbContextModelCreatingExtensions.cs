@@ -89,5 +89,39 @@ public static class SharedDbContextModelCreatingExtensions
             b.HasIndex(x => x.CashSessionId)
                 .HasDatabaseName("IX_CashMovements_CashSessionId");
         });
+
+        builder.Entity<DayEndReport>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "DayEndReports", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.GrossRevenue).HasPrecision(18, 4);
+            b.Property(x => x.VatAmount).HasPrecision(18, 4);
+            b.Property(x => x.DiscountAmount).HasPrecision(18, 4);
+            b.Property(x => x.CompAmount).HasPrecision(18, 4);
+            b.Property(x => x.WasteAmount).HasPrecision(18, 4);
+            b.Property(x => x.NetRevenueAfterDiscount).HasPrecision(18, 4);
+            b.Property(x => x.NetRevenueExcludingVat).HasPrecision(18, 4);
+            b.Property(x => x.TotalCashDifference).HasPrecision(18, 4);
+
+            // bkz. REST-176 (StockTransferLine.SourceBatchAllocationsJson) ile AYNI gerekçe - açık bir
+            // HasColumnType VERİLMEZ - "nvarchar(max)" SQL Server'a özgüdür ve SQLite (test host'u)
+            // bunu "(max)" kısmında sözdizimi hatasıyla reddeder; sınırsız uzunluk için MaxLength
+            // belirtmeden bırakmak her iki sağlayıcıda da doğru varsayılana (nvarchar(max) / TEXT) düşer.
+            b.Property(x => x.PaymentBreakdownJson).IsRequired();
+            b.Property(x => x.ServiceTypeBreakdownJson).IsRequired();
+            b.Property(x => x.SalesChannelBreakdownJson).IsRequired();
+            b.Property(x => x.DepartmentBreakdownJson).IsRequired();
+
+            // bkz. REST-219 - bir BusinessDay'e en fazla BİR rapor karşılık gelir (DomainService
+            // seviyesindeki kontrole ek olarak DB'de de garanti altına alınır).
+            b.HasIndex(x => x.BusinessDayId)
+                .HasDatabaseName("IX_DayEndReports_BusinessDayId")
+                .IsUnique();
+
+            b.HasIndex(x => new { x.OrganizationUnitId, x.BusinessDate })
+                .HasDatabaseName("IX_DayEndReports_OrganizationUnitId_BusinessDate");
+        });
     }
 }

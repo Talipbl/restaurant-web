@@ -77,6 +77,18 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         cashSessionsPermission.AddChild(
             SharedPermissions.CashSessions.RecordMovement,
             L("Permission:CashSessions.RecordMovement"));
+
+        var dayEndReportsPermission = sharedGroup.AddPermission(
+            SharedPermissions.DayEndReports.Default,
+            L("Permission:DayEndReports"));
+
+        dayEndReportsPermission.AddChild(
+            SharedPermissions.DayEndReports.View,
+            L("Permission:DayEndReports.View"));
+
+        dayEndReportsPermission.AddChild(
+            SharedPermissions.DayEndReports.Regenerate,
+            L("Permission:DayEndReports.Regenerate"));
     }
     private static LocalizableString L(string name)
     {

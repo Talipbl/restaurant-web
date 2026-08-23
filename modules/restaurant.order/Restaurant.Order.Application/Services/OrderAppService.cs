@@ -441,6 +441,68 @@ namespace Restaurant.Order.Services
                 });
         }
 
+        /// <summary>bkz. REST-219 - GetDiscountMarginReportAsync İLE AYNI in-memory OU filtreleme deseni (IOrderRepository.GetListAsync'e OU parametresi yok).</summary>
+        public virtual async Task<BusinessDaySalesSummaryDto> GetBusinessDaySalesSummaryAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            var orders = await _orderRepository.GetListAsync(fromDate: fromDateTime, toDate: toDateTime, maxResultCount: int.MaxValue);
+            orders = orders.Where(o => o.OrganizationUnitId == organizationUnitId).ToList();
+
+            var closedOrders = orders.Where(o => o.Status == OrderStatus.Closed).ToList();
+            var cancelledOrderCount = orders.Count(o => o.Status == OrderStatus.Cancelled);
+
+            var allLines = closedOrders.SelectMany(o => o.Lines).ToList();
+            var eligibleLines = allLines
+                .Where(l => l.Status is not (OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste))
+                .ToList();
+            var compLines = allLines.Where(l => l.Status == OrderLineStatus.Comp).ToList();
+            var wasteLines = allLines.Where(l => l.Status == OrderLineStatus.Waste).ToList();
+
+            // bkz. REST-219 - Comp/Waste satırlarının LineTotal'ı Order.RecalculateLineTotal
+            // tarafından 0'a çekilir (ciro 0 sayılır); "ne kadar ikram/zayi edildi" için satırın
+            // İNDİRİMSİZ brüt tutarı (SetDiscount'taki AYNI formül) ayrıca hesaplanır.
+            static decimal GrossLineAmount(Entities.OrderLine l) =>
+                Math.Max(0, (l.Quantity * (l.UnitPrice + l.ModifierChargeAmount)) - l.DiscountAmount);
+
+            var grossRevenue = eligibleLines.Sum(l => l.Quantity * (l.UnitPrice + l.ModifierChargeAmount));
+            var grossRevenueTax = eligibleLines.Sum(l =>
+                Math.Round(l.Quantity * (l.UnitPrice + l.ModifierChargeAmount) * l.TaxRate / (100 + l.TaxRate), 2, MidpointRounding.AwayFromZero));
+            var totalDiscountAmount = allLines.Sum(l => l.DiscountAmount);
+            var netRevenueAfterDiscount = allLines.Sum(l => l.LineTotal);
+            var netRevenueExcludingTax = allLines.Sum(l => l.LineTotal - l.TaxAmount);
+
+            var closedOrderIds = closedOrders.Select(o => o.Id).ToHashSet();
+            var payments = await _paymentRepository.GetListAsync(p => closedOrderIds.Contains(p.OrderId));
+
+            return new BusinessDaySalesSummaryDto
+            {
+                GrossRevenue = grossRevenue,
+                VatAmount = grossRevenueTax,
+                DiscountAmount = totalDiscountAmount,
+                CompAmount = compLines.Sum(GrossLineAmount),
+                CompLineCount = compLines.Count,
+                WasteAmount = wasteLines.Sum(GrossLineAmount),
+                WasteLineCount = wasteLines.Count,
+                NetRevenueAfterDiscount = netRevenueAfterDiscount,
+                NetRevenueExcludingVat = netRevenueExcludingTax,
+                OrderCount = closedOrders.Count,
+                CancelledOrderCount = cancelledOrderCount,
+                CashAmount = payments.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Amount),
+                CardAmount = payments.Where(p => p.Type == PaymentType.Card).Sum(p => p.Amount),
+                MealCardAmount = payments.Where(p => p.Type == PaymentType.MealCard).Sum(p => p.Amount),
+                OtherAmount = payments.Where(p => p.Type == PaymentType.Other).Sum(p => p.Amount),
+                RevenueByServiceType = closedOrders
+                    .GroupBy(o => (int)o.ServiceType)
+                    .ToDictionary(g => g.Key, g => g.Sum(o => o.TotalAmount)),
+                RevenueBySalesChannel = closedOrders
+                    .GroupBy(o => (int)o.SalesChannel)
+                    .ToDictionary(g => g.Key, g => g.Sum(o => o.TotalAmount)),
+                VariantSales = eligibleLines
+                    .GroupBy(l => l.ProductVariantId)
+                    .Select(g => new VariantSalesDto { ProductVariantId = g.Key, Amount = g.Sum(l => l.LineTotal) })
+                    .ToList()
+            };
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(

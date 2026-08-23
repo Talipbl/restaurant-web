@@ -56,6 +56,9 @@
     "Permission:CashSessions.Open": "Oturum Aç",
     "Permission:CashSessions.Close": "Oturum Kapat",
     "Permission:CashSessions.RecordMovement": "Nakit Hareketi Kaydet",
+    "Permission:DayEndReports": "Gün Sonu (Z) Raporları",
+    "Permission:DayEndReports.View": "Görüntüle",
+    "Permission:DayEndReports.Regenerate": "Yeniden Hesapla",
     "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
@@ -79,6 +82,10 @@
     "Shared:CashSession:AlreadyOpen": "Zaten açık bir kasa oturumunuz var: '{ExistingCashSessionId}'",
     "Shared:CashSession:AlreadyClosed": "'{CashSessionId}' kasa oturumu zaten kapatılmış",
     "Shared:CashSession:MovementAmountMustBePositive": "Nakit hareketi tutarı pozitif olmalıdır, verilen: {Amount}",
-    "Shared:CashSession:MovementDescriptionRequired": "Nakit hareketi için açıklama zorunludur"
+    "Shared:CashSession:MovementDescriptionRequired": "Nakit hareketi için açıklama zorunludur",
+
+    "Shared:DayEndReport:NotFound": "Bu iş günü için gün sonu raporu bulunamadı",
+    "Shared:DayEndReport:AlreadyExists": "Bu iş günü için gün sonu raporu zaten üretilmiş",
+    "Shared:DayEndReport:BusinessDayNotClosed": "Yalnızca kapanmış bir güne ait rapor yeniden hesaplanabilir"
   }
 }

@@ -22,6 +22,10 @@
     "Shared:CashSession:AlreadyOpen": "У вас уже есть открытая кассовая смена: '{ExistingCashSessionId}'",
     "Shared:CashSession:AlreadyClosed": "Кассовая смена '{CashSessionId}' уже закрыта",
     "Shared:CashSession:MovementAmountMustBePositive": "Сумма кассового движения должна быть положительной, указано: {Amount}",
-    "Shared:CashSession:MovementDescriptionRequired": "Для кассового движения требуется описание"
+    "Shared:CashSession:MovementDescriptionRequired": "Для кассового движения требуется описание",
+
+    "Shared:DayEndReport:NotFound": "Отчёт закрытия дня для этого рабочего дня не найден",
+    "Shared:DayEndReport:AlreadyExists": "Отчёт закрытия дня для этого рабочего дня уже создан",
+    "Shared:DayEndReport:BusinessDayNotClosed": "Пересчитать можно только отчёт закрытого дня"
   }
 }

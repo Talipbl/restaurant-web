@@ -27,6 +27,8 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
 
     public DbSet<CashMovement> CashMovements { get; set; }
 
+    public DbSet<DayEndReport> DayEndReports { get; set; }
+
     public SharedDbContext(DbContextOptions<SharedDbContext> options)
         : base(options)
     {

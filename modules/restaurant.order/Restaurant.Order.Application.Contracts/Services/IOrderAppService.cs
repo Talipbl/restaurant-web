@@ -100,5 +100,12 @@ namespace Restaurant.Order.Services
         /// YOKTUR - çağıran taraf eksik anahtarları sıfır toplam olarak yorumlamalı.
         /// </summary>
         Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync(List<Guid> cashSessionIds);
+
+        /// <summary>
+        /// bkz. REST-219 - gün sonu (Z) raporunun Satış bölümü için tek toplu sorgu. fromDateTime/
+        /// toDateTime, çağıran tarafın (BusinessDay.OpenedAt/ClosedAt - iş gününün GERÇEK açık kaldığı
+        /// aralık) önceden hesapladığı sınırlardır; bu metot iş günü/takvim günü ayrımı YAPMAZ.
+        /// </summary>
+        Task<BusinessDaySalesSummaryDto> GetBusinessDaySalesSummaryAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
     }
 }

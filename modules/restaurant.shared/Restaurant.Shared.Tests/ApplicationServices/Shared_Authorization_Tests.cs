@@ -108,3 +108,27 @@ public class CashSessionAppService_Authorization_Tests
             $"CashSessionAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
     }
 }
+
+/// <summary>bkz. REST-219 - gün sonu (Z) raporu görüntüleme/yeniden hesaplama, ilgili izinler olmadan erişilemez olmalıdır.</summary>
+public class DayEndReportAppService_Authorization_Tests
+{
+    [Theory]
+    [InlineData(nameof(DayEndReportAppService.GetAsync), SharedPermissions.DayEndReports.View)]
+    [InlineData(nameof(DayEndReportAppService.GetListAsync), SharedPermissions.DayEndReports.View)]
+    [InlineData(nameof(DayEndReportAppService.RegenerateAsync), SharedPermissions.DayEndReports.Regenerate)]
+    [InlineData(nameof(DayEndReportAppService.ExportAsync), SharedPermissions.DayEndReports.View)]
+    public void DayEndReportAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(DayEndReportAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"DayEndReportAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"DayEndReportAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"DayEndReportAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}

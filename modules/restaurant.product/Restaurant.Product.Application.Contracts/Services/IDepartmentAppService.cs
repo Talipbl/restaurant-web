@@ -26,5 +26,13 @@ namespace Restaurant.Products.Services
         Task<DepartmentDto> ActivateAsync(Guid id);
 
         Task<DepartmentDto> DeactivateAsync(Guid id);
+
+        /// <summary>
+        /// bkz. REST-219 - gün sonu (Z) raporunun departman kırılımı için Order modülünün ciro
+        /// döndürdüğü varyantları departmana çözer (cross-module). Departmanı olmayan/silinmiş bir
+        /// varyant için DepartmentId=null döner - "atanmamış" sessizce bir varsayılana düşürülmez.
+        /// Verilmeyen (sonuçta hiç satırı olmayan) bir productVariantId için listede satır YOKTUR.
+        /// </summary>
+        Task<List<VariantDepartmentDto>> GetVariantDepartmentsAsync(List<Guid> productVariantIds);
     }
 }

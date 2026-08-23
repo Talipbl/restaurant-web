@@ -35,6 +35,14 @@ public class SharedPermissions
         public const string RecordMovement = Default + ".RecordMovement";
     }
 
+    /// <summary>bkz. REST-219 - gün sonu (Z) raporu.</summary>
+    public static class DayEndReports
+    {
+        public const string Default = GroupName + ".DayEndReports";
+        public const string View = Default + ".View";
+        public const string Regenerate = Default + ".Regenerate";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(SharedPermissions));
