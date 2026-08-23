@@ -23,6 +23,11 @@ public class ProductPermissionDefinitionProvider : PermissionDefinitionProvider
 
         var settings = myGroup.AddPermission(ProductPermissions.Settings.Default, L("Permission:Settings"));
         settings.AddChild(ProductPermissions.Settings.Manage, L("Permission:Manage"));
+
+        var departments = myGroup.AddPermission(ProductPermissions.Departments.Default, L("Permission:Departments"));
+        departments.AddChild(ProductPermissions.Departments.Create, L("Permission:Create"));
+        departments.AddChild(ProductPermissions.Departments.Update, L("Permission:Edit"));
+        departments.AddChild(ProductPermissions.Departments.Delete, L("Permission:Delete"));
     }
 
     private static LocalizableString L(string name)

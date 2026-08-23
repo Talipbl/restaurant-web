@@ -54,4 +54,10 @@ public static class ProductErrorCodes
     public const string DuplicateCampaignCode = "Product:DuplicateCampaignCode";
     public const string InvalidCampaignDiscountValue = "Product:InvalidCampaignDiscountValue";
     public const string CampaignValidToBeforeValidFrom = "Product:CampaignValidToBeforeValidFrom";
+
+    /* ========================================
+     * DEPARTMENT (REST-218)
+     * ======================================== */
+    public const string DepartmentNotFound = "Product:DepartmentNotFound";
+    public const string DepartmentHasAssignedVariants = "Product:DepartmentHasAssignedVariants";
 }

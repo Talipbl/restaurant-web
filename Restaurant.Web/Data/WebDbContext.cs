@@ -65,6 +65,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<Menu> Menus { get; set; }
     public DbSet<MenuItem> MenuItems { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
+    public DbSet<Department> Departments { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }
     public DbSet<SupplierIngredient> SupplierIngredients { get; set; }
     public DbSet<PurchaseOrder> PurchaseOrders { get; set; }

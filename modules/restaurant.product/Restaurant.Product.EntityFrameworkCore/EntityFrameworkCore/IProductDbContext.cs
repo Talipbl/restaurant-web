@@ -26,4 +26,5 @@ public interface IProductDbContext : IEfCoreDbContext
     DbSet<Menu> Menus { get; set; }
     DbSet<MenuItem> MenuItems { get; set; }
     DbSet<Campaign> Campaigns { get; set; }
+    DbSet<Department> Departments { get; set; }
 }

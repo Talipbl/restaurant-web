@@ -1724,6 +1724,86 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Product_Campaigns", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant.Products.Entities.Department", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<int>("DisplayOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OrganizationUnitId")
+                        .HasDatabaseName("IX_Product_Departments_TenantId_OrganizationUnitId");
+
+                    b.HasIndex("OrganizationUnitId", "IsActive", "DisplayOrder")
+                        .HasDatabaseName("IX_Product_Departments_OrganizationUnitId_IsActive_DisplayOrder");
+
+                    b.ToTable("Product_Departments", (string)null);
+                });
+
             modelBuilder.Entity("Restaurant.Products.Entities.Menu", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2716,6 +2796,9 @@ namespace Restaurant.Web.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("DeletionTime");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("DisplayOrder")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -2789,6 +2872,9 @@ namespace Restaurant.Web.Migrations
                         .HasDefaultValue("pcs");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("IX_Product_ProductVariants_DepartmentId");
 
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_Product_ProductVariants_IsActive");
@@ -6309,6 +6395,11 @@ namespace Restaurant.Web.Migrations
 
             modelBuilder.Entity("Restaurant.Products.Entities.ProductVariant", b =>
                 {
+                    b.HasOne("Restaurant.Products.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Restaurant.Products.Entities.Product", null)
                         .WithMany("Variants")
                         .HasForeignKey("ProductId")

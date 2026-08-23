@@ -6,6 +6,7 @@
     "Permission:Product": "Ürün",
     "Permission:Products": "Ürünler",
     "Permission:ProductCategories": "Ürün Kategorileri",
+    "Permission:Departments": "Departmanlar",
     "Permission:Settings": "Ayarlar",
     "Permission:Manage": "Yönet",
     "Permission:Create": "Oluştur",
@@ -88,6 +89,8 @@
     "Product:ParentCategoryNotFound": "Üst kategori bulunamadı",
     "Product:SelfReferencingCategory": "Bir kategori kendi üst kategorisi olamaz",
     "Product:CategoryHasChildren": "Alt kategorileri olan bir kategori silinemez",
+    "Product:DepartmentNotFound": "Departman bulunamadı",
+    "Product:DepartmentHasAssignedVariants": "Bağlı ürün varyantları olan bir departman silinemez",
 
     "Product:DuplicateVariantCode": "'{Code}' kodlu ürün varyantı zaten mevcut",
     "Product:CannotDeleteLastVariant": "Bir ürünün son kalan varyantı silinemez",
