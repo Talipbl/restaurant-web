@@ -53,6 +53,13 @@ public class SharedPermissions
         public const string ViewDensity = Default + ".ViewDensity";
     }
 
+    /// <summary>bkz. REST-229 - mutfak hazırlık süresi raporu (FiredAt/ReadyAt/DeliveredAt kırılımı).</summary>
+    public static class KitchenPerformance
+    {
+        public const string Default = GroupName + ".KitchenPerformance";
+        public const string View = Default + ".View";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(SharedPermissions));

@@ -21,6 +21,7 @@ namespace Restaurant.Shared.Tests.Fakes
         private readonly Dictionary<Guid, BusinessDaySalesSummaryDto> _salesSummariesByOu = new();
         private readonly Dictionary<Guid, BusinessDayLineSalesDto> _lineSalesByOu = new();
         private readonly Dictionary<(Guid OrganizationUnitId, DateTime From, DateTime To), HourlyDensityFactsDto> _densityFactsByRange = new();
+        private readonly Dictionary<(Guid OrganizationUnitId, DateTime From, DateTime To), KitchenPerformanceFactsDto> _kitchenPerformanceFactsByRange = new();
 
         public void SetOpenOrderCount(Guid organizationUnitId, int count)
         {
@@ -53,6 +54,12 @@ namespace Restaurant.Shared.Tests.Fakes
         public void SetHourlyDensityFacts(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime, HourlyDensityFactsDto facts)
         {
             _densityFactsByRange[(organizationUnitId, fromDateTime, toDateTime)] = facts;
+        }
+
+        /// <summary>bkz. REST-229 - SetHourlyDensityFacts İLE AYNI desen, TAM aralık eşleşmesi arar.</summary>
+        public void SetKitchenPerformanceFacts(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime, KitchenPerformanceFactsDto facts)
+        {
+            _kitchenPerformanceFactsByRange[(organizationUnitId, fromDateTime, toDateTime)] = facts;
         }
 
         public Task<int> GetOpenOrderCountAsync(Guid organizationUnitId)
@@ -144,6 +151,13 @@ namespace Restaurant.Shared.Tests.Fakes
             return Task.FromResult(_densityFactsByRange.TryGetValue((organizationUnitId, fromDateTime, toDateTime), out var facts)
                 ? facts
                 : new HourlyDensityFactsDto());
+        }
+
+        public Task<KitchenPerformanceFactsDto> GetKitchenPerformanceFactsAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            return Task.FromResult(_kitchenPerformanceFactsByRange.TryGetValue((organizationUnitId, fromDateTime, toDateTime), out var facts)
+                ? facts
+                : new KitchenPerformanceFactsDto());
         }
 
         public Task<byte[]> ExportCampaignUsageReportAsync(GetCampaignUsageReportInput input) => throw new NotImplementedException();

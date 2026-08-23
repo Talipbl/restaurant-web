@@ -6199,6 +6199,9 @@ namespace Restaurant.Web.Migrations
                             b1.Property<Guid?>("CampaignId")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<DateTime?>("DeliveredAt")
+                                .HasColumnType("datetime2");
+
                             b1.Property<decimal>("DiscountAmount")
                                 .ValueGeneratedOnAdd()
                                 .HasPrecision(18, 4)
@@ -6227,6 +6230,9 @@ namespace Restaurant.Web.Migrations
                             b1.Property<decimal>("Quantity")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
+
+                            b1.Property<DateTime?>("ReadyAt")
+                                .HasColumnType("datetime2");
 
                             b1.Property<int>("Status")
                                 .ValueGeneratedOnAdd()

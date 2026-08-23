@@ -523,19 +523,21 @@ namespace Restaurant.Order.Services
             return lines;
         }
 
+        /// <summary>bkz. REST-229 - ReadyAt damgası için Clock.Now burada, FireLinesAsync İLE AYNI şekilde açıkça geçirilir.</summary>
         public virtual void MarkLinesReady(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineReady(line);
+                order.MarkLineReady(line, Clock.Now);
             }
         }
 
+        /// <summary>bkz. MarkLinesReady - DeliveredAt İLE AYNI gerekçe.</summary>
         public virtual void MarkLinesDelivered(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineDelivered(line);
+                order.MarkLineDelivered(line, Clock.Now);
             }
         }
 

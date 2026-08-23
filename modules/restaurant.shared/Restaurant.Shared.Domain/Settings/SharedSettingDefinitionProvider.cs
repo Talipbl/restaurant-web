@@ -30,6 +30,16 @@ public class SharedSettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true
             )
         );
+
+        // bkz. REST-229 - varsayılan 20 dakika.
+        context.Add(
+            new SettingDefinition(
+                SharedSettings.KitchenPrepTimeThresholdMinutes,
+                defaultValue: "20",
+                displayName: L("Setting:KitchenPrepTimeThresholdMinutes"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

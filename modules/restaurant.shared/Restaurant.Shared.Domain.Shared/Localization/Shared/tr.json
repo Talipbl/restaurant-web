@@ -62,7 +62,10 @@
     "Permission:SalesReport": "Satış Raporu",
     "Permission:SalesReport.View": "Görüntüle",
     "Permission:SalesReport.ViewDensity": "Saatlik Yoğunluk Raporunu Görüntüle",
+    "Permission:KitchenPerformance": "Mutfak Performansı",
+    "Permission:KitchenPerformance.View": "Görüntüle",
     "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
+    "Setting:KitchenPrepTimeThresholdMinutes": "Mutfak hazırlık süresi eşiği (dakika)",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",

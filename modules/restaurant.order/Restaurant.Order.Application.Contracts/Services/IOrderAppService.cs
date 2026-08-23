@@ -123,6 +123,14 @@ namespace Restaurant.Order.Services
         Task<HourlyDensityFactsDto> GetHourlyDensityFactsAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
 
         /// <summary>
+        /// bkz. REST-229 - mutfak hazırlık süresi raporunun ham veri kaynağı. Sipariş DURUMUNDAN
+        /// (Open/Closed/Cancelled) BAĞIMSIZ - bir satırın hazırlanma süresi, siparişin SONRADAN
+        /// kapanıp kapanmadığından etkilenmez (bkz. GetVoidCompWasteReportAsync İLE AYNI gerekçe -
+        /// bu "satış" değil "operasyon" ölçümüdür).
+        /// </summary>
+        Task<KitchenPerformanceFactsDto> GetKitchenPerformanceFactsAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
+
+        /// <summary>
         /// bkz. REST-221 - iş günü bazlı adisyon (denetim) raporu. GetCashSessionReportInput/
         /// GetSessionReportAsync (REST-220) İLE AYNI FromBusinessDate/ToBusinessDate + DayStartHour
         /// deseni.

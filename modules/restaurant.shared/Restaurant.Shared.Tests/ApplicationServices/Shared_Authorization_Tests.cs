@@ -158,3 +158,25 @@ public class SalesReportAppService_Authorization_Tests
             $"SalesReportAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
     }
 }
+
+/// <summary>bkz. REST-229</summary>
+public class KitchenPerformanceAppService_Authorization_Tests
+{
+    [Theory]
+    [InlineData(nameof(KitchenPerformanceAppService.GetAsync), SharedPermissions.KitchenPerformance.View)]
+    [InlineData(nameof(KitchenPerformanceAppService.ExportAsync), SharedPermissions.KitchenPerformance.View)]
+    public void KitchenPerformanceAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(KitchenPerformanceAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"KitchenPerformanceAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"KitchenPerformanceAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"KitchenPerformanceAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}

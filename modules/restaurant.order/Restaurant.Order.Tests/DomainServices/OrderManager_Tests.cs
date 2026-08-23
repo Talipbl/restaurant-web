@@ -1399,5 +1399,53 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
+    /// <summary>bkz. REST-229 - MarkLinesReady/MarkLinesDelivered artık ReadyAt/DeliveredAt damgalıyor.</summary>
+    [Fact]
+    public async Task MarkLinesReady_Then_MarkLinesDelivered_Should_Stamp_ReadyAt_And_DeliveredAt()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00206");
+            var product = await CreateProductAsync();
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+            await _orderManager.FireLinesAsync(order, new[] { line.Id });
+
+            var beforeReady = DateTime.Now;
+            _orderManager.MarkLinesReady(order, new[] { line.Id });
+            var afterReady = DateTime.Now;
+
+            line.ReadyAt.ShouldNotBeNull();
+            line.ReadyAt!.Value.ShouldBeInRange(beforeReady.AddSeconds(-1), afterReady.AddSeconds(1));
+            line.DeliveredAt.ShouldBeNull();
+
+            var beforeDelivered = DateTime.Now;
+            _orderManager.MarkLinesDelivered(order, new[] { line.Id });
+            var afterDelivered = DateTime.Now;
+
+            line.DeliveredAt.ShouldNotBeNull();
+            line.DeliveredAt!.Value.ShouldBeInRange(beforeDelivered.AddSeconds(-1), afterDelivered.AddSeconds(1));
+            line.DeliveredAt!.Value.ShouldBeGreaterThanOrEqualTo(line.ReadyAt!.Value);
+        });
+    }
+
+    /// <summary>bkz. REST-229 - DeliverLinesDirectlyAsync (mutfak atlanan yol) DeliveredAt'i damgalar ama ReadyAt'i HİÇ doldurmaz.</summary>
+    [Fact]
+    public async Task DeliverLinesDirectlyAsync_Should_Stamp_DeliveredAt_But_Not_ReadyAt()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00207");
+            var product = await CreateProductAsync();
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            var line = await _orderManager.AddLineAsync(order, product.Id, quantity: 1);
+
+            await _orderManager.DeliverLinesDirectlyAsync(order, new[] { line.Id });
+
+            line.DeliveredAt.ShouldNotBeNull();
+            line.ReadyAt.ShouldBeNull();
+        });
+    }
+
     #endregion
 }

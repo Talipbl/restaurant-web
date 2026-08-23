@@ -101,6 +101,14 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         salesReportPermission.AddChild(
             SharedPermissions.SalesReport.ViewDensity,
             L("Permission:SalesReport.ViewDensity"));
+
+        var kitchenPerformancePermission = sharedGroup.AddPermission(
+            SharedPermissions.KitchenPerformance.Default,
+            L("Permission:KitchenPerformance"));
+
+        kitchenPerformancePermission.AddChild(
+            SharedPermissions.KitchenPerformance.View,
+            L("Permission:KitchenPerformance.View"));
     }
     private static LocalizableString L(string name)
     {

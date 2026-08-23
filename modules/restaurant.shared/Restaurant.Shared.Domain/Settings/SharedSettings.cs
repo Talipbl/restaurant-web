@@ -10,4 +10,13 @@ public static class SharedSettings
     /// edilmeyeceği. Varsayılan: true (kasaya girer, beklenen nakde eklenir).
     /// </summary>
     public const string TipsCountTowardCash = GroupName + ".CashSessions.TipsCountTowardCash";
+
+    /// <summary>
+    /// bkz. REST-229 - mutfak hazırlık süresi (FiredAt->ReadyAt) bu eşiği (dakika) aşan satırlar
+    /// "eşik aşımı" listesinde işaretlenir. BURADA (Order modülünde DEĞİL) tanımlıdır çünkü
+    /// TÜKETEN taraf (KitchenPerformanceAppService) Shared modülünde yaşar - Shared.Application,
+    /// Order.Application.Contracts'a bağımlı ama Order.Domain'e (OrderSettings'in yaşadığı katman)
+    /// DEĞİL; ayrı bir cross-module bağımlılık büyütmemek için ayar TÜKETİLDİĞİ YERDE tanımlandı.
+    /// </summary>
+    public const string KitchenPrepTimeThresholdMinutes = GroupName + ".KitchenPrepTimeThresholdMinutes";
 }

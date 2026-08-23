@@ -226,22 +226,24 @@ namespace Restaurant.Order.Entities
             }
         }
 
-        public void MarkLineReady(OrderLine line)
+        /// <summary>bkz. REST-229 - readyAt İSTEĞE BAĞLI/en sonda (AddPayment/Close'daki AYNI gerekçe - mevcut çağrı yerlerinin değişmeden derlenmesi gerekiyordu). Üretim akışı (OrderManager.MarkLinesReady) HER ZAMAN Clock.Now'ı açıkça geçer.</summary>
+        public void MarkLineReady(OrderLine line, DateTime? readyAt = null)
         {
             EnsureOpen();
             EnsureLineInOrder(line);
             EnsureLineTransition(line.Status, OrderLineStatus.Ready);
 
-            line.MarkReady();
+            line.MarkReady(readyAt ?? DateTime.UtcNow);
         }
 
-        public void MarkLineDelivered(OrderLine line)
+        /// <summary>bkz. MarkLineReady - deliveredAt İLE AYNI gerekçe.</summary>
+        public void MarkLineDelivered(OrderLine line, DateTime? deliveredAt = null)
         {
             EnsureOpen();
             EnsureLineInOrder(line);
             EnsureLineTransition(line.Status, OrderLineStatus.Delivered);
 
-            line.MarkDelivered();
+            line.MarkDelivered(deliveredAt ?? DateTime.UtcNow);
         }
 
         /// <summary>

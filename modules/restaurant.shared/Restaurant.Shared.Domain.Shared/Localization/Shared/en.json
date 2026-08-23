@@ -62,7 +62,10 @@
     "Permission:SalesReport": "Sales Report",
     "Permission:SalesReport.View": "View",
     "Permission:SalesReport.ViewDensity": "View Hourly Density Report",
+    "Permission:KitchenPerformance": "Kitchen Performance",
+    "Permission:KitchenPerformance.View": "View",
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
+    "Setting:KitchenPrepTimeThresholdMinutes": "Kitchen prep time threshold (minutes)",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",

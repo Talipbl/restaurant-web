@@ -1354,4 +1354,146 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             csv.ShouldContain("== SAAT DILIMI ==");
         });
     }
+
+    /// <summary>
+    /// bkz. REST-229 - mutfak hazırlık süresi ham verisi: normal akış (Fire -> Ready -> Deliver)
+    /// FiredAt/ReadyAt/DeliveredAt'ın ÜÇÜNÜ DE damgalar; PrepMinutes/ServiceDelayMinutes/
+    /// TotalMinutes bu üç damgadan hesaplanır. CreationTime İLE AYNI reflection tekniği (AppService
+    /// üzerinden erişilemeyen alanlar) burada FiredAt/ReadyAt/DeliveredAt için kullanılıyor.
+    /// </summary>
+    [Fact]
+    public async Task GetKitchenPerformanceFactsAsync_Should_Compute_Durations_For_Fully_Timestamped_Line()
+    {
+        var branch = await CreateBranchAsync("KITCHEN-1");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 40m);
+        var userId = Guid.NewGuid();
+        var firedAt = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var readyAt = firedAt.AddMinutes(5);
+        var deliveredAt = firedAt.AddMinutes(9);
+        var orderId = Guid.Empty;
+        var lineId = 0;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                lineId = order.Lines.Single().Id;
+                order = await _orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = new List<int> { lineId } });
+                order = await _orderAppService.MarkLinesReadyAsync(order.Id, new OrderLineIdsDto { LineIds = new List<int> { lineId } });
+                order = await _orderAppService.MarkLinesDeliveredAsync(order.Id, new OrderLineIdsDto { LineIds = new List<int> { lineId } });
+                orderId = order.Id;
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(orderId);
+            var line = entity.Lines.Single(l => l.Id == lineId);
+            typeof(OrderLine).GetProperty(nameof(OrderLine.FiredAt))!.SetValue(line, firedAt);
+            typeof(OrderLine).GetProperty(nameof(OrderLine.ReadyAt))!.SetValue(line, readyAt);
+            typeof(OrderLine).GetProperty(nameof(OrderLine.DeliveredAt))!.SetValue(line, deliveredAt);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, firedAt);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var facts = await _orderAppService.GetKitchenPerformanceFactsAsync(branch.Id, firedAt.AddHours(-1), firedAt.AddHours(1));
+
+            var fact = facts.Lines.ShouldHaveSingleItem();
+            fact.Hour.ShouldBe(12);
+            fact.PrepMinutes.ShouldBe(5m);
+            fact.ServiceDelayMinutes.ShouldBe(4m);
+            fact.TotalMinutes.ShouldBe(9m);
+        });
+    }
+
+    /// <summary>bkz. OrderLine.ReadyAt sınıf üstü açıklaması - DeliverLinesDirectlyAsync (mutfak atlanan yol) ReadyAt'i HİÇ doldurmaz, bu yüzden satır rapordan dışlanır.</summary>
+    [Fact]
+    public async Task GetKitchenPerformanceFactsAsync_Should_Exclude_Directly_Delivered_Lines()
+    {
+        var branch = await CreateBranchAsync("KITCHEN-2");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 40m);
+        var userId = Guid.NewGuid();
+        var deliveredAt = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderId = Guid.Empty;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = order.Lines.Select(l => l.Id).ToList() });
+                orderId = order.Id;
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(orderId);
+            var line = entity.Lines.Single();
+            typeof(OrderLine).GetProperty(nameof(OrderLine.FiredAt))!.SetValue(line, deliveredAt);
+            typeof(OrderLine).GetProperty(nameof(OrderLine.DeliveredAt))!.SetValue(line, deliveredAt);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, deliveredAt);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var facts = await _orderAppService.GetKitchenPerformanceFactsAsync(branch.Id, deliveredAt.AddHours(-1), deliveredAt.AddHours(1));
+
+            facts.Lines.ShouldBeEmpty();
+        });
+    }
+
+    /// <summary>bkz. Jira kuralı "damgalar eklenmeden önceki satırlarda süre hesaplanamaz; rapor o dönem için boş döner, tahmin üretilmez" - geçmiş (REST-229 öncesi) bir Teslim satırını simüle eder.</summary>
+    [Fact]
+    public async Task GetKitchenPerformanceFactsAsync_Should_Exclude_Historical_Lines_Without_Timestamps()
+    {
+        var branch = await CreateBranchAsync("KITCHEN-3");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 40m);
+        var userId = Guid.NewGuid();
+        var referenceTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderId = Guid.Empty;
+        var lineId = 0;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                lineId = order.Lines.Single().Id;
+                order = await _orderAppService.FireLinesAsync(order.Id, new OrderLineIdsDto { LineIds = new List<int> { lineId } });
+                order = await _orderAppService.MarkLinesReadyAsync(order.Id, new OrderLineIdsDto { LineIds = new List<int> { lineId } });
+                order = await _orderAppService.MarkLinesDeliveredAsync(order.Id, new OrderLineIdsDto { LineIds = new List<int> { lineId } });
+                orderId = order.Id;
+            }
+        });
+
+        // Migrasyon ÖNCESİ oluşmuş bir satırı simüle eder: FiredAt VAR (eski alan) ama ReadyAt/DeliveredAt HİÇ doldurulmamış.
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(orderId);
+            var line = entity.Lines.Single(l => l.Id == lineId);
+            typeof(OrderLine).GetProperty(nameof(OrderLine.FiredAt))!.SetValue(line, referenceTime);
+            typeof(OrderLine).GetProperty(nameof(OrderLine.ReadyAt))!.SetValue(line, null);
+            typeof(OrderLine).GetProperty(nameof(OrderLine.DeliveredAt))!.SetValue(line, null);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, referenceTime);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var facts = await _orderAppService.GetKitchenPerformanceFactsAsync(branch.Id, referenceTime.AddHours(-1), referenceTime.AddHours(1));
+
+            facts.Lines.ShouldBeEmpty();
+        });
+    }
 }

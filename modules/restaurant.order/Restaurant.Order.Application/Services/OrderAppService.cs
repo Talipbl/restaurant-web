@@ -895,6 +895,60 @@ namespace Restaurant.Order.Services
             return new HourlyDensityFactsDto { Orders = orderFacts, Lines = lineFacts };
         }
 
+        /// <summary>bkz. REST-229 - mutfak hazırlık süresi raporunun ham veri kaynağı; sipariş durumundan BAĞIMSIZ (bkz. arayüz üstü açıklaması).</summary>
+        public virtual async Task<KitchenPerformanceFactsDto> GetKitchenPerformanceFactsAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            var queryable = await _orderRepository.GetQueryableAsync();
+            queryable = queryable.Where(o =>
+                o.OrganizationUnitId == organizationUnitId &&
+                o.CreationTime >= fromDateTime &&
+                o.CreationTime < toDateTime);
+            var orders = queryable.ToList();
+
+            var lineFacts = orders
+                .SelectMany(o => o.Lines.Select(l => (Order: o, Line: l)))
+                .Where(x => x.Line.Status == OrderLineStatus.Delivered &&
+                    x.Line.FiredAt.HasValue && x.Line.ReadyAt.HasValue && x.Line.DeliveredAt.HasValue)
+                .Select(x => new LinePrepFactDto
+                {
+                    OrderId = x.Order.Id,
+                    ProductVariantId = x.Line.ProductVariantId,
+                    Hour = x.Line.FiredAt!.Value.Hour,
+                    PrepMinutes = (decimal)(x.Line.ReadyAt!.Value - x.Line.FiredAt!.Value).TotalMinutes,
+                    ServiceDelayMinutes = (decimal)(x.Line.DeliveredAt!.Value - x.Line.ReadyAt!.Value).TotalMinutes,
+                    TotalMinutes = (decimal)(x.Line.DeliveredAt!.Value - x.Line.FiredAt!.Value).TotalMinutes
+                })
+                .ToList();
+
+            await PopulateKitchenFactVariantNamesAsync(lineFacts);
+
+            return new KitchenPerformanceFactsDto { Lines = lineFacts };
+        }
+
+        private async Task PopulateKitchenFactVariantNamesAsync(List<LinePrepFactDto> lineFacts)
+        {
+            var variantIds = lineFacts.Select(f => f.ProductVariantId).Distinct().ToList();
+            if (variantIds.Count == 0)
+            {
+                return;
+            }
+
+            var variants = (await _productVariantRepository.GetListAsync(v => variantIds.Contains(v.Id))).ToDictionary(v => v.Id);
+            var productIds = variants.Values.Select(v => v.ProductId).Distinct().ToList();
+            var products = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id))).ToDictionary(p => p.Id);
+
+            foreach (var fact in lineFacts)
+            {
+                if (!variants.TryGetValue(fact.ProductVariantId, out var variant) ||
+                    !products.TryGetValue(variant.ProductId, out var product))
+                {
+                    continue;
+                }
+
+                fact.ProductVariantName = variant.Name is null ? product.Name : $"{product.Name} - {variant.Name}";
+            }
+        }
+
         private async Task PopulateVariantNamesAsync(List<OrderLineSaleFactDto> lineFacts)
         {
             var variantIds = lineFacts.Select(f => f.ProductVariantId).Distinct().ToList();
