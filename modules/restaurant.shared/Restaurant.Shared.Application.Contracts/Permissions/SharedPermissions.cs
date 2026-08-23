@@ -43,6 +43,13 @@ public class SharedPermissions
         public const string Regenerate = Default + ".Regenerate";
     }
 
+    /// <summary>bkz. REST-222 - günlük satış raporu (varyant/departman/kategori/servis tipi/kanal/modifier kırılımı).</summary>
+    public static class SalesReport
+    {
+        public const string Default = GroupName + ".SalesReport";
+        public const string View = Default + ".View";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(SharedPermissions));

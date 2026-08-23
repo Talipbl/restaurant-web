@@ -24,5 +24,8 @@ namespace Restaurant.Products.Services
         Task<ProductCategoryDto> ActivateAsync(Guid id);
 
         Task<ProductCategoryDto> DeactivateAsync(Guid id);
+
+        /// <summary>bkz. REST-222 - IDepartmentAppService.GetVariantDepartmentsAsync İLE AYNI cross-module desen (satış raporunun kategori kırılımı için).</summary>
+        Task<List<VariantCategoryDto>> GetVariantCategoriesAsync(List<Guid> productVariantIds);
     }
 }

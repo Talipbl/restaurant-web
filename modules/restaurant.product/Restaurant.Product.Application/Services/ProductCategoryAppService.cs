@@ -17,10 +17,17 @@ namespace Restaurant.Products.Services
     public class ProductCategoryAppService : AppService, IProductCategoryAppService
     {
         private readonly IProductCategoryRepository _categoryRepository;
+        private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
+        private readonly IRepository<Product, Guid> _productRepository;
 
-        public ProductCategoryAppService(IProductCategoryRepository categoryRepository)
+        public ProductCategoryAppService(
+            IProductCategoryRepository categoryRepository,
+            IRepository<ProductVariant, Guid> productVariantRepository,
+            IRepository<Product, Guid> productRepository)
         {
             _categoryRepository = categoryRepository;
+            _productVariantRepository = productVariantRepository;
+            _productRepository = productRepository;
         }
 
         public async Task<ProductCategoryDto> GetAsync(Guid id)
@@ -161,6 +168,40 @@ namespace Restaurant.Products.Services
             await _categoryRepository.UpdateAsync(category);
 
             return await MapToCategoryDtoAsync(category);
+        }
+
+        /// <summary>bkz. REST-222 - DepartmentAppService.GetVariantDepartmentsAsync İLE AYNI desen. Category, Department'ın AKSİNE OU-scoped DEĞİL - IMultiOrganizationUnit filtresi devre dışı bırakılmasına gerek yok.</summary>
+        public async Task<List<VariantCategoryDto>> GetVariantCategoriesAsync(List<Guid> productVariantIds)
+        {
+            var variants = await _productVariantRepository.GetListAsync(v => productVariantIds.Contains(v.Id));
+
+            var productIds = variants.Select(v => v.ProductId).Distinct().ToList();
+            var products = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id)))
+                .ToDictionary(p => p.Id);
+
+            var categoryIds = products.Values.Select(p => p.CategoryId).Distinct().ToList();
+            var categories = (await _categoryRepository.GetListAsync(c => categoryIds.Contains(c.Id)))
+                .ToDictionary(c => c.Id);
+
+            var result = new List<VariantCategoryDto>();
+            foreach (var variant in variants)
+            {
+                if (!products.TryGetValue(variant.ProductId, out var product))
+                {
+                    continue;
+                }
+
+                categories.TryGetValue(product.CategoryId, out var category);
+
+                result.Add(new VariantCategoryDto
+                {
+                    ProductVariantId = variant.Id,
+                    CategoryId = product.CategoryId,
+                    CategoryName = category?.Name ?? string.Empty
+                });
+            }
+
+            return result;
         }
 
         private async Task<ProductCategoryDto> MapToCategoryDtoAsync(ProductCategory category)

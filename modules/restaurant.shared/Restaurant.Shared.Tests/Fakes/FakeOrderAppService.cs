@@ -19,6 +19,7 @@ namespace Restaurant.Shared.Tests.Fakes
         private readonly Dictionary<Guid, int> _openOrderCountsByOu = new();
         private readonly Dictionary<Guid, CashSessionPaymentSummaryDto> _paymentSummariesBySession = new();
         private readonly Dictionary<Guid, BusinessDaySalesSummaryDto> _salesSummariesByOu = new();
+        private readonly Dictionary<Guid, BusinessDayLineSalesDto> _lineSalesByOu = new();
 
         public void SetOpenOrderCount(Guid organizationUnitId, int count)
         {
@@ -34,6 +35,12 @@ namespace Restaurant.Shared.Tests.Fakes
         public void SetBusinessDaySalesSummary(Guid organizationUnitId, BusinessDaySalesSummaryDto summary)
         {
             _salesSummariesByOu[organizationUnitId] = summary;
+        }
+
+        /// <summary>bkz. REST-222 - SetBusinessDaySalesSummary İLE AYNI desen, tarih aralığını YOK SAYAR.</summary>
+        public void SetBusinessDayLineSales(Guid organizationUnitId, BusinessDayLineSalesDto lineSales)
+        {
+            _lineSalesByOu[organizationUnitId] = lineSales;
         }
 
         public Task<int> GetOpenOrderCountAsync(Guid organizationUnitId)
@@ -109,5 +116,12 @@ namespace Restaurant.Shared.Tests.Fakes
         public Task<List<OpenOrderDto>> GetOpenOrdersAsync(GetOpenOrdersInput input) => throw new NotImplementedException();
 
         public Task<byte[]> ExportOrderReportAsync(GetOrderReportListInput input) => throw new NotImplementedException();
+
+        public Task<BusinessDayLineSalesDto> GetBusinessDayLineSalesAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            return Task.FromResult(_lineSalesByOu.TryGetValue(organizationUnitId, out var lineSales)
+                ? lineSales
+                : new BusinessDayLineSalesDto());
+        }
     }
 }

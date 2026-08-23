@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
@@ -15,11 +16,15 @@ public class ProductCategoryAppService_Tests : ProductIntegrationTestBase
 {
     private readonly IProductCategoryAppService _categoryAppService;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
 
     public ProductCategoryAppService_Tests()
     {
         _categoryAppService = GetRequiredService<IProductCategoryAppService>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
     }
 
     #region Create
@@ -319,6 +324,43 @@ public class ProductCategoryAppService_Tests : ProductIntegrationTestBase
 
             var reactivated = await _categoryAppService.ActivateAsync(category.Id);
             reactivated.IsActive.ShouldBeTrue();
+        });
+    }
+
+    #endregion
+
+    #region GetVariantCategoriesAsync (REST-222)
+
+    [Fact]
+    public async Task GetVariantCategoriesAsync_Should_Resolve_Category_Through_Product()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await _categoryAppService.CreateAsync(new CreateProductCategoryDto { Name = "İçecekler", Code = "CAT-DRINK" });
+
+            var product = new Product(Guid.NewGuid(), "Kola", "SKU-KOLA", category.Id);
+            await _productRepository.InsertAsync(product, autoSave: true);
+
+            var variant = new ProductVariant(Guid.NewGuid(), product.Id, name: null, code: "VAR-KOLA", price: 50m, unit: "adet", currency: "TRY", isDefault: true);
+            await _productVariantRepository.InsertAsync(variant, autoSave: true);
+
+            var result = await _categoryAppService.GetVariantCategoriesAsync(new List<Guid> { variant.Id });
+
+            var item = result.ShouldHaveSingleItem();
+            item.ProductVariantId.ShouldBe(variant.Id);
+            item.CategoryId.ShouldBe(category.Id);
+            item.CategoryName.ShouldBe("İçecekler");
+        });
+    }
+
+    /// <summary>bkz. VariantDepartmentDto (REST-219) İLE AYNI ilke - istenmeyen bir varyantId için listede satır YOKTUR.</summary>
+    [Fact]
+    public async Task GetVariantCategoriesAsync_Should_Not_Return_A_Row_For_An_Unknown_Variant()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _categoryAppService.GetVariantCategoriesAsync(new List<Guid> { Guid.NewGuid() });
+            result.ShouldBeEmpty();
         });
     }
 

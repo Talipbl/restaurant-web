@@ -132,3 +132,26 @@ public class DayEndReportAppService_Authorization_Tests
             $"DayEndReportAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
     }
 }
+
+/// <summary>bkz. REST-222 - günlük satış raporu, ilgili izin olmadan erişilemez olmalıdır.</summary>
+public class SalesReportAppService_Authorization_Tests
+{
+    [Theory]
+    [InlineData(nameof(SalesReportAppService.GetAsync), SharedPermissions.SalesReport.View)]
+    [InlineData(nameof(SalesReportAppService.GetComboComponentBreakdownAsync), SharedPermissions.SalesReport.View)]
+    [InlineData(nameof(SalesReportAppService.ExportAsync), SharedPermissions.SalesReport.View)]
+    public void SalesReportAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(SalesReportAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"SalesReportAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"SalesReportAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"SalesReportAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}

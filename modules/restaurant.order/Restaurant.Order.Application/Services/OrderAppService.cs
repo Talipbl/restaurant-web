@@ -787,6 +787,90 @@ namespace Restaurant.Order.Services
                 : value;
         }
 
+        /// <summary>bkz. REST-222 - satış raporunun ham veri kaynağı; GetBusinessDaySalesSummaryAsync İLE AYNI sipariş çekme/OU filtreleme deseni.</summary>
+        public virtual async Task<BusinessDayLineSalesDto> GetBusinessDayLineSalesAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            var orders = await _orderRepository.GetListAsync(fromDate: fromDateTime, toDate: toDateTime, maxResultCount: int.MaxValue);
+            orders = orders.Where(o => o.OrganizationUnitId == organizationUnitId && o.Status == OrderStatus.Closed).ToList();
+
+            var lineFacts = new List<OrderLineSaleFactDto>();
+            var modifierFacts = new List<ModifierSaleFactDto>();
+
+            foreach (var order in orders)
+            {
+                foreach (var line in order.Lines)
+                {
+                    var category = line.Status switch
+                    {
+                        OrderLineStatus.Delivered => "Sold",
+                        OrderLineStatus.Comp => "Comp",
+                        OrderLineStatus.Waste => "Waste",
+                        OrderLineStatus.Voided => "Voided",
+                        _ => "Sold" // bkz. Order.IsFulfillmentComplete - kapalı bir siparişte bu durumlardan başkası OLAMAZ.
+                    };
+
+                    lineFacts.Add(new OrderLineSaleFactDto
+                    {
+                        ProductVariantId = line.ProductVariantId,
+                        Quantity = line.Quantity,
+                        GrossAmount = GrossLineAmount(line),
+                        NetExcludingVatAmount = line.LineTotal - line.TaxAmount,
+                        DiscountAmount = line.DiscountAmount,
+                        ServiceType = (int)order.ServiceType,
+                        SalesChannel = (int)order.SalesChannel,
+                        Category = category
+                    });
+
+                    // bkz. BusinessDayLineSalesDto.ModifierSaleFactDto - yalnızca fiilen SATILAN
+                    // (İkram/Zayi/İptal DIŞINDAKİ) satırlardaki seçimler "en çok tercih edilen"
+                    // sayımına dahil edilir.
+                    if (category == "Sold")
+                    {
+                        foreach (var selection in line.SelectedModifiers)
+                        {
+                            modifierFacts.Add(new ModifierSaleFactDto
+                            {
+                                ModifierOptionId = selection.ModifierOptionId,
+                                ModifierGroupId = selection.ModifierGroupId,
+                                Name = selection.Name,
+                                Quantity = line.Quantity
+                            });
+                        }
+                    }
+                }
+            }
+
+            await PopulateVariantNamesAsync(lineFacts);
+
+            return new BusinessDayLineSalesDto { Lines = lineFacts, ModifierSelections = modifierFacts };
+        }
+
+        private async Task PopulateVariantNamesAsync(List<OrderLineSaleFactDto> lineFacts)
+        {
+            var variantIds = lineFacts.Select(f => f.ProductVariantId).Distinct().ToList();
+            if (variantIds.Count == 0)
+            {
+                return;
+            }
+
+            var variants = (await _productVariantRepository.GetListAsync(v => variantIds.Contains(v.Id)))
+                .ToDictionary(v => v.Id);
+            var productIds = variants.Values.Select(v => v.ProductId).Distinct().ToList();
+            var products = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id)))
+                .ToDictionary(p => p.Id);
+
+            foreach (var fact in lineFacts)
+            {
+                if (!variants.TryGetValue(fact.ProductVariantId, out var variant) ||
+                    !products.TryGetValue(variant.ProductId, out var product))
+                {
+                    continue;
+                }
+
+                fact.ProductVariantName = variant.Name is null ? product.Name : $"{product.Name} - {variant.Name}";
+            }
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(

@@ -81,5 +81,8 @@ namespace Restaurant.Inventory.Tests.Fakes
         public Task<List<OpenOrderDto>> GetOpenOrdersAsync(GetOpenOrdersInput input) => throw new NotImplementedException();
 
         public Task<byte[]> ExportOrderReportAsync(GetOrderReportListInput input) => throw new NotImplementedException();
+
+        public Task<BusinessDayLineSalesDto> GetBusinessDayLineSalesAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime) =>
+            throw new NotImplementedException();
     }
 }

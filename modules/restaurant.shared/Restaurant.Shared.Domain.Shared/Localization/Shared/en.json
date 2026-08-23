@@ -59,6 +59,8 @@
     "Permission:DayEndReports": "Day-End (Z) Reports",
     "Permission:DayEndReports.View": "View",
     "Permission:DayEndReports.Regenerate": "Regenerate",
+    "Permission:SalesReport": "Sales Report",
+    "Permission:SalesReport.View": "View",
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",

@@ -89,6 +89,14 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         dayEndReportsPermission.AddChild(
             SharedPermissions.DayEndReports.Regenerate,
             L("Permission:DayEndReports.Regenerate"));
+
+        var salesReportPermission = sharedGroup.AddPermission(
+            SharedPermissions.SalesReport.Default,
+            L("Permission:SalesReport"));
+
+        salesReportPermission.AddChild(
+            SharedPermissions.SalesReport.View,
+            L("Permission:SalesReport.View"));
     }
     private static LocalizableString L(string name)
     {

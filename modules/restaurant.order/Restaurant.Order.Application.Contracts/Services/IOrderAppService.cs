@@ -109,6 +109,14 @@ namespace Restaurant.Order.Services
         Task<BusinessDaySalesSummaryDto> GetBusinessDaySalesSummaryAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
 
         /// <summary>
+        /// bkz. REST-222 - satış raporunun (SalesReportAppService, Shared modülü) HAM veri kaynağı.
+        /// GetBusinessDaySalesSummaryAsync (REST-219) İLE AYNI kapsam (kapanmış siparişler, iş günü
+        /// aralığı) ama ÖNCEDEN toplanmamış - satır ve modifier seçimi bazında ham gerçekler döner,
+        /// gruplama çağıran tarafın işidir (bkz. BusinessDayLineSalesDto sınıf üstü açıklaması).
+        /// </summary>
+        Task<BusinessDayLineSalesDto> GetBusinessDayLineSalesAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
+
+        /// <summary>
         /// bkz. REST-221 - iş günü bazlı adisyon (denetim) raporu. GetCashSessionReportInput/
         /// GetSessionReportAsync (REST-220) İLE AYNI FromBusinessDate/ToBusinessDate + DayStartHour
         /// deseni.

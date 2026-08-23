@@ -424,4 +424,77 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             lines.Length.ShouldBe(2);
         });
     }
+
+    /// <summary>bkz. REST-222 - SalesReportAppService'in (Shared modülü) ham veri kaynağı.</summary>
+    [Fact]
+    public async Task GetBusinessDayLineSalesAsync_Should_Categorize_Lines_As_Sold_Or_Comp()
+    {
+        var branch = await CreateBranchAsync("REP-LS");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+        var userId = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+
+        OrderDto order = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                order = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.Takeaway,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 2 });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto
+                {
+                    LineIds = order.Lines.Select(l => l.Id).ToList()
+                });
+
+                var compLineId = order.Lines.First().Id; // Quantity=2 olan satır İkram edilecek.
+                order = await _orderAppService.CompLineAsync(order.Id, compLineId);
+
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Card,
+                    Amount = order.TotalAmount,
+                    Tip = 0m
+                });
+
+                order = await _orderAppService.CloseAsync(order.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(order.Id);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var lineSales = await _orderAppService.GetBusinessDayLineSalesAsync(
+                branch.Id,
+                new DateTime(2026, 8, 23, 0, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 8, 24, 0, 0, 0, DateTimeKind.Utc));
+
+            lineSales.Lines.Count.ShouldBe(2);
+
+            var soldLine = lineSales.Lines.Single(l => l.Category == "Sold");
+            soldLine.Quantity.ShouldBe(1m);
+            soldLine.GrossAmount.ShouldBe(100m);
+            // bkz. ProductSettings.DefaultTaxRatePercentage - varsayılan %10 KDV, LineTotal(=100) - TaxAmount(=9.09).
+            soldLine.NetExcludingVatAmount.ShouldBe(90.91m);
+
+            var compLine = lineSales.Lines.Single(l => l.Category == "Comp");
+            compLine.Quantity.ShouldBe(2m);
+            compLine.GrossAmount.ShouldBe(200m); // indirimsiz brüt, İkram'a rağmen görünür kalır.
+            compLine.NetExcludingVatAmount.ShouldBe(0m); // LineTotal İkram'da 0'a çekilir.
+        });
+    }
 }

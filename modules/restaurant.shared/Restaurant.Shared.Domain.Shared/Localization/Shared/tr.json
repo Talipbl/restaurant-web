@@ -59,6 +59,8 @@
     "Permission:DayEndReports": "Gün Sonu (Z) Raporları",
     "Permission:DayEndReports.View": "Görüntüle",
     "Permission:DayEndReports.Regenerate": "Yeniden Hesapla",
+    "Permission:SalesReport": "Satış Raporu",
+    "Permission:SalesReport.View": "Görüntüle",
     "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",

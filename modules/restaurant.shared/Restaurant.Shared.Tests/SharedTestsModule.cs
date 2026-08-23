@@ -66,6 +66,8 @@ public class SharedTestsModule : AbpModule
         ConfigureOrganizationUnitDataFilter();
         ConfigureFakeOrderAppService(context);
         ConfigureFakeDepartmentAppService(context);
+        ConfigureFakeProductCategoryAppService(context);
+        ConfigureFakeProductVariantsAppService(context);
     }
 
     /// <summary>
@@ -86,6 +88,18 @@ public class SharedTestsModule : AbpModule
     private static void ConfigureFakeDepartmentAppService(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IDepartmentAppService, FakeDepartmentAppService>());
+    }
+
+    /// <summary>bkz. REST-222 - ConfigureFakeDepartmentAppService İLE AYNI gerekçe: SalesReportAppService IProductCategoryAppService'e bağımlı.</summary>
+    private static void ConfigureFakeProductCategoryAppService(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IProductCategoryAppService, FakeProductCategoryAppService>());
+    }
+
+    /// <summary>bkz. REST-222 - ConfigureFakeDepartmentAppService İLE AYNI gerekçe: SalesReportAppService (kombo bileşen dağılımı) IProductVariantsAppService'e bağımlı.</summary>
+    private static void ConfigureFakeProductVariantsAppService(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IProductVariantsAppService, FakeProductVariantsAppService>());
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
