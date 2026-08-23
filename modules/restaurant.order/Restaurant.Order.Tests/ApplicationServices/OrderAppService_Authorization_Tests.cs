@@ -35,6 +35,9 @@ public class OrderAppService_Authorization_Tests
     // bkz. REST-226
     [InlineData(nameof(OrderAppService.GetTableTurnoverReportAsync), OrderPermissions.Orders.ViewTableTurnoverReport)]
     [InlineData(nameof(OrderAppService.ExportTableTurnoverReportAsync), OrderPermissions.Orders.ViewTableTurnoverReport)]
+    // bkz. REST-227
+    [InlineData(nameof(OrderAppService.GetTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
+    [InlineData(nameof(OrderAppService.ExportTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
     public void OrderAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         var method = typeof(OrderAppService).GetMethod(methodName);

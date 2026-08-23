@@ -146,5 +146,10 @@ namespace Restaurant.Order.Services
         Task<TableTurnoverReportDto> GetTableTurnoverReportAsync(GetTableTurnoverReportInput input);
 
         Task<byte[]> ExportTableTurnoverReportAsync(GetTableTurnoverReportInput input);
+
+        /// <summary>bkz. REST-227 - bahşiş ölçüm/raporlama; dağıtım (havuz) hesabı KAPSAM DIŞI.</summary>
+        Task<TipReportDto> GetTipReportAsync(GetTipReportInput input);
+
+        Task<byte[]> ExportTipReportAsync(GetTipReportInput input);
     }
 }

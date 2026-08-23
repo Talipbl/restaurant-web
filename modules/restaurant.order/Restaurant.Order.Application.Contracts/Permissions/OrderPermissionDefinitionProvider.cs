@@ -32,6 +32,7 @@ namespace Restaurant.Order
             orders.AddChild(OrderPermissions.Orders.ViewCampaignUsageReport, L("Permission:ViewCampaignUsageReport"));
             orders.AddChild(OrderPermissions.Orders.ViewVoidCompWasteReport, L("Permission:ViewVoidCompWasteReport"));
             orders.AddChild(OrderPermissions.Orders.ViewTableTurnoverReport, L("Permission:ViewTableTurnoverReport"));
+            orders.AddChild(OrderPermissions.Orders.ViewTipReport, L("Permission:ViewTipReport"));
 
             var tables = myGroup.AddPermission(OrderPermissions.Tables.Default, L("Permission:Tables"));
             tables.AddChild(OrderPermissions.Tables.View, L("Permission:View"));

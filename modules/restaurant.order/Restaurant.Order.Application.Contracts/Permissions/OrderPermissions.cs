@@ -44,6 +44,9 @@ namespace Restaurant.Order
             /// <summary>bkz. REST-226 - masa devir hızı/doluluk raporu.</summary>
             public const string ViewTableTurnoverReport = Default + ".ViewTableTurnoverReport";
 
+            /// <summary>bkz. REST-227 - bahşiş ölçüm/raporlama (dağıtım/havuz hesabı KAPSAM DIŞI).</summary>
+            public const string ViewTipReport = Default + ".ViewTipReport";
+
             /// <summary>
             /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
             /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel

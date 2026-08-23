@@ -980,4 +980,126 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             csv.ShouldContain("T1");
         });
     }
+
+    /// <summary>bkz. REST-227 - bahşiş ölçümü: ödeme tipi/personel/saat kırılımı ve nakit bahşişin kasa etkisi.</summary>
+    [Fact]
+    public async Task GetTipReportAsync_Should_Summarize_By_PaymentType_Staff_And_Reflect_Cash_Setting()
+    {
+        var branch = await CreateBranchAsync("TIP-1");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+        var staffA = Guid.NewGuid();
+        var staffB = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderIds = new List<Guid>();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            // StaffA: Nakit ödeme + 15 bahşiş.
+            using (SetCurrentUser(staffA))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = order.Lines.Select(l => l.Id).ToList() });
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto { PaymentType = PaymentType.Cash, Amount = order.TotalAmount, Tip = 15m });
+                order = await _orderAppService.CloseAsync(order.Id);
+                orderIds.Add(order.Id);
+            }
+
+            // StaffB: Kart ödeme + 10 bahşiş.
+            using (SetCurrentUser(staffB))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = order.Lines.Select(l => l.Id).ToList() });
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order.TotalAmount, Tip = 10m });
+                order = await _orderAppService.CloseAsync(order.Id);
+                orderIds.Add(order.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var id in orderIds)
+            {
+                var entity = await _orderRepository.GetAsync(id);
+                typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+                await _orderRepository.UpdateAsync(entity, autoSave: true);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetTipReportAsync(new GetTipReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            report.TotalTipAmount.ShouldBe(25m);
+            report.TotalRevenue.ShouldBe(200m); // 2 * 100
+            report.TipToRevenueRatioPercent.ShouldBe(12.5m); // 25/200*100
+
+            report.ByPaymentType.Single(p => p.PaymentType == (int)PaymentType.Cash).TipAmount.ShouldBe(15m);
+            report.ByPaymentType.Single(p => p.PaymentType == (int)PaymentType.Card).TipAmount.ShouldBe(10m);
+            report.CashTipAmount.ShouldBe(15m);
+
+            report.ByStaff.Single(s => s.StaffUserId == staffA).TipAmount.ShouldBe(15m);
+            report.ByStaff.Single(s => s.StaffUserId == staffB).TipAmount.ShouldBe(10m);
+
+            // Saatlik dağılımın toplamı toplam bahşişle tutarlı olmalı (bkz. Jira "vardiya/saat bazında dağılım").
+            report.ByHour.Sum(h => h.TipAmount).ShouldBe(25m);
+
+            // bkz. SharedSettings.TipsCountTowardCash varsayılanı - rapor anlık değeri açıkça yansıtmalı.
+            report.CashTipCountsTowardCashRegister.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public async Task ExportTipReportAsync_Should_Return_Csv_With_Section_Headers()
+    {
+        var branch = await CreateBranchAsync("TIP-CSV");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 50m);
+        var userId = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderId = Guid.Empty;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = order.Lines.Select(l => l.Id).ToList() });
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto { PaymentType = PaymentType.Cash, Amount = order.TotalAmount, Tip = 5m });
+                order = await _orderAppService.CloseAsync(order.Id);
+                orderId = order.Id;
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(orderId);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var csvBytes = await _orderAppService.ExportTipReportAsync(new GetTipReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            var csv = Encoding.UTF8.GetString(csvBytes);
+            csv.ShouldContain("== OZET ==");
+            csv.ShouldContain("== ODEME TIPI ==");
+            csv.ShouldContain("== PERSONEL ==");
+            csv.ShouldContain("== SAAT DILIMI ==");
+        });
+    }
 }

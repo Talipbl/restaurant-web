@@ -8,6 +8,7 @@ using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Settings;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -1531,6 +1532,107 @@ namespace Restaurant.Order.Services
             foreach (var item in report.ByHour)
             {
                 sb.AppendLine(string.Join(",", item.Hour, item.OccupiedMinutes.ToString(ci), item.OccupancyRatePercent.ToString(ci)));
+            }
+
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// bkz. REST-227 - bahşişin doğru ölçümü/raporlanması (Payment.Tip sınıf üstü yorumunun vaat
+        /// ettiği Faz 5 raporu). Dağıtım (havuz) hesabı BİLİNÇLİ olarak KAPSAM DIŞI - yalnızca ölçüm.
+        /// "Kişi" Payment.ReceivedByUserId'dir (tahsil eden) - REST-223'ün Order.CreatorId için
+        /// işaret ettiği belirsizliğe BURADA KONU DEĞİL (bkz. TipReportDto sınıf üstü açıklaması).
+        /// </summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewTipReport)]
+        public virtual async Task<TipReportDto> GetTipReportAsync(GetTipReportInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+
+            var queryable = await _orderRepository.GetQueryableAsync();
+            queryable = queryable.Where(o =>
+                o.OrganizationUnitId == organizationUnitId &&
+                o.Status == OrderStatus.Closed &&
+                o.CreationTime >= fromDateTime &&
+                o.CreationTime < toDateTime);
+            var orders = queryable.ToList();
+
+            var orderIds = orders.Select(o => o.Id).ToHashSet();
+            var payments = (await _paymentRepository.GetListAsync(p => orderIds.Contains(p.OrderId)))
+                .Where(p => p.Tip > 0)
+                .ToList();
+
+            var totalTipAmount = payments.Sum(p => p.Tip);
+            var totalRevenue = orders.Sum(o => o.TotalAmount);
+            var cashTipCountsTowardCashRegister = await SettingProvider.GetAsync<bool>(SharedSettings.TipsCountTowardCash);
+
+            return new TipReportDto
+            {
+                TotalTipAmount = totalTipAmount,
+                TotalRevenue = totalRevenue,
+                TipToRevenueRatioPercent = totalRevenue == 0 ? 0 : Math.Round(totalTipAmount / totalRevenue * 100, 2, MidpointRounding.AwayFromZero),
+                ByPaymentType = payments
+                    .GroupBy(p => p.Type)
+                    .Select(g => new PaymentTypeTipItemDto { PaymentType = (int)g.Key, TipAmount = g.Sum(p => p.Tip), PaymentCount = g.Count() })
+                    .OrderByDescending(x => x.TipAmount)
+                    .ToList(),
+                ByStaff = payments
+                    .GroupBy(p => p.ReceivedByUserId)
+                    .Select(g => new StaffTipItemDto { StaffUserId = g.Key, TipAmount = g.Sum(p => p.Tip), PaymentCount = g.Count() })
+                    .OrderByDescending(x => x.TipAmount)
+                    .ToList(),
+                ByHour = payments
+                    .GroupBy(p => p.PaidAt.Hour)
+                    .Select(g => new HourlyTipItemDto { Hour = g.Key, TipAmount = g.Sum(p => p.Tip) })
+                    .OrderBy(x => x.Hour)
+                    .ToList(),
+                CashTipAmount = payments.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Tip),
+                CashTipCountsTowardCashRegister = cashTipCountsTowardCashRegister
+            };
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.ViewTipReport)]
+        public virtual async Task<byte[]> ExportTipReportAsync(GetTipReportInput input)
+        {
+            var report = await GetTipReportAsync(input);
+            return Encoding.UTF8.GetBytes(BuildTipReportCsv(report));
+        }
+
+        private static string BuildTipReportCsv(TipReportDto report)
+        {
+            var sb = new StringBuilder();
+            var ci = CultureInfo.InvariantCulture;
+
+            sb.AppendLine("== OZET ==");
+            sb.AppendLine("TotalTipAmount,TotalRevenue,TipToRevenueRatioPercent,CashTipAmount,CashTipCountsTowardCashRegister");
+            sb.AppendLine(string.Join(",",
+                report.TotalTipAmount.ToString(ci), report.TotalRevenue.ToString(ci), report.TipToRevenueRatioPercent.ToString(ci),
+                report.CashTipAmount.ToString(ci), report.CashTipCountsTowardCashRegister));
+
+            sb.AppendLine();
+            sb.AppendLine("== ODEME TIPI ==");
+            sb.AppendLine("PaymentType,TipAmount,PaymentCount");
+            foreach (var item in report.ByPaymentType)
+            {
+                sb.AppendLine(string.Join(",", item.PaymentType, item.TipAmount.ToString(ci), item.PaymentCount));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== PERSONEL ==");
+            sb.AppendLine("StaffUserId,TipAmount,PaymentCount");
+            foreach (var item in report.ByStaff)
+            {
+                sb.AppendLine(string.Join(",", item.StaffUserId?.ToString() ?? "Bilinmiyor", item.TipAmount.ToString(ci), item.PaymentCount));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== SAAT DILIMI ==");
+            sb.AppendLine("Hour,TipAmount");
+            foreach (var item in report.ByHour)
+            {
+                sb.AppendLine(string.Join(",", item.Hour, item.TipAmount.ToString(ci)));
             }
 
             return sb.ToString();

@@ -138,5 +138,9 @@ namespace Restaurant.Shared.Tests.Fakes
             throw new NotImplementedException();
 
         public Task<byte[]> ExportTableTurnoverReportAsync(GetTableTurnoverReportInput input) => throw new NotImplementedException();
+
+        public Task<TipReportDto> GetTipReportAsync(GetTipReportInput input) => throw new NotImplementedException();
+
+        public Task<byte[]> ExportTipReportAsync(GetTipReportInput input) => throw new NotImplementedException();
     }
 }

@@ -137,6 +137,7 @@
     "Permission:ViewCampaignUsageReport": "View Campaign Usage Report",
     "Permission:ViewVoidCompWasteReport": "View Void/Comp/Waste Report",
     "Permission:ViewTableTurnoverReport": "View Table Turnover Report",
+    "Permission:ViewTipReport": "View Tip Report",
 
     "Setting:LongDineInSessionThresholdMinutes": "Excessively long session threshold (minutes)",
 

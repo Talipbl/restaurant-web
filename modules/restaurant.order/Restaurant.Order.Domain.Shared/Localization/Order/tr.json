@@ -137,6 +137,7 @@
     "Permission:ViewCampaignUsageReport": "Kampanya Kullanım Raporunu Görüntüle",
     "Permission:ViewVoidCompWasteReport": "İptal/İkram/Zayi Raporunu Görüntüle",
     "Permission:ViewTableTurnoverReport": "Masa Devir Hızı Raporunu Görüntüle",
+    "Permission:ViewTipReport": "Bahşiş Raporunu Görüntüle",
 
     "Setting:LongDineInSessionThresholdMinutes": "Aşırı uzun oturum eşiği (dakika)",
 
