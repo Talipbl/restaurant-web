@@ -132,6 +132,9 @@
     "Permission:ManualReturn": "Manual Stock Return",
     "Permission:ApplyDiscount": "Apply Discount",
     "Permission:ViewDiscountMarginReport": "View Discount/Margin Report",
+    "Permission:ViewOrderReport": "View Order Report",
+
+    "Setting:LongOpenOrderThresholdMinutes": "Long-open order threshold (minutes)",
 
     "DiscountAmount": "Discount",
     "TaxRate": "Tax Rate",

@@ -4,8 +4,7 @@
     {
         public const string GroupName = "Order";
 
-        /* Add constants for setting names. Example:
-         * public const string MySettingName = GroupName + ".MySettingName";
-         */
+        /// <summary>bkz. REST-221 - açık adisyon listesinde "uzun süre açık" vurgusu için eşik (dakika).</summary>
+        public const string LongOpenOrderThresholdMinutes = GroupName + ".LongOpenOrderThresholdMinutes";
     }
 }

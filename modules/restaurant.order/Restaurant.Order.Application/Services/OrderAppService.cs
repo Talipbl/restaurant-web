@@ -8,12 +8,16 @@ using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
+using System;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus.Local;
+using Volo.Abp.Settings;
 using Volo.Abp.Users;
 using OrderEntity = Restaurant.Order.Entities.Order;
 
@@ -31,6 +35,8 @@ namespace Restaurant.Order.Services
         private readonly ILocalEventBus _localEventBus;
         private readonly ICashSessionGuard _cashSessionGuard;
         private readonly IReadOnlyRepository<Payment, Guid> _paymentRepository;
+        private readonly ITableRepository _tableRepository;
+        private readonly BusinessDayManager _businessDayManager;
 
         public OrderAppService(
             IOrderRepository orderRepository,
@@ -42,7 +48,9 @@ namespace Restaurant.Order.Services
             OrderManager orderManager,
             ILocalEventBus localEventBus,
             ICashSessionGuard cashSessionGuard,
-            IReadOnlyRepository<Payment, Guid> paymentRepository)
+            IReadOnlyRepository<Payment, Guid> paymentRepository,
+            ITableRepository tableRepository,
+            BusinessDayManager businessDayManager)
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -54,6 +62,8 @@ namespace Restaurant.Order.Services
             _localEventBus = localEventBus;
             _cashSessionGuard = cashSessionGuard;
             _paymentRepository = paymentRepository;
+            _tableRepository = tableRepository;
+            _businessDayManager = businessDayManager;
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -74,7 +84,7 @@ namespace Restaurant.Order.Services
                 input.Sorting, input.SkipCount, input.MaxResultCount);
 
             var dtos = orders.Select(x => ObjectMapper.Map<OrderEntity, OrderDto>(x)).ToList();
-            await PopulateLineProductDetailsAsync(dtos);
+            await PopulateLineProductDetailsAsync(dtos.SelectMany(d => d.Lines).ToList());
 
             return new PagedResultDto<OrderDto>(totalCount, dtos);
         }
@@ -503,6 +513,280 @@ namespace Restaurant.Order.Services
             };
         }
 
+        /// <summary>bkz. REST-221 kabul kriteri - iş günü bazlı adisyon listesi (denetim).</summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewOrderReport)]
+        public virtual async Task<PagedResultDto<OrderReportListItemDto>> GetOrderReportListAsync(GetOrderReportListInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(
+                organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+
+            var orders = await BuildFilteredOrderQueryAsync(
+                organizationUnitId, fromDateTime, toDateTime,
+                input.TableId, input.OpenedByUserId, input.ServiceType, input.SalesChannel);
+
+            var totalCount = orders.Count;
+            var page = orders
+                .OrderByDescending(o => o.CreationTime)
+                .Skip(input.SkipCount)
+                .Take(input.MaxResultCount)
+                .ToList();
+
+            var items = await BuildReportListItemsAsync(page);
+            return new PagedResultDto<OrderReportListItemDto>(totalCount, items);
+        }
+
+        /// <summary>bkz. REST-221 kabul kriteri "Adisyon detayı" - modifier/indirim/satır durumu mevcut OrderLineDto üzerinden, ayrıca masa numarası çözülür.</summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewOrderReport)]
+        public virtual async Task<OrderReportDetailDto> GetReportDetailAsync(Guid id)
+        {
+            var order = await _orderRepository.GetAsync(id);
+            var dto = ObjectMapper.Map<OrderEntity, OrderReportDetailDto>(order);
+
+            // bkz. REST-221/REST-217 - Payments artık owned DEĞİL (normal one-to-many), bu yüzden
+            // AutoInclude YOKTUR ve order.Payments navigasyonu TAZE bir UOW'da (sipariş kapandıktan
+            // SONRA ayrı bir istekte, tam olarak bu uç noktanın gerçek kullanım senaryosu)
+            // boş dönebilir - GetBusinessDaySalesSummaryAsync/BuildReportListItemsAsync İLE AYNI
+            // ayrı-sorgu deseni kullanılır, navigasyona GÜVENİLMEZ.
+            var payments = await _paymentRepository.GetListAsync(p => p.OrderId == id);
+            dto.Payments = ObjectMapper.Map<List<Payment>, List<PaymentDto>>(payments);
+
+            await PopulateLineProductDetailsAsync(dto.Lines);
+            dto.TableNumber = await ResolveTableNumberAsync(order.TableId);
+
+            return dto;
+        }
+
+        /// <summary>bkz. REST-221 kabul kriteri "Açık adisyon listesi" - ANLIK görünüm; GetOrderReportListAsync'in AKSİNE iş günü aralığı yoktur, ambient OU filtresi devre dışı bırakılmaz (bkz. GetDiscountMarginReportAsync'teki in-memory filtreleme deseni - UI raporu, cross-module sistem çağrısı DEĞİL).</summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewOrderReport)]
+        public virtual async Task<List<OpenOrderDto>> GetOpenOrdersAsync(GetOpenOrdersInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var thresholdMinutes = await SettingProvider.GetAsync<int>(OrderSettings.LongOpenOrderThresholdMinutes);
+
+            var queryable = await _orderRepository.GetQueryableAsync();
+            queryable = queryable.Where(o => o.OrganizationUnitId == organizationUnitId && o.Status == OrderStatus.Open);
+
+            if (input.TableId.HasValue)
+            {
+                queryable = queryable.Where(o => o.TableId == input.TableId.Value);
+            }
+
+            if (input.OpenedByUserId.HasValue)
+            {
+                queryable = queryable.Where(o => o.CreatorId == input.OpenedByUserId.Value);
+            }
+
+            if (input.ServiceType.HasValue)
+            {
+                queryable = queryable.Where(o => (int)o.ServiceType == input.ServiceType.Value);
+            }
+
+            if (input.SalesChannel.HasValue)
+            {
+                queryable = queryable.Where(o => (int)o.SalesChannel == input.SalesChannel.Value);
+            }
+
+            var openOrders = queryable.OrderBy(o => o.CreationTime).ToList();
+            if (openOrders.Count == 0)
+            {
+                return new List<OpenOrderDto>();
+            }
+
+            var tableNumbers = await ResolveTableNumbersAsync(openOrders);
+            var now = Clock.Now;
+
+            return openOrders.Select(o =>
+            {
+                var elapsedMinutes = (int)(now - o.CreationTime).TotalMinutes;
+                return new OpenOrderDto
+                {
+                    Id = o.Id,
+                    OrderNumber = o.OrderNumber,
+                    TableId = o.TableId,
+                    TableNumber = o.TableId.HasValue ? tableNumbers.GetValueOrDefault(o.TableId.Value) : null,
+                    ServiceType = (int)o.ServiceType,
+                    SalesChannel = (int)o.SalesChannel,
+                    OpenedAt = o.CreationTime,
+                    OpenedByUserId = o.CreatorId,
+                    ElapsedMinutes = elapsedMinutes,
+                    IsLongOpen = elapsedMinutes >= thresholdMinutes,
+                    CurrentAmount = o.TotalAmount
+                };
+            }).ToList();
+        }
+
+        /// <summary>bkz. REST-221 kabul kriteri "Yazdırma / dışa aktarım" - GetOrderReportListAsync İLE AYNI filtre, tam liste.</summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewOrderReport)]
+        public virtual async Task<byte[]> ExportOrderReportAsync(GetOrderReportListInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(
+                organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+
+            var orders = await BuildFilteredOrderQueryAsync(
+                organizationUnitId, fromDateTime, toDateTime,
+                input.TableId, input.OpenedByUserId, input.ServiceType, input.SalesChannel);
+
+            var items = await BuildReportListItemsAsync(orders.OrderByDescending(o => o.CreationTime).ToList());
+            return Encoding.UTF8.GetBytes(BuildCsv(items));
+        }
+
+        private async Task<(DateTime FromDateTime, DateTime ToDateTime)> ComputeBusinessDayRangeAsync(
+            Guid organizationUnitId, DateOnly fromBusinessDate, DateOnly toBusinessDate)
+        {
+            var dayStartHour = await _businessDayManager.GetDayStartHourAsync(organizationUnitId);
+
+            var fromDateTime = fromBusinessDate.ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
+            var toDateTime = toBusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
+
+            return (fromDateTime, toDateTime);
+        }
+
+        /// <summary>
+        /// bkz. REST-221 - IOrderRepository.GetListAsync'in fromDate/toDate parametreleri SAAT
+        /// bileşenini YOK SAYIP (.Date) yalnızca takvim gününe göre filtreler (bkz.
+        /// EfCoreOrderRepository.ApplyFilterAsync) - iş günü sınırı gece yarısından farklı bir saatte
+        /// (ör. 06:00) başlayan şubelerde bu YANLIŞ siparişleri rapora dahil eder/dışlar.
+        /// GetBusinessDaySalesSummaryAsync (REST-219) bu farkı TOPLAM tutarlar için tolere etmişti,
+        /// ama bu rapor TEK TEK siparişleri listeleyip denetlediğinden (bkz. Jira "amacı denetim")
+        /// yanlış siparişin yanlış güne düşmesi kabul edilemez - bu yüzden BİLEREK o metod değil,
+        /// tam DateTime hassasiyetiyle doğrudan queryable kullanılır.
+        /// </summary>
+        private async Task<List<OrderEntity>> BuildFilteredOrderQueryAsync(
+            Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime,
+            Guid? tableId, Guid? openedByUserId, int? serviceType, int? salesChannel)
+        {
+            var queryable = await _orderRepository.GetQueryableAsync();
+
+            queryable = queryable.Where(o =>
+                o.OrganizationUnitId == organizationUnitId &&
+                o.CreationTime >= fromDateTime &&
+                o.CreationTime < toDateTime);
+
+            if (tableId.HasValue)
+            {
+                queryable = queryable.Where(o => o.TableId == tableId.Value);
+            }
+
+            if (openedByUserId.HasValue)
+            {
+                queryable = queryable.Where(o => o.CreatorId == openedByUserId.Value);
+            }
+
+            if (serviceType.HasValue)
+            {
+                queryable = queryable.Where(o => (int)o.ServiceType == serviceType.Value);
+            }
+
+            if (salesChannel.HasValue)
+            {
+                queryable = queryable.Where(o => (int)o.SalesChannel == salesChannel.Value);
+            }
+
+            return queryable.ToList();
+        }
+
+        /// <summary>bkz. REST-219 GrossLineAmount İLE AYNI formül (İkram/Zayi/İptal satırları dahil, indirimsiz brüt).</summary>
+        private static decimal GrossLineAmount(Entities.OrderLine l) =>
+            Math.Max(0, (l.Quantity * (l.UnitPrice + l.ModifierChargeAmount)) - l.DiscountAmount);
+
+        private async Task<List<OrderReportListItemDto>> BuildReportListItemsAsync(List<OrderEntity> orders)
+        {
+            if (orders.Count == 0)
+            {
+                return new List<OrderReportListItemDto>();
+            }
+
+            var orderIds = orders.Select(o => o.Id).ToHashSet();
+            var payments = await _paymentRepository.GetListAsync(p => orderIds.Contains(p.OrderId));
+            var paymentsByOrder = payments.ToLookup(p => p.OrderId);
+            var tableNumbers = await ResolveTableNumbersAsync(orders);
+
+            return orders.Select(o => new OrderReportListItemDto
+            {
+                Id = o.Id,
+                OrderNumber = o.OrderNumber,
+                TableId = o.TableId,
+                TableNumber = o.TableId.HasValue ? tableNumbers.GetValueOrDefault(o.TableId.Value) : null,
+                ServiceType = (int)o.ServiceType,
+                SalesChannel = (int)o.SalesChannel,
+                Status = (int)o.Status,
+                OpenedAt = o.CreationTime,
+                ClosedAt = o.ClosedAt,
+                OpenedByUserId = o.CreatorId,
+                LineCount = o.Lines.Count,
+                GrossAmount = o.Lines.Sum(GrossLineAmount),
+                DiscountAmount = o.Lines.Sum(l => l.DiscountAmount),
+                NetAmount = o.TotalAmount,
+                PaymentBreakdown = paymentsByOrder[o.Id]
+                    .GroupBy(p => (int)p.Type)
+                    .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount))
+            }).ToList();
+        }
+
+        /// <summary>bkz. REST-221 - Order modülü İÇİNDE (Table, cross-module DEĞİL, aynı modülün aggregate root'u), toplu çözüm.</summary>
+        private async Task<Dictionary<Guid, string>> ResolveTableNumbersAsync(IReadOnlyCollection<OrderEntity> orders)
+        {
+            var tableIds = orders.Where(o => o.TableId.HasValue).Select(o => o.TableId!.Value).Distinct().ToList();
+            if (tableIds.Count == 0)
+            {
+                return new Dictionary<Guid, string>();
+            }
+
+            var tables = await _tableRepository.GetListAsync(t => tableIds.Contains(t.Id));
+            return tables.ToDictionary(t => t.Id, t => t.Number);
+        }
+
+        private async Task<string?> ResolveTableNumberAsync(Guid? tableId)
+        {
+            if (!tableId.HasValue)
+            {
+                return null;
+            }
+
+            var table = await _tableRepository.FindAsync(tableId.Value);
+            return table?.Number;
+        }
+
+        private static string BuildCsv(List<OrderReportListItemDto> items)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("OrderId,OrderNumber,TableNumber,ServiceType,SalesChannel,Status,OpenedAt,ClosedAt,LineCount,GrossAmount,DiscountAmount,NetAmount");
+
+            foreach (var item in items)
+            {
+                sb.AppendLine(string.Join(",",
+                    item.Id,
+                    CsvEscape(item.OrderNumber),
+                    CsvEscape(item.TableNumber ?? string.Empty),
+                    item.ServiceType,
+                    item.SalesChannel,
+                    item.Status,
+                    item.OpenedAt.ToString("O", CultureInfo.InvariantCulture),
+                    item.ClosedAt?.ToString("O", CultureInfo.InvariantCulture) ?? string.Empty,
+                    item.LineCount,
+                    item.GrossAmount.ToString(CultureInfo.InvariantCulture),
+                    item.DiscountAmount.ToString(CultureInfo.InvariantCulture),
+                    item.NetAmount.ToString(CultureInfo.InvariantCulture)));
+            }
+
+            return sb.ToString();
+        }
+
+        private static string CsvEscape(string value)
+        {
+            return value.Contains(',') || value.Contains('"') || value.Contains('\n')
+                ? $"\"{value.Replace("\"", "\"\"")}\""
+                : value;
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(
@@ -540,13 +824,15 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// Sipariş listesindeki benzersiz varyantları tek seferde çözer. KDS gibi ekranlar ürün
-        /// adını ve stok modunu zaten sipariş cevabından alır; ayrıca geniş ürün lookup yüklemez.
+        /// Bir veya birden çok siparişin satırlarındaki benzersiz varyantları tek seferde çözer. KDS
+        /// gibi ekranlar ürün adını ve stok modunu zaten sipariş cevabından alır; ayrıca geniş ürün
+        /// lookup yüklemez. bkz. REST-221 - GetListAsync (çoklu sipariş) VE GetReportDetailAsync (tek
+        /// sipariş) ORTAK kullanır, bu yüzden IReadOnlyCollection&lt;OrderDto&gt; DEĞİL doğrudan satır
+        /// listesi alır.
         /// </summary>
-        private async Task PopulateLineProductDetailsAsync(IReadOnlyCollection<OrderDto> orders)
+        private async Task PopulateLineProductDetailsAsync(IReadOnlyCollection<OrderLineDto> lines)
         {
-            var variantIds = orders
-                .SelectMany(order => order.Lines)
+            var variantIds = lines
                 .Select(line => line.ProductVariantId)
                 .Distinct()
                 .ToList();
@@ -562,7 +848,7 @@ namespace Restaurant.Order.Services
             var products = (await _productRepository.GetListAsync(product => productIds.Contains(product.Id)))
                 .ToDictionary(product => product.Id);
 
-            foreach (var line in orders.SelectMany(order => order.Lines))
+            foreach (var line in lines)
             {
                 if (!variants.TryGetValue(line.ProductVariantId, out var variant))
                 {

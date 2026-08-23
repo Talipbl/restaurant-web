@@ -107,5 +107,21 @@ namespace Restaurant.Order.Services
         /// aralık) önceden hesapladığı sınırlardır; bu metot iş günü/takvim günü ayrımı YAPMAZ.
         /// </summary>
         Task<BusinessDaySalesSummaryDto> GetBusinessDaySalesSummaryAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
+
+        /// <summary>
+        /// bkz. REST-221 - iş günü bazlı adisyon (denetim) raporu. GetCashSessionReportInput/
+        /// GetSessionReportAsync (REST-220) İLE AYNI FromBusinessDate/ToBusinessDate + DayStartHour
+        /// deseni.
+        /// </summary>
+        Task<PagedResultDto<OrderReportListItemDto>> GetOrderReportListAsync(GetOrderReportListInput input);
+
+        /// <summary>bkz. REST-221 kabul kriteri "Adisyon detayı" - modifier/indirim/satır durumu/ödeme kırılımı mevcut OrderLineDto/PaymentDto üzerinden.</summary>
+        Task<OrderReportDetailDto> GetReportDetailAsync(Guid id);
+
+        /// <summary>bkz. REST-221 kabul kriteri "Açık adisyon listesi" - ANLIK görünüm, süre bilgisi ve uzun-açık vurgusuyla.</summary>
+        Task<List<OpenOrderDto>> GetOpenOrdersAsync(GetOpenOrdersInput input);
+
+        /// <summary>bkz. REST-221 kabul kriteri "Yazdırma / dışa aktarım" - GetOrderReportListAsync İLE AYNI filtre, tam liste, CSV.</summary>
+        Task<byte[]> ExportOrderReportAsync(GetOrderReportListInput input);
     }
 }

@@ -167,7 +167,7 @@ namespace Restaurant.Order.Services
         /// </summary>
         public virtual async Task CloseOrderAsync(Entities.Order order)
         {
-            order.Close();
+            order.Close(Clock.Now);
             await ReleaseTableIfNeededAsync(order);
         }
 
@@ -184,7 +184,7 @@ namespace Restaurant.Order.Services
                 .Where(l => l.FiredAt != null && NonTerminalLineStatuses.Contains(l.Status))
                 .ToList();
 
-            order.Cancel(wasteReason, wasteReasonNote);
+            order.Cancel(wasteReason, wasteReasonNote, Clock.Now);
             await ReleaseTableIfNeededAsync(order);
 
             return linesBecomingWaste;

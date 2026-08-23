@@ -32,6 +32,9 @@ namespace Restaurant.Order
             /// <summary>bkz. REST-185 - indirimin kâr marjına etkisini (net fiyat üzerinden) raporlama.</summary>
             public const string ViewDiscountMarginReport = Default + ".ViewDiscountMarginReport";
 
+            /// <summary>bkz. REST-221 - adisyon listesi/detayı/açık adisyon listesi ve dışa aktarım (denetim raporu).</summary>
+            public const string ViewOrderReport = Default + ".ViewOrderReport";
+
             /// <summary>
             /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
             /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel

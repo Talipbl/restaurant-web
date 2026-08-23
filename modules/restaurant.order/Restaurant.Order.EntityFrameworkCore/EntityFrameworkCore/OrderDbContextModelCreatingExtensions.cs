@@ -53,6 +53,10 @@ public static class OrderDbContextModelCreatingExtensions
             b.Property(x => x.TableId)
                 .IsRequired(false);
 
+            // bkz. REST-221
+            b.Property(x => x.ClosedAt)
+                .IsRequired(false);
+
             // bkz. REST-180
             b.Property(x => x.SalesChannel)
                 .HasConversion<int>()

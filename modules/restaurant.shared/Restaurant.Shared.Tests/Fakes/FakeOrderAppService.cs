@@ -100,5 +100,14 @@ namespace Restaurant.Shared.Tests.Fakes
 
         public Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null) =>
             throw new NotImplementedException();
+
+        public Task<PagedResultDto<OrderReportListItemDto>> GetOrderReportListAsync(GetOrderReportListInput input) =>
+            throw new NotImplementedException();
+
+        public Task<OrderReportDetailDto> GetReportDetailAsync(Guid id) => throw new NotImplementedException();
+
+        public Task<List<OpenOrderDto>> GetOpenOrdersAsync(GetOpenOrdersInput input) => throw new NotImplementedException();
+
+        public Task<byte[]> ExportOrderReportAsync(GetOrderReportListInput input) => throw new NotImplementedException();
     }
 }

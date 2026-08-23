@@ -1,0 +1,427 @@
+using System;
+using System.Linq;
+using System.Security.Claims;
+using System.Text;
+using System.Threading.Tasks;
+using Restaurant.Order.Dtos;
+using Restaurant.Order.Entities;
+using Restaurant.Order.Services;
+using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
+using Restaurant.Shared.Data;
+using Restaurant.Shared.Enums;
+using Restaurant.Shared.Organizations;
+using Shouldly;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
+using Volo.Abp.Security.Claims;
+using Volo.Abp.Users;
+using Xunit;
+using OrderEntity = Restaurant.Order.Entities.Order;
+
+namespace Restaurant.Order.Tests.ApplicationServices;
+
+/// <summary>bkz. REST-221 - adisyon raporu (liste/detay), açık adisyon listesi ve dışa aktarım.</summary>
+public class OrderAppService_Report_Tests : OrderIntegrationTestBase
+{
+    private readonly IOrderAppService _orderAppService;
+    private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+    private readonly IRepository<Table, Guid> _tableRepository;
+    private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
+    private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
+    private readonly IRepository<OrderEntity, Guid> _orderRepository;
+    private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
+
+    public OrderAppService_Report_Tests()
+    {
+        _orderAppService = GetRequiredService<IOrderAppService>();
+        _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
+        _tableRepository = GetRequiredService<IRepository<Table, Guid>>();
+        _productRepository = GetRequiredService<IRepository<Product, Guid>>();
+        _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
+        _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+        _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
+        _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
+    }
+
+    private IDisposable SetCurrentUser(Guid userId)
+    {
+        var identity = new ClaimsIdentity();
+        identity.AddClaim(new Claim(AbpClaimTypes.UserId, userId.ToString()));
+        return _currentPrincipalAccessor.Change(new ClaimsPrincipal(identity));
+    }
+
+    private async Task<OrganizationUnit> CreateBranchAsync(string code)
+    {
+        var branch = new OrganizationUnit(Guid.NewGuid(), "Test Branch " + code);
+        typeof(OrganizationUnit).GetProperty(nameof(OrganizationUnit.Code))!.SetValue(branch, code);
+        return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
+    }
+
+    private async Task<ProductVariant> CreateSellableProductAsync(Guid organizationUnitId, decimal price)
+    {
+        var product = new Product(
+            Guid.NewGuid(), $"Product-{Guid.NewGuid():N}", $"SKU-{Guid.NewGuid():N}".Substring(0, 15), Guid.NewGuid());
+        await _productRepository.InsertAsync(product, autoSave: true);
+
+        var variant = new ProductVariant(
+            Guid.NewGuid(), product.Id, name: null, code: $"VAR-{Guid.NewGuid():N}".Substring(0, 15),
+            price: price, unit: "adet", currency: "TRY", isDefault: true);
+        // bkz. OrderAppService_Tests.GetListAsync_Should_Include_Product_Display_Details_On_Lines -
+        // DeliverLinesDirectlyAsync yalnızca StockMode≠Recipe varyantlarda çalışır.
+        variant.SetStockMode(ProductStockMode.Composite, null, null, null);
+        await _productVariantRepository.InsertAsync(variant, autoSave: true);
+
+        var link = new ProductOrganizationUnit(Guid.NewGuid(), variant.Id, organizationUnitId);
+        link.Enable();
+        await _productOrganizationUnitRepository.InsertAsync(link, autoSave: true);
+
+        return variant;
+    }
+
+    /// <summary>
+    /// Tam kapanmış (Teslim + tam ödenmiş) bir sipariş oluşturur ve CreationTime'ı (audit alanı,
+    /// AppService'ten set edilemez) reflection ile geçmişe damgalar - bkz. CreateBranchAsync'teki
+    /// OrganizationUnit.Code İLE AYNI teknik. İş günü aralığı testleri için gerekli. TÜM AppService
+    /// çağrıları TEK bir WithUnitOfWorkAsync İÇİNDE (bkz. OrderAppService_Tests.SetCurrentUser
+    /// açıklaması) - Payment artık owned DEĞİL (REST-217), ayrı bir UOW'daki taze GetAsync onu
+    /// Include etmeden döner; AYNI UOW içinde tracked entity kalması CloseAsync'in
+    /// CalculateAmountPaid()'i doğru görmesini sağlar.
+    /// </summary>
+    private async Task<OrderDto> CreateClosedOrderAsync(
+        Guid branchId, Guid variantId, Guid userId, decimal quantity, DateTime creationTime,
+        int serviceType = (int)ServiceType.Takeaway, Guid? tableId = null, int salesChannel = (int)SalesChannel.InStore)
+    {
+        OrderDto order = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                order = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = serviceType,
+                    TableId = tableId,
+                    SalesChannel = salesChannel
+                });
+
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto
+                {
+                    ProductVariantId = variantId,
+                    Quantity = quantity
+                });
+
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto
+                {
+                    LineIds = order.Lines.Select(l => l.Id).ToList()
+                });
+
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Card,
+                    Amount = order.TotalAmount,
+                    Tip = 0m
+                });
+
+                order = await _orderAppService.CloseAsync(order.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(order.Id);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        return order;
+    }
+
+    [Fact]
+    public async Task GetOrderReportListAsync_Should_Only_Return_Orders_Within_The_BusinessDay_Range()
+    {
+        var branch = await CreateBranchAsync("REP-BD");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 50m);
+        var userId = Guid.NewGuid();
+
+        // Varsayılan gün başlangıcı 06:00 (bkz. BranchDaySettings.DefaultDayStartHour) - 23 Ağustos
+        // iş günü [23 Ağustos 06:00, 24 Ağustos 06:00) aralığına düşer.
+        var inRange = await CreateClosedOrderAsync(
+            branch.Id, variant.Id, userId, quantity: 1,
+            creationTime: new DateTime(2026, 8, 23, 10, 0, 0, DateTimeKind.Utc));
+
+        // Önceki iş gününe ait (24 saatten fazla önce).
+        await CreateClosedOrderAsync(
+            branch.Id, variant.Id, userId, quantity: 1,
+            creationTime: new DateTime(2026, 8, 22, 10, 0, 0, DateTimeKind.Utc));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            result.TotalCount.ShouldBe(1);
+            result.Items.Single().Id.ShouldBe(inRange.Id);
+        });
+    }
+
+    [Fact]
+    public async Task GetOrderReportListAsync_Should_Compute_Gross_Discount_Net_And_Payment_Breakdown()
+    {
+        var branch = await CreateBranchAsync("REP-AMT");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+        var userId = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+
+        OrderDto order = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                order = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.Takeaway,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+
+                // 2 satır: biri normal teslim, biri İkram (Comp) - bkz. Jira kural "İptal/İkram/Zayi
+                // satırları gizlenmez, işaretlenerek gösterilir".
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto
+                {
+                    LineIds = order.Lines.Select(l => l.Id).ToList()
+                });
+
+                var compLineId = order.Lines.First().Id;
+                order = await _orderAppService.CompLineAsync(order.Id, compLineId);
+
+                // Kalan satırın (100) tamamı ödenir - Comp satır zaten 0'a düşmüştür.
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Cash,
+                    Amount = order.TotalAmount,
+                    Tip = 0m
+                });
+
+                order = await _orderAppService.CloseAsync(order.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(order.Id);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            var item = result.Items.Single();
+            item.LineCount.ShouldBe(2);
+            // bkz. GetBusinessDaySalesSummaryAsync GrossLineAmount İLE AYNI formül - Comp satır DAHİL brüt.
+            item.GrossAmount.ShouldBe(200m);
+            item.NetAmount.ShouldBe(100m); // Comp satır 0'a çekilmiş NET tutar.
+            item.OpenedByUserId.ShouldBe(userId);
+            item.ClosedAt.ShouldNotBeNull();
+            item.PaymentBreakdown.ShouldContainKeyAndValue((int)PaymentType.Cash, 100m);
+        });
+    }
+
+    [Fact]
+    public async Task GetOrderReportListAsync_Should_Filter_By_Table_And_ServiceType()
+    {
+        var branch = await CreateBranchAsync("REP-FLT");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 20m);
+        var userId = Guid.NewGuid();
+        var table = new Table(Guid.NewGuid(), branch.Id, "T1");
+        await _tableRepository.InsertAsync(table, autoSave: true);
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+
+        var dineIn = await CreateClosedOrderAsync(
+            branch.Id, variant.Id, userId, quantity: 1, creationTime,
+            serviceType: (int)ServiceType.DineIn, tableId: table.Id);
+        await CreateClosedOrderAsync(
+            branch.Id, variant.Id, userId, quantity: 1, creationTime,
+            serviceType: (int)ServiceType.Takeaway);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var byTable = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23),
+                TableId = table.Id
+            });
+            byTable.TotalCount.ShouldBe(1);
+            byTable.Items.Single().Id.ShouldBe(dineIn.Id);
+            byTable.Items.Single().TableNumber.ShouldBe("T1");
+
+            var byServiceType = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23),
+                ServiceType = (int)ServiceType.Takeaway
+            });
+            byServiceType.TotalCount.ShouldBe(1);
+            byServiceType.Items.Single().Id.ShouldNotBe(dineIn.Id);
+        });
+    }
+
+    [Fact]
+    public async Task GetReportDetailAsync_Should_Return_Lines_With_Modifiers_Discount_Status_And_Payments()
+    {
+        var branch = await CreateBranchAsync("REP-DET");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+        var userId = Guid.NewGuid();
+        var table = new Table(Guid.NewGuid(), branch.Id, "T5");
+        await _tableRepository.InsertAsync(table, autoSave: true);
+
+        OrderDto order = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                order = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.DineIn,
+                    TableId = table.Id,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.ApplyDiscountAsync(order.Id, new ApplyDiscountDto { Amount = 10m });
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto
+                {
+                    LineIds = order.Lines.Select(l => l.Id).ToList()
+                });
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Card,
+                    Amount = order.TotalAmount,
+                    Tip = 0m
+                });
+                order = await _orderAppService.CloseAsync(order.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var detail = await _orderAppService.GetReportDetailAsync(order.Id);
+
+            detail.TableNumber.ShouldBe("T5");
+            detail.OpenedByUserId.ShouldBe(userId);
+            detail.ClosedAt.ShouldNotBeNull();
+            detail.Lines.Single().DiscountAmount.ShouldBe(10m);
+            detail.Lines.Single().Status.ShouldBe(OrderLineStatus.Delivered);
+            detail.Lines.Single().ProductVariantName.ShouldNotBeNullOrEmpty();
+            detail.Payments.Single().Type.ShouldBe(PaymentType.Card);
+        });
+    }
+
+    [Fact]
+    public async Task GetOpenOrdersAsync_Should_Flag_Long_Open_Orders_And_Exclude_Closed_Orders()
+    {
+        var branch = await CreateBranchAsync("REP-OPEN");
+        _currentOu.Change(branch.Id);
+        var userId = Guid.NewGuid();
+
+        OrderDto longOpenOrder = null!;
+        OrderDto recentOrder = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                longOpenOrder = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.Takeaway,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+                recentOrder = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.Takeaway,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+            }
+        });
+
+        // Varsayılan eşik 120 dakika (bkz. OrderSettingDefinitionProvider) - 200 dakika önceye damgala.
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var longOpenEntity = await _orderRepository.GetAsync(longOpenOrder.Id);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(
+                longOpenEntity, DateTime.UtcNow.AddMinutes(-200));
+            await _orderRepository.UpdateAsync(longOpenEntity, autoSave: true);
+        });
+
+        // Kapalı bir sipariş de oluşturup listede GÖRÜNMEDİĞİNİ doğrula.
+        var variant = await CreateSellableProductAsync(branch.Id, price: 10m);
+        await CreateClosedOrderAsync(branch.Id, variant.Id, userId, quantity: 1, DateTime.UtcNow);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _orderAppService.GetOpenOrdersAsync(new GetOpenOrdersInput { OrganizationUnitId = branch.Id });
+
+            result.Count.ShouldBe(2);
+            var longOpenDto = result.Single(o => o.Id == longOpenOrder.Id);
+            longOpenDto.IsLongOpen.ShouldBeTrue();
+            longOpenDto.ElapsedMinutes.ShouldBeGreaterThanOrEqualTo(200);
+
+            var recentDto = result.Single(o => o.Id == recentOrder.Id);
+            recentDto.IsLongOpen.ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task ExportOrderReportAsync_Should_Return_Csv_With_Header_And_Rows()
+    {
+        var branch = await CreateBranchAsync("REP-CSV");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 30m);
+        var userId = Guid.NewGuid();
+
+        await CreateClosedOrderAsync(
+            branch.Id, variant.Id, userId, quantity: 1,
+            creationTime: new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var csvBytes = await _orderAppService.ExportOrderReportAsync(new GetOrderReportListInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            var csv = Encoding.UTF8.GetString(csvBytes);
+            var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+            lines[0].ShouldStartWith("OrderId,OrderNumber,TableNumber");
+            lines.Length.ShouldBe(2);
+        });
+    }
+}

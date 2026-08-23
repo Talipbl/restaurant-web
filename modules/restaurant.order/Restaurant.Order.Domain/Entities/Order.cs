@@ -49,6 +49,15 @@ namespace Restaurant.Order.Entities
 
         public OrderStatus Status { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-221 - Close()/Cancel() anında damgalanır. BusinessDay/CashSession'daki (REST-215/
+        /// 216) AYNI desen: denetim amaçlı bir zaman damgası, AuditedEntity'nin LastModificationTime'ı
+        /// gibi DOLAYLI/tesadüfi bir alana DEĞİL, açıkça bu amaç için ayrılmış bir alana yazılır -
+        /// ileride kapalı bir siparişe dokunan bir düzeltme akışı eklenirse (ör. yönetici notu)
+        /// LastModificationTime kayması "kapanış saati" anlamını sessizce bozardı.
+        /// </summary>
+        public DateTime? ClosedAt { get; private set; }
+
         public ServiceType ServiceType { get; private set; }
 
         /// <summary>Yalnızca ServiceType=DineIn iken set edilebilir (bkz. SetServiceType).</summary>
@@ -310,7 +319,13 @@ namespace Restaurant.Order.Entities
         /// terminal - Teslim/İptal/İkram/Zayi, hiçbiri Yeni/Mutfakta/Hazır değil ve en az bir
         /// satır var) VE tahsilat tamam (toplam ödeme = TotalAmount).
         /// </summary>
-        public void Close()
+        /// <summary>
+        /// bkz. REST-221 - closedAt İSTEĞE BAĞLI/en sonda eklendi (bkz. AddPayment'taki AYNI
+        /// gerekçe - mevcut çağrı yerlerinin değişmeden derlenmeye devam etmesi gerekiyordu).
+        /// Verilmezse DateTime.UtcNow kullanılır; üretim akışı (OrderManager.CloseOrderAsync)
+        /// HER ZAMAN Clock.Now'ı açıkça geçer - varsayılan yalnızca eski/doğrudan-entity testleri içindir.
+        /// </summary>
+        public void Close(DateTime? closedAt = null)
         {
             EnsureOpen();
 
@@ -322,6 +337,7 @@ namespace Restaurant.Order.Entities
             EnsureFullyPaid();
 
             Status = OrderStatus.Closed;
+            ClosedAt = closedAt ?? DateTime.UtcNow;
         }
 
         /// <summary>
@@ -329,7 +345,8 @@ namespace Restaurant.Order.Entities
         /// (yemek yapılmış) satırlar Zayi'ye çevrilir - stok geri gelmez, otomatik Return
         /// YAPILMAZ (bkz. REST-137). Fired satır yoksa wasteReason gerekmez.
         /// </summary>
-        public void Cancel(WasteReason? wasteReason, string? wasteReasonNote)
+        /// <summary>bkz. Close - closedAt İLE AYNI gerekçe (İSTEĞE BAĞLI/en sonda, üretimde her zaman Clock.Now).</summary>
+        public void Cancel(WasteReason? wasteReason, string? wasteReasonNote, DateTime? closedAt = null)
         {
             EnsureOpen();
 
@@ -355,6 +372,7 @@ namespace Restaurant.Order.Entities
 
             RecalculateTotal();
             Status = OrderStatus.Cancelled;
+            ClosedAt = closedAt ?? DateTime.UtcNow;
         }
 
         #endregion

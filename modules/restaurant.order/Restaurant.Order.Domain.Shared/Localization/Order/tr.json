@@ -132,6 +132,9 @@
     "Permission:ManualReturn": "Elle Stok İadesi",
     "Permission:ApplyDiscount": "İndirim Uygula",
     "Permission:ViewDiscountMarginReport": "İndirim/Marj Raporunu Görüntüle",
+    "Permission:ViewOrderReport": "Adisyon Raporunu Görüntüle",
+
+    "Setting:LongOpenOrderThresholdMinutes": "Uzun süre açık adisyon eşiği (dakika)",
 
     "DiscountAmount": "İndirim",
     "TaxRate": "KDV Oranı",
