@@ -38,6 +38,9 @@ public class OrderAppService_Authorization_Tests
     // bkz. REST-227
     [InlineData(nameof(OrderAppService.GetTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
     [InlineData(nameof(OrderAppService.ExportTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
+    // bkz. REST-223
+    [InlineData(nameof(OrderAppService.GetStaffPerformanceReportAsync), OrderPermissions.Orders.ViewStaffPerformanceReport)]
+    [InlineData(nameof(OrderAppService.ExportStaffPerformanceReportAsync), OrderPermissions.Orders.ViewStaffPerformanceReport)]
     public void OrderAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         var method = typeof(OrderAppService).GetMethod(methodName);

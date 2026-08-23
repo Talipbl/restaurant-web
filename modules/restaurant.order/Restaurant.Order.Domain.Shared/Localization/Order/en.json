@@ -138,6 +138,7 @@
     "Permission:ViewVoidCompWasteReport": "View Void/Comp/Waste Report",
     "Permission:ViewTableTurnoverReport": "View Table Turnover Report",
     "Permission:ViewTipReport": "View Tip Report",
+    "Permission:ViewStaffPerformanceReport": "View Staff Performance Report",
 
     "Setting:LongDineInSessionThresholdMinutes": "Excessively long session threshold (minutes)",
 

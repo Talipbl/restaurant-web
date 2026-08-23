@@ -1684,6 +1684,147 @@ namespace Restaurant.Order.Services
             return sb.ToString();
         }
 
+        /// <summary>
+        /// bkz. REST-223 - garson performans raporu. "Garson" HER YERDE (bahşiş HARİÇ)
+        /// Order.CreatorId'dir - bkz. StaffPerformanceReportDto.StaffIdentityNote (bilinçli
+        /// yaklaşıklık, netleştirme kararı bu ticket'ın kendisinde işaretlendi). Yalnızca kapanmış
+        /// siparişler (GetCampaignUsageReportAsync/GetTipReportAsync İLE AYNI gerekçe - "performans"
+        /// REALİZE edilmiş ciroyu ölçer).
+        /// </summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewStaffPerformanceReport)]
+        public virtual async Task<StaffPerformanceReportDto> GetStaffPerformanceReportAsync(GetStaffPerformanceReportInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+
+            var queryable = await _orderRepository.GetQueryableAsync();
+            queryable = queryable.Where(o =>
+                o.OrganizationUnitId == organizationUnitId &&
+                o.Status == OrderStatus.Closed &&
+                o.CreationTime >= fromDateTime &&
+                o.CreationTime < toDateTime);
+            var orders = queryable.ToList();
+
+            var orderIds = orders.Select(o => o.Id).ToHashSet();
+            var payments = await _paymentRepository.GetListAsync(p => orderIds.Contains(p.OrderId));
+
+            // bkz. GetStaffPerformanceReportInput.CashSessionId - bu sistemde ayrı bir Vardiya
+            // kavramı YOK, CashSession en yakın karşılık; verilirse yalnızca o oturumda ödemesi olan
+            // adisyonlar rapora dahil edilir (TÜM metrikler bu daraltılmış kümeden hesaplanır).
+            if (input.CashSessionId.HasValue)
+            {
+                var sessionOrderIds = payments
+                    .Where(p => p.CashSessionId == input.CashSessionId.Value)
+                    .Select(p => p.OrderId)
+                    .ToHashSet();
+
+                orders = orders.Where(o => sessionOrderIds.Contains(o.Id)).ToList();
+                orderIds = orders.Select(o => o.Id).ToHashSet();
+                payments = payments.Where(p => orderIds.Contains(p.OrderId)).ToList();
+            }
+
+            // bkz. StaffPerformanceItemDto - bir kişi YALNIZCA adisyon açmış (CreatorId) OLABİLİR,
+            // YALNIZCA ödeme/bahşiş tahsil etmiş (ReceivedByUserId) OLABİLİR, ya da ikisi de OLABİLİR;
+            // BİRLEŞİM alınır ki hiçbiri sessizce rapordan düşmesin.
+            var staffIds = orders
+                .Where(o => o.CreatorId.HasValue).Select(o => o.CreatorId!.Value)
+                .Union(payments.Where(p => p.ReceivedByUserId.HasValue).Select(p => p.ReceivedByUserId!.Value))
+                .Distinct()
+                .ToList();
+
+            var items = staffIds
+                .Select(staffId => BuildStaffPerformanceItem(staffId, orders, payments))
+                .OrderByDescending(i => i.TotalRevenue)
+                .ToList();
+
+            return new StaffPerformanceReportDto
+            {
+                ByStaff = items,
+                ByHour = orders
+                    .GroupBy(o => o.CreationTime.Hour)
+                    .Select(g => new HourlyOrderCountDto { Hour = g.Key, OrderCount = g.Count() })
+                    .OrderBy(h => h.Hour)
+                    .ToList()
+            };
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.ViewStaffPerformanceReport)]
+        public virtual async Task<byte[]> ExportStaffPerformanceReportAsync(GetStaffPerformanceReportInput input)
+        {
+            var report = await GetStaffPerformanceReportAsync(input);
+            return Encoding.UTF8.GetBytes(BuildStaffPerformanceCsv(report));
+        }
+
+        private static StaffPerformanceItemDto BuildStaffPerformanceItem(Guid staffId, List<OrderEntity> orders, List<Payment> payments)
+        {
+            var staffOrders = orders.Where(o => o.CreatorId == staffId).ToList();
+            var orderCount = staffOrders.Count;
+            var allLines = staffOrders.SelectMany(o => o.Lines).ToList();
+
+            var totalRevenue = allLines.Sum(l => l.LineTotal - l.TaxAmount);
+            var totalModifiers = allLines.Sum(l => l.SelectedModifiers.Count);
+
+            var compOrderCount = staffOrders.Count(o => o.Lines.Any(l => l.Status == OrderLineStatus.Comp));
+            var voidedOrderCount = staffOrders.Count(o => o.Lines.Any(l => l.Status == OrderLineStatus.Voided));
+            var discountedOrderCount = staffOrders.Count(o => o.Lines.Any(l => l.DiscountAmount > 0));
+
+            // bkz. StaffPerformanceItemDto.TipAmount - Order.CreatorId DEĞİL, Payment.ReceivedByUserId
+            // (REST-227 İLE AYNI kimlik) - bilerek FARKLI bir popülasyon (bkz. sınıf üstü açıklaması).
+            var staffPayments = payments.Where(p => p.ReceivedByUserId == staffId).ToList();
+            var tipAmount = staffPayments.Sum(p => p.Tip);
+            var collectedPaymentAmount = staffPayments.Sum(p => p.Amount);
+
+            return new StaffPerformanceItemDto
+            {
+                StaffUserId = staffId,
+                OrderCount = orderCount,
+                TotalRevenue = totalRevenue,
+                AverageOrderAmount = orderCount == 0 ? 0 : Math.Round(totalRevenue / orderCount, 2, MidpointRounding.AwayFromZero),
+                AverageModifiersPerOrder = orderCount == 0 ? 0 : Math.Round((decimal)totalModifiers / orderCount, 2, MidpointRounding.AwayFromZero),
+                CompRatio = Ratio(compOrderCount, orderCount),
+                VoidedRatio = Ratio(voidedOrderCount, orderCount),
+                DiscountRatio = Ratio(discountedOrderCount, orderCount),
+                TipAmount = tipAmount,
+                CollectedPaymentAmount = collectedPaymentAmount,
+                TipToCollectedPaymentRatioPercent = collectedPaymentAmount == 0
+                    ? null
+                    : Math.Round(tipAmount / collectedPaymentAmount * 100, 2, MidpointRounding.AwayFromZero)
+            };
+        }
+
+        private static string BuildStaffPerformanceCsv(StaffPerformanceReportDto report)
+        {
+            var sb = new StringBuilder();
+            var ci = CultureInfo.InvariantCulture;
+
+            sb.AppendLine("== NOT ==");
+            sb.AppendLine(CsvEscape(report.StaffIdentityNote));
+
+            sb.AppendLine();
+            sb.AppendLine("== PERSONEL ==");
+            sb.AppendLine("StaffUserId,OrderCount,TotalRevenue,AverageOrderAmount,AverageModifiersPerOrder,CompRatio,VoidedRatio,DiscountRatio,TipAmount,CollectedPaymentAmount,TipToCollectedPaymentRatioPercent");
+            foreach (var item in report.ByStaff)
+            {
+                sb.AppendLine(string.Join(",",
+                    item.StaffUserId, item.OrderCount, item.TotalRevenue.ToString(ci), item.AverageOrderAmount.ToString(ci),
+                    item.AverageModifiersPerOrder.ToString(ci), item.CompRatio.ToString(ci), item.VoidedRatio.ToString(ci),
+                    item.DiscountRatio.ToString(ci), item.TipAmount.ToString(ci), item.CollectedPaymentAmount.ToString(ci),
+                    item.TipToCollectedPaymentRatioPercent?.ToString(ci) ?? string.Empty));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== SAAT DILIMI ==");
+            sb.AppendLine("Hour,OrderCount");
+            foreach (var item in report.ByHour)
+            {
+                sb.AppendLine(string.Join(",", item.Hour, item.OrderCount));
+            }
+
+            return sb.ToString();
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(

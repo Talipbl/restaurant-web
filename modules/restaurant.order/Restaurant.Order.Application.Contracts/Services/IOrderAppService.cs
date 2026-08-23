@@ -157,5 +157,10 @@ namespace Restaurant.Order.Services
         Task<TipReportDto> GetTipReportAsync(GetTipReportInput input);
 
         Task<byte[]> ExportTipReportAsync(GetTipReportInput input);
+
+        /// <summary>bkz. REST-223 - garson performans raporu; kimlik Order.CreatorId yaklaşıklığı (bkz. StaffPerformanceReportDto sınıf üstü açıklaması).</summary>
+        Task<StaffPerformanceReportDto> GetStaffPerformanceReportAsync(GetStaffPerformanceReportInput input);
+
+        Task<byte[]> ExportStaffPerformanceReportAsync(GetStaffPerformanceReportInput input);
     }
 }

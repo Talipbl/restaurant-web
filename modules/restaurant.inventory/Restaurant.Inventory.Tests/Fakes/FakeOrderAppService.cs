@@ -106,5 +106,10 @@ namespace Restaurant.Inventory.Tests.Fakes
         public Task<TipReportDto> GetTipReportAsync(GetTipReportInput input) => throw new NotImplementedException();
 
         public Task<byte[]> ExportTipReportAsync(GetTipReportInput input) => throw new NotImplementedException();
+
+        public Task<StaffPerformanceReportDto> GetStaffPerformanceReportAsync(GetStaffPerformanceReportInput input) =>
+            throw new NotImplementedException();
+
+        public Task<byte[]> ExportStaffPerformanceReportAsync(GetStaffPerformanceReportInput input) => throw new NotImplementedException();
     }
 }

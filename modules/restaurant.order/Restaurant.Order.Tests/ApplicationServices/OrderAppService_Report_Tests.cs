@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Entities;
 using Restaurant.Order.Services;
+using Restaurant.Order.Tests.Fakes;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
@@ -35,6 +36,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     private readonly IRepository<Campaign, Guid> _campaignRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
+    private readonly FakeCashSessionGuard _fakeCashSessionGuard;
 
     public OrderAppService_Report_Tests()
     {
@@ -48,6 +50,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
+        _fakeCashSessionGuard = (FakeCashSessionGuard)GetRequiredService<ICashSessionGuard>();
     }
 
     private IDisposable SetCurrentUser(Guid userId)
@@ -1164,8 +1167,191 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             var facts = await _orderAppService.GetHourlyDensityFactsAsync(branch.Id, openedAt.AddHours(-1), openedAt.AddHours(1));
 
             facts.Orders.ShouldHaveSingleItem();
-            facts.Orders.Single().NetRevenueExcludingVat.ShouldBe(0m);
+    facts.Orders.Single().NetRevenueExcludingVat.ShouldBe(0m);
             facts.Lines.ShouldBeEmpty(); // İptal satır departman kırılımına GİRMEMELİ.
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-223 - garson performansı: adisyon sayısı/ciro/ortalama, İkram/İptal/İndirim
+    /// ORANLARI (mutlak sayı değil) ve bahşişin FARKLI bir kimliğe (Payment.ReceivedByUserId)
+    /// bağlanabildiği (adisyonu açan StaffA, ödemeyi StaffB tahsil ediyor) senaryosu.
+    /// </summary>
+    [Fact]
+    public async Task GetStaffPerformanceReportAsync_Should_Compute_Ratios_And_Attribute_Tip_To_Collecting_Staff()
+    {
+        var branch = await CreateBranchAsync("PERF-1");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+        var staffA = Guid.NewGuid();
+        var staffB = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderIds = new List<Guid>();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(staffA))
+            {
+                // Order1: StaffA açar, normal teslim, ödemeyi de StaffA tahsil eder (bahşişsiz).
+                var order1 = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order1 = await _orderAppService.AddLineAsync(order1.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order1 = await _orderAppService.DeliverLinesDirectlyAsync(order1.Id, new OrderLineIdsDto { LineIds = order1.Lines.Select(l => l.Id).ToList() });
+                order1 = await _orderAppService.AddPaymentAsync(order1.Id, new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order1.TotalAmount, Tip = 0m });
+                order1 = await _orderAppService.CloseAsync(order1.Id);
+                orderIds.Add(order1.Id);
+
+                // Order2: StaffA açar, satırı İKRAM eder (TotalAmount 0'a düşer) - bkz. Order.Close,
+                // 0 ödemeyle (Payment.Amount pozitif olmak ZORUNDA, hiç ödeme eklenmez) kapanabilir.
+                var order2 = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order2 = await _orderAppService.AddLineAsync(order2.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order2 = await _orderAppService.DeliverLinesDirectlyAsync(order2.Id, new OrderLineIdsDto { LineIds = order2.Lines.Select(l => l.Id).ToList() });
+                order2 = await _orderAppService.CompLineAsync(order2.Id, order2.Lines.Single().Id);
+                order2 = await _orderAppService.CloseAsync(order2.Id);
+                orderIds.Add(order2.Id);
+
+                // Order3: StaffA açar, normal teslim, ödemeyi (100 tutar, 8 bahşiş) StaffB tahsil eder.
+                var order3 = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order3 = await _orderAppService.AddLineAsync(order3.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order3 = await _orderAppService.DeliverLinesDirectlyAsync(order3.Id, new OrderLineIdsDto { LineIds = order3.Lines.Select(l => l.Id).ToList() });
+
+                using (SetCurrentUser(staffB))
+                {
+                    order3 = await _orderAppService.AddPaymentAsync(order3.Id, new AddPaymentDto { PaymentType = PaymentType.Cash, Amount = order3.TotalAmount, Tip = 8m });
+                }
+
+                order3 = await _orderAppService.CloseAsync(order3.Id);
+                orderIds.Add(order3.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var id in orderIds)
+            {
+                var entity = await _orderRepository.GetAsync(id);
+                typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+                await _orderRepository.UpdateAsync(entity, autoSave: true);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            report.StaffIdentityNote.ShouldContain("CreatorId");
+
+            var staffAItem = report.ByStaff.Single(s => s.StaffUserId == staffA);
+            staffAItem.OrderCount.ShouldBe(3); // ÜÇ adisyonu da StaffA AÇTI.
+            // bkz. ProductSettings.DefaultTaxRatePercentage - varsayılan %10 KDV: KDV hariç net
+            // 90.91+0+90.91=181.82 (Order2'nin İkram satırı zaten 0'dır).
+            staffAItem.TotalRevenue.ShouldBe(181.82m);
+            staffAItem.AverageOrderAmount.ShouldBe(60.61m); // 181.82 / 3
+            staffAItem.CompRatio.ShouldBe(33.33m); // 3 adisyonun 1'inde İkram var.
+            staffAItem.VoidedRatio.ShouldBe(0m);
+            staffAItem.TipAmount.ShouldBe(0m); // StaffA HİÇ ödeme tahsil ETMEDİ.
+            staffAItem.CollectedPaymentAmount.ShouldBe(100m); // yalnızca Order1'i StaffA tahsil etti.
+
+            var staffBItem = report.ByStaff.Single(s => s.StaffUserId == staffB);
+            staffBItem.OrderCount.ShouldBe(0); // StaffB HİÇ adisyon AÇMADI - yine de rapordadır (birleşim).
+            staffBItem.TipAmount.ShouldBe(8m); // bkz. Payment.ReceivedByUserId - REST-227 İLE AYNI kimlik.
+            staffBItem.CollectedPaymentAmount.ShouldBe(100m); // Order3'ün tutarını StaffB tahsil etti.
+            staffBItem.TipToCollectedPaymentRatioPercent.ShouldBe(8m); // 8/100*100
+
+            report.ByHour.Sum(h => h.OrderCount).ShouldBe(3);
+        });
+    }
+
+    [Fact]
+    public async Task GetStaffPerformanceReportAsync_Should_Filter_By_CashSessionId()
+    {
+        var branch = await CreateBranchAsync("PERF-2");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 40m);
+        var staffA = Guid.NewGuid();
+        var staffC = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderIds = new List<Guid>();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            // Order1: varsayılan (açık) kasa oturumuyla ödenir - bkz. FakeCashSessionGuard.DefaultSessionId.
+            using (SetCurrentUser(staffA))
+            {
+                var order1 = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order1 = await _orderAppService.AddLineAsync(order1.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order1 = await _orderAppService.DeliverLinesDirectlyAsync(order1.Id, new OrderLineIdsDto { LineIds = order1.Lines.Select(l => l.Id).ToList() });
+                order1 = await _orderAppService.AddPaymentAsync(order1.Id, new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order1.TotalAmount, Tip = 0m });
+                order1 = await _orderAppService.CloseAsync(order1.Id);
+                orderIds.Add(order1.Id);
+            }
+
+            // Order2: StaffC'nin kasa oturumu YOK (bkz. FakeCashSessionGuard.SetNoSession) - Kart
+            // ödemesi yine de geçer ama CashSessionId damgalanmaz (null kalır).
+            _fakeCashSessionGuard.SetNoSession(staffC);
+            using (SetCurrentUser(staffC))
+            {
+                var order2 = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order2 = await _orderAppService.AddLineAsync(order2.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order2 = await _orderAppService.DeliverLinesDirectlyAsync(order2.Id, new OrderLineIdsDto { LineIds = order2.Lines.Select(l => l.Id).ToList() });
+                order2 = await _orderAppService.AddPaymentAsync(order2.Id, new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order2.TotalAmount, Tip = 0m });
+                order2 = await _orderAppService.CloseAsync(order2.Id);
+                orderIds.Add(order2.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var id in orderIds)
+            {
+                var entity = await _orderRepository.GetAsync(id);
+                typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+                await _orderRepository.UpdateAsync(entity, autoSave: true);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23),
+                CashSessionId = FakeCashSessionGuard.DefaultSessionId
+            });
+
+            report.ByStaff.ShouldHaveSingleItem().StaffUserId.ShouldBe(staffA);
+        });
+    }
+
+    [Fact]
+    public async Task ExportStaffPerformanceReportAsync_Should_Return_Csv_With_Section_Headers()
+    {
+        var branch = await CreateBranchAsync("PERF-CSV");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 30m);
+        var userId = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+
+        await CreateClosedOrderAsync(branch.Id, variant.Id, userId, quantity: 1, creationTime);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var csvBytes = await _orderAppService.ExportStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            var csv = Encoding.UTF8.GetString(csvBytes);
+            csv.ShouldContain("== NOT ==");
+            csv.ShouldContain("== PERSONEL ==");
+            csv.ShouldContain("== SAAT DILIMI ==");
         });
     }
 }

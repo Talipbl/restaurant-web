@@ -138,6 +138,7 @@
     "Permission:ViewVoidCompWasteReport": "İptal/İkram/Zayi Raporunu Görüntüle",
     "Permission:ViewTableTurnoverReport": "Masa Devir Hızı Raporunu Görüntüle",
     "Permission:ViewTipReport": "Bahşiş Raporunu Görüntüle",
+    "Permission:ViewStaffPerformanceReport": "Personel Performans Raporunu Görüntüle",
 
     "Setting:LongDineInSessionThresholdMinutes": "Aşırı uzun oturum eşiği (dakika)",
 
