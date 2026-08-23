@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
 using Volo.Abp.Application.Dtos;
@@ -90,5 +91,14 @@ namespace Restaurant.Order.Services
         /// kullanımıyla AYNI cross-module desen (REST-208).
         /// </summary>
         Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId);
+
+        /// <summary>
+        /// bkz. REST-220 - CashSessionAppService.GetSessionReportAsync/GetCashierComparisonAsync,
+        /// birden çok kasa oturumunu TEK seferde raporladığından GetCashSessionPaymentSummaryAsync'i
+        /// oturum başına ayrı ayrı çağırmak (N cross-module round trip) yerine bu toplu sürüm
+        /// kullanılır. Sonuçta olmayan (hiç ödemesi olmayan) bir cashSessionId için sözlükte satır
+        /// YOKTUR - çağıran taraf eksik anahtarları sıfır toplam olarak yorumlamalı.
+        /// </summary>
+        Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync(List<Guid> cashSessionIds);
     }
 }

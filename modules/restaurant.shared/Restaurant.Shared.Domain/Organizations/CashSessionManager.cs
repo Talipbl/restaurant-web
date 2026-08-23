@@ -130,5 +130,24 @@ namespace Restaurant.Shared.Organizations
 
             return (cashIn, cashOut);
         }
+
+        /// <summary>
+        /// bkz. REST-220 - GetMovementTotalsAsync'in çoklu-oturum sürümü (kasa raporu N oturumu tek
+        /// seferde listelediğinden, oturum başına ayrı sorgu yerine). Hiç hareketi olmayan bir
+        /// cashSessionId için sözlükte satır YOKTUR - çağıran taraf (0, 0) olarak yorumlamalı.
+        /// </summary>
+        public virtual async Task<Dictionary<Guid, (decimal CashIn, decimal CashOut)>> GetMovementTotalsBulkAsync(List<Guid> cashSessionIds)
+        {
+            var movements = await _cashMovementRepository.GetListAsync(m => cashSessionIds.Contains(m.CashSessionId));
+
+            return movements
+                .GroupBy(m => m.CashSessionId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => (
+                        CashIn: g.Where(m => m.Type.IsCashIn()).Sum(m => m.Amount),
+                        CashOut: g.Where(m => !m.Type.IsCashIn()).Sum(m => m.Amount)
+                    ));
+        }
     }
 }

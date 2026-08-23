@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
@@ -218,6 +219,42 @@ public class CashSessionManager_Tests : SharedIntegrationTestBase
             });
 
             exception.Code.ShouldBe("Shared:CashSession:NotOpen");
+        });
+    }
+
+    /// <summary>bkz. REST-220 - kasa raporunun N oturumu tek seferde raporlamak için kullandığı toplu sürüm.</summary>
+    [Fact]
+    public async Task GetMovementTotalsBulkAsync_Should_Group_Totals_Per_Session()
+    {
+        var ouId = Guid.NewGuid();
+        var cashier1 = Guid.NewGuid();
+        var cashier2 = Guid.NewGuid();
+
+        CashSession session1 = null!;
+        CashSession session2 = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            session1 = await _manager.OpenSessionAsync(ouId, cashier1, 100m, cashier1, DateTime.UtcNow);
+            session2 = await _manager.OpenSessionAsync(ouId, cashier2, 100m, cashier2, DateTime.UtcNow);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _manager.AddMovementAsync(session1.Id, CashMovementType.CashTopUp, 50m, "S1 giriş");
+            await _manager.AddMovementAsync(session1.Id, CashMovementType.ExpensePayment, 10m, "S1 çıkış");
+            await _manager.AddMovementAsync(session2.Id, CashMovementType.CashWithdrawal, 30m, "S2 çıkış");
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var totals = await _manager.GetMovementTotalsBulkAsync(new List<Guid> { session1.Id, session2.Id, Guid.NewGuid() });
+
+            totals[session1.Id].CashIn.ShouldBe(50m);
+            totals[session1.Id].CashOut.ShouldBe(10m);
+            totals[session2.Id].CashIn.ShouldBe(0m);
+            totals[session2.Id].CashOut.ShouldBe(30m);
+            totals.ContainsKey(session2.Id).ShouldBeTrue(); // hareketi olan her oturum sözlükte olmalı
         });
     }
 

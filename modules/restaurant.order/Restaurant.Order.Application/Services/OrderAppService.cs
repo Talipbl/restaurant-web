@@ -425,6 +425,22 @@ namespace Restaurant.Order.Services
             };
         }
 
+        public virtual async Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync(List<Guid> cashSessionIds)
+        {
+            var payments = await _paymentRepository.GetListAsync(p => p.CashSessionId != null && cashSessionIds.Contains(p.CashSessionId!.Value));
+
+            return payments
+                .GroupBy(p => p.CashSessionId!.Value)
+                .ToDictionary(g => g.Key, g => new CashSessionPaymentSummaryDto
+                {
+                    CashAmount = g.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Amount),
+                    CardAmount = g.Where(p => p.Type == PaymentType.Card).Sum(p => p.Amount),
+                    MealCardAmount = g.Where(p => p.Type == PaymentType.MealCard).Sum(p => p.Amount),
+                    OtherAmount = g.Where(p => p.Type == PaymentType.Other).Sum(p => p.Amount),
+                    CashTipTotal = g.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Tip)
+                });
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(

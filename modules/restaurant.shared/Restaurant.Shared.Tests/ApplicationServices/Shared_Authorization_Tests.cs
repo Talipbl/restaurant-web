@@ -89,6 +89,10 @@ public class CashSessionAppService_Authorization_Tests
     [InlineData(nameof(CashSessionAppService.OpenAsync), SharedPermissions.CashSessions.Open)]
     [InlineData(nameof(CashSessionAppService.CloseAsync), SharedPermissions.CashSessions.Close)]
     [InlineData(nameof(CashSessionAppService.AddMovementAsync), SharedPermissions.CashSessions.RecordMovement)]
+    // bkz. REST-220
+    [InlineData(nameof(CashSessionAppService.GetSessionReportAsync), SharedPermissions.CashSessions.View)]
+    [InlineData(nameof(CashSessionAppService.GetCashierComparisonAsync), SharedPermissions.CashSessions.View)]
+    [InlineData(nameof(CashSessionAppService.ExportSessionReportAsync), SharedPermissions.CashSessions.View)]
     public void CashSessionAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         var method = typeof(CashSessionAppService).GetMethod(methodName);

@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Restaurant.Order.Services;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Tests.Fakes;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
@@ -60,6 +63,18 @@ public class SharedTestsModule : AbpModule
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
+        ConfigureFakeOrderAppService(context);
+    }
+
+    /// <summary>
+    /// bkz. REST-215/216/220 - BusinessDayAppService/CashSessionAppService IOrderAppService'e
+    /// bağımlı, ama bu test modülü gerçek Order modülünü (Inventory.Tests İLE AYNI desen, REST-208)
+    /// yüklemiyor - yalnızca OrderApplicationContractsModule (arayüzler) yüklü, gerçek OrderAppService
+    /// DEĞİL. Bu kayıt olmadan bu iki AppService DI'dan hiç ÇÖZÜLEMEZ.
+    /// </summary>
+    private static void ConfigureFakeOrderAppService(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IOrderAppService, FakeOrderAppService>());
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
