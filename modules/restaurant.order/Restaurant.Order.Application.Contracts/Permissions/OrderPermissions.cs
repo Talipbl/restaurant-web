@@ -41,6 +41,9 @@ namespace Restaurant.Order
             /// <summary>bkz. REST-225 - İptal/İkram/Zayi denetim raporu (personel davranışı, hassas - kendi izni).</summary>
             public const string ViewVoidCompWasteReport = Default + ".ViewVoidCompWasteReport";
 
+            /// <summary>bkz. REST-226 - masa devir hızı/doluluk raporu.</summary>
+            public const string ViewTableTurnoverReport = Default + ".ViewTableTurnoverReport";
+
             /// <summary>
             /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
             /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel

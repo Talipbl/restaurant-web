@@ -791,4 +791,193 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             report.ByType.Single(t => t.Type == "Voided").LineCount.ShouldBe(1);
         });
     }
+
+    /// <summary>
+    /// Tam Create->AddLine->Deliver->Pay->Close akışını çalıştırıp CreationTime/ClosedAt'ı (audit/
+    /// domain alanları, AppService'ten set edilemez) reflection ile geçmişe damgalar - bkz.
+    /// CreateClosedOrderAsync İLE AYNI teknik, ek olarak dakika hassasiyetli süre kontrolü için.
+    /// </summary>
+    private async Task<Guid> CreateClosedDineInSessionAsync(Guid tableId, Guid variantId, Guid userId, DateTime openedAt, DateTime closedAt)
+    {
+        Guid orderId = Guid.Empty;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.DineIn,
+                    TableId = tableId,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variantId, Quantity = 1 });
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = order.Lines.Select(l => l.Id).ToList() });
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order.TotalAmount, Tip = 0m });
+                order = await _orderAppService.CloseAsync(order.Id);
+                orderId = order.Id;
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(orderId);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, openedAt);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.ClosedAt))!.SetValue(entity, closedAt);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        return orderId;
+    }
+
+    /// <summary>bkz. REST-226 kabul kriteri - iş günü sınırını doğru geçmeli: 23:30 açılıp 00:40 kapanan adisyon 70 dakikadır, ikiye bölünmez.</summary>
+    [Fact]
+    public async Task GetTableTurnoverReportAsync_Should_Compute_Session_Duration_Correctly_Across_Midnight()
+    {
+        var branch = await CreateBranchAsync("TBL-MID");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 60m);
+        var table = new Table(Guid.NewGuid(), branch.Id, "T1");
+        await _tableRepository.InsertAsync(table, autoSave: true);
+        var userId = Guid.NewGuid();
+
+        await CreateClosedDineInSessionAsync(
+            table.Id, variant.Id, userId,
+            openedAt: new DateTime(2026, 8, 23, 23, 30, 0, DateTimeKind.Utc),
+            closedAt: new DateTime(2026, 8, 24, 0, 40, 0, DateTimeKind.Utc));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            // Varsayılan gün başlangıcı 06:00 - 23 Ağustos iş günü [23 Ağustos 06:00, 24 Ağustos 06:00)
+            // aralığına düşer, açılış saati (23:30) bu aralığın İÇİNDE.
+            var report = await _orderAppService.GetTableTurnoverReportAsync(new GetTableTurnoverReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            var item = report.ByTable.Single(t => t.TableId == table.Id);
+            item.NormalSessionCount.ShouldBe(1);
+            item.OutlierSessionCount.ShouldBe(0);
+            item.AverageSessionMinutes.ShouldBe(70m); // 23:30 -> 00:40, İKİYE BÖLÜNMEDEN.
+        });
+    }
+
+    [Fact]
+    public async Task GetTableTurnoverReportAsync_Should_Separate_Outliers_Still_Open_And_Only_Include_DineIn()
+    {
+        var branch = await CreateBranchAsync("TBL-FULL");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 60m);
+        var table1 = new Table(Guid.NewGuid(), branch.Id, "T1");
+        table1.SetZone("Teras");
+        await _tableRepository.InsertAsync(table1, autoSave: true);
+        var table2 = new Table(Guid.NewGuid(), branch.Id, "T2");
+        table2.SetZone("Teras");
+        await _tableRepository.InsertAsync(table2, autoSave: true);
+        var table3 = new Table(Guid.NewGuid(), branch.Id, "T3"); // Zone BİLEREK atanmamış.
+        await _tableRepository.InsertAsync(table3, autoSave: true);
+        var userId = Guid.NewGuid();
+        var baseTime = new DateTime(2026, 8, 23, 10, 0, 0, DateTimeKind.Utc);
+
+        // Table1: normal (40dk) + aşırı uzun (200dk, varsayılan eşik 150dk'yı aşıyor) + hâlâ açık.
+        await CreateClosedDineInSessionAsync(table1.Id, variant.Id, userId, baseTime, baseTime.AddMinutes(40));
+        await CreateClosedDineInSessionAsync(table1.Id, variant.Id, userId, baseTime.AddHours(1), baseTime.AddHours(1).AddMinutes(200));
+
+        Guid stillOpenOrderId = Guid.Empty;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.DineIn, TableId = table1.Id, SalesChannel = (int)SalesChannel.InStore });
+                stillOpenOrderId = order.Id;
+            }
+        });
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(stillOpenOrderId);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, baseTime.AddHours(2));
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        // Table2: tek normal oturum (20dk).
+        await CreateClosedDineInSessionAsync(table2.Id, variant.Id, userId, baseTime, baseTime.AddMinutes(20));
+
+        // Table3: DineIn YOK - bir Takeaway sipariş var ama bu rapora HİÇ girmemeli (bkz. Jira kuralı).
+        await CreateClosedOrderAsync(branch.Id, variant.Id, userId, quantity: 1, baseTime); // varsayılan ServiceType=Takeaway
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetTableTurnoverReportAsync(new GetTableTurnoverReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            report.ByTable.Count.ShouldBe(3);
+            report.StillOpenSessionCount.ShouldBe(1);
+
+            var t1 = report.ByTable.Single(t => t.TableId == table1.Id);
+            t1.OrderCount.ShouldBe(3);
+            t1.NormalSessionCount.ShouldBe(1);
+            t1.OutlierSessionCount.ShouldBe(1);
+            t1.StillOpenSessionCount.ShouldBe(1);
+            t1.AverageSessionMinutes.ShouldBe(40m); // aşırı uzun (200dk) HARİÇ tutulur.
+            t1.Revenue.ShouldBe(120m); // 2 kapanmış sipariş * 60 (hâlâ açık olan 0 katkı verir).
+
+            var t2 = report.ByTable.Single(t => t.TableId == table2.Id);
+            t2.NormalSessionCount.ShouldBe(1);
+            t2.AverageSessionMinutes.ShouldBe(20m);
+
+            var t3 = report.ByTable.Single(t => t.TableId == table3.Id);
+            t3.OrderCount.ShouldBe(0); // Takeaway siparişi HİÇ SAYILMADI.
+            t3.Zone.ShouldBeNull();
+
+            var terasZone = report.ByZone.Single(z => z.Zone == "Teras");
+            terasZone.TableCount.ShouldBe(2);
+            terasZone.OrderCount.ShouldBe(4);
+            terasZone.AverageSessionMinutes.ShouldBe(30m); // (40 + 20) / 2 - masa bazlı ortalamaların ortalaması DEĞİL, tüm oturumların ağırlıklı ortalaması.
+            terasZone.Revenue.ShouldBe(180m);
+
+            var unassignedZone = report.ByZone.Single(z => z.Zone == null);
+            unassignedZone.TableCount.ShouldBe(1);
+            unassignedZone.OrderCount.ShouldBe(0);
+
+            report.ByHour.Count.ShouldBe(24);
+            report.ByHour.Sum(h => h.OccupiedMinutes).ShouldBeGreaterThan(0m);
+        });
+    }
+
+    [Fact]
+    public async Task ExportTableTurnoverReportAsync_Should_Return_Csv_With_Section_Headers()
+    {
+        var branch = await CreateBranchAsync("TBL-CSV");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 40m);
+        var table = new Table(Guid.NewGuid(), branch.Id, "T1");
+        await _tableRepository.InsertAsync(table, autoSave: true);
+        var userId = Guid.NewGuid();
+        var baseTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+
+        await CreateClosedDineInSessionAsync(table.Id, variant.Id, userId, baseTime, baseTime.AddMinutes(30));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var csvBytes = await _orderAppService.ExportTableTurnoverReportAsync(new GetTableTurnoverReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            var csv = Encoding.UTF8.GetString(csvBytes);
+            csv.ShouldContain("== MASA ==");
+            csv.ShouldContain("== BOLGE ==");
+            csv.ShouldContain("== SAAT DILIMI ==");
+            csv.ShouldContain("T1");
+        });
+    }
 }

@@ -141,5 +141,10 @@ namespace Restaurant.Order.Services
         Task<VoidCompWasteReportDto> GetVoidCompWasteReportAsync(GetVoidCompWasteReportInput input);
 
         Task<byte[]> ExportVoidCompWasteReportAsync(GetVoidCompWasteReportInput input);
+
+        /// <summary>bkz. REST-226 - masa devir hızı, ortalama oturum süresi, masa başına ciro ve doluluk oranı.</summary>
+        Task<TableTurnoverReportDto> GetTableTurnoverReportAsync(GetTableTurnoverReportInput input);
+
+        Task<byte[]> ExportTableTurnoverReportAsync(GetTableTurnoverReportInput input);
     }
 }

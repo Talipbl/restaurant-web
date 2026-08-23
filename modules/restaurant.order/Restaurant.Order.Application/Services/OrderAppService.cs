@@ -1318,6 +1318,224 @@ namespace Restaurant.Order.Services
             return sb.ToString();
         }
 
+        /// <summary>
+        /// bkz. REST-226 - masa devir hızı/doluluk raporu. Yalnızca DineIn (bkz. Jira kuralı - paket/
+        /// gel-al masa kullanmaz). Oturum süresi Order.CreationTime -&gt; Order.ClosedAt (REST-221)
+        /// arasındaki GERÇEK fark - iş günü sınırına göre KIRPILMAZ (23:30-00:40 = 70 dk, bkz. sınıf
+        /// üstü açıklaması TableTurnoverReportDto).
+        /// </summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewTableTurnoverReport)]
+        public virtual async Task<TableTurnoverReportDto> GetTableTurnoverReportAsync(GetTableTurnoverReportInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+            var rangeMinutes = (decimal)(toDateTime - fromDateTime).TotalMinutes;
+            var longSessionThresholdMinutes = await SettingProvider.GetAsync<int>(OrderSettings.LongDineInSessionThresholdMinutes);
+
+            var tables = await _tableRepository.GetListAsync(t => t.OrganizationUnitId == organizationUnitId);
+            var orders = await BuildDineInOrdersQueryAsync(organizationUnitId, fromDateTime, toDateTime);
+
+            var hourlyMinutes = new Dictionary<int, decimal>();
+            var tableFacts = tables
+                .Select(t => BuildTableFact(t, orders.Where(o => o.TableId == t.Id).ToList(), longSessionThresholdMinutes, hourlyMinutes))
+                .ToList();
+
+            return new TableTurnoverReportDto
+            {
+                ByTable = tableFacts.Select(f => BuildTableItem(f, rangeMinutes)).OrderByDescending(x => x.OrderCount).ToList(),
+                ByZone = BuildZoneBreakdown(tableFacts, rangeMinutes),
+                ByHour = BuildHourlyBreakdown(hourlyMinutes, tables.Count),
+                StillOpenSessionCount = tableFacts.Sum(f => f.StillOpenCount)
+            };
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.ViewTableTurnoverReport)]
+        public virtual async Task<byte[]> ExportTableTurnoverReportAsync(GetTableTurnoverReportInput input)
+        {
+            var report = await GetTableTurnoverReportAsync(input);
+            return Encoding.UTF8.GetBytes(BuildTableTurnoverCsv(report));
+        }
+
+        private async Task<List<OrderEntity>> BuildDineInOrdersQueryAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            var queryable = await _orderRepository.GetQueryableAsync();
+
+            queryable = queryable.Where(o =>
+                o.OrganizationUnitId == organizationUnitId &&
+                o.ServiceType == ServiceType.DineIn &&
+                o.TableId != null &&
+                o.CreationTime >= fromDateTime &&
+                o.CreationTime < toDateTime);
+
+            return queryable.ToList();
+        }
+
+        /// <summary>bkz. REST-226 - bir masanın rapor aralığındaki HAM gerçekleri (henüz DTO'ya dönüştürülmemiş) - ByTable VE ByZone'un AYNI, DOĞRU ağırlıklandırılmış veriden türetilebilmesi için.</summary>
+        private sealed class TableFact
+        {
+            public Guid TableId;
+            public string TableNumber = string.Empty;
+            public string? Zone;
+            public int OrderCount;
+            public int StillOpenCount;
+            public decimal Revenue;
+            public List<decimal> NormalSessionMinutes = new();
+            public List<decimal> OutlierSessionMinutes = new();
+        }
+
+        private static TableFact BuildTableFact(
+            Entities.Table table, List<OrderEntity> tableOrders, int longSessionThresholdMinutes, Dictionary<int, decimal> hourlyMinutes)
+        {
+            var fact = new TableFact
+            {
+                TableId = table.Id,
+                TableNumber = table.Number,
+                Zone = table.Zone,
+                OrderCount = tableOrders.Count,
+                StillOpenCount = tableOrders.Count(o => o.Status == OrderStatus.Open),
+                Revenue = tableOrders.Where(o => o.Status == OrderStatus.Closed).Sum(o => o.TotalAmount)
+            };
+
+            foreach (var order in tableOrders.Where(o => o.ClosedAt.HasValue))
+            {
+                var minutes = (decimal)(order.ClosedAt!.Value - order.CreationTime).TotalMinutes;
+
+                if (minutes > longSessionThresholdMinutes)
+                {
+                    fact.OutlierSessionMinutes.Add(minutes);
+                }
+                else
+                {
+                    fact.NormalSessionMinutes.Add(minutes);
+                }
+
+                // bkz. Jira kuralı - "aşırı uzun" yalnızca ORTALAMA süreden ayrıştırılır; masa o süre
+                // boyunca FİİLEN dolu olduğundan doluluk oranına (saatlik dahil) HER İKİSİ de dahildir.
+                AccumulateHourlyOccupancy(hourlyMinutes, order.CreationTime, order.ClosedAt!.Value);
+            }
+
+            return fact;
+        }
+
+        private static TableTurnoverItemDto BuildTableItem(TableFact fact, decimal rangeMinutes)
+        {
+            var occupiedMinutes = fact.NormalSessionMinutes.Sum() + fact.OutlierSessionMinutes.Sum();
+
+            return new TableTurnoverItemDto
+            {
+                TableId = fact.TableId,
+                TableNumber = fact.TableNumber,
+                Zone = fact.Zone,
+                OrderCount = fact.OrderCount,
+                NormalSessionCount = fact.NormalSessionMinutes.Count,
+                OutlierSessionCount = fact.OutlierSessionMinutes.Count,
+                StillOpenSessionCount = fact.StillOpenCount,
+                AverageSessionMinutes = RoundMinutes(AverageOrZero(fact.NormalSessionMinutes)),
+                Revenue = fact.Revenue,
+                OccupancyRatePercent = RoundPercent(rangeMinutes == 0 ? 0 : occupiedMinutes / rangeMinutes * 100)
+            };
+        }
+
+        private static List<ZoneTurnoverItemDto> BuildZoneBreakdown(List<TableFact> tableFacts, decimal rangeMinutes)
+        {
+            return tableFacts
+                .GroupBy(f => f.Zone)
+                .Select(g =>
+                {
+                    var allNormalMinutes = g.SelectMany(f => f.NormalSessionMinutes).ToList();
+                    var occupiedMinutes = g.Sum(f => f.NormalSessionMinutes.Sum() + f.OutlierSessionMinutes.Sum());
+                    var zoneRangeMinutes = rangeMinutes * g.Count(); // her masa KENDİ aralığı kadar katkı verir.
+
+                    return new ZoneTurnoverItemDto
+                    {
+                        Zone = g.Key,
+                        TableCount = g.Count(),
+                        OrderCount = g.Sum(f => f.OrderCount),
+                        AverageSessionMinutes = RoundMinutes(AverageOrZero(allNormalMinutes)),
+                        Revenue = g.Sum(f => f.Revenue),
+                        OccupancyRatePercent = RoundPercent(zoneRangeMinutes == 0 ? 0 : occupiedMinutes / zoneRangeMinutes * 100)
+                    };
+                })
+                .OrderByDescending(z => z.OccupancyRatePercent)
+                .ToList();
+        }
+
+        private static List<HourlyOccupancyItemDto> BuildHourlyBreakdown(Dictionary<int, decimal> hourlyMinutes, int tableCount)
+        {
+            var possibleMinutesPerHour = tableCount * 60m;
+
+            return Enumerable.Range(0, 24)
+                .Select(hour =>
+                {
+                    var occupiedMinutes = hourlyMinutes.GetValueOrDefault(hour);
+                    return new HourlyOccupancyItemDto
+                    {
+                        Hour = hour,
+                        OccupiedMinutes = RoundMinutes(occupiedMinutes),
+                        OccupancyRatePercent = RoundPercent(possibleMinutesPerHour == 0 ? 0 : occupiedMinutes / possibleMinutesPerHour * 100)
+                    };
+                })
+                .ToList();
+        }
+
+        /// <summary>bkz. REST-226 - bir oturumun [start,end) aralığını takvim SAATİ dilimlerine böler (ör. 19:45-21:15 -&gt; 19:15dk, 20:60dk, 21:15dk); gece yarısını/çoklu günü doğal olarak destekler.</summary>
+        private static void AccumulateHourlyOccupancy(Dictionary<int, decimal> hourlyMinutes, DateTime start, DateTime end)
+        {
+            var cursor = start;
+            while (cursor < end)
+            {
+                var nextHourBoundary = new DateTime(cursor.Year, cursor.Month, cursor.Day, cursor.Hour, 0, 0, cursor.Kind).AddHours(1);
+                var segmentEnd = nextHourBoundary < end ? nextHourBoundary : end;
+
+                hourlyMinutes[cursor.Hour] = hourlyMinutes.GetValueOrDefault(cursor.Hour) + (decimal)(segmentEnd - cursor).TotalMinutes;
+                cursor = segmentEnd;
+            }
+        }
+
+        private static decimal AverageOrZero(List<decimal> values) => values.Count == 0 ? 0 : values.Average();
+
+        private static decimal RoundMinutes(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+        private static decimal RoundPercent(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+        private static string BuildTableTurnoverCsv(TableTurnoverReportDto report)
+        {
+            var sb = new StringBuilder();
+            var ci = CultureInfo.InvariantCulture;
+
+            sb.AppendLine("== MASA ==");
+            sb.AppendLine("TableId,TableNumber,Zone,OrderCount,NormalSessionCount,OutlierSessionCount,StillOpenSessionCount,AverageSessionMinutes,Revenue,OccupancyRatePercent");
+            foreach (var item in report.ByTable)
+            {
+                sb.AppendLine(string.Join(",",
+                    item.TableId, CsvEscape(item.TableNumber), CsvEscape(item.Zone ?? "Atanmamış"),
+                    item.OrderCount, item.NormalSessionCount, item.OutlierSessionCount, item.StillOpenSessionCount,
+                    item.AverageSessionMinutes.ToString(ci), item.Revenue.ToString(ci), item.OccupancyRatePercent.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== BOLGE ==");
+            sb.AppendLine("Zone,TableCount,OrderCount,AverageSessionMinutes,Revenue,OccupancyRatePercent");
+            foreach (var item in report.ByZone)
+            {
+                sb.AppendLine(string.Join(",",
+                    CsvEscape(item.Zone ?? "Atanmamış"), item.TableCount, item.OrderCount,
+                    item.AverageSessionMinutes.ToString(ci), item.Revenue.ToString(ci), item.OccupancyRatePercent.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== SAAT DILIMI ==");
+            sb.AppendLine("Hour,OccupiedMinutes,OccupancyRatePercent");
+            foreach (var item in report.ByHour)
+            {
+                sb.AppendLine(string.Join(",", item.Hour, item.OccupiedMinutes.ToString(ci), item.OccupancyRatePercent.ToString(ci)));
+            }
+
+            return sb.ToString();
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(

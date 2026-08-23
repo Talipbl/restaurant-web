@@ -95,6 +95,7 @@
     "NewTable": "Yeni Masa",
     "EditTable": "Masa Düzenle",
     "TableNumber": "Masa Numarası",
+    "Zone": "Bölge",
     "Occupied": "Dolu",
     "Free": "Boş",
     "Status": "Durum",
@@ -135,6 +136,9 @@
     "Permission:ViewOrderReport": "Adisyon Raporunu Görüntüle",
     "Permission:ViewCampaignUsageReport": "Kampanya Kullanım Raporunu Görüntüle",
     "Permission:ViewVoidCompWasteReport": "İptal/İkram/Zayi Raporunu Görüntüle",
+    "Permission:ViewTableTurnoverReport": "Masa Devir Hızı Raporunu Görüntüle",
+
+    "Setting:LongDineInSessionThresholdMinutes": "Aşırı uzun oturum eşiği (dakika)",
 
     "Setting:LongOpenOrderThresholdMinutes": "Uzun süre açık adisyon eşiği (dakika)",
 

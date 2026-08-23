@@ -95,6 +95,7 @@
     "NewTable": "New Table",
     "EditTable": "Edit Table",
     "TableNumber": "Table Number",
+    "Zone": "Zone",
     "Occupied": "Occupied",
     "Free": "Free",
     "Status": "Status",
@@ -135,6 +136,9 @@
     "Permission:ViewOrderReport": "View Order Report",
     "Permission:ViewCampaignUsageReport": "View Campaign Usage Report",
     "Permission:ViewVoidCompWasteReport": "View Void/Comp/Waste Report",
+    "Permission:ViewTableTurnoverReport": "View Table Turnover Report",
+
+    "Setting:LongDineInSessionThresholdMinutes": "Excessively long session threshold (minutes)",
 
     "Setting:LongOpenOrderThresholdMinutes": "Long-open order threshold (minutes)",
 

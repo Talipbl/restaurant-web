@@ -19,6 +19,16 @@ namespace Restaurant.Order
                     isVisibleToClients: true
                 )
             );
+
+            // bkz. REST-226 - varsayılan 150 dakika (2.5 saat); tam bir öğün normal koşullarda uzun sürebilir.
+            context.Add(
+                new SettingDefinition(
+                    OrderSettings.LongDineInSessionThresholdMinutes,
+                    defaultValue: "150",
+                    displayName: L("Setting:LongDineInSessionThresholdMinutes"),
+                    isVisibleToClients: true
+                )
+            );
         }
 
         private static LocalizableString L(string name)

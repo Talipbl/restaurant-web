@@ -307,6 +307,11 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsRequired()
                 .HasMaxLength(TableConsts.MaxNumberLength);
 
+            // bkz. REST-226
+            b.Property(x => x.Zone)
+                .IsRequired(false)
+                .HasMaxLength(TableConsts.MaxZoneLength);
+
             b.Property(x => x.IsOccupied)
                 .HasDefaultValue(false)
                 .IsRequired();
