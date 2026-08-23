@@ -46,6 +46,11 @@
     "Permission:OrganizationUnits.Delete": "Delete",
     "Permission:OrganizationUnits.ManageUsers": "Manage Users",
     "Permission:OrganizationUnits.ViewAll": "View All (Admin)",
+    "Permission:BusinessDay": "Business Day",
+    "Permission:BusinessDay.View": "View",
+    "Permission:BusinessDay.Open": "Open Day",
+    "Permission:BusinessDay.Close": "Close Day",
+    "Permission:BusinessDay.ManageSettings": "Manage Settings",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
@@ -54,6 +59,13 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "User '{UserName}' is already a member of the organization unit '{OrganizationUnitName}'",
 
     "Shared:BranchOperation:AlreadyFrozen": "Organization unit '{OrganizationUnitId}' is already frozen",
-    "Shared:BranchOperation:StockFrozen": "Organization unit '{OrganizationUnitId}' has been frozen since {FrozenAt} due to a stock count, this operation cannot be performed"
+    "Shared:BranchOperation:StockFrozen": "Organization unit '{OrganizationUnitId}' has been frozen since {FrozenAt} due to a stock count, this operation cannot be performed",
+
+    "Shared:BusinessDay:NotOpen": "Organization unit '{OrganizationUnitId}' does not have an open business day. Open the day before recording sales/stock.",
+    "Shared:BusinessDay:AlreadyOpen": "Organization unit '{OrganizationUnitId}' already has an open business day",
+    "Shared:BusinessDay:PreviousDayNotClosed": "Organization unit '{OrganizationUnitId}' still has {OpenBusinessDate} open. Close it before opening a new day.",
+    "Shared:BusinessDay:HasOpenOrders": "Cannot close the day while {OpenOrderCount} order(s) are still open",
+    "Shared:BusinessDay:AlreadyClosed": "Business day {BusinessDate} of organization unit '{OrganizationUnitId}' is already closed",
+    "Shared:BusinessDay:InvalidStartHour": "Day start hour must be between 0-23, got: {DayStartHour}"
   }
 }

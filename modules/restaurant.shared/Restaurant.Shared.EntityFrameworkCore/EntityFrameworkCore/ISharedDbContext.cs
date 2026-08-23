@@ -9,4 +9,8 @@ namespace Restaurant.Shared.EntityFrameworkCore;
 public interface ISharedDbContext : IEfCoreDbContext
 {
     DbSet<BranchOperationState> BranchOperationStates { get; }
+
+    DbSet<BusinessDay> BusinessDays { get; }
+
+    DbSet<BranchDaySettings> BranchDaySettings { get; }
 }

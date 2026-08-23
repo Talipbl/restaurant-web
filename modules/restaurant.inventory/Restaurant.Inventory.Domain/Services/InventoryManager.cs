@@ -37,6 +37,7 @@ namespace Restaurant.Inventory.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly ISettingProvider _settingProvider;
         private readonly BranchOperationStateManager _branchOperationStateManager;
+        private readonly IBusinessDayGuard _businessDayGuard;
 
         public InventoryManager(
             IIngredientRepository ingredientRepository,
@@ -46,7 +47,8 @@ namespace Restaurant.Inventory.Services
             IIngredientCostHistoryRepository ingredientCostHistoryRepository,
             ICurrentOrganizationUnit currentOu,
             ISettingProvider settingProvider,
-            BranchOperationStateManager branchOperationStateManager)
+            BranchOperationStateManager branchOperationStateManager,
+            IBusinessDayGuard businessDayGuard)
         {
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
@@ -56,6 +58,7 @@ namespace Restaurant.Inventory.Services
             _currentOu = currentOu;
             _settingProvider = settingProvider;
             _branchOperationStateManager = branchOperationStateManager;
+            _businessDayGuard = businessDayGuard;
         }
 
         private Task<bool> IsNegativeStockAllowedAsync()
@@ -192,6 +195,9 @@ namespace Restaurant.Inventory.Services
             if (!overrideBranchFreeze)
             {
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
+                // bkz. REST-215 - iş günü açık değilken stok hareketi yazılamaz (AYNI istisna:
+                // overrideBranchFreeze=true iken - ör. sayım onayının otoriter düzeltmesi - bu da atlanır).
+                await _businessDayGuard.EnsureDayOpenAsync(ingredient.OrganizationUnitId);
             }
 
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
@@ -399,6 +405,7 @@ namespace Restaurant.Inventory.Services
             if (!overrideBranchFreeze)
             {
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
+                await _businessDayGuard.EnsureDayOpenAsync(ingredient.OrganizationUnitId);
             }
 
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
@@ -561,6 +568,7 @@ namespace Restaurant.Inventory.Services
             if (!overrideBranchFreeze)
             {
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
+                await _businessDayGuard.EnsureDayOpenAsync(ingredient.OrganizationUnitId);
             }
 
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);

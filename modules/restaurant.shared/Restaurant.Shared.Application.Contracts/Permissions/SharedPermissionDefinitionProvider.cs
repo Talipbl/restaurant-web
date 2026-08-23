@@ -37,6 +37,26 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         organizationUnitsPermission.AddChild(
             SharedPermissions.OrganizationUnits.ViewAll,
             L("Permission:OrganizationUnits.ViewAll"));
+
+        var businessDayPermission = sharedGroup.AddPermission(
+            SharedPermissions.BusinessDay.Default,
+            L("Permission:BusinessDay"));
+
+        businessDayPermission.AddChild(
+            SharedPermissions.BusinessDay.View,
+            L("Permission:BusinessDay.View"));
+
+        businessDayPermission.AddChild(
+            SharedPermissions.BusinessDay.Open,
+            L("Permission:BusinessDay.Open"));
+
+        businessDayPermission.AddChild(
+            SharedPermissions.BusinessDay.Close,
+            L("Permission:BusinessDay.Close"));
+
+        businessDayPermission.AddChild(
+            SharedPermissions.BusinessDay.ManageSettings,
+            L("Permission:BusinessDay.ManageSettings"));
     }
     private static LocalizableString L(string name)
     {

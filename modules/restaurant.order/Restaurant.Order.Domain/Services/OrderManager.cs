@@ -52,6 +52,7 @@ namespace Restaurant.Order.Services
         private readonly IDataFilter _dataFilter;
         private readonly ISettingProvider _settingProvider;
         private readonly IBranchOperationGuard _branchOperationGuard;
+        private readonly IBusinessDayGuard _businessDayGuard;
 
         public OrderManager(
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
@@ -70,7 +71,8 @@ namespace Restaurant.Order.Services
             ITableRepository tableRepository,
             IDataFilter dataFilter,
             ISettingProvider settingProvider,
-            IBranchOperationGuard branchOperationGuard)
+            IBranchOperationGuard branchOperationGuard,
+            IBusinessDayGuard businessDayGuard)
         {
             _organizationUnitRepository = organizationUnitRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -89,6 +91,7 @@ namespace Restaurant.Order.Services
             _dataFilter = dataFilter;
             _settingProvider = settingProvider;
             _branchOperationGuard = branchOperationGuard;
+            _businessDayGuard = businessDayGuard;
         }
 
         /// <summary>
@@ -105,6 +108,9 @@ namespace Restaurant.Order.Services
             // Inventory'ye bağımlı olmadan (bkz. OrderApplicationModule DependsOn - değişmez)
             // doğrudan Shared'daki guard'a bakar.
             await _branchOperationGuard.EnsureStockOperationsAllowedAsync(organizationUnitId);
+
+            // bkz. REST-215 - iş günü açık değilken satış (yeni sipariş) yapılamaz.
+            await _businessDayGuard.EnsureDayOpenAsync(organizationUnitId);
 
             var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
             var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId, salesChannel);
@@ -212,6 +218,9 @@ namespace Restaurant.Order.Services
         {
             // bkz. REST-210 - mevcut adisyona satır eklemek de stoğa gidecek, aynı guard uygulanır.
             await _branchOperationGuard.EnsureStockOperationsAllowedAsync(order.OrganizationUnitId);
+
+            // bkz. REST-215 - AYNI gerekçe: satır eklemek de satıştır.
+            await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var variant = await _productVariantRepository.GetAsync(productVariantId);
             await EnsureVariantIsOnAnActiveMenuAsync(variant.Id, order.OrganizationUnitId, order.SalesChannel);
@@ -507,6 +516,7 @@ namespace Restaurant.Order.Services
         public virtual async Task<IReadOnlyList<OrderLine>> FireLinesAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
             await _branchOperationGuard.EnsureStockOperationsAllowedAsync(order.OrganizationUnitId);
+            await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
             order.FireLines(lines, Clock.Now);
@@ -543,6 +553,7 @@ namespace Restaurant.Order.Services
         public virtual async Task<IReadOnlyList<OrderLine>> DeliverLinesDirectlyAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
             await _branchOperationGuard.EnsureStockOperationsAllowedAsync(order.OrganizationUnitId);
+            await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
             order.DeliverLinesDirectly(lines, Clock.Now);

@@ -46,6 +46,11 @@
     "Permission:OrganizationUnits.Delete": "Sil",
     "Permission:OrganizationUnits.ManageUsers": "Kullanıcıları Yönet",
     "Permission:OrganizationUnits.ViewAll": "Tümünü Gör (Yönetici)",
+    "Permission:BusinessDay": "İş Günü",
+    "Permission:BusinessDay.View": "Görüntüle",
+    "Permission:BusinessDay.Open": "Gün Aç",
+    "Permission:BusinessDay.Close": "Gün Kapat",
+    "Permission:BusinessDay.ManageSettings": "Ayarları Yönet",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
@@ -54,6 +59,13 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'",
 
     "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
-    "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez"
+    "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez",
+
+    "Shared:BusinessDay:NotOpen": "'{OrganizationUnitId}' şubesinde iş günü açık değil. Satış/stok işlemi yapılamaz - önce günü açın.",
+    "Shared:BusinessDay:AlreadyOpen": "'{OrganizationUnitId}' şubesinde zaten açık bir iş günü var",
+    "Shared:BusinessDay:PreviousDayNotClosed": "'{OrganizationUnitId}' şubesinde {OpenBusinessDate} iş günü hâlâ açık. Yeni gün açmadan önce bu günü kapatın.",
+    "Shared:BusinessDay:HasOpenOrders": "Açık {OpenOrderCount} adisyon varken gün kapatılamaz",
+    "Shared:BusinessDay:AlreadyClosed": "'{OrganizationUnitId}' şubesinin {BusinessDate} iş günü zaten kapatılmış",
+    "Shared:BusinessDay:InvalidStartHour": "Gün başlangıç saati 0-23 arasında olmalıdır, verilen: {DayStartHour}"
   }
 }

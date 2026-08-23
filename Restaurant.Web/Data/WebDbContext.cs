@@ -89,6 +89,10 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<BranchOperationState> BranchOperationStates { get; set; }
 
+    public DbSet<BusinessDay> BusinessDays { get; set; }
+
+    public DbSet<BranchDaySettings> BranchDaySettings { get; set; }
+
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)
     {

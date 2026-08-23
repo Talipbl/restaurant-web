@@ -17,6 +17,15 @@ public class SharedPermissions
         public const string ViewAll = Default + ".ViewAll"; // Admin: Tüm OU'ları görebilir
     }
 
+    public static class BusinessDay
+    {
+        public const string Default = GroupName + ".BusinessDay";
+        public const string View = Default + ".View";
+        public const string Open = Default + ".Open";
+        public const string Close = Default + ".Close";
+        public const string ManageSettings = Default + ".ManageSettings";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(SharedPermissions));

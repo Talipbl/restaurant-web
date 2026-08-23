@@ -19,6 +19,10 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
 {
     public DbSet<BranchOperationState> BranchOperationStates { get; set; }
 
+    public DbSet<BusinessDay> BusinessDays { get; set; }
+
+    public DbSet<BranchDaySettings> BranchDaySettings { get; set; }
+
     public SharedDbContext(DbContextOptions<SharedDbContext> options)
         : base(options)
     {

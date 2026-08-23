@@ -72,6 +72,16 @@ public class InventoryTestsModule : AbpModule
         ConfigureOrganizationUnitDataFilter();
         ConfigureFakeOrderAppService(context);
         ConfigureFakeStockVisibilityGuard(context);
+        ConfigureFakeBusinessDayGuard(context);
+    }
+
+    /// <summary>
+    /// bkz. REST-215 - InventoryManager artık her stok-etkili adımda IBusinessDayGuard'a bakıyor;
+    /// FakeOrderAppService/FakeStockVisibilityGuard ile AYNI gerekçe.
+    /// </summary>
+    private static void ConfigureFakeBusinessDayGuard(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IBusinessDayGuard, FakeBusinessDayGuard>());
     }
 
     /// <summary>

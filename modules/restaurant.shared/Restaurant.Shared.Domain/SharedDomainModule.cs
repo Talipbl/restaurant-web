@@ -18,5 +18,10 @@ public class SharedDomainModule : AbpModule
         // "BranchOperationGuard" ile bitmiyor) - bu yüzden IBranchOperationGuard'ı Order gibi dış
         // tüketicilerin enjekte edebilmesi için açıkça kaydedilmesi gerekiyor.
         context.Services.AddTransient<IBranchOperationGuard, BranchOperationStateManager>();
+
+        // bkz. REST-215 - IBusinessDayGuard için AYNI gerekçe: "BusinessDayManager" adı
+        // "BusinessDayGuard" ile bitmediğinden ABP'nin conventional registration'ı tarafından
+        // otomatik eşleşmiyor.
+        context.Services.AddTransient<IBusinessDayGuard, BusinessDayManager>();
     }
 }

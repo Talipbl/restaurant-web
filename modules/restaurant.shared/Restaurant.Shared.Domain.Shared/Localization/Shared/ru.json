@@ -8,6 +8,13 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Пользователь '{UserName}' уже является членом организационной единицы '{OrganizationUnitName}'",
 
     "Shared:BranchOperation:AlreadyFrozen": "Организационная единица '{OrganizationUnitId}' уже заморожена",
-    "Shared:BranchOperation:StockFrozen": "Организационная единица '{OrganizationUnitId}' заморожена с {FrozenAt} из-за инвентаризации, эта операция невозможна"
+    "Shared:BranchOperation:StockFrozen": "Организационная единица '{OrganizationUnitId}' заморожена с {FrozenAt} из-за инвентаризации, эта операция невозможна",
+
+    "Shared:BusinessDay:NotOpen": "У организационной единицы '{OrganizationUnitId}' нет открытого рабочего дня. Откройте день перед продажей/движением товара.",
+    "Shared:BusinessDay:AlreadyOpen": "У организационной единицы '{OrganizationUnitId}' уже есть открытый рабочий день",
+    "Shared:BusinessDay:PreviousDayNotClosed": "У организационной единицы '{OrganizationUnitId}' всё ещё открыт день {OpenBusinessDate}. Закройте его перед открытием нового дня.",
+    "Shared:BusinessDay:HasOpenOrders": "Нельзя закрыть день, пока открыто заказов: {OpenOrderCount}",
+    "Shared:BusinessDay:AlreadyClosed": "Рабочий день {BusinessDate} организационной единицы '{OrganizationUnitId}' уже закрыт",
+    "Shared:BusinessDay:InvalidStartHour": "Час начала дня должен быть от 0 до 23, указано: {DayStartHour}"
   }
 }

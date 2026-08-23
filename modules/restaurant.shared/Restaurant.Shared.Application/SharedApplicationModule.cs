@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Order;
 using Restaurant.Shared.Core;
 using Volo.Abp.Application;
 using Volo.Abp.Modularity;
@@ -11,7 +12,10 @@ namespace Restaurant.Shared;
     typeof(SharedApplicationContractsModule),
     typeof(SharedCoreModule),
     typeof(AbpDddApplicationModule),
-    typeof(AbpSettingManagementApplicationModule)
+    typeof(AbpSettingManagementApplicationModule),
+    // bkz. REST-215 - BusinessDayAppService.CloseAsync'in açık adisyon kontrolü için (REST-208'deki
+    // StockCountAppService->Order bağımlılığıyla AYNI desen).
+    typeof(OrderApplicationContractsModule)
 )]
 public class SharedApplicationModule: AbpModule
 {

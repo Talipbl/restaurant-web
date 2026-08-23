@@ -16,4 +16,14 @@ public static class SharedErrorCodes
      * ======================================== */
     public const string BranchAlreadyFrozen = "Shared:BranchOperation:AlreadyFrozen";
     public const string BranchStockFrozen = "Shared:BranchOperation:StockFrozen";
+
+    /* ========================================
+     * BUSINESS DAY
+     * ======================================== */
+    public const string BusinessDayNotOpen = "Shared:BusinessDay:NotOpen";
+    public const string BusinessDayAlreadyOpen = "Shared:BusinessDay:AlreadyOpen";
+    public const string BusinessDayPreviousDayNotClosed = "Shared:BusinessDay:PreviousDayNotClosed";
+    public const string BusinessDayHasOpenOrders = "Shared:BusinessDay:HasOpenOrders";
+    public const string BusinessDayAlreadyClosed = "Shared:BusinessDay:AlreadyClosed";
+    public const string BusinessDayInvalidStartHour = "Shared:BusinessDay:InvalidStartHour";
 }

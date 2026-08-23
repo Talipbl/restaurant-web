@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
+using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Permissions;
 using Restaurant.Shared.Samples;
 using Shouldly;
@@ -49,5 +50,31 @@ public class OrganizationUnitAppService_Authorization_Tests
         authorizeAttribute!.Policy.ShouldBe(
             expectedPolicy,
             $"OrganizationUnitAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}
+
+/// <summary>bkz. REST-215 - iş günü açma/kapama ve ayarları, ilgili izinler olmadan erişilemez olmalıdır.</summary>
+public class BusinessDayAppService_Authorization_Tests
+{
+    [Theory]
+    [InlineData(nameof(BusinessDayAppService.GetCurrentAsync), SharedPermissions.BusinessDay.View)]
+    [InlineData(nameof(BusinessDayAppService.GetListAsync), SharedPermissions.BusinessDay.View)]
+    [InlineData(nameof(BusinessDayAppService.OpenAsync), SharedPermissions.BusinessDay.Open)]
+    [InlineData(nameof(BusinessDayAppService.CloseAsync), SharedPermissions.BusinessDay.Close)]
+    [InlineData(nameof(BusinessDayAppService.GetSettingsAsync), SharedPermissions.BusinessDay.ManageSettings)]
+    [InlineData(nameof(BusinessDayAppService.UpdateSettingsAsync), SharedPermissions.BusinessDay.ManageSettings)]
+    public void BusinessDayAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(BusinessDayAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"BusinessDayAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"BusinessDayAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"BusinessDayAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
     }
 }
