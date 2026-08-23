@@ -57,6 +57,26 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         businessDayPermission.AddChild(
             SharedPermissions.BusinessDay.ManageSettings,
             L("Permission:BusinessDay.ManageSettings"));
+
+        var cashSessionsPermission = sharedGroup.AddPermission(
+            SharedPermissions.CashSessions.Default,
+            L("Permission:CashSessions"));
+
+        cashSessionsPermission.AddChild(
+            SharedPermissions.CashSessions.View,
+            L("Permission:CashSessions.View"));
+
+        cashSessionsPermission.AddChild(
+            SharedPermissions.CashSessions.Open,
+            L("Permission:CashSessions.Open"));
+
+        cashSessionsPermission.AddChild(
+            SharedPermissions.CashSessions.Close,
+            L("Permission:CashSessions.Close"));
+
+        cashSessionsPermission.AddChild(
+            SharedPermissions.CashSessions.RecordMovement,
+            L("Permission:CashSessions.RecordMovement"));
     }
     private static LocalizableString L(string name)
     {

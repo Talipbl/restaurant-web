@@ -22,17 +22,20 @@ namespace Restaurant.Shared.Organizations
         private readonly IRepository<BusinessDay, Guid> _businessDayRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IOrderAppService _orderAppService;
+        private readonly CashSessionManager _cashSessionManager;
 
         public BusinessDayAppService(
             BusinessDayManager businessDayManager,
             IRepository<BusinessDay, Guid> businessDayRepository,
             ICurrentOrganizationUnit currentOu,
-            IOrderAppService orderAppService)
+            IOrderAppService orderAppService,
+            CashSessionManager cashSessionManager)
         {
             _businessDayManager = businessDayManager;
             _businessDayRepository = businessDayRepository;
             _currentOu = currentOu;
             _orderAppService = orderAppService;
+            _cashSessionManager = cashSessionManager;
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.View)]
@@ -80,13 +83,22 @@ namespace Restaurant.Shared.Organizations
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
             // bkz. REST-215 kabul kriteri - açık adisyon varken gün kapatılamaz (StockCountAppService.
-            // StartAsync ile AYNI cross-module desen, REST-208). Kasa oturumu ön koşulu henüz kasa
-            // oturumu kavramı olmadığından (REST-220) burada YOKTUR.
+            // StartAsync ile AYNI cross-module desen, REST-208).
             var openOrderCount = await _orderAppService.GetOpenOrderCountAsync(organizationUnitId);
             if (openOrderCount > 0)
             {
                 throw new BusinessException(SharedErrorCodes.BusinessDayHasOpenOrders)
                     .WithData("OpenOrderCount", openOrderCount);
+            }
+
+            // bkz. REST-216 kabul kriteri - açık kasa oturumu varken gün sonu alınamaz. CashSession
+            // AYNI modülde (Shared) olduğundan cross-module AppService çağrısı GEREKMEZ, domain
+            // servisi doğrudan kullanılır (IOrderAppService.GetOpenOrderCountAsync'in AKSİNE).
+            var openCashSessions = await _cashSessionManager.GetOpenSessionsForBranchAsync(organizationUnitId);
+            if (openCashSessions.Count > 0)
+            {
+                throw new BusinessException(SharedErrorCodes.BusinessDayHasOpenCashSessions)
+                    .WithData("OpenCashSessionCount", openCashSessions.Count);
             }
 
             var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);

@@ -26,4 +26,16 @@ public static class SharedErrorCodes
     public const string BusinessDayHasOpenOrders = "Shared:BusinessDay:HasOpenOrders";
     public const string BusinessDayAlreadyClosed = "Shared:BusinessDay:AlreadyClosed";
     public const string BusinessDayInvalidStartHour = "Shared:BusinessDay:InvalidStartHour";
+
+    /// <summary>bkz. REST-216 - açık kasa oturumu varken gün sonu alınamaz.</summary>
+    public const string BusinessDayHasOpenCashSessions = "Shared:BusinessDay:HasOpenCashSessions";
+
+    /* ========================================
+     * CASH SESSION (REST-216)
+     * ======================================== */
+    public const string CashSessionNotOpen = "Shared:CashSession:NotOpen";
+    public const string CashSessionAlreadyOpen = "Shared:CashSession:AlreadyOpen";
+    public const string CashSessionAlreadyClosed = "Shared:CashSession:AlreadyClosed";
+    public const string CashMovementAmountMustBePositive = "Shared:CashSession:MovementAmountMustBePositive";
+    public const string CashMovementDescriptionRequired = "Shared:CashSession:MovementDescriptionRequired";
 }

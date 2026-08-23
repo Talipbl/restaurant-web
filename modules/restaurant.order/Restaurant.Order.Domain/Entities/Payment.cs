@@ -1,26 +1,34 @@
 using System;
-using Microsoft.EntityFrameworkCore;
 using Volo.Abp;
+using Volo.Abp.Domain.Entities;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Order.Entities
 {
     /// <summary>
-    /// Order'ın owned koleksiyonu; kendi başına repository'si yok, yaşam döngüsü Order'a bağlı
-    /// (bkz. OrderLine - aynı desen). Id, DB tarafından üretilir (OwnsMany + ValueGeneratedOnAdd).
-    /// PaidAt çağıran taraftan (bkz. OrderManager - Clock.Now) geliyor; Order saf domain nesnesi
-    /// olarak DI/Clock'a bağımlı değil.
+    /// bkz. REST-217 - Order aggregate'inin ÇOCUĞU olarak kalır (bağımsız aggregate root DEĞİL -
+    /// aksi halde Order.AddPayment'taki fazla ödeme kontrolü, iki eşzamanlı yazarın kendi
+    /// aggregate'inde geçerli görünüp toplamda TotalAmount'ı aşmasına açık kalırdı; bkz. REST-217
+    /// açıklaması "Neden aggregate ROOT olmuyor"). AMA artık [Owned] DEĞİL - kendi Guid PK'sı ve
+    /// kendi tablosu olan normal bir entity: kasa oturumu/gün sonu/bahşiş raporlarının (REST-219/
+    /// 220/227) ihtiyaç duyduğu Payment-düzeyinde gruplama (oturum, kasiyer, ödeme tipi, saat)
+    /// owned tipte bağımsız DbSet olmadığı için ancak Order'ları belleğe çekerek yapılabiliyordu.
     ///
-    /// [Owned]: Order'da birden fazla owned koleksiyon (Lines + Payments) olduğunda, EF Core'un
-    /// RelationshipDiscoveryConvention'ı ConfigureByConvention() sonrası, henüz hiçbiri açıkça
-    /// OwnsMany ile "sahiplenilmeden" ÖNCE bunları BAĞIMSIZ (owned olmayan) entity olarak keşfedip
-    /// - gözlemsel olarak NON-DETERMİNİSTİK biçimde - "already configured as non-owned" hatasına
-    /// yol açabiliyor (bkz. https://aka.ms/efcore-docs-owned). [Owned] attribute'u bu belirsizliği
-    /// convention aşamasından önce, kesin olarak ortadan kaldırıyor.
+    /// Yazma/okuma ayrımı BİLEREK derleme zamanı garantisi: constructor internal KALDI - Order,
+    /// Application katmanından AYRI bir assembly'de olduğundan `new Payment(...)` Application'dan
+    /// derlenmez, TEK yazma yolu Order.AddPayment'tır. Repository ise yalnızca
+    /// IReadOnlyRepository&lt;Payment, Guid&gt; olarak sunulur (bkz. OrderEntityFrameworkCoreModule -
+    /// IOrderDbContext'te BİLİNÇLİ olarak DbSet&lt;Payment&gt; YOK, aksi halde ABP'nin
+    /// AddDefaultRepositories(includeAllEntities:true) konvansiyonu yazılabilir
+    /// IRepository&lt;Payment, Guid&gt;'i de otomatik kaydederdi); Order.Payments navigasyonu okuma
+    /// için yeterli, doğrudan sorgu gereken raporlar (kasa oturumu bazlı toplamlar) bu salt-okunur
+    /// repository'yi kullanır.
     /// </summary>
-    [Owned]
-    public class Payment
+    public class Payment : Entity<Guid>, IMultiTenant
     {
-        public int Id { get; private set; }
+        public Guid? TenantId { get; private set; }
+
+        public Guid OrderId { get; private set; }
 
         public PaymentType Type { get; private set; }
 
@@ -34,10 +42,37 @@ namespace Restaurant.Order.Entities
 
         public DateTime PaidAt { get; private set; }
 
-        private Payment() { }
+        /// <summary>
+        /// bkz. REST-217 - ödemeyi FİİLEN ALAN kullanıcı (garson açabilir, kasiyer tahsil edebilir -
+        /// Order.CreatorId'den TÜRETİLEMEZ). Geçmiş ödemelerde null - "bilinmiyor" anlamına gelir,
+        /// sahte bir değer (ör. Order.CreatorId) ATANMAZ (bkz. ProductOrganizationUnit.Cost null
+        /// semantiğiyle AYNI gerekçe).
+        /// </summary>
+        public Guid? ReceivedByUserId { get; private set; }
 
-        internal Payment(PaymentType paymentType, decimal amount, decimal tip, DateTime paidAt)
+        /// <summary>
+        /// bkz. REST-216 - ödeme anında açık olan kasa oturumu. Yalnızca PaymentType.Cash için
+        /// ZORUNLU (bkz. OrderAppService.AddPaymentAsync - ICashSessionGuard); diğer tiplerde açık
+        /// bir oturum varsa POS mutabakatı için yine de damgalanır, yoksa null kalır.
+        /// </summary>
+        public Guid? CashSessionId { get; private set; }
+
+        private Payment()
         {
+        }
+
+        internal Payment(
+            Guid id,
+            Guid orderId,
+            PaymentType paymentType,
+            decimal amount,
+            decimal tip,
+            DateTime paidAt,
+            Guid? receivedByUserId,
+            Guid? cashSessionId
+        ) : base(id)
+        {
+            OrderId = orderId;
             Type = paymentType;
 
             if (amount <= 0)
@@ -55,6 +90,8 @@ namespace Restaurant.Order.Entities
             Amount = amount;
             Tip = tip;
             PaidAt = paidAt;
+            ReceivedByUserId = receivedByUserId;
+            CashSessionId = cashSessionId;
         }
     }
 }

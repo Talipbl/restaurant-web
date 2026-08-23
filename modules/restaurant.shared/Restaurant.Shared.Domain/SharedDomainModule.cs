@@ -23,5 +23,8 @@ public class SharedDomainModule : AbpModule
         // "BusinessDayGuard" ile bitmediğinden ABP'nin conventional registration'ı tarafından
         // otomatik eşleşmiyor.
         context.Services.AddTransient<IBusinessDayGuard, BusinessDayManager>();
+
+        // bkz. REST-216 - ICashSessionGuard için AYNI gerekçe.
+        context.Services.AddTransient<ICashSessionGuard, CashSessionManager>();
     }
 }

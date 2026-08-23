@@ -51,6 +51,12 @@
     "Permission:BusinessDay.Open": "Gün Aç",
     "Permission:BusinessDay.Close": "Gün Kapat",
     "Permission:BusinessDay.ManageSettings": "Ayarları Yönet",
+    "Permission:CashSessions": "Kasa Oturumları",
+    "Permission:CashSessions.View": "Görüntüle",
+    "Permission:CashSessions.Open": "Oturum Aç",
+    "Permission:CashSessions.Close": "Oturum Kapat",
+    "Permission:CashSessions.RecordMovement": "Nakit Hareketi Kaydet",
+    "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
@@ -66,6 +72,13 @@
     "Shared:BusinessDay:PreviousDayNotClosed": "'{OrganizationUnitId}' şubesinde {OpenBusinessDate} iş günü hâlâ açık. Yeni gün açmadan önce bu günü kapatın.",
     "Shared:BusinessDay:HasOpenOrders": "Açık {OpenOrderCount} adisyon varken gün kapatılamaz",
     "Shared:BusinessDay:AlreadyClosed": "'{OrganizationUnitId}' şubesinin {BusinessDate} iş günü zaten kapatılmış",
-    "Shared:BusinessDay:InvalidStartHour": "Gün başlangıç saati 0-23 arasında olmalıdır, verilen: {DayStartHour}"
+    "Shared:BusinessDay:InvalidStartHour": "Gün başlangıç saati 0-23 arasında olmalıdır, verilen: {DayStartHour}",
+    "Shared:BusinessDay:HasOpenCashSessions": "Açık {OpenCashSessionCount} kasa oturumu varken gün kapatılamaz",
+
+    "Shared:CashSession:NotOpen": "Açık bir kasa oturumunuz yok. Nakit ödeme almadan önce kasa oturumu açın.",
+    "Shared:CashSession:AlreadyOpen": "Zaten açık bir kasa oturumunuz var: '{ExistingCashSessionId}'",
+    "Shared:CashSession:AlreadyClosed": "'{CashSessionId}' kasa oturumu zaten kapatılmış",
+    "Shared:CashSession:MovementAmountMustBePositive": "Nakit hareketi tutarı pozitif olmalıdır, verilen: {Amount}",
+    "Shared:CashSession:MovementDescriptionRequired": "Nakit hareketi için açıklama zorunludur"
   }
 }

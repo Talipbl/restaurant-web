@@ -69,6 +69,7 @@ public class OrderTestsModule : AbpModule
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
         ConfigureFakeBusinessDayGuard(context);
+        ConfigureFakeCashSessionGuard(context);
     }
 
     /// <summary>
@@ -79,6 +80,15 @@ public class OrderTestsModule : AbpModule
     private static void ConfigureFakeBusinessDayGuard(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IBusinessDayGuard, FakeBusinessDayGuard>());
+    }
+
+    /// <summary>
+    /// bkz. REST-216/217 - OrderAppService.AddPaymentAsync artık nakit ödemede ICashSessionGuard'a
+    /// bakıyor; AYNI gerekçeyle varsayılan olarak açık oturumlu kabul eden test double'ı kullanılır.
+    /// </summary>
+    private static void ConfigureFakeCashSessionGuard(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<ICashSessionGuard, FakeCashSessionGuard>());
     }
 
     /// <summary>

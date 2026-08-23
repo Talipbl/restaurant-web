@@ -15,6 +15,13 @@
     "Shared:BusinessDay:PreviousDayNotClosed": "У организационной единицы '{OrganizationUnitId}' всё ещё открыт день {OpenBusinessDate}. Закройте его перед открытием нового дня.",
     "Shared:BusinessDay:HasOpenOrders": "Нельзя закрыть день, пока открыто заказов: {OpenOrderCount}",
     "Shared:BusinessDay:AlreadyClosed": "Рабочий день {BusinessDate} организационной единицы '{OrganizationUnitId}' уже закрыт",
-    "Shared:BusinessDay:InvalidStartHour": "Час начала дня должен быть от 0 до 23, указано: {DayStartHour}"
+    "Shared:BusinessDay:InvalidStartHour": "Час начала дня должен быть от 0 до 23, указано: {DayStartHour}",
+    "Shared:BusinessDay:HasOpenCashSessions": "Нельзя закрыть день, пока открыто кассовых смен: {OpenCashSessionCount}",
+
+    "Shared:CashSession:NotOpen": "У вас нет открытой кассовой смены. Откройте смену перед приёмом наличной оплаты.",
+    "Shared:CashSession:AlreadyOpen": "У вас уже есть открытая кассовая смена: '{ExistingCashSessionId}'",
+    "Shared:CashSession:AlreadyClosed": "Кассовая смена '{CashSessionId}' уже закрыта",
+    "Shared:CashSession:MovementAmountMustBePositive": "Сумма кассового движения должна быть положительной, указано: {Amount}",
+    "Shared:CashSession:MovementDescriptionRequired": "Для кассового движения требуется описание"
   }
 }

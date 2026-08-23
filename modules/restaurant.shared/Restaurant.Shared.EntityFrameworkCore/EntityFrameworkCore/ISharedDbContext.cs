@@ -13,4 +13,8 @@ public interface ISharedDbContext : IEfCoreDbContext
     DbSet<BusinessDay> BusinessDays { get; }
 
     DbSet<BranchDaySettings> BranchDaySettings { get; }
+
+    DbSet<CashSession> CashSessions { get; }
+
+    DbSet<CashMovement> CashMovements { get; }
 }

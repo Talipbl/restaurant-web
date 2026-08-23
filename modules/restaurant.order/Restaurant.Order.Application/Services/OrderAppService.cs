@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Dtos;
+using Restaurant.Order.Entities;
 using Restaurant.Order.Etos;
 using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
@@ -7,11 +8,13 @@ using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
+using System.Linq;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus.Local;
+using Volo.Abp.Users;
 using OrderEntity = Restaurant.Order.Entities.Order;
 
 namespace Restaurant.Order.Services
@@ -26,6 +29,8 @@ namespace Restaurant.Order.Services
         private readonly IDataFilter _dataFilter;
         private readonly OrderManager _orderManager;
         private readonly ILocalEventBus _localEventBus;
+        private readonly ICashSessionGuard _cashSessionGuard;
+        private readonly IReadOnlyRepository<Payment, Guid> _paymentRepository;
 
         public OrderAppService(
             IOrderRepository orderRepository,
@@ -35,7 +40,9 @@ namespace Restaurant.Order.Services
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
             OrderManager orderManager,
-            ILocalEventBus localEventBus)
+            ILocalEventBus localEventBus,
+            ICashSessionGuard cashSessionGuard,
+            IReadOnlyRepository<Payment, Guid> paymentRepository)
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -45,6 +52,8 @@ namespace Restaurant.Order.Services
             _dataFilter = dataFilter;
             _orderManager = orderManager;
             _localEventBus = localEventBus;
+            _cashSessionGuard = cashSessionGuard;
+            _paymentRepository = paymentRepository;
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -298,12 +307,25 @@ namespace Restaurant.Order.Services
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
+        /// <summary>
+        /// bkz. REST-216/217 - ödemeyi alan kullanıcı her zaman damgalanır. Nakit ödeme, çağıranın
+        /// açık bir kasa oturumu YOKSA reddedilir (bkz. ICashSessionGuard); açık bir oturum varsa
+        /// (ödeme tipi ne olursa olsun) POS mutabakatı için CashSessionId yine de damgalanır.
+        /// </summary>
         [Authorize(Policy = OrderPermissions.Orders.TakePayment)]
         public virtual async Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input)
         {
             var order = await _orderRepository.GetAsync(id);
 
-            order.AddPayment(input.PaymentType, input.Amount, input.Tip, Clock.Now);
+            var cashierId = CurrentUser.GetId();
+            var cashSessionId = await _cashSessionGuard.GetOpenSessionIdAsync(cashierId);
+
+            if (input.PaymentType == PaymentType.Cash && cashSessionId == null)
+            {
+                await _cashSessionGuard.EnsureCashSessionOpenAsync(cashierId);
+            }
+
+            order.AddPayment(input.PaymentType, input.Amount, input.Tip, Clock.Now, cashierId, cashSessionId);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -387,6 +409,20 @@ namespace Restaurant.Order.Services
 
                 return openOrders.Count(o => o.OrganizationUnitId == organizationUnitId);
             }
+        }
+
+        public virtual async Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId)
+        {
+            var payments = await _paymentRepository.GetListAsync(p => p.CashSessionId == cashSessionId);
+
+            return new CashSessionPaymentSummaryDto
+            {
+                CashAmount = payments.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Amount),
+                CardAmount = payments.Where(p => p.Type == PaymentType.Card).Sum(p => p.Amount),
+                MealCardAmount = payments.Where(p => p.Type == PaymentType.MealCard).Sum(p => p.Amount),
+                OtherAmount = payments.Where(p => p.Type == PaymentType.Other).Sum(p => p.Amount),
+                CashTipTotal = payments.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Tip)
+            };
         }
 
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)

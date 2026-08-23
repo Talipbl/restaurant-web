@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Entities;
@@ -14,6 +15,8 @@ using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
 using Volo.Abp.Identity;
+using Volo.Abp.Security.Claims;
+using Volo.Abp.Users;
 using Xunit;
 using OrderEntity = Restaurant.Order.Entities.Order;
 
@@ -35,6 +38,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
     private readonly IRepository<OrderEntity, Guid> _orderRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly BranchOperationStateManager _branchOperationStateManager;
+    private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
 
     public OrderAppService_Tests()
     {
@@ -48,6 +52,18 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
+        _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
+    }
+
+    /// <summary>
+    /// bkz. REST-216/217 - AddPaymentAsync artık CurrentUser.GetId() ile ödemeyi alan kullanıcıyı
+    /// damgalıyor; StockCountAppService_Tests.SetCurrentUser ile AYNI desen.
+    /// </summary>
+    private IDisposable SetCurrentUser(Guid userId)
+    {
+        var identity = new ClaimsIdentity();
+        identity.AddClaim(new Claim(AbpClaimTypes.UserId, userId.ToString()));
+        return _currentPrincipalAccessor.Change(new ClaimsPrincipal(identity));
     }
 
     private async Task<OrganizationUnit> CreateBranchAsync(string code = "00001")
@@ -352,16 +368,135 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
             await _branchOperationStateManager.FreezeAsync(
                 branch.Id, BranchFreezeReason.StockCount, referenceId: null, Guid.NewGuid());
 
-            var paid = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+            OrderDto paid;
+            using (SetCurrentUser(Guid.NewGuid()))
             {
-                PaymentType = PaymentType.Cash,
-                Amount = 100m,
-                Tip = 0m
-            });
+                paid = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Cash,
+                    Amount = 100m,
+                    Tip = 0m
+                });
+            }
             paid.Payments.Sum(p => p.Amount).ShouldBe(100m);
 
             var closed = await _orderAppService.CloseAsync(order.Id);
             closed.Status.ShouldBe((int)OrderStatus.Closed);
+        });
+    }
+
+    /// <summary>bkz. REST-216/217 kabul kriteri - kasa oturumu açık değilken nakit ödeme alınamıyor.</summary>
+    [Fact]
+    public async Task AddPaymentAsync_Should_Throw_For_Cash_Payment_When_Cashier_Has_No_Open_Session()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+
+            var order = await _orderAppService.CreateAsync(new CreateOrderDto
+            {
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
+            });
+
+            var cashSessionGuard = (Fakes.FakeCashSessionGuard)GetRequiredService<ICashSessionGuard>();
+            var cashierId = Guid.NewGuid();
+            cashSessionGuard.SetNoSession(cashierId);
+
+            using (SetCurrentUser(cashierId))
+            {
+                var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                {
+                    await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                    {
+                        PaymentType = PaymentType.Cash,
+                        Amount = 100m,
+                        Tip = 0m
+                    });
+                });
+
+                exception.Code.ShouldBe("Shared:CashSession:NotOpen");
+            }
+        });
+    }
+
+    /// <summary>Kart ödemesi, kasa oturumu olmasa da her zaman kabul edilir (bkz. REST-216 - yalnızca nakit için zorunlu).</summary>
+    [Fact]
+    public async Task AddPaymentAsync_Should_Allow_Card_Payment_Without_An_Open_Cash_Session()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+
+            var order = await _orderAppService.CreateAsync(new CreateOrderDto
+            {
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
+            });
+            await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto
+            {
+                ProductVariantId = variant.Id,
+                Quantity = 1
+            });
+
+            var cashSessionGuard = (Fakes.FakeCashSessionGuard)GetRequiredService<ICashSessionGuard>();
+            var cashierId = Guid.NewGuid();
+            cashSessionGuard.SetNoSession(cashierId);
+
+            using (SetCurrentUser(cashierId))
+            {
+                var paid = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Card,
+                    Amount = 100m,
+                    Tip = 0m
+                });
+
+                paid.Payments.Single().ReceivedByUserId.ShouldBe(cashierId);
+                paid.Payments.Single().CashSessionId.ShouldBeNull();
+            }
+        });
+    }
+
+    /// <summary>bkz. REST-216 - açık bir oturum varken alınan nakit ödeme o oturuma damgalanır (POS mutabakatı için).</summary>
+    [Fact]
+    public async Task AddPaymentAsync_Should_Stamp_CashSessionId_When_Cashier_Has_An_Open_Session()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+
+            var order = await _orderAppService.CreateAsync(new CreateOrderDto
+            {
+                ServiceType = (int)ServiceType.Takeaway,
+                SalesChannel = (int)SalesChannel.InStore
+            });
+            await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto
+            {
+                ProductVariantId = variant.Id,
+                Quantity = 1
+            });
+
+            var cashierId = Guid.NewGuid();
+
+            using (SetCurrentUser(cashierId))
+            {
+                var paid = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Cash,
+                    Amount = 100m,
+                    Tip = 0m
+                });
+
+                paid.Payments.Single().ReceivedByUserId.ShouldBe(cashierId);
+                paid.Payments.Single().CashSessionId.ShouldBe(Fakes.FakeCashSessionGuard.DefaultSessionId);
+            }
         });
     }
 

@@ -78,3 +78,29 @@ public class BusinessDayAppService_Authorization_Tests
             $"BusinessDayAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
     }
 }
+
+/// <summary>bkz. REST-216 - kasa oturumu açma/kapama/hareket kaydı, ilgili izinler olmadan erişilemez olmalıdır.</summary>
+public class CashSessionAppService_Authorization_Tests
+{
+    [Theory]
+    [InlineData(nameof(CashSessionAppService.GetCurrentAsync), SharedPermissions.CashSessions.View)]
+    [InlineData(nameof(CashSessionAppService.GetAsync), SharedPermissions.CashSessions.View)]
+    [InlineData(nameof(CashSessionAppService.GetMovementsAsync), SharedPermissions.CashSessions.View)]
+    [InlineData(nameof(CashSessionAppService.OpenAsync), SharedPermissions.CashSessions.Open)]
+    [InlineData(nameof(CashSessionAppService.CloseAsync), SharedPermissions.CashSessions.Close)]
+    [InlineData(nameof(CashSessionAppService.AddMovementAsync), SharedPermissions.CashSessions.RecordMovement)]
+    public void CashSessionAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        var method = typeof(CashSessionAppService).GetMethod(methodName);
+        method.ShouldNotBeNull($"CashSessionAppService.{methodName} bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            $"CashSessionAppService.{methodName} bir [Authorize] attribute'una sahip değil. Beklenen policy: '{expectedPolicy}'.");
+
+        authorizeAttribute!.Policy.ShouldBe(
+            expectedPolicy,
+            $"CashSessionAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}

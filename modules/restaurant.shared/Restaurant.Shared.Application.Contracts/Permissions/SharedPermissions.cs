@@ -26,6 +26,15 @@ public class SharedPermissions
         public const string ManageSettings = Default + ".ManageSettings";
     }
 
+    public static class CashSessions
+    {
+        public const string Default = GroupName + ".CashSessions";
+        public const string View = Default + ".View";
+        public const string Open = Default + ".Open";
+        public const string Close = Default + ".Close";
+        public const string RecordMovement = Default + ".RecordMovement";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(SharedPermissions));

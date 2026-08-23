@@ -23,6 +23,10 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
 
     public DbSet<BranchDaySettings> BranchDaySettings { get; set; }
 
+    public DbSet<CashSession> CashSessions { get; set; }
+
+    public DbSet<CashMovement> CashMovements { get; set; }
+
     public SharedDbContext(DbContextOptions<SharedDbContext> options)
         : base(options)
     {

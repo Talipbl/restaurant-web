@@ -82,5 +82,13 @@ namespace Restaurant.Order.Services
         /// döndürmediğinden bilinçli olarak ayrı bir permission gerektirmez.
         /// </summary>
         Task<int> GetOpenOrderCountAsync(Guid organizationUnitId);
+
+        /// <summary>
+        /// bkz. REST-216 - CashSessionAppService.CloseAsync, kasa oturumunu kapatıp beklenen nakit
+        /// hesabını çıkarmadan önce bu metotla o oturuma damgalı (Payment.CashSessionId) ödemelerin
+        /// ödeme tipi bazında toplamını sorar. StockCountAppService'in GetOpenOrderCountAsync
+        /// kullanımıyla AYNI cross-module desen (REST-208).
+        /// </summary>
+        Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId);
     }
 }

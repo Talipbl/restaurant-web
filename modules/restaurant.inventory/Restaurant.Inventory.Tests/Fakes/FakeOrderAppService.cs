@@ -63,5 +63,8 @@ namespace Restaurant.Inventory.Tests.Fakes
 
         public Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null) =>
             throw new NotImplementedException();
+
+        public Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId) =>
+            throw new NotImplementedException();
     }
 }

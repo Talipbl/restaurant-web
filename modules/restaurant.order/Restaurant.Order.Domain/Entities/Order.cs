@@ -364,9 +364,18 @@ namespace Restaurant.Order.Entities
         /// <summary>
         /// Siparişe ödeme kaydeder (kısmi ödeme dahil). Toplam ödeme TotalAmount'ı aşarsa reddedilir
         /// (bahşiş bu kontrole dahil değil - ayrı alan, bkz. Payment.Tip). PaidAt çağıran taraftan
-        /// gelir (bkz. sınıf üstü açıklama).
+        /// gelir (bkz. sınıf üstü açıklama). receivedByUserId/cashSessionId (bkz. REST-216/217)
+        /// SONRADAN eklendi ve BİLEREK opsiyonel/en sonda - mevcut çağrı yerlerinin (ör.
+        /// Order_Payment_Tests) değişmeden derlenmeye/geçmeye devam etmesi gerekiyordu (bkz.
+        /// REST-217 kabul kriteri "mevcut Order ödeme testleri değişmeden yeşil").
         /// </summary>
-        public Payment AddPayment(PaymentType paymentType, decimal amount, decimal tip, DateTime paidAt)
+        public Payment AddPayment(
+            PaymentType paymentType,
+            decimal amount,
+            decimal tip,
+            DateTime paidAt,
+            Guid? receivedByUserId = null,
+            Guid? cashSessionId = null)
         {
             EnsureOpen();
 
@@ -379,7 +388,7 @@ namespace Restaurant.Order.Entities
                     .WithData("Amount", amount);
             }
 
-            var payment = new Payment(paymentType, amount, tip, paidAt);
+            var payment = new Payment(Guid.NewGuid(), Id, paymentType, amount, tip, paidAt, receivedByUserId, cashSessionId);
             Payments.Add(payment);
             return payment;
         }

@@ -51,6 +51,12 @@
     "Permission:BusinessDay.Open": "Open Day",
     "Permission:BusinessDay.Close": "Close Day",
     "Permission:BusinessDay.ManageSettings": "Manage Settings",
+    "Permission:CashSessions": "Cash Sessions",
+    "Permission:CashSessions.View": "View",
+    "Permission:CashSessions.Open": "Open Session",
+    "Permission:CashSessions.Close": "Close Session",
+    "Permission:CashSessions.RecordMovement": "Record Cash Movement",
+    "Setting:TipsCountTowardCash": "Cash tips count toward the register",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
@@ -66,6 +72,13 @@
     "Shared:BusinessDay:PreviousDayNotClosed": "Organization unit '{OrganizationUnitId}' still has {OpenBusinessDate} open. Close it before opening a new day.",
     "Shared:BusinessDay:HasOpenOrders": "Cannot close the day while {OpenOrderCount} order(s) are still open",
     "Shared:BusinessDay:AlreadyClosed": "Business day {BusinessDate} of organization unit '{OrganizationUnitId}' is already closed",
-    "Shared:BusinessDay:InvalidStartHour": "Day start hour must be between 0-23, got: {DayStartHour}"
+    "Shared:BusinessDay:InvalidStartHour": "Day start hour must be between 0-23, got: {DayStartHour}",
+    "Shared:BusinessDay:HasOpenCashSessions": "Cannot close the day while {OpenCashSessionCount} cash session(s) are still open",
+
+    "Shared:CashSession:NotOpen": "You don't have an open cash session. Open one before taking a cash payment.",
+    "Shared:CashSession:AlreadyOpen": "You already have an open cash session: '{ExistingCashSessionId}'",
+    "Shared:CashSession:AlreadyClosed": "Cash session '{CashSessionId}' is already closed",
+    "Shared:CashSession:MovementAmountMustBePositive": "Cash movement amount must be positive, got: {Amount}",
+    "Shared:CashSession:MovementDescriptionRequired": "A description is required for cash movements"
   }
 }

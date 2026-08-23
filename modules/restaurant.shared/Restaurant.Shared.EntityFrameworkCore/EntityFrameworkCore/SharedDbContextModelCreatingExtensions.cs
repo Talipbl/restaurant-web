@@ -51,5 +51,43 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.ConfigureByConvention();
         });
+
+        builder.Entity<CashSession>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "CashSessions", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Status).HasConversion<int>();
+
+            b.Property(x => x.OpeningFloat).HasPrecision(18, 4);
+            b.Property(x => x.CountedCash).HasPrecision(18, 4);
+            b.Property(x => x.ExpectedCash).HasPrecision(18, 4);
+            b.Property(x => x.Difference).HasPrecision(18, 4);
+
+            // bkz. REST-216 kabul kriteri - "aynı kasiyer için aynı anda tek açık oturum" (şube
+            // başına DEĞİL - bkz. BusinessDay'in OrganizationUnitId+Status indeksiyle KARŞILAŞTIR).
+            b.HasIndex(x => new { x.CashierUserId, x.Status })
+                .HasDatabaseName("IX_CashSessions_CashierUserId_Status")
+                .IsUnique()
+                .HasFilter("[Status] = 1");
+
+            b.HasIndex(x => new { x.OrganizationUnitId, x.Status })
+                .HasDatabaseName("IX_CashSessions_OrganizationUnitId_Status");
+        });
+
+        builder.Entity<CashMovement>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "CashMovements", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Type).HasConversion<int>();
+            b.Property(x => x.Amount).HasPrecision(18, 4);
+            b.Property(x => x.Description).HasMaxLength(CashMovement.MaxDescriptionLength).IsRequired();
+
+            b.HasIndex(x => x.CashSessionId)
+                .HasDatabaseName("IX_CashMovements_CashSessionId");
+        });
     }
 }

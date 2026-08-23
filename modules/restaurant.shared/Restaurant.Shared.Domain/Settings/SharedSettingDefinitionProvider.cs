@@ -21,6 +21,15 @@ public class SharedSettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true // UI config olarak göstermek istemiyorsan false
             )
         );
+
+        context.Add(
+            new SettingDefinition(
+                SharedSettings.TipsCountTowardCash,
+                defaultValue: "true",
+                displayName: L("Setting:TipsCountTowardCash"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

@@ -93,6 +93,10 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<BranchDaySettings> BranchDaySettings { get; set; }
 
+    public DbSet<CashSession> CashSessions { get; set; }
+
+    public DbSet<CashMovement> CashMovements { get; set; }
+
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)
     {
