@@ -37,6 +37,7 @@ namespace Restaurant.Order.Services
         private readonly IReadOnlyRepository<Payment, Guid> _paymentRepository;
         private readonly ITableRepository _tableRepository;
         private readonly BusinessDayManager _businessDayManager;
+        private readonly IRepository<Campaign, Guid> _campaignRepository;
 
         public OrderAppService(
             IOrderRepository orderRepository,
@@ -50,7 +51,8 @@ namespace Restaurant.Order.Services
             ICashSessionGuard cashSessionGuard,
             IReadOnlyRepository<Payment, Guid> paymentRepository,
             ITableRepository tableRepository,
-            BusinessDayManager businessDayManager)
+            BusinessDayManager businessDayManager,
+            IRepository<Campaign, Guid> campaignRepository)
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -64,6 +66,7 @@ namespace Restaurant.Order.Services
             _paymentRepository = paymentRepository;
             _tableRepository = tableRepository;
             _businessDayManager = businessDayManager;
+            _campaignRepository = campaignRepository;
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -869,6 +872,199 @@ namespace Restaurant.Order.Services
 
                 fact.ProductVariantName = variant.Name is null ? product.Name : $"{product.Name} - {variant.Name}";
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-228 - kampanya bazında kullanım/indirim/marj kırılımı. GetDiscountMarginReportAsync
+        /// (REST-185) İLE FARKI: o TOPLAM bir sayı döner, bu KAMPANYA bazında kırar. YALNIZCA kapanmış
+        /// siparişler (BuildFilteredOrderQueryAsync İLE AYNI iş günü hassasiyeti gerekçesi - REST-221),
+        /// terminal-olmayan Voided/Comp/Waste satırları HARİÇ (GetDiscountMarginReportAsync'teki AYNI
+        /// "satılmamış satırın marjı raporlanmaz" ilkesi).
+        /// </summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewCampaignUsageReport)]
+        public virtual async Task<CampaignUsageReportDto> GetCampaignUsageReportAsync(GetCampaignUsageReportInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var dayStartHour = await _businessDayManager.GetDayStartHourAsync(organizationUnitId);
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+
+            var orders = await BuildCampaignReportOrdersQueryAsync(organizationUnitId, fromDateTime, toDateTime, input.SalesChannel);
+
+            var facts = orders
+                .SelectMany(o => o.Lines
+                    .Where(l => l.Status is not (OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste))
+                    .Select(l => (Line: l, BusinessDate: ComputeBusinessDate(o.CreationTime, dayStartHour))))
+                .ToList();
+
+            var campaignFacts = facts.Where(f => f.Line.CampaignId.HasValue).ToList();
+            var manualFacts = facts.Where(f => f.Line.CampaignId == null && f.Line.DiscountAmount > 0).ToList();
+            var noDiscountFacts = facts.Where(f => f.Line.CampaignId == null && f.Line.DiscountAmount == 0).ToList();
+
+            var campaignIds = campaignFacts.Select(f => f.Line.CampaignId!.Value).Distinct().ToList();
+            var campaigns = (await _campaignRepository.GetListAsync(c => campaignIds.Contains(c.Id))).ToDictionary(c => c.Id);
+
+            var campaignItems = campaignFacts
+                .GroupBy(f => f.Line.CampaignId!.Value)
+                .Select(g => BuildCampaignItem(g.Key, campaigns.GetValueOrDefault(g.Key), g.ToList()))
+                .OrderByDescending(c => c.Financials.DiscountAmount)
+                .ToList();
+
+            await PopulateCampaignVariantNamesAsync(campaignItems);
+
+            return new CampaignUsageReportDto
+            {
+                Campaigns = campaignItems,
+                ManualDiscounts = BuildFinancials(manualFacts.Select(f => f.Line).ToList()),
+                NoDiscount = BuildFinancials(noDiscountFacts.Select(f => f.Line).ToList())
+            };
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.ViewCampaignUsageReport)]
+        public virtual async Task<byte[]> ExportCampaignUsageReportAsync(GetCampaignUsageReportInput input)
+        {
+            var report = await GetCampaignUsageReportAsync(input);
+            return Encoding.UTF8.GetBytes(BuildCampaignUsageCsv(report));
+        }
+
+        private async Task<List<OrderEntity>> BuildCampaignReportOrdersQueryAsync(
+            Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime, int? salesChannel)
+        {
+            var queryable = await _orderRepository.GetQueryableAsync();
+
+            queryable = queryable.Where(o =>
+                o.OrganizationUnitId == organizationUnitId &&
+                o.Status == OrderStatus.Closed &&
+                o.CreationTime >= fromDateTime &&
+                o.CreationTime < toDateTime);
+
+            if (salesChannel.HasValue)
+            {
+                queryable = queryable.Where(o => (int)o.SalesChannel == salesChannel.Value);
+            }
+
+            return queryable.ToList();
+        }
+
+        /// <summary>bkz. BusinessDayManager.ComputeBusinessDateAsync İLE AYNI formül - dayStartHour zaten TEK seferde çözüldüğünden burada senkron/saf olarak tekrarlanır (siparişler için ayrı ayrı async çağrı yapmamak için).</summary>
+        private static DateOnly ComputeBusinessDate(DateTime at, int dayStartHour)
+        {
+            return DateOnly.FromDateTime(at.TimeOfDay < TimeSpan.FromHours(dayStartHour) ? at.AddDays(-1) : at);
+        }
+
+        private static CampaignUsageItemDto BuildCampaignItem(
+            Guid campaignId, Campaign? campaign, List<(Entities.OrderLine Line, DateOnly BusinessDate)> facts)
+        {
+            var lines = facts.Select(f => f.Line).ToList();
+
+            var topVariants = lines
+                .GroupBy(l => l.ProductVariantId)
+                .Select(g => new CampaignVariantUsageDto
+                {
+                    ProductVariantId = g.Key,
+                    Quantity = g.Sum(l => l.Quantity),
+                    NetRevenueExcludingVat = g.Sum(l => l.LineTotal - l.TaxAmount)
+                })
+                .OrderByDescending(v => v.NetRevenueExcludingVat)
+                .Take(10)
+                .ToList();
+
+            var dailyTrend = facts
+                .GroupBy(f => f.BusinessDate)
+                .Select(g => new CampaignDailyUsageDto
+                {
+                    BusinessDate = g.Key,
+                    UsageCount = g.Count(),
+                    DiscountAmount = g.Sum(f => f.Line.DiscountAmount)
+                })
+                .OrderBy(d => d.BusinessDate)
+                .ToList();
+
+            return new CampaignUsageItemDto
+            {
+                CampaignId = campaignId,
+                CampaignName = campaign?.Name ?? string.Empty,
+                ValidFrom = campaign?.ValidFrom,
+                ValidTo = campaign?.ValidTo,
+                Financials = BuildFinancials(lines),
+                TopVariants = topVariants,
+                DailyTrend = dailyTrend
+            };
+        }
+
+        /// <summary>bkz. REST-181 kuralı - marj KDV HARİÇ net ciro üzerinden.</summary>
+        private static CampaignFinancialsDto BuildFinancials(List<Entities.OrderLine> lines)
+        {
+            var netRevenueExcludingVat = lines.Sum(l => l.LineTotal - l.TaxAmount);
+            var cost = lines.Where(l => l.UnitCost.HasValue).Sum(l => l.Quantity * l.UnitCost!.Value);
+            var marginPercent = netRevenueExcludingVat == 0
+                ? 0
+                : Math.Round((netRevenueExcludingVat - cost) / netRevenueExcludingVat * 100, 2, MidpointRounding.AwayFromZero);
+
+            return new CampaignFinancialsDto
+            {
+                LineCount = lines.Count,
+                DiscountAmount = lines.Sum(l => l.DiscountAmount),
+                NetRevenueExcludingVat = netRevenueExcludingVat,
+                Cost = cost,
+                MarginPercent = marginPercent
+            };
+        }
+
+        private async Task PopulateCampaignVariantNamesAsync(List<CampaignUsageItemDto> campaignItems)
+        {
+            var variantIds = campaignItems.SelectMany(c => c.TopVariants).Select(v => v.ProductVariantId).Distinct().ToList();
+            if (variantIds.Count == 0)
+            {
+                return;
+            }
+
+            var variants = (await _productVariantRepository.GetListAsync(v => variantIds.Contains(v.Id))).ToDictionary(v => v.Id);
+            var productIds = variants.Values.Select(v => v.ProductId).Distinct().ToList();
+            var products = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id))).ToDictionary(p => p.Id);
+
+            foreach (var variantUsage in campaignItems.SelectMany(c => c.TopVariants))
+            {
+                if (!variants.TryGetValue(variantUsage.ProductVariantId, out var variant) ||
+                    !products.TryGetValue(variant.ProductId, out var product))
+                {
+                    continue;
+                }
+
+                variantUsage.ProductVariantName = variant.Name is null ? product.Name : $"{product.Name} - {variant.Name}";
+            }
+        }
+
+        private static string BuildCampaignUsageCsv(CampaignUsageReportDto report)
+        {
+            var sb = new StringBuilder();
+            var ci = CultureInfo.InvariantCulture;
+
+            sb.AppendLine("== KAMPANYALAR ==");
+            sb.AppendLine("CampaignId,CampaignName,LineCount,DiscountAmount,NetRevenueExcludingVat,Cost,MarginPercent");
+            foreach (var item in report.Campaigns)
+            {
+                sb.AppendLine(string.Join(",",
+                    item.CampaignId, CsvEscape(item.CampaignName), item.Financials.LineCount,
+                    item.Financials.DiscountAmount.ToString(ci), item.Financials.NetRevenueExcludingVat.ToString(ci),
+                    item.Financials.Cost.ToString(ci), item.Financials.MarginPercent.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== KARSILASTIRMA (MANUEL INDIRIM vs INDIRIMSIZ) ==");
+            sb.AppendLine("Group,LineCount,DiscountAmount,NetRevenueExcludingVat,Cost,MarginPercent");
+            AppendFinancialsRow(sb, "ManualDiscounts", report.ManualDiscounts, ci);
+            AppendFinancialsRow(sb, "NoDiscount", report.NoDiscount, ci);
+
+            return sb.ToString();
+        }
+
+        private static void AppendFinancialsRow(StringBuilder sb, string label, CampaignFinancialsDto financials, CultureInfo ci)
+        {
+            sb.AppendLine(string.Join(",",
+                label, financials.LineCount, financials.DiscountAmount.ToString(ci),
+                financials.NetRevenueExcludingVat.ToString(ci), financials.Cost.ToString(ci), financials.MarginPercent.ToString(ci)));
         }
 
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)

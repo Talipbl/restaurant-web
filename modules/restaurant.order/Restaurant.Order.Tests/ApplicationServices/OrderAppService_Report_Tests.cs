@@ -31,6 +31,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<OrderEntity, Guid> _orderRepository;
+    private readonly IRepository<Campaign, Guid> _campaignRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
 
@@ -42,6 +43,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+        _campaignRepository = GetRequiredService<IRepository<Campaign, Guid>>();
         _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
@@ -495,6 +497,144 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             compLine.Quantity.ShouldBe(2m);
             compLine.GrossAmount.ShouldBe(200m); // indirimsiz brüt, İkram'a rağmen görünür kalır.
             compLine.NetExcludingVatAmount.ShouldBe(0m); // LineTotal İkram'da 0'a çekilir.
+        });
+    }
+
+    /// <summary>bkz. REST-228 - kampanya otomatik uygulanır (OrderManager.RecalculateCampaignDiscountsAsync), kullanım/indirim/marj kırılımı doğrulanır.</summary>
+    [Fact]
+    public async Task GetCampaignUsageReportAsync_Should_Report_Campaign_Usage_With_Margin()
+    {
+        var branch = await CreateBranchAsync("CMP-USE");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+        var userId = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+
+        OrderDto order = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            // Kısıtsız (tüm ürün/şube/kanal, süresiz) %10 kampanya - IsApplicableToVariant/IsValidAt
+            // varsayılan olarak true döner (bkz. Campaign sınıf üstü açıklaması).
+            var campaign = new Campaign(Guid.NewGuid(), "Hafta Sonu %10", "CMP-WKD10", CampaignDiscountType.Percentage, 10m);
+            await _campaignRepository.InsertAsync(campaign, autoSave: true);
+
+            using (SetCurrentUser(userId))
+            {
+                order = await _orderAppService.CreateAsync(new CreateOrderDto
+                {
+                    ServiceType = (int)ServiceType.Takeaway,
+                    SalesChannel = (int)SalesChannel.InStore
+                });
+
+                // AddLineAsync, OrderManager.RecalculateCampaignDiscountsAsync'i TETİKLER - kampanya
+                // otomatik uygulanmalı (manuel ApplyDiscountAsync çağrılmıyor).
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order.Lines.Single().DiscountAmount.ShouldBe(10m); // %10 * 100 - kampanya gerçekten uygulanmış olmalı.
+
+                order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto
+                {
+                    LineIds = order.Lines.Select(l => l.Id).ToList()
+                });
+
+                order = await _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Card,
+                    Amount = order.TotalAmount,
+                    Tip = 0m
+                });
+
+                order = await _orderAppService.CloseAsync(order.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(order.Id);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetCampaignUsageReportAsync(new GetCampaignUsageReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            var campaignItem = report.Campaigns.ShouldHaveSingleItem();
+            campaignItem.CampaignName.ShouldBe("Hafta Sonu %10");
+            campaignItem.Financials.LineCount.ShouldBe(1);
+            campaignItem.Financials.DiscountAmount.ShouldBe(10m);
+            // LineTotal(90) - TaxAmount(varsayılan %10 KDV -> 8.18) = 81.82
+            campaignItem.Financials.NetRevenueExcludingVat.ShouldBe(81.82m);
+            campaignItem.TopVariants.Single().ProductVariantId.ShouldBe(variant.Id);
+            campaignItem.DailyTrend.Single().UsageCount.ShouldBe(1);
+
+            report.NoDiscount.LineCount.ShouldBe(0);
+            report.ManualDiscounts.LineCount.ShouldBe(0);
+        });
+    }
+
+    [Fact]
+    public async Task GetCampaignUsageReportAsync_Should_Separate_Manual_Discount_From_NoDiscount_Baseline()
+    {
+        var branch = await CreateBranchAsync("CMP-MAN");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 100m);
+        var userId = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+
+        // bkz. Jira kuralı - manuel indirim (kampanya YOK, personel elle indirim uyguladı) ve hiç
+        // indirimsiz satış AYRI raporlanmalı.
+        OrderDto manualOrder = null!;
+        OrderDto plainOrder = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                manualOrder = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                manualOrder = await _orderAppService.AddLineAsync(manualOrder.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                manualOrder = await _orderAppService.ApplyDiscountAsync(manualOrder.Id, new ApplyDiscountDto { Amount = 15m });
+                manualOrder = await _orderAppService.DeliverLinesDirectlyAsync(manualOrder.Id, new OrderLineIdsDto { LineIds = manualOrder.Lines.Select(l => l.Id).ToList() });
+                manualOrder = await _orderAppService.AddPaymentAsync(manualOrder.Id, new AddPaymentDto { PaymentType = PaymentType.Card, Amount = manualOrder.TotalAmount, Tip = 0m });
+                manualOrder = await _orderAppService.CloseAsync(manualOrder.Id);
+
+                plainOrder = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                plainOrder = await _orderAppService.AddLineAsync(plainOrder.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                plainOrder = await _orderAppService.DeliverLinesDirectlyAsync(plainOrder.Id, new OrderLineIdsDto { LineIds = plainOrder.Lines.Select(l => l.Id).ToList() });
+                plainOrder = await _orderAppService.AddPaymentAsync(plainOrder.Id, new AddPaymentDto { PaymentType = PaymentType.Card, Amount = plainOrder.TotalAmount, Tip = 0m });
+                plainOrder = await _orderAppService.CloseAsync(plainOrder.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var id in new[] { manualOrder.Id, plainOrder.Id })
+            {
+                var entity = await _orderRepository.GetAsync(id);
+                typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+                await _orderRepository.UpdateAsync(entity, autoSave: true);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetCampaignUsageReportAsync(new GetCampaignUsageReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            report.Campaigns.ShouldBeEmpty();
+            report.ManualDiscounts.LineCount.ShouldBe(1);
+            report.ManualDiscounts.DiscountAmount.ShouldBe(15m);
+            report.NoDiscount.LineCount.ShouldBe(1);
+            report.NoDiscount.DiscountAmount.ShouldBe(0m);
         });
     }
 }

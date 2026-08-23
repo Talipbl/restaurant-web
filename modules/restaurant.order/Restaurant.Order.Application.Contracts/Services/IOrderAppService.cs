@@ -131,5 +131,10 @@ namespace Restaurant.Order.Services
 
         /// <summary>bkz. REST-221 kabul kriteri "Yazdırma / dışa aktarım" - GetOrderReportListAsync İLE AYNI filtre, tam liste, CSV.</summary>
         Task<byte[]> ExportOrderReportAsync(GetOrderReportListInput input);
+
+        /// <summary>bkz. REST-228 - kampanya bazında kullanım/indirim/marj kırılımı; kampanyalı/kampanyasız marj karşılaştırması.</summary>
+        Task<CampaignUsageReportDto> GetCampaignUsageReportAsync(GetCampaignUsageReportInput input);
+
+        Task<byte[]> ExportCampaignUsageReportAsync(GetCampaignUsageReportInput input);
     }
 }

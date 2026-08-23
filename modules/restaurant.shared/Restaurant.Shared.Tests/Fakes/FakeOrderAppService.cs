@@ -123,5 +123,10 @@ namespace Restaurant.Shared.Tests.Fakes
                 ? lineSales
                 : new BusinessDayLineSalesDto());
         }
+
+        public Task<CampaignUsageReportDto> GetCampaignUsageReportAsync(GetCampaignUsageReportInput input) =>
+            throw new NotImplementedException();
+
+        public Task<byte[]> ExportCampaignUsageReportAsync(GetCampaignUsageReportInput input) => throw new NotImplementedException();
     }
 }

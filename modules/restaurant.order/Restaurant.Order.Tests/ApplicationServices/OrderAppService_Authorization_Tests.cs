@@ -26,6 +26,9 @@ public class OrderAppService_Authorization_Tests
     [InlineData(nameof(OrderAppService.GetReportDetailAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderAppService.GetOpenOrdersAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderAppService.ExportOrderReportAsync), OrderPermissions.Orders.ViewOrderReport)]
+    // bkz. REST-228
+    [InlineData(nameof(OrderAppService.GetCampaignUsageReportAsync), OrderPermissions.Orders.ViewCampaignUsageReport)]
+    [InlineData(nameof(OrderAppService.ExportCampaignUsageReportAsync), OrderPermissions.Orders.ViewCampaignUsageReport)]
     public void OrderAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         var method = typeof(OrderAppService).GetMethod(methodName);

@@ -35,6 +35,9 @@ namespace Restaurant.Order
             /// <summary>bkz. REST-221 - adisyon listesi/detayı/açık adisyon listesi ve dışa aktarım (denetim raporu).</summary>
             public const string ViewOrderReport = Default + ".ViewOrderReport";
 
+            /// <summary>bkz. REST-228 - kampanya bazında kullanım/indirim/marj kırılımı (ViewDiscountMarginReport'un TOPLAM görünümünden farklı, kampanya bazlı).</summary>
+            public const string ViewCampaignUsageReport = Default + ".ViewCampaignUsageReport";
+
             /// <summary>
             /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
             /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel
