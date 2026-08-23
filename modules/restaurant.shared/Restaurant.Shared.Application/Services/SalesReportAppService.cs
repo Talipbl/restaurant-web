@@ -111,17 +111,228 @@ namespace Restaurant.Shared.Organizations
         private async Task<BusinessDayLineSalesDto> GetLineSalesAsync(GetSalesReportInput input)
         {
             var organizationUnitId = ResolveOrganizationUnitId(input.OrganizationUnitId);
-            var dayStartHour = await _businessDayManager.GetDayStartHourAsync(organizationUnitId);
-
-            var fromDateTime = input.FromBusinessDate.ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
-            var toDateTime = input.ToBusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
 
             return await _orderAppService.GetBusinessDayLineSalesAsync(organizationUnitId, fromDateTime, toDateTime);
+        }
+
+        private async Task<(DateTime FromDateTime, DateTime ToDateTime)> ComputeBusinessDayRangeAsync(
+            Guid organizationUnitId, DateOnly fromBusinessDate, DateOnly toBusinessDate)
+        {
+            var dayStartHour = await _businessDayManager.GetDayStartHourAsync(organizationUnitId);
+
+            var fromDateTime = fromBusinessDate.ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
+            var toDateTime = toBusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
+
+            return (fromDateTime, toDateTime);
         }
 
         private Guid ResolveOrganizationUnitId(Guid? organizationUnitId)
         {
             return organizationUnitId ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+        }
+
+        /// <summary>bkz. REST-224 - gün×saat ısı haritası. Order.GetHourlyDensityFactsAsync'ten (ham gerçekler) gelen veriyi Department'ı bilen bu tarafta beş görünüme çevirir.</summary>
+        [Authorize(Policy = SharedPermissions.SalesReport.ViewDensity)]
+        public virtual async Task<HourlyDensityReportDto> GetHourlyDensityReportAsync(GetHourlyDensityReportInput input)
+        {
+            var organizationUnitId = ResolveOrganizationUnitId(input.OrganizationUnitId);
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+
+            var facts = await _orderAppService.GetHourlyDensityFactsAsync(organizationUnitId, fromDateTime, toDateTime);
+
+            var variantIds = facts.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
+            var departmentByVariant = (await _departmentAppService.GetVariantDepartmentsAsync(variantIds))
+                .ToDictionary(d => d.ProductVariantId);
+
+            return new HourlyDensityReportDto
+            {
+                Heatmap = BuildHeatmap(facts.Orders),
+                ByDepartmentHour = BuildDepartmentHourly(facts.Lines, departmentByVariant),
+                ByServiceTypeHour = BuildServiceTypeHourly(facts.Orders),
+                BySalesChannelHour = BuildSalesChannelHourly(facts.Orders),
+                PreviousPeriodComparison = await BuildPreviousPeriodComparisonAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate, facts.Orders)
+            };
+        }
+
+        [Authorize(Policy = SharedPermissions.SalesReport.ViewDensity)]
+        public virtual async Task<byte[]> ExportHourlyDensityReportAsync(GetHourlyDensityReportInput input)
+        {
+            var report = await GetHourlyDensityReportAsync(input);
+            return Encoding.UTF8.GetBytes(BuildHourlyDensityCsv(report));
+        }
+
+        /// <summary>
+        /// bkz. Jira "yoğunluk zirveleri ve ölü saatler" - dolu 7x24=168 hücrelik BOŞ kombinasyonlar
+        /// DAHİL tam matris kurulur (satılmayan bir saat dilimi "yok" değil "0 adet"tir); ortalama
+        /// + 1 std sapmanın üzerindekiler zirve, altındakiler ölü olarak işaretlenir - REST-225/226'daki
+        /// AYNI istatistiksel eşik deseni.
+        /// </summary>
+        private static List<HeatmapCellDto> BuildHeatmap(List<OrderDensityFactDto> orders)
+        {
+            var cells = new List<HeatmapCellDto>();
+            for (var day = 0; day < 7; day++)
+            {
+                for (var hour = 0; hour < 24; hour++)
+                {
+                    var cellOrders = orders.Where(o => o.DayOfWeek == day && o.Hour == hour).ToList();
+                    cells.Add(new HeatmapCellDto
+                    {
+                        DayOfWeek = day,
+                        Hour = hour,
+                        OrderCount = cellOrders.Count,
+                        NetRevenueExcludingVat = cellOrders.Sum(o => o.NetRevenueExcludingVat)
+                    });
+                }
+            }
+
+            var counts = cells.Select(c => (decimal)c.OrderCount).ToList();
+            var average = counts.Average();
+            var variance = counts.Sum(v => (v - average) * (v - average)) / counts.Count;
+            var stdDev = (decimal)Math.Sqrt((double)variance);
+            var peakThreshold = average + stdDev;
+            var deadThreshold = average - stdDev;
+
+            foreach (var cell in cells)
+            {
+                cell.IsPeak = cell.OrderCount > peakThreshold;
+                cell.IsDead = cell.OrderCount < deadThreshold;
+            }
+
+            return cells;
+        }
+
+        private static List<DepartmentHourlyItemDto> BuildDepartmentHourly(
+            List<LineDensityFactDto> lines, Dictionary<Guid, VariantDepartmentDto> departmentByVariant)
+        {
+            return lines
+                .GroupBy(l =>
+                {
+                    var department = departmentByVariant.GetValueOrDefault(l.ProductVariantId);
+                    return (DepartmentId: department?.DepartmentId, DepartmentName: department?.DepartmentName, l.Hour);
+                })
+                .Select(g => new DepartmentHourlyItemDto
+                {
+                    DepartmentId = g.Key.DepartmentId,
+                    DepartmentName = g.Key.DepartmentName,
+                    Hour = g.Key.Hour,
+                    NetRevenueExcludingVat = g.Sum(l => l.NetRevenueExcludingVat)
+                })
+                .OrderBy(d => d.DepartmentName).ThenBy(d => d.Hour)
+                .ToList();
+        }
+
+        private static List<ServiceTypeHourlyItemDto> BuildServiceTypeHourly(List<OrderDensityFactDto> orders)
+        {
+            return orders
+                .GroupBy(o => new { o.ServiceType, o.Hour })
+                .Select(g => new ServiceTypeHourlyItemDto
+                {
+                    ServiceType = g.Key.ServiceType,
+                    Hour = g.Key.Hour,
+                    OrderCount = g.Count(),
+                    NetRevenueExcludingVat = g.Sum(o => o.NetRevenueExcludingVat)
+                })
+                .OrderBy(s => s.ServiceType).ThenBy(s => s.Hour)
+                .ToList();
+        }
+
+        private static List<SalesChannelHourlyItemDto> BuildSalesChannelHourly(List<OrderDensityFactDto> orders)
+        {
+            return orders
+                .GroupBy(o => new { o.SalesChannel, o.Hour })
+                .Select(g => new SalesChannelHourlyItemDto
+                {
+                    SalesChannel = g.Key.SalesChannel,
+                    Hour = g.Key.Hour,
+                    OrderCount = g.Count(),
+                    NetRevenueExcludingVat = g.Sum(o => o.NetRevenueExcludingVat)
+                })
+                .OrderBy(s => s.SalesChannel).ThenBy(s => s.Hour)
+                .ToList();
+        }
+
+        /// <summary>bkz. Jira "dönem karşılaştırması (bu hafta vs geçen hafta)" - girilen aralıkla AYNI uzunlukta, hemen ÖNCESİNDEKİ dönem.</summary>
+        private async Task<PeriodComparisonDto> BuildPreviousPeriodComparisonAsync(
+            Guid organizationUnitId, DateOnly fromBusinessDate, DateOnly toBusinessDate, List<OrderDensityFactDto> currentOrders)
+        {
+            var lengthDays = toBusinessDate.DayNumber - fromBusinessDate.DayNumber + 1;
+            var previousTo = fromBusinessDate.AddDays(-1);
+            var previousFrom = previousTo.AddDays(-(lengthDays - 1));
+
+            var (previousFromDateTime, previousToDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, previousFrom, previousTo);
+            var previousFacts = await _orderAppService.GetHourlyDensityFactsAsync(organizationUnitId, previousFromDateTime, previousToDateTime);
+
+            var currentOrderCount = currentOrders.Count;
+            var currentRevenue = currentOrders.Sum(o => o.NetRevenueExcludingVat);
+            var previousOrderCount = previousFacts.Orders.Count;
+            var previousRevenue = previousFacts.Orders.Sum(o => o.NetRevenueExcludingVat);
+
+            return new PeriodComparisonDto
+            {
+                CurrentOrderCount = currentOrderCount,
+                CurrentNetRevenueExcludingVat = currentRevenue,
+                PreviousFromBusinessDate = previousFrom,
+                PreviousToBusinessDate = previousTo,
+                PreviousOrderCount = previousOrderCount,
+                PreviousNetRevenueExcludingVat = previousRevenue,
+                OrderCountChangePercent = previousOrderCount == 0
+                    ? null
+                    : Math.Round((currentOrderCount - previousOrderCount) / (decimal)previousOrderCount * 100, 2, MidpointRounding.AwayFromZero),
+                RevenueChangePercent = previousRevenue == 0
+                    ? null
+                    : Math.Round((currentRevenue - previousRevenue) / previousRevenue * 100, 2, MidpointRounding.AwayFromZero)
+            };
+        }
+
+        private static string BuildHourlyDensityCsv(HourlyDensityReportDto report)
+        {
+            var sb = new StringBuilder();
+            var ci = CultureInfo.InvariantCulture;
+
+            sb.AppendLine("== ISI HARITASI (GUN x SAAT) ==");
+            sb.AppendLine("DayOfWeek,Hour,OrderCount,NetRevenueExcludingVat,IsPeak,IsDead");
+            foreach (var cell in report.Heatmap)
+            {
+                sb.AppendLine(string.Join(",",
+                    cell.DayOfWeek, cell.Hour, cell.OrderCount, cell.NetRevenueExcludingVat.ToString(ci), cell.IsPeak, cell.IsDead));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== DEPARTMAN x SAAT ==");
+            sb.AppendLine("DepartmentName,Hour,NetRevenueExcludingVat");
+            foreach (var item in report.ByDepartmentHour)
+            {
+                sb.AppendLine(string.Join(",", CsvEscape(item.DepartmentName ?? "Atanmamış"), item.Hour, item.NetRevenueExcludingVat.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== SERVIS TIPI x SAAT ==");
+            sb.AppendLine("ServiceType,Hour,OrderCount,NetRevenueExcludingVat");
+            foreach (var item in report.ByServiceTypeHour)
+            {
+                sb.AppendLine(string.Join(",", item.ServiceType, item.Hour, item.OrderCount, item.NetRevenueExcludingVat.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== SATIS KANALI x SAAT ==");
+            sb.AppendLine("SalesChannel,Hour,OrderCount,NetRevenueExcludingVat");
+            foreach (var item in report.BySalesChannelHour)
+            {
+                sb.AppendLine(string.Join(",", item.SalesChannel, item.Hour, item.OrderCount, item.NetRevenueExcludingVat.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== DONEM KARSILASTIRMASI ==");
+            sb.AppendLine("CurrentOrderCount,CurrentNetRevenueExcludingVat,PreviousOrderCount,PreviousNetRevenueExcludingVat,OrderCountChangePercent,RevenueChangePercent");
+            var comparison = report.PreviousPeriodComparison;
+            sb.AppendLine(string.Join(",",
+                comparison.CurrentOrderCount, comparison.CurrentNetRevenueExcludingVat.ToString(ci),
+                comparison.PreviousOrderCount, comparison.PreviousNetRevenueExcludingVat.ToString(ci),
+                comparison.OrderCountChangePercent?.ToString(ci) ?? string.Empty,
+                comparison.RevenueChangePercent?.ToString(ci) ?? string.Empty));
+
+            return sb.ToString();
         }
 
         private async Task<SalesReportDto> BuildReportAsync(BusinessDayLineSalesDto lineSales)

@@ -1102,4 +1102,70 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             csv.ShouldContain("== SAAT DILIMI ==");
         });
     }
+
+    /// <summary>bkz. REST-224 kabul kriteri - "01:00'deki satış önceki günün gecesine düşer" (gün İŞ GÜNÜNE göre kayar) AMA "saat, açılış anına göre gruplanır" (saat KAYMAZ).</summary>
+    [Fact]
+    public async Task GetHourlyDensityFactsAsync_Should_Attribute_Early_Morning_Order_To_Previous_Business_Day_But_Keep_Raw_Hour()
+    {
+        var branch = await CreateBranchAsync("DENS-1");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 80m);
+        var userId = Guid.NewGuid();
+
+        // Varsayılan gün başlangıcı 06:00 - 01:00 bu eşiğin ÖNCESİNDE.
+        var openedAt = new DateTime(2026, 8, 23, 1, 0, 0, DateTimeKind.Utc);
+        var expectedBusinessDate = openedAt.AddDays(-1).Date;
+
+        await CreateClosedOrderAsync(branch.Id, variant.Id, userId, quantity: 1, openedAt);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var facts = await _orderAppService.GetHourlyDensityFactsAsync(branch.Id, openedAt.AddDays(-2), openedAt.AddDays(2));
+
+            var fact = facts.Orders.ShouldHaveSingleItem();
+            fact.Hour.ShouldBe(1); // ham açılış saati - kaymaz.
+            fact.DayOfWeek.ShouldBe((int)expectedBusinessDate.DayOfWeek); // iş günü bir önceki güne kayar.
+        });
+    }
+
+    /// <summary>bkz. HourlyDensityFactsDto sınıf üstü açıklaması - TÜM satırları İptal olan bir sipariş bile "adisyon sayısı"ndan (talebin ne zaman geldiği) düşmemeli.</summary>
+    [Fact]
+    public async Task GetHourlyDensityFactsAsync_Should_Count_Order_Even_When_All_Lines_Are_Voided()
+    {
+        var branch = await CreateBranchAsync("DENS-2");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 50m);
+        var userId = Guid.NewGuid();
+        var openedAt = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderId = Guid.Empty;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(userId))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.VoidLineAsync(order.Id, order.Lines.Single().Id);
+                // TotalAmount artık 0 (İptal), fulfillment tamam (İptal terminal) - ödemesiz kapatılabilir.
+                order = await _orderAppService.CloseAsync(order.Id);
+                orderId = order.Id;
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entity = await _orderRepository.GetAsync(orderId);
+            typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, openedAt);
+            await _orderRepository.UpdateAsync(entity, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var facts = await _orderAppService.GetHourlyDensityFactsAsync(branch.Id, openedAt.AddHours(-1), openedAt.AddHours(1));
+
+            facts.Orders.ShouldHaveSingleItem();
+            facts.Orders.Single().NetRevenueExcludingVat.ShouldBe(0m);
+            facts.Lines.ShouldBeEmpty(); // İptal satır departman kırılımına GİRMEMELİ.
+        });
+    }
 }

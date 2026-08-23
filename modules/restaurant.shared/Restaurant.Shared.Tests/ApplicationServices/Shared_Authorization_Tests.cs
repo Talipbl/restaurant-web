@@ -140,6 +140,9 @@ public class SalesReportAppService_Authorization_Tests
     [InlineData(nameof(SalesReportAppService.GetAsync), SharedPermissions.SalesReport.View)]
     [InlineData(nameof(SalesReportAppService.GetComboComponentBreakdownAsync), SharedPermissions.SalesReport.View)]
     [InlineData(nameof(SalesReportAppService.ExportAsync), SharedPermissions.SalesReport.View)]
+    // bkz. REST-224
+    [InlineData(nameof(SalesReportAppService.GetHourlyDensityReportAsync), SharedPermissions.SalesReport.ViewDensity)]
+    [InlineData(nameof(SalesReportAppService.ExportHourlyDensityReportAsync), SharedPermissions.SalesReport.ViewDensity)]
     public void SalesReportAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
         var method = typeof(SalesReportAppService).GetMethod(methodName);

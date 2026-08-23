@@ -117,6 +117,12 @@ namespace Restaurant.Order.Services
         Task<BusinessDayLineSalesDto> GetBusinessDayLineSalesAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
 
         /// <summary>
+        /// bkz. REST-224 - saatlik satış yoğunluğu (gün×saat ısı haritası) raporunun ham veri
+        /// kaynağı. GetBusinessDayLineSalesAsync (REST-222) İLE PARALEL, ondan BAĞIMSIZ bir sorgu.
+        /// </summary>
+        Task<HourlyDensityFactsDto> GetHourlyDensityFactsAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime);
+
+        /// <summary>
         /// bkz. REST-221 - iş günü bazlı adisyon (denetim) raporu. GetCashSessionReportInput/
         /// GetSessionReportAsync (REST-220) İLE AYNI FromBusinessDate/ToBusinessDate + DayStartHour
         /// deseni.

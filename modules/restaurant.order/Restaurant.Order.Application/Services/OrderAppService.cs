@@ -849,6 +849,52 @@ namespace Restaurant.Order.Services
             return new BusinessDayLineSalesDto { Lines = lineFacts, ModifierSelections = modifierFacts };
         }
 
+        /// <summary>bkz. REST-224 - saatlik satış yoğunluğu raporunun ham veri kaynağı.</summary>
+        public virtual async Task<HourlyDensityFactsDto> GetHourlyDensityFactsAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            var dayStartHour = await _businessDayManager.GetDayStartHourAsync(organizationUnitId);
+
+            var orders = await _orderRepository.GetListAsync(fromDate: fromDateTime, toDate: toDateTime, maxResultCount: int.MaxValue);
+            orders = orders.Where(o => o.OrganizationUnitId == organizationUnitId && o.Status == OrderStatus.Closed).ToList();
+
+            var orderFacts = new List<OrderDensityFactDto>();
+            var lineFacts = new List<LineDensityFactDto>();
+
+            foreach (var order in orders)
+            {
+                var businessDate = ComputeBusinessDate(order.CreationTime, dayStartHour);
+                var dayOfWeek = (int)businessDate.DayOfWeek;
+                var hour = order.CreationTime.Hour;
+
+                var eligibleLines = order.Lines
+                    .Where(l => l.Status is not (OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste))
+                    .ToList();
+
+                orderFacts.Add(new OrderDensityFactDto
+                {
+                    OrderId = order.Id,
+                    DayOfWeek = dayOfWeek,
+                    Hour = hour,
+                    ServiceType = (int)order.ServiceType,
+                    SalesChannel = (int)order.SalesChannel,
+                    NetRevenueExcludingVat = eligibleLines.Sum(l => l.LineTotal - l.TaxAmount)
+                });
+
+                foreach (var line in eligibleLines)
+                {
+                    lineFacts.Add(new LineDensityFactDto
+                    {
+                        DayOfWeek = dayOfWeek,
+                        Hour = hour,
+                        ProductVariantId = line.ProductVariantId,
+                        NetRevenueExcludingVat = line.LineTotal - line.TaxAmount
+                    });
+                }
+            }
+
+            return new HourlyDensityFactsDto { Orders = orderFacts, Lines = lineFacts };
+        }
+
         private async Task PopulateVariantNamesAsync(List<OrderLineSaleFactDto> lineFacts)
         {
             var variantIds = lineFacts.Select(f => f.ProductVariantId).Distinct().ToList();

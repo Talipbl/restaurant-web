@@ -14,5 +14,10 @@ namespace Restaurant.Shared.Organizations
         Task<List<ComboComponentBreakdownDto>> GetComboComponentBreakdownAsync(GetSalesReportInput input);
 
         Task<byte[]> ExportAsync(GetSalesReportInput input);
+
+        /// <summary>bkz. REST-224 - saatlik satış yoğunluğu (gün×saat ısı haritası); departman/servis tipi/kanal kırılımı ve dönem karşılaştırması.</summary>
+        Task<HourlyDensityReportDto> GetHourlyDensityReportAsync(GetHourlyDensityReportInput input);
+
+        Task<byte[]> ExportHourlyDensityReportAsync(GetHourlyDensityReportInput input);
     }
 }

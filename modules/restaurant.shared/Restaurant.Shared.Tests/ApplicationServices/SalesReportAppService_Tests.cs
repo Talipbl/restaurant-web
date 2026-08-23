@@ -24,6 +24,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
     private readonly FakeOrderAppService _fakeOrderAppService;
     private readonly FakeProductCategoryAppService _fakeProductCategoryAppService;
     private readonly FakeProductVariantsAppService _fakeProductVariantsAppService;
+    private readonly FakeDepartmentAppService _fakeDepartmentAppService;
 
     public SalesReportAppService_Tests()
     {
@@ -32,6 +33,15 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         _fakeOrderAppService = (FakeOrderAppService)GetRequiredService<IOrderAppService>();
         _fakeProductCategoryAppService = (FakeProductCategoryAppService)GetRequiredService<IProductCategoryAppService>();
         _fakeProductVariantsAppService = (FakeProductVariantsAppService)GetRequiredService<IProductVariantsAppService>();
+        _fakeDepartmentAppService = (FakeDepartmentAppService)GetRequiredService<IDepartmentAppService>();
+    }
+
+    /// <summary>bkz. SalesReportAppService.ComputeBusinessDayRangeAsync İLE AYNI formül - test double'ının TAM aralık eşleşmesi arayan SetHourlyDensityFacts'i için gerekli (varsayılan gün başlangıcı 06:00).</summary>
+    private static (DateTime From, DateTime To) ComputeExpectedRange(DateOnly fromBusinessDate, DateOnly toBusinessDate, int dayStartHour = 6)
+    {
+        var from = fromBusinessDate.ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
+        var to = toBusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
+        return (from, to);
     }
 
     [Fact]
@@ -200,6 +210,105 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
             csv.ShouldContain("== SERVIS TIPI ==");
             csv.ShouldContain("== SATIS KANALI ==");
             csv.ShouldContain("Kola");
+        });
+    }
+
+    /// <summary>bkz. REST-224 - gün×saat ısı haritası, departman/servis tipi/kanal×saat kırılımı, zirve vurgusu ve dönem karşılaştırması.</summary>
+    [Fact]
+    public async Task GetHourlyDensityReportAsync_Should_Build_Heatmap_And_Breakdowns_And_Flag_Peak_Cell()
+    {
+        var ouId = Guid.NewGuid();
+        _currentOu.Change(ouId);
+
+        var fromBusinessDate = new DateOnly(2026, 8, 23);
+        var toBusinessDate = new DateOnly(2026, 8, 23);
+        var (currentFrom, currentTo) = ComputeExpectedRange(fromBusinessDate, toBusinessDate);
+        var (previousFrom, previousTo) = ComputeExpectedRange(fromBusinessDate.AddDays(-1), fromBusinessDate.AddDays(-1));
+
+        const int peakDay = 3;
+        const int peakHour = 19;
+        var variantId = Guid.NewGuid();
+
+        var currentOrders = Enumerable.Range(0, 20)
+            .Select(_ => new OrderDensityFactDto { OrderId = Guid.NewGuid(), DayOfWeek = peakDay, Hour = peakHour, ServiceType = 1, SalesChannel = 1, NetRevenueExcludingVat = 50m })
+            .ToList();
+        currentOrders.Add(new OrderDensityFactDto { OrderId = Guid.NewGuid(), DayOfWeek = 1, Hour = 12, ServiceType = 2, SalesChannel = 2, NetRevenueExcludingVat = 30m });
+
+        var currentLines = new List<LineDensityFactDto>
+        {
+            new LineDensityFactDto { DayOfWeek = peakDay, Hour = peakHour, ProductVariantId = variantId, NetRevenueExcludingVat = 500m }
+        };
+
+        _fakeOrderAppService.SetHourlyDensityFacts(ouId, currentFrom, currentTo, new HourlyDensityFactsDto { Orders = currentOrders, Lines = currentLines });
+        _fakeOrderAppService.SetHourlyDensityFacts(ouId, previousFrom, previousTo, new HourlyDensityFactsDto());
+        _fakeDepartmentAppService.SetVariantDepartment(variantId, Guid.NewGuid(), "Mutfak");
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _salesReportAppService.GetHourlyDensityReportAsync(new GetHourlyDensityReportInput
+            {
+                OrganizationUnitId = ouId,
+                FromBusinessDate = fromBusinessDate,
+                ToBusinessDate = toBusinessDate
+            });
+
+            report.Heatmap.Count.ShouldBe(7 * 24); // boş kombinasyonlar DAHİL tam matris.
+
+            var peakCell = report.Heatmap.Single(c => c.DayOfWeek == peakDay && c.Hour == peakHour);
+            peakCell.OrderCount.ShouldBe(20);
+            peakCell.NetRevenueExcludingVat.ShouldBe(1000m);
+            peakCell.IsPeak.ShouldBeTrue();
+
+            var typicalCell = report.Heatmap.Single(c => c.DayOfWeek == 1 && c.Hour == 12);
+            typicalCell.OrderCount.ShouldBe(1);
+            typicalCell.IsPeak.ShouldBeFalse();
+
+            var deptItem = report.ByDepartmentHour.ShouldHaveSingleItem();
+            deptItem.DepartmentName.ShouldBe("Mutfak");
+            deptItem.Hour.ShouldBe(peakHour);
+            deptItem.NetRevenueExcludingVat.ShouldBe(500m);
+
+            report.ByServiceTypeHour.Single(s => s.ServiceType == 1 && s.Hour == peakHour).OrderCount.ShouldBe(20);
+            report.BySalesChannelHour.Single(s => s.SalesChannel == 1 && s.Hour == peakHour).OrderCount.ShouldBe(20);
+
+            report.PreviousPeriodComparison.CurrentOrderCount.ShouldBe(21);
+            report.PreviousPeriodComparison.PreviousOrderCount.ShouldBe(0);
+            report.PreviousPeriodComparison.OrderCountChangePercent.ShouldBeNull(); // önceki dönem 0 - bölme tanımsız, sahte bir yüzde üretilmez.
+        });
+    }
+
+    [Fact]
+    public async Task ExportHourlyDensityReportAsync_Should_Return_Csv_With_Section_Headers()
+    {
+        var ouId = Guid.NewGuid();
+        _currentOu.Change(ouId);
+
+        var fromBusinessDate = new DateOnly(2026, 8, 23);
+        var toBusinessDate = new DateOnly(2026, 8, 23);
+        var (currentFrom, currentTo) = ComputeExpectedRange(fromBusinessDate, toBusinessDate);
+        var (previousFrom, previousTo) = ComputeExpectedRange(fromBusinessDate.AddDays(-1), fromBusinessDate.AddDays(-1));
+
+        _fakeOrderAppService.SetHourlyDensityFacts(ouId, currentFrom, currentTo, new HourlyDensityFactsDto
+        {
+            Orders = { new OrderDensityFactDto { OrderId = Guid.NewGuid(), DayOfWeek = 0, Hour = 10, ServiceType = 1, SalesChannel = 1, NetRevenueExcludingVat = 40m } }
+        });
+        _fakeOrderAppService.SetHourlyDensityFacts(ouId, previousFrom, previousTo, new HourlyDensityFactsDto());
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var csvBytes = await _salesReportAppService.ExportHourlyDensityReportAsync(new GetHourlyDensityReportInput
+            {
+                OrganizationUnitId = ouId,
+                FromBusinessDate = fromBusinessDate,
+                ToBusinessDate = toBusinessDate
+            });
+
+            var csv = Encoding.UTF8.GetString(csvBytes);
+            csv.ShouldContain("== ISI HARITASI (GUN x SAAT) ==");
+            csv.ShouldContain("== DEPARTMAN x SAAT ==");
+            csv.ShouldContain("== SERVIS TIPI x SAAT ==");
+            csv.ShouldContain("== SATIS KANALI x SAAT ==");
+            csv.ShouldContain("== DONEM KARSILASTIRMASI ==");
         });
     }
 }

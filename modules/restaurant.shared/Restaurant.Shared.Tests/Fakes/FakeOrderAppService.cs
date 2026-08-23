@@ -20,6 +20,7 @@ namespace Restaurant.Shared.Tests.Fakes
         private readonly Dictionary<Guid, CashSessionPaymentSummaryDto> _paymentSummariesBySession = new();
         private readonly Dictionary<Guid, BusinessDaySalesSummaryDto> _salesSummariesByOu = new();
         private readonly Dictionary<Guid, BusinessDayLineSalesDto> _lineSalesByOu = new();
+        private readonly Dictionary<(Guid OrganizationUnitId, DateTime From, DateTime To), HourlyDensityFactsDto> _densityFactsByRange = new();
 
         public void SetOpenOrderCount(Guid organizationUnitId, int count)
         {
@@ -41,6 +42,17 @@ namespace Restaurant.Shared.Tests.Fakes
         public void SetBusinessDayLineSales(Guid organizationUnitId, BusinessDayLineSalesDto lineSales)
         {
             _lineSalesByOu[organizationUnitId] = lineSales;
+        }
+
+        /// <summary>
+        /// bkz. REST-224 - diğer test double setter'larının AKSİNE tarih aralığını YOK SAYMAZ, TAM
+        /// eşleşme arar: SalesReportAppService.GetHourlyDensityReportAsync AYNI OU için "mevcut
+        /// dönem" ve "önceki dönem" olmak üzere GetHourlyDensityFactsAsync'i İKİ FARKLI aralıkla
+        /// çağırır - testin ikisini de AYRI AYRI kontrol edebilmesi gerekir.
+        /// </summary>
+        public void SetHourlyDensityFacts(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime, HourlyDensityFactsDto facts)
+        {
+            _densityFactsByRange[(organizationUnitId, fromDateTime, toDateTime)] = facts;
         }
 
         public Task<int> GetOpenOrderCountAsync(Guid organizationUnitId)
@@ -126,6 +138,13 @@ namespace Restaurant.Shared.Tests.Fakes
 
         public Task<CampaignUsageReportDto> GetCampaignUsageReportAsync(GetCampaignUsageReportInput input) =>
             throw new NotImplementedException();
+
+        public Task<HourlyDensityFactsDto> GetHourlyDensityFactsAsync(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime)
+        {
+            return Task.FromResult(_densityFactsByRange.TryGetValue((organizationUnitId, fromDateTime, toDateTime), out var facts)
+                ? facts
+                : new HourlyDensityFactsDto());
+        }
 
         public Task<byte[]> ExportCampaignUsageReportAsync(GetCampaignUsageReportInput input) => throw new NotImplementedException();
 

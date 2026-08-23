@@ -48,6 +48,9 @@ public class SharedPermissions
     {
         public const string Default = GroupName + ".SalesReport";
         public const string View = Default + ".View";
+
+        /// <summary>bkz. REST-224 - saatlik satış yoğunluğu (gün×saat ısı haritası).</summary>
+        public const string ViewDensity = Default + ".ViewDensity";
     }
 
     public static string[] GetAll()

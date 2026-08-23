@@ -97,6 +97,10 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         salesReportPermission.AddChild(
             SharedPermissions.SalesReport.View,
             L("Permission:SalesReport.View"));
+
+        salesReportPermission.AddChild(
+            SharedPermissions.SalesReport.ViewDensity,
+            L("Permission:SalesReport.ViewDensity"));
     }
     private static LocalizableString L(string name)
     {

@@ -61,6 +61,7 @@
     "Permission:DayEndReports.Regenerate": "Regenerate",
     "Permission:SalesReport": "Sales Report",
     "Permission:SalesReport.View": "View",
+    "Permission:SalesReport.ViewDensity": "View Hourly Density Report",
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
