@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Text;
@@ -635,6 +636,159 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             report.ManualDiscounts.DiscountAmount.ShouldBe(15m);
             report.NoDiscount.LineCount.ShouldBe(1);
             report.NoDiscount.DiscountAmount.ShouldBe(0m);
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-225 - üç tür ayrı ayrı, zayi sebebi dağılımı, ürün kırılımı ve kişi bazında ORAN
+    /// (mutlak sayı değil) + sıra dışı davranış vurgusu (ortalama + 1 std sapma).
+    /// </summary>
+    [Fact]
+    public async Task GetVoidCompWasteReportAsync_Should_Summarize_By_Type_Reason_Staff_Ratio_And_Product()
+    {
+        var branch = await CreateBranchAsync("VCW-1");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 50m);
+        var staffA = Guid.NewGuid();
+        var staffB = Guid.NewGuid();
+        var staffC = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var allOrderIds = new List<Guid>();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            // StaffA: 2 siparişin İKİSİNDE de İkram var (%100 - sıra dışı olmalı).
+            using (SetCurrentUser(staffA))
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                    order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                    order = await _orderAppService.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = order.Lines.Select(l => l.Id).ToList() });
+                    order = await _orderAppService.CompLineAsync(order.Id, order.Lines.Single().Id);
+                    allOrderIds.Add(order.Id);
+                }
+            }
+
+            // StaffB: 2 sipariş, hiç İkram/Zayi/İptal YOK - karşılaştırma tabanı.
+            using (SetCurrentUser(staffB))
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                    allOrderIds.Add(order.Id);
+                }
+            }
+
+            // StaffC: 2 sipariş, birinde bir satır ZAYİ (sebep: CookingError).
+            using (SetCurrentUser(staffC))
+            {
+                var wasteOrder = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                wasteOrder = await _orderAppService.AddLineAsync(wasteOrder.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                wasteOrder = await _orderAppService.DeliverLinesDirectlyAsync(wasteOrder.Id, new OrderLineIdsDto { LineIds = wasteOrder.Lines.Select(l => l.Id).ToList() });
+                wasteOrder = await _orderAppService.WasteLineAsync(wasteOrder.Id, wasteOrder.Lines.Single().Id, new WasteOrderLineDto { Reason = WasteReason.CookingError });
+                allOrderIds.Add(wasteOrder.Id);
+
+                var plainOrder = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                allOrderIds.Add(plainOrder.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var id in allOrderIds)
+            {
+                var entity = await _orderRepository.GetAsync(id);
+                typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+                await _orderRepository.UpdateAsync(entity, autoSave: true);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetVoidCompWasteReportAsync(new GetVoidCompWasteReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23)
+            });
+
+            report.ByType.Single(t => t.Type == "Comp").LineCount.ShouldBe(2);
+            report.ByType.Single(t => t.Type == "Waste").LineCount.ShouldBe(1);
+            report.ByType.Single(t => t.Type == "Voided").LineCount.ShouldBe(0);
+
+            var wasteReasonItem = report.ByWasteReason.ShouldHaveSingleItem();
+            wasteReasonItem.WasteReason.ShouldBe((int)WasteReason.CookingError);
+            wasteReasonItem.LineCount.ShouldBe(1);
+
+            report.ByStaff.Count.ShouldBe(3);
+
+            var staffAItem = report.ByStaff.Single(s => s.StaffUserId == staffA);
+            staffAItem.TotalOrderCount.ShouldBe(2);
+            staffAItem.CompOrderCount.ShouldBe(2);
+            staffAItem.CompRatio.ShouldBe(100m);
+            staffAItem.IsCompOutlier.ShouldBeTrue(); // bkz. Jira "sıra dışı davranış vurgusu"
+
+            var staffBItem = report.ByStaff.Single(s => s.StaffUserId == staffB);
+            staffBItem.CompRatio.ShouldBe(0m);
+            staffBItem.IsCompOutlier.ShouldBeFalse();
+
+            report.TopCompVariants.Single().ProductVariantId.ShouldBe(variant.Id);
+            report.TopCompVariants.Single().LineCount.ShouldBe(2);
+            report.TopWasteVariants.Single().LineCount.ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task GetVoidCompWasteReportAsync_Should_Filter_By_StaffUserId()
+    {
+        var branch = await CreateBranchAsync("VCW-2");
+        _currentOu.Change(branch.Id);
+        var variant = await CreateSellableProductAsync(branch.Id, price: 50m);
+        var staffA = Guid.NewGuid();
+        var staffB = Guid.NewGuid();
+        var creationTime = new DateTime(2026, 8, 23, 12, 0, 0, DateTimeKind.Utc);
+        var orderIds = new List<Guid>();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (SetCurrentUser(staffA))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                order = await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto { ProductVariantId = variant.Id, Quantity = 1 });
+                order = await _orderAppService.VoidLineAsync(order.Id, order.Lines.Single().Id);
+                orderIds.Add(order.Id);
+            }
+
+            using (SetCurrentUser(staffB))
+            {
+                var order = await _orderAppService.CreateAsync(new CreateOrderDto { ServiceType = (int)ServiceType.Takeaway, SalesChannel = (int)SalesChannel.InStore });
+                orderIds.Add(order.Id);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var id in orderIds)
+            {
+                var entity = await _orderRepository.GetAsync(id);
+                typeof(OrderEntity).GetProperty(nameof(OrderEntity.CreationTime))!.SetValue(entity, creationTime);
+                await _orderRepository.UpdateAsync(entity, autoSave: true);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var report = await _orderAppService.GetVoidCompWasteReportAsync(new GetVoidCompWasteReportInput
+            {
+                OrganizationUnitId = branch.Id,
+                FromBusinessDate = new DateOnly(2026, 8, 23),
+                ToBusinessDate = new DateOnly(2026, 8, 23),
+                StaffUserId = staffA
+            });
+
+            report.ByStaff.ShouldHaveSingleItem().StaffUserId.ShouldBe(staffA);
+            report.ByType.Single(t => t.Type == "Voided").LineCount.ShouldBe(1);
         });
     }
 }

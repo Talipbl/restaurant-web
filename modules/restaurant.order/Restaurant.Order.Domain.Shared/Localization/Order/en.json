@@ -134,6 +134,7 @@
     "Permission:ViewDiscountMarginReport": "View Discount/Margin Report",
     "Permission:ViewOrderReport": "View Order Report",
     "Permission:ViewCampaignUsageReport": "View Campaign Usage Report",
+    "Permission:ViewVoidCompWasteReport": "View Void/Comp/Waste Report",
 
     "Setting:LongOpenOrderThresholdMinutes": "Long-open order threshold (minutes)",
 

@@ -1067,6 +1067,257 @@ namespace Restaurant.Order.Services
                 financials.NetRevenueExcludingVat.ToString(ci), financials.Cost.ToString(ci), financials.MarginPercent.ToString(ci)));
         }
 
+        /// <summary>
+        /// bkz. REST-225 - İptal(Voided)/İkram(Comp)/Zayi(Waste) satırlarının yönetsel denetimi.
+        /// GetDiscountMarginReportAsync/GetCampaignUsageReportAsync'in AKSİNE BİLEREK SADECE kapalı
+        /// siparişlerle SINIRLANMAZ - bir satır sipariş HENÜZ AÇIKKEN de İptal/İkram/Zayi edilebilir
+        /// ve bu davranış denetiminin konusu "satış" değil "eylemin kendisi"dir.
+        /// </summary>
+        [Authorize(Policy = OrderPermissions.Orders.ViewVoidCompWasteReport)]
+        public virtual async Task<VoidCompWasteReportDto> GetVoidCompWasteReportAsync(GetVoidCompWasteReportInput input)
+        {
+            var organizationUnitId = input.OrganizationUnitId
+                ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+
+            var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+            var orders = await BuildVoidCompWasteOrdersQueryAsync(organizationUnitId, fromDateTime, toDateTime, input.StaffUserId);
+
+            var (topCompVariants, topWasteVariants) = BuildTopVariants(orders);
+            await PopulateIncidentVariantNamesAsync(topCompVariants, topWasteVariants);
+
+            return new VoidCompWasteReportDto
+            {
+                ByType = BuildTypeSummary(orders),
+                ByWasteReason = BuildWasteReasonSummary(orders),
+                ByStaff = BuildStaffBehavior(orders),
+                TopCompVariants = topCompVariants,
+                TopWasteVariants = topWasteVariants
+            };
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.ViewVoidCompWasteReport)]
+        public virtual async Task<byte[]> ExportVoidCompWasteReportAsync(GetVoidCompWasteReportInput input)
+        {
+            var report = await GetVoidCompWasteReportAsync(input);
+            return Encoding.UTF8.GetBytes(BuildVoidCompWasteCsv(report));
+        }
+
+        private async Task<List<OrderEntity>> BuildVoidCompWasteOrdersQueryAsync(
+            Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime, Guid? staffUserId)
+        {
+            var queryable = await _orderRepository.GetQueryableAsync();
+
+            queryable = queryable.Where(o =>
+                o.OrganizationUnitId == organizationUnitId &&
+                o.CreationTime >= fromDateTime &&
+                o.CreationTime < toDateTime);
+
+            if (staffUserId.HasValue)
+            {
+                queryable = queryable.Where(o => o.CreatorId == staffUserId.Value);
+            }
+
+            return queryable.ToList();
+        }
+
+        private static List<TypeSummaryItemDto> BuildTypeSummary(List<OrderEntity> orders)
+        {
+            var allLines = orders.SelectMany(o => o.Lines).ToList();
+
+            return new List<TypeSummaryItemDto>
+            {
+                BuildTypeSummaryItem("Voided", allLines.Where(l => l.Status == OrderLineStatus.Voided)),
+                BuildTypeSummaryItem("Comp", allLines.Where(l => l.Status == OrderLineStatus.Comp)),
+                BuildTypeSummaryItem("Waste", allLines.Where(l => l.Status == OrderLineStatus.Waste))
+            };
+        }
+
+        private static TypeSummaryItemDto BuildTypeSummaryItem(string type, IEnumerable<Entities.OrderLine> lines)
+        {
+            var list = lines.ToList();
+            return new TypeSummaryItemDto { Type = type, LineCount = list.Count, Amount = list.Sum(GrossLineAmount) };
+        }
+
+        private static List<WasteReasonSummaryItemDto> BuildWasteReasonSummary(List<OrderEntity> orders)
+        {
+            return orders
+                .SelectMany(o => o.Lines)
+                .Where(l => l.Status == OrderLineStatus.Waste)
+                .GroupBy(l => l.WasteReason!.Value)
+                .Select(g => new WasteReasonSummaryItemDto
+                {
+                    WasteReason = (int)g.Key,
+                    LineCount = g.Count(),
+                    Amount = g.Sum(GrossLineAmount)
+                })
+                .OrderByDescending(w => w.LineCount)
+                .ToList();
+        }
+
+        /// <summary>bkz. Jira kuralı - kişi bazında MUTLAK sayı değil, kişinin KENDİ adisyon hacmine göre ORAN.</summary>
+        private static List<StaffBehaviorItemDto> BuildStaffBehavior(List<OrderEntity> orders)
+        {
+            var byStaff = orders
+                .Where(o => o.CreatorId.HasValue)
+                .GroupBy(o => o.CreatorId!.Value)
+                .Select(g =>
+                {
+                    var staffOrders = g.ToList();
+                    var totalOrderCount = staffOrders.Count;
+                    var voidedOrderCount = staffOrders.Count(o => o.Lines.Any(l => l.Status == OrderLineStatus.Voided));
+                    var compOrderCount = staffOrders.Count(o => o.Lines.Any(l => l.Status == OrderLineStatus.Comp));
+                    var wasteOrderCount = staffOrders.Count(o => o.Lines.Any(l => l.Status == OrderLineStatus.Waste));
+
+                    return new StaffBehaviorItemDto
+                    {
+                        StaffUserId = g.Key,
+                        TotalOrderCount = totalOrderCount,
+                        VoidedOrderCount = voidedOrderCount,
+                        CompOrderCount = compOrderCount,
+                        WasteOrderCount = wasteOrderCount,
+                        VoidedRatio = Ratio(voidedOrderCount, totalOrderCount),
+                        CompRatio = Ratio(compOrderCount, totalOrderCount),
+                        WasteRatio = Ratio(wasteOrderCount, totalOrderCount)
+                    };
+                })
+                .ToList();
+
+            ApplyOutlierFlags(byStaff, s => s.VoidedRatio, (s, v) => s.IsVoidedOutlier = v);
+            ApplyOutlierFlags(byStaff, s => s.CompRatio, (s, v) => s.IsCompOutlier = v);
+            ApplyOutlierFlags(byStaff, s => s.WasteRatio, (s, v) => s.IsWasteOutlier = v);
+
+            return byStaff.OrderByDescending(s => s.CompRatio).ToList();
+        }
+
+        private static decimal Ratio(int count, int total)
+        {
+            return total == 0 ? 0 : Math.Round((decimal)count / total * 100, 2, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>
+        /// bkz. Jira kuralı "sıra dışı davranış vurgusu" - ortalama + 1 standart sapmanın ÜZERİNDEKİ
+        /// personel işaretlenir (basit, denetlenebilir bir istatistiksel eşik - sabit bir yüzde
+        /// yerine RAPORDAKİ diğer personelin dağılımına göre bağıl). 2'den az personel varsa
+        /// (tek kişilik veri) anlamlı bir "ortalama"dan söz edilemez, kimse işaretlenmez.
+        /// </summary>
+        private static void ApplyOutlierFlags(
+            List<StaffBehaviorItemDto> staff, Func<StaffBehaviorItemDto, decimal> selector, Action<StaffBehaviorItemDto, bool> setFlag)
+        {
+            if (staff.Count < 2)
+            {
+                return;
+            }
+
+            var values = staff.Select(selector).ToList();
+            var average = values.Average();
+            var variance = values.Sum(v => (v - average) * (v - average)) / values.Count;
+            var stdDev = (decimal)Math.Sqrt((double)variance);
+            var threshold = average + stdDev;
+
+            foreach (var s in staff)
+            {
+                setFlag(s, selector(s) > threshold);
+            }
+        }
+
+        private static (List<VariantIncidentItemDto> Comp, List<VariantIncidentItemDto> Waste) BuildTopVariants(List<OrderEntity> orders)
+        {
+            var allLines = orders.SelectMany(o => o.Lines).ToList();
+
+            return (
+                BuildVariantIncidents(allLines.Where(l => l.Status == OrderLineStatus.Comp)),
+                BuildVariantIncidents(allLines.Where(l => l.Status == OrderLineStatus.Waste)));
+        }
+
+        private static List<VariantIncidentItemDto> BuildVariantIncidents(IEnumerable<Entities.OrderLine> lines)
+        {
+            return lines
+                .GroupBy(l => l.ProductVariantId)
+                .Select(g => new VariantIncidentItemDto
+                {
+                    ProductVariantId = g.Key,
+                    LineCount = g.Count(),
+                    Amount = g.Sum(GrossLineAmount)
+                })
+                .OrderByDescending(v => v.LineCount)
+                .Take(10)
+                .ToList();
+        }
+
+        private async Task PopulateIncidentVariantNamesAsync(List<VariantIncidentItemDto> compVariants, List<VariantIncidentItemDto> wasteVariants)
+        {
+            var allIncidents = compVariants.Concat(wasteVariants).ToList();
+            var variantIds = allIncidents.Select(v => v.ProductVariantId).Distinct().ToList();
+            if (variantIds.Count == 0)
+            {
+                return;
+            }
+
+            var variants = (await _productVariantRepository.GetListAsync(v => variantIds.Contains(v.Id))).ToDictionary(v => v.Id);
+            var productIds = variants.Values.Select(v => v.ProductId).Distinct().ToList();
+            var products = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id))).ToDictionary(p => p.Id);
+
+            foreach (var incident in allIncidents)
+            {
+                if (!variants.TryGetValue(incident.ProductVariantId, out var variant) ||
+                    !products.TryGetValue(variant.ProductId, out var product))
+                {
+                    continue;
+                }
+
+                incident.ProductVariantName = variant.Name is null ? product.Name : $"{product.Name} - {variant.Name}";
+            }
+        }
+
+        private static string BuildVoidCompWasteCsv(VoidCompWasteReportDto report)
+        {
+            var sb = new StringBuilder();
+            var ci = CultureInfo.InvariantCulture;
+
+            sb.AppendLine("== TUR BAZINDA ==");
+            sb.AppendLine("Type,LineCount,Amount");
+            foreach (var item in report.ByType)
+            {
+                sb.AppendLine(string.Join(",", item.Type, item.LineCount, item.Amount.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== ZAYI SEBEBI ==");
+            sb.AppendLine("WasteReason,LineCount,Amount");
+            foreach (var item in report.ByWasteReason)
+            {
+                sb.AppendLine(string.Join(",", item.WasteReason, item.LineCount, item.Amount.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== PERSONEL (ORAN) ==");
+            sb.AppendLine("StaffUserId,TotalOrderCount,VoidedRatio,CompRatio,WasteRatio,IsVoidedOutlier,IsCompOutlier,IsWasteOutlier");
+            foreach (var item in report.ByStaff)
+            {
+                sb.AppendLine(string.Join(",",
+                    item.StaffUserId, item.TotalOrderCount, item.VoidedRatio.ToString(ci), item.CompRatio.ToString(ci),
+                    item.WasteRatio.ToString(ci), item.IsVoidedOutlier, item.IsCompOutlier, item.IsWasteOutlier));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== EN COK IKRAM EDILEN URUNLER ==");
+            sb.AppendLine("ProductVariantId,ProductVariantName,LineCount,Amount");
+            foreach (var item in report.TopCompVariants)
+            {
+                sb.AppendLine(string.Join(",", item.ProductVariantId, CsvEscape(item.ProductVariantName ?? string.Empty), item.LineCount, item.Amount.ToString(ci)));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("== EN COK ZAYI OLAN URUNLER ==");
+            sb.AppendLine("ProductVariantId,ProductVariantName,LineCount,Amount");
+            foreach (var item in report.TopWasteVariants)
+            {
+                sb.AppendLine(string.Join(",", item.ProductVariantId, CsvEscape(item.ProductVariantName ?? string.Empty), item.LineCount, item.Amount.ToString(ci)));
+            }
+
+            return sb.ToString();
+        }
+
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
         {
             await _localEventBus.PublishAsync(

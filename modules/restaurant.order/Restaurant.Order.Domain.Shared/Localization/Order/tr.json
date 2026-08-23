@@ -134,6 +134,7 @@
     "Permission:ViewDiscountMarginReport": "İndirim/Marj Raporunu Görüntüle",
     "Permission:ViewOrderReport": "Adisyon Raporunu Görüntüle",
     "Permission:ViewCampaignUsageReport": "Kampanya Kullanım Raporunu Görüntüle",
+    "Permission:ViewVoidCompWasteReport": "İptal/İkram/Zayi Raporunu Görüntüle",
 
     "Setting:LongOpenOrderThresholdMinutes": "Uzun süre açık adisyon eşiği (dakika)",
 

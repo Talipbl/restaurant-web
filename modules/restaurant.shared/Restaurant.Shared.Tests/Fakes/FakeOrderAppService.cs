@@ -128,5 +128,10 @@ namespace Restaurant.Shared.Tests.Fakes
             throw new NotImplementedException();
 
         public Task<byte[]> ExportCampaignUsageReportAsync(GetCampaignUsageReportInput input) => throw new NotImplementedException();
+
+        public Task<VoidCompWasteReportDto> GetVoidCompWasteReportAsync(GetVoidCompWasteReportInput input) =>
+            throw new NotImplementedException();
+
+        public Task<byte[]> ExportVoidCompWasteReportAsync(GetVoidCompWasteReportInput input) => throw new NotImplementedException();
     }
 }
