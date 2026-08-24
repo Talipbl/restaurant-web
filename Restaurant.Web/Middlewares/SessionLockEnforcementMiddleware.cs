@@ -17,10 +17,16 @@ namespace Restaurant.Shared.Web.Middlewares
     public class SessionLockEnforcementMiddleware : IMiddleware, ITransientDependency
     {
         private const string UnlockApiPath = "/api/shared/session-lock/unlock";
+        // SPA başlangıcında route guard bu endpoint'ten PIN kurulum durumunu okur. Kilitli
+        // kullanıcı için bu küçük, salt-okunur bilgi erişilebilir olmazsa protected layout
+        // hiç render edilmez ve kullanıcının kilidi açacağı overlay de gösterilemez.
+        private const string PinStatusApiPath = "/api/shared/user-pin/status";
 
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
         {
-            if (context.Request.Path.StartsWithSegments(UnlockApiPath, StringComparison.OrdinalIgnoreCase))
+            if (context.Request.Path.StartsWithSegments(UnlockApiPath, StringComparison.OrdinalIgnoreCase)
+                || (HttpMethods.IsGet(context.Request.Method)
+                    && context.Request.Path.StartsWithSegments(PinStatusApiPath, StringComparison.OrdinalIgnoreCase)))
             {
                 await next(context);
                 return;
