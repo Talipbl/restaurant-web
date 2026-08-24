@@ -19,14 +19,14 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
 {
     private readonly IKitchenPerformanceAppService _kitchenPerformanceAppService;
     private readonly ICurrentOrganizationUnit _currentOu;
-    private readonly FakeOrderAppService _fakeOrderAppService;
+    private readonly FakeOrderReportAppService _fakeOrderReportAppService;
     private readonly FakeDepartmentAppService _fakeDepartmentAppService;
 
     public KitchenPerformanceAppService_Tests()
     {
         _kitchenPerformanceAppService = GetRequiredService<IKitchenPerformanceAppService>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
-        _fakeOrderAppService = (FakeOrderAppService)GetRequiredService<IOrderAppService>();
+        _fakeOrderReportAppService = (FakeOrderReportAppService)GetRequiredService<IOrderReportAppService>();
         _fakeDepartmentAppService = (FakeDepartmentAppService)GetRequiredService<IDepartmentAppService>();
     }
 
@@ -55,7 +55,7 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
         _fakeDepartmentAppService.SetVariantDepartment(variantA, departmentId, "Mutfak");
         // bkz. REST-218 - departman atanmamış varyant senaryosu, variantB için BİLEREK set edilmiyor.
 
-        _fakeOrderAppService.SetKitchenPerformanceFacts(ouId, from, to, new KitchenPerformanceFactsDto
+        _fakeOrderReportAppService.SetKitchenPerformanceFacts(ouId, from, to, new KitchenPerformanceFactsDto
         {
             Lines =
             {
@@ -114,7 +114,7 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
 
         // bkz. Jira kuralı "damgalar eklenmeden önceki dönem için rapor boş döner" - test double'da
         // BİLEREK hiç fact set edilmiyor (FakeOrderAppService varsayılan olarak boş bir DTO döner).
-        _fakeOrderAppService.SetKitchenPerformanceFacts(ouId, from, to, new KitchenPerformanceFactsDto());
+        _fakeOrderReportAppService.SetKitchenPerformanceFacts(ouId, from, to, new KitchenPerformanceFactsDto());
 
         await WithUnitOfWorkAsync(async () =>
         {
@@ -143,7 +143,7 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
         var toBusinessDate = new DateOnly(2026, 8, 23);
         var (from, to) = ComputeExpectedRange(fromBusinessDate, toBusinessDate);
 
-        _fakeOrderAppService.SetKitchenPerformanceFacts(ouId, from, to, new KitchenPerformanceFactsDto
+        _fakeOrderReportAppService.SetKitchenPerformanceFacts(ouId, from, to, new KitchenPerformanceFactsDto
         {
             Lines = { new LinePrepFactDto { OrderId = Guid.NewGuid(), ProductVariantId = Guid.NewGuid(), ProductVariantName = "Kola", Hour = 12, PrepMinutes = 10m, ServiceDelayMinutes = 2m, TotalMinutes = 12m } }
         });

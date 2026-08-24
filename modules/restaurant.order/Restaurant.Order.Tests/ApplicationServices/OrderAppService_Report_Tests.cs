@@ -27,6 +27,7 @@ namespace Restaurant.Order.Tests.ApplicationServices;
 public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 {
     private readonly IOrderAppService _orderAppService;
+    private readonly IOrderReportAppService _orderReportAppService;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<Table, Guid> _tableRepository;
     private readonly IRepository<Product, Guid> _productRepository;
@@ -41,6 +42,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     public OrderAppService_Report_Tests()
     {
         _orderAppService = GetRequiredService<IOrderAppService>();
+        _orderReportAppService = GetRequiredService<IOrderReportAppService>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _tableRepository = GetRequiredService<IRepository<Table, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
@@ -167,7 +169,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var result = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            var result = await _orderReportAppService.GetOrderReportListAsync(new GetOrderReportListInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -234,7 +236,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var result = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            var result = await _orderReportAppService.GetOrderReportListAsync(new GetOrderReportListInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -272,7 +274,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var byTable = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            var byTable = await _orderReportAppService.GetOrderReportListAsync(new GetOrderReportListInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -283,7 +285,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
             byTable.Items.Single().Id.ShouldBe(dineIn.Id);
             byTable.Items.Single().TableNumber.ShouldBe("T1");
 
-            var byServiceType = await _orderAppService.GetOrderReportListAsync(new GetOrderReportListInput
+            var byServiceType = await _orderReportAppService.GetOrderReportListAsync(new GetOrderReportListInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -336,7 +338,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var detail = await _orderAppService.GetReportDetailAsync(order.Id);
+            var detail = await _orderReportAppService.GetReportDetailAsync(order.Id);
 
             detail.TableNumber.ShouldBe("T5");
             detail.OpenedByUserId.ShouldBe(userId);
@@ -390,7 +392,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var result = await _orderAppService.GetOpenOrdersAsync(new GetOpenOrdersInput { OrganizationUnitId = branch.Id });
+            var result = await _orderReportAppService.GetOpenOrdersAsync(new GetOpenOrdersInput { OrganizationUnitId = branch.Id });
 
             result.Count.ShouldBe(2);
             var longOpenDto = result.Single(o => o.Id == longOpenOrder.Id);
@@ -416,7 +418,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var csvBytes = await _orderAppService.ExportOrderReportAsync(new GetOrderReportListInput
+            var csvBytes = await _orderReportAppService.ExportOrderReportAsync(new GetOrderReportListInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -484,7 +486,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var lineSales = await _orderAppService.GetBusinessDayLineSalesAsync(
+            var lineSales = await _orderReportAppService.GetBusinessDayLineSalesAsync(
                 branch.Id,
                 new DateTime(2026, 8, 23, 0, 0, 0, DateTimeKind.Utc),
                 new DateTime(2026, 8, 24, 0, 0, 0, DateTimeKind.Utc));
@@ -561,7 +563,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetCampaignUsageReportAsync(new GetCampaignUsageReportInput
+            var report = await _orderReportAppService.GetCampaignUsageReportAsync(new GetCampaignUsageReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -627,7 +629,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetCampaignUsageReportAsync(new GetCampaignUsageReportInput
+            var report = await _orderReportAppService.GetCampaignUsageReportAsync(new GetCampaignUsageReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -709,7 +711,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetVoidCompWasteReportAsync(new GetVoidCompWasteReportInput
+            var report = await _orderReportAppService.GetVoidCompWasteReportAsync(new GetVoidCompWasteReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -782,7 +784,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetVoidCompWasteReportAsync(new GetVoidCompWasteReportInput
+            var report = await _orderReportAppService.GetVoidCompWasteReportAsync(new GetVoidCompWasteReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -854,7 +856,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         {
             // Varsayılan gün başlangıcı 06:00 - 23 Ağustos iş günü [23 Ağustos 06:00, 24 Ağustos 06:00)
             // aralığına düşer, açılış saati (23:30) bu aralığın İÇİNDE.
-            var report = await _orderAppService.GetTableTurnoverReportAsync(new GetTableTurnoverReportInput
+            var report = await _orderReportAppService.GetTableTurnoverReportAsync(new GetTableTurnoverReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -913,7 +915,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetTableTurnoverReportAsync(new GetTableTurnoverReportInput
+            var report = await _orderReportAppService.GetTableTurnoverReportAsync(new GetTableTurnoverReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -969,7 +971,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var csvBytes = await _orderAppService.ExportTableTurnoverReportAsync(new GetTableTurnoverReportInput
+            var csvBytes = await _orderReportAppService.ExportTableTurnoverReportAsync(new GetTableTurnoverReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -1033,7 +1035,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetTipReportAsync(new GetTipReportInput
+            var report = await _orderReportAppService.GetTipReportAsync(new GetTipReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -1091,7 +1093,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var csvBytes = await _orderAppService.ExportTipReportAsync(new GetTipReportInput
+            var csvBytes = await _orderReportAppService.ExportTipReportAsync(new GetTipReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -1123,7 +1125,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var facts = await _orderAppService.GetHourlyDensityFactsAsync(branch.Id, openedAt.AddDays(-2), openedAt.AddDays(2));
+            var facts = await _orderReportAppService.GetHourlyDensityFactsAsync(branch.Id, openedAt.AddDays(-2), openedAt.AddDays(2));
 
             var fact = facts.Orders.ShouldHaveSingleItem();
             fact.Hour.ShouldBe(1); // ham açılış saati - kaymaz.
@@ -1164,7 +1166,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var facts = await _orderAppService.GetHourlyDensityFactsAsync(branch.Id, openedAt.AddHours(-1), openedAt.AddHours(1));
+            var facts = await _orderReportAppService.GetHourlyDensityFactsAsync(branch.Id, openedAt.AddHours(-1), openedAt.AddHours(1));
 
             facts.Orders.ShouldHaveSingleItem();
     facts.Orders.Single().NetRevenueExcludingVat.ShouldBe(0m);
@@ -1236,7 +1238,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
+            var report = await _orderReportAppService.GetStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -1316,7 +1318,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var report = await _orderAppService.GetStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
+            var report = await _orderReportAppService.GetStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -1341,7 +1343,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var csvBytes = await _orderAppService.ExportStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
+            var csvBytes = await _orderReportAppService.ExportStaffPerformanceReportAsync(new GetStaffPerformanceReportInput
             {
                 OrganizationUnitId = branch.Id,
                 FromBusinessDate = new DateOnly(2026, 8, 23),
@@ -1401,7 +1403,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var facts = await _orderAppService.GetKitchenPerformanceFactsAsync(branch.Id, firedAt.AddHours(-1), firedAt.AddHours(1));
+            var facts = await _orderReportAppService.GetKitchenPerformanceFactsAsync(branch.Id, firedAt.AddHours(-1), firedAt.AddHours(1));
 
             var fact = facts.Lines.ShouldHaveSingleItem();
             fact.Hour.ShouldBe(12);
@@ -1445,7 +1447,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var facts = await _orderAppService.GetKitchenPerformanceFactsAsync(branch.Id, deliveredAt.AddHours(-1), deliveredAt.AddHours(1));
+            var facts = await _orderReportAppService.GetKitchenPerformanceFactsAsync(branch.Id, deliveredAt.AddHours(-1), deliveredAt.AddHours(1));
 
             facts.Lines.ShouldBeEmpty();
         });
@@ -1491,7 +1493,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var facts = await _orderAppService.GetKitchenPerformanceFactsAsync(branch.Id, referenceTime.AddHours(-1), referenceTime.AddHours(1));
+            var facts = await _orderReportAppService.GetKitchenPerformanceFactsAsync(branch.Id, referenceTime.AddHours(-1), referenceTime.AddHours(1));
 
             facts.Lines.ShouldBeEmpty();
         });

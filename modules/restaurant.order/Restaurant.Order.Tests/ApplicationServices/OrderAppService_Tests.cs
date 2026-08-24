@@ -29,6 +29,7 @@ namespace Restaurant.Order.Tests.ApplicationServices;
 public class OrderAppService_Tests : OrderIntegrationTestBase
 {
     private readonly IOrderAppService _orderAppService;
+    private readonly IOrderReportAppService _orderReportAppService;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<Table, Guid> _tableRepository;
     private readonly IRepository<Product, Guid> _productRepository;
@@ -43,6 +44,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
     public OrderAppService_Tests()
     {
         _orderAppService = GetRequiredService<IOrderAppService>();
+        _orderReportAppService = GetRequiredService<IOrderReportAppService>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _tableRepository = GetRequiredService<IRepository<Table, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
@@ -285,7 +287,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
 
             var fromDate = DateTime.Now.Date;
             var toDate = DateTime.Now.Date;
-            var report = await _orderAppService.GetDiscountMarginReportAsync(fromDate, toDate, branch.Id);
+            var report = await _orderReportAppService.GetDiscountMarginReportAsync(fromDate, toDate, branch.Id);
 
             // Brüt (indirim öncesi, KDV dahil): 100. İndirim: %10 => 10. Net (indirim sonrası, KDV dahil): 90.
             report.GrossRevenue.ShouldBe(100m);

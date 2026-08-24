@@ -15,10 +15,12 @@ namespace Restaurant.Order.Controllers
     public class OrderController : AbpControllerBase
     {
         private readonly IOrderAppService _orderAppService;
+        private readonly IOrderReportAppService _orderReportAppService;
 
-        public OrderController(IOrderAppService orderAppService)
+        public OrderController(IOrderAppService orderAppService, IOrderReportAppService orderReportAppService)
         {
             _orderAppService = orderAppService;
+            _orderReportAppService = orderReportAppService;
         }
 
         /// <summary>
@@ -179,7 +181,7 @@ namespace Restaurant.Order.Controllers
         public async Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(
             [FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, [FromQuery] Guid? organizationUnitId = null)
         {
-            return await _orderAppService.GetDiscountMarginReportAsync(fromDate, toDate, organizationUnitId);
+            return await _orderReportAppService.GetDiscountMarginReportAsync(fromDate, toDate, organizationUnitId);
         }
     }
 }

@@ -21,7 +21,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
 {
     private readonly ISalesReportAppService _salesReportAppService;
     private readonly ICurrentOrganizationUnit _currentOu;
-    private readonly FakeOrderAppService _fakeOrderAppService;
+    private readonly FakeOrderReportAppService _fakeOrderReportAppService;
     private readonly FakeProductCategoryAppService _fakeProductCategoryAppService;
     private readonly FakeProductVariantsAppService _fakeProductVariantsAppService;
     private readonly FakeDepartmentAppService _fakeDepartmentAppService;
@@ -30,7 +30,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
     {
         _salesReportAppService = GetRequiredService<ISalesReportAppService>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
-        _fakeOrderAppService = (FakeOrderAppService)GetRequiredService<IOrderAppService>();
+        _fakeOrderReportAppService = (FakeOrderReportAppService)GetRequiredService<IOrderReportAppService>();
         _fakeProductCategoryAppService = (FakeProductCategoryAppService)GetRequiredService<IProductCategoryAppService>();
         _fakeProductVariantsAppService = (FakeProductVariantsAppService)GetRequiredService<IProductVariantsAppService>();
         _fakeDepartmentAppService = (FakeDepartmentAppService)GetRequiredService<IDepartmentAppService>();
@@ -54,7 +54,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         _fakeProductCategoryAppService.SetVariantCategory(variantId, categoryId, "İçecekler");
         // bkz. REST-218 - departman atanmamış varyant senaryosu, department fake'te BİLEREK set edilmiyor.
 
-        _fakeOrderAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
+        _fakeOrderReportAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
         {
             Lines =
             {
@@ -110,7 +110,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         var extraCheeseId = Guid.NewGuid();
         var extraSauceId = Guid.NewGuid();
 
-        _fakeOrderAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
+        _fakeOrderReportAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
         {
             ModifierSelections =
             {
@@ -146,7 +146,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         var simpleVariantId = Guid.NewGuid();
         var componentVariantId = Guid.NewGuid();
 
-        _fakeOrderAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
+        _fakeOrderReportAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
         {
             Lines =
             {
@@ -187,7 +187,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         var ouId = Guid.NewGuid();
         var variantId = Guid.NewGuid();
 
-        _fakeOrderAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
+        _fakeOrderReportAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
         {
             Lines = { new OrderLineSaleFactDto { ProductVariantId = variantId, ProductVariantName = "Kola", Quantity = 1, GrossAmount = 100m, NetExcludingVatAmount = 90m, ServiceType = 1, SalesChannel = 1, Category = "Sold" } }
         });
@@ -239,8 +239,8 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
             new LineDensityFactDto { DayOfWeek = peakDay, Hour = peakHour, ProductVariantId = variantId, NetRevenueExcludingVat = 500m }
         };
 
-        _fakeOrderAppService.SetHourlyDensityFacts(ouId, currentFrom, currentTo, new HourlyDensityFactsDto { Orders = currentOrders, Lines = currentLines });
-        _fakeOrderAppService.SetHourlyDensityFacts(ouId, previousFrom, previousTo, new HourlyDensityFactsDto());
+        _fakeOrderReportAppService.SetHourlyDensityFacts(ouId, currentFrom, currentTo, new HourlyDensityFactsDto { Orders = currentOrders, Lines = currentLines });
+        _fakeOrderReportAppService.SetHourlyDensityFacts(ouId, previousFrom, previousTo, new HourlyDensityFactsDto());
         _fakeDepartmentAppService.SetVariantDepartment(variantId, Guid.NewGuid(), "Mutfak");
 
         await WithUnitOfWorkAsync(async () =>
@@ -288,11 +288,11 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         var (currentFrom, currentTo) = ComputeExpectedRange(fromBusinessDate, toBusinessDate);
         var (previousFrom, previousTo) = ComputeExpectedRange(fromBusinessDate.AddDays(-1), fromBusinessDate.AddDays(-1));
 
-        _fakeOrderAppService.SetHourlyDensityFacts(ouId, currentFrom, currentTo, new HourlyDensityFactsDto
+        _fakeOrderReportAppService.SetHourlyDensityFacts(ouId, currentFrom, currentTo, new HourlyDensityFactsDto
         {
             Orders = { new OrderDensityFactDto { OrderId = Guid.NewGuid(), DayOfWeek = 0, Hour = 10, ServiceType = 1, SalesChannel = 1, NetRevenueExcludingVat = 40m } }
         });
-        _fakeOrderAppService.SetHourlyDensityFacts(ouId, previousFrom, previousTo, new HourlyDensityFactsDto());
+        _fakeOrderReportAppService.SetHourlyDensityFacts(ouId, previousFrom, previousTo, new HourlyDensityFactsDto());
 
         await WithUnitOfWorkAsync(async () =>
         {

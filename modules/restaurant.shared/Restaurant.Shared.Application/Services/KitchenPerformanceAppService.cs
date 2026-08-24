@@ -26,18 +26,18 @@ namespace Restaurant.Shared.Organizations
     /// </summary>
     public class KitchenPerformanceAppService : AppService, IKitchenPerformanceAppService
     {
-        private readonly IOrderAppService _orderAppService;
+        private readonly IOrderReportAppService _orderReportAppService;
         private readonly IDepartmentAppService _departmentAppService;
         private readonly BusinessDayManager _businessDayManager;
         private readonly ICurrentOrganizationUnit _currentOu;
 
         public KitchenPerformanceAppService(
-            IOrderAppService orderAppService,
+            IOrderReportAppService orderReportAppService,
             IDepartmentAppService departmentAppService,
             BusinessDayManager businessDayManager,
             ICurrentOrganizationUnit currentOu)
         {
-            _orderAppService = orderAppService;
+            _orderReportAppService = orderReportAppService;
             _departmentAppService = departmentAppService;
             _businessDayManager = businessDayManager;
             _currentOu = currentOu;
@@ -53,7 +53,7 @@ namespace Restaurant.Shared.Organizations
             var fromDateTime = input.FromBusinessDate.ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
             var toDateTime = input.ToBusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
 
-            var facts = await _orderAppService.GetKitchenPerformanceFactsAsync(organizationUnitId, fromDateTime, toDateTime);
+            var facts = await _orderReportAppService.GetKitchenPerformanceFactsAsync(organizationUnitId, fromDateTime, toDateTime);
             var thresholdMinutes = await SettingProvider.GetAsync<int>(SharedSettings.KitchenPrepTimeThresholdMinutes);
 
             var variantIds = facts.Lines.Select(l => l.ProductVariantId).Distinct().ToList();

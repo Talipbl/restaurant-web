@@ -25,7 +25,7 @@ namespace Restaurant.Shared.Organizations
     /// </summary>
     public class SalesReportAppService : AppService, ISalesReportAppService
     {
-        private readonly IOrderAppService _orderAppService;
+        private readonly IOrderReportAppService _orderReportAppService;
         private readonly IDepartmentAppService _departmentAppService;
         private readonly IProductCategoryAppService _productCategoryAppService;
         private readonly IProductVariantsAppService _productVariantsAppService;
@@ -33,14 +33,14 @@ namespace Restaurant.Shared.Organizations
         private readonly ICurrentOrganizationUnit _currentOu;
 
         public SalesReportAppService(
-            IOrderAppService orderAppService,
+            IOrderReportAppService orderReportAppService,
             IDepartmentAppService departmentAppService,
             IProductCategoryAppService productCategoryAppService,
             IProductVariantsAppService productVariantsAppService,
             BusinessDayManager businessDayManager,
             ICurrentOrganizationUnit currentOu)
         {
-            _orderAppService = orderAppService;
+            _orderReportAppService = orderReportAppService;
             _departmentAppService = departmentAppService;
             _productCategoryAppService = productCategoryAppService;
             _productVariantsAppService = productVariantsAppService;
@@ -113,7 +113,7 @@ namespace Restaurant.Shared.Organizations
             var organizationUnitId = ResolveOrganizationUnitId(input.OrganizationUnitId);
             var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
 
-            return await _orderAppService.GetBusinessDayLineSalesAsync(organizationUnitId, fromDateTime, toDateTime);
+            return await _orderReportAppService.GetBusinessDayLineSalesAsync(organizationUnitId, fromDateTime, toDateTime);
         }
 
         private async Task<(DateTime FromDateTime, DateTime ToDateTime)> ComputeBusinessDayRangeAsync(
@@ -139,7 +139,7 @@ namespace Restaurant.Shared.Organizations
             var organizationUnitId = ResolveOrganizationUnitId(input.OrganizationUnitId);
             var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
 
-            var facts = await _orderAppService.GetHourlyDensityFactsAsync(organizationUnitId, fromDateTime, toDateTime);
+            var facts = await _orderReportAppService.GetHourlyDensityFactsAsync(organizationUnitId, fromDateTime, toDateTime);
 
             var variantIds = facts.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
             var departmentByVariant = (await _departmentAppService.GetVariantDepartmentsAsync(variantIds))
@@ -261,7 +261,7 @@ namespace Restaurant.Shared.Organizations
             var previousFrom = previousTo.AddDays(-(lengthDays - 1));
 
             var (previousFromDateTime, previousToDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, previousFrom, previousTo);
-            var previousFacts = await _orderAppService.GetHourlyDensityFactsAsync(organizationUnitId, previousFromDateTime, previousToDateTime);
+            var previousFacts = await _orderReportAppService.GetHourlyDensityFactsAsync(organizationUnitId, previousFromDateTime, previousToDateTime);
 
             var currentOrderCount = currentOrders.Count;
             var currentRevenue = currentOrders.Sum(o => o.NetRevenueExcludingVat);

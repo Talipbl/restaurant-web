@@ -65,6 +65,7 @@ public class SharedTestsModule : AbpModule
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
         ConfigureFakeOrderAppService(context);
+        ConfigureFakeOrderReportAppService(context);
         ConfigureFakeDepartmentAppService(context);
         ConfigureFakeProductCategoryAppService(context);
         ConfigureFakeProductVariantsAppService(context);
@@ -79,6 +80,12 @@ public class SharedTestsModule : AbpModule
     private static void ConfigureFakeOrderAppService(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IOrderAppService, FakeOrderAppService>());
+    }
+
+    /// <summary>bkz. ConfigureFakeOrderAppService İLE AYNI gerekçe - REST-215 sonrası refactor'da IOrderAppService'ten ayrışan IOrderReportAppService için.</summary>
+    private static void ConfigureFakeOrderReportAppService(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IOrderReportAppService, FakeOrderReportAppService>());
     }
 
     /// <summary>

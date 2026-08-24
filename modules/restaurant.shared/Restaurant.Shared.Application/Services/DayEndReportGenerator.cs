@@ -25,20 +25,20 @@ namespace Restaurant.Shared.Organizations
     /// </summary>
     public class DayEndReportGenerator : ITransientDependency
     {
-        private readonly IOrderAppService _orderAppService;
+        private readonly IOrderReportAppService _orderReportAppService;
         private readonly IDepartmentAppService _departmentAppService;
         private readonly IRepository<CashSession, Guid> _cashSessionRepository;
         private readonly DayEndReportManager _dayEndReportManager;
         private readonly IClock _clock;
 
         public DayEndReportGenerator(
-            IOrderAppService orderAppService,
+            IOrderReportAppService orderReportAppService,
             IDepartmentAppService departmentAppService,
             IRepository<CashSession, Guid> cashSessionRepository,
             DayEndReportManager dayEndReportManager,
             IClock clock)
         {
-            _orderAppService = orderAppService;
+            _orderReportAppService = orderReportAppService;
             _departmentAppService = departmentAppService;
             _cashSessionRepository = cashSessionRepository;
             _dayEndReportManager = dayEndReportManager;
@@ -65,7 +65,7 @@ namespace Restaurant.Shared.Organizations
             var fromDateTime = closedDay.OpenedAt;
             var toDateTime = closedDay.ClosedAt ?? _clock.Now;
 
-            var salesSummary = await _orderAppService.GetBusinessDaySalesSummaryAsync(
+            var salesSummary = await _orderReportAppService.GetBusinessDaySalesSummaryAsync(
                 closedDay.OrganizationUnitId, fromDateTime, toDateTime);
 
             var departmentBreakdown = await BuildDepartmentBreakdownAsync(salesSummary.VariantSales);
