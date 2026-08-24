@@ -19,6 +19,11 @@ namespace Restaurant.Order.EntityFrameworkCore.Repositories
         {
         }
 
+        public override async Task<IQueryable<OrderEntity>> WithDetailsAsync()
+        {
+            return (await base.WithDetailsAsync()).Include(x => x.Payments);
+        }
+
         public async Task<List<OrderEntity>> GetListAsync(
             int? status = null,
             int? serviceType = null,
@@ -35,6 +40,9 @@ namespace Restaurant.Order.EntityFrameworkCore.Repositories
             var sort = string.IsNullOrWhiteSpace(sorting) ? $"{nameof(OrderEntity.CreationTime)} DESC" : sorting;
 
             return await query
+                // Payment, REST-217'den beri ayrı bir entity/navigation'dır. Açık sipariş
+                // listesindeki bakiye ve POS tahsilat makbuzu bu koleksiyonla hesaplanır.
+                .Include(x => x.Payments)
                 .OrderBy(sort)
                 .Skip(skipCount)
                 .Take(maxResultCount)

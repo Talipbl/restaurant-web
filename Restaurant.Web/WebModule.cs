@@ -325,7 +325,11 @@ public class WebModule : AbpModule
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             {
-                if (!IsExposedApplicationServiceRequest(context.Request.Path))
+                // CORS preflight istekleri işlevsel API trafiği değildir. Bunları
+                // sınırlamak, tarayıcıda gerçek 429 yanıtının CORS hatası olarak
+                // görünmesine neden olur.
+                if (HttpMethods.IsOptions(context.Request.Method)
+                    || !IsExposedApplicationServiceRequest(context.Request.Path))
                 {
                     return RateLimitPartition.GetNoLimiter("infrastructure");
                 }
@@ -606,8 +610,8 @@ public class WebModule : AbpModule
 
         app.UseCorrelationId();
         app.UseRouting();
-        app.UseRateLimiter();
         app.UseCors();
+        app.UseRateLimiter();
         app.MapAbpStaticAssets();
         app.UseAbpStudioLink();
         app.UseAbpSecurityHeaders();
