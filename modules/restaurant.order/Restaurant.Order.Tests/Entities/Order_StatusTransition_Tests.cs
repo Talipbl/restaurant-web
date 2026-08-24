@@ -72,6 +72,20 @@ public class Order_StatusTransition_Tests
     }
 
     [Fact]
+    public void StartPreparingLines_Should_Stamp_Once_And_Keep_Line_InKitchen()
+    {
+        var order = CreateOrder();
+        var line = AddAndFireLine(order);
+        var firstStartedAt = DateTime.Now;
+
+        order.StartPreparingLines(new[] { line }, firstStartedAt);
+        order.StartPreparingLines(new[] { line }, firstStartedAt.AddMinutes(1));
+
+        line.Status.ShouldBe(OrderLineStatus.InKitchen);
+        line.PreparationStartedAt.ShouldBe(firstStartedAt);
+    }
+
+    [Fact]
     public void MarkLineReady_Then_MarkLineDelivered_Should_Advance_Status()
     {
         var order = CreateOrder();

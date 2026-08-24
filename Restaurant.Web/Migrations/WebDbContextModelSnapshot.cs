@@ -6211,6 +6211,9 @@ namespace Restaurant.Web.Migrations
                             b1.Property<DateTime?>("FiredAt")
                                 .HasColumnType("datetime2");
 
+                            b1.Property<DateTime?>("PreparationStartedAt")
+                                .HasColumnType("datetime2");
+
                             b1.Property<decimal>("LineTotal")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");

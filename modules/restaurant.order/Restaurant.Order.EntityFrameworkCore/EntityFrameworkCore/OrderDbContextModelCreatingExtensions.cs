@@ -147,6 +147,9 @@ public static class OrderDbContextModelCreatingExtensions
                 line.Property(x => x.FiredAt)
                     .IsRequired(false);
 
+                line.Property(x => x.PreparationStartedAt)
+                    .IsRequired(false);
+
                 // bkz. REST-229
                 line.Property(x => x.ReadyAt)
                     .IsRequired(false);

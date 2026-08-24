@@ -101,6 +101,13 @@ namespace Restaurant.Order.Controllers
             return await _orderAppService.FireLinesAsync(id, input);
         }
 
+        /// <summary>Mark selected kitchen lines as preparation started.</summary>
+        [HttpPost("{id}/lines/start-preparation")]
+        public async Task<OrderDto> StartPreparingLinesAsync(Guid id, [FromBody] OrderLineIdsDto input)
+        {
+            return await _orderAppService.StartPreparingLinesAsync(id, input);
+        }
+
         /// <summary>
         /// Mark selected lines as ready
         /// </summary>

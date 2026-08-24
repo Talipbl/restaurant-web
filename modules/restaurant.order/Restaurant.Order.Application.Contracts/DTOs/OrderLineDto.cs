@@ -50,6 +50,8 @@ namespace Restaurant.Order.Dtos
 
         public DateTime? FiredAt { get; set; }
 
+        public DateTime? PreparationStartedAt { get; set; }
+
         public WasteReason? WasteReason { get; set; }
 
         public string? WasteReasonNote { get; set; }

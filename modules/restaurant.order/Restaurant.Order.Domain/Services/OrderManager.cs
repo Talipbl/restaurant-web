@@ -523,6 +523,12 @@ namespace Restaurant.Order.Services
             return lines;
         }
 
+        /// <summary>KDS'nin satırı üstlenme eylemi; yaşam döngüsü durumunu değiştirmez.</summary>
+        public virtual void StartPreparingLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
+        {
+            order.StartPreparingLines(ResolveLines(order, lineIds), Clock.Now);
+        }
+
         /// <summary>bkz. REST-229 - ReadyAt damgası için Clock.Now burada, FireLinesAsync İLE AYNI şekilde açıkça geçirilir.</summary>
         public virtual void MarkLinesReady(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {

@@ -226,6 +226,36 @@ namespace Restaurant.Order.Entities
             }
         }
 
+        /// <summary>
+        /// Mutfaktaki satırların fiili hazırlama başlangıcını kaydeder. Çağrı idempotenttir;
+        /// daha önce üstlenilmiş bir satırın ilk başlangıç zamanı korunur.
+        /// </summary>
+        public void StartPreparingLines(IReadOnlyCollection<OrderLine> lines, DateTime preparationStartedAt)
+        {
+            EnsureOpen();
+
+            if (lines.Count == 0)
+            {
+                throw new BusinessException(OrderErrorCodes.NoLinesSelected);
+            }
+
+            foreach (var line in lines)
+            {
+                EnsureLineInOrder(line);
+                if (line.Status != OrderLineStatus.InKitchen)
+                {
+                    throw new BusinessException(OrderErrorCodes.InvalidLineStatusTransition)
+                        .WithData("CurrentStatus", line.Status)
+                        .WithData("TargetStatus", OrderLineStatus.InKitchen);
+                }
+            }
+
+            foreach (var line in lines)
+            {
+                line.MarkPreparationStarted(preparationStartedAt);
+            }
+        }
+
         /// <summary>bkz. REST-229 - readyAt İSTEĞE BAĞLI/en sonda (AddPayment/Close'daki AYNI gerekçe - mevcut çağrı yerlerinin değişmeden derlenmesi gerekiyordu). Üretim akışı (OrderManager.MarkLinesReady) HER ZAMAN Clock.Now'ı açıkça geçer.</summary>
         public void MarkLineReady(OrderLine line, DateTime? readyAt = null)
         {

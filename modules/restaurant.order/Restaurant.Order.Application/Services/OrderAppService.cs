@@ -209,6 +209,17 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
+        public virtual async Task<OrderDto> StartPreparingLinesAsync(Guid id, OrderLineIdsDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            _orderManager.StartPreparingLines(order, input.LineIds);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
         public virtual async Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input)
         {
             var order = await _orderRepository.GetAsync(id);

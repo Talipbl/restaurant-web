@@ -40,6 +40,9 @@ namespace Restaurant.Order.Services
         /// <summary>Seçili satırları Mutfakta'ya alır. Başarılı olursa OrderLineFiredEto yayınlanır.</summary>
         Task<OrderDto> FireLinesAsync(Guid id, OrderLineIdsDto input);
 
+        /// <summary>KDS'de seçili, mutfaktaki satırları hazırlamaya alır.</summary>
+        Task<OrderDto> StartPreparingLinesAsync(Guid id, OrderLineIdsDto input);
+
         Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input);
 
         Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input);

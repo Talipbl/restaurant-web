@@ -99,6 +99,12 @@ namespace Restaurant.Order.Entities
         public DateTime? FiredAt { get; private set; }
 
         /// <summary>
+        /// KDS'de fiilen hazırlamaya başlanma damgası. FiredAt, satırın mutfağa gönderildiği
+        /// zamanı; bu alan ise mutfak personelinin işi üstlendiği zamanı temsil eder.
+        /// </summary>
+        public DateTime? PreparationStartedAt { get; private set; }
+
+        /// <summary>
         /// bkz. REST-229 - Mutfakta -> Hazır geçiş damgası. FiredAt'in AKSİNE (REST-200/201'de
         /// "mutfağa gönderildi YA DA doğrudan teslim edildi" ikili anlamı YÜKLENMİŞTİ) bu alan
         /// YALNIZCA gerçek "Hazır" geçişini temsil eder - MarkDeliveredDirectly (mutfak atlanan
@@ -199,6 +205,12 @@ namespace Restaurant.Order.Entities
         {
             Status = OrderLineStatus.InKitchen;
             FiredAt = firedAt;
+        }
+
+        /// <summary>Mutfaktaki satır için hazırlama başlangıcını bir kez damgalar.</summary>
+        internal void MarkPreparationStarted(DateTime preparationStartedAt)
+        {
+            PreparationStartedAt ??= preparationStartedAt;
         }
 
         /// <summary>bkz. REST-229 - Mutfakta -> Hazır, ReadyAt damgalanır.</summary>

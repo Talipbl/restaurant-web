@@ -69,6 +69,8 @@ namespace Restaurant.Shared.Tests.Fakes
 
         public Task<OrderDto> FireLinesAsync(Guid id, OrderLineIdsDto input) => throw new NotImplementedException();
 
+        public Task<OrderDto> StartPreparingLinesAsync(Guid id, OrderLineIdsDto input) => throw new NotImplementedException();
+
         public Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input) => throw new NotImplementedException();
 
         public Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input) => throw new NotImplementedException();
