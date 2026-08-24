@@ -487,11 +487,11 @@ public class WebModule : AbpModule
         Configure<AbpAspNetCoreMvcOptions>(options =>
         {
             options.ConventionalControllers.Create(typeof(WebModule).Assembly);
-            options.ConventionalControllers.Create(typeof(ProductApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(InventoryApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(RecipeApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(OrderApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(SharedApplicationModule).Assembly);
+            //options.ConventionalControllers.Create(typeof(ProductApplicationModule).Assembly);
+            //options.ConventionalControllers.Create(typeof(InventoryApplicationModule).Assembly);
+            //options.ConventionalControllers.Create(typeof(RecipeApplicationModule).Assembly);
+            //options.ConventionalControllers.Create(typeof(OrderApplicationModule).Assembly);
+            //options.ConventionalControllers.Create(typeof(SharedApplicationModule).Assembly);
         });
     }
 

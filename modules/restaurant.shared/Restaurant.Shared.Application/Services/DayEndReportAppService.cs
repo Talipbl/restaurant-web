@@ -38,9 +38,9 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.DayEndReports.View)]
-        public async Task<DayEndReportDto> GetAsync(Guid businessDayId)
+        public async Task<DayEndReportDto> GetAsync(Guid id)
         {
-            var report = await _dayEndReportManager.GetByBusinessDayIdAsync(businessDayId);
+            var report = await _dayEndReportManager.GetByBusinessDayIdAsync(id);
             return MapToDto(report);
         }
 
@@ -77,14 +77,14 @@ namespace Restaurant.Shared.Organizations
 
         /// <summary>bkz. REST-219 kabul kriteri - yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
         [Authorize(Policy = SharedPermissions.DayEndReports.Regenerate)]
-        public async Task<DayEndReportDto> RegenerateAsync(Guid businessDayId)
+        public async Task<DayEndReportDto> RegenerateAsync(Guid id)
         {
-            var businessDay = await _businessDayRepository.GetAsync(businessDayId);
+            var businessDay = await _businessDayRepository.GetAsync(id);
 
             if (businessDay.Status != BusinessDayStatus.Closed)
             {
                 throw new BusinessException(SharedErrorCodes.DayEndReportBusinessDayNotClosed)
-                    .WithData("BusinessDayId", businessDayId);
+                    .WithData("BusinessDayId", id);
             }
 
             var report = await _dayEndReportGenerator.RegenerateAsync(businessDay, CurrentUser.GetId());
@@ -92,9 +92,9 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.DayEndReports.View)]
-        public async Task<byte[]> ExportAsync(Guid businessDayId)
+        public async Task<byte[]> ExportAsync(Guid id)
         {
-            var dto = await GetAsync(businessDayId);
+            var dto = await GetAsync(id);
             return Encoding.UTF8.GetBytes(BuildText(dto));
         }
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Services;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -15,12 +16,10 @@ namespace Restaurant.Order.Controllers
     public class OrderController : AbpControllerBase
     {
         private readonly IOrderAppService _orderAppService;
-        private readonly IOrderReportAppService _orderReportAppService;
 
-        public OrderController(IOrderAppService orderAppService, IOrderReportAppService orderReportAppService)
+        public OrderController(IOrderAppService orderAppService)
         {
             _orderAppService = orderAppService;
-            _orderReportAppService = orderReportAppService;
         }
 
         /// <summary>
@@ -174,14 +173,25 @@ namespace Restaurant.Order.Controllers
             return await _orderAppService.ApplyDiscountAsync(id, input);
         }
 
-        /// <summary>
-        /// bkz. REST-185 - indirimin kâr marjına etkisini (net fiyat üzerinden) raporlar.
-        /// </summary>
-        [HttpGet("discount-margin-report")]
-        public async Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(
-            [FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, [FromQuery] Guid? organizationUnitId = null)
+        /// <summary>bkz. REST-208 - StockCountAppService, tam sayımı başlatıp şubeyi dondurmadan önce açık adisyon sayısını kontrol eder (cross-module).</summary>
+        [HttpGet("open-count")]
+        public async Task<int> GetOpenOrderCountAsync([FromQuery] Guid organizationUnitId)
         {
-            return await _orderReportAppService.GetDiscountMarginReportAsync(fromDate, toDate, organizationUnitId);
+            return await _orderAppService.GetOpenOrderCountAsync(organizationUnitId);
+        }
+
+        /// <summary>bkz. REST-216 - CashSessionAppService, kasa oturumunu kapatmadan önce ödeme tipi bazında toplamı sorar (cross-module).</summary>
+        [HttpGet("cash-session-payment-summary/{cashSessionId}")]
+        public async Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId)
+        {
+            return await _orderAppService.GetCashSessionPaymentSummaryAsync(cashSessionId);
+        }
+
+        /// <summary>bkz. REST-220 - birden çok kasa oturumunu TEK seferde raporlar (cross-module).</summary>
+        [HttpGet("cash-session-payment-summaries")]
+        public async Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync([FromQuery] List<Guid> cashSessionIds)
+        {
+            return await _orderAppService.GetCashSessionPaymentSummariesAsync(cashSessionIds);
         }
     }
 }

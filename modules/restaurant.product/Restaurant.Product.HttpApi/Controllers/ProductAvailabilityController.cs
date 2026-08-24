@@ -41,6 +41,15 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
+        /// Verilen ürünlerin her biri için açık olduğu şube ID'lerini toplu getirir (liste ekranlarında N+1 sorgudan kaçınmak için).
+        /// </summary>
+        [HttpPost("~/api/products/availability/organization-unit-ids")]
+        public async Task<Dictionary<Guid, List<Guid>>> GetOrganizationUnitIdsByProductIdsAsync([FromBody] List<Guid> productIds)
+        {
+            return await _productAvailabilityAppService.GetOrganizationUnitIdsByProductIdsAsync(productIds);
+        }
+
+        /// <summary>
         /// Ürünü belirtilen şubede satışa açar.
         /// </summary>
         [HttpPost("{organizationUnitId}")]
