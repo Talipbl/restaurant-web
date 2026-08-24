@@ -45,4 +45,24 @@ public static class SharedErrorCodes
     public const string DayEndReportNotFound = "Shared:DayEndReport:NotFound";
     public const string DayEndReportAlreadyExists = "Shared:DayEndReport:AlreadyExists";
     public const string DayEndReportBusinessDayNotClosed = "Shared:DayEndReport:BusinessDayNotClosed";
+
+    /* ========================================
+     * USER PIN (REST-230)
+     * ======================================== */
+    public const string UserPinAlreadySet = "Shared:UserPin:AlreadySet";
+    public const string UserPinNotSet = "Shared:UserPin:NotSet";
+    public const string UserPinInvalidCurrent = "Shared:UserPin:InvalidCurrent";
+    public const string UserPinInvalidFormat = "Shared:UserPin:InvalidFormat";
+
+    /* ========================================
+     * SESSION LOCK (REST-231)
+     * ======================================== */
+    public const string SessionNotLocked = "Shared:SessionLock:NotLocked";
+    public const string SessionInvalidPin = "Shared:SessionLock:InvalidPin";
+    public const string SessionPinAttemptsExceeded = "Shared:SessionLock:PinAttemptsExceeded";
+
+    /* ========================================
+     * BRANCH SECURITY SETTINGS (REST-232)
+     * ======================================== */
+    public const string InvalidInactivityLockTimeoutMinutes = "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes";
 }

@@ -60,6 +60,16 @@ public class SharedPermissions
         public const string View = Default + ".View";
     }
 
+    /// <summary>bkz. REST-232 - şube bazlı hareketsizlik kilidi süresi. Okuma (GetSettingsAsync) izin GEREKTİRMEZ - her oturum açmış kullanıcı kendi şubesinin kilit süresini bilmeli (frontend'in otomatik kilit zamanlayıcısı için).</summary>
+    public static class SessionLock
+    {
+        public const string Default = GroupName + ".SessionLock";
+        public const string ManageSettings = Default + ".ManageSettings";
+
+        /// <summary>bkz. REST-234 - kilitleme/açma/başarısız PIN denemesi denetim kaydını sorgulama.</summary>
+        public const string ViewAuditLog = Default + ".ViewAuditLog";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(SharedPermissions));

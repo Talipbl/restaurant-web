@@ -109,6 +109,18 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         kitchenPerformancePermission.AddChild(
             SharedPermissions.KitchenPerformance.View,
             L("Permission:KitchenPerformance.View"));
+
+        var sessionLockPermission = sharedGroup.AddPermission(
+            SharedPermissions.SessionLock.Default,
+            L("Permission:SessionLock"));
+
+        sessionLockPermission.AddChild(
+            SharedPermissions.SessionLock.ManageSettings,
+            L("Permission:SessionLock.ManageSettings"));
+
+        sessionLockPermission.AddChild(
+            SharedPermissions.SessionLock.ViewAuditLog,
+            L("Permission:SessionLock.ViewAuditLog"));
     }
     private static LocalizableString L(string name)
     {

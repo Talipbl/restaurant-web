@@ -40,6 +40,16 @@ public class SharedSettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true
             )
         );
+
+        // bkz. REST-231 - varsayılan 5 deneme.
+        context.Add(
+            new SettingDefinition(
+                SharedSettings.MaxPinUnlockAttempts,
+                defaultValue: "5",
+                displayName: L("Setting:MaxPinUnlockAttempts"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

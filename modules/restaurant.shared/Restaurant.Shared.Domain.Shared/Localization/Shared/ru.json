@@ -26,6 +26,17 @@
 
     "Shared:DayEndReport:NotFound": "Отчёт закрытия дня для этого рабочего дня не найден",
     "Shared:DayEndReport:AlreadyExists": "Отчёт закрытия дня для этого рабочего дня уже создан",
-    "Shared:DayEndReport:BusinessDayNotClosed": "Пересчитать можно только отчёт закрытого дня"
+    "Shared:DayEndReport:BusinessDayNotClosed": "Пересчитать можно только отчёт закрытого дня",
+
+    "Shared:UserPin:AlreadySet": "PIN-код уже установлен. Чтобы изменить его, используйте текущий PIN-код.",
+    "Shared:UserPin:NotSet": "Вы ещё не установили PIN-код",
+    "Shared:UserPin:InvalidCurrent": "Неверный текущий PIN-код",
+    "Shared:UserPin:InvalidFormat": "PIN-код должен состоять ровно из 4 цифр",
+
+    "Shared:SessionLock:NotLocked": "Ваша сессия не заблокирована",
+    "Shared:SessionLock:InvalidPin": "Неверный PIN-код",
+    "Shared:SessionLock:PinAttemptsExceeded": "Слишком много неудачных попыток. Пожалуйста, войдите заново с именем пользователя и паролем.",
+
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Время блокировки при бездействии должно быть от {Min} до {Max} минут, указано: {InactivityLockTimeoutMinutes}"
   }
 }

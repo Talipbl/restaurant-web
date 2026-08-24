@@ -21,6 +21,7 @@ using Restaurant.Recipes.Web.Menus;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Security;
 using Restaurant.Shared.Web.Menus;
 using Restaurant.Shared.Web.Middlewares;
 using Restaurant.Web.Data;
@@ -299,6 +300,21 @@ public class WebModule : AbpModule
                 ctx.Response.Redirect(ctx.RedirectUri);
                 return Task.CompletedTask;
             };
+
+            // bkz. REST-231 - "Kilit ile çıkış AYRI eylemlerdir... çıkış kilit bırakmaz". Bu tek,
+            // framework düzeyindeki hook (SignOutAsync her zaman buradan geçer - Logout sayfası,
+            // OpenIddict end-session akışı vb. fark etmeksizin) sayesinde çıkış her zaman kalıcı
+            // kilit state'ini de temizler; aksi halde bir sonraki TAM giriş (kullanıcı adı+parola)
+            // hâlâ "kilitli" görünürdü (dynamic claim DB'den okunuyor, cookie'den değil).
+            options.Events.OnSigningOut = async ctx =>
+            {
+                var userIdValue = ctx.HttpContext.User.FindFirst(AbpClaimTypes.UserId)?.Value;
+                if (Guid.TryParse(userIdValue, out var userId))
+                {
+                    var sessionLockManager = ctx.HttpContext.RequestServices.GetRequiredService<UserSessionLockManager>();
+                    await sessionLockManager.UnlockAsync(userId, ctx.HttpContext.Connection.RemoteIpAddress?.ToString());
+                }
+            };
         });
     }
 
@@ -375,10 +391,18 @@ public class WebModule : AbpModule
 
     private void ConfigureAuthentication(ServiceConfigurationContext context)
     {
+        // bkz. REST-234 - SessionLockAppService (Application katmanı) çağıranın IP'sini denetim
+        // kaydı için okuyor; ASP.NET Core bunu otomatik kaydetmiyor.
+        context.Services.AddHttpContextAccessor();
+
         context.Services.ForwardIdentityAuthenticationForBearer(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
         context.Services.Configure<AbpClaimsPrincipalFactoryOptions>(options =>
         {
             options.IsDynamicClaimsEnabled = true;
+
+            // bkz. REST-231 - AbpClaimsPrincipalFactory yalnızca burada KAYITLI tipleri
+            // CreateDynamicAsync'te DI'dan çözer; contributor implement etmek TEK BAŞINA yeterli DEĞİL.
+            options.DynamicContributors.Add(typeof(SessionLockDynamicClaimsContributor));
         });
     }
 
@@ -625,9 +649,16 @@ public class WebModule : AbpModule
 
         app.UseUnitOfWork();
         app.UseDynamicClaims();
+
+        // bkz. REST-231 - session_locked dynamic claim'i UseDynamicClaims()'ten hemen sonra,
+        // UseAuthorization()'dan ÖNCE denetlenir: hem claim zaten hazır olsun hem de kilitliyken
+        // authorization policy değerlendirmesi bile yapılmadan (daha erken) reddedilsin.
+        app.UseMiddleware<SessionLockEnforcementMiddleware>();
+
         app.UseAuthorization();
 
         app.UseMiddleware<CurrentOrganizationUnitMiddleware>();
+        app.UseMiddleware<RequirePinSetupMiddleware>();
 
         app.UseSwagger();
         app.UseAbpSwaggerUI(options =>

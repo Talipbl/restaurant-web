@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Permissions;
 using Restaurant.Shared.Samples;
+using Restaurant.Shared.Security;
 using Shouldly;
 using Xunit;
 
@@ -179,5 +180,47 @@ public class KitchenPerformanceAppService_Authorization_Tests
         authorizeAttribute!.Policy.ShouldBe(
             expectedPolicy,
             $"KitchenPerformanceAppService.{methodName} '{authorizeAttribute.Policy}' policy'sini kullanıyor, beklenen '{expectedPolicy}'.");
+    }
+}
+
+/// <summary>bkz. REST-232 - UpdateSettingsAsync izin ister; GetSettingsAsync BİLİNÇLİ olarak izin GEREKTİRMEZ (her oturum açmış kullanıcı kendi şubesinin kilit süresini bilmeli).</summary>
+public class BranchSecuritySettingsAppService_Authorization_Tests
+{
+    [Fact]
+    public void UpdateSettingsAsync_Should_Require_ManageSettings_Permission()
+    {
+        var method = typeof(BranchSecuritySettingsAppService).GetMethod(nameof(BranchSecuritySettingsAppService.UpdateSettingsAsync));
+        method.ShouldNotBeNull();
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull();
+        authorizeAttribute!.Policy.ShouldBe(SharedPermissions.SessionLock.ManageSettings);
+    }
+
+    [Fact]
+    public void GetSettingsAsync_Should_Not_Require_A_Specific_Permission()
+    {
+        var method = typeof(BranchSecuritySettingsAppService).GetMethod(nameof(BranchSecuritySettingsAppService.GetSettingsAsync));
+        method.ShouldNotBeNull();
+
+        method!.GetCustomAttribute<AuthorizeAttribute>().ShouldBeNull(
+            "GetSettingsAsync herhangi bir oturum açmış kullanıcı için erişilebilir olmalı - frontend'in otomatik kilit zamanlayıcısı için.");
+    }
+}
+
+/// <summary>bkz. REST-234 - kilit denetim kaydı sorgusu ilgili izin olmadan erişilemez olmalıdır.</summary>
+public class SessionLockAuditLogAppService_Authorization_Tests
+{
+    [Fact]
+    public void GetListAsync_Should_Require_ViewAuditLog_Permission()
+    {
+        var method = typeof(SessionLockAuditLogAppService).GetMethod(nameof(SessionLockAuditLogAppService.GetListAsync));
+        method.ShouldNotBeNull();
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull();
+        authorizeAttribute!.Policy.ShouldBe(SharedPermissions.SessionLock.ViewAuditLog);
     }
 }

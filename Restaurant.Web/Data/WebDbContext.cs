@@ -100,6 +100,14 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<DayEndReport> DayEndReports { get; set; }
 
+    public DbSet<UserPin> UserPins { get; set; }
+
+    public DbSet<UserSessionLock> UserSessionLocks { get; set; }
+
+    public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
+
+    public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
+
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)
     {

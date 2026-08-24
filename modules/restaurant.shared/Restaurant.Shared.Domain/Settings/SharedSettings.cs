@@ -19,4 +19,11 @@ public static class SharedSettings
     /// DEĞİL; ayrı bir cross-module bağımlılık büyütmemek için ayar TÜKETİLDİĞİ YERDE tanımlandı.
     /// </summary>
     public const string KitchenPrepTimeThresholdMinutes = GroupName + ".KitchenPrepTimeThresholdMinutes";
+
+    /// <summary>
+    /// bkz. REST-231 - oturum kilidini PIN ile açmada izin verilen azami başarısız deneme sayısı.
+    /// Bu sayıya ulaşıldığında PIN yolu kapanır, kullanıcı tam girişe (kullanıcı adı + parola) düşer.
+    /// Varsayılan: 5.
+    /// </summary>
+    public const string MaxPinUnlockAttempts = GroupName + ".SessionLock.MaxPinUnlockAttempts";
 }

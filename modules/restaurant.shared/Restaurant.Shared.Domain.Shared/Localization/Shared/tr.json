@@ -64,8 +64,12 @@
     "Permission:SalesReport.ViewDensity": "Saatlik Yoğunluk Raporunu Görüntüle",
     "Permission:KitchenPerformance": "Mutfak Performansı",
     "Permission:KitchenPerformance.View": "Görüntüle",
+    "Permission:SessionLock": "Oturum Kilidi",
+    "Permission:SessionLock.ManageSettings": "Hareketsizlik Süresini Yönet",
+    "Permission:SessionLock.ViewAuditLog": "Kilit Denetim Kaydını Görüntüle",
     "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
     "Setting:KitchenPrepTimeThresholdMinutes": "Mutfak hazırlık süresi eşiği (dakika)",
+    "Setting:MaxPinUnlockAttempts": "PIN ile açmada azami başarısız deneme sayısı",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
@@ -92,6 +96,17 @@
 
     "Shared:DayEndReport:NotFound": "Bu iş günü için gün sonu raporu bulunamadı",
     "Shared:DayEndReport:AlreadyExists": "Bu iş günü için gün sonu raporu zaten üretilmiş",
-    "Shared:DayEndReport:BusinessDayNotClosed": "Yalnızca kapanmış bir güne ait rapor yeniden hesaplanabilir"
+    "Shared:DayEndReport:BusinessDayNotClosed": "Yalnızca kapanmış bir güne ait rapor yeniden hesaplanabilir",
+
+    "Shared:UserPin:AlreadySet": "PIN zaten belirlenmiş. Değiştirmek için mevcut PIN'inizi kullanın.",
+    "Shared:UserPin:NotSet": "Henüz bir PIN belirlemediniz",
+    "Shared:UserPin:InvalidCurrent": "Mevcut PIN yanlış",
+    "Shared:UserPin:InvalidFormat": "PIN 4 haneli rakamlardan oluşmalıdır",
+
+    "Shared:SessionLock:NotLocked": "Oturumunuz kilitli değil",
+    "Shared:SessionLock:InvalidPin": "PIN yanlış",
+    "Shared:SessionLock:PinAttemptsExceeded": "Çok fazla başarısız deneme. Lütfen kullanıcı adı ve parolanızla tekrar giriş yapın.",
+
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}"
   }
 }

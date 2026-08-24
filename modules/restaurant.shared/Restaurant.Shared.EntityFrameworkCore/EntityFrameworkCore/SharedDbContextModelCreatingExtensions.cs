@@ -123,5 +123,43 @@ public static class SharedDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.OrganizationUnitId, x.BusinessDate })
                 .HasDatabaseName("IX_DayEndReports_OrganizationUnitId_BusinessDate");
         });
+
+        builder.Entity<UserPin>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "UserPins", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.PinHash).IsRequired();
+        });
+
+        builder.Entity<UserSessionLock>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "UserSessionLocks", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+        });
+
+        builder.Entity<BranchSecuritySettings>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "BranchSecuritySettings", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+        });
+
+        builder.Entity<SessionLockAuditLog>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "SessionLockAuditLogs", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.EventType).HasConversion<int>();
+            b.Property(x => x.IpAddress).HasMaxLength(64);
+
+            // bkz. REST-234 - "başarısız PIN denemeleri terminal bazında sorgulanabiliyor" kabul
+            // kriteri; şube+kullanıcı+zaman kırılımlı sorgular bu indeksten yararlanır.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.UserId, x.EventType, x.CreationTime })
+                .HasDatabaseName("IX_SessionLockAuditLogs_OrganizationUnitId_UserId_EventType_CreationTime");
+        });
     }
 }

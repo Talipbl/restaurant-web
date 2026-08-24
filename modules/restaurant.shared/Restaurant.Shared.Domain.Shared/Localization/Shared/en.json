@@ -64,8 +64,12 @@
     "Permission:SalesReport.ViewDensity": "View Hourly Density Report",
     "Permission:KitchenPerformance": "Kitchen Performance",
     "Permission:KitchenPerformance.View": "View",
+    "Permission:SessionLock": "Session Lock",
+    "Permission:SessionLock.ManageSettings": "Manage Inactivity Timeout",
+    "Permission:SessionLock.ViewAuditLog": "View Lock Audit Log",
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
     "Setting:KitchenPrepTimeThresholdMinutes": "Kitchen prep time threshold (minutes)",
+    "Setting:MaxPinUnlockAttempts": "Maximum failed attempts for PIN unlock",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
@@ -92,6 +96,17 @@
 
     "Shared:DayEndReport:NotFound": "No day-end report found for this business day",
     "Shared:DayEndReport:AlreadyExists": "A day-end report has already been generated for this business day",
-    "Shared:DayEndReport:BusinessDayNotClosed": "Only a closed day's report can be regenerated"
+    "Shared:DayEndReport:BusinessDayNotClosed": "Only a closed day's report can be regenerated",
+
+    "Shared:UserPin:AlreadySet": "A PIN is already set. Use your current PIN to change it.",
+    "Shared:UserPin:NotSet": "You haven't set a PIN yet",
+    "Shared:UserPin:InvalidCurrent": "The current PIN is incorrect",
+    "Shared:UserPin:InvalidFormat": "The PIN must be exactly 4 digits",
+
+    "Shared:SessionLock:NotLocked": "Your session is not locked",
+    "Shared:SessionLock:InvalidPin": "Incorrect PIN",
+    "Shared:SessionLock:PinAttemptsExceeded": "Too many failed attempts. Please sign in again with your username and password.",
+
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "The inactivity lock timeout must be between {Min}-{Max} minutes, got: {InactivityLockTimeoutMinutes}"
   }
 }

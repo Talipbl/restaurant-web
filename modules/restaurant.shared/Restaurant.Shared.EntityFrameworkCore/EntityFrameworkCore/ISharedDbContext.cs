@@ -19,4 +19,12 @@ public interface ISharedDbContext : IEfCoreDbContext
     DbSet<CashMovement> CashMovements { get; }
 
     DbSet<DayEndReport> DayEndReports { get; }
+
+    DbSet<UserPin> UserPins { get; }
+
+    DbSet<UserSessionLock> UserSessionLocks { get; }
+
+    DbSet<BranchSecuritySettings> BranchSecuritySettings { get; }
+
+    DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; }
 }
