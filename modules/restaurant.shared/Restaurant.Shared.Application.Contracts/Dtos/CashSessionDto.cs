@@ -10,6 +10,8 @@ namespace Restaurant.Shared.Dtos
 
         public Guid CashierUserId { get; set; }
 
+        public string? CashierUserName { get; set; }
+
         public int Status { get; set; }
 
         public decimal OpeningFloat { get; set; }
@@ -18,9 +20,13 @@ namespace Restaurant.Shared.Dtos
 
         public Guid OpenedByUserId { get; set; }
 
+        public string? OpenedByUserName { get; set; }
+
         public DateTime? ClosedAt { get; set; }
 
         public Guid? ClosedByUserId { get; set; }
+
+        public string? ClosedByUserName { get; set; }
 
         public decimal? CountedCash { get; set; }
 

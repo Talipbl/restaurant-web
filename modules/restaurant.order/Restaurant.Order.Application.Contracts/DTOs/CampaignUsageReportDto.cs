@@ -87,5 +87,8 @@ namespace Restaurant.Order.Dtos
 
         /// <summary>SalesChannel enum değeri.</summary>
         public int? SalesChannel { get; set; }
+
+        /// <summary>Yalnız seçili kampanyanın satırları. Manuel indirim ve indirimsiz karşılaştırma setleri korunur.</summary>
+        public Guid? CampaignId { get; set; }
     }
 }

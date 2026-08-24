@@ -226,6 +226,9 @@ public class DepartmentAppService_Tests : ProductIntegrationTestBase
                 DepartmentId = department.Id
             });
 
+            var list = await _departmentAppService.GetListAsync(new GetDepartmentListInput());
+            list.Items.Single(item => item.Id == department.Id).AssignedVariantCount.ShouldBe(1);
+
             var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
             {
                 await _departmentAppService.DeleteAsync(department.Id);

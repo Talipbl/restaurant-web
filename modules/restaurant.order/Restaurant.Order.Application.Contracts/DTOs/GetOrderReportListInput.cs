@@ -26,5 +26,14 @@ namespace Restaurant.Order.Dtos
 
         /// <summary>SalesChannel enum değeri.</summary>
         public int? SalesChannel { get; set; }
+
+        /// <summary>OrderStatus enum değeri. Tarihsel raporda açık, kapanmış veya iptal edilen adisyonları ayırır.</summary>
+        public int? Status { get; set; }
+
+        /// <summary>Ham açılış saati (0-23); saatlik yoğunluk hücresinden adisyon detayına geçişte kullanılır.</summary>
+        public int? Hour { get; set; }
+
+        /// <summary>İş günü DayOfWeek değeri (0=Pazar...6=Cumartesi).</summary>
+        public int? BusinessDayOfWeek { get; set; }
     }
 }

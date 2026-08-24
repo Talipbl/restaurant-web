@@ -57,14 +57,24 @@ namespace Restaurant.Shared.Organizations
         public async Task<CashSessionDto?> GetCurrentAsync()
         {
             var session = await _cashSessionManager.GetOpenSessionAsync(CurrentUser.GetId());
-            return session == null ? null : ObjectMapper.Map<CashSession, CashSessionDto>(session);
+            return session == null ? null : (await MapSessionsWithUserNamesAsync(new List<CashSession> { session })).Single();
+        }
+
+        [Authorize(Policy = SharedPermissions.CashSessions.View)]
+        public async Task<List<CashSessionDto>> GetOpenForCurrentOrganizationUnitAsync()
+        {
+            var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
+            var sessions = await _cashSessionRepository.GetListAsync(session =>
+                session.OrganizationUnitId == organizationUnitId && session.Status == CashSessionStatus.Open);
+
+            return await MapSessionsWithUserNamesAsync(sessions.OrderBy(session => session.OpenedAt).ToList());
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.View)]
         public async Task<CashSessionDto> GetAsync(Guid id)
         {
             var session = await _cashSessionManager.GetSessionAsync(id);
-            var dto = ObjectMapper.Map<CashSession, CashSessionDto>(session);
+            var dto = (await MapSessionsWithUserNamesAsync(new List<CashSession> { session })).Single();
 
             if (session.Status == CashSessionStatus.Closed)
             {
@@ -91,7 +101,7 @@ namespace Restaurant.Shared.Organizations
             var session = await _cashSessionManager.OpenSessionAsync(
                 organizationUnitId, cashierId, input.OpeningFloat, cashierId, Clock.Now);
 
-            return ObjectMapper.Map<CashSession, CashSessionDto>(session);
+            return (await MapSessionsWithUserNamesAsync(new List<CashSession> { session })).Single();
         }
 
         /// <summary>
@@ -116,7 +126,7 @@ namespace Restaurant.Shared.Organizations
             var closed = await _cashSessionManager.CloseSessionAsync(
                 id, input.CountedCash, expectedCash, CurrentUser.GetId(), Clock.Now);
 
-            var dto = ObjectMapper.Map<CashSession, CashSessionDto>(closed);
+            var dto = (await MapSessionsWithUserNamesAsync(new List<CashSession> { closed })).Single();
             dto.PaymentBreakdown = breakdown;
             return dto;
         }
@@ -299,6 +309,31 @@ namespace Restaurant.Shared.Organizations
 
             var users = await _userRepository.GetListAsync(u => cashierUserIds.Contains(u.Id));
             return users.ToDictionary(u => u.Id, u => u.Name is { Length: > 0 } ? $"{u.Name} {u.Surname}".Trim() : u.UserName);
+        }
+
+        private async Task<List<CashSessionDto>> MapSessionsWithUserNamesAsync(List<CashSession> sessions)
+        {
+            var dtos = ObjectMapper.Map<List<CashSession>, List<CashSessionDto>>(sessions);
+            var userIds = sessions
+                .Select(session => (Guid?)session.CashierUserId)
+                .Concat(sessions.Select(session => (Guid?)session.OpenedByUserId))
+                .Concat(sessions.Select(session => session.ClosedByUserId))
+                .Where(id => id.HasValue)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToList();
+            var names = await ResolveCashierNamesAsync(userIds);
+
+            foreach (var dto in dtos)
+            {
+                dto.CashierUserName = names.GetValueOrDefault(dto.CashierUserId);
+                dto.OpenedByUserName = names.GetValueOrDefault(dto.OpenedByUserId);
+                dto.ClosedByUserName = dto.ClosedByUserId.HasValue
+                    ? names.GetValueOrDefault(dto.ClosedByUserId.Value)
+                    : null;
+            }
+
+            return dtos;
         }
 
         private static string BuildCsv(List<CashSessionReportItemDto> items)

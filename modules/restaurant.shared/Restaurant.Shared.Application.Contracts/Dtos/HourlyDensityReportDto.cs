@@ -35,6 +35,9 @@ namespace Restaurant.Shared.Dtos
 
         public int OrderCount { get; set; }
 
+        /// <summary>Fiilen satılan ürün satırı miktarları toplamı (iptal/ikram/zayi hariç).</summary>
+        public decimal SoldQuantity { get; set; }
+
         public decimal NetRevenueExcludingVat { get; set; }
 
         /// <summary>bkz. Jira "yoğunluk zirveleri" - RAPORDAKİ diğer hücrelerin ortalaması + 1 standart sapmanın üzerinde (REST-225'teki AYNI istatistiksel eşik).</summary>
@@ -108,5 +111,8 @@ namespace Restaurant.Shared.Dtos
         public DateOnly FromBusinessDate { get; set; }
 
         public DateOnly ToBusinessDate { get; set; }
+
+        /// <summary>ServiceType enum değeri; ısı haritası ve dönem karşılaştırmasını bu servis türüyle sınırlar.</summary>
+        public int? ServiceType { get; set; }
     }
 }

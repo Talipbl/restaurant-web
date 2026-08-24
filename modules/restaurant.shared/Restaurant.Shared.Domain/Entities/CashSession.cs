@@ -27,6 +27,9 @@ namespace Restaurant.Shared.Entities
 
         public CashSessionStatus Status { get; private set; }
 
+        /// <summary>
+        /// Kasiyer, oturum açarken kasada fiilen bulunan nakit miktarını girer (açılış fişi). Bu değer, kapanışta beklenen nakit hesabının başlangıç noktasıdır.
+        /// </summary>
         public decimal OpeningFloat { get; private set; }
 
         public DateTime OpenedAt { get; private set; }

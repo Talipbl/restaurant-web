@@ -18,9 +18,15 @@ namespace Restaurant.Shared.Dtos
 
         public Guid GeneratedByUserId { get; set; }
 
+        public string? GeneratedByUserName { get; set; }
+
+
         public DateTime? RegeneratedAt { get; set; }
 
         public Guid? RegeneratedByUserId { get; set; }
+
+        public string? RegeneratedByUserName { get; set; }
+
 
         public int RegenerationCount { get; set; }
 

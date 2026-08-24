@@ -59,15 +59,22 @@ namespace Restaurant.Shared.Organizations
             var variantIds = facts.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
             var departmentByVariant = (await _departmentAppService.GetVariantDepartmentsAsync(variantIds))
                 .ToDictionary(d => d.ProductVariantId);
+            var lines = facts.Lines
+                .Where(l => !input.ProductVariantId.HasValue || l.ProductVariantId == input.ProductVariantId.Value)
+                .Where(l => !input.Hour.HasValue || l.Hour == input.Hour.Value)
+                .Where(l => !input.DepartmentId.HasValue ||
+                    (departmentByVariant.TryGetValue(l.ProductVariantId, out var department) &&
+                     department.DepartmentId == input.DepartmentId.Value))
+                .ToList();
 
             return new KitchenPerformanceReportDto
             {
-                Overall = BuildMetrics(facts.Lines),
-                ByDepartment = BuildDepartmentBreakdown(facts.Lines, departmentByVariant),
-                ByVariant = BuildVariantBreakdown(facts.Lines),
-                ByHour = BuildHourlyBreakdown(facts.Lines),
+                Overall = BuildMetrics(lines),
+                ByDepartment = BuildDepartmentBreakdown(lines, departmentByVariant),
+                ByVariant = BuildVariantBreakdown(lines),
+                ByHour = BuildHourlyBreakdown(lines),
                 PrepTimeThresholdMinutes = thresholdMinutes,
-                OverThreshold = facts.Lines
+                OverThreshold = lines
                     .Where(l => l.PrepMinutes > thresholdMinutes)
                     .Select(l => new OverThresholdLineDto
                     {

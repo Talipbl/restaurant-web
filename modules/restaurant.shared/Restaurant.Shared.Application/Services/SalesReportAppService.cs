@@ -52,6 +52,7 @@ namespace Restaurant.Shared.Organizations
         public virtual async Task<SalesReportDto> GetAsync(GetSalesReportInput input)
         {
             var lineSales = await GetLineSalesAsync(input);
+            lineSales = await ApplyFiltersAsync(lineSales, input);
             return await BuildReportAsync(lineSales);
         }
 
@@ -116,6 +117,20 @@ namespace Restaurant.Shared.Organizations
             return await _orderReportAppService.GetBusinessDayLineSalesAsync(organizationUnitId, fromDateTime, toDateTime);
         }
 
+        private async Task<BusinessDayLineSalesDto> ApplyFiltersAsync(BusinessDayLineSalesDto source, GetSalesReportInput input)
+        {
+            var lines = source.Lines.AsEnumerable();
+            if (input.ProductVariantId.HasValue) lines = lines.Where(l => l.ProductVariantId == input.ProductVariantId.Value);
+            if (input.ServiceType.HasValue) lines = lines.Where(l => l.ServiceType == input.ServiceType.Value);
+            if (input.DepartmentId.HasValue)
+            {
+                var ids = source.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
+                var departments = (await _departmentAppService.GetVariantDepartmentsAsync(ids)).ToDictionary(x => x.ProductVariantId);
+                lines = lines.Where(l => departments.GetValueOrDefault(l.ProductVariantId)?.DepartmentId == input.DepartmentId.Value);
+            }
+            return new BusinessDayLineSalesDto { Lines = lines.ToList(), ModifierSelections = source.ModifierSelections };
+        }
+
         private async Task<(DateTime FromDateTime, DateTime ToDateTime)> ComputeBusinessDayRangeAsync(
             Guid organizationUnitId, DateOnly fromBusinessDate, DateOnly toBusinessDate)
         {
@@ -141,17 +156,23 @@ namespace Restaurant.Shared.Organizations
 
             var facts = await _orderReportAppService.GetHourlyDensityFactsAsync(organizationUnitId, fromDateTime, toDateTime);
 
+            if (input.ServiceType.HasValue)
+            {
+                facts.Orders = facts.Orders.Where(o => o.ServiceType == input.ServiceType.Value).ToList();
+                facts.Lines = facts.Lines.Where(l => l.ServiceType == input.ServiceType.Value).ToList();
+            }
+
             var variantIds = facts.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
             var departmentByVariant = (await _departmentAppService.GetVariantDepartmentsAsync(variantIds))
                 .ToDictionary(d => d.ProductVariantId);
 
             return new HourlyDensityReportDto
             {
-                Heatmap = BuildHeatmap(facts.Orders),
+                Heatmap = BuildHeatmap(facts.Orders, facts.Lines),
                 ByDepartmentHour = BuildDepartmentHourly(facts.Lines, departmentByVariant),
                 ByServiceTypeHour = BuildServiceTypeHourly(facts.Orders),
                 BySalesChannelHour = BuildSalesChannelHourly(facts.Orders),
-                PreviousPeriodComparison = await BuildPreviousPeriodComparisonAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate, facts.Orders)
+                PreviousPeriodComparison = await BuildPreviousPeriodComparisonAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate, facts.Orders, input.ServiceType)
             };
         }
 
@@ -168,7 +189,7 @@ namespace Restaurant.Shared.Organizations
         /// + 1 std sapmanın üzerindekiler zirve, altındakiler ölü olarak işaretlenir - REST-225/226'daki
         /// AYNI istatistiksel eşik deseni.
         /// </summary>
-        private static List<HeatmapCellDto> BuildHeatmap(List<OrderDensityFactDto> orders)
+        private static List<HeatmapCellDto> BuildHeatmap(List<OrderDensityFactDto> orders, List<LineDensityFactDto> lines)
         {
             var cells = new List<HeatmapCellDto>();
             for (var day = 0; day < 7; day++)
@@ -176,11 +197,13 @@ namespace Restaurant.Shared.Organizations
                 for (var hour = 0; hour < 24; hour++)
                 {
                     var cellOrders = orders.Where(o => o.DayOfWeek == day && o.Hour == hour).ToList();
+                    var cellLines = lines.Where(l => l.DayOfWeek == day && l.Hour == hour).ToList();
                     cells.Add(new HeatmapCellDto
                     {
                         DayOfWeek = day,
                         Hour = hour,
                         OrderCount = cellOrders.Count,
+                        SoldQuantity = cellLines.Sum(l => l.Quantity),
                         NetRevenueExcludingVat = cellOrders.Sum(o => o.NetRevenueExcludingVat)
                     });
                 }
@@ -254,7 +277,7 @@ namespace Restaurant.Shared.Organizations
 
         /// <summary>bkz. Jira "dönem karşılaştırması (bu hafta vs geçen hafta)" - girilen aralıkla AYNI uzunlukta, hemen ÖNCESİNDEKİ dönem.</summary>
         private async Task<PeriodComparisonDto> BuildPreviousPeriodComparisonAsync(
-            Guid organizationUnitId, DateOnly fromBusinessDate, DateOnly toBusinessDate, List<OrderDensityFactDto> currentOrders)
+            Guid organizationUnitId, DateOnly fromBusinessDate, DateOnly toBusinessDate, List<OrderDensityFactDto> currentOrders, int? serviceType)
         {
             var lengthDays = toBusinessDate.DayNumber - fromBusinessDate.DayNumber + 1;
             var previousTo = fromBusinessDate.AddDays(-1);
@@ -262,6 +285,10 @@ namespace Restaurant.Shared.Organizations
 
             var (previousFromDateTime, previousToDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, previousFrom, previousTo);
             var previousFacts = await _orderReportAppService.GetHourlyDensityFactsAsync(organizationUnitId, previousFromDateTime, previousToDateTime);
+            if (serviceType.HasValue)
+            {
+                previousFacts.Orders = previousFacts.Orders.Where(o => o.ServiceType == serviceType.Value).ToList();
+            }
 
             var currentOrderCount = currentOrders.Count;
             var currentRevenue = currentOrders.Sum(o => o.NetRevenueExcludingVat);
@@ -291,11 +318,11 @@ namespace Restaurant.Shared.Organizations
             var ci = CultureInfo.InvariantCulture;
 
             sb.AppendLine("== ISI HARITASI (GUN x SAAT) ==");
-            sb.AppendLine("DayOfWeek,Hour,OrderCount,NetRevenueExcludingVat,IsPeak,IsDead");
+            sb.AppendLine("DayOfWeek,Hour,OrderCount,SoldQuantity,NetRevenueExcludingVat,IsPeak,IsDead");
             foreach (var cell in report.Heatmap)
             {
                 sb.AppendLine(string.Join(",",
-                    cell.DayOfWeek, cell.Hour, cell.OrderCount, cell.NetRevenueExcludingVat.ToString(ci), cell.IsPeak, cell.IsDead));
+                    cell.DayOfWeek, cell.Hour, cell.OrderCount, cell.SoldQuantity.ToString(ci), cell.NetRevenueExcludingVat.ToString(ci), cell.IsPeak, cell.IsDead));
             }
 
             sb.AppendLine();

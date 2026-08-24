@@ -14,6 +14,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Volo.Abp.Users;
 
 namespace Restaurant.Shared.Organizations
@@ -24,24 +25,27 @@ namespace Restaurant.Shared.Organizations
         private readonly DayEndReportGenerator _dayEndReportGenerator;
         private readonly IRepository<BusinessDay, Guid> _businessDayRepository;
         private readonly IRepository<DayEndReport, Guid> _reportRepository;
+        private readonly IRepository<IdentityUser, Guid> _userRepository;
 
         public DayEndReportAppService(
             DayEndReportManager dayEndReportManager,
             DayEndReportGenerator dayEndReportGenerator,
             IRepository<BusinessDay, Guid> businessDayRepository,
-            IRepository<DayEndReport, Guid> reportRepository)
+            IRepository<DayEndReport, Guid> reportRepository,
+            IRepository<IdentityUser, Guid> userRepository)
         {
             _dayEndReportManager = dayEndReportManager;
             _dayEndReportGenerator = dayEndReportGenerator;
             _businessDayRepository = businessDayRepository;
             _reportRepository = reportRepository;
+            _userRepository = userRepository;
         }
 
         [Authorize(Policy = SharedPermissions.DayEndReports.View)]
         public async Task<DayEndReportDto> GetAsync(Guid id)
         {
             var report = await _dayEndReportManager.GetByBusinessDayIdAsync(id);
-            return MapToDto(report);
+            return await MapToDtoAsync(report);
         }
 
         [Authorize(Policy = SharedPermissions.DayEndReports.View)]
@@ -72,7 +76,7 @@ namespace Restaurant.Shared.Organizations
                 .Take(input.MaxResultCount)
                 .ToList();
 
-            return new PagedResultDto<DayEndReportDto>(totalCount, reports.Select(MapToDto).ToList());
+            return new PagedResultDto<DayEndReportDto>(totalCount, await Task.WhenAll(reports.Select(MapToDtoAsync)));
         }
 
         /// <summary>bkz. REST-219 kabul kriteri - yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
@@ -88,7 +92,7 @@ namespace Restaurant.Shared.Organizations
             }
 
             var report = await _dayEndReportGenerator.RegenerateAsync(businessDay, CurrentUser.GetId());
-            return MapToDto(report);
+            return await MapToDtoAsync(report);
         }
 
         [Authorize(Policy = SharedPermissions.DayEndReports.View)]
@@ -98,9 +102,13 @@ namespace Restaurant.Shared.Organizations
             return Encoding.UTF8.GetBytes(BuildText(dto));
         }
 
-        private static DayEndReportDto MapToDto(DayEndReport report)
+        private async Task<DayEndReportDto> MapToDtoAsync(DayEndReport report)
         {
-            return new DayEndReportDto
+            var userIds = new[] { report.GeneratedByUserId, report.RegeneratedByUserId }
+                .Where(id => id.HasValue || id != Guid.Empty).Select(id => id!.Value).Distinct().ToList();
+            var users = userIds.Count == 0 ? new Dictionary<Guid, IdentityUser>() :
+                (await _userRepository.GetListAsync(u => userIds.Contains(u.Id))).ToDictionary(u => u.Id);
+            var dto = new DayEndReportDto
             {
                 Id = report.Id,
                 BusinessDayId = report.BusinessDayId,
@@ -108,8 +116,10 @@ namespace Restaurant.Shared.Organizations
                 BusinessDate = report.BusinessDate,
                 GeneratedAt = report.GeneratedAt,
                 GeneratedByUserId = report.GeneratedByUserId,
+                GeneratedByUserName = users.GetValueOrDefault(report.GeneratedByUserId)?.UserName,
                 RegeneratedAt = report.RegeneratedAt,
                 RegeneratedByUserId = report.RegeneratedByUserId,
+                RegeneratedByUserName = report.RegeneratedByUserId.HasValue ? users.GetValueOrDefault(report.RegeneratedByUserId.Value)?.UserName : null,
                 RegenerationCount = report.RegenerationCount,
                 Sales = new DayEndReportSalesSectionDto
                 {
@@ -142,7 +152,9 @@ namespace Restaurant.Shared.Organizations
                     DepartmentBreakdown = DeserializeDepartmentBreakdown(report.DepartmentBreakdownJson)
                 }
             };
+            return dto;
         }
+
 
         private static List<AmountByKeyDto> DeserializeBreakdown(string json)
         {

@@ -173,7 +173,7 @@ namespace Restaurant.Shared.Organizations
             }
 
             var users = await _userRepository.GetListAsync(u => userIds.Contains(u.Id));
-            var userNameById = users.ToDictionary(u => u.Id, u => u.UserName);
+            var userNameById = users.ToDictionary(u => u.Id, u => $"{u.Name} {u.Surname}");
 
             foreach (var dto in dtos)
             {

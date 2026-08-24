@@ -30,6 +30,12 @@ namespace Restaurant.Shared.Controllers
             return await _cashSessionAppService.GetCurrentAsync();
         }
 
+        [HttpGet("open")]
+        public async Task<List<CashSessionDto>> GetOpenForCurrentOrganizationUnitAsync()
+        {
+            return await _cashSessionAppService.GetOpenForCurrentOrganizationUnitAsync();
+        }
+
         [HttpGet("{id}")]
         public async Task<CashSessionDto> GetAsync(Guid id)
         {
@@ -79,9 +85,10 @@ namespace Restaurant.Shared.Controllers
 
         /// <summary>bkz. REST-220 kabul kriteri "Dışa aktarım" - GetSessionReportAsync İLE AYNI filtre, tam liste, UTF-8 CSV.</summary>
         [HttpGet("report/export")]
-        public async Task<byte[]> ExportSessionReportAsync([FromQuery] GetCashSessionReportInput input)
+        public async Task<FileContentResult> ExportSessionReportAsync([FromQuery] GetCashSessionReportInput input)
         {
-            return await _cashSessionAppService.ExportSessionReportAsync(input);
+            var bytes = await _cashSessionAppService.ExportSessionReportAsync(input);
+            return File(bytes, "text/csv; charset=utf-8", $"kasa-mutabakat-{input.FromBusinessDate:yyyy-MM-dd}-{input.ToBusinessDate:yyyy-MM-dd}.csv");
         }
     }
 }

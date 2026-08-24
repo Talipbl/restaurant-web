@@ -84,6 +84,7 @@ public class CashSessionAppService_Authorization_Tests
 {
     [Theory]
     [InlineData(nameof(CashSessionAppService.GetCurrentAsync), SharedPermissions.CashSessions.View)]
+    [InlineData(nameof(CashSessionAppService.GetOpenForCurrentOrganizationUnitAsync), SharedPermissions.CashSessions.View)]
     [InlineData(nameof(CashSessionAppService.GetAsync), SharedPermissions.CashSessions.View)]
     [InlineData(nameof(CashSessionAppService.GetMovementsAsync), SharedPermissions.CashSessions.View)]
     [InlineData(nameof(CashSessionAppService.OpenAsync), SharedPermissions.CashSessions.Open)]

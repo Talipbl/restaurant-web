@@ -27,6 +27,8 @@ namespace Restaurant.Order.Dtos
 
         /// <summary>Hâlâ açık (kapanmamış, "unutulmuş" olabilecek) DineIn adisyon sayısı - ortalama süreden HARİÇ tutulur (bkz. Jira kuralı).</summary>
         public int StillOpenSessionCount { get; set; }
+
+        public List<LongTableSessionDto> OutlierSessions { get; set; } = new();
     }
 
     public class TableTurnoverItemDto
@@ -86,6 +88,8 @@ namespace Restaurant.Order.Dtos
         public decimal OccupancyRatePercent { get; set; }
     }
 
+    public class LongTableSessionDto { public Guid OrderId { get; set; } public string OrderNumber { get; set; } = string.Empty; public string TableNumber { get; set; } = string.Empty; public string? Zone { get; set; } public DateTime OpenedAt { get; set; } public DateTime ClosedAt { get; set; } public decimal SessionMinutes { get; set; } public decimal Revenue { get; set; } }
+
     /// <summary>bkz. GetCashSessionReportInput (REST-220) İLE AYNI iş günü aralığı deseni.</summary>
     public class GetTableTurnoverReportInput
     {
@@ -94,5 +98,8 @@ namespace Restaurant.Order.Dtos
         public DateOnly FromBusinessDate { get; set; }
 
         public DateOnly ToBusinessDate { get; set; }
+
+        public Guid? TableId { get; set; }
+        public string? Zone { get; set; }
     }
 }

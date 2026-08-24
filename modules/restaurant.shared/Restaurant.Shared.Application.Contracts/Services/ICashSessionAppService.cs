@@ -13,6 +13,9 @@ namespace Restaurant.Shared.Organizations
         /// <summary>Çağıran kullanıcının o an açık oturumu, yoksa null.</summary>
         Task<CashSessionDto?> GetCurrentAsync();
 
+        /// <summary>Seçili şubedeki açık kasa oturumları. Gün sonu öncesi yönetici mutabakatı için kullanılır.</summary>
+        Task<List<CashSessionDto>> GetOpenForCurrentOrganizationUnitAsync();
+
         Task<CashSessionDto> GetAsync(Guid id);
 
         Task<List<CashMovementDto>> GetMovementsAsync(Guid cashSessionId);

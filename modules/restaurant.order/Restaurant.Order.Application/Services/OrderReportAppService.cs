@@ -254,7 +254,9 @@ namespace Restaurant.Order.Services
                     {
                         DayOfWeek = dayOfWeek,
                         Hour = hour,
+                        ServiceType = (int)order.ServiceType,
                         ProductVariantId = line.ProductVariantId,
+                        Quantity = line.Quantity,
                         NetRevenueExcludingVat = line.LineTotal - line.TaxAmount
                     });
                 }
@@ -352,10 +354,11 @@ namespace Restaurant.Order.Services
 
             var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(
                 organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+            var dayStartHour = await _businessDayManager.GetDayStartHourAsync(organizationUnitId);
 
             var orders = await BuildFilteredOrderQueryAsync(
                 organizationUnitId, fromDateTime, toDateTime,
-                input.TableId, input.OpenedByUserId, input.ServiceType, input.SalesChannel);
+                input.TableId, input.OpenedByUserId, input.ServiceType, input.SalesChannel, input.Status, input.Hour, input.BusinessDayOfWeek, dayStartHour);
 
             var totalCount = orders.Count;
             var page = orders
@@ -459,10 +462,11 @@ namespace Restaurant.Order.Services
 
             var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(
                 organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
+            var dayStartHour = await _businessDayManager.GetDayStartHourAsync(organizationUnitId);
 
             var orders = await BuildFilteredOrderQueryAsync(
                 organizationUnitId, fromDateTime, toDateTime,
-                input.TableId, input.OpenedByUserId, input.ServiceType, input.SalesChannel);
+                input.TableId, input.OpenedByUserId, input.ServiceType, input.SalesChannel, input.Status, input.Hour, input.BusinessDayOfWeek, dayStartHour);
 
             var items = await BuildReportListItemsAsync(orders.OrderByDescending(o => o.CreationTime).ToList());
             return Encoding.UTF8.GetBytes(BuildCsv(items));
@@ -491,7 +495,7 @@ namespace Restaurant.Order.Services
         /// </summary>
         private async Task<List<OrderEntity>> BuildFilteredOrderQueryAsync(
             Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime,
-            Guid? tableId, Guid? openedByUserId, int? serviceType, int? salesChannel)
+            Guid? tableId, Guid? openedByUserId, int? serviceType, int? salesChannel, int? status, int? hour, int? businessDayOfWeek, int dayStartHour)
         {
             var queryable = await _orderRepository.GetQueryableAsync();
 
@@ -520,7 +524,15 @@ namespace Restaurant.Order.Services
                 queryable = queryable.Where(o => (int)o.SalesChannel == salesChannel.Value);
             }
 
-            return queryable.ToList();
+            if (status.HasValue)
+            {
+                queryable = queryable.Where(o => (int)o.Status == status.Value);
+            }
+
+            var orders = queryable.ToList();
+            if (hour.HasValue) orders = orders.Where(o => o.CreationTime.Hour == hour.Value).ToList();
+            if (businessDayOfWeek.HasValue) orders = orders.Where(o => (int)ComputeBusinessDate(o.CreationTime, dayStartHour).DayOfWeek == businessDayOfWeek.Value).ToList();
+            return orders;
         }
 
         /// <summary>bkz. REST-219 GrossLineAmount İLE AYNI formül (İkram/Zayi/İptal satırları dahil, indirimsiz brüt).</summary>
@@ -681,6 +693,10 @@ namespace Restaurant.Order.Services
                 .ToList();
 
             var campaignFacts = facts.Where(f => f.Line.CampaignId.HasValue).ToList();
+            if (input.CampaignId.HasValue)
+            {
+                campaignFacts = campaignFacts.Where(f => f.Line.CampaignId == input.CampaignId.Value).ToList();
+            }
             var manualFacts = facts.Where(f => f.Line.CampaignId == null && f.Line.DiscountAmount > 0).ToList();
             var noDiscountFacts = facts.Where(f => f.Line.CampaignId == null && f.Line.DiscountAmount == 0).ToList();
 
@@ -1117,6 +1133,8 @@ namespace Restaurant.Order.Services
             var longSessionThresholdMinutes = await SettingProvider.GetAsync<int>(OrderSettings.LongDineInSessionThresholdMinutes);
 
             var tables = await _tableRepository.GetListAsync(t => t.OrganizationUnitId == organizationUnitId);
+            if (input.TableId.HasValue) tables = tables.Where(t => t.Id == input.TableId.Value).ToList();
+            if (!string.IsNullOrWhiteSpace(input.Zone)) tables = tables.Where(t => t.Zone == input.Zone).ToList();
             var orders = await BuildDineInOrdersQueryAsync(organizationUnitId, fromDateTime, toDateTime);
 
             var hourlyMinutes = new Dictionary<int, decimal>();
@@ -1129,7 +1147,8 @@ namespace Restaurant.Order.Services
                 ByTable = tableFacts.Select(f => BuildTableItem(f, rangeMinutes)).OrderByDescending(x => x.OrderCount).ToList(),
                 ByZone = BuildZoneBreakdown(tableFacts, rangeMinutes),
                 ByHour = BuildHourlyBreakdown(hourlyMinutes, tables.Count),
-                StillOpenSessionCount = tableFacts.Sum(f => f.StillOpenCount)
+                StillOpenSessionCount = tableFacts.Sum(f => f.StillOpenCount),
+                OutlierSessions = orders.Where(o => o.ClosedAt.HasValue && (o.ClosedAt.Value - o.CreationTime).TotalMinutes > longSessionThresholdMinutes).Select(o => { var table = tables.First(t => t.Id == o.TableId!.Value); return new LongTableSessionDto { OrderId = o.Id, OrderNumber = o.OrderNumber, TableNumber = table.Number, Zone = table.Zone, OpenedAt = o.CreationTime, ClosedAt = o.ClosedAt!.Value, SessionMinutes = RoundMinutes((decimal)(o.ClosedAt.Value - o.CreationTime).TotalMinutes), Revenue = o.TotalAmount }; }).OrderByDescending(x => x.SessionMinutes).ToList()
             };
         }
 
@@ -1343,10 +1362,15 @@ namespace Restaurant.Order.Services
             var orderIds = orders.Select(o => o.Id).ToHashSet();
             var payments = (await _paymentRepository.GetListAsync(p => orderIds.Contains(p.OrderId)))
                 .Where(p => p.Tip > 0)
+                .Where(p => !input.StaffUserId.HasValue || p.ReceivedByUserId == input.StaffUserId.Value)
+                .Where(p => !input.Hour.HasValue || p.PaidAt.Hour == input.Hour.Value)
                 .ToList();
 
             var totalTipAmount = payments.Sum(p => p.Tip);
-            var totalRevenue = orders.Sum(o => o.TotalAmount);
+            // Personel/saat filtresinde bahşiş oranının paydası da aynı kapsamdaki ödeme alınmış
+            // siparişlerdir; aksi halde daraltılmış bahşiş, tüm dönemin cirosuna bölünürdü.
+            var filteredOrderIds = payments.Select(p => p.OrderId).ToHashSet();
+            var totalRevenue = orders.Where(o => filteredOrderIds.Contains(o.Id)).Sum(o => o.TotalAmount);
             var cashTipCountsTowardCashRegister = await SettingProvider.GetAsync<bool>(SharedSettings.TipsCountTowardCash);
 
             return new TipReportDto
@@ -1468,6 +1492,10 @@ namespace Restaurant.Order.Services
                 .Union(payments.Where(p => p.ReceivedByUserId.HasValue).Select(p => p.ReceivedByUserId!.Value))
                 .Distinct()
                 .ToList();
+            if (input.StaffUserId.HasValue)
+            {
+                staffIds = staffIds.Where(id => id == input.StaffUserId.Value).ToList();
+            }
 
             var items = staffIds
                 .Select(staffId => BuildStaffPerformanceItem(staffId, orders, payments))

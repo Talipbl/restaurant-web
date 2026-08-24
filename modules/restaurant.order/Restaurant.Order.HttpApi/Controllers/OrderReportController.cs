@@ -85,9 +85,10 @@ namespace Restaurant.Order.Controllers
 
         /// <summary>bkz. REST-221 kabul kriteri "Yazdırma / dışa aktarım".</summary>
         [HttpGet("orders/export")]
-        public async Task<byte[]> ExportOrderReportAsync([FromQuery] GetOrderReportListInput input)
+        public async Task<FileContentResult> ExportOrderReportAsync([FromQuery] GetOrderReportListInput input)
         {
-            return await _orderReportAppService.ExportOrderReportAsync(input);
+            var bytes = await _orderReportAppService.ExportOrderReportAsync(input);
+            return File(bytes, "text/csv; charset=utf-8", $"adisyon-raporu-{input.FromBusinessDate:yyyy-MM-dd}-{input.ToBusinessDate:yyyy-MM-dd}.csv");
         }
 
         /// <summary>bkz. REST-228 - kampanya bazında kullanım/indirim/marj kırılımı.</summary>

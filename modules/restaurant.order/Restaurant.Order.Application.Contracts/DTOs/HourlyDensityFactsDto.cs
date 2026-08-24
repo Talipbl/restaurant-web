@@ -57,7 +57,12 @@ namespace Restaurant.Order.Dtos
 
         public int Hour { get; set; }
 
+        /// <summary>Satırın ait olduğu siparişin servis tipi; servis türü filtresinde adet metriğini de doğru daraltmak için gereklidir.</summary>
+        public int ServiceType { get; set; }
+
         public Guid ProductVariantId { get; set; }
+
+        public decimal Quantity { get; set; }
 
         public decimal NetRevenueExcludingVat { get; set; }
     }

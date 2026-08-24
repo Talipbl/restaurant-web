@@ -82,5 +82,11 @@ namespace Restaurant.Order.Dtos
         public DateOnly FromBusinessDate { get; set; }
 
         public DateOnly ToBusinessDate { get; set; }
+
+        /// <summary>Ödemeyi tahsil eden kullanıcı. Boşsa tüm kullanıcılar.</summary>
+        public Guid? StaffUserId { get; set; }
+
+        /// <summary>Ödeme saati (0-23). Ayrı vardiya modeli olmadığından vardiya ekseni olarak kullanılır.</summary>
+        public int? Hour { get; set; }
     }
 }

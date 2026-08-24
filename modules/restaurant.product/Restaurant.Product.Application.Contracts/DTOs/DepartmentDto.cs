@@ -12,5 +12,8 @@ namespace Restaurant.Products.Dtos
         public bool IsActive { get; set; }
 
         public int DisplayOrder { get; set; }
+
+        /// <summary>Bu departmana atanmış ürün varyantlarının sayısıdır.</summary>
+        public int AssignedVariantCount { get; set; }
     }
 }

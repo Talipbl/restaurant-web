@@ -85,5 +85,7 @@ namespace Restaurant.Order.Dtos
 
         /// <summary>bkz. Jira "vardiya filtresi" - bu sistemde ayrı bir Vardiya (Shift) kavramı YOK; CashSession (REST-216) en yakın karşılık. Verilirse yalnızca o oturumda ÖDEMESİ olan adisyonlar dahil edilir.</summary>
         public Guid? CashSessionId { get; set; }
+
+        public Guid? StaffUserId { get; set; }
     }
 }

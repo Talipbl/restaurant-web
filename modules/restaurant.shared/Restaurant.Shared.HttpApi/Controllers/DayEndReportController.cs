@@ -43,9 +43,10 @@ namespace Restaurant.Shared.Controllers
 
         /// <summary>bkz. REST-219 kabul kriteri "Yazdırma / dışa aktarım desteği".</summary>
         [HttpGet("{id}/export")]
-        public async Task<byte[]> ExportAsync(Guid id)
+        public async Task<FileContentResult> ExportAsync(Guid id)
         {
-            return await _dayEndReportAppService.ExportAsync(id);
+            var bytes = await _dayEndReportAppService.ExportAsync(id);
+            return File(bytes, "text/plain; charset=utf-8", $"gun-sonu-z-raporu-{id}.txt");
         }
     }
 }

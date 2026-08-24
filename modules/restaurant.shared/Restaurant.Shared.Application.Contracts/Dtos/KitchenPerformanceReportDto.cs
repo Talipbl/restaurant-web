@@ -88,5 +88,14 @@ namespace Restaurant.Shared.Dtos
         public DateOnly FromBusinessDate { get; set; }
 
         public DateOnly ToBusinessDate { get; set; }
+
+        /// <summary>Yalnız bu gelir merkezine bağlı varyantlar. Boşsa tüm departmanlar.</summary>
+        public Guid? DepartmentId { get; set; }
+
+        /// <summary>Yalnız seçili ürün varyantı. Boşsa tüm varyantlar.</summary>
+        public Guid? ProductVariantId { get; set; }
+
+        /// <summary>FiredAt saati (0-23). Boşsa tüm saatler.</summary>
+        public int? Hour { get; set; }
     }
 }
