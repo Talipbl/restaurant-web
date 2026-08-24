@@ -12,6 +12,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Volo.Abp.Users;
 
 namespace Restaurant.Shared.Organizations
@@ -20,6 +21,7 @@ namespace Restaurant.Shared.Organizations
     {
         private readonly BusinessDayManager _businessDayManager;
         private readonly IRepository<BusinessDay, Guid> _businessDayRepository;
+        private readonly IRepository<IdentityUser, Guid> _userRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IOrderAppService _orderAppService;
         private readonly CashSessionManager _cashSessionManager;
@@ -28,6 +30,7 @@ namespace Restaurant.Shared.Organizations
         public BusinessDayAppService(
             BusinessDayManager businessDayManager,
             IRepository<BusinessDay, Guid> businessDayRepository,
+            IRepository<IdentityUser, Guid> userRepository,
             ICurrentOrganizationUnit currentOu,
             IOrderAppService orderAppService,
             CashSessionManager cashSessionManager,
@@ -35,6 +38,7 @@ namespace Restaurant.Shared.Organizations
         {
             _businessDayManager = businessDayManager;
             _businessDayRepository = businessDayRepository;
+            _userRepository = userRepository;
             _currentOu = currentOu;
             _orderAppService = orderAppService;
             _cashSessionManager = cashSessionManager;
@@ -47,7 +51,14 @@ namespace Restaurant.Shared.Organizations
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
             var openDay = await _businessDayManager.GetOpenDayAsync(organizationUnitId);
 
-            return openDay == null ? null : ObjectMapper.Map<BusinessDay, BusinessDayDto>(openDay);
+            if (openDay == null)
+            {
+                return null;
+            }
+
+            var dto = ObjectMapper.Map<BusinessDay, BusinessDayDto>(openDay);
+            await PopulateUserNamesAsync(new List<BusinessDayDto> { dto });
+            return dto;
         }
 
         /// <summary>Geçmiş iş günü kayıtları, en yeni önce (bkz. REST-215 kabul kriteri - kim ne zaman açmış/kapatmış).</summary>
@@ -68,6 +79,7 @@ namespace Restaurant.Shared.Organizations
                 .ToList();
 
             var dtos = ObjectMapper.Map<List<BusinessDay>, List<BusinessDayDto>>(days);
+            await PopulateUserNamesAsync(dtos);
             return new PagedResultDto<BusinessDayDto>(totalCount, dtos);
         }
 
@@ -77,7 +89,9 @@ namespace Restaurant.Shared.Organizations
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
             var day = await _businessDayManager.OpenDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);
-            return ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
+            var dto = ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
+            await PopulateUserNamesAsync(new List<BusinessDayDto> { dto });
+            return dto;
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Close)]
@@ -112,7 +126,9 @@ namespace Restaurant.Shared.Organizations
             // garanti edilir (ayrı bir kontrol tekrarına gerek yok).
             await _dayEndReportGenerator.GenerateForClosedDayAsync(day, CurrentUser.GetId());
 
-            return ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
+            var dto = ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
+            await PopulateUserNamesAsync(new List<BusinessDayDto> { dto });
+            return dto;
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.ManageSettings)]
@@ -139,6 +155,34 @@ namespace Restaurant.Shared.Organizations
                 OrganizationUnitId = settings.OrganizationUnitId,
                 DayStartHour = settings.DayStartHour
             };
+        }
+
+        private async Task PopulateUserNamesAsync(List<BusinessDayDto> dtos)
+        {
+            var userIds = dtos
+                .Select(d => (Guid?)d.OpenedByUserId)
+                .Concat(dtos.Select(d => d.ClosedByUserId))
+                .Where(id => id.HasValue)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToList();
+
+            if (userIds.Count == 0)
+            {
+                return;
+            }
+
+            var users = await _userRepository.GetListAsync(u => userIds.Contains(u.Id));
+            var userNameById = users.ToDictionary(u => u.Id, u => u.UserName);
+
+            foreach (var dto in dtos)
+            {
+                dto.OpenedByUserName = userNameById.GetValueOrDefault(dto.OpenedByUserId);
+                if (dto.ClosedByUserId.HasValue)
+                {
+                    dto.ClosedByUserName = userNameById.GetValueOrDefault(dto.ClosedByUserId.Value);
+                }
+            }
         }
     }
 }

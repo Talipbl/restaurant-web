@@ -16,8 +16,12 @@ namespace Restaurant.Shared.Dtos
 
         public Guid OpenedByUserId { get; set; }
 
+        public string? OpenedByUserName { get; set; }
+
         public DateTime? ClosedAt { get; set; }
 
         public Guid? ClosedByUserId { get; set; }
+
+        public string? ClosedByUserName { get; set; }
     }
 }
