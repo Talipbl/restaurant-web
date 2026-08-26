@@ -263,3 +263,17 @@ Restaurant.Web/Logs/*
 
 # Use abp install-libs to restore.
 **/wwwroot/libs/*
+
+# React (restaurant-web-ui) build çıktısı buraya kopyalanıyor/deploy
+# ediliyor; derlenmiş varlık repoya commit'lenmez, FED-159 pipeline'ı her build'de üretir.
+Restaurant.Web/wwwroot/app/
+
+# Api dokümantasyonu (Swashbuckle) build çıktısı buraya kopyalanıyor/deploy
+docs
+
+# mkcert ile üretilen dev sertifikası + anahtarı, o makinenin yerel
+# mkcert CA'sına bağlı; başka bir geliştiricide işe yaramaz (openiddict.pfx'in aksine, bu
+# BİLİNÇLİ OLARAK commit'lenMEZ) - her geliştirici etc/dev-cert/generate-dev-cert.ps1'i kendi
+# makinesinde çalıştırmalı.
+etc/dev-cert/localhost-dev.pem
+etc/dev-cert/localhost-dev-key.pem

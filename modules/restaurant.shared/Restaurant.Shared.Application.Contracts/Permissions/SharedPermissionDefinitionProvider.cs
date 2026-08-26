@@ -1,6 +1,7 @@
 using Restaurant.Shared.Localization;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Shared.Permissions;
 
@@ -121,6 +122,21 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         sessionLockPermission.AddChild(
             SharedPermissions.SessionLock.ViewAuditLog,
             L("Permission:SessionLock.ViewAuditLog"));
+
+       var tenantDomainsPermission = sharedGroup.AddPermission(
+            SharedPermissions.TenantDomains.Default,
+            L("Permission:TenantDomains"),
+            MultiTenancySides.Host);
+
+        tenantDomainsPermission.AddChild(
+            SharedPermissions.TenantDomains.Create,
+            L("Permission:TenantDomains.Create"),
+            MultiTenancySides.Host);
+
+        tenantDomainsPermission.AddChild(
+            SharedPermissions.TenantDomains.Delete,
+            L("Permission:TenantDomains.Delete"),
+            MultiTenancySides.Host);
     }
     private static LocalizableString L(string name)
     {

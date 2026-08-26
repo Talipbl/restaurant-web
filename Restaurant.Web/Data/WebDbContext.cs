@@ -11,6 +11,7 @@ using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.MultiTenancy;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
@@ -107,6 +108,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
 
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
+
+    public DbSet<TenantDomain> TenantDomains { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

@@ -501,19 +501,6 @@ input[type="password"]:-webkit-autofill:active {
     font-weight: 700 !important;
 }
 
-.tenant-switch-link {
-    color: #cbd5e1 !important;
-    text-decoration: underline !important;
-    font-weight: 600 !important;
-    cursor: pointer !important;
-    font-size: 0.8rem !important;
-    transition: color 0.15s ease !important;
-}
-
-.tenant-switch-link:hover {
-    color: #ffffff !important;
-}
-
 /* Kayıt Ol */
 .register-prompt-box {
     display: flex !important;

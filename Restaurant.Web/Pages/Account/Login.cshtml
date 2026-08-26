@@ -28,7 +28,6 @@
 {
     <abp-script-bundle name="@typeof(LoginModel).FullName">
         <abp-script src="/Pages/Account/Login.js" />
-        <abp-script src="/Pages/Abp/MultiTenancy/tenant-switch.js" />
     </abp-script-bundle>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -189,29 +188,6 @@
                         </button>
                     }
                 </form>
-            }
-
-            <!-- Kurum (Tenant) Seçimi -->
-            <div class="tenant-selector-card">
-                <div class="tenant-details">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 21h18"></path>
-                        <path d="M5 21V7l8-4v18"></path>
-                        <path d="M19 21V11l-6-4"></path>
-                    </svg>
-                    <span class="tenant-label">Kurum:</span>
-                    <span class="tenant-current-name">@(CurrentTenant.IsAvailable ? CurrentTenant.Name : "Varsayılan")</span>
-                </div>
-                <a href="#" id="AbpTenantSwitchLink" class="tenant-switch-link">Değiştir</a>
-            </div>
-
-            <!-- Kayıt Ol Linki (Aktifse) -->
-            @if (await SettingProvider.IsTrueAsync(AccountSettingNames.IsSelfRegistrationEnabled))
-            {
-                <div class="register-prompt-box">
-                    <span>@L["AreYouANewUser"]</span>
-                    <a href="@Url.Page("./Register", new { returnUrl = Model.ReturnUrl, returnUrlHash = Model.ReturnUrlHash })" class="register-action-link">@L["Register"]</a>
-                </div>
             }
 
             <!-- Harici Kimlik Sağlayıcılar -->

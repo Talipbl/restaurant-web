@@ -104,6 +104,59 @@ abp install-libs
 
 > This command installs all NPM packages for MVC/Razor Pages and Blazor Server UIs and this command is already run by the ABP CLI, so most of the time you don't need to run this command manually.
 
+### Building the React UI (`/app`)
+
+The React application (`restaurant-web-ui`) lives in a **separate git repository** and is served same-origin under `/app` by this application (see FED-155/FED-158). It is not part of this solution's build — you need a sibling checkout:
+
+```
+some-folder/
+├── restaurant-web/       (this repo)
+└── restaurant-web-ui/    (React repo)
+```
+
+For local development against a running backend, run the UI's own dev server (`npm run dev` in `restaurant-web-ui`) — see that repo's README for its dev proxy setup.
+
+To produce a working `/app` inside **this** application (e.g. to test the same-origin build locally, or as part of `build-images-locally.ps1` below), the order matters:
+
+```bash
+# 1. Build the React app
+cd ../restaurant-web-ui
+npm ci
+npm run build
+
+# 2. Copy the output into wwwroot/app
+rm -rf ../restaurant-web/Restaurant.Web/wwwroot/app
+cp -r dist ../restaurant-web/Restaurant.Web/wwwroot/app
+
+# 3. Build/publish the backend AFTER copying — not before
+cd ../restaurant-web/Restaurant.Web
+dotnet build   # or dotnet publish -c Release
+```
+
+> **Why the order matters:** this project serves static assets via `MapAbpStaticAssets()` (ASP.NET Core's `MapStaticAssets()`), which resolves files from a static-web-assets manifest generated **at build time** — not by scanning the filesystem at request time. If you copy the UI's `dist/` into `wwwroot/app` *after* the last `dotnet build`/`publish`, the new files are invisible to that manifest: requests for `/app/assets/*.js` return `200 OK` with the SPA fallback's `text/html` instead of the actual script (not a 404 — this silently breaks the app and is easy to miss). Always build/publish the backend *after* the UI files are in place.
+
+`wwwroot/app/` is build output and is gitignored — never commit it.
+
+#### Dev certificate (`/app` and tenant subdomains)
+
+Once `restaurant-web-ui`'s own dev server (`npm run dev`) is used for day-to-day frontend work (see that repo's README), both it and this backend need a **shared, trusted HTTPS certificate** that covers `localhost` and every tenant subdomain (`{slug}.localhost`) you test with — because a same-origin, cookie-based session (see FED-155/160) only works over HTTPS.
+
+`dotnet dev-certs https` only covers `localhost`, and a `*.localhost` wildcard cert **does not work** — Chromium-family browsers reject second-level wildcards for `.localhost` (`ERR_CERT_COMMON_NAME_INVALID`, confirmed live in FED-157/163) even though `mkcert` will generate one without complaint. Instead, generate a certificate listing every tenant subdomain explicitly:
+
+```bash
+# requires mkcert (https://github.com/FiloSottile/mkcert) — run `mkcert -install` once first
+cd etc/dev-cert
+./generate-dev-cert.ps1
+```
+
+This produces `localhost-dev.pem` / `localhost-dev-key.pem` in `etc/dev-cert/` (gitignored — the cert is tied to your machine's local `mkcert` CA and is useless to anyone else, unlike the committed `openiddict.pfx`). `appsettings.Development.json` already points Kestrel at these files. If you add a new dev tenant, pass its slug too:
+
+```bash
+./generate-dev-cert.ps1 -TenantSlugs @('yildiz-restoran', 'talip', 'talip-2', 'yalcin', 'restoranta', 'your-new-tenant')
+```
+
+`restaurant-web-ui`'s `vite.config.ts` reads the same files by default (assuming the sibling-checkout layout above).
+
 ## Deploying the application
 
 Deploying an ABP application follows the same process as deploying any .NET or ASP.NET Core application. However, there are important considerations to keep in mind. For detailed guidance, refer to ABP's [deployment documentation](https://abp.io/docs/latest/Deployment/Index).
@@ -115,6 +168,8 @@ The application provides the related `Dockerfiles` and `docker-compose` file wit
 #### Creating the Docker images
 
 Navigate to [etc/build](./etc/build) folder and run the `build-images-locally.ps1` script. You can examine the script to set **image tag** for your images. It is `latest` by default.
+
+This script also builds the React UI first and copies it into `wwwroot/app` (in the correct order — see [Building the React UI](#building-the-react-ui-app) above) before publishing and building the image, so the resulting image serves `/app` out of the box. It expects `restaurant-web-ui` as a sibling checkout by default; pass `-UiRepoPath <path>` to point elsewhere. `wwwroot/app/version.json` records which UI and backend commits went into the image.
 
 #### Running the Docker images using Docker-Compose
 

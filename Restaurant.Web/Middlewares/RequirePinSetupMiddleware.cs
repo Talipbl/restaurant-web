@@ -5,12 +5,9 @@ using Volo.Abp.Users;
 namespace Restaurant.Shared.Web.Middlewares
 {
     /// <summary>
-    /// bkz. REST-230 - PIN'i olmayan kullanıcının API isteklerini engeller. Zorunlu yönlendirme
-    /// bilinçli olarak burada, tek bir yerden uygulanır - tek tek endpoint'lere if dağıtılmaz.
-    ///
     /// Sadece API çağrılarını (React SPA) kapsar; Razor Pages (/Account/* dahil) bu kontrolün
     /// dışındadır - login akışı hâlâ Razor Pages'te ve PIN kavramına bağımlı değil. React tarafı
-    /// 428 yanıtını yakalayıp kullanıcıyı PIN kurulum ekranına yönlendirir (bkz. Jira kararı).
+    /// 428 yanıtını yakalayıp kullanıcıyı PIN kurulum ekranına yönlendirir.
     /// </summary>
     public class RequirePinSetupMiddleware : IMiddleware, ITransientDependency
     {
@@ -18,6 +15,8 @@ namespace Restaurant.Shared.Web.Middlewares
 
         /// <summary>PIN durumu/kurulum uçlarının kendisi - aksi halde kullanıcı PIN'i hiç belirleyemez.</summary>
         private const string ExcludedPinApiPathPrefix = "/api/shared/user-pin";
+
+        private const string ExcludedAppConfigApiPath = "/api/abp/application-configuration";
 
         private readonly ICurrentUser _currentUser;
         private readonly UserPinManager _userPinManager;
@@ -32,7 +31,8 @@ namespace Restaurant.Shared.Web.Middlewares
         {
             if (!_currentUser.IsAuthenticated
                 || !context.Request.Path.StartsWithSegments(ApiPathPrefix, StringComparison.OrdinalIgnoreCase)
-                || context.Request.Path.StartsWithSegments(ExcludedPinApiPathPrefix, StringComparison.OrdinalIgnoreCase))
+                || context.Request.Path.StartsWithSegments(ExcludedPinApiPathPrefix, StringComparison.OrdinalIgnoreCase)
+                || context.Request.Path.StartsWithSegments(ExcludedAppConfigApiPath, StringComparison.OrdinalIgnoreCase))
             {
                 await next(context);
                 return;

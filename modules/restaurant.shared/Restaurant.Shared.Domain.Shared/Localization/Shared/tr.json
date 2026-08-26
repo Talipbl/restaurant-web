@@ -67,6 +67,9 @@
     "Permission:SessionLock": "Oturum Kilidi",
     "Permission:SessionLock.ManageSettings": "Hareketsizlik Süresini Yönet",
     "Permission:SessionLock.ViewAuditLog": "Kilit Denetim Kaydını Görüntüle",
+    "Permission:TenantDomains": "Kiracı Alan Adları",
+    "Permission:TenantDomains.Create": "Oluştur",
+    "Permission:TenantDomains.Delete": "Sil",
     "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
     "Setting:KitchenPrepTimeThresholdMinutes": "Mutfak hazırlık süresi eşiği (dakika)",
     "Setting:MaxPinUnlockAttempts": "PIN ile açmada azami başarısız deneme sayısı",
@@ -107,6 +110,15 @@
     "Shared:SessionLock:InvalidPin": "PIN yanlış",
     "Shared:SessionLock:PinAttemptsExceeded": "Çok fazla başarısız deneme. Lütfen kullanıcı adı ve parolanızla tekrar giriş yapın.",
 
-    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}"
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}",
+
+    "Shared:TenantDomain:InvalidHostname": "'{Hostname}' geçerli bir alan adı değil.",
+    "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' kök alan adı ({RootDomain}) altında olduğu için özel alan adı olarak eklenemez.",
+    "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' zaten başka bir kiracıya kayıtlı.",
+    "Shared:TenantDomain:NotFound": "Alan adı kaydı bulunamadı: {Id}",
+
+    "Shared:TenantDomain:Verification:RecordNotFound": "'{0}' adında bir TXT kaydı bulunamadı. DNS sağlayıcınızda bu kaydı ekleyip birkaç dakika bekleyin, sonra tekrar deneyin.",
+    "Shared:TenantDomain:Verification:ValueMismatch": "TXT kaydı bulundu ama değeri beklenenle eşleşmiyor. Kaydın değerini kontrol edin.",
+    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin."
   }
 }

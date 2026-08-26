@@ -1,9 +1,8 @@
 using Localization.Resources.AbpUi;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System.Threading.RateLimiting;
 using Microsoft.OpenApi.Models;
 using OpenIddict.Validation.AspNetCore;
 using Restaurant.Inventory;
@@ -28,7 +27,11 @@ using Restaurant.Web.Data;
 using Restaurant.Web.HealthChecks;
 using Restaurant.Web.Localization;
 using Restaurant.Web.Menus;
+using Restaurant.Web.MultiTenancy;
+using Restaurant.Shared.MultiTenancy;
 using Restaurant.Web.Settings;
+using System.Net;
+using System.Threading.RateLimiting;
 using Volo.Abp;
 using Volo.Abp.Account;
 using Volo.Abp.Account.Web;
@@ -45,6 +48,7 @@ using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.Autofac;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
@@ -90,8 +94,6 @@ namespace Restaurant.Web;
     // ABP Framework packages
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpAutofacModule),
-    // ABP'nin hazır modülleri (Identity, Account, TenantManagement...) kendi iç eşlemeleri için
-    // AutoMapper kullanmaya devam eder; bu çözümün kendi modülleri Mapster'a geçti.
     typeof(AbpAutoMapperModule),
     typeof(AbpCachingModule),
     typeof(AbpSwashbuckleModule),
@@ -231,9 +233,13 @@ public class WebModule : AbpModule
             context.Services.Replace(ServiceDescriptor.Singleton<IEmailSender, NullEmailSender>());
         }
 
+        // Tenant.Name'in DNS-safe slug formatında olmasını ve rezerve listedeki adları almamasını zorunlu kılar.
+        context.Services.Replace(ServiceDescriptor.Transient<ITenantValidator, RestaurantTenantValidator>());
+
         ConfigureStudio(hostingEnvironment);
         ConfigureAuthentication(context);
-        ConfigureMultiTenancy();
+        ConfigureForwardedHeaders(context.Services, configuration);
+        ConfigureMultiTenancy(hostingEnvironment, configuration);
         ConfigureUrls(configuration);
         ConfigureBundles();
         ConfigureHealthChecks(context);
@@ -252,31 +258,19 @@ public class WebModule : AbpModule
             options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
         });
 
-        // DTO properties without [Required] (e.g. optional string/List fields such as
-        // Description, ImageUrl, UnitConversions) would otherwise be treated as implicitly
-        // required by MVC because Nullable is enabled project-wide, causing "field is
-        // required" validation errors for fields that were never meant to be mandatory.
         Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
         {
             options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-
-            // HTML5 number inputs always post period-decimal values; under the "tr" request
-            // culture the default binder would otherwise misparse them (see
-            // InvariantNumberModelBinderProvider for details).
             options.ModelBinderProviders.Insert(0, new Restaurant.Web.ModelBinding.InvariantNumberModelBinderProvider());
         });
-
-        // BusinessException.Message is always sent to the client regardless of this setting -
-        // ABP treats it as a user-friendly exception by design. Leave this at its default (false)
-        // so raw exception details (stack traces) are never leaked to the browser; ABP's default
-        // AJAX error popup (abp.jquery.js showError) displays error.details verbatim when present,
-        // and this option is what populates that field for every exception, not just unhandled ones.
     }
 
     private static void ConfigureCookie(ServiceConfigurationContext context)
     {
         context.Services.ConfigureApplicationCookie(options =>
         {
+            options.Cookie.Domain = null;
+
             options.Events.OnRedirectToLogin = ctx =>
             {
                 if (ctx.Request.Path.StartsWithSegments("/api"))
@@ -301,11 +295,7 @@ public class WebModule : AbpModule
                 return Task.CompletedTask;
             };
 
-            // bkz. REST-231 - "Kilit ile çıkış AYRI eylemlerdir... çıkış kilit bırakmaz". Bu tek,
-            // framework düzeyindeki hook (SignOutAsync her zaman buradan geçer - Logout sayfası,
-            // OpenIddict end-session akışı vb. fark etmeksizin) sayesinde çıkış her zaman kalıcı
-            // kilit state'ini de temizler; aksi halde bir sonraki TAM giriş (kullanıcı adı+parola)
-            // hâlâ "kilitli" görünürdü (dynamic claim DB'den okunuyor, cookie'den değil).
+            // Kullanıcı oturumunu kapattığında, kullanıcıya ait session lock bilgisi de silinir.
             options.Events.OnSigningOut = async ctx =>
             {
                 var userIdValue = ctx.HttpContext.User.FindFirst(AbpClaimTypes.UserId)?.Value;
@@ -317,7 +307,6 @@ public class WebModule : AbpModule
             };
         });
     }
-
     private static void ConfigureCors(IServiceCollection services, IConfiguration configuration)
     {
         services.AddCors(options =>
@@ -331,6 +320,48 @@ public class WebModule : AbpModule
                     .AllowAnyMethod()
                     .AllowCredentials();
             });
+        });
+    }
+
+    // "Proxy arkasında Request.Host gerçek istemci host'unu verir" ve
+    // "X-Forwarded-Host güvenilmeyen bir kaynaktan geldiğinde dikkate alınmaz".
+    // Dağıtım altyapısı netleştiğinde App:KnownProxies (Caddy'nin IP'si) veya
+    // App:KnownNetworks MUTLAKA doldurulmalı.
+    private static void ConfigureForwardedHeaders(IServiceCollection services, IConfiguration configuration)
+    {
+        var knownProxies = configuration.GetSection("App:KnownProxies").Get<string[]>() ?? [];
+        var knownNetworks = configuration.GetSection("App:KnownNetworks").Get<string[]>() ?? [];
+
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedHost;
+
+            if (knownProxies.Length == 0 && knownNetworks.Length == 0)
+            {
+                return;
+            }
+
+            options.KnownProxies.Clear();
+            options.KnownIPNetworks.Clear();
+
+            foreach (var ip in knownProxies)
+            {
+                if (IPAddress.TryParse(ip, out var address))
+                {
+                    options.KnownProxies.Add(address);
+                }
+            }
+
+            foreach (var cidr in knownNetworks)
+            {
+                var parts = cidr.Split('/');
+                if (parts.Length == 2 && IPAddress.TryParse(parts[0], out var prefix) && int.TryParse(parts[1], out var prefixLength))
+                {
+                    options.KnownIPNetworks.Add(new System.Net.IPNetwork(prefix, prefixLength));
+                }
+            }
         });
     }
 
@@ -391,22 +422,17 @@ public class WebModule : AbpModule
 
     private void ConfigureAuthentication(ServiceConfigurationContext context)
     {
-        // bkz. REST-234 - SessionLockAppService (Application katmanı) çağıranın IP'sini denetim
-        // kaydı için okuyor; ASP.NET Core bunu otomatik kaydetmiyor.
         context.Services.AddHttpContextAccessor();
 
         context.Services.ForwardIdentityAuthenticationForBearer(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
         context.Services.Configure<AbpClaimsPrincipalFactoryOptions>(options =>
         {
             options.IsDynamicClaimsEnabled = true;
-
-            // bkz. REST-231 - AbpClaimsPrincipalFactory yalnızca burada KAYITLI tipleri
-            // CreateDynamicAsync'te DI'dan çözer; contributor implement etmek TEK BAŞINA yeterli DEĞİL.
             options.DynamicContributors.Add(typeof(SessionLockDynamicClaimsContributor));
         });
     }
 
-    private void ConfigureMultiTenancy()
+    private void ConfigureMultiTenancy(IHostEnvironment hostingEnvironment, IConfiguration configuration)
     {
         Configure<AbpMultiTenancyOptions>(options =>
         {
@@ -415,10 +441,30 @@ public class WebModule : AbpModule
 
         Configure<AbpTenantResolveOptions>(options =>
         {
-            options.TenantResolvers.Insert(0, new QueryStringTenantResolveContributor());
-            options.TenantResolvers.Insert(1, new HeaderTenantResolveContributor());
-            options.TenantResolvers.Insert(2, new CookieTenantResolveContributor());
-            options.AddDomainTenantResolver("{0}.localhost");
+            var currentUserResolver = options.TenantResolvers
+                .FirstOrDefault(r => r.Name == CurrentUserTenantResolveContributor.ContributorName);
+
+            options.TenantResolvers.Clear();
+
+            if (currentUserResolver != null)
+            {
+                options.TenantResolvers.Add(currentUserResolver);
+            }
+
+            var allowTenantOverrideHeaders = hostingEnvironment.IsDevelopment()
+                || configuration.GetValue<bool>("App:AllowTenantOverrideHeaders");
+
+            if (allowTenantOverrideHeaders)
+            {
+                options.TenantResolvers.Add(new QueryStringTenantResolveContributor());
+                options.TenantResolvers.Add(new HeaderTenantResolveContributor());
+                options.TenantResolvers.Add(new CookieTenantResolveContributor());
+            }
+
+            options.TenantResolvers.Add(new TenantDomainResolveContributor());
+
+            var rootDomain = (configuration["App:RootDomain"] ?? "localhost").Trim('.', '/');
+            options.TenantResolvers.Add(new DomainTenantResolveContributor($"{{0}}.{rootDomain}"));
         });
     }
 
@@ -426,8 +472,20 @@ public class WebModule : AbpModule
     {
         Configure<AppUrlOptions>(options =>
         {
-            options.Applications["MVC"].RootUrl = configuration["App:SelfUrl"];
+            options.Applications["MVC"].RootUrl = InsertTenantPlaceholder(configuration["App:SelfUrl"] ?? string.Empty);
         });
+    }
+
+    private static string InsertTenantPlaceholder(string url)
+    {
+        var schemeSeparatorIndex = url.IndexOf("://", StringComparison.Ordinal);
+        if (schemeSeparatorIndex < 0)
+        {
+            return url;
+        }
+
+        var insertAt = schemeSeparatorIndex + 3;
+        return url[..insertAt] + "{0}." + url[insertAt..];
     }
 
     private void ConfigureBundles()
@@ -515,11 +573,6 @@ public class WebModule : AbpModule
         Configure<AbpAspNetCoreMvcOptions>(options =>
         {
             options.ConventionalControllers.Create(typeof(WebModule).Assembly);
-            //options.ConventionalControllers.Create(typeof(ProductApplicationModule).Assembly);
-            //options.ConventionalControllers.Create(typeof(InventoryApplicationModule).Assembly);
-            //options.ConventionalControllers.Create(typeof(RecipeApplicationModule).Assembly);
-            //options.ConventionalControllers.Create(typeof(OrderApplicationModule).Assembly);
-            //options.ConventionalControllers.Create(typeof(SharedApplicationModule).Assembly);
         });
     }
 
@@ -586,18 +639,9 @@ public class WebModule : AbpModule
     {
         context.Services.AddAbpDbContext<WebDbContext>(options =>
         {
-            /* You can remove "includeAllEntities: true" to create
-             * default repositories only for aggregate roots
-             * Documentation: https://docs.abp.io/en/abp/latest/Entity-Framework-Core#add-default-repositories
-             */
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
-        /* Register WebMigrationsDbContext so that WebDbSchemaMigrator can
-         * resolve it from the service provider during --migrate-database.
-         * No default repositories are added here; runtime queries always go
-         * through WebDbContext (which owns the OU query-filter logic).
-         */
         context.Services.AddAbpDbContext<WebDbContext>();
 
         Configure<AbpDbContextOptions>(options =>
@@ -620,6 +664,10 @@ public class WebModule : AbpModule
         var app = context.GetApplicationBuilder();
         var env = context.GetEnvironment();
 
+        app.UseForwardedHeaders();
+
+        app.Map("/internal/tls/ask", askApp => askApp.Run(TlsCertificateAskEndpoint.HandleAsync));
+
         if (env.IsDevelopment())
         {
             app.UseDeveloperExceptionPage();
@@ -631,6 +679,8 @@ public class WebModule : AbpModule
         {
             app.UseErrorPage();
         }
+
+        app.UseHttpsRedirection();
 
         app.UseCorrelationId();
         app.UseRouting();
@@ -645,14 +695,12 @@ public class WebModule : AbpModule
         if (IsMultiTenant)
         {
             app.UseMultiTenancy();
+            app.UseMiddleware<TenantResolutionGuardMiddleware>();
         }
 
         app.UseUnitOfWork();
         app.UseDynamicClaims();
 
-        // bkz. REST-231 - session_locked dynamic claim'i UseDynamicClaims()'ten hemen sonra,
-        // UseAuthorization()'dan ÖNCE denetlenir: hem claim zaten hazır olsun hem de kilitliyken
-        // authorization policy değerlendirmesi bile yapılmadan (daha erken) reddedilsin.
         app.UseMiddleware<SessionLockEnforcementMiddleware>();
 
         app.UseAuthorization();
@@ -668,6 +716,12 @@ public class WebModule : AbpModule
 
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
-        app.UseConfiguredEndpoints();
+        app.UseConfiguredEndpoints(endpoints =>
+        {
+            endpoints.MapFallbackToFile("/app/{*path}", "app/index.html");
+        });
+
+        // Doğrulanmış özel alan adlarının günlük yeniden kontrolü.
+        context.AddBackgroundWorkerAsync<TenantDomainRecheckWorker>().GetAwaiter().GetResult();
     }
 }

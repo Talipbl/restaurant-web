@@ -4,16 +4,6 @@ using Volo.Abp.DependencyInjection;
 
 namespace Restaurant.Shared.Web.Middlewares
 {
-    /// <summary>
-    /// bkz. REST-231 - kilitliyken açma ucu ve statik varlıklar dışında HER isteği reddeder,
-    /// sunucu tarafında, sayfa bazlı if ile değil (bkz. Jira kabul kriteri).
-    ///
-    /// "Statik varlık" ayrımı: bu middleware UseRouting()'den SONRA çalışır, dolayısıyla
-    /// context.GetEndpoint() zaten çözülmüştür. Yalnızca gerçek uygulama uçlarını (Controller
-    /// action / Razor Page - ikisi de ActionDescriptor'dan türer) kapsar; statik dosya
-    /// endpoint'leri ve health check gibi altyapı uçları ActionDescriptor metadata'sı TAŞIMAZ,
-    /// bu yüzden dokunulmadan geçer (kilit ekranının kendi CSS/JS'i dahil).
-    /// </summary>
     public class SessionLockEnforcementMiddleware : IMiddleware, ITransientDependency
     {
         private const string UnlockApiPath = "/api/shared/session-lock/unlock";
@@ -22,11 +12,19 @@ namespace Restaurant.Shared.Web.Middlewares
         // hiç render edilmez ve kullanıcının kilidi açacağı overlay de gösterilemez.
         private const string PinStatusApiPath = "/api/shared/user-pin/status";
 
+        // bkz. FED-160 canlı bulgusu - aynı gerekçe: kilitli bir kullanıcı sayfayı yenilediğinde
+        // bu uç nokta 423 dönerse, frontend'in auth bootstrap'ı "giriş yapılmamış" sanıp login'e
+        // geri döner - SessionLockOverlay'in kendisi hiç render edilemez, kullanıcı kilidi
+        // AÇAMAZ (bkz. abpConfigService.ts'in tüm hataları anonim fallback'e çevirmesi).
+        private const string ApplicationConfigurationApiPath = "/api/abp/application-configuration";
+
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
         {
             if (context.Request.Path.StartsWithSegments(UnlockApiPath, StringComparison.OrdinalIgnoreCase)
                 || (HttpMethods.IsGet(context.Request.Method)
-                    && context.Request.Path.StartsWithSegments(PinStatusApiPath, StringComparison.OrdinalIgnoreCase)))
+                    && context.Request.Path.StartsWithSegments(PinStatusApiPath, StringComparison.OrdinalIgnoreCase))
+                || (HttpMethods.IsGet(context.Request.Method)
+                    && context.Request.Path.StartsWithSegments(ApplicationConfigurationApiPath, StringComparison.OrdinalIgnoreCase)))
             {
                 await next(context);
                 return;

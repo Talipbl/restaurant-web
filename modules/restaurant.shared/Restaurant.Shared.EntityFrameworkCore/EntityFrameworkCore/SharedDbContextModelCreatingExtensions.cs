@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
+using Restaurant.Shared.MultiTenancy;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 using Volo.Abp;
 
@@ -160,6 +161,25 @@ public static class SharedDbContextModelCreatingExtensions
             // kriteri; şube+kullanıcı+zaman kırılımlı sorgular bu indeksten yararlanır.
             b.HasIndex(x => new { x.OrganizationUnitId, x.UserId, x.EventType, x.CreationTime })
                 .HasDatabaseName("IX_SessionLockAuditLogs_OrganizationUnitId_UserId_EventType_CreationTime");
+        });
+
+        builder.Entity<TenantDomain>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "TenantDomains", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Hostname).HasMaxLength(TenantDomainConsts.MaxHostnameLength).IsRequired();
+            b.Property(x => x.VerificationToken).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Status).HasConversion<int>();
+
+            // bkz. REST-239 kabul kriteri - aynı hostname iki kiracıya bağlanamaz.
+            b.HasIndex(x => x.Hostname)
+                .HasDatabaseName("IX_TenantDomains_Hostname")
+                .IsUnique();
+
+            b.HasIndex(x => x.TenantId)
+                .HasDatabaseName("IX_TenantDomains_TenantId");
         });
     }
 }

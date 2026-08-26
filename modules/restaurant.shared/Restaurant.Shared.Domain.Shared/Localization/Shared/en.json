@@ -67,6 +67,9 @@
     "Permission:SessionLock": "Session Lock",
     "Permission:SessionLock.ManageSettings": "Manage Inactivity Timeout",
     "Permission:SessionLock.ViewAuditLog": "View Lock Audit Log",
+    "Permission:TenantDomains": "Tenant Domains",
+    "Permission:TenantDomains.Create": "Create",
+    "Permission:TenantDomains.Delete": "Delete",
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
     "Setting:KitchenPrepTimeThresholdMinutes": "Kitchen prep time threshold (minutes)",
     "Setting:MaxPinUnlockAttempts": "Maximum failed attempts for PIN unlock",
@@ -107,6 +110,15 @@
     "Shared:SessionLock:InvalidPin": "Incorrect PIN",
     "Shared:SessionLock:PinAttemptsExceeded": "Too many failed attempts. Please sign in again with your username and password.",
 
-    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "The inactivity lock timeout must be between {Min}-{Max} minutes, got: {InactivityLockTimeoutMinutes}"
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "The inactivity lock timeout must be between {Min}-{Max} minutes, got: {InactivityLockTimeoutMinutes}",
+
+    "Shared:TenantDomain:InvalidHostname": "'{Hostname}' is not a valid domain name.",
+    "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' falls under the root domain ({RootDomain}) and cannot be added as a custom domain.",
+    "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' is already registered to another tenant.",
+    "Shared:TenantDomain:NotFound": "Domain record not found: {Id}",
+
+    "Shared:TenantDomain:Verification:RecordNotFound": "No TXT record named '{0}' was found. Add it with your DNS provider, wait a few minutes, then try again.",
+    "Shared:TenantDomain:Verification:ValueMismatch": "A TXT record was found but its value doesn't match the expected one. Check the record's value.",
+    "Shared:TenantDomain:Verification:Timeout": "The DNS query timed out. Please try again in a few minutes."
   }
 }

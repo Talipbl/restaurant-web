@@ -35,7 +35,7 @@
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.Application/Restaurant.Shared.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.HttpApi/Restaurant.Shared.HttpApi.csproj" />
-    <ProjectReference Include= "../modules/restaurant.shared/Restaurant.Shared.Core/Restaurant.Shared.Core.csproj" />
+    <ProjectReference Include="../modules/restaurant.shared/Restaurant.Shared.Core/Restaurant.Shared.Core.csproj" />
     <ProjectReference Include="../modules/restaurant.order/Restaurant.Order.Application.Contracts/Restaurant.Order.Application.Contracts.csproj" />
     <ProjectReference Include="../modules/restaurant.order/Restaurant.Order.Application/Restaurant.Order.Application.csproj" />
     <ProjectReference Include="../modules/restaurant.order/Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" />

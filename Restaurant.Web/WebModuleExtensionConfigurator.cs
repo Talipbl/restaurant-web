@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Volo.Abp.Identity;
 using Volo.Abp.ObjectExtending;
+using Volo.Abp.TenantManagement;
+using Volo.Abp.TenantManagement.Web.Pages.TenantManagement.Tenants;
 using Volo.Abp.Threading;
 
 namespace Restaurant.Web;
@@ -37,35 +39,23 @@ public static class WebModuleExtensionConfigurator
 
     private static void ConfigureExtraProperties()
     {
-        /* You can configure extra properties for the
-         * entities defined in the modules used by your application.
-         *
-         * This class can be used to define these extra properties
-         * with a high level, easy to use API.
-         *
-         * Example: Add a new property to the user entity of the identity module
+        void AddDisplayNameProperty<TObject>()
+        {
+            ObjectExtensionManager.Instance.AddOrUpdate<TObject>(options =>
+            {
+                options.AddOrUpdateProperty<string>("DisplayName", property =>
+                {
+                    property.Attributes.Add(new RequiredAttribute());
+                    property.Attributes.Add(new StringLengthAttribute(TenantConsts.MaxNameLength));
+                });
+            });
+        }
 
-           ObjectExtensionManager.Instance.Modules()
-              .ConfigureIdentity(identity =>
-              {
-                  identity.ConfigureUser(user =>
-                  {
-                      user.AddOrUpdateProperty<string>( //property type: string
-                          "SocialSecurityNumber", //property name
-                          property =>
-                          {
-                              //validation rules
-                              property.Attributes.Add(new RequiredAttribute());
-                              property.Attributes.Add(new StringLengthAttribute(64) {MinimumLength = 4});
-
-                              //...other configurations for this property
-                          }
-                      );
-                  });
-              });
-
-         * See the documentation for more:
-         * https://abp.io/docs/latest/framework/architecture/modularity/extending/module-entity-extensions
-         */
+        AddDisplayNameProperty<Tenant>();
+        AddDisplayNameProperty<TenantDto>();
+        AddDisplayNameProperty<TenantCreateDto>();
+        AddDisplayNameProperty<TenantUpdateDto>();
+        AddDisplayNameProperty<CreateModalModel.TenantInfoModel>();
+        AddDisplayNameProperty<EditModalModel.TenantInfoModel>();
     }
 }

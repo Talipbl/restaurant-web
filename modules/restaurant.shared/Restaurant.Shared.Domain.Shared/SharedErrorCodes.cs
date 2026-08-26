@@ -65,4 +65,12 @@ public static class SharedErrorCodes
      * BRANCH SECURITY SETTINGS (REST-232)
      * ======================================== */
     public const string InvalidInactivityLockTimeoutMinutes = "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes";
+
+    /* ========================================
+     * TENANT DOMAIN (REST-239)
+     * ======================================== */
+    public const string TenantDomainInvalidHostname = "Shared:TenantDomain:InvalidHostname";
+    public const string TenantDomainRootDomainNotAllowed = "Shared:TenantDomain:RootDomainNotAllowed";
+    public const string TenantDomainDuplicateHostname = "Shared:TenantDomain:DuplicateHostname";
+    public const string TenantDomainNotFound = "Shared:TenantDomain:NotFound";
 }

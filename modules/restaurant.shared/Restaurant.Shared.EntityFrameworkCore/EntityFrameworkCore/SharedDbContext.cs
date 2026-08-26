@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
+using Restaurant.Shared.MultiTenancy;
 using Volo.Abp.Data;
 using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
@@ -36,6 +37,8 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
 
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
+
+    public DbSet<TenantDomain> TenantDomains { get; set; }
 
     public SharedDbContext(DbContextOptions<SharedDbContext> options)
         : base(options)

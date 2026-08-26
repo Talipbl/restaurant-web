@@ -27,6 +27,8 @@ namespace Restaurant.Shared.Web.Middlewares
         private const string AuthorizationHeaderName = "Authorization";
         private const string BearerScheme = "Bearer ";
 
+        private const string ApplicationConfigurationApiPath = "/api/abp/application-configuration";
+
         private readonly ICurrentUser _currentUser;
         private readonly ISettingProvider _settingProvider;
         private readonly ISettingManager _settingManager;
@@ -49,7 +51,9 @@ namespace Restaurant.Shared.Web.Middlewares
 
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
         {
-            if (!_currentUser.IsAuthenticated)
+            if (!_currentUser.IsAuthenticated
+                || (HttpMethods.IsGet(context.Request.Method)
+                    && context.Request.Path.StartsWithSegments(ApplicationConfigurationApiPath, StringComparison.OrdinalIgnoreCase)))
             {
                 await next(context);
                 return;

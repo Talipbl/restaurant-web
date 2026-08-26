@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Order.Services;
 using Restaurant.Products.Services;
 using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.MultiTenancy;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Tests.Fakes;
 using Volo.Abp;
@@ -69,6 +70,13 @@ public class SharedTestsModule : AbpModule
         ConfigureFakeDepartmentAppService(context);
         ConfigureFakeProductCategoryAppService(context);
         ConfigureFakeProductVariantsAppService(context);
+        ConfigureFakeTenantDomainDnsVerifier(context);
+    }
+
+    /// <summary>bkz. REST-242 - testlerde gerçek DNS sorgusu yapılmasın diye. Singleton: testler DI'dan çözüp ResultFactory'yi konfigüre edebilsin.</summary>
+    private static void ConfigureFakeTenantDomainDnsVerifier(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<ITenantDomainDnsVerifier, FakeTenantDomainDnsVerifier>());
     }
 
     /// <summary>

@@ -8,6 +8,9 @@
     "OrganizationUnitSwitch:Title": "Сменить филиал",
     "OrganizationUnitSwitch:CurrentOrganizationUnit": "Текущий филиал",
     "OrganizationUnitSwitch:NotSelected": "Выберите филиал",
-    "OrganizationUnitSwitch:NoAccess": "Филиал не назначен"
+    "OrganizationUnitSwitch:NoAccess": "Филиал не назначен",
+
+    "Web:Tenant:InvalidSlugFormat": "'{Slug}' не является допустимым адресом. Разрешены только строчные буквы, цифры и дефис (-); адрес не может начинаться или заканчиваться дефисом и должен содержать от {MinLength} до {MaxLength} символов.",
+    "Web:Tenant:ReservedSlug": "'{Slug}' — зарезервированное имя и не может использоваться как адрес арендатора."
   }
 }

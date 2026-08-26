@@ -35,7 +35,7 @@ public class SharedPermissions
         public const string RecordMovement = Default + ".RecordMovement";
     }
 
-    /// <summary>bkz. REST-219 - gün sonu (Z) raporu.</summary>
+    /// <summary> gün sonu (Z) raporu.</summary>
     public static class DayEndReports
     {
         public const string Default = GroupName + ".DayEndReports";
@@ -43,7 +43,7 @@ public class SharedPermissions
         public const string Regenerate = Default + ".Regenerate";
     }
 
-    /// <summary>bkz. REST-222 - günlük satış raporu (varyant/departman/kategori/servis tipi/kanal/modifier kırılımı).</summary>
+    /// <summary> günlük satış raporu (varyant/departman/kategori/servis tipi/kanal/modifier kırılımı).</summary>
     public static class SalesReport
     {
         public const string Default = GroupName + ".SalesReport";
@@ -53,21 +53,28 @@ public class SharedPermissions
         public const string ViewDensity = Default + ".ViewDensity";
     }
 
-    /// <summary>bkz. REST-229 - mutfak hazırlık süresi raporu (FiredAt/ReadyAt/DeliveredAt kırılımı).</summary>
+    /// <summary> mutfak hazırlık süresi raporu (FiredAt/ReadyAt/DeliveredAt kırılımı).</summary>
     public static class KitchenPerformance
     {
         public const string Default = GroupName + ".KitchenPerformance";
         public const string View = Default + ".View";
     }
 
-    /// <summary>bkz. REST-232 - şube bazlı hareketsizlik kilidi süresi. Okuma (GetSettingsAsync) izin GEREKTİRMEZ - her oturum açmış kullanıcı kendi şubesinin kilit süresini bilmeli (frontend'in otomatik kilit zamanlayıcısı için).</summary>
+    /// <summary> şube bazlı hareketsizlik kilidi süresi. Okuma (GetSettingsAsync) izin GEREKTİRMEZ - her oturum açmış kullanıcı kendi şubesinin kilit süresini bilmeli (frontend'in otomatik kilit zamanlayıcısı için).</summary>
     public static class SessionLock
     {
         public const string Default = GroupName + ".SessionLock";
         public const string ManageSettings = Default + ".ManageSettings";
 
-        /// <summary>bkz. REST-234 - kilitleme/açma/başarısız PIN denemesi denetim kaydını sorgulama.</summary>
+        /// <summary> kilitleme/açma/başarısız PIN denemesi denetim kaydını sorgulama.</summary>
         public const string ViewAuditLog = Default + ".ViewAuditLog";
+    }
+
+    public static class TenantDomains
+    {
+        public const string Default = GroupName + ".TenantDomains";
+        public const string Create = Default + ".Create";
+        public const string Delete = Default + ".Delete";
     }
 
     public static string[] GetAll()

@@ -37,6 +37,15 @@
     "Shared:SessionLock:InvalidPin": "Неверный PIN-код",
     "Shared:SessionLock:PinAttemptsExceeded": "Слишком много неудачных попыток. Пожалуйста, войдите заново с именем пользователя и паролем.",
 
-    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Время блокировки при бездействии должно быть от {Min} до {Max} минут, указано: {InactivityLockTimeoutMinutes}"
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Время блокировки при бездействии должно быть от {Min} до {Max} минут, указано: {InactivityLockTimeoutMinutes}",
+
+    "Shared:TenantDomain:InvalidHostname": "'{Hostname}' не является допустимым доменным именем.",
+    "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' находится в пределах корневого домена ({RootDomain}) и не может быть добавлен как собственный домен.",
+    "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' уже зарегистрирован за другим арендатором.",
+    "Shared:TenantDomain:NotFound": "Запись домена не найдена: {Id}",
+
+    "Shared:TenantDomain:Verification:RecordNotFound": "TXT-запись с именем '{0}' не найдена. Добавьте её у вашего DNS-провайдера, подождите несколько минут и попробуйте снова.",
+    "Shared:TenantDomain:Verification:ValueMismatch": "TXT-запись найдена, но её значение не совпадает с ожидаемым. Проверьте значение записи.",
+    "Shared:TenantDomain:Verification:Timeout": "Истекло время ожидания DNS-запроса. Попробуйте снова через несколько минут."
   }
 }
