@@ -67,6 +67,8 @@
     "Permission:SessionLock": "Session Lock",
     "Permission:SessionLock.ManageSettings": "Manage Inactivity Timeout",
     "Permission:SessionLock.ViewAuditLog": "View Lock Audit Log",
+    "Permission:Users": "Users",
+    "Permission:Users.ResetPassword": "Reset User Password",
     "Permission:TenantDomains": "Tenant Domains",
     "Permission:TenantDomains.Create": "Create",
     "Permission:TenantDomains.Delete": "Delete",
@@ -117,6 +119,9 @@
     "Shared:SessionLock:NotLocked": "Your session is not locked",
     "Shared:SessionLock:InvalidPin": "Incorrect PIN",
     "Shared:SessionLock:PinAttemptsExceeded": "Too many failed attempts. Please sign in again with your username and password.",
+
+    "Shared:UserPassword:CannotResetSelf": "You can't reset your own password here. Use the 'Change Password' screen, which asks for your current password.",
+    "Shared:UserPassword:UserOutOfScope": "This user is not a member of any branch you manage, so you can't reset their password.",
 
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "The inactivity lock timeout must be between {Min}-{Max} minutes, got: {InactivityLockTimeoutMinutes}",
 

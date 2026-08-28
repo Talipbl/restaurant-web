@@ -3871,6 +3871,47 @@ namespace Restaurant.Web.Migrations
                     b.ToTable("Shared_UserPins", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant.Shared.Entities.UserSecurityAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("TargetUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId", "CreationTime")
+                        .HasDatabaseName("IX_UserSecurityAuditLogs_ActorUserId_CreationTime");
+
+                    b.HasIndex("TargetUserId", "CreationTime")
+                        .HasDatabaseName("IX_UserSecurityAuditLogs_TargetUserId_CreationTime");
+
+                    b.ToTable("Shared_UserSecurityAuditLogs", (string)null);
+                });
+
             modelBuilder.Entity("Restaurant.Shared.Entities.UserSessionLock", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3936,7 +3977,6 @@ namespace Restaurant.Web.Migrations
             modelBuilder.Entity("Restaurant.Shared.MultiTenancy.TenantDomain", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")

@@ -163,6 +163,26 @@ public static class SharedDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_SessionLockAuditLogs_OrganizationUnitId_UserId_EventType_CreationTime");
         });
 
+        builder.Entity<UserSecurityAuditLog>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "UserSecurityAuditLogs", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.EventType).HasConversion<int>();
+            b.Property(x => x.IpAddress).HasMaxLength(64);
+
+            // "Bu kullanıcının parolası en son ne zaman, kim tarafından değiştirildi" en sık
+            // sorulan sorudur - bu yüzden indeksin ilk sütunu TargetUserId (SessionLockAuditLogs'un
+            // OrganizationUnit önculu indeksinden FARKLI olarak; parola olaylarının şubesi yoktur).
+            b.HasIndex(x => new { x.TargetUserId, x.CreationTime })
+                .HasDatabaseName("IX_UserSecurityAuditLogs_TargetUserId_CreationTime");
+
+            // "Bu yönetici kimlerin parolasını sıfırladı" - güvenlik incelemesi sorgusu.
+            b.HasIndex(x => new { x.ActorUserId, x.CreationTime })
+                .HasDatabaseName("IX_UserSecurityAuditLogs_ActorUserId_CreationTime");
+        });
+
         builder.Entity<TenantDomain>(b =>
         {
             b.ToTable(SharedDbProperties.DbTablePrefix + "TenantDomains", SharedDbProperties.DbSchema);

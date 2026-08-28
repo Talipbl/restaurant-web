@@ -37,6 +37,9 @@
     "Shared:SessionLock:InvalidPin": "Неверный PIN-код",
     "Shared:SessionLock:PinAttemptsExceeded": "Слишком много неудачных попыток. Пожалуйста, войдите заново с именем пользователя и паролем.",
 
+    "Shared:UserPassword:CannotResetSelf": "Здесь нельзя сбросить собственный пароль. Воспользуйтесь экраном «Смена пароля», который запрашивает текущий пароль.",
+    "Shared:UserPassword:UserOutOfScope": "Этот пользователь не состоит ни в одном из управляемых вами подразделений, сбросить его пароль нельзя.",
+
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Время блокировки при бездействии должно быть от {Min} до {Max} минут, указано: {InactivityLockTimeoutMinutes}",
 
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' не является допустимым доменным именем.",

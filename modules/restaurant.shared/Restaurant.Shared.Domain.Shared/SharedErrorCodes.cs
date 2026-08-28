@@ -1,4 +1,4 @@
-namespace Restaurant.Shared;
+﻿namespace Restaurant.Shared;
 
 public static class SharedErrorCodes
 {
@@ -53,6 +53,15 @@ public static class SharedErrorCodes
     public const string UserPinNotSet = "Shared:UserPin:NotSet";
     public const string UserPinInvalidCurrent = "Shared:UserPin:InvalidCurrent";
     public const string UserPinInvalidFormat = "Shared:UserPin:InvalidFormat";
+
+    /* ========================================
+     * USER PASSWORD
+     * ======================================== */
+    /// <summary>Yönetici kendi parolasını bu uçtan sıfırlayamaz - mevcut parola kontrolünü atlatmış olurdu.</summary>
+    public const string UserPasswordCannotResetSelf = "Shared:UserPassword:CannotResetSelf";
+
+    /// <summary>Hedef kullanıcı, çağıranın yetkili olduğu şubelerin hiçbirinde değil.</summary>
+    public const string UserPasswordUserOutOfScope = "Shared:UserPassword:UserOutOfScope";
 
     /* ========================================
      * SESSION LOCK

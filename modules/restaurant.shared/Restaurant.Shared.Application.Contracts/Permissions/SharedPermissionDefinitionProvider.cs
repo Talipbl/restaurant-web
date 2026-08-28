@@ -111,6 +111,14 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
             SharedPermissions.KitchenPerformance.View,
             L("Permission:KitchenPerformance.View"));
 
+        var usersPermission = sharedGroup.AddPermission(
+            SharedPermissions.Users.Default,
+            L("Permission:Users"));
+
+        usersPermission.AddChild(
+            SharedPermissions.Users.ResetPassword,
+            L("Permission:Users.ResetPassword"));
+
         var sessionLockPermission = sharedGroup.AddPermission(
             SharedPermissions.SessionLock.Default,
             L("Permission:SessionLock"));

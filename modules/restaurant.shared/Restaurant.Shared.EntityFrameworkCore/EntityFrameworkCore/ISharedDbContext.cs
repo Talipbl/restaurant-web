@@ -29,5 +29,7 @@ public interface ISharedDbContext : IEfCoreDbContext
 
     DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; }
 
+    DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; }
+
     DbSet<TenantDomain> TenantDomains { get; }
 }

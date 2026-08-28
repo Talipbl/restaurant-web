@@ -109,6 +109,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
 
+    public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
+
     public DbSet<TenantDomain> TenantDomains { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)

@@ -67,6 +67,8 @@
     "Permission:SessionLock": "Oturum Kilidi",
     "Permission:SessionLock.ManageSettings": "Hareketsizlik Süresini Yönet",
     "Permission:SessionLock.ViewAuditLog": "Kilit Denetim Kaydını Görüntüle",
+    "Permission:Users": "Kullanıcılar",
+    "Permission:Users.ResetPassword": "Kullanıcı Parolası Sıfırla",
     "Permission:TenantDomains": "Kiracı Alan Adları",
     "Permission:TenantDomains.Create": "Oluştur",
     "Permission:TenantDomains.Delete": "Sil",
@@ -117,6 +119,9 @@
     "Shared:SessionLock:NotLocked": "Oturumunuz kilitli değil",
     "Shared:SessionLock:InvalidPin": "PIN yanlış",
     "Shared:SessionLock:PinAttemptsExceeded": "Çok fazla başarısız deneme. Lütfen kullanıcı adı ve parolanızla tekrar giriş yapın.",
+
+    "Shared:UserPassword:CannotResetSelf": "Kendi parolanızı buradan sıfırlayamazsınız. Mevcut parolanızı soran 'Parola Değiştir' ekranını kullanın.",
+    "Shared:UserPassword:UserOutOfScope": "Bu kullanıcı, yönettiğiniz şubelerin hiçbirinde değil; parolasını sıfırlayamazsınız.",
 
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}",
 

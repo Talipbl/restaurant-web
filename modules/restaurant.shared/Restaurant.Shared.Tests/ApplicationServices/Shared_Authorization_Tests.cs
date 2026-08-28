@@ -224,3 +224,25 @@ public class SessionLockAuditLogAppService_Authorization_Tests
         authorizeAttribute!.Policy.ShouldBe(SharedPermissions.SessionLock.ViewAuditLog);
     }
 }
+
+/// <summary>
+/// Başka bir kullanıcının parolasını sıfırlama, ABP'nin AbpIdentity.Users.Update izninden AYRI
+/// olan Shared.Users.ResetPassword izni olmadan erişilemez olmalıdır.
+/// </summary>
+public class UserPasswordAdminAppService_Authorization_Tests
+{
+    [Fact]
+    public void ResetPasswordAsync_Should_Require_Authorization()
+    {
+        var method = typeof(UserPasswordAdminAppService).GetMethod(
+            nameof(UserPasswordAdminAppService.ResetPasswordAsync));
+        method.ShouldNotBeNull("UserPasswordAdminAppService.ResetPasswordAsync bulunamadı.");
+
+        var authorizeAttribute = method!.GetCustomAttribute<AuthorizeAttribute>();
+
+        authorizeAttribute.ShouldNotBeNull(
+            "UserPasswordAdminAppService.ResetPasswordAsync bir [Authorize] attribute'una sahip değil.");
+
+        authorizeAttribute!.Policy.ShouldBe(SharedPermissions.Users.ResetPassword);
+    }
+}

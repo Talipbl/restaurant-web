@@ -38,6 +38,8 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
 
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
 
+    public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
+
     public DbSet<TenantDomain> TenantDomains { get; set; }
 
     public SharedDbContext(DbContextOptions<SharedDbContext> options)

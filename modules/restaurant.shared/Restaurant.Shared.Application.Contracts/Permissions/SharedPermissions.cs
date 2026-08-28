@@ -70,6 +70,21 @@ public class SharedPermissions
         public const string ViewAuditLog = Default + ".ViewAuditLog";
     }
 
+    /// <summary>
+    /// Kullanıcı hesabı yönetimi. ABP'nin kendi AbpIdentity.Users.* izinlerinden AYRIDIR ve onun
+    /// yerini almaz - bu izin yalnızca şube (OU) kapsamlı parola sıfırlama için tanımlanmıştır.
+    /// </summary>
+    public static class Users
+    {
+        public const string Default = GroupName + ".Users";
+
+        /// <summary>
+        /// Başka bir kullanıcının parolasını mevcut parolayı bilmeden belirleme. Kapsam:
+        /// OrganizationUnits.ViewAll izni YOKSA yalnızca çağıranla ORTAK şubede olan kullanıcılar.
+        /// </summary>
+        public const string ResetPassword = Default + ".ResetPassword";
+    }
+
     public static class TenantDomains
     {
         public const string Default = GroupName + ".TenantDomains";
