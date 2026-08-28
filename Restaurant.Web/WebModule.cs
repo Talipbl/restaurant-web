@@ -1,33 +1,40 @@
 using Localization.Resources.AbpUi;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System.Threading.RateLimiting;
 using Microsoft.OpenApi.Models;
 using OpenIddict.Validation.AspNetCore;
 using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Web.Menus;
 using Restaurant.Order;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Order.Web.Menus;
 using Restaurant.Products;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Products.Permissions;
 using Restaurant.Products.Web.Menus;
 using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Recipes.Permissions;
 using Restaurant.Recipes.Web.Menus;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Security;
 using Restaurant.Shared.Web.Menus;
 using Restaurant.Shared.Web.Middlewares;
 using Restaurant.Web.Data;
 using Restaurant.Web.HealthChecks;
 using Restaurant.Web.Localization;
 using Restaurant.Web.Menus;
+using Restaurant.Web.MultiTenancy;
+using Restaurant.Shared.MultiTenancy;
 using Restaurant.Web.Settings;
+using System.Net;
+using System.Threading.RateLimiting;
 using Volo.Abp;
 using Volo.Abp.Account;
 using Volo.Abp.Account.Web;
@@ -44,6 +51,7 @@ using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.Autofac;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
@@ -52,6 +60,7 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
+using Volo.Abp.Features;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.Identity.Web;
@@ -89,8 +98,6 @@ namespace Restaurant.Web;
     // ABP Framework packages
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpAutofacModule),
-    // ABP'nin hazır modülleri (Identity, Account, TenantManagement...) kendi iç eşlemeleri için
-    // AutoMapper kullanmaya devam eder; bu çözümün kendi modülleri Mapster'a geçti.
     typeof(AbpAutoMapperModule),
     typeof(AbpCachingModule),
     typeof(AbpSwashbuckleModule),
@@ -230,9 +237,13 @@ public class WebModule : AbpModule
             context.Services.Replace(ServiceDescriptor.Singleton<IEmailSender, NullEmailSender>());
         }
 
+        // Tenant.Name'in DNS-safe slug formatında olmasını ve rezerve listedeki adları almamasını zorunlu kılar.
+        context.Services.Replace(ServiceDescriptor.Transient<ITenantValidator, RestaurantTenantValidator>());
+
         ConfigureStudio(hostingEnvironment);
         ConfigureAuthentication(context);
-        ConfigureMultiTenancy();
+        ConfigureForwardedHeaders(context.Services, configuration);
+        ConfigureMultiTenancy(hostingEnvironment, configuration);
         ConfigureUrls(configuration);
         ConfigureBundles();
         ConfigureHealthChecks(context);
@@ -245,37 +256,57 @@ public class WebModule : AbpModule
         ConfigureCookie(context);
         ConfigureCors(context.Services, configuration);
         ConfigureRateLimiting(context.Services);
+        ConfigureRazorPagesAuthorization();
 
-        Configure<RazorPagesOptions>(options =>
-        {
-            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
-        });
-
-        // DTO properties without [Required] (e.g. optional string/List fields such as
-        // Description, ImageUrl, UnitConversions) would otherwise be treated as implicitly
-        // required by MVC because Nullable is enabled project-wide, causing "field is
-        // required" validation errors for fields that were never meant to be mandatory.
         Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
         {
             options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-
-            // HTML5 number inputs always post period-decimal values; under the "tr" request
-            // culture the default binder would otherwise misparse them (see
-            // InvariantNumberModelBinderProvider for details).
-            options.ModelBinderProviders.Insert(0, new Restaurant.Web.ModelBinding.InvariantNumberModelBinderProvider());
+            options.ModelBinderProviders.Insert(0, new ModelBinding.InvariantNumberModelBinderProvider());
         });
+    }
 
-        // BusinessException.Message is always sent to the client regardless of this setting -
-        // ABP treats it as a user-friendly exception by design. Leave this at its default (false)
-        // so raw exception details (stack traces) are never leaked to the browser; ABP's default
-        // AJAX error popup (abp.jquery.js showError) displays error.details verbatim when present,
-        // and this option is what populates that field for every exception, not just unhandled ones.
+    private void ConfigureRazorPagesAuthorization()
+    {
+        Configure<RazorPagesOptions>(options =>
+        {
+            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
+
+            // Inventory
+            options.Conventions.AuthorizePage("/Ingredients/Index", InventoryPermissions.Ingredients.Default);
+            options.Conventions.AuthorizePage("/LowStockIngredients/Index", InventoryPermissions.Ingredients.View);
+            options.Conventions.AuthorizePage("/Suppliers/Index", InventoryPermissions.Suppliers.Default);
+            options.Conventions.AuthorizePage("/StockTransactions/Index", InventoryPermissions.StockTransactions.Default);
+            options.Conventions.AuthorizePage("/PurchaseOrders/Index", ProcurementPermissions.PurchaseOrders.Default);
+            options.Conventions.AuthorizePage("/GoodsReceipts/Index", ProcurementPermissions.GoodsReceipts.Default);
+            options.Conventions.AuthorizePage("/OrderSuggestions/Index", ProcurementPermissions.OrderSuggestions.Default);
+            options.Conventions.AuthorizePage("/StockCounts/Index", InventoryPermissions.StockCounts.Default);
+            options.Conventions.AuthorizePage("/StockTransfers/Index", InventoryPermissions.StockTransfers.Default);
+            options.Conventions.AuthorizePage("/ProductionOrders/Index", InventoryPermissions.ProductionOrders.Default);
+            options.Conventions.AuthorizePage("/ExpiringBatches/Index", InventoryPermissions.StockBatches.View);
+            options.Conventions.AuthorizePage("/CostTrend/Index", InventoryPermissions.CostReports.View);
+
+            // Order
+            options.Conventions.AuthorizePage("/Orders/Index", OrderPermissions.Orders.Default);
+            options.Conventions.AuthorizePage("/Tables/Index", OrderPermissions.Tables.Default);
+
+            // Recipe
+            options.Conventions.AuthorizePage("/Recipes/Index", RecipePermissions.Recipes.Default);
+
+            // Product (çekirdek - feature'a bağlı değil ama AYNI önceden-korumasız açık bulundu)
+            options.Conventions.AuthorizePage("/Products/Index", ProductPermissions.Products.Default);
+            options.Conventions.AuthorizePage("/ProductCategories/Index", ProductPermissions.ProductCategories.Default);
+            options.Conventions.AuthorizePage("/ModifierGroups/Index", ProductPermissions.Products.Default);
+            options.Conventions.AuthorizePage("/Menus/Index", ProductPermissions.Products.Default);
+            options.Conventions.AuthorizePage("/Campaigns/Index", ProductPermissions.Products.Default);
+        });
     }
 
     private static void ConfigureCookie(ServiceConfigurationContext context)
     {
         context.Services.ConfigureApplicationCookie(options =>
         {
+            options.Cookie.Domain = null;
+
             options.Events.OnRedirectToLogin = ctx =>
             {
                 if (ctx.Request.Path.StartsWithSegments("/api"))
@@ -299,9 +330,19 @@ public class WebModule : AbpModule
                 ctx.Response.Redirect(ctx.RedirectUri);
                 return Task.CompletedTask;
             };
+
+            // Kullanıcı oturumunu kapattığında, kullanıcıya ait session lock bilgisi de silinir.
+            options.Events.OnSigningOut = async ctx =>
+            {
+                var userIdValue = ctx.HttpContext.User.FindFirst(AbpClaimTypes.UserId)?.Value;
+                if (Guid.TryParse(userIdValue, out var userId))
+                {
+                    var sessionLockManager = ctx.HttpContext.RequestServices.GetRequiredService<UserSessionLockManager>();
+                    await sessionLockManager.UnlockAsync(userId, ctx.HttpContext.Connection.RemoteIpAddress?.ToString());
+                }
+            };
         });
     }
-
     private static void ConfigureCors(IServiceCollection services, IConfiguration configuration)
     {
         services.AddCors(options =>
@@ -318,6 +359,48 @@ public class WebModule : AbpModule
         });
     }
 
+    // "Proxy arkasında Request.Host gerçek istemci host'unu verir" ve
+    // "X-Forwarded-Host güvenilmeyen bir kaynaktan geldiğinde dikkate alınmaz".
+    // Dağıtım altyapısı netleştiğinde App:KnownProxies (Caddy'nin IP'si) veya
+    // App:KnownNetworks MUTLAKA doldurulmalı.
+    private static void ConfigureForwardedHeaders(IServiceCollection services, IConfiguration configuration)
+    {
+        var knownProxies = configuration.GetSection("App:KnownProxies").Get<string[]>() ?? [];
+        var knownNetworks = configuration.GetSection("App:KnownNetworks").Get<string[]>() ?? [];
+
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedHost;
+
+            if (knownProxies.Length == 0 && knownNetworks.Length == 0)
+            {
+                return;
+            }
+
+            options.KnownProxies.Clear();
+            options.KnownIPNetworks.Clear();
+
+            foreach (var ip in knownProxies)
+            {
+                if (IPAddress.TryParse(ip, out var address))
+                {
+                    options.KnownProxies.Add(address);
+                }
+            }
+
+            foreach (var cidr in knownNetworks)
+            {
+                var parts = cidr.Split('/');
+                if (parts.Length == 2 && IPAddress.TryParse(parts[0], out var prefix) && int.TryParse(parts[1], out var prefixLength))
+                {
+                    options.KnownIPNetworks.Add(new System.Net.IPNetwork(prefix, prefixLength));
+                }
+            }
+        });
+    }
+
     private static void ConfigureRateLimiting(IServiceCollection services)
     {
         services.AddRateLimiter(options =>
@@ -325,7 +408,11 @@ public class WebModule : AbpModule
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             {
-                if (!IsExposedApplicationServiceRequest(context.Request.Path))
+                // CORS preflight istekleri işlevsel API trafiği değildir. Bunları
+                // sınırlamak, tarayıcıda gerçek 429 yanıtının CORS hatası olarak
+                // görünmesine neden olur.
+                if (HttpMethods.IsOptions(context.Request.Method)
+                    || !IsExposedApplicationServiceRequest(context.Request.Path))
                 {
                     return RateLimitPartition.GetNoLimiter("infrastructure");
                 }
@@ -371,14 +458,17 @@ public class WebModule : AbpModule
 
     private void ConfigureAuthentication(ServiceConfigurationContext context)
     {
+        context.Services.AddHttpContextAccessor();
+
         context.Services.ForwardIdentityAuthenticationForBearer(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
         context.Services.Configure<AbpClaimsPrincipalFactoryOptions>(options =>
         {
             options.IsDynamicClaimsEnabled = true;
+            options.DynamicContributors.Add(typeof(SessionLockDynamicClaimsContributor));
         });
     }
 
-    private void ConfigureMultiTenancy()
+    private void ConfigureMultiTenancy(IHostEnvironment hostingEnvironment, IConfiguration configuration)
     {
         Configure<AbpMultiTenancyOptions>(options =>
         {
@@ -387,10 +477,30 @@ public class WebModule : AbpModule
 
         Configure<AbpTenantResolveOptions>(options =>
         {
-            options.TenantResolvers.Insert(0, new QueryStringTenantResolveContributor());
-            options.TenantResolvers.Insert(1, new HeaderTenantResolveContributor());
-            options.TenantResolvers.Insert(2, new CookieTenantResolveContributor());
-            options.AddDomainTenantResolver("{0}.localhost");
+            var currentUserResolver = options.TenantResolvers
+                .FirstOrDefault(r => r.Name == CurrentUserTenantResolveContributor.ContributorName);
+
+            options.TenantResolvers.Clear();
+
+            if (currentUserResolver != null)
+            {
+                options.TenantResolvers.Add(currentUserResolver);
+            }
+
+            var allowTenantOverrideHeaders = hostingEnvironment.IsDevelopment()
+                || configuration.GetValue<bool>("App:AllowTenantOverrideHeaders");
+
+            if (allowTenantOverrideHeaders)
+            {
+                options.TenantResolvers.Add(new QueryStringTenantResolveContributor());
+                options.TenantResolvers.Add(new HeaderTenantResolveContributor());
+                options.TenantResolvers.Add(new CookieTenantResolveContributor());
+            }
+
+            options.TenantResolvers.Add(new TenantDomainResolveContributor());
+
+            var rootDomain = (configuration["App:RootDomain"] ?? "localhost").Trim('.', '/');
+            options.TenantResolvers.Add(new DomainTenantResolveContributor($"{{0}}.{rootDomain}"));
         });
     }
 
@@ -398,8 +508,20 @@ public class WebModule : AbpModule
     {
         Configure<AppUrlOptions>(options =>
         {
-            options.Applications["MVC"].RootUrl = configuration["App:SelfUrl"];
+            options.Applications["MVC"].RootUrl = InsertTenantPlaceholder(configuration["App:SelfUrl"] ?? string.Empty);
         });
+    }
+
+    private static string InsertTenantPlaceholder(string url)
+    {
+        var schemeSeparatorIndex = url.IndexOf("://", StringComparison.Ordinal);
+        if (schemeSeparatorIndex < 0)
+        {
+            return url;
+        }
+
+        var insertAt = schemeSeparatorIndex + 3;
+        return url[..insertAt] + "{0}." + url[insertAt..];
     }
 
     private void ConfigureBundles()
@@ -487,11 +609,6 @@ public class WebModule : AbpModule
         Configure<AbpAspNetCoreMvcOptions>(options =>
         {
             options.ConventionalControllers.Create(typeof(WebModule).Assembly);
-            options.ConventionalControllers.Create(typeof(ProductApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(InventoryApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(RecipeApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(OrderApplicationModule).Assembly);
-            options.ConventionalControllers.Create(typeof(SharedApplicationModule).Assembly);
         });
     }
 
@@ -558,18 +675,9 @@ public class WebModule : AbpModule
     {
         context.Services.AddAbpDbContext<WebDbContext>(options =>
         {
-            /* You can remove "includeAllEntities: true" to create
-             * default repositories only for aggregate roots
-             * Documentation: https://docs.abp.io/en/abp/latest/Entity-Framework-Core#add-default-repositories
-             */
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
-        /* Register WebMigrationsDbContext so that WebDbSchemaMigrator can
-         * resolve it from the service provider during --migrate-database.
-         * No default repositories are added here; runtime queries always go
-         * through WebDbContext (which owns the OU query-filter logic).
-         */
         context.Services.AddAbpDbContext<WebDbContext>();
 
         Configure<AbpDbContextOptions>(options =>
@@ -592,6 +700,10 @@ public class WebModule : AbpModule
         var app = context.GetApplicationBuilder();
         var env = context.GetEnvironment();
 
+        app.UseForwardedHeaders();
+
+        app.Map("/internal/tls/ask", askApp => askApp.Run(TlsCertificateAskEndpoint.HandleAsync));
+
         if (env.IsDevelopment())
         {
             app.UseDeveloperExceptionPage();
@@ -604,10 +716,12 @@ public class WebModule : AbpModule
             app.UseErrorPage();
         }
 
+        app.UseHttpsRedirection();
+
         app.UseCorrelationId();
         app.UseRouting();
-        app.UseRateLimiter();
         app.UseCors();
+        app.UseRateLimiter();
         app.MapAbpStaticAssets();
         app.UseAbpStudioLink();
         app.UseAbpSecurityHeaders();
@@ -617,13 +731,18 @@ public class WebModule : AbpModule
         if (IsMultiTenant)
         {
             app.UseMultiTenancy();
+            app.UseMiddleware<TenantResolutionGuardMiddleware>();
         }
 
         app.UseUnitOfWork();
         app.UseDynamicClaims();
+
+        app.UseMiddleware<SessionLockEnforcementMiddleware>();
+
         app.UseAuthorization();
 
         app.UseMiddleware<CurrentOrganizationUnitMiddleware>();
+        app.UseMiddleware<RequirePinSetupMiddleware>();
 
         app.UseSwagger();
         app.UseAbpSwaggerUI(options =>
@@ -633,6 +752,12 @@ public class WebModule : AbpModule
 
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
-        app.UseConfiguredEndpoints();
+        app.UseConfiguredEndpoints(endpoints =>
+        {
+            endpoints.MapFallbackToFile("/app/{*path}", "app/index.html");
+        });
+
+        // Doğrulanmış özel alan adlarının günlük yeniden kontrolü.
+        context.AddBackgroundWorkerAsync<TenantDomainRecheckWorker>().GetAwaiter().GetResult();
     }
 }

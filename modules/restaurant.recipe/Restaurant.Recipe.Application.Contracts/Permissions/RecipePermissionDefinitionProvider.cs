@@ -1,4 +1,6 @@
-﻿using Volo.Abp.Authorization.Permissions;
+﻿using Restaurant.Recipes.Features;
+using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.Localization;
 using Restaurant.Recipes.Localization;
 
@@ -19,6 +21,18 @@ public class RecipePermissionDefinitionProvider : PermissionDefinitionProvider
         recipes.AddChild(RecipePermissions.Recipes.Deactivate, L("Permission:Deactivate"));
         recipes.AddChild(RecipePermissions.Recipes.CalculateCost, L("Permission:CalculateCost"));
         recipes.AddChild(RecipePermissions.Recipes.UpdateProductCostFromRecipe, L("Permission:UpdateProductCostFromRecipe"));
+
+        // RequireFeatures parent-child izin ağacında miras almıyor, her alt izne tek tek uygulanır.
+        RequireFeaturesRecursively(recipes, RecipeFeatures.GroupName);
+    }
+
+    private static void RequireFeaturesRecursively(PermissionDefinition permission, params string[] features)
+    {
+        permission.RequireFeatures(features);
+        foreach (var child in permission.Children)
+        {
+            RequireFeaturesRecursively(child, features);
+        }
     }
 
     private static LocalizableString L(string name)

@@ -53,6 +53,10 @@ public static class OrderDbContextModelCreatingExtensions
             b.Property(x => x.TableId)
                 .IsRequired(false);
 
+            // bkz. REST-221
+            b.Property(x => x.ClosedAt)
+                .IsRequired(false);
+
             // bkz. REST-180
             b.Property(x => x.SalesChannel)
                 .HasConversion<int>()
@@ -143,6 +147,16 @@ public static class OrderDbContextModelCreatingExtensions
                 line.Property(x => x.FiredAt)
                     .IsRequired(false);
 
+                line.Property(x => x.PreparationStartedAt)
+                    .IsRequired(false);
+
+                // bkz. REST-229
+                line.Property(x => x.ReadyAt)
+                    .IsRequired(false);
+
+                line.Property(x => x.DeliveredAt)
+                    .IsRequired(false);
+
                 line.Property(x => x.WasteReason)
                     .HasConversion<int?>()
                     .IsRequired(false);
@@ -202,40 +216,58 @@ public static class OrderDbContextModelCreatingExtensions
             });
 
             /* ========================================
-             * OWNED COLLECTION: Payments
+             * Payments: normal one-to-many (REST-217 - artık [Owned] DEĞİL, bkz. Payment sınıf
+             * üstü açıklaması). IOrderDbContext'te BİLİNÇLİ olarak DbSet<Payment> YOK; yalnızca
+             * OrderEntityFrameworkCoreModule'de manuel IReadOnlyRepository<Payment, Guid> olarak
+             * kaydedilir.
              * ======================================== */
 
-            b.OwnsMany(x => x.Payments, payment =>
-            {
-                payment.ToTable(
-                    OrderDbProperties.DbTablePrefix + "Payments",
-                    OrderDbProperties.DbSchema
-                );
+            b.HasMany(x => x.Payments)
+                .WithOne()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
-                payment.WithOwner().HasForeignKey("OrderId");
+        builder.Entity<Payment>(b =>
+        {
+            b.ToTable(OrderDbProperties.DbTablePrefix + "Payments", OrderDbProperties.DbSchema);
 
-                payment.HasKey(x => x.Id);
-                payment.Property(x => x.Id).ValueGeneratedOnAdd();
+            b.ConfigureByConvention();
 
-                payment.Property(x => x.Type)
-                    .HasConversion<int>()
-                    .IsRequired();
+            b.Property(x => x.OrderId)
+                .IsRequired();
 
-                payment.Property(x => x.Amount)
-                    .HasPrecision(18, 4)
-                    .IsRequired();
+            b.Property(x => x.Type)
+                .HasConversion<int>()
+                .IsRequired();
 
-                payment.Property(x => x.Tip)
-                    .HasPrecision(18, 4)
-                    .HasDefaultValue(0)
-                    .IsRequired();
+            b.Property(x => x.Amount)
+                .HasPrecision(18, 4)
+                .IsRequired();
 
-                payment.Property(x => x.PaidAt)
-                    .IsRequired();
+            b.Property(x => x.Tip)
+                .HasPrecision(18, 4)
+                .HasDefaultValue(0)
+                .IsRequired();
 
-                payment.HasIndex("OrderId")
-                    .HasDatabaseName("IX_Payments_OrderId");
-            });
+            b.Property(x => x.PaidAt)
+                .IsRequired();
+
+            b.Property(x => x.ReceivedByUserId)
+                .IsRequired(false);
+
+            b.Property(x => x.CashSessionId)
+                .IsRequired(false);
+
+            b.HasIndex(x => x.OrderId)
+                .HasDatabaseName("IX_Payments_OrderId");
+
+            // bkz. REST-216/217 - kasa oturumu raporlarının gruplandırdığı alanlar.
+            b.HasIndex(x => x.CashSessionId)
+                .HasDatabaseName("IX_Payments_CashSessionId");
+
+            b.HasIndex(x => x.PaidAt)
+                .HasDatabaseName("IX_Payments_PaidAt");
         });
 
         builder.Entity<OrderSequence>(b =>
@@ -284,6 +316,11 @@ public static class OrderDbContextModelCreatingExtensions
             b.Property(x => x.Number)
                 .IsRequired()
                 .HasMaxLength(TableConsts.MaxNumberLength);
+
+            // bkz. REST-226
+            b.Property(x => x.Zone)
+                .IsRequired(false)
+                .HasMaxLength(TableConsts.MaxZoneLength);
 
             b.Property(x => x.IsOccupied)
                 .HasDefaultValue(false)

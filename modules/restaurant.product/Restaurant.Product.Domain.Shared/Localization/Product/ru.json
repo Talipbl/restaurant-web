@@ -11,6 +11,8 @@
     "Product:ParentCategoryNotFound": "Родительская категория не найдена",
     "Product:SelfReferencingCategory": "Категория не может быть родительской для самой себя",
     "Product:CategoryHasChildren": "Невозможно удалить категорию, имеющую дочерние категории",
+    "Product:DepartmentNotFound": "Департамент не найден",
+    "Product:DepartmentHasAssignedVariants": "Невозможно удалить департамент с привязанными вариантами товара",
 
     "Product:DirectStockLinkRequiresIngredientDefinition": "Для товара с прямой привязкой к складу необходимо выбрать складскую позицию",
     "Product:DirectStockLinkRequiresQuantity": "Для товара с прямой привязкой к складу количество должно быть больше нуля",

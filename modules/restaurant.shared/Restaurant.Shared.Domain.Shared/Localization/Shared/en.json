@@ -46,6 +46,39 @@
     "Permission:OrganizationUnits.Delete": "Delete",
     "Permission:OrganizationUnits.ManageUsers": "Manage Users",
     "Permission:OrganizationUnits.ViewAll": "View All (Admin)",
+    "Permission:BusinessDay": "Business Day",
+    "Permission:BusinessDay.View": "View",
+    "Permission:BusinessDay.Open": "Open Day",
+    "Permission:BusinessDay.Close": "Close Day",
+    "Permission:BusinessDay.ManageSettings": "Manage Settings",
+    "Permission:CashSessions": "Cash Sessions",
+    "Permission:CashSessions.View": "View",
+    "Permission:CashSessions.Open": "Open Session",
+    "Permission:CashSessions.Close": "Close Session",
+    "Permission:CashSessions.RecordMovement": "Record Cash Movement",
+    "Permission:DayEndReports": "Day-End (Z) Reports",
+    "Permission:DayEndReports.View": "View",
+    "Permission:DayEndReports.Regenerate": "Regenerate",
+    "Permission:SalesReport": "Sales Report",
+    "Permission:SalesReport.View": "View",
+    "Permission:SalesReport.ViewDensity": "View Hourly Density Report",
+    "Permission:KitchenPerformance": "Kitchen Performance",
+    "Permission:KitchenPerformance.View": "View",
+    "Permission:SessionLock": "Session Lock",
+    "Permission:SessionLock.ManageSettings": "Manage Inactivity Timeout",
+    "Permission:SessionLock.ViewAuditLog": "View Lock Audit Log",
+    "Permission:Users": "Users",
+    "Permission:Users.ResetPassword": "Reset User Password",
+    "Permission:TenantDomains": "Tenant Domains",
+    "Permission:TenantDomains.Create": "Create",
+    "Permission:TenantDomains.Delete": "Delete",
+    "Feature:Quotas": "Quotas",
+    "Feature:Quotas.MaxOrganizationUnits": "Maximum Branch Count",
+    "Feature:Quotas.MaxUsers": "Maximum User Count",
+    "Feature:Quotas.MaxProducts": "Maximum Product Count",
+    "Setting:TipsCountTowardCash": "Cash tips count toward the register",
+    "Setting:KitchenPrepTimeThresholdMinutes": "Kitchen prep time threshold (minutes)",
+    "Setting:MaxPinUnlockAttempts": "Maximum failed attempts for PIN unlock",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
@@ -54,6 +87,51 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "User '{UserName}' is already a member of the organization unit '{OrganizationUnitName}'",
 
     "Shared:BranchOperation:AlreadyFrozen": "Organization unit '{OrganizationUnitId}' is already frozen",
-    "Shared:BranchOperation:StockFrozen": "Organization unit '{OrganizationUnitId}' has been frozen since {FrozenAt} due to a stock count, this operation cannot be performed"
+    "Shared:BranchOperation:StockFrozen": "Organization unit '{OrganizationUnitId}' has been frozen since {FrozenAt} due to a stock count, this operation cannot be performed",
+
+    "Shared:BusinessDay:NotOpen": "Organization unit '{OrganizationUnitId}' does not have an open business day. Open the day before recording sales/stock.",
+    "Shared:BusinessDay:AlreadyOpen": "Organization unit '{OrganizationUnitId}' already has an open business day",
+    "Shared:BusinessDay:PreviousDayNotClosed": "Organization unit '{OrganizationUnitId}' still has {OpenBusinessDate} open. Close it before opening a new day.",
+    "Shared:BusinessDay:HasOpenOrders": "Cannot close the day while {OpenOrderCount} order(s) are still open",
+    "Shared:BusinessDay:AlreadyClosed": "Business day {BusinessDate} of organization unit '{OrganizationUnitId}' is already closed",
+    "Shared:BusinessDay:InvalidStartHour": "Day start hour must be between 0-23, got: {DayStartHour}",
+    "Shared:BusinessDay:HasOpenCashSessions": "Cannot close the day while {OpenCashSessionCount} cash session(s) are still open",
+
+    "Shared:CashSession:NotOpen": "You don't have an open cash session. Open one before taking a cash payment.",
+    "Shared:CashSession:AlreadyOpen": "You already have an open cash session: '{ExistingCashSessionId}'",
+    "Shared:CashSession:AlreadyClosed": "Cash session '{CashSessionId}' is already closed",
+    "Shared:CashSession:MovementAmountMustBePositive": "Cash movement amount must be positive, got: {Amount}",
+    "Shared:CashSession:MovementDescriptionRequired": "A description is required for cash movements",
+
+    "Shared:Feature:ReportRequiresDisabledModule": "This report requires the '{ModuleFeature}' module, which is disabled in your current plan. Your data is not lost - it will be available again once the module is re-enabled.",
+
+    "Shared:Quota:Exceeded": "You've reached the '{QuotaName}' limit ({CurrentCount}/{Limit}). Your existing records are not affected, but you can't add another one. Upgrade your plan to add more.",
+
+    "Shared:DayEndReport:NotFound": "No day-end report found for this business day",
+    "Shared:DayEndReport:AlreadyExists": "A day-end report has already been generated for this business day",
+    "Shared:DayEndReport:BusinessDayNotClosed": "Only a closed day's report can be regenerated",
+
+    "Shared:UserPin:AlreadySet": "A PIN is already set. Use your current PIN to change it.",
+    "Shared:UserPin:NotSet": "You haven't set a PIN yet",
+    "Shared:UserPin:InvalidCurrent": "The current PIN is incorrect",
+    "Shared:UserPin:InvalidFormat": "The PIN must be exactly 4 digits",
+
+    "Shared:SessionLock:NotLocked": "Your session is not locked",
+    "Shared:SessionLock:InvalidPin": "Incorrect PIN",
+    "Shared:SessionLock:PinAttemptsExceeded": "Too many failed attempts. Please sign in again with your username and password.",
+
+    "Shared:UserPassword:CannotResetSelf": "You can't reset your own password here. Use the 'Change Password' screen, which asks for your current password.",
+    "Shared:UserPassword:UserOutOfScope": "This user is not a member of any branch you manage, so you can't reset their password.",
+
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "The inactivity lock timeout must be between {Min}-{Max} minutes, got: {InactivityLockTimeoutMinutes}",
+
+    "Shared:TenantDomain:InvalidHostname": "'{Hostname}' is not a valid domain name.",
+    "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' falls under the root domain ({RootDomain}) and cannot be added as a custom domain.",
+    "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' is already registered to another tenant.",
+    "Shared:TenantDomain:NotFound": "Domain record not found: {Id}",
+
+    "Shared:TenantDomain:Verification:RecordNotFound": "No TXT record named '{0}' was found. Add it with your DNS provider, wait a few minutes, then try again.",
+    "Shared:TenantDomain:Verification:ValueMismatch": "A TXT record was found but its value doesn't match the expected one. Check the record's value.",
+    "Shared:TenantDomain:Verification:Timeout": "The DNS query timed out. Please try again in a few minutes."
   }
 }

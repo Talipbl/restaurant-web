@@ -32,5 +32,8 @@ namespace Restaurant.Products.Dtos
         /// <summary>Yalnızca StockMode=DirectStockLink iken zorunlu.</summary>
         [StringLength(10)]
         public string? StockUnitCode { get; set; }
+
+        /// <summary>bkz. REST-218 - gelir merkezi. Null = atanmamış (mevcut atama varsa kaldırılır).</summary>
+        public Guid? DepartmentId { get; set; }
     }
 }

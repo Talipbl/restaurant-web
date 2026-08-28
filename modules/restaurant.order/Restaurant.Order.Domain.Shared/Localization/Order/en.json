@@ -5,6 +5,8 @@
     "Menu:Product": "Order",
     "Menu:Order": "Order",
 
+    "Feature:Order": "Order",
+
     "Orders": "Orders",
     "NewOrder": "New Order",
     "OrderDetail": "Order Detail",
@@ -95,6 +97,7 @@
     "NewTable": "New Table",
     "EditTable": "Edit Table",
     "TableNumber": "Table Number",
+    "Zone": "Zone",
     "Occupied": "Occupied",
     "Free": "Free",
     "Status": "Status",
@@ -132,6 +135,16 @@
     "Permission:ManualReturn": "Manual Stock Return",
     "Permission:ApplyDiscount": "Apply Discount",
     "Permission:ViewDiscountMarginReport": "View Discount/Margin Report",
+    "Permission:ViewOrderReport": "View Order Report",
+    "Permission:ViewCampaignUsageReport": "View Campaign Usage Report",
+    "Permission:ViewVoidCompWasteReport": "View Void/Comp/Waste Report",
+    "Permission:ViewTableTurnoverReport": "View Table Turnover Report",
+    "Permission:ViewTipReport": "View Tip Report",
+    "Permission:ViewStaffPerformanceReport": "View Staff Performance Report",
+
+    "Setting:LongDineInSessionThresholdMinutes": "Excessively long session threshold (minutes)",
+
+    "Setting:LongOpenOrderThresholdMinutes": "Long-open order threshold (minutes)",
 
     "DiscountAmount": "Discount",
     "TaxRate": "Tax Rate",

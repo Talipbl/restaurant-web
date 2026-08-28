@@ -8,6 +8,9 @@ namespace Restaurant.Order
     public static class TableConsts
     {
         public const int MaxNumberLength = 20;
+
+        /// <summary>bkz. REST-226 - masa/bölge karşılaştırması için opsiyonel gruplama etiketi (ör. "Teras", "Salon", "VIP").</summary>
+        public const int MaxZoneLength = 100;
     }
 
     public static class OrderLineConsts

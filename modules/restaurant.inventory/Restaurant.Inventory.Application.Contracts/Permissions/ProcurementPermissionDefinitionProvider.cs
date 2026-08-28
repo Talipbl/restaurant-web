@@ -1,4 +1,6 @@
+using Restaurant.Inventory.Features;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.Localization;
 using Restaurant.Inventory.Localization;
 
@@ -32,6 +34,23 @@ public class ProcurementPermissionDefinitionProvider : PermissionDefinitionProvi
 
         var orderSuggestions = myGroup.AddPermission(ProcurementPermissions.OrderSuggestions.Default, L("Permission:OrderSuggestions"));
         orderSuggestions.AddChild(ProcurementPermissions.OrderSuggestions.View, L("Permission:View"));
+
+        // bkz. REST-261/REST-260 - Procurement, Inventory'nin ÇOCUĞU: ikisi de gerekli (Inventory
+        // kapalıyken Procurement'ın tek başına açık kalması anlamsız). RequireFeatures parent-child
+        // izin ağacında miras almadığından her alt izne tek tek uygulanır.
+        foreach (var permission in new[] { purchaseOrders, goodsReceipts, supplierReturns, orderSuggestions })
+        {
+            RequireFeaturesRecursively(permission, InventoryFeatures.GroupName, InventoryFeatures.Procurement.Default);
+        }
+    }
+
+    private static void RequireFeaturesRecursively(PermissionDefinition permission, params string[] features)
+    {
+        permission.RequireFeatures(features);
+        foreach (var child in permission.Children)
+        {
+            RequireFeaturesRecursively(child, features);
+        }
     }
 
     private static LocalizableString L(string name)

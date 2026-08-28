@@ -15,6 +15,14 @@ namespace Restaurant.Order.Entities
     {
         public string Number { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-226 - opsiyonel gruplama etiketi (ör. "Teras", "Salon", "VIP"); masa devir
+        /// hızı/doluluk raporunun "masa/bölge karşılaştırması" kabul kriteri için. Boş bırakılırsa
+        /// (Department'ın atanmamış varyantları İLE AYNI ilke) rapor bu masayı "Atanmamış" grubunda
+        /// toplar - sessizce bir varsayılana düşürülmez.
+        /// </summary>
+        public string? Zone { get; private set; }
+
         public bool IsOccupied { get; private set; }
 
         public Guid? TenantId { get; set; }
@@ -33,6 +41,13 @@ namespace Restaurant.Order.Entities
         public void SetNumber(string number)
         {
             Number = Check.NotNullOrWhiteSpace(number, nameof(number), TableConsts.MaxNumberLength);
+        }
+
+        public void SetZone(string? zone)
+        {
+            Zone = string.IsNullOrWhiteSpace(zone)
+                ? null
+                : Check.NotNullOrWhiteSpace(zone, nameof(zone), TableConsts.MaxZoneLength);
         }
 
         public void Occupy()

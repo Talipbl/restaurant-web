@@ -19,6 +19,16 @@ namespace Restaurant.Order.Mappers
                 .Map(dest => dest.Status, src => (int)src.Status)
                 .Map(dest => dest.ServiceType, src => (int)src.ServiceType)
                 .Map(dest => dest.SalesChannel, src => (int)src.SalesChannel);
+
+            // bkz. REST-221 - TableNumber post-map'te (PopulateLineProductDetailsAsync İLE AYNI
+            // desen) doldurulur, burada tanımlanmaz; OpenedAt/OpenedByUserId isim FARKLI olduğundan
+            // (CreationTime/CreatorId) açıkça eşlenir.
+            config.NewConfig<Entities.Order, OrderReportDetailDto>()
+                .Map(dest => dest.Status, src => (int)src.Status)
+                .Map(dest => dest.ServiceType, src => (int)src.ServiceType)
+                .Map(dest => dest.SalesChannel, src => (int)src.SalesChannel)
+                .Map(dest => dest.OpenedAt, src => src.CreationTime)
+                .Map(dest => dest.OpenedByUserId, src => src.CreatorId);
         }
     }
 }

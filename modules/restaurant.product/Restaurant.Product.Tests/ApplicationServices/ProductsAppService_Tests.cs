@@ -8,17 +8,20 @@ using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Products.Services;
+using Restaurant.Products.Tests.Fakes;
 using Restaurant.Recipes;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
+using Restaurant.Shared.Features;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Xunit;
 
 namespace Restaurant.Products.Tests.ApplicationServices;
@@ -37,6 +40,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     private readonly IDataFilter _dataFilter;
     private readonly QueryCountInterceptor _queryCounter;
     private readonly ProductManager _productManager;
+    private readonly FakeFeatureChecker _featureChecker;
 
     public ProductsAppService_Tests()
     {
@@ -52,6 +56,43 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         _dataFilter = GetRequiredService<IDataFilter>();
         _queryCounter = GetRequiredService<QueryCountInterceptor>();
         _productManager = GetRequiredService<ProductManager>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
+    }
+
+    /// <summary>bkz. REST-265 kabul kriteri "yeni kayıt oluşturma kotayı aşıyorsa reddediliyor" +
+    /// "mevcut kayıtlar etkilenmiyor - silinmiyor, engellenmiyor".</summary>
+    [Fact]
+    public async Task CreateAsync_Should_Throw_QuotaExceeded_When_MaxProducts_Reached()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            // bkz. OrganizationUnitAppService_Tests.CreateAsync_Should_Throw_QuotaExceeded... İLE AYNI
+            // gerekçe - sınırı MEVCUT sayıya GÖRELİ kur, testin veri sırasından bağımsız olsun.
+            var baselineCount = (int)await _productRepository.GetCountAsync();
+            _featureChecker.SetQuota(QuotaFeatures.MaxProducts, baselineCount + 1);
+            try
+            {
+                var first = await _productsAppService.CreateAsync(NewProduct("Kota Ürünü 1", "QUOTA-001", category.Id));
+                first.ShouldNotBeNull();
+
+                var exception = await Should.ThrowAsync<BusinessException>(() =>
+                    _productsAppService.CreateAsync(NewProduct("Kota Ürünü 2", "QUOTA-002", category.Id)));
+
+                exception.Code.ShouldBe(SharedErrorCodes.QuotaExceeded);
+                exception.Data["CurrentCount"].ShouldBe(baselineCount + 1);
+                exception.Data["Limit"].ShouldBe(baselineCount + 1);
+
+                // bkz. REST-265 kabul kriteri "mevcut kayıtlar etkilenmiyor" - ilk ürün reddedilen
+                // ikinci denemeden SONRA da hâlâ okunabilir olmalı.
+                var stillThere = await _productsAppService.GetAsync(first.Id);
+                stillThere.ShouldNotBeNull();
+            }
+            finally
+            {
+                _featureChecker.SetQuota(QuotaFeatures.MaxProducts, QuotaFeatures.Unlimited);
+            }
+        });
     }
 
     #region Create

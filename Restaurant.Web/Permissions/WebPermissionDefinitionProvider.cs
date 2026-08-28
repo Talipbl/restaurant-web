@@ -11,10 +11,12 @@ public class WebPermissionDefinitionProvider : PermissionDefinitionProvider
     {
         var myGroup = context.AddGroup(WebPermissions.GroupName);
 
-
-        
-        //Define your own permissions here. Example:
-        //myGroup.AddPermission(WebPermissions.MyPermission1, L("Permission:MyPermission1"));
+        // bkz. WebPermissions.TenantQuotas - MultiTenancySides.Host, izni kiracı rollerinde HİÇ
+        // görünmez kılar (SharedPermissions.TenantDomains İLE AYNI gerekçe/desen).
+        myGroup.AddPermission(
+            WebPermissions.TenantQuotas.Default,
+            L("Permission:TenantQuotas"),
+            MultiTenancySides.Host);
     }
 
     private static LocalizableString L(string name)

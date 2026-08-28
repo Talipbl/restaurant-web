@@ -11,6 +11,7 @@ using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.MultiTenancy;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
@@ -65,6 +66,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<Menu> Menus { get; set; }
     public DbSet<MenuItem> MenuItems { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
+    public DbSet<Department> Departments { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }
     public DbSet<SupplierIngredient> SupplierIngredients { get; set; }
     public DbSet<PurchaseOrder> PurchaseOrders { get; set; }
@@ -88,6 +90,28 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<OrderTableEntity> Tables { get; set; }
 
     public DbSet<BranchOperationState> BranchOperationStates { get; set; }
+
+    public DbSet<BusinessDay> BusinessDays { get; set; }
+
+    public DbSet<BranchDaySettings> BranchDaySettings { get; set; }
+
+    public DbSet<CashSession> CashSessions { get; set; }
+
+    public DbSet<CashMovement> CashMovements { get; set; }
+
+    public DbSet<DayEndReport> DayEndReports { get; set; }
+
+    public DbSet<UserPin> UserPins { get; set; }
+
+    public DbSet<UserSessionLock> UserSessionLocks { get; set; }
+
+    public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
+
+    public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
+
+    public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
+
+    public DbSet<TenantDomain> TenantDomains { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

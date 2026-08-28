@@ -34,6 +34,7 @@ namespace Restaurant.Products.Services
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly IRepository<ProductComponent, Guid> _productComponentRepository;
         private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IRepository<Department, Guid> _departmentRepository;
         private readonly ProductManager _productManager;
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
@@ -48,6 +49,7 @@ namespace Restaurant.Products.Services
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             IRepository<ProductComponent, Guid> productComponentRepository,
             IRepository<Product, Guid> productRepository,
+            IRepository<Department, Guid> departmentRepository,
             ProductManager productManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
@@ -61,6 +63,7 @@ namespace Restaurant.Products.Services
             _organizationUnitRepository = organizationUnitRepository;
             _productComponentRepository = productComponentRepository;
             _productRepository = productRepository;
+            _departmentRepository = departmentRepository;
             _productManager = productManager;
             _currentOu = currentOu;
             _dataFilter = dataFilter;
@@ -97,6 +100,8 @@ namespace Restaurant.Products.Services
             await ValidateAndSetStockModeAsync(
                 variant, input.StockMode, input.StockIngredientDefinitionId, input.StockQuantity, input.StockUnitCode);
 
+            await ValidateAndSetDepartmentAsync(variant, input.DepartmentId);
+
             await _productVariantRepository.UpdateAsync(variant);
 
             return await MapToDtoAsync(variant);
@@ -116,9 +121,27 @@ namespace Restaurant.Products.Services
             await ValidateAndSetStockModeAsync(
                 variant, input.StockMode, input.StockIngredientDefinitionId, input.StockQuantity, input.StockUnitCode);
 
+            await ValidateAndSetDepartmentAsync(variant, input.DepartmentId);
+
             await _productVariantRepository.UpdateAsync(variant);
 
             return await MapToDtoAsync(variant);
+        }
+
+        /// <summary>bkz. REST-218 - null geçilirse atama kaldırılır (varyant "atanmamış" kalır); dolu geçilirse var olduğu (ve erişilebilir OU'da olduğu - bkz. Department'ın IMultiOrganizationUnit filtresi) doğrulanır.</summary>
+        private async Task ValidateAndSetDepartmentAsync(ProductVariant variant, Guid? departmentId)
+        {
+            if (departmentId.HasValue)
+            {
+                var department = await _departmentRepository.FindAsync(departmentId.Value);
+                if (department == null)
+                {
+                    throw new BusinessException(ProductErrorCodes.DepartmentNotFound)
+                        .WithData("DepartmentId", departmentId.Value);
+                }
+            }
+
+            variant.SetDepartment(departmentId);
         }
 
         [Authorize(Policy = ProductPermissions.Products.Delete)]
@@ -401,6 +424,12 @@ namespace Restaurant.Products.Services
             {
                 var definition = await _ingredientDefinitionRepository.FindAsync(variant.StockIngredientDefinitionId.Value);
                 dto.StockIngredientDefinitionName = definition?.Name;
+            }
+
+            if (variant.DepartmentId.HasValue)
+            {
+                var department = await _departmentRepository.FindAsync(variant.DepartmentId.Value);
+                dto.DepartmentName = department?.Name;
             }
 
             return dto;

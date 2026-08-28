@@ -21,6 +21,35 @@ public class SharedSettingDefinitionProvider : SettingDefinitionProvider
                 isVisibleToClients: true // UI config olarak göstermek istemiyorsan false
             )
         );
+
+        context.Add(
+            new SettingDefinition(
+                SharedSettings.TipsCountTowardCash,
+                defaultValue: "true",
+                displayName: L("Setting:TipsCountTowardCash"),
+                isVisibleToClients: true
+            )
+        );
+
+        // bkz. REST-229 - varsayılan 20 dakika.
+        context.Add(
+            new SettingDefinition(
+                SharedSettings.KitchenPrepTimeThresholdMinutes,
+                defaultValue: "20",
+                displayName: L("Setting:KitchenPrepTimeThresholdMinutes"),
+                isVisibleToClients: true
+            )
+        );
+
+        // bkz. REST-231 - varsayılan 5 deneme.
+        context.Add(
+            new SettingDefinition(
+                SharedSettings.MaxPinUnlockAttempts,
+                defaultValue: "5",
+                displayName: L("Setting:MaxPinUnlockAttempts"),
+                isVisibleToClients: true
+            )
+        );
     }
 
     private static LocalizableString L(string name)

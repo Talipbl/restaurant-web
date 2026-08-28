@@ -4,8 +4,16 @@
     {
         public const string GroupName = "Order";
 
-        /* Add constants for setting names. Example:
-         * public const string MySettingName = GroupName + ".MySettingName";
-         */
+        /// <summary>bkz. REST-221 - açık adisyon listesinde "uzun süre açık" vurgusu için eşik (dakika).</summary>
+        public const string LongOpenOrderThresholdMinutes = GroupName + ".LongOpenOrderThresholdMinutes";
+
+        /// <summary>
+        /// bkz. REST-226 - masa devir hızı raporunda "aşırı uzun oturum" ayrıştırma eşiği (dakika).
+        /// LongOpenOrderThresholdMinutes İLE AYNI KAVRAM DEĞİLDİR - o, HÂLÂ AÇIK bir adisyonun canlı
+        /// izlemede ne zaman endişe verici sayılacağını belirler; bu ise KAPANMIŞ bir oturumun
+        /// GEÇMİŞE dönük olarak "olağan dışı uzun" sayılıp ortalamadan ayrıştırılacağı eşiktir -
+        /// tam bir öğün normal koşullarda 90+ dakika sürebileceğinden daha yüksek bir varsayılan.
+        /// </summary>
+        public const string LongDineInSessionThresholdMinutes = GroupName + ".LongDineInSessionThresholdMinutes";
     }
 }

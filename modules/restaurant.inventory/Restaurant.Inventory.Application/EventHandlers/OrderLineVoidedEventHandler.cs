@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Localization;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Features;
 using Restaurant.Inventory.Localization;
 using Restaurant.Inventory.Services;
 using Restaurant.Order;
@@ -9,6 +10,7 @@ using System.Threading.Tasks;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus;
+using Volo.Abp.Features;
 
 namespace Restaurant.Inventory.EventHandlers
 {
@@ -31,24 +33,36 @@ namespace Restaurant.Inventory.EventHandlers
         private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
         private readonly InventoryManager _inventoryManager;
         private readonly IStringLocalizer<InventoryResource> _localizer;
+        private readonly IFeatureChecker _featureChecker;
 
         public OrderLineVoidedEventHandler(
             IRepository<StockTransaction, Guid> stockTransactionRepository,
             IRepository<Ingredient, Guid> ingredientRepository,
             IRepository<IngredientDefinition, Guid> ingredientDefinitionRepository,
             InventoryManager inventoryManager,
-            IStringLocalizer<InventoryResource> localizer)
+            IStringLocalizer<InventoryResource> localizer,
+            IFeatureChecker featureChecker)
         {
             _stockTransactionRepository = stockTransactionRepository;
             _ingredientRepository = ingredientRepository;
             _ingredientDefinitionRepository = ingredientDefinitionRepository;
             _inventoryManager = inventoryManager;
             _localizer = localizer;
+            _featureChecker = featureChecker;
         }
 
+        /// <summary>bkz. REST-259/REST-260/262 - OrderLineStockConsumptionService.ConsumeAsync İLE
+        /// AYNI guard ve AYNI KARAR (sessizce atla, hata fırlatma): Inventory kapalıyken zaten
+        /// hiçbir Sale hareketi oluşmadığından telafi edilecek bir şey yok; hata fırlatmak Order'ın
+        /// zayi/ikram akışını (Inventory'nin durumundan bağımsız olması gereken bir işlemi) bloke ederdi.</summary>
         public async Task HandleEventAsync(OrderLineVoidedEto eventData)
         {
             if (eventData.Type != OrderLineStatus.Waste)
+            {
+                return;
+            }
+
+            if (!await _featureChecker.IsEnabledAsync(InventoryFeatures.GroupName))
             {
                 return;
             }

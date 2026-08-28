@@ -56,6 +56,16 @@ namespace Restaurant.Products.Entities
         /// <summary>Bu ürünün varsayılan (tek varyantlı ürünlerde UI'da görünmeyen) varyantı mı?</summary>
         public bool IsDefault { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-218 - gelir merkezi (bar/mutfak/vb). Null = "atanmamış" (raporlarda ayrı
+        /// grup, sessizce bir varsayılana düşürülmez - bkz. Department sınıf üstü açıklaması).
+        /// Kombo (StockMode=Composite) varyantlar da DAHİL - bir kombo KENDİ departmanına yazılır,
+        /// bileşenlerinin departmanlarından TÜRETİLMEZ/miras ALINMAZ (ProductComponent'ler
+        /// yalnızca stok tüketimi içindir, gelir merkezi ataması değildir); bileşen bazlı dağılım
+        /// istenirse bu raporlarda AYRI bir görünüm olarak ele alınmalı.
+        /// </summary>
+        public Guid? DepartmentId { get; private set; }
+
         public Guid? TenantId { get; set; }
 
         /// <summary>
@@ -169,6 +179,12 @@ namespace Restaurant.Products.Entities
         public void SetDisplayOrder(int order)
         {
             DisplayOrder = order;
+        }
+
+        /// <summary>bkz. REST-218 - departmanın var olup olmadığının doğrulanması (cross-entity) çağıran AppService'in işidir; bu metot yalnızca değeri set eder.</summary>
+        public void SetDepartment(Guid? departmentId)
+        {
+            DepartmentId = departmentId;
         }
 
         public void Activate()

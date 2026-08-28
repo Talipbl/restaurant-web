@@ -41,4 +41,10 @@ namespace Restaurant.Products.Constants
         public const int MaxNameLength = 100;
         public const int MaxCodeLength = 50;
     }
+
+    /// <summary>bkz. REST-218 - gelir merkezi (bar/mutfak/vb).</summary>
+    public static class DepartmentConsts
+    {
+        public const int MaxNameLength = 100;
+    }
 }

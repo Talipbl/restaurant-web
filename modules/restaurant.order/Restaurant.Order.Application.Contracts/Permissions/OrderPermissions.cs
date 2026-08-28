@@ -32,6 +32,24 @@ namespace Restaurant.Order
             /// <summary>bkz. REST-185 - indirimin kâr marjına etkisini (net fiyat üzerinden) raporlama.</summary>
             public const string ViewDiscountMarginReport = Default + ".ViewDiscountMarginReport";
 
+            /// <summary>bkz. REST-221 - adisyon listesi/detayı/açık adisyon listesi ve dışa aktarım (denetim raporu).</summary>
+            public const string ViewOrderReport = Default + ".ViewOrderReport";
+
+            /// <summary>bkz. REST-228 - kampanya bazında kullanım/indirim/marj kırılımı (ViewDiscountMarginReport'un TOPLAM görünümünden farklı, kampanya bazlı).</summary>
+            public const string ViewCampaignUsageReport = Default + ".ViewCampaignUsageReport";
+
+            /// <summary>bkz. REST-225 - İptal/İkram/Zayi denetim raporu (personel davranışı, hassas - kendi izni).</summary>
+            public const string ViewVoidCompWasteReport = Default + ".ViewVoidCompWasteReport";
+
+            /// <summary>bkz. REST-226 - masa devir hızı/doluluk raporu.</summary>
+            public const string ViewTableTurnoverReport = Default + ".ViewTableTurnoverReport";
+
+            /// <summary>bkz. REST-227 - bahşiş ölçüm/raporlama (dağıtım/havuz hesabı KAPSAM DIŞI).</summary>
+            public const string ViewTipReport = Default + ".ViewTipReport";
+
+            /// <summary>bkz. REST-223 - garson performans raporu (kimlik Order.CreatorId yaklaşıklığı - hassas, kendi izni).</summary>
+            public const string ViewStaffPerformanceReport = Default + ".ViewStaffPerformanceReport";
+
             /// <summary>
             /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
             /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel

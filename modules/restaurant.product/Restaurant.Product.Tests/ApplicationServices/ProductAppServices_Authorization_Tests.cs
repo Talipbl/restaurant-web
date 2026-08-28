@@ -52,6 +52,18 @@ public class ProductAppServices_Authorization_Tests
         AssertMethodIsAuthorized(typeof(ProductSettingsAppService), methodName, expectedPolicy);
     }
 
+    /// <summary>bkz. REST-218</summary>
+    [Theory]
+    [InlineData(nameof(DepartmentAppService.CreateAsync), ProductPermissions.Departments.Create)]
+    [InlineData(nameof(DepartmentAppService.UpdateAsync), ProductPermissions.Departments.Update)]
+    [InlineData(nameof(DepartmentAppService.DeleteAsync), ProductPermissions.Departments.Delete)]
+    [InlineData(nameof(DepartmentAppService.ActivateAsync), ProductPermissions.Departments.Update)]
+    [InlineData(nameof(DepartmentAppService.DeactivateAsync), ProductPermissions.Departments.Update)]
+    public void DepartmentAppService_Mutating_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
+    {
+        AssertMethodIsAuthorized(typeof(DepartmentAppService), methodName, expectedPolicy);
+    }
+
     private static void AssertMethodIsAuthorized(Type type, string methodName, string expectedPolicy)
     {
         var method = type.GetMethod(methodName);

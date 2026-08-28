@@ -49,6 +49,15 @@ namespace Restaurant.Order.Entities
 
         public OrderStatus Status { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-221 - Close()/Cancel() anında damgalanır. BusinessDay/CashSession'daki (REST-215/
+        /// 216) AYNI desen: denetim amaçlı bir zaman damgası, AuditedEntity'nin LastModificationTime'ı
+        /// gibi DOLAYLI/tesadüfi bir alana DEĞİL, açıkça bu amaç için ayrılmış bir alana yazılır -
+        /// ileride kapalı bir siparişe dokunan bir düzeltme akışı eklenirse (ör. yönetici notu)
+        /// LastModificationTime kayması "kapanış saati" anlamını sessizce bozardı.
+        /// </summary>
+        public DateTime? ClosedAt { get; private set; }
+
         public ServiceType ServiceType { get; private set; }
 
         /// <summary>Yalnızca ServiceType=DineIn iken set edilebilir (bkz. SetServiceType).</summary>
@@ -217,22 +226,54 @@ namespace Restaurant.Order.Entities
             }
         }
 
-        public void MarkLineReady(OrderLine line)
+        /// <summary>
+        /// Mutfaktaki satırların fiili hazırlama başlangıcını kaydeder. Çağrı idempotenttir;
+        /// daha önce üstlenilmiş bir satırın ilk başlangıç zamanı korunur.
+        /// </summary>
+        public void StartPreparingLines(IReadOnlyCollection<OrderLine> lines, DateTime preparationStartedAt)
+        {
+            EnsureOpen();
+
+            if (lines.Count == 0)
+            {
+                throw new BusinessException(OrderErrorCodes.NoLinesSelected);
+            }
+
+            foreach (var line in lines)
+            {
+                EnsureLineInOrder(line);
+                if (line.Status != OrderLineStatus.InKitchen)
+                {
+                    throw new BusinessException(OrderErrorCodes.InvalidLineStatusTransition)
+                        .WithData("CurrentStatus", line.Status)
+                        .WithData("TargetStatus", OrderLineStatus.InKitchen);
+                }
+            }
+
+            foreach (var line in lines)
+            {
+                line.MarkPreparationStarted(preparationStartedAt);
+            }
+        }
+
+        /// <summary>bkz. REST-229 - readyAt İSTEĞE BAĞLI/en sonda (AddPayment/Close'daki AYNI gerekçe - mevcut çağrı yerlerinin değişmeden derlenmesi gerekiyordu). Üretim akışı (OrderManager.MarkLinesReady) HER ZAMAN Clock.Now'ı açıkça geçer.</summary>
+        public void MarkLineReady(OrderLine line, DateTime? readyAt = null)
         {
             EnsureOpen();
             EnsureLineInOrder(line);
             EnsureLineTransition(line.Status, OrderLineStatus.Ready);
 
-            line.MarkReady();
+            line.MarkReady(readyAt ?? DateTime.UtcNow);
         }
 
-        public void MarkLineDelivered(OrderLine line)
+        /// <summary>bkz. MarkLineReady - deliveredAt İLE AYNI gerekçe.</summary>
+        public void MarkLineDelivered(OrderLine line, DateTime? deliveredAt = null)
         {
             EnsureOpen();
             EnsureLineInOrder(line);
             EnsureLineTransition(line.Status, OrderLineStatus.Delivered);
 
-            line.MarkDelivered();
+            line.MarkDelivered(deliveredAt ?? DateTime.UtcNow);
         }
 
         /// <summary>
@@ -310,7 +351,13 @@ namespace Restaurant.Order.Entities
         /// terminal - Teslim/İptal/İkram/Zayi, hiçbiri Yeni/Mutfakta/Hazır değil ve en az bir
         /// satır var) VE tahsilat tamam (toplam ödeme = TotalAmount).
         /// </summary>
-        public void Close()
+        /// <summary>
+        /// bkz. REST-221 - closedAt İSTEĞE BAĞLI/en sonda eklendi (bkz. AddPayment'taki AYNI
+        /// gerekçe - mevcut çağrı yerlerinin değişmeden derlenmeye devam etmesi gerekiyordu).
+        /// Verilmezse DateTime.UtcNow kullanılır; üretim akışı (OrderManager.CloseOrderAsync)
+        /// HER ZAMAN Clock.Now'ı açıkça geçer - varsayılan yalnızca eski/doğrudan-entity testleri içindir.
+        /// </summary>
+        public void Close(DateTime? closedAt = null)
         {
             EnsureOpen();
 
@@ -322,6 +369,7 @@ namespace Restaurant.Order.Entities
             EnsureFullyPaid();
 
             Status = OrderStatus.Closed;
+            ClosedAt = closedAt ?? DateTime.UtcNow;
         }
 
         /// <summary>
@@ -329,7 +377,8 @@ namespace Restaurant.Order.Entities
         /// (yemek yapılmış) satırlar Zayi'ye çevrilir - stok geri gelmez, otomatik Return
         /// YAPILMAZ (bkz. REST-137). Fired satır yoksa wasteReason gerekmez.
         /// </summary>
-        public void Cancel(WasteReason? wasteReason, string? wasteReasonNote)
+        /// <summary>bkz. Close - closedAt İLE AYNI gerekçe (İSTEĞE BAĞLI/en sonda, üretimde her zaman Clock.Now).</summary>
+        public void Cancel(WasteReason? wasteReason, string? wasteReasonNote, DateTime? closedAt = null)
         {
             EnsureOpen();
 
@@ -355,6 +404,7 @@ namespace Restaurant.Order.Entities
 
             RecalculateTotal();
             Status = OrderStatus.Cancelled;
+            ClosedAt = closedAt ?? DateTime.UtcNow;
         }
 
         #endregion
@@ -364,9 +414,18 @@ namespace Restaurant.Order.Entities
         /// <summary>
         /// Siparişe ödeme kaydeder (kısmi ödeme dahil). Toplam ödeme TotalAmount'ı aşarsa reddedilir
         /// (bahşiş bu kontrole dahil değil - ayrı alan, bkz. Payment.Tip). PaidAt çağıran taraftan
-        /// gelir (bkz. sınıf üstü açıklama).
+        /// gelir (bkz. sınıf üstü açıklama). receivedByUserId/cashSessionId (bkz. REST-216/217)
+        /// SONRADAN eklendi ve BİLEREK opsiyonel/en sonda - mevcut çağrı yerlerinin (ör.
+        /// Order_Payment_Tests) değişmeden derlenmeye/geçmeye devam etmesi gerekiyordu (bkz.
+        /// REST-217 kabul kriteri "mevcut Order ödeme testleri değişmeden yeşil").
         /// </summary>
-        public Payment AddPayment(PaymentType paymentType, decimal amount, decimal tip, DateTime paidAt)
+        public Payment AddPayment(
+            PaymentType paymentType,
+            decimal amount,
+            decimal tip,
+            DateTime paidAt,
+            Guid? receivedByUserId = null,
+            Guid? cashSessionId = null)
         {
             EnsureOpen();
 
@@ -379,7 +438,7 @@ namespace Restaurant.Order.Entities
                     .WithData("Amount", amount);
             }
 
-            var payment = new Payment(paymentType, amount, tip, paidAt);
+            var payment = new Payment(Guid.NewGuid(), Id, paymentType, amount, tip, paidAt, receivedByUserId, cashSessionId);
             Payments.Add(payment);
             return payment;
         }

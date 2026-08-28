@@ -23,6 +23,9 @@
         <ProjectReference Include="..\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
         <ProjectReference Include="..\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
         <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.Domain\Restaurant.Recipe.Domain.csproj" />
+        <!-- bkz. REST-262 - ProductConsumptionResolver, reçete moduna girmeden önce RecipeFeatures.GroupName'i
+             kontrol ediyor (Recipe kapalıyken "reçete bulunamadı" ile AYNI karara yönlendirir). -->
+        <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.Application.Contracts\Restaurant.Recipe.Application.Contracts.csproj" />
         <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
         <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
         <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.Application.Contracts\Restaurant.Order.Application.Contracts.csproj" />

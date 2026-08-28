@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Localization;
+using Restaurant.Inventory.Features;
 using Restaurant.Inventory.Localization;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
@@ -8,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.Features;
 using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Services
@@ -25,26 +27,41 @@ namespace Restaurant.Inventory.Services
         private readonly InventoryManager _inventoryManager;
         private readonly ISettingProvider _settingProvider;
         private readonly IStringLocalizer<InventoryResource> _localizer;
+        private readonly IFeatureChecker _featureChecker;
 
         public OrderLineStockConsumptionService(
             IIngredientRepository ingredientRepository,
             ProductConsumptionResolver productConsumptionResolver,
             InventoryManager inventoryManager,
             ISettingProvider settingProvider,
-            IStringLocalizer<InventoryResource> localizer)
+            IStringLocalizer<InventoryResource> localizer,
+            IFeatureChecker featureChecker)
         {
             _ingredientRepository = ingredientRepository;
             _productConsumptionResolver = productConsumptionResolver;
             _inventoryManager = inventoryManager;
             _settingProvider = settingProvider;
             _localizer = localizer;
+            _featureChecker = featureChecker;
         }
 
+        /// <summary>bkz. REST-259/REST-260/262 - Order'ın olay dinleyicileri Inventory assembly'sinde
+        /// her zaman yüklü; Inventory feature'ı kapalı bir kiracıda bu metot çağrılmaya devam eder.
+        /// Guard olmadan "kapatma" sessizce etkisiz kalır (stok tablosuna yazmaya devam eder).
+        /// KARAR (REST-262): sessizce atla, hata FIRLATILMAZ - Inventory kapalıysa stok takibi
+        /// zaten yapılmamalı; bu işi ATLAMAK veri tutarsızlığı ÜRETMEZ, tam tersine Inventory
+        /// kapalıyken yine de stok hareketi YARATMAK üretirdi. Ayrıca Order akışının (adisyon
+        /// kapatma vb.) Inventory'nin durumundan bağımsız olarak BAŞARIYLA tamamlanması gerekir.</summary>
         public async Task ConsumeAsync(
             Guid organizationUnitId,
             string orderNumber,
             IReadOnlyList<(int OrderLineId, Guid ProductVariantId, decimal Quantity, List<Guid> SelectedModifierOptionIds)> lines)
         {
+            if (!await _featureChecker.IsEnabledAsync(InventoryFeatures.GroupName))
+            {
+                return;
+            }
+
             var (lineRequirements, combinedRequirements) = await CalculateRequirementsAsync(organizationUnitId, lines);
 
             if (combinedRequirements.Count == 0)

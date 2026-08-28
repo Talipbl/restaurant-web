@@ -32,6 +32,7 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
     private readonly IProductVariantRepository _productVariantRepository;
     private readonly IRepository<IngredientDefinition, Guid> _ingredientDefinitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
+    private readonly IRepository<Department, Guid> _departmentRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly IDataFilter _dataFilter;
 
@@ -43,6 +44,7 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
         _productVariantRepository = GetRequiredService<IProductVariantRepository>();
         _ingredientDefinitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
+        _departmentRepository = GetRequiredService<IRepository<Department, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _dataFilter = GetRequiredService<IDataFilter>();
     }
@@ -181,6 +183,149 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
             reactivated.IsActive.ShouldBeTrue();
         });
     }
+
+    #region Departman (REST-218)
+
+    [Fact]
+    public async Task CreateAsync_Should_Set_DepartmentId_When_Valid()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(Guid.NewGuid());
+            var department = await CreateTestDepartmentAsync();
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Kola", "VAR-DEPT-001", category.Id));
+
+            var variant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Code = "VAR-DEPT-001-L",
+                Price = 20m,
+                Unit = "pcs",
+                DepartmentId = department.Id
+            });
+
+            variant.DepartmentId.ShouldBe(department.Id);
+            variant.DepartmentName.ShouldBe(department.Name);
+        });
+    }
+
+    [Fact]
+    public async Task CreateAsync_Should_Throw_When_DepartmentId_Does_Not_Exist()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Kola", "VAR-DEPT-002", category.Id));
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+                {
+                    Code = "VAR-DEPT-002-L",
+                    Price = 20m,
+                    Unit = "pcs",
+                    DepartmentId = Guid.NewGuid()
+                });
+            });
+
+            exception.Code.ShouldBe(ProductErrorCodes.DepartmentNotFound);
+        });
+    }
+
+    /// <summary>bkz. REST-218 kabul kriteri - departmanı olmayan varyant "atanmamış" kalır, sessizce bir varsayılana düşmez.</summary>
+    [Fact]
+    public async Task CreateAsync_Should_Leave_DepartmentId_Null_When_Not_Provided()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Kola", "VAR-DEPT-003", category.Id));
+
+            var variant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Code = "VAR-DEPT-003-L",
+                Price = 20m,
+                Unit = "pcs"
+            });
+
+            variant.DepartmentId.ShouldBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Should_Clear_DepartmentId_When_Null_Is_Passed()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(Guid.NewGuid());
+            var department = await CreateTestDepartmentAsync();
+            var category = await CreateTestCategoryAsync();
+            var product = await _productsAppService.CreateAsync(NewProduct("Kola", "VAR-DEPT-004", category.Id));
+
+            var variant = await _productVariantsAppService.CreateAsync(product.Id, new CreateProductVariantDto
+            {
+                Code = "VAR-DEPT-004-L",
+                Price = 20m,
+                Unit = "pcs",
+                DepartmentId = department.Id
+            });
+
+            var updated = await _productVariantsAppService.UpdateAsync(variant.Id, new UpdateProductVariantDto
+            {
+                Name = variant.Name,
+                Price = variant.Price,
+                Unit = variant.Unit,
+                DisplayOrder = variant.DisplayOrder,
+                StockMode = variant.StockMode,
+                DepartmentId = null
+            });
+
+            updated.DepartmentId.ShouldBeNull();
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-218 kabul kriteri - kombo kendi departmanına yazılır, bileşenlerin
+    /// departmanlarından TÜRETİLMEZ (ProductComponent'ler ayrı bir kavramdır).
+    /// </summary>
+    [Fact]
+    public async Task Composite_Variant_Should_Keep_Its_Own_Department_Independent_Of_Components()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(Guid.NewGuid());
+            var comboDepartment = await CreateTestDepartmentAsync("Combo Dept");
+            var kitchenDepartment = await CreateTestDepartmentAsync("Kitchen Dept");
+
+            var category = await CreateTestCategoryAsync();
+            var comboVariantId = await CreateVariantAsync(category.Id, "COMBO-DEPT-001");
+            var burgerVariantId = await CreateVariantAsync(category.Id, "COMBO-DEPT-001-BURGER");
+
+            var updatedCombo = await _productVariantsAppService.UpdateAsync(comboVariantId, new UpdateProductVariantDto
+            {
+                Price = 10m,
+                Unit = "pcs",
+                DepartmentId = comboDepartment.Id
+            });
+            await _productVariantsAppService.UpdateAsync(burgerVariantId, new UpdateProductVariantDto
+            {
+                Price = 10m,
+                Unit = "pcs",
+                DepartmentId = kitchenDepartment.Id
+            });
+
+            await _productVariantsAppService.SetComponentsAsync(comboVariantId, new List<SetProductComponentDto>
+            {
+                new() { ComponentProductVariantId = burgerVariantId, Quantity = 1m }
+            });
+
+            // Kombonun departmanı, bileşenin departmanından TAMAMEN bağımsız kalmalı - SetComponentsAsync
+            // hiçbir şekilde DepartmentId'ye dokunmaz.
+            updatedCombo.DepartmentId.ShouldBe(comboDepartment.Id);
+        });
+    }
+
+    #endregion
 
     /// <summary>
     /// Bir varyantın şube açıklığı, AYNI ürünün varsayılan varyantının şube açıklığından
@@ -495,5 +640,12 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
         code = code == "TEST-CAT" ? $"TEST-CAT-{Guid.NewGuid():N}".Substring(0, 15) : code;
         var category = new ProductCategory(Guid.NewGuid(), name, code);
         return await _categoryRepository.InsertAsync(category, autoSave: true);
+    }
+
+    /// <summary>bkz. REST-218 - çağıran taraf ÖNCEDEN _currentOu.Change ile bir OU seçmiş olmalı.</summary>
+    private async Task<Department> CreateTestDepartmentAsync(string name = "Test Department")
+    {
+        var department = new Department(Guid.NewGuid(), _currentOu.Id!.Value, name);
+        return await _departmentRepository.InsertAsync(department, autoSave: true);
     }
 }

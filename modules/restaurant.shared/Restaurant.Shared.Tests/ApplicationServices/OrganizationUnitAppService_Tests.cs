@@ -2,12 +2,15 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Features;
 using Restaurant.Shared.Samples;
 using Restaurant.Shared.Samples.Dtos;
+using Restaurant.Shared.Tests.Fakes;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Volo.Abp.Identity;
 using Xunit;
 
@@ -18,12 +21,55 @@ public class OrganizationUnitAppService_Tests : SharedIntegrationTestBase
     private readonly IOrganizationUnitAppService _organizationUnitAppService;
     private readonly IOrganizationUnitRepository _organizationUnitRepository;
     private readonly IIdentityUserRepository _userRepository;
+    private readonly FakeFeatureChecker _featureChecker;
 
     public OrganizationUnitAppService_Tests()
     {
         _organizationUnitAppService = GetRequiredService<IOrganizationUnitAppService>();
         _organizationUnitRepository = GetRequiredService<IOrganizationUnitRepository>();
         _userRepository = GetRequiredService<IIdentityUserRepository>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
+    }
+
+    /// <summary>bkz. REST-265 kabul kriteri "yeni kayıt oluşturma kotayı aşıyorsa reddediliyor" +
+    /// "mevcut kayıtlar etkilenmiyor - silinmiyor, engellenmiyor".</summary>
+    [Fact]
+    public async Task CreateAsync_Should_Throw_QuotaExceeded_When_MaxOrganizationUnits_Reached()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            // bkz. Shared.Tests'in paylaşılan named in-memory SQLite'ı - başka testlerden kalan
+            // OU'lar olabilir; sınırı MEVCUT sayıya GÖRELİ kur ("bir tane daha ekle, izin ver;
+            // ondan sonrakini reddet") ki test veri sırasından BAĞIMSIZ olsun.
+            var baselineCount = (int)await _organizationUnitRepository.GetCountAsync();
+            _featureChecker.SetQuota(QuotaFeatures.MaxOrganizationUnits, baselineCount + 1);
+            try
+            {
+                var first = await _organizationUnitAppService.CreateAsync(new CreateOrganizationUnitDto
+                {
+                    DisplayName = "Şube Kota Testi 1"
+                });
+                first.ShouldNotBeNull();
+
+                var exception = await Should.ThrowAsync<BusinessException>(() => _organizationUnitAppService.CreateAsync(new CreateOrganizationUnitDto
+                {
+                    DisplayName = "Şube Kota Testi 2"
+                }));
+
+                exception.Code.ShouldBe(SharedErrorCodes.QuotaExceeded);
+                exception.Data["CurrentCount"].ShouldBe(baselineCount + 1);
+                exception.Data["Limit"].ShouldBe(baselineCount + 1);
+
+                // bkz. REST-265 kabul kriteri "mevcut kayıtlar etkilenmiyor" - ilk şube reddedilen
+                // ikinci denemeden SONRA da hâlâ okunabilir olmalı.
+                var stillThere = await _organizationUnitRepository.GetAsync(first.Id);
+                stillThere.ShouldNotBeNull();
+            }
+            finally
+            {
+                _featureChecker.SetQuota(QuotaFeatures.MaxOrganizationUnits, QuotaFeatures.Unlimited);
+            }
+        });
     }
 
     #region Create

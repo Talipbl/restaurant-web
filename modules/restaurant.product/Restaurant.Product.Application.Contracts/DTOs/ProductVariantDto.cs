@@ -23,5 +23,10 @@ namespace Restaurant.Products.Dtos
         public bool IsActive { get; set; }
         public bool IsDefault { get; set; }
         public int DisplayOrder { get; set; }
+
+        /// <summary>bkz. REST-218 - gelir merkezi. Null = atanmamış.</summary>
+        public Guid? DepartmentId { get; set; }
+
+        public string? DepartmentName { get; set; }
     }
 }

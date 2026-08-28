@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Tests.Fakes;
-using Restaurant.Order.Services;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
@@ -23,6 +22,7 @@ using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.EventBus;
+using Volo.Abp.Features;
 using Volo.Abp.Modularity;
 using Volo.Abp.Uow;
 
@@ -70,8 +70,29 @@ public class InventoryTestsModule : AbpModule
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
-        ConfigureFakeOrderAppService(context);
+        ConfigureFakeOpenOrderCountProvider(context);
         ConfigureFakeStockVisibilityGuard(context);
+        ConfigureFakeBusinessDayGuard(context);
+        ConfigureFakeFeatureChecker(context);
+    }
+
+    /// <summary>
+    /// bkz. REST-259/REST-260 - bu test host'unda tam ABP Feature Management modülü yok (bkz.
+    /// FakeFeatureChecker sınıf üstü açıklaması); Inventory/Order feature guard'larını testlerden
+    /// kontrol edilebilir kılmak için gerçek IFeatureChecker bu sahte ile değiştirilir.
+    /// </summary>
+    private static void ConfigureFakeFeatureChecker(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IFeatureChecker, FakeFeatureChecker>());
+    }
+
+    /// <summary>
+    /// bkz. REST-215 - InventoryManager artık her stok-etkili adımda IBusinessDayGuard'a bakıyor;
+    /// FakeOrderAppService/FakeStockVisibilityGuard ile AYNI gerekçe.
+    /// </summary>
+    private static void ConfigureFakeBusinessDayGuard(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IBusinessDayGuard, FakeBusinessDayGuard>());
     }
 
     /// <summary>
@@ -85,13 +106,14 @@ public class InventoryTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-208 - StockCountAppService.StartAsync artık IOrderAppService.GetOpenOrderCountAsync'i
-    /// çağırıyor. Gerçek OrderApplicationModule'ü (+ kendi DbContext'ini) bu izole modül testine
-    /// eklemek yerine hafif bir test double'ı ile değiştiriyoruz (bkz. FakeOrderAppService).
+    /// bkz. REST-208 - StockCountAppService.StartAsync açık adisyon sayısını sorar. bkz. REST-264 -
+    /// artık Order'ın IOrderAppService'i DEĞİL, Shared'ın IOpenOrderCountProvider sözleşmesi
+    /// üzerinden - gerçek OrderApplicationModule'ü (+ kendi DbContext'ini) bu izole modül testine
+    /// eklemek yerine hafif bir test double'ı ile değiştiriyoruz (bkz. FakeOpenOrderCountProvider).
     /// </summary>
-    private static void ConfigureFakeOrderAppService(ServiceConfigurationContext context)
+    private static void ConfigureFakeOpenOrderCountProvider(ServiceConfigurationContext context)
     {
-        context.Services.Replace(ServiceDescriptor.Singleton<IOrderAppService, FakeOrderAppService>());
+        context.Services.Replace(ServiceDescriptor.Singleton<IOpenOrderCountProvider, FakeOpenOrderCountProvider>());
     }
 
     /// <summary>

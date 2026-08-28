@@ -46,6 +46,39 @@
     "Permission:OrganizationUnits.Delete": "Sil",
     "Permission:OrganizationUnits.ManageUsers": "Kullanıcıları Yönet",
     "Permission:OrganizationUnits.ViewAll": "Tümünü Gör (Yönetici)",
+    "Permission:BusinessDay": "İş Günü",
+    "Permission:BusinessDay.View": "Görüntüle",
+    "Permission:BusinessDay.Open": "Gün Aç",
+    "Permission:BusinessDay.Close": "Gün Kapat",
+    "Permission:BusinessDay.ManageSettings": "Ayarları Yönet",
+    "Permission:CashSessions": "Kasa Oturumları",
+    "Permission:CashSessions.View": "Görüntüle",
+    "Permission:CashSessions.Open": "Oturum Aç",
+    "Permission:CashSessions.Close": "Oturum Kapat",
+    "Permission:CashSessions.RecordMovement": "Nakit Hareketi Kaydet",
+    "Permission:DayEndReports": "Gün Sonu (Z) Raporları",
+    "Permission:DayEndReports.View": "Görüntüle",
+    "Permission:DayEndReports.Regenerate": "Yeniden Hesapla",
+    "Permission:SalesReport": "Satış Raporu",
+    "Permission:SalesReport.View": "Görüntüle",
+    "Permission:SalesReport.ViewDensity": "Saatlik Yoğunluk Raporunu Görüntüle",
+    "Permission:KitchenPerformance": "Mutfak Performansı",
+    "Permission:KitchenPerformance.View": "Görüntüle",
+    "Permission:SessionLock": "Oturum Kilidi",
+    "Permission:SessionLock.ManageSettings": "Hareketsizlik Süresini Yönet",
+    "Permission:SessionLock.ViewAuditLog": "Kilit Denetim Kaydını Görüntüle",
+    "Permission:Users": "Kullanıcılar",
+    "Permission:Users.ResetPassword": "Kullanıcı Parolası Sıfırla",
+    "Permission:TenantDomains": "Kiracı Alan Adları",
+    "Permission:TenantDomains.Create": "Oluştur",
+    "Permission:TenantDomains.Delete": "Sil",
+    "Feature:Quotas": "Kotalar",
+    "Feature:Quotas.MaxOrganizationUnits": "Azami Şube Sayısı",
+    "Feature:Quotas.MaxUsers": "Azami Kullanıcı Sayısı",
+    "Feature:Quotas.MaxProducts": "Azami Ürün Sayısı",
+    "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
+    "Setting:KitchenPrepTimeThresholdMinutes": "Mutfak hazırlık süresi eşiği (dakika)",
+    "Setting:MaxPinUnlockAttempts": "PIN ile açmada azami başarısız deneme sayısı",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
@@ -54,6 +87,51 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'",
 
     "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
-    "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez"
+    "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez",
+
+    "Shared:BusinessDay:NotOpen": "'{OrganizationUnitId}' şubesinde iş günü açık değil. Satış/stok işlemi yapılamaz - önce günü açın.",
+    "Shared:BusinessDay:AlreadyOpen": "'{OrganizationUnitId}' şubesinde zaten açık bir iş günü var",
+    "Shared:BusinessDay:PreviousDayNotClosed": "'{OrganizationUnitId}' şubesinde {OpenBusinessDate} iş günü hâlâ açık. Yeni gün açmadan önce bu günü kapatın.",
+    "Shared:BusinessDay:HasOpenOrders": "Açık {OpenOrderCount} adisyon varken gün kapatılamaz",
+    "Shared:BusinessDay:AlreadyClosed": "'{OrganizationUnitId}' şubesinin {BusinessDate} iş günü zaten kapatılmış",
+    "Shared:BusinessDay:InvalidStartHour": "Gün başlangıç saati 0-23 arasında olmalıdır, verilen: {DayStartHour}",
+    "Shared:BusinessDay:HasOpenCashSessions": "Açık {OpenCashSessionCount} kasa oturumu varken gün kapatılamaz",
+
+    "Shared:CashSession:NotOpen": "Açık bir kasa oturumunuz yok. Nakit ödeme almadan önce kasa oturumu açın.",
+    "Shared:CashSession:AlreadyOpen": "Zaten açık bir kasa oturumunuz var: '{ExistingCashSessionId}'",
+    "Shared:CashSession:AlreadyClosed": "'{CashSessionId}' kasa oturumu zaten kapatılmış",
+    "Shared:CashSession:MovementAmountMustBePositive": "Nakit hareketi tutarı pozitif olmalıdır, verilen: {Amount}",
+    "Shared:CashSession:MovementDescriptionRequired": "Nakit hareketi için açıklama zorunludur",
+
+    "Shared:Feature:ReportRequiresDisabledModule": "Bu rapor, mevcut paketinizde kapalı olan '{ModuleFeature}' modülüne ihtiyaç duyuyor. Veriniz kaybolmadı - modül yeniden açıldığında rapor tekrar erişilebilir olacak.",
+
+    "Shared:Quota:Exceeded": "'{QuotaName}' sınırına ulaşıldı ({CurrentCount}/{Limit}). Mevcut kayıtlarınız etkilenmedi, ama yeni bir tane daha ekleyemezsiniz. Daha fazlası için paketinizi yükseltin.",
+
+    "Shared:DayEndReport:NotFound": "Bu iş günü için gün sonu raporu bulunamadı",
+    "Shared:DayEndReport:AlreadyExists": "Bu iş günü için gün sonu raporu zaten üretilmiş",
+    "Shared:DayEndReport:BusinessDayNotClosed": "Yalnızca kapanmış bir güne ait rapor yeniden hesaplanabilir",
+
+    "Shared:UserPin:AlreadySet": "PIN zaten belirlenmiş. Değiştirmek için mevcut PIN'inizi kullanın.",
+    "Shared:UserPin:NotSet": "Henüz bir PIN belirlemediniz",
+    "Shared:UserPin:InvalidCurrent": "Mevcut PIN yanlış",
+    "Shared:UserPin:InvalidFormat": "PIN 4 haneli rakamlardan oluşmalıdır",
+
+    "Shared:SessionLock:NotLocked": "Oturumunuz kilitli değil",
+    "Shared:SessionLock:InvalidPin": "PIN yanlış",
+    "Shared:SessionLock:PinAttemptsExceeded": "Çok fazla başarısız deneme. Lütfen kullanıcı adı ve parolanızla tekrar giriş yapın.",
+
+    "Shared:UserPassword:CannotResetSelf": "Kendi parolanızı buradan sıfırlayamazsınız. Mevcut parolanızı soran 'Parola Değiştir' ekranını kullanın.",
+    "Shared:UserPassword:UserOutOfScope": "Bu kullanıcı, yönettiğiniz şubelerin hiçbirinde değil; parolasını sıfırlayamazsınız.",
+
+    "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}",
+
+    "Shared:TenantDomain:InvalidHostname": "'{Hostname}' geçerli bir alan adı değil.",
+    "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' kök alan adı ({RootDomain}) altında olduğu için özel alan adı olarak eklenemez.",
+    "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' zaten başka bir kiracıya kayıtlı.",
+    "Shared:TenantDomain:NotFound": "Alan adı kaydı bulunamadı: {Id}",
+
+    "Shared:TenantDomain:Verification:RecordNotFound": "'{0}' adında bir TXT kaydı bulunamadı. DNS sağlayıcınızda bu kaydı ekleyip birkaç dakika bekleyin, sonra tekrar deneyin.",
+    "Shared:TenantDomain:Verification:ValueMismatch": "TXT kaydı bulundu ama değeri beklenenle eşleşmiyor. Kaydın değerini kontrol edin.",
+    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin."
   }
 }

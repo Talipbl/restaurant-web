@@ -93,5 +93,12 @@ namespace Restaurant.Products.Controllers
         {
             return await _categoryAppService.DeactivateAsync(id);
         }
+
+        /// <summary>bkz. REST-222 - verilen varyantların her biri için kategori bilgisini toplu getirir (cross-module raporlama için).</summary>
+        [HttpGet("variant-categories")]
+        public async Task<List<VariantCategoryDto>> GetVariantCategoriesAsync([FromQuery] List<Guid> productVariantIds)
+        {
+            return await _categoryAppService.GetVariantCategoriesAsync(productVariantIds);
+        }
     }
 }

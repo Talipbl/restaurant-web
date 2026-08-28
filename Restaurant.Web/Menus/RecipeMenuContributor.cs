@@ -1,7 +1,9 @@
 using System.Threading.Tasks;
+using Restaurant.Recipes.Features;
 using Restaurant.Recipes.Localization;
 using Restaurant.Recipes.Permissions;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.UI.Navigation;
 
 namespace Restaurant.Recipes.Web.Menus;
@@ -27,7 +29,8 @@ public class RecipeMenuContributor : IMenuContributor
                 "~/Recipes",
                 icon: "fa fa-utensils"
             )
-            .RequirePermissions(RecipePermissions.Recipes.Default));
+            .RequirePermissions(RecipePermissions.Recipes.Default)
+            .RequireFeatures(RecipeFeatures.GroupName));
 
         return Task.CompletedTask;
     }

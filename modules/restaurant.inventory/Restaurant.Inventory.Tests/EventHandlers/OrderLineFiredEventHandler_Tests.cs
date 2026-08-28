@@ -1,11 +1,14 @@
 using Restaurant.Inventory.EventHandlers;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Features;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
+using Restaurant.Inventory.Tests.Fakes;
 using Restaurant.Order.Etos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Recipes;
+using Restaurant.Recipes.Features;
 using Shouldly;
 using System;
 using System.Collections.Generic;
@@ -13,6 +16,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Volo.Abp.SettingManagement;
 using Xunit;
 
@@ -37,6 +41,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
     private readonly IRepository<ProductComponent, Guid> _productComponentRepository;
     private readonly ISettingManager _settingManager;
+    private readonly FakeFeatureChecker _featureChecker;
 
     public OrderLineFiredEventHandler_Tests()
     {
@@ -51,6 +56,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         _modifierOptionRepository = GetRequiredService<IRepository<ModifierOption, Guid>>();
         _productComponentRepository = GetRequiredService<IRepository<ProductComponent, Guid>>();
         _settingManager = GetRequiredService<ISettingManager>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
     private static OrderLineFiredEto CreateEventData(
@@ -186,6 +192,41 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
                 x => x.IngredientDefinitionId == definition.Id && x.OrganizationUnitId == branchId)).Single();
 
             ingredient.CurrentStock.ShouldBe(94m); // 100 - 6
+        });
+    }
+
+    /// <summary>bkz. REST-259/REST-260 - Inventory feature kapalıyken Order'ın olay dinleyicisi
+    /// sessizce çalışmaya devam ETMEMELİ (bkz. OrderLineStockConsumptionService.ConsumeAsync guard'ı).</summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Not_Consume_Stock_When_Inventory_Feature_Disabled()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
+            var definition = await CreateDefinitionAsync();
+            await CreateStockAsync(definition.Id, branchId, initialStock: 100);
+            await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 2m);
+
+            var eventData = CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+            {
+                new() { OrderLineId = 1, ProductVariantId = productId, Quantity = 3m }
+            });
+
+            _featureChecker.SetEnabled(InventoryFeatures.GroupName, false);
+            try
+            {
+                await _handler.HandleEventAsync(eventData);
+            }
+            finally
+            {
+                _featureChecker.SetEnabled(InventoryFeatures.GroupName, true);
+            }
+
+            var ingredient = (await _ingredientRepository.GetListAsync(
+                x => x.IngredientDefinitionId == definition.Id && x.OrganizationUnitId == branchId)).Single();
+
+            ingredient.CurrentStock.ShouldBe(100m); // hiç düşülmedi
         });
     }
 
@@ -424,6 +465,52 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         }
         finally
         {
+            await WithUnitOfWorkAsync(async () =>
+                await _settingManager.SetForCurrentTenantAsync(InventorySettings.RejectSaleWithoutRecipe, "false"));
+        }
+    }
+
+    /// <summary>bkz. REST-262 - ProductConsumptionResolver, Recipe feature kapalıyken reçete
+    /// sorgulamak yerine "aktif reçete bulunamadı" ile AYNI karara (HandleMissingRecipeAsync)
+    /// yönlendiriyor - bunu, YUKARIDAKİ testle AYNI hata kodunu üreterek kanıtlar (yeni bir
+    /// davranış dalı DEĞİL, RejectSaleWithoutRecipe ayarı burada da aynen geçerli).</summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Throw_When_Recipe_Feature_Disabled_And_RejectPolicy_Enabled()
+    {
+        await WithUnitOfWorkAsync(async () =>
+            await _settingManager.SetForCurrentTenantAsync(InventorySettings.RejectSaleWithoutRecipe, "true"));
+
+        _featureChecker.SetEnabled(RecipeFeatures.GroupName, false);
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var branchId = Guid.NewGuid();
+                var orderId = Guid.NewGuid();
+                var productId = await CreateProductAsync();
+                var definition = await CreateDefinitionAsync();
+                await CreateStockAsync(definition.Id, branchId, initialStock: 100);
+                await CreateRecipeAsync(productId, definition.Id, quantityPerPortion: 2m); // Recipe kapalıyken bu ASLA sorgulanmamalı.
+
+                var eventData = CreateEventData(orderId, branchId, new List<FiredOrderLineEto>
+                {
+                    new() { OrderLineId = 1, ProductVariantId = productId, Quantity = 1m }
+                });
+
+                var exception = await Record.ExceptionAsync(() => _handler.HandleEventAsync(eventData));
+
+                exception.ShouldNotBeNull();
+                exception.ShouldBeOfType<BusinessException>();
+                ((BusinessException)exception).Code.ShouldBe(InventoryErrorCodes.ProductHasNoActiveRecipeForSale);
+
+                var ingredient = (await _ingredientRepository.GetListAsync(
+                    x => x.IngredientDefinitionId == definition.Id && x.OrganizationUnitId == branchId)).Single();
+                ingredient.CurrentStock.ShouldBe(100m); // hiç düşülmedi
+            });
+        }
+        finally
+        {
+            _featureChecker.SetEnabled(RecipeFeatures.GroupName, true);
             await WithUnitOfWorkAsync(async () =>
                 await _settingManager.SetForCurrentTenantAsync(InventorySettings.RejectSaleWithoutRecipe, "false"));
         }

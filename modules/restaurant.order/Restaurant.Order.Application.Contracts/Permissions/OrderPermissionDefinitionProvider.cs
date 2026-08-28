@@ -1,5 +1,7 @@
-﻿using Restaurant.Order.Localization;
+﻿using Restaurant.Order.Features;
+using Restaurant.Order.Localization;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.Localization;
 
 namespace Restaurant.Order
@@ -28,12 +30,33 @@ namespace Restaurant.Order
             orders.AddChild(OrderPermissions.Orders.ManualReturn, L("Permission:ManualReturn"));
             orders.AddChild(OrderPermissions.Orders.ApplyDiscount, L("Permission:ApplyDiscount"));
             orders.AddChild(OrderPermissions.Orders.ViewDiscountMarginReport, L("Permission:ViewDiscountMarginReport"));
+            orders.AddChild(OrderPermissions.Orders.ViewOrderReport, L("Permission:ViewOrderReport"));
+            orders.AddChild(OrderPermissions.Orders.ViewCampaignUsageReport, L("Permission:ViewCampaignUsageReport"));
+            orders.AddChild(OrderPermissions.Orders.ViewVoidCompWasteReport, L("Permission:ViewVoidCompWasteReport"));
+            orders.AddChild(OrderPermissions.Orders.ViewTableTurnoverReport, L("Permission:ViewTableTurnoverReport"));
+            orders.AddChild(OrderPermissions.Orders.ViewTipReport, L("Permission:ViewTipReport"));
+            orders.AddChild(OrderPermissions.Orders.ViewStaffPerformanceReport, L("Permission:ViewStaffPerformanceReport"));
 
             var tables = myGroup.AddPermission(OrderPermissions.Tables.Default, L("Permission:Tables"));
             tables.AddChild(OrderPermissions.Tables.View, L("Permission:View"));
             tables.AddChild(OrderPermissions.Tables.Create, L("Permission:Create"));
             tables.AddChild(OrderPermissions.Tables.Update, L("Permission:Update"));
             tables.AddChild(OrderPermissions.Tables.Delete, L("Permission:Delete"));
+
+            // bkz. REST-261 - RequireFeatures parent-child izin ağacında miras almıyor, her alt izne tek tek uygulanır.
+            foreach (var permission in new[] { orders, tables })
+            {
+                RequireFeaturesRecursively(permission, OrderFeatures.GroupName);
+            }
+        }
+
+        private static void RequireFeaturesRecursively(PermissionDefinition permission, params string[] features)
+        {
+            permission.RequireFeatures(features);
+            foreach (var child in permission.Children)
+            {
+                RequireFeaturesRecursively(child, features);
+            }
         }
 
         private static LocalizableString L(string name)

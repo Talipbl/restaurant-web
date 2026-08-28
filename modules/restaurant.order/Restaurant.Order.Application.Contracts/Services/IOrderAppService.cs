@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
 using Volo.Abp.Application.Dtos;
@@ -39,6 +40,9 @@ namespace Restaurant.Order.Services
         /// <summary>Seçili satırları Mutfakta'ya alır. Başarılı olursa OrderLineFiredEto yayınlanır.</summary>
         Task<OrderDto> FireLinesAsync(Guid id, OrderLineIdsDto input);
 
+        /// <summary>KDS'de seçili, mutfaktaki satırları hazırlamaya alır.</summary>
+        Task<OrderDto> StartPreparingLinesAsync(Guid id, OrderLineIdsDto input);
+
         Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input);
 
         Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input);
@@ -71,16 +75,27 @@ namespace Restaurant.Order.Services
         Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input);
 
         /// <summary>
-        /// bkz. REST-185 - belirli bir tarih aralığındaki (opsiyonel şube bazlı) siparişlerin
-        /// indirimin kâr marjına etkisini (net fiyat üzerinden - bkz. REST-181) raporlar.
-        /// </summary>
-        Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null);
-
-        /// <summary>
         /// bkz. REST-208 - StockCountAppService.StartAsync, tam sayımı başlatıp şubeyi dondurmadan
         /// önce bu metotla açık (Status=Open) adisyon sayısını kontrol eder. Hassas sipariş verisi
         /// döndürmediğinden bilinçli olarak ayrı bir permission gerektirmez.
         /// </summary>
         Task<int> GetOpenOrderCountAsync(Guid organizationUnitId);
+
+        /// <summary>
+        /// bkz. REST-216 - CashSessionAppService.CloseAsync, kasa oturumunu kapatıp beklenen nakit
+        /// hesabını çıkarmadan önce bu metotla o oturuma damgalı (Payment.CashSessionId) ödemelerin
+        /// ödeme tipi bazında toplamını sorar. StockCountAppService'in GetOpenOrderCountAsync
+        /// kullanımıyla AYNI cross-module desen (REST-208).
+        /// </summary>
+        Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId);
+
+        /// <summary>
+        /// bkz. REST-220 - CashSessionAppService.GetSessionReportAsync/GetCashierComparisonAsync,
+        /// birden çok kasa oturumunu TEK seferde raporladığından GetCashSessionPaymentSummaryAsync'i
+        /// oturum başına ayrı ayrı çağırmak (N cross-module round trip) yerine bu toplu sürüm
+        /// kullanılır. Sonuçta olmayan (hiç ödemesi olmayan) bir cashSessionId için sözlükte satır
+        /// YOKTUR - çağıran taraf eksik anahtarları sıfır toplam olarak yorumlamalı.
+        /// </summary>
+        Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync(List<Guid> cashSessionIds);
     }
 }

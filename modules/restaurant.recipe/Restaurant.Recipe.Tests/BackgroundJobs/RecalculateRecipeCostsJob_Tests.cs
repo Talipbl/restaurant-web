@@ -7,11 +7,14 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Products.Entities;
 using Restaurant.Recipes.BackgroundJobs;
 using Restaurant.Recipes.Dtos;
+using Restaurant.Recipes.Features;
 using Restaurant.Recipes.Services;
+using Restaurant.Recipes.Tests.Fakes;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Volo.Abp.Identity;
 using Xunit;
 
@@ -35,6 +38,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly ICurrentOrganizationUnit _currentOu;
+    private readonly FakeFeatureChecker _featureChecker;
 
     private static readonly System.Reflection.PropertyInfo OuCodePropertyInfo =
         typeof(OrganizationUnit).GetProperty(nameof(OrganizationUnit.Code))!;
@@ -52,6 +56,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
         _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
 
         var defaultOu = WithUnitOfWorkAsync(() => CreateTestOrganizationUnitAsync("Default Job Test Branch"))
             .GetAwaiter().GetResult();
@@ -102,6 +107,56 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
             link.ShouldNotBeNull();
             link!.Cost.ShouldBe(80m); // 10g * 8 TRY/g
             link.SourceRecipeId.ShouldBe(recipeId);
+        });
+    }
+
+    /// <summary>bkz. REST-262 - KARAR: sessizce atla. Recipe feature kapalıyken job hiçbir şeyi
+    /// yeniden hesaplamamalı (kimse bu türetilmiş veriyi görmeyecek).</summary>
+    [Fact]
+    public async Task ExecuteAsync_Should_Not_Recalculate_When_Recipe_Feature_Disabled()
+    {
+        Guid productId = default, ingredientDefinitionId = default;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await CreateTestProductAsync();
+            var ingredient = await CreateTestIngredientAsync("Job Disabled Feature Ingredient", "ING-JOBDISABLED", unitCost: 5m);
+
+            var recipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
+            {
+                OutputProductVariantId = product.Id,
+                PortionSize = 1,
+                PortionUnit = "pcs",
+                Items = new List<CreateRecipeItemDto>
+                {
+                    new() { IngredientDefinitionId = ingredient.Id, Quantity = 10, UnitCode = "g" }
+                }
+            });
+
+            await ChangeIngredientUnitCostAsync(ingredient.Id, 8m);
+
+            productId = product.Id;
+            ingredientDefinitionId = ingredient.Id;
+        });
+
+        _featureChecker.SetEnabled(RecipeFeatures.GroupName, false);
+        try
+        {
+            await WithUnitOfWorkAsync(() => _job.ExecuteAsync(new RecalculateRecipeCostsJobArgs
+            {
+                IngredientDefinitionIds = new List<Guid> { ingredientDefinitionId }
+            }));
+        }
+        finally
+        {
+            _featureChecker.SetEnabled(RecipeFeatures.GroupName, true);
+        }
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            // Job hiç çalışmadığı için maliyet snapshot'ı hiç oluşmadı (Cost null kaldı).
+            var link = await GetProductOrganizationUnitAsync(productId, _currentOu.Id!.Value);
+            link?.Cost.ShouldBeNull();
         });
     }
 

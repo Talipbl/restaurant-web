@@ -3,6 +3,7 @@ using Restaurant.Inventory.Settings;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Recipes;
+using Restaurant.Recipes.Features;
 using Restaurant.Recipes.Services;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.Services
@@ -33,6 +35,7 @@ namespace Restaurant.Inventory.Services
         private readonly RecipeManager _recipeManager;
         private readonly ISettingProvider _settingProvider;
         private readonly ILogger<ProductConsumptionResolver> _logger;
+        private readonly IFeatureChecker _featureChecker;
 
         public ProductConsumptionResolver(
             IRepository<ProductVariant, Guid> productVariantRepository,
@@ -41,7 +44,8 @@ namespace Restaurant.Inventory.Services
             IRepository<ProductComponent, Guid> productComponentRepository,
             RecipeManager recipeManager,
             ISettingProvider settingProvider,
-            ILogger<ProductConsumptionResolver> logger)
+            ILogger<ProductConsumptionResolver> logger,
+            IFeatureChecker featureChecker)
         {
             _productVariantRepository = productVariantRepository;
             _recipeRepository = recipeRepository;
@@ -50,6 +54,7 @@ namespace Restaurant.Inventory.Services
             _recipeManager = recipeManager;
             _settingProvider = settingProvider;
             _logger = logger;
+            _featureChecker = featureChecker;
         }
 
         public async Task<Dictionary<Guid, (decimal Quantity, string UnitCode)>> ResolveAsync(ProductConsumptionRequest request)
@@ -123,6 +128,17 @@ namespace Restaurant.Inventory.Services
 
                     // Recipe (varsayılan)
                     default:
+                        // bkz. REST-262 - Recipe feature kapalıysa reçete verisi sorgulanamaz/
+                        // güvenilemez; bu durum YENİ bir davranış dalı İCAT ETMEDEN "aktif reçete
+                        // bulunamadı" ile AYNI, zaten var olan karara (HandleMissingRecipeAsync)
+                        // yönlendirilir - InventorySettings.RejectSaleWithoutRecipe ayarı burada da
+                        // aynen geçerli olur (sessizce atla/hata fırlat kararı zaten tenant'a bırakılmış).
+                        if (!await _featureChecker.IsEnabledAsync(RecipeFeatures.GroupName))
+                        {
+                            await HandleMissingRecipeAsync(variant.Id);
+                            break;
+                        }
+
                         var recipe = await FindApplicableRecipeAsync(variant.Id, organizationUnitId);
 
                         if (recipe == null)

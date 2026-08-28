@@ -1,4 +1,6 @@
-﻿using Volo.Abp.Authorization.Permissions;
+﻿using Restaurant.Inventory.Features;
+using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.Localization;
 using Restaurant.Inventory.Localization;
 
@@ -67,6 +69,26 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         var allergens = myGroup.AddPermission(InventoryPermissions.Allergens.Default, L("Permission:Allergens"));
         allergens.AddChild(InventoryPermissions.Allergens.View, L("Permission:View"));
         allergens.AddChild(InventoryPermissions.Allergens.ManageManualOverride, L("Permission:ManageManualOverride"));
+
+        // bkz. REST-261 - RequireFeatures parent-child izin ağacında OTOMATİK miras almıyor (ABP
+        // dokümantasyonu bunu garanti etmiyor), bu yüzden her alt izne de tek tek uygulanmalı.
+        foreach (var permission in new[]
+                 {
+                     ingredients, suppliers, supplierIngredients, stockTransactions, stockCounts,
+                     stockTransfers, productionOrders, settings, stockBatches, costReports, allergens
+                 })
+        {
+            RequireFeaturesRecursively(permission, InventoryFeatures.GroupName);
+        }
+    }
+
+    private static void RequireFeaturesRecursively(PermissionDefinition permission, params string[] features)
+    {
+        permission.RequireFeatures(features);
+        foreach (var child in permission.Children)
+        {
+            RequireFeaturesRecursively(child, features);
+        }
     }
 
     private static LocalizableString L(string name)

@@ -1,12 +1,14 @@
-﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Recipes.Tests.Fakes;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
@@ -19,6 +21,7 @@ using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.EventBus;
+using Volo.Abp.Features;
 using Volo.Abp.Modularity;
 using Volo.Abp.Uow;
 
@@ -63,6 +66,13 @@ public class RecipeTestsModule : AbpModule
         ConfigureAuthorization(context);
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
+        ConfigureFakeFeatureChecker(context);
+    }
+
+    /// <summary>bkz. Restaurant.Inventory.Tests.InventoryTestsModule.ConfigureFakeFeatureChecker İLE AYNI gerekçe.</summary>
+    private static void ConfigureFakeFeatureChecker(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IFeatureChecker, FakeFeatureChecker>());
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

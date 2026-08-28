@@ -98,6 +98,31 @@ namespace Restaurant.Order.Entities
         /// </summary>
         public DateTime? FiredAt { get; private set; }
 
+        /// <summary>
+        /// KDS'de fiilen hazırlamaya başlanma damgası. FiredAt, satırın mutfağa gönderildiği
+        /// zamanı; bu alan ise mutfak personelinin işi üstlendiği zamanı temsil eder.
+        /// </summary>
+        public DateTime? PreparationStartedAt { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-229 - Mutfakta -> Hazır geçiş damgası. FiredAt'in AKSİNE (REST-200/201'de
+        /// "mutfağa gönderildi YA DA doğrudan teslim edildi" ikili anlamı YÜKLENMİŞTİ) bu alan
+        /// YALNIZCA gerçek "Hazır" geçişini temsil eder - MarkDeliveredDirectly (mutfak atlanan
+        /// yol) bunu HİÇ doldurmaz, null kalır. Damgalar eklenmeden ÖNCEKİ satırlarda (geçmiş veri)
+        /// da null'dır - rapor bu satırları SESSİZCE dışlar, uydurma bir süre üretmez.
+        /// </summary>
+        public DateTime? ReadyAt { get; private set; }
+
+        /// <summary>
+        /// bkz. REST-229 - Hazır -> Teslim (normal yol) VEYA Yeni -> Teslim (MarkDeliveredDirectly,
+        /// mutfak atlanan yol) geçiş damgası - HER İKİ yolda da doldurulur, bu yüzden "ne zaman
+        /// teslim edildi" sorusu FiredAt'in AKSİNE hangi yoldan geldiğinden BAĞIMSIZ tek bir alandan
+        /// okunabilir. Mutfak performansı raporu (REST-229) yine de yalnızca ReadyAt DOLU satırları
+        /// (gerçekten mutfaktan geçmiş) sayar - doğrudan teslim edilen bir satırın "0 dakika
+        /// hazırlık" gibi görünüp ortalamayı yapay şekilde düşürmesini önlemek için.
+        /// </summary>
+        public DateTime? DeliveredAt { get; private set; }
+
         /// <summary>Yalnızca Status=Waste iken dolu (zorunlu) - bkz. REST-111/194.</summary>
         public WasteReason? WasteReason { get; private set; }
 
@@ -182,16 +207,24 @@ namespace Restaurant.Order.Entities
             FiredAt = firedAt;
         }
 
-        /// <summary>Mutfakta -> Hazır.</summary>
-        internal void MarkReady()
+        /// <summary>Mutfaktaki satır için hazırlama başlangıcını bir kez damgalar.</summary>
+        internal void MarkPreparationStarted(DateTime preparationStartedAt)
         {
-            Status = OrderLineStatus.Ready;
+            PreparationStartedAt ??= preparationStartedAt;
         }
 
-        /// <summary>Hazır -> Teslim.</summary>
-        internal void MarkDelivered()
+        /// <summary>bkz. REST-229 - Mutfakta -> Hazır, ReadyAt damgalanır.</summary>
+        internal void MarkReady(DateTime readyAt)
+        {
+            Status = OrderLineStatus.Ready;
+            ReadyAt = readyAt;
+        }
+
+        /// <summary>bkz. REST-229 - Hazır -> Teslim, DeliveredAt damgalanır.</summary>
+        internal void MarkDelivered(DateTime deliveredAt)
         {
             Status = OrderLineStatus.Delivered;
+            DeliveredAt = deliveredAt;
         }
 
         /// <summary>
@@ -205,6 +238,10 @@ namespace Restaurant.Order.Entities
         {
             Status = OrderLineStatus.Delivered;
             FiredAt = deliveredAt;
+
+            // bkz. REST-229 - bu yol da Teslim'e gider, DeliveredAt yine damgalanır (ReadyAt İSE
+            // BİLEREK boş kalır - mutfaktan hiç geçmedi, bkz. ReadyAt sınıf üstü açıklaması).
+            DeliveredAt = deliveredAt;
         }
 
         /// <summary>Yeni -> İptal (mutfağa gitmeden). Stok hareketi yok.</summary>

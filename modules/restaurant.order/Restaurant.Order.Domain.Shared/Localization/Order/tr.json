@@ -5,6 +5,8 @@
     "Menu:Product": "Sipariş",
     "Menu:Order": "Sipariş",
 
+    "Feature:Order": "Sipariş",
+
     "Orders": "Siparişler",
     "NewOrder": "Yeni Sipariş",
     "OrderDetail": "Sipariş Detayı",
@@ -95,6 +97,7 @@
     "NewTable": "Yeni Masa",
     "EditTable": "Masa Düzenle",
     "TableNumber": "Masa Numarası",
+    "Zone": "Bölge",
     "Occupied": "Dolu",
     "Free": "Boş",
     "Status": "Durum",
@@ -132,6 +135,16 @@
     "Permission:ManualReturn": "Elle Stok İadesi",
     "Permission:ApplyDiscount": "İndirim Uygula",
     "Permission:ViewDiscountMarginReport": "İndirim/Marj Raporunu Görüntüle",
+    "Permission:ViewOrderReport": "Adisyon Raporunu Görüntüle",
+    "Permission:ViewCampaignUsageReport": "Kampanya Kullanım Raporunu Görüntüle",
+    "Permission:ViewVoidCompWasteReport": "İptal/İkram/Zayi Raporunu Görüntüle",
+    "Permission:ViewTableTurnoverReport": "Masa Devir Hızı Raporunu Görüntüle",
+    "Permission:ViewTipReport": "Bahşiş Raporunu Görüntüle",
+    "Permission:ViewStaffPerformanceReport": "Personel Performans Raporunu Görüntüle",
+
+    "Setting:LongDineInSessionThresholdMinutes": "Aşırı uzun oturum eşiği (dakika)",
+
+    "Setting:LongOpenOrderThresholdMinutes": "Uzun süre açık adisyon eşiği (dakika)",
 
     "DiscountAmount": "İndirim",
     "TaxRate": "KDV Oranı",

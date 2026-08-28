@@ -28,19 +28,22 @@
 {
     <abp-script-bundle name="@typeof(LoginModel).FullName">
         <abp-script src="/Pages/Account/Login.js" />
-        <abp-script src="/Pages/Abp/MultiTenancy/tenant-switch.js" />
     </abp-script-bundle>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const pwdInput = document.getElementById('LoginInput_Password');
             const pwdToggle = document.getElementById('PasswordVisibilityButton');
+            const iconEye = document.getElementById('PasswordIconEye');
+            const iconEyeOff = document.getElementById('PasswordIconEyeOff');
+
             if (pwdInput && pwdToggle) {
-                pwdToggle.addEventListener('click', function () {
+                pwdToggle.addEventListener('click', function (e) {
+                    e.preventDefault();
                     const isPassword = pwdInput.getAttribute('type') === 'password';
                     pwdInput.setAttribute('type', isPassword ? 'text' : 'password');
-                    const icon = pwdToggle.querySelector('i');
-                    if (icon) {
-                        icon.className = isPassword ? 'fa fa-eye' : 'fa fa-eye-slash';
+                    if (iconEye && iconEyeOff) {
+                        iconEye.style.display = isPassword ? 'none' : 'block';
+                        iconEyeOff.style.display = isPassword ? 'block' : 'none';
                     }
                 });
             }
@@ -48,103 +51,131 @@
     </script>
 }
 
-<div class="gusto-login-wrapper">
-    <div class="gusto-login-container">
-        
-        <!-- Header: Logo & Title -->
-        <div class="gusto-header-group">
-            <div class="gusto-logo-badge">
-                <div class="gusto-logo-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<div class="gusto-auth-layout">
+    <!-- ── 1. SOL PANEL: AMBİYANS, GÖRSEL & SLOGAN ── -->
+    <div class="ambient-pane">
+        <!-- Arka Plan Görseli & Gradyan Katmanı -->
+        <div class="ambient-bg-image"></div>
+        <div class="ambient-overlay"></div>
+
+        <!-- Sol Panel İçeriği (Alt Konumlandırılmış) -->
+        <div class="ambient-content">
+            <!-- Sistem Aktif Rozeti -->
+            <div class="ambient-status-badge">
+                <span class="status-indicator">
+                    <span class="status-ping"></span>
+                    <span class="status-dot"></span>
+                </span>
+                <span class="status-text">SİSTEM AKTİF</span>
+            </div>
+
+            <!-- Ana Başlık & Vurgulu Metin -->
+            <h1 class="ambient-headline">
+                Mükemmelliği<br />
+                <span class="ambient-highlight">Servis Edin.</span>
+            </h1>
+
+            <!-- Açıklama Metni -->
+            <p class="ambient-subtext">
+                Operasyonları yönetin, rezervasyonları takip edin ve mutfak koordinasyonunu tek bir merkezden kusursuzca sağlayın.
+            </p>
+        </div>
+    </div>
+
+    <!-- ── 2. SAĞ PANEL: GİRİŞ FORMU & KİMLİK DOĞRULAMA ── -->
+    <div class="auth-pane">
+        <div class="auth-card-wrapper">
+            
+            <!-- Üst Marka / Logo Rozeti -->
+            <div class="brand-pill">
+                <div class="brand-icon-box">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6z"></path>
                         <line x1="6" y1="17" x2="18" y2="17"></line>
                     </svg>
                 </div>
-                <div class="gusto-brand-name">
-                    Gusto<span>ERP</span>
-                </div>
+                <span class="brand-title">GUSTOERP</span>
             </div>
 
-            <h1 class="gusto-welcome-title">Hoş Geldiniz</h1>
-            <p class="gusto-welcome-subtitle">
-                Restoran operasyonlarınızı tek bir noktadan yönetin.
-            </p>
-        </div>
-
-        <!-- Main Card -->
-        <div class="gusto-card">
-            <div class="gusto-card-header">
-                <h2 class="gusto-card-title">@L["Login"]</h2>
-                <p class="gusto-card-desc">Yönetim paneline erişmek için kurumsal hesabınızı kullanın.</p>
+            <!-- Başlık & Açıklama -->
+            <div class="auth-header">
+                <h2 class="auth-title">Giriş Yap</h2>
+                <p class="auth-description">Yönetim paneline erişmek için kimlik bilgilerinizi girin.</p>
             </div>
 
+            <!-- Hata & Uyarı Bildirimleri -->
             @if (Model.ShowRequireMigrateSeedMessage)
             {
-                <div class="alert alert-danger mb-3">
-                    <h4 class="alert-heading">@L["RequireMigrateSeedTitle"]</h4>
-                    <p>@L["RequireMigrateSeedMessage"]</p>
-                </div>
-            }
-
-            @if (await SettingProvider.IsTrueAsync(AccountSettingNames.IsSelfRegistrationEnabled))
-            {
-                <div class="mb-3 text-center" style="font-size: 0.85rem; color: #475569;">
-                    @L["AreYouANewUser"]
-                    <a href="@Url.Page("./Register", new {returnUrl = Model.ReturnUrl, returnUrlHash = Model.ReturnUrlHash})" class="gusto-link">@L["Register"]</a>
+                <div class="auth-alert auth-alert-danger">
+                    <strong>@L["RequireMigrateSeedTitle"]</strong>
+                    <span>@L["RequireMigrateSeedMessage"]</span>
                 </div>
             }
 
             @if (Model.EnableLocalLogin)
             {
-                <form method="post">
-                    <!-- E-posta veya Kullanıcı Adı -->
-                    <div class="gusto-form-group">
-                        <div class="gusto-label-row">
-                            <label asp-for="LoginInput.UserNameOrEmailAddress" class="gusto-label">@L["UserNameOrEmailAddress"]</label>
-                        </div>
-                        <div class="gusto-input-wrapper">
-                            <span class="gusto-input-icon-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                    <polyline points="22,6 12,13 2,6"></polyline>
+                <form method="post" class="auth-form">
+                    
+                    <!-- Kullanıcı Adı veya E-posta -->
+                    <div class="form-field-group">
+                        <div class="input-control-box">
+                            <input asp-for="LoginInput.UserNameOrEmailAddress"
+                                   class="form-dark-input"
+                                   placeholder="Kullanıcı Adı veya E-posta"
+                                   autocomplete="username"
+                                   autofocus />
+                            <span class="input-trailing-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
                                 </svg>
                             </span>
-                            <input asp-for="LoginInput.UserNameOrEmailAddress" class="gusto-input" placeholder="ornek@restoerp.com" />
                         </div>
-                        <span asp-validation-for="LoginInput.UserNameOrEmailAddress" class="text-danger" style="font-size: 0.8rem; margin-top: 0.25rem;"></span>
+                        <span asp-validation-for="LoginInput.UserNameOrEmailAddress" class="validation-msg"></span>
                     </div>
 
                     <!-- Şifre -->
-                    <div class="gusto-form-group">
-                        <div class="gusto-label-row">
-                            <label asp-for="LoginInput.Password" class="gusto-label">@L["Password"]</label>
-                            <a href="@Url.Page("./ForgotPassword", new {returnUrl = Model.ReturnUrl, returnUrlHash = Model.ReturnUrlHash})" class="gusto-link">@L["ForgotPassword"]</a>
-                        </div>
-                        <div class="gusto-input-wrapper">
-                            <span class="gusto-input-icon-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    <div class="form-field-group">
+                        <div class="input-control-box">
+                            <input type="password"
+                                   id="LoginInput_Password"
+                                   maxlength="@IdentityUserConsts.MaxPasswordLength"
+                                   asp-for="LoginInput.Password"
+                                   class="form-dark-input has-action-btn"
+                                   placeholder="Şifre"
+                                   autocomplete="current-password" />
+                            <button type="button" class="input-action-btn" id="PasswordVisibilityButton" title="Şifreyi Göster/Gizle" tabindex="-1">
+                                <svg id="PasswordIconEye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
                                 </svg>
-                            </span>
-                            <input type="password" id="LoginInput_Password" maxlength="@IdentityUserConsts.MaxPasswordLength" asp-for="LoginInput.Password" class="gusto-input has-right-btn" placeholder="••••••••" autocomplete="current-password" />
-                            <button type="button" class="gusto-input-icon-right-btn" id="PasswordVisibilityButton" title="Şifre Göster/Gizle">
-                                <i class="fa fa-eye-slash" aria-hidden="true"></i>
+                                <svg id="PasswordIconEyeOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                                    <line x1="2" x2="22" y1="2" y2="22"></line>
+                                </svg>
                             </button>
                         </div>
-                        <span asp-validation-for="LoginInput.Password" class="text-danger" style="font-size: 0.8rem; margin-top: 0.25rem;"></span>
+                        <span asp-validation-for="LoginInput.Password" class="validation-msg"></span>
                     </div>
 
-                    <!-- Beni Hatırla -->
-                    <div class="gusto-remember-row">
-                        <input asp-for="LoginInput.RememberMe" class="gusto-checkbox" id="RememberMeInput" />
-                        <label for="RememberMeInput" class="gusto-remember-label">@L["RememberMe"]</label>
+                    <!-- Beni Hatırla & Şifremi Unuttum -->
+                    <div class="form-options-row">
+                        <label class="remember-control" for="RememberMeInput">
+                            <input asp-for="LoginInput.RememberMe" class="custom-dark-checkbox" id="RememberMeInput" />
+                            <span class="remember-text">Beni hatırla</span>
+                        </label>
+                        
+                        <a href="@Url.Page("./ForgotPassword", new { returnUrl = Model.ReturnUrl, returnUrlHash = Model.ReturnUrlHash })" class="forgot-link">
+                            Şifremi unuttum
+                        </a>
                     </div>
 
-                    <!-- Submit Button -->
-                    <button type="submit" name="Action" value="Login" class="gusto-submit-btn">
-                        <span>@L["Login"]</span>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- Giriş Yap Butonu (Beyaz / Aydınlık Mockup Stili) -->
+                    <button type="submit" name="Action" value="Login" class="submit-action-btn">
+                        <span>Sisteme Giriş Yap</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="5" y1="12" x2="19" y2="12"></line>
                             <polyline points="12 5 19 12 12 19"></polyline>
                         </svg>
@@ -152,20 +183,26 @@
 
                     @if (Model.ShowCancelButton)
                     {
-                        <button type="submit" formnovalidate="formnovalidate" name="Action" value="Cancel" class="btn btn-outline-secondary w-100 mt-2" style="border-radius: 10px;">@L["Cancel"]</button>
+                        <button type="submit" formnovalidate="formnovalidate" name="Action" value="Cancel" class="cancel-action-btn">
+                            @L["Cancel"]
+                        </button>
                     }
                 </form>
             }
 
-            <!-- External Providers -->
+            <!-- Harici Kimlik Sağlayıcılar -->
             @if (Model.VisibleExternalProviders.Any())
             {
-                <div class="mt-3 text-center">
-                    <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 0.5rem;">@L["OrLoginWith"]</div>
-                    <form asp-page="./Login" asp-page-handler="ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" asp-route-returnUrlHash="@Model.ReturnUrlHash" method="post">
+                <div class="external-providers-section">
+                    <div class="external-divider">
+                        <span>@L["OrLoginWith"]</span>
+                    </div>
+                    <form asp-page="./Login" asp-page-handler="ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" asp-route-returnUrlHash="@Model.ReturnUrlHash" method="post" class="external-btn-group">
                         @foreach (var provider in Model.VisibleExternalProviders)
                         {
-                            <button type="submit" class="btn btn-outline-primary m-1" name="provider" value="@provider.AuthenticationScheme" title="@L["LogInUsingYourProviderAccount", provider.DisplayName]">@provider.DisplayName</button>
+                            <button type="submit" class="external-login-btn" name="provider" value="@provider.AuthenticationScheme" title="@L["LogInUsingYourProviderAccount", provider.DisplayName]">
+                                @provider.DisplayName
+                            </button>
                         }
                     </form>
                 </div>
@@ -173,55 +210,19 @@
 
             @if (!Model.EnableLocalLogin && !Model.VisibleExternalProviders.Any())
             {
-                <div class="alert alert-warning mt-3">
+                <div class="auth-alert auth-alert-warning">
                     <strong>@L["InvalidLoginRequest"]</strong>
-                    @L["ThereAreNoLoginSchemesConfiguredForThisClient"]
+                    <p>@L["ThereAreNoLoginSchemesConfiguredForThisClient"]</p>
                 </div>
             }
 
-            <!-- Tenant Selection -->
-            <div class="gusto-tenant-box mb-3">
-                <span class="gusto-tenant-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 21h18"></path>
-                        <path d="M5 21V7l8-4v18"></path>
-                        <path d="M19 21V11l-6-4"></path>
-                    </svg>
-                </span>
-                <span class="gusto-tenant-name">
-                    @(CurrentTenant.IsAvailable ? CurrentTenant.Name : "Kurum Seçilmedi")
-                </span>
-                <a href="#" id="AbpTenantSwitchLink" class="gusto-tenant-switch-link">Değiştir</a>
+            <!-- Alt Destek Bilgisi -->
+            <div class="auth-support-footer">
+                <span>Sorun mu yaşıyorsunuz?</span>
+                <a href="mailto:destek@gustoerp.com" class="support-mail-link">BT Destek</a>
+                <span>ile iletişime geçin.</span>
             </div>
 
-            <!-- Help Divider -->
-            <div class="gusto-divider-container">
-                <div class="gusto-divider-line"></div>
-                <span class="gusto-divider-text">YARDIM GEREKLİ Mİ?</span>
-                <div class="gusto-divider-line"></div>
-            </div>
-
-            <div class="gusto-help-links">
-                <a href="javascript:void(0);" onclick="alert('Tüm sistemler aktif ve sorunsuz çalışıyor.')" class="gusto-help-item">
-                    <span class="gusto-status-dot"></span>
-                    <span>Sistem Durumu</span>
-                </a>
-                <a href="javascript:void(0);" onclick="alert('Destek Hattı: support@gustoerp.com')" class="gusto-help-item">
-                    Destek Hattı
-                </a>
-            </div>
-
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <div class="gusto-footer">
-        <p class="gusto-copyright">
-            © 2026 GustoERP Pro. Tüm hakları saklıdır.
-        </p>
-        <div class="gusto-footer-links">
-            <a href="javascript:void(0);" onclick="alert('Gizlilik Politikası belgesi.')" class="gusto-footer-link">Gizlilik Politikası</a>
-            <a href="javascript:void(0);" onclick="alert('Kullanım Şartları belgesi.')" class="gusto-footer-link">Kullanım Şartları</a>
         </div>
     </div>
 </div>

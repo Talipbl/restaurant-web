@@ -178,6 +178,10 @@ public static class ProductDbContextModelCreatingExtensions
             b.Property(x => x.IsDefault)
                 .HasDefaultValue(false);
 
+            // bkz. REST-218
+            b.Property(x => x.DepartmentId)
+                .IsRequired(false);
+
             /* ========================================
              * RELATIONSHIPS
              * ======================================== */
@@ -189,6 +193,14 @@ public static class ProductDbContextModelCreatingExtensions
                 .WithOne()
                 .HasForeignKey(x => x.ProductVariantId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // bkz. REST-218 - Product -> ProductCategory İLE AYNI desen (gerçek FK + Restrict);
+            // uygulama katmanındaki DepartmentAppService.DeleteAsync guard'ı bunu kullanıcıya temiz
+            // bir BusinessException olarak önceden gösterir, bu FK yalnızca son çare bütünlük ağıdır.
+            b.HasOne<Department>()
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             /* ========================================
              * INDEXES
@@ -207,6 +219,9 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.HasIndex(x => x.IsActive)
                 .HasDatabaseName("IX_Product_ProductVariants_IsActive");
+
+            b.HasIndex(x => x.DepartmentId)
+                .HasDatabaseName("IX_Product_ProductVariants_DepartmentId");
         });
 
         builder.Entity<ProductOrganizationUnit>(b =>
@@ -437,6 +452,36 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_ProductCategories_IsActive_DisplayOrder");
 
             //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        /* ========================================
+         * DEPARTMENT (bkz. REST-218 - gelir merkezi, ProductOrganizationUnit İLE AYNI branch-
+         * scoping deseni - OrganizationUnitFilteredDbContext bu entity'yi IMultiOrganizationUnit
+         * üzerinden otomatik filtreler)
+         * ======================================== */
+        builder.Entity<Department>(b =>
+        {
+            b.ToTable(ProductDbProperties.DbTablePrefix + "Departments", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            b.Property(x => x.Name)
+                .IsRequired()
+                .HasMaxLength(DepartmentConsts.MaxNameLength);
+
+            b.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            b.Property(x => x.DisplayOrder)
+                .HasDefaultValue(0);
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
+                .HasDatabaseName("IX_Product_Departments_TenantId_OrganizationUnitId");
+
+            b.HasIndex(x => new { x.OrganizationUnitId, x.IsActive, x.DisplayOrder })
+                .HasDatabaseName("IX_Product_Departments_OrganizationUnitId_IsActive_DisplayOrder");
         });
 
         builder.Entity<ModifierGroup>(b =>

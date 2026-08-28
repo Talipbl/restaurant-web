@@ -4,6 +4,9 @@
     "SamplePageMessage": "A sample page for the Inventory module",
     "Menu:Inventory": "Inventory",
 
+    "Feature:Inventory": "Inventory",
+    "Feature:Procurement": "Procurement",
+
     "Permission:Inventory": "Inventory",
     "Permission:Ingredients": "Ingredients",
     "Permission:Suppliers": "Suppliers",

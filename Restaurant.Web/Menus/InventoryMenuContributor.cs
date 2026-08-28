@@ -1,7 +1,9 @@
 using System.Threading.Tasks;
+using Restaurant.Inventory.Features;
 using Restaurant.Inventory.Localization;
 using Restaurant.Inventory.Permissions;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.UI.Navigation;
 
 namespace Restaurant.Inventory.Web.Menus;
@@ -19,13 +21,13 @@ public class InventoryMenuContributor : IMenuContributor
     private Task ConfigureMainMenuAsync(MenuConfigurationContext context)
     {
         var l = context.GetLocalizer<InventoryResource>();
-
         var inventoryMenu = new ApplicationMenuItem(
                 InventoryMenus.Prefix,
                 displayName: l["Menu:Inventory"],
                 icon: "fa fa-warehouse"
             )
-            .RequireAuthenticated();
+            .RequireAuthenticated()
+            .RequireFeatures(InventoryFeatures.GroupName);
 
         inventoryMenu.AddItem(
             new ApplicationMenuItem(

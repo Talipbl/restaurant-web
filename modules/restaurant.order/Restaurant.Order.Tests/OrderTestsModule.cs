@@ -4,9 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
+using Restaurant.Order.Tests.Fakes;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
@@ -20,6 +22,7 @@ using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.EventBus;
+using Volo.Abp.Features;
 using Volo.Abp.Modularity;
 using Volo.Abp.Uow;
 
@@ -66,6 +69,34 @@ public class OrderTestsModule : AbpModule
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
+        ConfigureFakeBusinessDayGuard(context);
+        ConfigureFakeCashSessionGuard(context);
+        ConfigureFakeFeatureChecker(context);
+    }
+
+    /// <summary>bkz. Restaurant.Inventory.Tests.InventoryTestsModule.ConfigureFakeFeatureChecker İLE AYNI gerekçe.</summary>
+    private static void ConfigureFakeFeatureChecker(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IFeatureChecker, FakeFeatureChecker>());
+    }
+
+    /// <summary>
+    /// bkz. REST-215 - OrderManager artık her satış-etkili adımda IBusinessDayGuard'a bakıyor; bu
+    /// paketteki testler iş günü akışını değil sipariş davranışını doğruladığından varsayılan
+    /// olarak açık kabul eden test double'ı kullanılır (bkz. FakeBusinessDayGuard).
+    /// </summary>
+    private static void ConfigureFakeBusinessDayGuard(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IBusinessDayGuard, FakeBusinessDayGuard>());
+    }
+
+    /// <summary>
+    /// bkz. REST-216/217 - OrderAppService.AddPaymentAsync artık nakit ödemede ICashSessionGuard'a
+    /// bakıyor; AYNI gerekçeyle varsayılan olarak açık oturumlu kabul eden test double'ı kullanılır.
+    /// </summary>
+    private static void ConfigureFakeCashSessionGuard(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<ICashSessionGuard, FakeCashSessionGuard>());
     }
 
     /// <summary>

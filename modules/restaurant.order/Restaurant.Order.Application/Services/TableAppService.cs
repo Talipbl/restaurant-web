@@ -55,6 +55,7 @@ namespace Restaurant.Order.Services
             await EnsureNumberNotDuplicateAsync(organizationUnitId, input.Number, excludeId: null);
 
             var table = new TableEntity(GuidGenerator.Create(), organizationUnitId, input.Number);
+            table.SetZone(input.Zone);
             await _tableRepository.InsertAsync(table, autoSave: true);
 
             return ObjectMapper.Map<TableEntity, TableDto>(table);
@@ -68,6 +69,7 @@ namespace Restaurant.Order.Services
             await EnsureNumberNotDuplicateAsync(table.OrganizationUnitId, input.Number, excludeId: id);
 
             table.SetNumber(input.Number);
+            table.SetZone(input.Zone);
             await _tableRepository.UpdateAsync(table, autoSave: true);
 
             return ObjectMapper.Map<TableEntity, TableDto>(table);

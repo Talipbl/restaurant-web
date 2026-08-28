@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Dtos;
+using Restaurant.Order.Entities;
 using Restaurant.Order.Etos;
 using Restaurant.Order.Repositories;
 using Restaurant.Products.Entities;
@@ -7,15 +8,25 @@ using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
+using System;
+using System.Linq;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus.Local;
+using Volo.Abp.Users;
 using OrderEntity = Restaurant.Order.Entities.Order;
 
 namespace Restaurant.Order.Services
 {
+    /// <summary>
+    /// bkz. REST-215 sonrası refactor - yalnızca sipariş YAŞAM DÖNGÜSÜ (CRUD/mutfak akışı/ödeme) VE
+    /// diğer modüllerin (Inventory/Shared) ihtiyaç duyduğu İNCE cross-module sorgular (açık adisyon
+    /// sayısı, kasa oturumu ödeme özeti) burada kalır. REST-219→229 arasında biriken salt-okunur
+    /// RAPORLAMA uç noktaları IOrderReportAppService/OrderReportAppService'e taşındı (bkz. o sınıfın
+    /// üstündeki açıklama) - bu dosya artık yalnızca "sipariş DEĞİŞTİREN" işlemlerden sorumludur.
+    /// </summary>
     public class OrderAppService : AppService, IOrderAppService
     {
         private readonly IOrderRepository _orderRepository;
@@ -26,6 +37,9 @@ namespace Restaurant.Order.Services
         private readonly IDataFilter _dataFilter;
         private readonly OrderManager _orderManager;
         private readonly ILocalEventBus _localEventBus;
+        private readonly ICashSessionGuard _cashSessionGuard;
+        private readonly IReadOnlyRepository<Payment, Guid> _paymentRepository;
+        private readonly IOpenOrderCountProvider _openOrderCountProvider;
 
         public OrderAppService(
             IOrderRepository orderRepository,
@@ -35,7 +49,10 @@ namespace Restaurant.Order.Services
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
             OrderManager orderManager,
-            ILocalEventBus localEventBus)
+            ILocalEventBus localEventBus,
+            ICashSessionGuard cashSessionGuard,
+            IReadOnlyRepository<Payment, Guid> paymentRepository,
+            IOpenOrderCountProvider openOrderCountProvider)
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -45,6 +62,9 @@ namespace Restaurant.Order.Services
             _dataFilter = dataFilter;
             _orderManager = orderManager;
             _localEventBus = localEventBus;
+            _cashSessionGuard = cashSessionGuard;
+            _paymentRepository = paymentRepository;
+            _openOrderCountProvider = openOrderCountProvider;
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -65,7 +85,7 @@ namespace Restaurant.Order.Services
                 input.Sorting, input.SkipCount, input.MaxResultCount);
 
             var dtos = orders.Select(x => ObjectMapper.Map<OrderEntity, OrderDto>(x)).ToList();
-            await PopulateLineProductDetailsAsync(dtos);
+            await PopulateLineProductDetailsAsync(dtos.SelectMany(d => d.Lines).ToList());
 
             return new PagedResultDto<OrderDto>(totalCount, dtos);
         }
@@ -192,6 +212,17 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
+        public virtual async Task<OrderDto> StartPreparingLinesAsync(Guid id, OrderLineIdsDto input)
+        {
+            var order = await _orderRepository.GetAsync(id);
+
+            _orderManager.StartPreparingLines(order, input.LineIds);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
         public virtual async Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input)
         {
             var order = await _orderRepository.GetAsync(id);
@@ -298,12 +329,25 @@ namespace Restaurant.Order.Services
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
+        /// <summary>
+        /// bkz. REST-216/217 - ödemeyi alan kullanıcı her zaman damgalanır. Nakit ödeme, çağıranın
+        /// açık bir kasa oturumu YOKSA reddedilir (bkz. ICashSessionGuard); açık bir oturum varsa
+        /// (ödeme tipi ne olursa olsun) POS mutabakatı için CashSessionId yine de damgalanır.
+        /// </summary>
         [Authorize(Policy = OrderPermissions.Orders.TakePayment)]
         public virtual async Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input)
         {
             var order = await _orderRepository.GetAsync(id);
 
-            order.AddPayment(input.PaymentType, input.Amount, input.Tip, Clock.Now);
+            var cashierId = CurrentUser.GetId();
+            var cashSessionId = await _cashSessionGuard.GetOpenSessionIdAsync(cashierId);
+
+            if (input.PaymentType == PaymentType.Cash && cashSessionId == null)
+            {
+                await _cashSessionGuard.EnsureCashSessionOpenAsync(cashierId);
+            }
+
+            order.AddPayment(input.PaymentType, input.Amount, input.Tip, Clock.Now, cashierId, cashSessionId);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -321,72 +365,47 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-185 - eligibleLines (terminal olmayan) satırların brüt/net tutarlarından
-        /// marj hesaplar; TotalDiscountAmount TÜM satırlar (terminal DAHİL) üzerinden - bkz.
-        /// OrderLine.DiscountAmount "ne kadar indirim verdik" felsefesi (REST-204).
+        /// bkz. REST-208 - EnsureProductAvailableForSaleAsync ile aynı desen: OU açıkça parametre
+        /// olarak geldiğinden ambient IMultiOrganizationUnit filtresi devre dışı bırakılıp tüm açık
+        /// siparişler çekilip bellekte OU'ya göre sayılır (bkz. IOrderRepository.GetCountAsync'e OU
+        /// parametresi yok).
+        /// bkz. REST-264 - önceden [Authorize] YOKTU (OrderController'ın open-count endpoint'i de
+        /// korumasızdı); gerçek sorgu mantığı OrderOpenOrderCountProvider'a taşındı (bkz. IOpenOrderCountProvider
+        /// sınıf üstü açıklaması - StockCountAppService/BusinessDayAppService bu [Authorize]'ı ATLAYARAK
+        /// aynı mantığa erişir, kendi izin politikalarının ARKASINDA zaten korumalı olduğundan).
         /// </summary>
-        [Authorize(Policy = OrderPermissions.Orders.ViewDiscountMarginReport)]
-        public virtual async Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(DateTime fromDate, DateTime toDate, Guid? organizationUnitId = null)
+        [Authorize(Policy = OrderPermissions.Orders.View)]
+        public virtual Task<int> GetOpenOrderCountAsync(Guid organizationUnitId) =>
+            _openOrderCountProvider.GetOpenOrderCountAsync(organizationUnitId);
+
+        public virtual async Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId)
         {
-            var orders = await _orderRepository.GetListAsync(fromDate: fromDate, toDate: toDate, maxResultCount: int.MaxValue);
+            var payments = await _paymentRepository.GetListAsync(p => p.CashSessionId == cashSessionId);
 
-            if (organizationUnitId.HasValue)
+            return new CashSessionPaymentSummaryDto
             {
-                orders = orders.Where(o => o.OrganizationUnitId == organizationUnitId.Value).ToList();
-            }
-
-            var allLines = orders.SelectMany(o => o.Lines).ToList();
-            var eligibleLines = allLines
-                .Where(l => l.Status is not (OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste))
-                .ToList();
-
-            var grossRevenue = eligibleLines.Sum(l => l.Quantity * (l.UnitPrice + l.ModifierChargeAmount));
-            var grossRevenueTax = eligibleLines.Sum(l =>
-                Math.Round(l.Quantity * (l.UnitPrice + l.ModifierChargeAmount) * l.TaxRate / (100 + l.TaxRate), 2, MidpointRounding.AwayFromZero));
-            var totalDiscountAmount = allLines.Sum(l => l.DiscountAmount);
-            var netRevenueAfterDiscount = allLines.Sum(l => l.LineTotal);
-            var totalCost = eligibleLines.Where(l => l.UnitCost.HasValue).Sum(l => l.Quantity * l.UnitCost!.Value);
-            var netRevenueExcludingTax = allLines.Sum(l => l.LineTotal - l.TaxAmount);
-
-            var grossRevenueExcludingTax = grossRevenue - grossRevenueTax;
-            var marginBeforeDiscount = grossRevenueExcludingTax - totalCost;
-            var marginAfterDiscount = netRevenueExcludingTax - totalCost;
-
-            return new DiscountMarginReportDto
-            {
-                GrossRevenue = grossRevenue,
-                TotalDiscountAmount = totalDiscountAmount,
-                NetRevenueAfterDiscount = netRevenueAfterDiscount,
-                TotalCost = totalCost,
-                NetRevenueExcludingTax = netRevenueExcludingTax,
-                MarginBeforeDiscount = marginBeforeDiscount,
-                MarginAfterDiscount = marginAfterDiscount,
-                MarginPercentBeforeDiscount = grossRevenueExcludingTax == 0
-                    ? 0
-                    : Math.Round(marginBeforeDiscount / grossRevenueExcludingTax * 100, 2, MidpointRounding.AwayFromZero),
-                MarginPercentAfterDiscount = netRevenueExcludingTax == 0
-                    ? 0
-                    : Math.Round(marginAfterDiscount / netRevenueExcludingTax * 100, 2, MidpointRounding.AwayFromZero),
-                OrderCount = orders.Count,
-                LineCount = eligibleLines.Count
+                CashAmount = payments.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Amount),
+                CardAmount = payments.Where(p => p.Type == PaymentType.Card).Sum(p => p.Amount),
+                MealCardAmount = payments.Where(p => p.Type == PaymentType.MealCard).Sum(p => p.Amount),
+                OtherAmount = payments.Where(p => p.Type == PaymentType.Other).Sum(p => p.Amount),
+                CashTipTotal = payments.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Tip)
             };
         }
 
-        /// <summary>
-        /// bkz. REST-208 - EnsureProductAvailableForSaleAsync ile aynı desen: OU açıkça parametre
-        /// olarak geldiğinden ambient IMultiOrganizationUnit filtresi devre dışı bırakılıp tüm açık
-        /// siparişler çekilip bellekte OU'ya göre sayılır (bkz. GetDiscountMarginReportAsync'teki
-        /// aynı in-memory filtreleme emsali - IOrderRepository.GetCountAsync'e OU parametresi yok).
-        /// </summary>
-        public virtual async Task<int> GetOpenOrderCountAsync(Guid organizationUnitId)
+        public virtual async Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync(List<Guid> cashSessionIds)
         {
-            using (_dataFilter.Disable<IMultiOrganizationUnit>())
-            {
-                var openOrders = await _orderRepository.GetListAsync(
-                    status: (int)OrderStatus.Open, maxResultCount: int.MaxValue);
+            var payments = await _paymentRepository.GetListAsync(p => p.CashSessionId != null && cashSessionIds.Contains(p.CashSessionId!.Value));
 
-                return openOrders.Count(o => o.OrganizationUnitId == organizationUnitId);
-            }
+            return payments
+                .GroupBy(p => p.CashSessionId!.Value)
+                .ToDictionary(g => g.Key, g => new CashSessionPaymentSummaryDto
+                {
+                    CashAmount = g.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Amount),
+                    CardAmount = g.Where(p => p.Type == PaymentType.Card).Sum(p => p.Amount),
+                    MealCardAmount = g.Where(p => p.Type == PaymentType.MealCard).Sum(p => p.Amount),
+                    OtherAmount = g.Where(p => p.Type == PaymentType.Other).Sum(p => p.Amount),
+                    CashTipTotal = g.Where(p => p.Type == PaymentType.Cash).Sum(p => p.Tip)
+                });
         }
 
         private async Task PublishLineVoidedEventAsync(OrderEntity order, Entities.OrderLine line)
@@ -426,13 +445,15 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// Sipariş listesindeki benzersiz varyantları tek seferde çözer. KDS gibi ekranlar ürün
-        /// adını ve stok modunu zaten sipariş cevabından alır; ayrıca geniş ürün lookup yüklemez.
+        /// Bir veya birden çok siparişin satırlarındaki benzersiz varyantları tek seferde çözer. KDS
+        /// gibi ekranlar ürün adını ve stok modunu zaten sipariş cevabından alır; ayrıca geniş ürün
+        /// lookup yüklemez. bkz. REST-221 - GetListAsync (çoklu sipariş) İÇİN kullanılır; RaporAppService
+        /// tarafındaki GetReportDetailAsync AYNI mantığı (BİLEREK duplike edilmiş, bkz. o sınıftaki
+        /// açıklama) kendi tarafında tutar.
         /// </summary>
-        private async Task PopulateLineProductDetailsAsync(IReadOnlyCollection<OrderDto> orders)
+        private async Task PopulateLineProductDetailsAsync(IReadOnlyCollection<OrderLineDto> lines)
         {
-            var variantIds = orders
-                .SelectMany(order => order.Lines)
+            var variantIds = lines
                 .Select(line => line.ProductVariantId)
                 .Distinct()
                 .ToList();
@@ -448,7 +469,7 @@ namespace Restaurant.Order.Services
             var products = (await _productRepository.GetListAsync(product => productIds.Contains(product.Id)))
                 .ToDictionary(product => product.Id);
 
-            foreach (var line in orders.SelectMany(order => order.Lines))
+            foreach (var line in lines)
             {
                 if (!variants.TryGetValue(line.ProductVariantId, out var variant))
                 {
