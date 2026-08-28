@@ -1,11 +1,8 @@
-using Restaurant.Web.Permissions;
 using Restaurant.Web.Localization;
-using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Identity.Web.Navigation;
 using Volo.Abp.SettingManagement.Web.Navigation;
-using Volo.Abp.UI.Navigation;
-using Volo.Abp.Identity.Web.Navigation;
 using Volo.Abp.TenantManagement.Web.Navigation;
+using Volo.Abp.UI.Navigation;
 
 namespace Restaurant.Web.Menus;
 

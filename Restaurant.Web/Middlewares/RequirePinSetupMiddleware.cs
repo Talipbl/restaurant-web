@@ -1,5 +1,6 @@
 using Restaurant.Shared.Security;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.Users;
 
 namespace Restaurant.Shared.Web.Middlewares
@@ -19,17 +20,29 @@ namespace Restaurant.Shared.Web.Middlewares
         private const string ExcludedAppConfigApiPath = "/api/abp/application-configuration";
 
         private readonly ICurrentUser _currentUser;
+        private readonly ICurrentTenant _currentTenant;
         private readonly UserPinManager _userPinManager;
 
-        public RequirePinSetupMiddleware(ICurrentUser currentUser, UserPinManager userPinManager)
+        public RequirePinSetupMiddleware(
+            ICurrentUser currentUser,
+            ICurrentTenant currentTenant,
+            UserPinManager userPinManager)
         {
             _currentUser = currentUser;
+            _currentTenant = currentTenant;
             _userPinManager = userPinManager;
         }
 
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
         {
+            // bkz. HOST MUAFİYETİ - PIN, bir restoran TERMİNALİNİ hızlıca kilitleyip açmak için
+            // vardır (REST-230/231); host'un ne şubesi ne terminali vardır, dolayısıyla PIN kavramı
+            // host için tanımsızdır. Muafiyet OLMADAN host, giriş yapar yapmaz her /api çağrısında
+            // 428 alır ve React'te /set-pin ekranına kilitlenir - yani host uygulamayı HİÇ
+            // kullanamaz (canlıda doğrulandı). React tarafında da simetrik bir atlama var
+            // (requirePinGuard) - ikisi ayrı zorlama noktasıdır, ikisi de gereklidir.
             if (!_currentUser.IsAuthenticated
+                || _currentTenant.Id == null
                 || !context.Request.Path.StartsWithSegments(ApiPathPrefix, StringComparison.OrdinalIgnoreCase)
                 || context.Request.Path.StartsWithSegments(ExcludedPinApiPathPrefix, StringComparison.OrdinalIgnoreCase)
                 || context.Request.Path.StartsWithSegments(ExcludedAppConfigApiPath, StringComparison.OrdinalIgnoreCase))

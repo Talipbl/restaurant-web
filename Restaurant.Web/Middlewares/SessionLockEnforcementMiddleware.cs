@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Restaurant.Shared.Security;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Shared.Web.Middlewares
 {
@@ -18,9 +19,23 @@ namespace Restaurant.Shared.Web.Middlewares
         // AÇAMAZ (bkz. abpConfigService.ts'in tüm hataları anonim fallback'e çevirmesi).
         private const string ApplicationConfigurationApiPath = "/api/abp/application-configuration";
 
+        private readonly ICurrentTenant _currentTenant;
+
+        public SessionLockEnforcementMiddleware(ICurrentTenant currentTenant)
+        {
+            _currentTenant = currentTenant;
+        }
+
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
         {
-            if (context.Request.Path.StartsWithSegments(UnlockApiPath, StringComparison.OrdinalIgnoreCase)
+            // bkz. HOST MUAFİYETİ (RequirePinSetupMiddleware İLE AYNI gerekçe) - oturum kilidi,
+            // terminal başındaki personelin ekranı bırakması içindir (REST-231) ve kilit YALNIZCA
+            // PIN ile açılır. Host'un PIN'i olmadığından (bkz. RequirePinSetupMiddleware muafiyeti)
+            // bir kez kilitlenirse kilidi AÇAMAZ - kalıcı olarak 423'te kalırdı. React tarafında
+            // "Kilitle" butonu da host'a gösterilmez; bu, o butona hiç ulaşılamasa bile geçerli
+            // olan sunucu tarafı güvencesidir.
+            if (_currentTenant.Id == null
+                || context.Request.Path.StartsWithSegments(UnlockApiPath, StringComparison.OrdinalIgnoreCase)
                 || (HttpMethods.IsGet(context.Request.Method)
                     && context.Request.Path.StartsWithSegments(PinStatusApiPath, StringComparison.OrdinalIgnoreCase))
                 || (HttpMethods.IsGet(context.Request.Method)

@@ -11,6 +11,8 @@
     "OrganizationUnitSwitch:NoAccess": "No branch assigned",
 
     "Web:Tenant:InvalidSlugFormat": "'{Slug}' is not a valid address. Only lowercase letters, digits and hyphens (-) are allowed; it cannot start or end with a hyphen, and must be between {MinLength} and {MaxLength} characters.",
-    "Web:Tenant:ReservedSlug": "'{Slug}' is a reserved name and cannot be used as a tenant address."
+    "Web:Tenant:ReservedSlug": "'{Slug}' is a reserved name and cannot be used as a tenant address.",
+
+    "Permission:TenantQuotas": "Tenant Quota Usage"
   }
 }

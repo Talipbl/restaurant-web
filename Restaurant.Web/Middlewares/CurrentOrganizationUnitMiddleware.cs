@@ -1,6 +1,7 @@
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Settings;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.Settings;
 using Volo.Abp.Users;
@@ -30,6 +31,7 @@ namespace Restaurant.Shared.Web.Middlewares
         private const string ApplicationConfigurationApiPath = "/api/abp/application-configuration";
 
         private readonly ICurrentUser _currentUser;
+        private readonly ICurrentTenant _currentTenant;
         private readonly ISettingProvider _settingProvider;
         private readonly ISettingManager _settingManager;
         private readonly ICurrentOrganizationUnit _currentOu;
@@ -37,12 +39,14 @@ namespace Restaurant.Shared.Web.Middlewares
 
         public CurrentOrganizationUnitMiddleware(
             ICurrentUser currentUser,
+            ICurrentTenant currentTenant,
             ISettingProvider settingProvider,
             ISettingManager settingManager,
             ICurrentOrganizationUnit currentOu,
             IOrganizationUnitScopeProvider ouScopeProvider)
         {
             _currentUser = currentUser;
+            _currentTenant = currentTenant;
             _settingProvider = settingProvider;
             _settingManager = settingManager;
             _currentOu = currentOu;
@@ -51,7 +55,13 @@ namespace Restaurant.Shared.Web.Middlewares
 
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
         {
+            // bkz. HOST MUAFİYETİ (RequirePinSetupMiddleware İLE AYNI gerekçe) - OrganizationUnit
+            // (şube) kiracıya ait bir kavramdır; host'un hiç şubesi YOKTUR. Muafiyet olmadan her
+            // host isteğinde erişilebilir şube kümesi boşuna sorgulanır ve host bağlamına anlamsız
+            // bir OU state'i işlenir. TenantQuotaUsageAppService gibi host servisleri kiracı
+            // bağlamına KENDİ CurrentTenant.Change'leriyle girer - bu middleware'e ihtiyaç duymaz.
             if (!_currentUser.IsAuthenticated
+                || _currentTenant.Id == null
                 || (HttpMethods.IsGet(context.Request.Method)
                     && context.Request.Path.StartsWithSegments(ApplicationConfigurationApiPath, StringComparison.OrdinalIgnoreCase)))
             {
