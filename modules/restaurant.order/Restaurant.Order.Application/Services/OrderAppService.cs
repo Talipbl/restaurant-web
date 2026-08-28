@@ -39,6 +39,7 @@ namespace Restaurant.Order.Services
         private readonly ILocalEventBus _localEventBus;
         private readonly ICashSessionGuard _cashSessionGuard;
         private readonly IReadOnlyRepository<Payment, Guid> _paymentRepository;
+        private readonly IOpenOrderCountProvider _openOrderCountProvider;
 
         public OrderAppService(
             IOrderRepository orderRepository,
@@ -50,7 +51,8 @@ namespace Restaurant.Order.Services
             OrderManager orderManager,
             ILocalEventBus localEventBus,
             ICashSessionGuard cashSessionGuard,
-            IReadOnlyRepository<Payment, Guid> paymentRepository)
+            IReadOnlyRepository<Payment, Guid> paymentRepository,
+            IOpenOrderCountProvider openOrderCountProvider)
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -62,6 +64,7 @@ namespace Restaurant.Order.Services
             _localEventBus = localEventBus;
             _cashSessionGuard = cashSessionGuard;
             _paymentRepository = paymentRepository;
+            _openOrderCountProvider = openOrderCountProvider;
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -366,17 +369,14 @@ namespace Restaurant.Order.Services
         /// olarak geldiğinden ambient IMultiOrganizationUnit filtresi devre dışı bırakılıp tüm açık
         /// siparişler çekilip bellekte OU'ya göre sayılır (bkz. IOrderRepository.GetCountAsync'e OU
         /// parametresi yok).
+        /// bkz. REST-264 - önceden [Authorize] YOKTU (OrderController'ın open-count endpoint'i de
+        /// korumasızdı); gerçek sorgu mantığı OrderOpenOrderCountProvider'a taşındı (bkz. IOpenOrderCountProvider
+        /// sınıf üstü açıklaması - StockCountAppService/BusinessDayAppService bu [Authorize]'ı ATLAYARAK
+        /// aynı mantığa erişir, kendi izin politikalarının ARKASINDA zaten korumalı olduğundan).
         /// </summary>
-        public virtual async Task<int> GetOpenOrderCountAsync(Guid organizationUnitId)
-        {
-            using (_dataFilter.Disable<IMultiOrganizationUnit>())
-            {
-                var openOrders = await _orderRepository.GetListAsync(
-                    status: (int)OrderStatus.Open, maxResultCount: int.MaxValue);
-
-                return openOrders.Count(o => o.OrganizationUnitId == organizationUnitId);
-            }
-        }
+        [Authorize(Policy = OrderPermissions.Orders.View)]
+        public virtual Task<int> GetOpenOrderCountAsync(Guid organizationUnitId) =>
+            _openOrderCountProvider.GetOpenOrderCountAsync(organizationUnitId);
 
         public virtual async Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId)
         {

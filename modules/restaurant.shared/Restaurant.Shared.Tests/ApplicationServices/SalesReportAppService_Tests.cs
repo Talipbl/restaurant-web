@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
+using Restaurant.Order.Features;
 using Restaurant.Order.Services;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Services;
@@ -12,6 +13,8 @@ using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Tests.Fakes;
 using Shouldly;
+using Volo.Abp;
+using Volo.Abp.Features;
 using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
@@ -25,6 +28,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
     private readonly FakeProductCategoryAppService _fakeProductCategoryAppService;
     private readonly FakeProductVariantsAppService _fakeProductVariantsAppService;
     private readonly FakeDepartmentAppService _fakeDepartmentAppService;
+    private readonly FakeFeatureChecker _featureChecker;
 
     public SalesReportAppService_Tests()
     {
@@ -34,6 +38,67 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         _fakeProductCategoryAppService = (FakeProductCategoryAppService)GetRequiredService<IProductCategoryAppService>();
         _fakeProductVariantsAppService = (FakeProductVariantsAppService)GetRequiredService<IProductVariantsAppService>();
         _fakeDepartmentAppService = (FakeDepartmentAppService)GetRequiredService<IDepartmentAppService>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
+    }
+
+    /// <summary>bkz. REST-263 kabul kriteri "Raporlar kapalı modülün verisini kısmen içermiyor - ya
+    /// doğru sonuç ya açık ret" - Order feature kapalıyken GetAsync/GetComboComponentBreakdownAsync/
+    /// ExportAsync (hepsi GetLineSalesAsync üzerinden) boş liste/genel hata yerine
+    /// SharedErrorCodes.ReportRequiresDisabledModule fırlatmalı.</summary>
+    [Fact]
+    public async Task GetAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled()
+    {
+        var ouId = Guid.NewGuid();
+        _currentOu.Change(ouId);
+
+        _featureChecker.SetEnabled(OrderFeatures.GroupName, false);
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var exception = await Should.ThrowAsync<BusinessException>(() => _salesReportAppService.GetAsync(new GetSalesReportInput
+                {
+                    OrganizationUnitId = ouId,
+                    FromBusinessDate = new DateOnly(2026, 8, 23),
+                    ToBusinessDate = new DateOnly(2026, 8, 23)
+                }));
+
+                exception.Code.ShouldBe(SharedErrorCodes.ReportRequiresDisabledModule);
+                exception.Data["ModuleFeature"].ShouldBe("Order");
+            });
+        }
+        finally
+        {
+            _featureChecker.SetEnabled(OrderFeatures.GroupName, true);
+        }
+    }
+
+    /// <summary>bkz. GetAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled İLE AYNI gerekçe, yoğunluk raporu ailesi için.</summary>
+    [Fact]
+    public async Task GetHourlyDensityReportAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled()
+    {
+        var ouId = Guid.NewGuid();
+        _currentOu.Change(ouId);
+
+        _featureChecker.SetEnabled(OrderFeatures.GroupName, false);
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var exception = await Should.ThrowAsync<BusinessException>(() => _salesReportAppService.GetHourlyDensityReportAsync(new GetHourlyDensityReportInput
+                {
+                    OrganizationUnitId = ouId,
+                    FromBusinessDate = new DateOnly(2026, 8, 23),
+                    ToBusinessDate = new DateOnly(2026, 8, 23)
+                }));
+
+                exception.Code.ShouldBe(SharedErrorCodes.ReportRequiresDisabledModule);
+            });
+        }
+        finally
+        {
+            _featureChecker.SetEnabled(OrderFeatures.GroupName, true);
+        }
     }
 
     /// <summary>bkz. SalesReportAppService.ComputeBusinessDayRangeAsync İLE AYNI formül - test double'ının TAM aralık eşleşmesi arayan SetHourlyDensityFacts'i için gerekli (varsayılan gün başlangıcı 06:00).</summary>
@@ -42,6 +107,53 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         var from = fromBusinessDate.ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
         var to = toBusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
         return (from, to);
+    }
+
+    /// <summary>bkz. REST-263 kabul kriteri "veri kaybolmadı - modül yeniden açıldığında rapor tekrar
+    /// erişilebilir olacak" - Order feature kapatılıp AÇILDIĞINDA, önceden var olan satış verisi
+    /// SESSİZCE silinmemiş/bozulmamış, aynen erişilebilir olmalı (FakeOrderReportAppService/
+    /// OrderReportQueryService hattı, aradaki feature toggle'dan BAĞIMSIZ, gerçek/sahte veri deposunu
+    /// hiç DOKUNMAZ - bu test o varsayımı açıkça doğrular).</summary>
+    [Fact]
+    public async Task GetAsync_Should_Return_Original_Data_Unchanged_After_Order_Feature_Is_Disabled_Then_ReEnabled()
+    {
+        var ouId = Guid.NewGuid();
+        var variantId = Guid.NewGuid();
+
+        _fakeOrderReportAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
+        {
+            Lines = { new OrderLineSaleFactDto { ProductVariantId = variantId, ProductVariantName = "Kola", Quantity = 3, GrossAmount = 300m, NetExcludingVatAmount = 250m, ServiceType = 1, SalesChannel = 1, Category = "Sold" } }
+        });
+
+        var input = new GetSalesReportInput
+        {
+            OrganizationUnitId = ouId,
+            FromBusinessDate = new DateOnly(2026, 8, 23),
+            ToBusinessDate = new DateOnly(2026, 8, 23)
+        };
+
+        _featureChecker.SetEnabled(OrderFeatures.GroupName, false);
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+                await Should.ThrowAsync<BusinessException>(() => _salesReportAppService.GetAsync(input)));
+        }
+        finally
+        {
+            _featureChecker.SetEnabled(OrderFeatures.GroupName, true);
+        }
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(ouId);
+
+            var report = await _salesReportAppService.GetAsync(input);
+
+            var variant = report.ByVariant.Single();
+            variant.ProductVariantId.ShouldBe(variantId);
+            variant.Amounts.SoldQuantity.ShouldBe(3m);
+            variant.Amounts.GrossAmount.ShouldBe(300m);
+        });
     }
 
     [Fact]

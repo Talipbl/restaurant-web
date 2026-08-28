@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using Restaurant.Order.Services;
+using Restaurant.Order.Features;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Entities;
@@ -10,7 +10,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
-using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Users;
@@ -23,7 +22,7 @@ namespace Restaurant.Shared.Organizations
         private readonly IRepository<BusinessDay, Guid> _businessDayRepository;
         private readonly IRepository<IdentityUser, Guid> _userRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
-        private readonly IOrderAppService _orderAppService;
+        private readonly IOpenOrderCountProvider _openOrderCountProvider;
         private readonly CashSessionManager _cashSessionManager;
         private readonly DayEndReportGenerator _dayEndReportGenerator;
 
@@ -32,7 +31,7 @@ namespace Restaurant.Shared.Organizations
             IRepository<BusinessDay, Guid> businessDayRepository,
             IRepository<IdentityUser, Guid> userRepository,
             ICurrentOrganizationUnit currentOu,
-            IOrderAppService orderAppService,
+            IOpenOrderCountProvider openOrderCountProvider,
             CashSessionManager cashSessionManager,
             DayEndReportGenerator dayEndReportGenerator)
         {
@@ -40,7 +39,7 @@ namespace Restaurant.Shared.Organizations
             _businessDayRepository = businessDayRepository;
             _userRepository = userRepository;
             _currentOu = currentOu;
-            _orderAppService = orderAppService;
+            _openOrderCountProvider = openOrderCountProvider;
             _cashSessionManager = cashSessionManager;
             _dayEndReportGenerator = dayEndReportGenerator;
         }
@@ -61,7 +60,9 @@ namespace Restaurant.Shared.Organizations
             return dto;
         }
 
-        /// <summary>Geçmiş iş günü kayıtları, en yeni önce (bkz. REST-215 kabul kriteri - kim ne zaman açmış/kapatmış).</summary>
+        /// <summary>
+        /// Günlük iş günlerini sayfalı ve sıralı bir şekilde getirir.
+        /// </summary>
         [Authorize(Policy = SharedPermissions.BusinessDay.View)]
         public async Task<PagedResultDto<BusinessDayDto>> GetListAsync(PagedAndSortedResultRequestDto input)
         {
@@ -99,18 +100,19 @@ namespace Restaurant.Shared.Organizations
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
-            // bkz. REST-215 kabul kriteri - açık adisyon varken gün kapatılamaz (StockCountAppService.
-            // StartAsync ile AYNI cross-module desen, REST-208).
-            var openOrderCount = await _orderAppService.GetOpenOrderCountAsync(organizationUnitId);
-            if (openOrderCount > 0)
+            // Açık siparişler varsa gün sonu alınamaz. Bu kontrol, Order modülünün bir özelliği olduğundan, cross-module çağrı yapılır.
+            // Bu kontrol, Order modülünün yüklü olduğu durumlarda geçerlidir. Eğer Order modülü yüklü değilse, bu kontrol atlanır.
+            if (await FeatureChecker.IsEnabledAsync(OrderFeatures.GroupName))
             {
-                throw new BusinessException(SharedErrorCodes.BusinessDayHasOpenOrders)
-                    .WithData("OpenOrderCount", openOrderCount);
+                var openOrderCount = await _openOrderCountProvider.GetOpenOrderCountAsync(organizationUnitId);
+                if (openOrderCount > 0)
+                {
+                    throw new BusinessException(SharedErrorCodes.BusinessDayHasOpenOrders)
+                        .WithData("OpenOrderCount", openOrderCount);
+                }
             }
 
-            // bkz. REST-216 kabul kriteri - açık kasa oturumu varken gün sonu alınamaz. CashSession
-            // AYNI modülde (Shared) olduğundan cross-module AppService çağrısı GEREKMEZ, domain
-            // servisi doğrudan kullanılır (IOrderAppService.GetOpenOrderCountAsync'in AKSİNE).
+            // Açık kasa oturumu varken gün sonu alınamaz.
             var openCashSessions = await _cashSessionManager.GetOpenSessionsForBranchAsync(organizationUnitId);
             if (openCashSessions.Count > 0)
             {
@@ -120,10 +122,6 @@ namespace Restaurant.Shared.Organizations
 
             var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);
 
-            // bkz. REST-219 - gün sonu (Z) raporu TAM OLARAK burada, gün kapandıktan HEMEN SONRA
-            // (açık adisyon/kasa oturumu kontrolleri zaten geçmişken) üretilip kalıcılaştırılır -
-            // kabul kriteri "açık adisyon/kasa oturumu varken üretilemiyor" böylece yapısal olarak
-            // garanti edilir (ayrı bir kontrol tekrarına gerek yok).
             await _dayEndReportGenerator.GenerateForClosedDayAsync(day, CurrentUser.GetId());
 
             var dto = ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);

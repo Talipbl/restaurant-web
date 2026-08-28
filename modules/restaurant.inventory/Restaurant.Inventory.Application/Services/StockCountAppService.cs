@@ -3,7 +3,7 @@ using Restaurant.Inventory.Dtos.StockCountDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
-using Restaurant.Order.Services;
+using Restaurant.Order.Features;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
@@ -35,7 +35,7 @@ namespace Restaurant.Inventory.Services
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly InventoryManager _inventoryManager;
         private readonly ICurrentOrganizationUnit _currentOu;
-        private readonly IOrderAppService _orderAppService;
+        private readonly IOpenOrderCountProvider _openOrderCountProvider;
         private readonly BranchOperationStateManager _branchOperationStateManager;
         private readonly IStockTransferRepository _stockTransferRepository;
         private readonly IPurchaseOrderRepository _purchaseOrderRepository;
@@ -49,7 +49,7 @@ namespace Restaurant.Inventory.Services
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             InventoryManager inventoryManager,
             ICurrentOrganizationUnit currentOu,
-            IOrderAppService orderAppService,
+            IOpenOrderCountProvider openOrderCountProvider,
             BranchOperationStateManager branchOperationStateManager,
             IStockTransferRepository stockTransferRepository,
             IPurchaseOrderRepository purchaseOrderRepository,
@@ -62,7 +62,7 @@ namespace Restaurant.Inventory.Services
             _organizationUnitRepository = organizationUnitRepository;
             _inventoryManager = inventoryManager;
             _currentOu = currentOu;
-            _orderAppService = orderAppService;
+            _openOrderCountProvider = openOrderCountProvider;
             _branchOperationStateManager = branchOperationStateManager;
             _stockTransferRepository = stockTransferRepository;
             _purchaseOrderRepository = purchaseOrderRepository;
@@ -155,11 +155,18 @@ namespace Restaurant.Inventory.Services
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
 
-            var openOrderCount = await _orderAppService.GetOpenOrderCountAsync(stockCount.OrganizationUnitId);
-            if (openOrderCount > 0)
+            // bkz. REST-259/REST-260/262 - KARAR: sessizce atla (hata fırlatma). Order feature
+            // kapalıysa "açık adisyon" kavramı hiç yok - kontrolü atlamak (0 açık adisyon varsaymak)
+            // veri tutarsızlığı ÜRETMEZ; tam tersine hata fırlatmak, Order'la hiç ilgisi olmayan bir
+            // sayım işlemini Order'ın açık/kapalı durumuna gereksiz yere bağımlı kılardı.
+            if (await FeatureChecker.IsEnabledAsync(OrderFeatures.GroupName))
             {
-                throw new BusinessException(InventoryErrorCodes.StockCountBranchHasOpenOrders)
-                    .WithData("OpenOrderCount", openOrderCount);
+                var openOrderCount = await _openOrderCountProvider.GetOpenOrderCountAsync(stockCount.OrganizationUnitId);
+                if (openOrderCount > 0)
+                {
+                    throw new BusinessException(InventoryErrorCodes.StockCountBranchHasOpenOrders)
+                        .WithData("OpenOrderCount", openOrderCount);
+                }
             }
 
             var candidates = stockCount.IsFullCount

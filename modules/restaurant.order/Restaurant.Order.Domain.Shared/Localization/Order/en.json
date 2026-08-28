@@ -5,6 +5,8 @@
     "Menu:Product": "Order",
     "Menu:Order": "Order",
 
+    "Feature:Order": "Order",
+
     "Orders": "Orders",
     "NewOrder": "New Order",
     "OrderDetail": "Order Detail",

@@ -1,5 +1,7 @@
 using Restaurant.Inventory.EventHandlers;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Features;
+using Restaurant.Inventory.Tests.Fakes;
 using Restaurant.Order;
 using Restaurant.Order.Etos;
 using Restaurant.Products.Entities;
@@ -10,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Xunit;
 
 namespace Restaurant.Inventory.Tests.EventHandlers;
@@ -30,6 +33,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
+    private readonly FakeFeatureChecker _featureChecker;
 
     public OrderLineVoidedEventHandler_Tests()
     {
@@ -41,6 +45,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
     /// <summary>bkz. REST-201/203: ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
@@ -181,6 +186,55 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
 
             var waste = transactions.Single(t => t.Type == StockTransactionType.Waste);
             waste.Quantity.ShouldBe(-8m);
+        });
+    }
+
+    /// <summary>bkz. REST-259/REST-260 - Inventory feature kapalıyken Zayi telafisi de ÇALIŞMAMALI
+    /// (OrderLineFiredEventHandler_Tests.HandleEventAsync_Should_Not_Consume_Stock_When_Inventory_Feature_Disabled
+    /// ile AYNI guard, ConsumeAsync değil doğrudan handler içinde kontrol edilir).</summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Be_NoOp_When_Inventory_Feature_Disabled()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var productId = await CreateProductAsync();
+            var definition = await CreateDefinitionAsync();
+            var ingredient = await CreateStockAsync(definition.Id, branchId, initialStock: 100);
+            var recipe = new Recipe(Guid.NewGuid(), productId, portionSize: 1);
+            recipe.AddItem(definition.Id, quantity: 4m, unitCode: "kg");
+            await _recipeRepository.InsertAsync(recipe, autoSave: true);
+
+            const string orderNumber = "00001-20260801-0203";
+            var orderLineId = await FireLineAsync(Guid.NewGuid(), branchId, productId, quantity: 2m, orderNumber);
+
+            var afterFire = await _ingredientRepository.GetAsync(ingredient.Id);
+            afterFire.CurrentStock.ShouldBe(92m); // 100 - 8
+
+            _featureChecker.SetEnabled(InventoryFeatures.GroupName, false);
+            try
+            {
+                await _voidedHandler.HandleEventAsync(new OrderLineVoidedEto
+                {
+                    OrderId = Guid.NewGuid(),
+                    OrganizationUnitId = branchId,
+                    OrderNumber = orderNumber,
+                    OrderLineId = orderLineId,
+                    Type = OrderLineStatus.Waste,
+                    WasteReason = WasteReason.CookingError
+                });
+            }
+            finally
+            {
+                _featureChecker.SetEnabled(InventoryFeatures.GroupName, true);
+            }
+
+            // Telafi hiç uygulanmadı - net stok Fire sonrasıyla aynı, yalnızca orijinal Sale kaydı var.
+            var afterVoid = await _ingredientRepository.GetAsync(ingredient.Id);
+            afterVoid.CurrentStock.ShouldBe(92m);
+
+            var transactions = await _stockTransactionRepository.GetListAsync(x => x.OrderLineId == orderLineId);
+            transactions.Count.ShouldBe(1);
         });
     }
 

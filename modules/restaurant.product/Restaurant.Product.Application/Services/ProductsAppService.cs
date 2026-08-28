@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 using Restaurant.Inventory.Entities;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
@@ -9,6 +10,8 @@ using Restaurant.Products.Settings;
 using Restaurant.Recipes.Repositories;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
+using Restaurant.Shared.Features;
+using Restaurant.Shared.Localization;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -39,6 +42,7 @@ namespace Restaurant.Products.Services
         private readonly IDataFilter _dataFilter;
         private readonly IRecipeRepository _recipeRepository;
         private readonly ProductVariantCostResolver _productVariantCostResolver;
+        private readonly IStringLocalizer<SharedResource> _sharedLocalizer;
 
         public ProductsAppService(
             IProductRepository productRepository,
@@ -55,7 +59,8 @@ namespace Restaurant.Products.Services
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
             IRecipeRepository recipeRepository,
-            ProductVariantCostResolver productVariantCostResolver)
+            ProductVariantCostResolver productVariantCostResolver,
+            IStringLocalizer<SharedResource> sharedLocalizer)
         {
             _productRepository = productRepository;
             _productVariantRepository = productVariantRepository;
@@ -72,6 +77,7 @@ namespace Restaurant.Products.Services
             _dataFilter = dataFilter;
             _recipeRepository = recipeRepository;
             _productVariantCostResolver = productVariantCostResolver;
+            _sharedLocalizer = sharedLocalizer;
         }
 
         public async Task<ProductDto> GetAsync(Guid id)
@@ -143,9 +149,14 @@ namespace Restaurant.Products.Services
                 }).ToList();
         }
 
+        /// <summary>bkz. REST-265 - ürün kotası: mevcut ürünler asla etkilenmez, yalnızca YENİ oluşturma reddedilir.</summary>
         [Authorize(Policy = ProductPermissions.Products.Create)]
         public async Task<ProductDto> CreateAsync(CreateProductDto input)
         {
+            var currentProductCount = await _productRepository.GetCountAsync();
+            await QuotaGuard.EnsureNotExceededAsync(
+                FeatureChecker, QuotaFeatures.MaxProducts, (int)currentProductCount, _sharedLocalizer["Feature:Quotas.MaxProducts"].Value);
+
             var currency = input.Currency ?? await SettingProvider.GetOrNullAsync(ProductSettings.DefaultCurrency) ?? "TRY";
 
             // ProductManager ile oluştur (validation dahil) - Product + varsayılan ProductVariant TEK çağrıda.

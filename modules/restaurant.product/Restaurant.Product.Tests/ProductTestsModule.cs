@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Products.Tests.Fakes;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
@@ -18,6 +20,7 @@ using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.EventBus;
+using Volo.Abp.Features;
 using Volo.Abp.Modularity;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.Uow;
@@ -63,6 +66,7 @@ public class ProductTestsModule : AbpModule
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
+        ConfigureFakeFeatureChecker(context);
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
@@ -88,6 +92,12 @@ public class ProductTestsModule : AbpModule
     {
         /* We don't need to authorization in tests */
         context.Services.AddAlwaysAllowAuthorization();
+    }
+
+    /// <summary>bkz. Restaurant.Shared.Tests.SharedTestsModule.ConfigureFakeFeatureChecker İLE AYNI gerekçe (bkz. REST-265 - FakeFeatureChecker sınıf üstü açıklaması).</summary>
+    private static void ConfigureFakeFeatureChecker(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IFeatureChecker, FakeFeatureChecker>());
     }
 
     private void ConfigureDatabase(ServiceConfigurationContext context)

@@ -18,5 +18,9 @@
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
+    <!-- bkz. REST-265 - QuotaFeatures/QuotaGuard (ürün sayısı kotası) için. Product zaten CORE bir
+         modül ve Shared'a (de core) her yönden bağımlı - bu REST-264'ün gevşetmeye çalıştığı
+         kapatılabilir↔çekirdek bağ TÜRÜNDEN değil. -->
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Application.Contracts\Restaurant.Shared.Application.Contracts.csproj" />
   </ItemGroup>
 </Project>

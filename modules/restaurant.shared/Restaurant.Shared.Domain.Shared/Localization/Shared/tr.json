@@ -70,6 +70,10 @@
     "Permission:TenantDomains": "Kiracı Alan Adları",
     "Permission:TenantDomains.Create": "Oluştur",
     "Permission:TenantDomains.Delete": "Sil",
+    "Feature:Quotas": "Kotalar",
+    "Feature:Quotas.MaxOrganizationUnits": "Azami Şube Sayısı",
+    "Feature:Quotas.MaxUsers": "Azami Kullanıcı Sayısı",
+    "Feature:Quotas.MaxProducts": "Azami Ürün Sayısı",
     "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
     "Setting:KitchenPrepTimeThresholdMinutes": "Mutfak hazırlık süresi eşiği (dakika)",
     "Setting:MaxPinUnlockAttempts": "PIN ile açmada azami başarısız deneme sayısı",
@@ -96,6 +100,10 @@
     "Shared:CashSession:AlreadyClosed": "'{CashSessionId}' kasa oturumu zaten kapatılmış",
     "Shared:CashSession:MovementAmountMustBePositive": "Nakit hareketi tutarı pozitif olmalıdır, verilen: {Amount}",
     "Shared:CashSession:MovementDescriptionRequired": "Nakit hareketi için açıklama zorunludur",
+
+    "Shared:Feature:ReportRequiresDisabledModule": "Bu rapor, mevcut paketinizde kapalı olan '{ModuleFeature}' modülüne ihtiyaç duyuyor. Veriniz kaybolmadı - modül yeniden açıldığında rapor tekrar erişilebilir olacak.",
+
+    "Shared:Quota:Exceeded": "'{QuotaName}' sınırına ulaşıldı ({CurrentCount}/{Limit}). Mevcut kayıtlarınız etkilenmedi, ama yeni bir tane daha ekleyemezsiniz. Daha fazlası için paketinizi yükseltin.",
 
     "Shared:DayEndReport:NotFound": "Bu iş günü için gün sonu raporu bulunamadı",
     "Shared:DayEndReport:AlreadyExists": "Bu iş günü için gün sonu raporu zaten üretilmiş",

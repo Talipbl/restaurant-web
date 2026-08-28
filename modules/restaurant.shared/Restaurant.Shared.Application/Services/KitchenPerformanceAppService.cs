@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Dtos;
+using Restaurant.Order.Features;
 using Restaurant.Order.Services;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Services;
@@ -13,31 +14,26 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Settings;
 
 namespace Restaurant.Shared.Organizations
 {
-    /// <summary>
-    /// bkz. REST-229 - mutfak hazırlık süresi raporu. SalesReportAppService (REST-222) İLE AYNI
-    /// cross-module şekli (Order'dan ham gerçekler, Product'tan Department metadata'sı) - canlı
-    /// hesaplanan, kalıcılaştırılmayan bir rapor (CashSessionAppService.GetSessionReportAsync İLE
-    /// AYNI felsefe).
-    /// </summary>
     public class KitchenPerformanceAppService : AppService, IKitchenPerformanceAppService
     {
-        private readonly IOrderReportAppService _orderReportAppService;
+        private readonly IOrderReportQueryService _orderReportQueryService;
         private readonly IDepartmentAppService _departmentAppService;
         private readonly BusinessDayManager _businessDayManager;
         private readonly ICurrentOrganizationUnit _currentOu;
 
         public KitchenPerformanceAppService(
-            IOrderReportAppService orderReportAppService,
+            IOrderReportQueryService orderReportQueryService,
             IDepartmentAppService departmentAppService,
             BusinessDayManager businessDayManager,
             ICurrentOrganizationUnit currentOu)
         {
-            _orderReportAppService = orderReportAppService;
+            _orderReportQueryService = orderReportQueryService;
             _departmentAppService = departmentAppService;
             _businessDayManager = businessDayManager;
             _currentOu = currentOu;
@@ -46,6 +42,14 @@ namespace Restaurant.Shared.Organizations
         [Authorize(Policy = SharedPermissions.KitchenPerformance.View)]
         public virtual async Task<KitchenPerformanceReportDto> GetAsync(GetKitchenPerformanceReportInput input)
         {
+            // Order modülü kapalıyken kısmi veri döndürmek yerine hangi modülün
+            // kapalı olduğunu açıkça söyleyen bir hata fırlatılır. Veri kaybolmaz.
+            if (!await FeatureChecker.IsEnabledAsync(OrderFeatures.GroupName))
+            {
+                throw new BusinessException(SharedErrorCodes.ReportRequiresDisabledModule)
+                    .WithData("ModuleFeature", "Order");
+            }
+
             var organizationUnitId = input.OrganizationUnitId
                 ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
@@ -53,7 +57,7 @@ namespace Restaurant.Shared.Organizations
             var fromDateTime = input.FromBusinessDate.ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
             var toDateTime = input.ToBusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(dayStartHour);
 
-            var facts = await _orderReportAppService.GetKitchenPerformanceFactsAsync(organizationUnitId, fromDateTime, toDateTime);
+            var facts = await _orderReportQueryService.GetKitchenPerformanceFactsAsync(organizationUnitId, fromDateTime, toDateTime);
             var thresholdMinutes = await SettingProvider.GetAsync<int>(SharedSettings.KitchenPrepTimeThresholdMinutes);
 
             var variantIds = facts.Lines.Select(l => l.ProductVariantId).Distinct().ToList();

@@ -22,6 +22,7 @@ using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.EventBus;
+using Volo.Abp.Features;
 using Volo.Abp.Modularity;
 using Volo.Abp.Uow;
 
@@ -70,6 +71,13 @@ public class OrderTestsModule : AbpModule
         ConfigureOrganizationUnitDataFilter();
         ConfigureFakeBusinessDayGuard(context);
         ConfigureFakeCashSessionGuard(context);
+        ConfigureFakeFeatureChecker(context);
+    }
+
+    /// <summary>bkz. Restaurant.Inventory.Tests.InventoryTestsModule.ConfigureFakeFeatureChecker İLE AYNI gerekçe.</summary>
+    private static void ConfigureFakeFeatureChecker(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(ServiceDescriptor.Singleton<IFeatureChecker, FakeFeatureChecker>());
     }
 
     /// <summary>

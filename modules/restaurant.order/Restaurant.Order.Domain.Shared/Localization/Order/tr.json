@@ -5,6 +5,8 @@
     "Menu:Product": "Sipariş",
     "Menu:Order": "Sipariş",
 
+    "Feature:Order": "Sipariş",
+
     "Orders": "Siparişler",
     "NewOrder": "Yeni Sipariş",
     "OrderDetail": "Sipariş Detayı",

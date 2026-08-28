@@ -11,8 +11,13 @@ namespace Restaurant.Shared.Tests.Fakes
     /// bkz. REST-215 sonrası refactor - IOrderAppService'ten ayrışan IOrderReportAppService'in test
     /// double'ı (FakeOrderAppService İLE AYNI desen/gerekçe). Yalnızca SalesReportAppService/
     /// KitchenPerformanceAppService/DayEndReportGenerator'ın FİİLEN çağırdığı üyeler anlamlıdır.
+    /// bkz. REST-263 - o üç tüketici artık [Authorize] OLMAYAN IOrderReportQueryService'e enjekte
+    /// ediliyor (permission-coupling regresyonu, bkz. IOrderReportQueryService sınıf üstü açıklaması);
+    /// bu sahte sınıf İKİ arayüzü de (imzalar birebir aynı) TEK bir implementasyonla karşılar, böylece
+    /// testler AYNI singleton örnek üzerinden hem eski hem yeni arayüz referanslarını görür
+    /// (bkz. SharedTestsModule.ConfigureFakeOrderReportAppService).
     /// </summary>
-    public class FakeOrderReportAppService : IOrderReportAppService
+    public class FakeOrderReportAppService : IOrderReportAppService, IOrderReportQueryService
     {
         private readonly Dictionary<Guid, BusinessDaySalesSummaryDto> _salesSummariesByOu = new();
         private readonly Dictionary<Guid, BusinessDayLineSalesDto> _lineSalesByOu = new();

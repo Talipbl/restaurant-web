@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Features;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Permissions;
 using Restaurant.Shared.Samples.Dtos;
@@ -100,6 +101,10 @@ namespace Restaurant.Shared.Samples
         public async Task<OrganizationUnitDto> CreateAsync(
             CreateOrganizationUnitDto input)
         {
+            var currentCount = await _organizationUnitRepository.GetCountAsync();
+            await QuotaGuard.EnsureNotExceededAsync(
+                FeatureChecker, QuotaFeatures.MaxOrganizationUnits, (int)currentCount, L["Feature:Quotas.MaxOrganizationUnits"].Value);
+
             var organizationUnit = await _organizationUnitManager.CreateAsync(
                 input.DisplayName,
                 input.ParentId);

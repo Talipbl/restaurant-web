@@ -4,6 +4,8 @@
     "SamplePageMessage": "A sample page for the Recipe module",
     "Menu:Recipe": "Recipe",
 
+    "Feature:Recipe": "Recipe",
+
     "Permission:Recipe": "Recipe",
     "Permission:Recipes": "Recipes",
     "Permission:Create": "Create",

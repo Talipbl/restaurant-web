@@ -7,15 +7,18 @@ using Microsoft.OpenApi.Models;
 using OpenIddict.Validation.AspNetCore;
 using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Web.Menus;
 using Restaurant.Order;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Order.Web.Menus;
 using Restaurant.Products;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Products.Permissions;
 using Restaurant.Products.Web.Menus;
 using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
+using Restaurant.Recipes.Permissions;
 using Restaurant.Recipes.Web.Menus;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
@@ -57,6 +60,7 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
+using Volo.Abp.Features;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.Identity.Web;
@@ -252,16 +256,48 @@ public class WebModule : AbpModule
         ConfigureCookie(context);
         ConfigureCors(context.Services, configuration);
         ConfigureRateLimiting(context.Services);
-
-        Configure<RazorPagesOptions>(options =>
-        {
-            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
-        });
+        ConfigureRazorPagesAuthorization();
 
         Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
         {
             options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-            options.ModelBinderProviders.Insert(0, new Restaurant.Web.ModelBinding.InvariantNumberModelBinderProvider());
+            options.ModelBinderProviders.Insert(0, new ModelBinding.InvariantNumberModelBinderProvider());
+        });
+    }
+
+    private void ConfigureRazorPagesAuthorization()
+    {
+        Configure<RazorPagesOptions>(options =>
+        {
+            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
+
+            // Inventory
+            options.Conventions.AuthorizePage("/Ingredients/Index", InventoryPermissions.Ingredients.Default);
+            options.Conventions.AuthorizePage("/LowStockIngredients/Index", InventoryPermissions.Ingredients.View);
+            options.Conventions.AuthorizePage("/Suppliers/Index", InventoryPermissions.Suppliers.Default);
+            options.Conventions.AuthorizePage("/StockTransactions/Index", InventoryPermissions.StockTransactions.Default);
+            options.Conventions.AuthorizePage("/PurchaseOrders/Index", ProcurementPermissions.PurchaseOrders.Default);
+            options.Conventions.AuthorizePage("/GoodsReceipts/Index", ProcurementPermissions.GoodsReceipts.Default);
+            options.Conventions.AuthorizePage("/OrderSuggestions/Index", ProcurementPermissions.OrderSuggestions.Default);
+            options.Conventions.AuthorizePage("/StockCounts/Index", InventoryPermissions.StockCounts.Default);
+            options.Conventions.AuthorizePage("/StockTransfers/Index", InventoryPermissions.StockTransfers.Default);
+            options.Conventions.AuthorizePage("/ProductionOrders/Index", InventoryPermissions.ProductionOrders.Default);
+            options.Conventions.AuthorizePage("/ExpiringBatches/Index", InventoryPermissions.StockBatches.View);
+            options.Conventions.AuthorizePage("/CostTrend/Index", InventoryPermissions.CostReports.View);
+
+            // Order
+            options.Conventions.AuthorizePage("/Orders/Index", OrderPermissions.Orders.Default);
+            options.Conventions.AuthorizePage("/Tables/Index", OrderPermissions.Tables.Default);
+
+            // Recipe
+            options.Conventions.AuthorizePage("/Recipes/Index", RecipePermissions.Recipes.Default);
+
+            // Product (çekirdek - feature'a bağlı değil ama AYNI önceden-korumasız açık bulundu)
+            options.Conventions.AuthorizePage("/Products/Index", ProductPermissions.Products.Default);
+            options.Conventions.AuthorizePage("/ProductCategories/Index", ProductPermissions.ProductCategories.Default);
+            options.Conventions.AuthorizePage("/ModifierGroups/Index", ProductPermissions.Products.Default);
+            options.Conventions.AuthorizePage("/Menus/Index", ProductPermissions.Products.Default);
+            options.Conventions.AuthorizePage("/Campaigns/Index", ProductPermissions.Products.Default);
         });
     }
 

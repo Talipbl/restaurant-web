@@ -1,6 +1,8 @@
 using System.Threading.Tasks;
+using Restaurant.Order.Features;
 using Restaurant.Order.Localization;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.UI.Navigation;
 
 namespace Restaurant.Order.Web.Menus;
@@ -24,7 +26,8 @@ public class OrderMenuContributor : IMenuContributor
                 displayName: l["Menu:Order"],
                 icon: "fa fa-receipt"
             )
-            .RequireAuthenticated();
+            .RequireAuthenticated()
+            .RequireFeatures(OrderFeatures.GroupName);
 
         orderMenu.AddItem(
             new ApplicationMenuItem(

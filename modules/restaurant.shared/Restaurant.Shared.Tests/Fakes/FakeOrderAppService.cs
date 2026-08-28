@@ -1,5 +1,6 @@
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Services;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,8 +15,12 @@ namespace Restaurant.Shared.Tests.Fakes
     /// İLE AYNI desen/gerekçe - REST-208). bkz. REST-215 sonrası refactor - raporlama uç noktaları
     /// FakeOrderReportAppService'e taşındı, bu sınıfta yalnızca IOrderAppService'in (yaşam döngüsü +
     /// ince cross-module sorgular) FİİLEN çağrılan üyeleri anlamlıdır.
+    /// bkz. REST-264 - BusinessDayAppService artık IOrderAppService'i DEĞİL, Shared'ın kendi
+    /// IOpenOrderCountProvider sözleşmesini enjekte ediyor; bu sınıf İKİ arayüzü de (GetOpenOrderCountAsync
+    /// imzası birebir aynı) TEK implementasyonla karşılar (bkz. REST-263'teki FakeOrderReportAppService
+    /// İLE AYNI desen), böylece testler AYNI SetOpenOrderCount setter'ını kullanmaya devam eder.
     /// </summary>
-    public class FakeOrderAppService : IOrderAppService
+    public class FakeOrderAppService : IOrderAppService, IOpenOrderCountProvider
     {
         private readonly Dictionary<Guid, int> _openOrderCountsByOu = new();
         private readonly Dictionary<Guid, CashSessionPaymentSummaryDto> _paymentSummariesBySession = new();

@@ -70,6 +70,10 @@
     "Permission:TenantDomains": "Tenant Domains",
     "Permission:TenantDomains.Create": "Create",
     "Permission:TenantDomains.Delete": "Delete",
+    "Feature:Quotas": "Quotas",
+    "Feature:Quotas.MaxOrganizationUnits": "Maximum Branch Count",
+    "Feature:Quotas.MaxUsers": "Maximum User Count",
+    "Feature:Quotas.MaxProducts": "Maximum Product Count",
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
     "Setting:KitchenPrepTimeThresholdMinutes": "Kitchen prep time threshold (minutes)",
     "Setting:MaxPinUnlockAttempts": "Maximum failed attempts for PIN unlock",
@@ -96,6 +100,10 @@
     "Shared:CashSession:AlreadyClosed": "Cash session '{CashSessionId}' is already closed",
     "Shared:CashSession:MovementAmountMustBePositive": "Cash movement amount must be positive, got: {Amount}",
     "Shared:CashSession:MovementDescriptionRequired": "A description is required for cash movements",
+
+    "Shared:Feature:ReportRequiresDisabledModule": "This report requires the '{ModuleFeature}' module, which is disabled in your current plan. Your data is not lost - it will be available again once the module is re-enabled.",
+
+    "Shared:Quota:Exceeded": "You've reached the '{QuotaName}' limit ({CurrentCount}/{Limit}). Your existing records are not affected, but you can't add another one. Upgrade your plan to add more.",
 
     "Shared:DayEndReport:NotFound": "No day-end report found for this business day",
     "Shared:DayEndReport:AlreadyExists": "A day-end report has already been generated for this business day",

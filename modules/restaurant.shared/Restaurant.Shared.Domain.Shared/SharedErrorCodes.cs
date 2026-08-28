@@ -31,7 +31,7 @@ public static class SharedErrorCodes
     public const string BusinessDayHasOpenCashSessions = "Shared:BusinessDay:HasOpenCashSessions";
 
     /* ========================================
-     * CASH SESSION (REST-216)
+     * CASH SESSION
      * ======================================== */
     public const string CashSessionNotOpen = "Shared:CashSession:NotOpen";
     public const string CashSessionAlreadyOpen = "Shared:CashSession:AlreadyOpen";
@@ -40,7 +40,7 @@ public static class SharedErrorCodes
     public const string CashMovementDescriptionRequired = "Shared:CashSession:MovementDescriptionRequired";
 
     /* ========================================
-     * DAY END REPORT (REST-219)
+     * DAY END REPORT
      * ======================================== */
     public const string DayEndReportNotFound = "Shared:DayEndReport:NotFound";
     public const string DayEndReportAlreadyExists = "Shared:DayEndReport:AlreadyExists";
@@ -55,22 +55,32 @@ public static class SharedErrorCodes
     public const string UserPinInvalidFormat = "Shared:UserPin:InvalidFormat";
 
     /* ========================================
-     * SESSION LOCK (REST-231)
+     * SESSION LOCK
      * ======================================== */
     public const string SessionNotLocked = "Shared:SessionLock:NotLocked";
     public const string SessionInvalidPin = "Shared:SessionLock:InvalidPin";
     public const string SessionPinAttemptsExceeded = "Shared:SessionLock:PinAttemptsExceeded";
 
     /* ========================================
-     * BRANCH SECURITY SETTINGS (REST-232)
+     * BRANCH SECURITY SETTINGS
      * ======================================== */
     public const string InvalidInactivityLockTimeoutMinutes = "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes";
 
     /* ========================================
-     * TENANT DOMAIN (REST-239)
+     * TENANT DOMAIN
      * ======================================== */
     public const string TenantDomainInvalidHostname = "Shared:TenantDomain:InvalidHostname";
     public const string TenantDomainRootDomainNotAllowed = "Shared:TenantDomain:RootDomainNotAllowed";
     public const string TenantDomainDuplicateHostname = "Shared:TenantDomain:DuplicateHostname";
     public const string TenantDomainNotFound = "Shared:TenantDomain:NotFound";
+
+    /* ========================================
+     * FEATURE MANAGEMENT
+     * ======================================== */
+    public const string ReportRequiresDisabledModule = "Shared:Feature:ReportRequiresDisabledModule";
+
+    /* ========================================
+     * QUOTA
+     * ======================================== */
+    public const string QuotaExceeded = "Shared:Quota:Exceeded";
 }

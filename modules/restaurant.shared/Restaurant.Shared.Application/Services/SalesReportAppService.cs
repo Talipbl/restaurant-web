@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Dtos;
+using Restaurant.Order.Features;
 using Restaurant.Order.Services;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Services;
@@ -12,20 +13,14 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.Application.Services;
 
 namespace Restaurant.Shared.Organizations
 {
-    /// <summary>
-    /// bkz. REST-222 - DayEndReportGenerator (REST-219) İLE AYNI cross-module şekli (Order'dan ham
-    /// satış, Product'tan Department/Category/Combo bileşen metadata'sı) ama BİLİNÇLİ olarak
-    /// DayEndReportGenerator'ın AKSİNE gerçek bir AppService'tir - burada kalıcılaştırılan bir
-    /// "belge" yok, her çağrıda YENİDEN hesaplanan canlı bir rapor (CashSessionAppService.
-    /// GetSessionReportAsync İLE AYNI felsefe).
-    /// </summary>
     public class SalesReportAppService : AppService, ISalesReportAppService
     {
-        private readonly IOrderReportAppService _orderReportAppService;
+        private readonly IOrderReportQueryService _orderReportQueryService;
         private readonly IDepartmentAppService _departmentAppService;
         private readonly IProductCategoryAppService _productCategoryAppService;
         private readonly IProductVariantsAppService _productVariantsAppService;
@@ -33,14 +28,14 @@ namespace Restaurant.Shared.Organizations
         private readonly ICurrentOrganizationUnit _currentOu;
 
         public SalesReportAppService(
-            IOrderReportAppService orderReportAppService,
+            IOrderReportQueryService orderReportQueryService,
             IDepartmentAppService departmentAppService,
             IProductCategoryAppService productCategoryAppService,
             IProductVariantsAppService productVariantsAppService,
             BusinessDayManager businessDayManager,
             ICurrentOrganizationUnit currentOu)
         {
-            _orderReportAppService = orderReportAppService;
+            _orderReportQueryService = orderReportQueryService;
             _departmentAppService = departmentAppService;
             _productCategoryAppService = productCategoryAppService;
             _productVariantsAppService = productVariantsAppService;
@@ -56,15 +51,6 @@ namespace Restaurant.Shared.Organizations
             return await BuildReportAsync(lineSales);
         }
 
-        /// <summary>
-        /// bkz. REST-222 kabul kriteri "Kombo tek kalem sayılır; bileşen dağılımı ayrı görünüm" -
-        /// StockMode=Composite kavramı Order'a SIZDIRILMADIĞINDAN (Order, Product'ın stok davranışını
-        /// bilmez), "hangi satılan varyantlar kombo" sorusu burada, satılan HER varyant için
-        /// GetComponentsAsync çağrılıp boş dönenlerin (kombo OLMAYAN) elenmesiyle cevaplanır -
-        /// GetVariantDepartmentsAsync/GetVariantCategoriesAsync'teki toplu-sorgu deseninin AKSİNE,
-        /// Product tarafında "hangileri kombo" için toplu bir sorgu YOK; bir iş gününde satılan
-        /// benzersiz varyant sayısı (genelde düşük) için N ayrı çağrı kabul edilebilir bir bedel.
-        /// </summary>
         [Authorize(Policy = SharedPermissions.SalesReport.View)]
         public virtual async Task<List<ComboComponentBreakdownDto>> GetComboComponentBreakdownAsync(GetSalesReportInput input)
         {
@@ -111,10 +97,24 @@ namespace Restaurant.Shared.Organizations
 
         private async Task<BusinessDayLineSalesDto> GetLineSalesAsync(GetSalesReportInput input)
         {
+            await EnsureOrderModuleEnabledAsync();
+
             var organizationUnitId = ResolveOrganizationUnitId(input.OrganizationUnitId);
             var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
 
-            return await _orderReportAppService.GetBusinessDayLineSalesAsync(organizationUnitId, fromDateTime, toDateTime);
+            return await _orderReportQueryService.GetBusinessDayLineSalesAsync(organizationUnitId, fromDateTime, toDateTime);
+        }
+
+        /// <summary>
+        /// Belirli bir modülün etkin olup olmadığını kontrol eder. Eğer modül etkin değilse, bir BusinessException fırlatır. Bu yöntem, raporların yalnızca belirli modüller etkin olduğunda çalışmasını sağlamak için kullanılır.
+        /// </summary>
+        private async Task EnsureOrderModuleEnabledAsync()
+        {
+            if (!await FeatureChecker.IsEnabledAsync(OrderFeatures.GroupName))
+            {
+                throw new BusinessException(SharedErrorCodes.ReportRequiresDisabledModule)
+                    .WithData("ModuleFeature", "Order");
+            }
         }
 
         private async Task<BusinessDayLineSalesDto> ApplyFiltersAsync(BusinessDayLineSalesDto source, GetSalesReportInput input)
@@ -147,14 +147,15 @@ namespace Restaurant.Shared.Organizations
             return organizationUnitId ?? OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
         }
 
-        /// <summary>bkz. REST-224 - gün×saat ısı haritası. Order.GetHourlyDensityFactsAsync'ten (ham gerçekler) gelen veriyi Department'ı bilen bu tarafta beş görünüme çevirir.</summary>
         [Authorize(Policy = SharedPermissions.SalesReport.ViewDensity)]
         public virtual async Task<HourlyDensityReportDto> GetHourlyDensityReportAsync(GetHourlyDensityReportInput input)
         {
+            await EnsureOrderModuleEnabledAsync();
+
             var organizationUnitId = ResolveOrganizationUnitId(input.OrganizationUnitId);
             var (fromDateTime, toDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, input.FromBusinessDate, input.ToBusinessDate);
 
-            var facts = await _orderReportAppService.GetHourlyDensityFactsAsync(organizationUnitId, fromDateTime, toDateTime);
+            var facts = await _orderReportQueryService.GetHourlyDensityFactsAsync(organizationUnitId, fromDateTime, toDateTime);
 
             if (input.ServiceType.HasValue)
             {
@@ -184,10 +185,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. Jira "yoğunluk zirveleri ve ölü saatler" - dolu 7x24=168 hücrelik BOŞ kombinasyonlar
-        /// DAHİL tam matris kurulur (satılmayan bir saat dilimi "yok" değil "0 adet"tir); ortalama
-        /// + 1 std sapmanın üzerindekiler zirve, altındakiler ölü olarak işaretlenir - REST-225/226'daki
-        /// AYNI istatistiksel eşik deseni.
+        /// Verilen sipariş ve satır yoğunluğu verilerini kullanarak bir ısı haritası oluşturur. Her gün ve saat için sipariş sayısı, satılan miktar ve net gelir hesaplanır. Ayrıca, her hücre için zirve ve düşük yoğunluk durumları belirlenir.
         /// </summary>
         private static List<HeatmapCellDto> BuildHeatmap(List<OrderDensityFactDto> orders, List<LineDensityFactDto> lines)
         {
@@ -275,7 +273,9 @@ namespace Restaurant.Shared.Organizations
                 .ToList();
         }
 
-        /// <summary>bkz. Jira "dönem karşılaştırması (bu hafta vs geçen hafta)" - girilen aralıkla AYNI uzunlukta, hemen ÖNCESİNDEKİ dönem.</summary>
+        /// <summary>
+        /// Önceki dönemle karşılaştırmayı oluşturur.
+        /// </summary>
         private async Task<PeriodComparisonDto> BuildPreviousPeriodComparisonAsync(
             Guid organizationUnitId, DateOnly fromBusinessDate, DateOnly toBusinessDate, List<OrderDensityFactDto> currentOrders, int? serviceType)
         {
@@ -284,7 +284,7 @@ namespace Restaurant.Shared.Organizations
             var previousFrom = previousTo.AddDays(-(lengthDays - 1));
 
             var (previousFromDateTime, previousToDateTime) = await ComputeBusinessDayRangeAsync(organizationUnitId, previousFrom, previousTo);
-            var previousFacts = await _orderReportAppService.GetHourlyDensityFactsAsync(organizationUnitId, previousFromDateTime, previousToDateTime);
+            var previousFacts = await _orderReportQueryService.GetHourlyDensityFactsAsync(organizationUnitId, previousFromDateTime, previousToDateTime);
             if (serviceType.HasValue)
             {
                 previousFacts.Orders = previousFacts.Orders.Where(o => o.ServiceType == serviceType.Value).ToList();

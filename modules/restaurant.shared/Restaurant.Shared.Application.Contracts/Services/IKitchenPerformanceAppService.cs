@@ -4,7 +4,9 @@ using Volo.Abp.Application.Services;
 
 namespace Restaurant.Shared.Organizations
 {
-    /// <summary>bkz. REST-229 - mutfak hazırlık süresi raporu (hazırlık/servis/toplam süre, departman/varyant/saat kırılımı, eşik aşımı).</summary>
+    /// <summary>
+    /// IKitchenPerformanceAppService arayüzü, mutfak performans raporlarını almak ve dışa aktarmak için kullanılan bir uygulama servisidir. Bu arayüz, mutfak performans raporlarını almak ve belirli bir giriş parametresine göre dışa aktarmak için gerekli yöntemleri tanımlar.
+    /// </summary>
     public interface IKitchenPerformanceAppService : IApplicationService
     {
         Task<KitchenPerformanceReportDto> GetAsync(GetKitchenPerformanceReportInput input);

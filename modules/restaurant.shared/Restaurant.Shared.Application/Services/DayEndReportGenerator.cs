@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Timing;
@@ -15,43 +14,41 @@ using Volo.Abp.Timing;
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// bkz. REST-219 - gün sonu (Z) raporunun ÜÇ modülden (Order: satış/ödeme/servis-kanal
-    /// kırılımı, Product: varyant->departman eşlemesi, Shared: kasa oturumları) veri toplayıp
-    /// DayEndReportManager'a kalıcılaştırmak üzere teslim eden orkestrasyon. Bilinçli olarak bir
-    /// AppService DEĞİLDİR (IApplicationService değil, ITransientDependency) - ABP'nin otomatik
-    /// HTTP API üretiminden KAÇINMAK için: bu sınıfın TEK giriş noktası
-    /// BusinessDayAppService.CloseAsync (ilk üretim) ve DayEndReportAppService.RegenerateAsync
-    /// (açıkça işaretli yeniden hesaplama) olmalı, doğrudan bir HTTP uç noktası OLMAMALI.
+    /// Gün sonu raporunun oluşturulması ve yeniden hesaplanması için kullanılan servis; raporun kendisi DayEndReportManager tarafından yönetilir.
     /// </summary>
     public class DayEndReportGenerator : ITransientDependency
     {
-        private readonly IOrderReportAppService _orderReportAppService;
+        private readonly IOrderReportQueryService _orderReportQueryService;
         private readonly IDepartmentAppService _departmentAppService;
         private readonly IRepository<CashSession, Guid> _cashSessionRepository;
         private readonly DayEndReportManager _dayEndReportManager;
         private readonly IClock _clock;
 
         public DayEndReportGenerator(
-            IOrderReportAppService orderReportAppService,
+            IOrderReportQueryService orderReportQueryService,
             IDepartmentAppService departmentAppService,
             IRepository<CashSession, Guid> cashSessionRepository,
             DayEndReportManager dayEndReportManager,
             IClock clock)
         {
-            _orderReportAppService = orderReportAppService;
+            _orderReportQueryService = orderReportQueryService;
             _departmentAppService = departmentAppService;
             _cashSessionRepository = cashSessionRepository;
             _dayEndReportManager = dayEndReportManager;
             _clock = clock;
         }
 
-        /// <summary>bkz. BusinessDayAppService.CloseAsync - GÜN KAPANDIKTAN HEMEN SONRA, ilk (ve normal akışta TEK) üretim.</summary>
+        /// <summary>
+        /// Gün sonu raporunu oluşturur ve kaydeder. Bu işlem, kapalı bir iş günü için yapılır ve raporun oluşturulması sırasında yeniden hesaplama yapılmaz.
+        /// </summary>
         public Task<DayEndReport> GenerateForClosedDayAsync(BusinessDay closedDay, Guid generatedByUserId)
         {
             return BuildAndPersistAsync(closedDay, generatedByUserId, isRegeneration: false);
         }
 
-        /// <summary>bkz. DayEndReportAppService.RegenerateAsync - açıkça işaretli yeniden hesaplama.</summary>
+        /// <summary>
+        /// Gün sonu raporunu yeniden hesaplar ve kaydeder. Bu işlem, kapalı bir iş günü için yapılır ve raporun oluşturulması sırasında yeniden hesaplama yapılmaz.
+        /// </summary>
         public Task<DayEndReport> RegenerateAsync(BusinessDay closedDay, Guid regeneratedByUserId)
         {
             return BuildAndPersistAsync(closedDay, regeneratedByUserId, isRegeneration: true);
@@ -59,13 +56,10 @@ namespace Restaurant.Shared.Organizations
 
         private async Task<DayEndReport> BuildAndPersistAsync(BusinessDay closedDay, Guid actingUserId, bool isRegeneration)
         {
-            // bkz. REST-219 - iş gününün GERÇEK açık kaldığı aralık (BusinessDay.OpenedAt/ClosedAt),
-            // DayStartHour'dan yeniden türetilen teorik bir aralıktan DAHA DOĞRUDUR (o gün fiilen ne
-            // zaman açılıp kapandığını birebir yansıtır).
             var fromDateTime = closedDay.OpenedAt;
             var toDateTime = closedDay.ClosedAt ?? _clock.Now;
 
-            var salesSummary = await _orderReportAppService.GetBusinessDaySalesSummaryAsync(
+            var salesSummary = await _orderReportQueryService.GetBusinessDaySalesSummaryAsync(
                 closedDay.OrganizationUnitId, fromDateTime, toDateTime);
 
             var departmentBreakdown = await BuildDepartmentBreakdownAsync(salesSummary.VariantSales);
@@ -111,7 +105,9 @@ namespace Restaurant.Shared.Organizations
                     closedDay.OrganizationUnitId, closedDay.Id, closedDay.BusinessDate, data, actingUserId, _clock.Now);
         }
 
-        /// <summary>bkz. REST-218/219 - varyant başına ciroyu departmana göre gruplar; atanmamış varyantlar "null departman" grubunda toplanır (sessizce bir varsayılana düşürülmez).</summary>
+        /// <summary>
+        /// Varyant başına ciroyu departmana göre gruplar; atanmamış varyantlar "null departman" grubunda toplanır (sessizce bir varsayılana düşürülmez).
+        /// </summary>
         private async Task<List<DepartmentAmount>> BuildDepartmentBreakdownAsync(List<Restaurant.Order.Dtos.VariantSalesDto> variantSales)
         {
             if (variantSales.Count == 0)

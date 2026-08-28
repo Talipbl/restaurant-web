@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Restaurant.Recipes.BackgroundJobs;
+using Restaurant.Recipes.Features;
 using Restaurant.Recipes.Repositories;
 using System;
 using System.Collections.Generic;
@@ -7,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.BackgroundJobs;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.Features;
 
 namespace Restaurant.Recipes.Services
 {
@@ -28,15 +30,24 @@ namespace Restaurant.Recipes.Services
 
         private readonly IRecipeRepository _recipeRepository;
         private readonly RecipeAppService _recipeAppService;
+        private readonly IFeatureChecker _featureChecker;
 
-        public RecalculateRecipeCostsJob(IRecipeRepository recipeRepository, RecipeAppService recipeAppService)
+        public RecalculateRecipeCostsJob(IRecipeRepository recipeRepository, RecipeAppService recipeAppService, IFeatureChecker featureChecker)
         {
             _recipeRepository = recipeRepository;
             _recipeAppService = recipeAppService;
+            _featureChecker = featureChecker;
         }
 
         public override async Task ExecuteAsync(RecalculateRecipeCostsJobArgs args)
         {
+
+            // Özellik kontrolü: Reçete maliyet hesaplamaları özelliği etkin değilse, işleme devam etmeyin.
+            if (!await _featureChecker.IsEnabledAsync(RecipeFeatures.GroupName))
+            {
+                return;
+            }
+
             var affectedRecipeIds = new HashSet<Guid>();
 
             foreach (var ingredientDefinitionId in args.IngredientDefinitionIds.Distinct())

@@ -1,11 +1,15 @@
 using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Restaurant.Order.Features;
+using Restaurant.Order.Services;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Tests.Fakes;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Volo.Abp.Identity;
 using Volo.Abp.Security.Claims;
 using Xunit;
@@ -19,6 +23,8 @@ public class BusinessDayAppService_Tests : SharedIntegrationTestBase
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly ICurrentPrincipalAccessor _principalAccessor;
     private readonly IRepository<IdentityUser, Guid> _userRepository;
+    private readonly FakeOrderAppService _fakeOrderAppService;
+    private readonly FakeFeatureChecker _featureChecker;
 
     public BusinessDayAppService_Tests()
     {
@@ -26,6 +32,8 @@ public class BusinessDayAppService_Tests : SharedIntegrationTestBase
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _principalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
         _userRepository = GetRequiredService<IRepository<IdentityUser, Guid>>();
+        _fakeOrderAppService = (FakeOrderAppService)GetRequiredService<IOrderAppService>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
     private IDisposable SetCurrentUser(Guid userId)
@@ -75,6 +83,42 @@ public class BusinessDayAppService_Tests : SharedIntegrationTestBase
             closed.OpenedByUserName.ShouldBe("acilis-kullanici");
             closed.ClosedByUserId.ShouldBe(closer.Id);
             closed.ClosedByUserName.ShouldBe("kapanis-kullanici");
+        });
+    }
+
+    /// <summary>bkz. REST-259/REST-260 - Order feature kapalıysa "açık adisyon" kavramı yok;
+    /// StockCountAppService_Tests.Should_Not_Throw_When_Order_Feature_Disabled_Even_With_Open_Orders
+    /// İLE AYNI desen.</summary>
+    [Fact]
+    public async Task CloseAsync_Should_Not_Throw_When_Order_Feature_Disabled_Even_With_Open_Orders()
+    {
+        var ouId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var opener = await CreateTestUserAsync("acilis-kullanici-feature");
+
+            using (SetCurrentUser(opener.Id))
+            {
+                _currentOu.Change(ouId);
+                await _businessDayAppService.OpenAsync();
+            }
+
+            _fakeOrderAppService.SetOpenOrderCount(ouId, 2);
+
+            _featureChecker.SetEnabled(OrderFeatures.GroupName, false);
+            try
+            {
+                using (SetCurrentUser(opener.Id))
+                {
+                    _currentOu.Change(ouId);
+                    await Should.NotThrowAsync(() => _businessDayAppService.CloseAsync());
+                }
+            }
+            finally
+            {
+                _featureChecker.SetEnabled(OrderFeatures.GroupName, true);
+            }
         });
     }
 

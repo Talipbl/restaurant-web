@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
+using Restaurant.Order.Features;
 using Restaurant.Order.Services;
 using Restaurant.Products.Services;
 using Restaurant.Shared.Data;
@@ -10,6 +11,8 @@ using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Tests.Fakes;
 using Shouldly;
+using Volo.Abp;
+using Volo.Abp.Features;
 using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
@@ -21,6 +24,7 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
     private readonly ICurrentOrganizationUnit _currentOu;
     private readonly FakeOrderReportAppService _fakeOrderReportAppService;
     private readonly FakeDepartmentAppService _fakeDepartmentAppService;
+    private readonly FakeFeatureChecker _featureChecker;
 
     public KitchenPerformanceAppService_Tests()
     {
@@ -28,6 +32,36 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
         _currentOu = GetRequiredService<ICurrentOrganizationUnit>();
         _fakeOrderReportAppService = (FakeOrderReportAppService)GetRequiredService<IOrderReportAppService>();
         _fakeDepartmentAppService = (FakeDepartmentAppService)GetRequiredService<IDepartmentAppService>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
+    }
+
+    /// <summary>bkz. SalesReportAppService_Tests.GetAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled İLE AYNI gerekçe (bkz. REST-263).</summary>
+    [Fact]
+    public async Task GetAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled()
+    {
+        var ouId = Guid.NewGuid();
+        _currentOu.Change(ouId);
+
+        _featureChecker.SetEnabled(OrderFeatures.GroupName, false);
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var exception = await Should.ThrowAsync<BusinessException>(() => _kitchenPerformanceAppService.GetAsync(new GetKitchenPerformanceReportInput
+                {
+                    OrganizationUnitId = ouId,
+                    FromBusinessDate = new DateOnly(2026, 8, 23),
+                    ToBusinessDate = new DateOnly(2026, 8, 23)
+                }));
+
+                exception.Code.ShouldBe(SharedErrorCodes.ReportRequiresDisabledModule);
+                exception.Data["ModuleFeature"].ShouldBe("Order");
+            });
+        }
+        finally
+        {
+            _featureChecker.SetEnabled(OrderFeatures.GroupName, true);
+        }
     }
 
     /// <summary>bkz. SalesReportAppService_Tests.ComputeExpectedRange İLE AYNI formül (varsayılan gün başlangıcı 06:00).</summary>

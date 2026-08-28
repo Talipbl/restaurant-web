@@ -4,6 +4,9 @@
     "SamplePageMessage": "Inventory modülünden örnek bir sayfa",
     "Menu:Inventory": "Envanter",
 
+    "Feature:Inventory": "Envanter",
+    "Feature:Procurement": "Satın Alma",
+
     "Permission:Inventory": "Envanter",
     "Permission:Ingredients": "Malzemeler",
     "Permission:Suppliers": "Tedarikçiler",

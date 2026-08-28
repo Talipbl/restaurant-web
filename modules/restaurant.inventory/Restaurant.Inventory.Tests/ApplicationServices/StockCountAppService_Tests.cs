@@ -8,12 +8,13 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Settings;
 using Restaurant.Inventory.Tests.Fakes;
-using Restaurant.Order.Services;
+using Restaurant.Order.Features;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Features;
 using Volo.Abp.Identity;
 using Volo.Abp.Security.Claims;
 using Volo.Abp.SettingManagement;
@@ -33,9 +34,10 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     private readonly ISettingManager _settingManager;
     private readonly IClock _clock;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
-    private readonly FakeOrderAppService _fakeOrderAppService;
+    private readonly FakeOpenOrderCountProvider _fakeOpenOrderCountProvider;
     private readonly BranchOperationStateManager _branchOperationStateManager;
     private readonly FakeStockVisibilityGuard _stockVisibilityGuard;
+    private readonly FakeFeatureChecker _featureChecker;
 
     private static int _nextOuCode = 3000;
 
@@ -50,9 +52,10 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
         _settingManager = GetRequiredService<ISettingManager>();
         _clock = GetRequiredService<IClock>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
-        _fakeOrderAppService = (FakeOrderAppService)GetRequiredService<IOrderAppService>();
+        _fakeOpenOrderCountProvider = (FakeOpenOrderCountProvider)GetRequiredService<IOpenOrderCountProvider>();
         _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
         _stockVisibilityGuard = (FakeStockVisibilityGuard)GetRequiredService<IStockVisibilityGuard>();
+        _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
 
         var ou = CreateOrganizationUnitInstance("Test Branch", (_nextOuCode++).ToString());
         _organizationUnitRepository.InsertAsync(ou, autoSave: true).GetAwaiter().GetResult();
@@ -211,7 +214,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Zencefil", "ING-SC-GINGER");
             await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
 
-            _fakeOrderAppService.SetOpenOrderCount(_currentOu.Id!.Value, 3);
+            _fakeOpenOrderCountProvider.SetOpenOrderCount(_currentOu.Id!.Value, 3);
 
             var created = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
 
@@ -225,6 +228,35 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
 
             // Şube dondurulmamış olmalı - dondurma yalnızca başarılı Start'ta gerçekleşir
             (await _branchOperationStateManager.IsStockFrozenAsync(_currentOu.Id!.Value)).ShouldBeFalse();
+        });
+    }
+
+    /// <summary>bkz. REST-259/REST-260 - Order feature kapalıysa "açık adisyon" kavramı yok;
+    /// yukarıdaki Should_Throw testiyle AYNI kurulum, tek fark feature'ın kapalı olması.</summary>
+    [Fact]
+    public async Task Should_Not_Throw_When_Order_Feature_Disabled_Even_With_Open_Orders()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Karabiber", "ING-SC-PEPPER-NOFEATURE");
+            await CreateIngredientAsync(definition, currentStock: 10, unitCost: 1);
+
+            _fakeOpenOrderCountProvider.SetOpenOrderCount(_currentOu.Id!.Value, 3);
+
+            var created = await _stockCountAppService.CreateAsync(new CreateStockCountDto { IsFullCount = true });
+
+            _featureChecker.SetEnabled(OrderFeatures.GroupName, false);
+            try
+            {
+                using (SetCurrentUser(Guid.NewGuid()))
+                {
+                    await Should.NotThrowAsync(() => _stockCountAppService.StartAsync(created.Id));
+                }
+            }
+            finally
+            {
+                _featureChecker.SetEnabled(OrderFeatures.GroupName, true);
+            }
         });
     }
 
