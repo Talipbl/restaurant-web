@@ -8,24 +8,7 @@ using Volo.Abp.SettingManagement;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-275 - bu özellik devreye alınmadan ÖNCE zaten çalışan kiracıları wizard'dan muaf
-/// tutar.
-///
-/// PROBLEM: <c>Shared.Onboarding.Status</c> ayarının varsayılanı <c>NotStarted</c>. Hiçbir şey
-/// yapılmazsa, zorlama açıldığı anda halihazırda çalışan TÜM kiracılar wizard'a kilitlenir.
-///
-/// AYIRT EDİCİ ÖLÇÜT: ayarın YAZILMIŞ olup olmaması.
-/// * Ayar hiç yazılmamış → kiracı bu özellikten ÖNCE oluşmuş → <c>Completed</c> yazılır.
-/// * Ayar yazılmış (NotStarted / InProgress / Completed) → kiracı yeni dünyada doğmuş → DOKUNULMAZ.
-///
-/// Bu ölçütün çalışması için yeni kiracıların davet üretilirken <c>NotStarted</c> ile
-/// İŞARETLENMESİ gerekiyor; bunu <see cref="OnboardingTokenManager.IssueForInviteAsync"/>
-/// yapıyor. İki parça birlikte anlamlı: biri olmadan diğeri yanlış kiracıyı muaf tutar.
-///
-/// Bu servis bilinçli olarak bir <c>IDataSeedContributor</c> DEĞİL: veri tohumlayıcıları yeni
-/// bir kiracı oluşturulurken de çalışır ve o durumda yepyeni kiracıyı "kurulumu tamamlanmış"
-/// diye işaretlerdi - yani özelliği sessizce tamamen devre dışı bırakırdı. Yalnızca
-/// <c>--migrate-database</c> akışından çağrılır.
+/// Onboarding durumunu geri doldurmak için bir hizmettir. Bu, özellikle eski kiracılar için onboarding durumunu varsayılan bir değere ayarlamak için kullanılır.
 /// </summary>
 public class OnboardingStatusBackfiller : DomainService
 {

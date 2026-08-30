@@ -7,11 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-271 - <see cref="TenantProfile"/> kaydının tek oluşturma/silme yolu.
-///
-/// Profil kaydı kiracıyla birlikte ÖNCEDEN açılmaz; ilk yazımda oluşturulur (bkz.
-/// <see cref="GetOrCreateAsync"/>). Böylece bu özellik devreye alındığında mevcut kiracılar için
-/// geriye dönük satır üretmek gerekmez - profili olmayan kiracı basitçe "profili boş" kiracıdır.
+/// Kiracıya özel profil kaydının yönetimi.
 /// </summary>
 public class TenantProfileManager : DomainService
 {
@@ -46,10 +42,6 @@ public class TenantProfileManager : DomainService
 
     /// <summary>
     /// Host tarafından, belirli bir kiracının profilini okur.
-    ///
-    /// <c>CurrentTenant.Change</c> ŞART: <see cref="TenantProfile"/> IMultiTenant olduğu için
-    /// host bağlamında (TenantId = null) ABP'nin veri filtresi kiracı satırlarını gizler ve
-    /// sorgu her zaman boş döner.
     /// </summary>
     public virtual async Task<TenantProfile?> FindForTenantAsync(Guid tenantId)
     {
@@ -60,13 +52,7 @@ public class TenantProfileManager : DomainService
     }
 
     /// <summary>
-    /// Kiracı silindiğinde profilini de siler. <see cref="FindForTenantAsync"/> ile AYNI
-    /// gerekçeyle CurrentTenant değiştirilir.
-    ///
-    /// HARD DELETE bilinçli: entity FullAudited olduğu için normal DeleteAsync yalnızca
-    /// IsDeleted bayrağını kaldırır - yani yetkili kişinin adı, telefonu ve e-postası
-    /// veritabanında DURMAYA DEVAM ederdi. Bu silmenin gerekçesi KVKK olduğuna göre verinin
-    /// gerçekten gitmesi gerekiyor.
+    /// Kiracı silindiğinde profilini de siler. <see cref="FindForTenantAsync"/> KVKK gerekçesiyle silinen kiracının profil bilgileri de silinmelidir.
     /// </summary>
     public virtual async Task DeleteForTenantAsync(Guid tenantId)
     {

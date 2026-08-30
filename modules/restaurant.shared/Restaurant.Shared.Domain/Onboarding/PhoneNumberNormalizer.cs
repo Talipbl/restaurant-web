@@ -3,14 +3,8 @@ using System.Text;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-271 - telefon numaralarını E.164 biçimine (<c>+901234567890</c>) çevirir.
-///
-/// Aynı numaranın "0532 111 22 33", "(0532) 111-2233", "+90 532 111 22 33" gibi biçimlerde
-/// girilmesi kaçınılmaz; tek biçimde saklanmazsa mükerrer kayıt aramak ve SMS göndermek
-/// güvenilmez hale gelir. Normalizasyon TEK bir yerde, entity'nin setter'ında yapılır.
-///
-/// SINIR: tam bir E.164 kütüphanesi değildir - ülke kodu belirtilmemiş numaralar
-/// <see cref="DefaultCountryCode"/> ile tamamlanır. Yurt dışı numaralar '+' ile girilmelidir.
+/// Telefon numaralarını normalize etmek için yardımcı sınıf.
+/// Ülke kodu belirtilmemiş numaralar <see cref="DefaultCountryCode"/> ile tamamlanır. Yurt dışı numaralar '+' ile girilmelidir.
 /// </summary>
 public static class PhoneNumberNormalizer
 {

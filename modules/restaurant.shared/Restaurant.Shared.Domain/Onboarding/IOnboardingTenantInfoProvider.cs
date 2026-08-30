@@ -4,11 +4,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-270 - wizard'ın ön-doldurabilmesi için kiracının görünen adı.
-///
-/// <c>Tenant.DisplayName</c> AbpTenants tablosunda yaşıyor ve Shared modülü TenantManagement'a
-/// bağımlı DEĞİL. Yalnızca bir alan için modüller arası bağımlılık büyütmek yerine
-/// IOpenOrderCountProvider İLE AYNI desen kullanıldı: arayüz burada, gerçek uygulaması host'ta.
+/// Kiracının kullanıcıya gösterilecek adını sağlayan servis. Bu, wizard'ın kiracıya özel adını göstermek için kullanılır.
 /// </summary>
 public interface IOnboardingTenantInfoProvider
 {

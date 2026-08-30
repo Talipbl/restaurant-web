@@ -3,14 +3,7 @@ using System;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-268 - davet linkinin TEK kurulma yeri.
-///
-/// Token, sorgu dizesinde değil YOL SEGMENTİNDE taşınır: sorgu dizeleri Referer başlığıyla
-/// üçüncü taraflara ve sunucu erişim loglarına sızmaya çok daha yatkındır.
-///
-/// Kiracı, linkin HOSTNAME'inden çözülür (doğrulanmış özel alan adı varsa o, yoksa slug
-/// subdomain'i). Bu yüzden linke ASLA <c>?__tenant=</c> eklenmez - eklenmesi, REST-245'teki
-/// kiracı sızıntısının aynısını geri getirirdi.
+/// Onboarding davet bağlantısı oluşturmak için yardımcı sınıf. Bu sınıf, bir kiracının kanonik hostname'ini ve davet token'ını kullanarak tam bir URL oluşturur.
 /// </summary>
 public static class OnboardingInviteLinkBuilder
 {

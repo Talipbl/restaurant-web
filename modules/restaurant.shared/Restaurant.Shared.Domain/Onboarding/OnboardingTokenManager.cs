@@ -13,16 +13,9 @@ using Volo.Abp.SettingManagement;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-267 - davet token'ının tek üretme/doğrulama/tüketme yolu.
-///
+/// Onboarding davet token'larının üretimi, doğrulanması ve tüketilmesi için servis.
 /// Ham token YALNIZCA <see cref="IssueAsync"/> dönüşünde, bir kez var olur; veritabanında
-/// yalnızca SHA-256 hash'i tutulur. Bu yüzden "mevcut linki göster" diye bir şey yoktur -
-/// linki yeniden göstermek, yeni token üretmek demektir (REST-268).
-///
-/// BİLİNEN SINIR (kabul edilmiş): ayar yazımında satır kilidi/concurrency stamp olmadığı için
-/// "tek kullanımlık" garantisi atomik DEĞİL - eşzamanlı iki istek token'ı iki kez tüketebilir.
-/// Pratikte ikisi de aynı admin olduğu için kabul ediliyor; kesin garanti gerekirse token küçük
-/// bir entity'ye taşınır.
+/// yalnızca SHA-256 hash'i tutulur.
 /// </summary>
 public class OnboardingTokenManager : DomainService
 {
@@ -59,12 +52,7 @@ public class OnboardingTokenManager : DomainService
     }
 
     /// <summary>
-    /// Ham token'ı MEVCUT kiracıya karşı doğrular. Kiracı yalnızca hostname'den çözülür
-    /// (bkz. REST-235/REST-245) - bu metot hangi kiracıya bakacağını kendisi seçmez.
-    ///
-    /// Kontrol SIRASI bilinçli: hash uyuşmazlığı, süre/tüketilme durumundan ÖNCE değerlendirilir.
-    /// Böylece yanlış bir token ile gelen taraf, o kiracıda bekleyen bir davet olup olmadığını
-    /// yanıt farkından anlayamaz.
+    /// Ham token'ı doğrular ve geçerlilik durumunu döner. bkz. <see cref="OnboardingInviteValidationResult"/>.
     /// </summary>
     public virtual async Task<OnboardingInviteValidationResult> ValidateAsync(string rawToken)
     {

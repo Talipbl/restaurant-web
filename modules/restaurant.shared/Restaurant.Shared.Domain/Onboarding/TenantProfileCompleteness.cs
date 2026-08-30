@@ -5,19 +5,8 @@ using Restaurant.Shared.Enums;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-272 - "profili eksik kiracılar" filtresinin VERİTABANINDA çalıştırılabilir hali.
-///
-/// <see cref="TenantProfile.CompletionPercentage"/> bellekte hesaplanan bir özelliktir; SQL'e
-/// çevrilemez. Host admin listesinde binlerce profili belleğe çekip filtrelemek yerine burada
-/// aynı kuralın ifade ağacı (expression) karşılığı duruyor.
-///
-/// İKİ TANIMIN AYRIŞMASI RİSKİ gerçektir; bu yüzden ikisinin her zaman aynı sonucu verdiğini
-/// doğrulayan bir test var: TenantProfileCompleteness_Tests. Buradaki bir kuralı değiştiren,
-/// entity'deki karşılığını da değiştirmek zorunda kalır.
-///
-/// Not: entity'nin setter'ları boş dizgeleri null'a çevirdiği için skaler alanlarda
-/// "!= null" kontrolü yeterlidir. Adresler ise (owned type oldukları için) null yerine boş
-/// dizge tutar - bkz. <see cref="Address"/>.
+/// TenantProfile entity'sindeki <see cref="TenantProfile.CompletionPercentage"/> özelliğinin 
+/// SQL'e çevrilebilir ifade karşılığı.
 /// </summary>
 public static class TenantProfileCompleteness
 {

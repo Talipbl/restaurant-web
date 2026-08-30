@@ -3,12 +3,7 @@ using System;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-271 - vergi kimliğinin ALGORİTMİK doğrulaması. Hane sayısını saymak yetmez:
-/// yazım hatası yapılmış bir numara doğru uzunlukta olur ama sağlama basamağını tutturamaz;
-/// bunu ilk girişte yakalamak, fatura kesileceği ana bırakmaktan çok daha ucuzdur.
-///
-/// Bu doğrulama numaranın GERÇEKTEN kayıtlı olduğunu göstermez, yalnızca biçimsel olarak
-/// tutarlı olduğunu gösterir.
+/// Türk vergi kimlik numaralarının (T.C. Kimlik Numarası ve Vergi Kimlik Numarası) doğrulamasını yapar.
 /// </summary>
 public static class TurkishTaxIdentifierValidator
 {

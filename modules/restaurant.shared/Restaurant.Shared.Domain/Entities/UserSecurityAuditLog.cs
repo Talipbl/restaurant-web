@@ -6,16 +6,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// Parola değişikliklerinin değişmez denetim kaydı. "Kim kimin parolasını, ne zaman, nereden
-    /// sıfırladı" sorusunu cevaplar - ABP'nin kendi audit log'u <c>Password</c> alanını
-    /// <c>[DisableAuditing]</c> ile dışladığından bu bilgi başka HİÇBİR yerde tutulmuyor.
-    ///
-    /// SessionLockAuditLog (REST-234) İLE AYNI desen: append-only, olay başına bir satır, Id
-    /// ilişkili bir kavrama bağlı değil. FARKI: burada iki ayrı kullanıcı vardır - eylemi YAPAN
-    /// (<see cref="ActorUserId"/>) ve parolası DEĞİŞEN (<see cref="TargetUserId"/>). Kendi
-    /// parolasını değiştiren kullanıcıda ikisi aynıdır; bu bilinçli olarak tek alana
-    /// sadeleştirilmez - aksi halde "admin sıfırladı" ile "kendi değiştirdi" sorgu seviyesinde
-    /// ayırt edilemezdi.
+    /// Parola değişikliklerinin değişmez denetim kaydı. "Kim kimin parolasını, ne zaman, nereden sıfırladı" sorusunu cevaplar.
     /// </summary>
     public class UserSecurityAuditLog : CreationAuditedEntity<Guid>, IMultiTenant
     {

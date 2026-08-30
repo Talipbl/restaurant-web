@@ -5,13 +5,7 @@ using Volo.Abp.Domain.Values;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-271 - bir işletme/fatura adresi.
-///
-/// Alanlar NULL yerine boş dizge tutar ve "adres yok" durumu <see cref="IsEmpty"/> ile ifade
-/// edilir. Sebebi EF'e özgü: bir owned type'ı OPSİYONEL (nullable navigation) yapmak, tüm
-/// sütunları nullable olduğunda EF Core'un "satır var mı yok mu" ayrımını yapamamasına ve
-/// eşleme hatasına yol açar. Bu yüzden iki adres de daima var; boşluk veriyle ifade edilir.
-/// Dışarıya karşı davranış değişmez - bkz. <see cref="TenantProfile.EffectiveBillingAddress"/>.
+/// İşletme adresi, fatura adresi gibi alanları kapsayan değer nesnesi. Adresin boş olabilmesi için tüm alanlar opsiyonel.
 /// </summary>
 public class Address : ValueObject
 {

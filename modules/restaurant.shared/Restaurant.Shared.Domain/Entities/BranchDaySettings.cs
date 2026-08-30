@@ -6,12 +6,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// bkz. REST-215 - şube başına iş günü başlangıç saati. BranchOperationState ile AYNI kimlik
-    /// deseni: Id, OrganizationUnit'in Guid'i ile aynıdır (şube başına en fazla bir satır) - ayrı
-    /// bir alan setinin (Id + OrganizationUnitId) çakışma/bulma karmaşasına gerek yok, ve guard
-    /// rastgele bir ouId için ambient OU filtresine takılmadan sorgu yapabilmeli (bkz.
-    /// BranchOperationState sınıf dokümanındaki AYNI gerekçe - bilinçli olarak
-    /// IMultiOrganizationUnit implemente ETMEZ).
+    /// Şube için iş günü başlangıç saatini temsil eder. Bu, bir şubenin iş gününün hangi saatte başladığını belirler. Örneğin, bir şube 06:00'da açılıyorsa, bu ayar 6 olarak belirlenir. Bu ayar, şubenin iş gününün başlangıcını ve kapanışını doğru bir şekilde yönetmek için kullanılır.
     /// </summary>
     public class BranchDaySettings : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

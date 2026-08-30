@@ -8,14 +8,8 @@ namespace Restaurant.Shared.Entities
 {
     /// <summary>
     /// Bir şubenin (OrganizationUnit) stok etkili işlemlere kapalı olup olmadığını tutan,
-    /// modüller arası paylaşılan tek doğruluk kaynağı (bkz. REST-207). Bilinçli olarak
-    /// <see cref="Restaurant.Shared.Organizations.IMultiOrganizationUnit"/> implemente ETMEZ -
-    /// bu tip'i gören her okuma OrganizationUnitFilteredDbContext tarafından otomatik olarak
-    /// "sadece mevcut/erişilebilir şube" ile filtrelenir, ama guard rastgele bir ouId için sorgu
-    /// yapabilmeli ve "hangi şubeler donmuş" sorgusu TÜM şubeleri görebilmelidir.
-    ///
-    /// Kimliklendirici ilişki deseni: Id, ilgili OrganizationUnit'in Guid'i ile AYNIDIR (ayrı bir
-    /// PK/FK çifti yok) - şube başına en fazla bir satır olabilir.
+    /// modüller arası paylaşılan tek doğruluk kaynağı. Bilinçli olarak
+    /// <see cref="Restaurant.Shared.Organizations.IMultiOrganizationUnit"/> implemente etmez.
     /// </summary>
     public class BranchOperationState : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

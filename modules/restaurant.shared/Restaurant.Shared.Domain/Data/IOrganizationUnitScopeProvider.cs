@@ -4,32 +4,23 @@ using System.Threading.Tasks;
 
 namespace Restaurant.Shared.Data
 {
+    /// <summary>
+    /// Ambient (AsyncLocal) olarak erişilebilir OU Id'lerini tutar ve yönetir. Bu servis, EF Core global query filter'ları için gerekli olan "current user's accessible organization units" bilgisini sağlar.
+    /// </summary>
     public interface IOrganizationUnitScopeProvider
     {
         /// <summary>
-        /// Erişilebilir OU listesini veritabanından taze olarak ÇEKER; AMBIENT durumu MUTATE ETMEZ.
-        /// .NET'te bir async metodun içinde yapılan AsyncLocal mutasyonu, o metot geri döndükten
-        /// sonra ÇAĞIRANA asla yansımaz (bu, iç await olsun ya da olmasın geçerlidir - salt "async"
-        /// olarak işaretlenmiş olması yeterlidir). Bu yüzden fetch (async) ve commit (senkron)
-        /// bilinçli olarak ayrıldı: mutasyonun ÇAĞIRANIN kendi (senkron) bağlamında, doğrudan
-        /// CommitAccessibleOrganizationUnitIds ile yapılması gerekir - tipik olarak request
-        /// pipeline'ının en başındaki middleware'de, next(context)'ten ÖNCE.
+        /// Erişilebilir OU Id'lerini veritabanından asenkron olarak getirir. Bu metod, kullanıcıya ait erişim haklarını kontrol etmek için kullanılabilir.
         /// </summary>
         Task<IReadOnlyList<Guid>> FetchAccessibleOrganizationUnitIdsAsync();
 
         /// <summary>
-        /// SENKRON: erişilebilir OU listesini ambient (AsyncLocal) duruma yazar. Senkron olduğu için
-        /// çağıranın kendi bağlamında kalıcıdır ve o çağıranın yaptığı SONRAKİ/NESTED (ileri yönlü)
-        /// çağrılara doğru akar (ör. middleware'in next(context) çağrısı).
+        /// Erişilebilir OU Id'lerini ambient (AsyncLocal) olarak kaydeder. Bu metod, FetchAccessibleOrganizationUnitIdsAsync metodundan sonra çağrılmalıdır.
         /// </summary>
         void CommitAccessibleOrganizationUnitIds(IReadOnlyList<Guid> ids);
 
         /// <summary>
-        /// Accessible OU ids for current user (including children). Empty means no access.
-        /// Safe to read synchronously, ANCAK sadece IsLoaded true olduğunda güncel veriyi yansıtır.
-        /// Okumadan önce, kullanan kod kendi (senkron devam eden) akışında
-        /// FetchAccessibleOrganizationUnitIdsAsync + CommitAccessibleOrganizationUnitIds'i çağırmış
-        /// olmalı (bkz. middleware'ler ve OrganizationUnitContextAppService).
+        /// Erişilebilir OU Id'lerini ambient (AsyncLocal) olarak tutar. Bu property, FetchAccessibleOrganizationUnitIdsAsync metodundan sonra CommitAccessibleOrganizationUnitIds metodunun çağrılıp çağrılmadığını kontrol etmek için kullanılabilir.
         /// </summary>
         IReadOnlyList<Guid> AccessibleOrganizationUnitIds { get; }
 

@@ -8,29 +8,13 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-271 - kiracı (işletme) hakkında topladığımız olgular: yetkili kişi, firma/legal
-/// bilgileri, adres, fatura bilgileri ve iletişim kanalları.
-///
-/// NEDEN AYRI ENTITY: bu veri SORGULANABİLİR olmalı (host admin "vergi no'su eksik kiracılar"ı
-/// listeleyebilmeli), bu yüzden ayar olarak tutulamaz. Tenant üzerinde extra property de olmaz:
-/// AbpTenantManagement.Tenants.Update host-only olduğundan kiracı admini kendi bilgisini yazamazdı.
-///
-/// AYRIM KURALI: uygulamanın DAVRANIŞINI değiştiren şey (zaman dilimi, para birimi, işletme günü
-/// kapanış saati) ayardır; kiracı hakkında bir OLGU olan şey buraya yazılır.
-///
-/// KVKK: yetkili kişi alanları kişisel veridir - loglara yazılmamalı, kiracı silindiğinde bu
-/// kayıt da silinmelidir (bkz. TenantProfileManager.DeleteForTenantAsync).
-///
-/// Alanların çoğu nullable'dır: profil parça parça, farklı zamanlarda doldurulur ve "henüz
-/// verilmedi" ile "boş verildi" ayrımı raporlama için anlamlıdır. Adresler ise (EF'in opsiyonel
-/// owned type sınırı yüzünden) daima vardır; bkz. <see cref="Address"/>.
+/// Kiracı (işletme) hakkında topladığımız profil bilgilerini temsil eder. Bu bilgiler onboarding sırasında ve sonrasında kiracı admini tarafından doldurulur ve güncellenir.
 /// </summary>
 public class TenantProfile : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; private set; }
 
-    /* ---------------- Yetkili kişi ---------------- */
-
+    #region Authority
     public string? ContactFullName { get; private set; }
 
     /// <summary>Görev/ünvan (ör. "İşletme Müdürü").</summary>
@@ -42,9 +26,9 @@ public class TenantProfile : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public string? ContactPhone { get; private set; }
 
     public DateTime? ContactEmailVerifiedAt { get; private set; }
+    #endregion
 
-    /* ---------------- Firma / legal ---------------- */
-
+    #region Company
     /// <summary>Ticari ünvan. Markadan (Tenant.DisplayName) farklı olabilir.</summary>
     public string? LegalName { get; private set; }
 
@@ -56,16 +40,19 @@ public class TenantProfile : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public string? TaxNumber { get; private set; }
 
     public string? MersisNo { get; private set; }
+    #endregion
 
-    /* ---------------- Adresler ---------------- */
-
+    #region Addresses
     public Address BusinessAddress { get; private set; } = Address.Empty;
 
     /// <summary>Boş ise fatura adresi olarak <see cref="BusinessAddress"/> kullanılır.</summary>
     public Address BillingAddress { get; private set; } = Address.Empty;
+    #endregion
 
-    /* ---------------- İşletme ---------------- */
-
+    #region Business
+    /// <summary>
+    /// İşletme türü.
+    /// </summary>
     public BusinessType? BusinessType { get; private set; }
 
     public TenantServiceTypes ServiceTypes { get; private set; } = TenantServiceTypes.None;
@@ -75,21 +62,21 @@ public class TenantProfile : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public int? BranchCount { get; private set; }
 
     public EmployeeRange? EmployeeRange { get; private set; }
+    #endregion
 
-    /* ---------------- Fatura ---------------- */
-
+    #region Billing
     public string? BillingEmail { get; private set; }
 
     public bool IsEInvoiceTaxpayer { get; private set; }
+    #endregion
 
-    /* ---------------- Kanallar ---------------- */
-
+    #region Channels
     public string? Website { get; private set; }
 
     public string? InstagramHandle { get; private set; }
+    #endregion
 
-    /* ---------------- Sözleşme / KVKK onayı (REST-273) ---------------- */
-
+    #region Terms & Conditions
     /// <summary>
     /// Kabul edilen metnin sürümü. Sürüm ilerlediğinde bu alan ESKİ sürümde kalır - böylece
     /// "kim hangi metni kabul etti" sorusu geriye dönük cevaplanabilir ve ileride yeniden onay
@@ -112,6 +99,7 @@ public class TenantProfile : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// zorunlu tutulamaz, wizard'ı geçmeye engel olamaz.
     /// </summary>
     public bool MarketingConsent { get; private set; }
+    #endregion
 
     /// <summary>EF için.</summary>
     protected TenantProfile()
@@ -279,13 +267,7 @@ public class TenantProfile : FullAuditedAggregateRoot<Guid>, IMultiTenant
     }
 
     /// <summary>
-    /// bkz. REST-273 - sözleşme/KVKK onayını KANITLANABİLİR biçimde kaydeder: "kabul edildi"
-    /// bayrağı hukuki olarak yetmez, hangi metnin hangi sürümünün ne zaman, kim tarafından ve
-    /// hangi IP'den kabul edildiği tutulmalıdır.
-    ///
-    /// Sürümün GÜNCEL olup olmadığı burada denetlenmez - geçerli sürüm konfigürasyondan gelen bir
-    /// uygulama bilgisidir (bkz. TenantProfileAppService.AcceptTermsAsync). Entity yalnızca
-    /// kaydın eksiksiz olmasını garanti eder.
+    /// Sözleşme onayını kanıtlanabilir biçimde kaydeder. Sürüm, onay zamanı, onaylayan kullanıcı ve istemci IP'si tutulur.
     /// </summary>
     public void AcceptTerms(string version, DateTime acceptedAt, string? ipAddress, Guid? userId, bool marketingConsent)
     {

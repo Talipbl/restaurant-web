@@ -8,7 +8,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// bkz. REST-215 - bir şubenin bir takvim tarihi için iş günü kaydı. Her açılış yeni bir satır
+    /// Bir şubenin bir takvim tarihi için iş günü kaydı. Her açılış yeni bir satır
     /// oluşturur (BranchOperationState'in aksine 1-1 DEĞİL, şube başına tarihsel bir geçmiş
     /// birikir) - "gün açma/kapama kim tarafından ne zaman yapıldı" denetimi bu satırların kendisi
     /// üzerinden sağlanır, ayrı bir audit log'a gerek yoktur. Bir şube için en fazla BİR satır

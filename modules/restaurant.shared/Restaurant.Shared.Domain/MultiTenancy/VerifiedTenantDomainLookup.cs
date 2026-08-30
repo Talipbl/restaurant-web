@@ -49,12 +49,6 @@ public class VerifiedTenantDomainLookup : ITransientDependency
             return cached.TenantId;
         }
 
-        // Bu kod, kiracı çözümlemesi sırasında (UseMultiTenancy(), UseUnitOfWork()'ten
-        // ÖNCE) çalışır; ortamda AKTIF bir Unit of Work YOKTUR. Repository'yi açık bir UoW olmadan
-        // kullanmak, sorgu tamamlanmadan DbContext'in dispose edilmesine (ObjectDisposedException,
-        // sessizce yutulur - HttpTenantResolveContributorBase try/catch'i uyarı olarak loglar) yol
-        // açıyordu; canlı testte tespit edildi (SQLite tabanlı entegrasyon testleri kendi
-        // WithUnitOfWorkAsync'i sağladığı için bu sorunu YAKALAMADI).
         Guid? tenantId;
         using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
         {

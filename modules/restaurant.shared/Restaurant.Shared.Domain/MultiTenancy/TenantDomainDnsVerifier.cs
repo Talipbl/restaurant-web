@@ -6,19 +6,6 @@ using Volo.Abp.DependencyInjection;
 
 namespace Restaurant.Shared.MultiTenancy;
 
-public enum DnsVerificationResult
-{
-    Success,
-    RecordNotFound,
-    ValueMismatch,
-    Timeout
-}
-
-public interface ITenantDomainDnsVerifier
-{
-    Task<DnsVerificationResult> VerifyTxtRecordAsync(string hostname, string expectedToken);
-}
-
 public class TenantDomainDnsVerifier : ITenantDomainDnsVerifier, ITransientDependency
 {
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(5);
