@@ -11,6 +11,12 @@ namespace Restaurant.Shared.Enums
         PasswordChangedBySelf = 1,
 
         /// <summary>Bir yönetici, başka bir kullanıcının parolasını mevcut parolayı bilmeden belirledi.</summary>
-        PasswordResetByAdmin = 2
+        PasswordResetByAdmin = 2,
+
+        /// <summary>
+        /// bkz. REST-270 - kullanıcı ilk kurulum wizard'ında parolasını belirledi. Mevcut parola
+        /// sorulmaz; yetki, davet linkiyle açılmış kısıtlı oturumdan gelir.
+        /// </summary>
+        PasswordSetDuringOnboarding = 3
     }
 }

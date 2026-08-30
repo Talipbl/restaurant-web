@@ -1,0 +1,24 @@
+@page "/onboarding/{token}"
+@using Microsoft.AspNetCore.Mvc.Localization
+@using Restaurant.Web.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Theming
+@model Restaurant.Web.Pages.Account.OnboardingInviteModel
+@inject IHtmlLocalizer<WebResource> L
+@inject IThemeManager ThemeManager
+
+@{
+    Layout = ThemeManager.CurrentTheme.GetEmptyLayout();
+}
+
+@*
+    Bu sayfa YALNIZCA hata durumunda render edilir; başarılı bir davet doğrudan wizard'a
+    yönlendirilir. Tüm başarısızlık nedenleri (geçersiz / süresi dolmuş / kullanılmış token)
+    için AYNI mesaj gösterilir - farklı mesajlar, bir kiracıda bekleyen davet olup olmadığını
+    dışarıdan anlamaya yarardı.
+*@
+<div class="onboarding-invite-error">
+    <h1>@L["Onboarding:Invite:InvalidTitle"]</h1>
+    <p>@L["Onboarding:Invite:InvalidMessage"]</p>
+    <p>@L["Onboarding:Invite:RequestNewLink"]</p>
+    <a href="~/Account/Login">@L["Onboarding:Invite:BackToLogin"]</a>
+</div>

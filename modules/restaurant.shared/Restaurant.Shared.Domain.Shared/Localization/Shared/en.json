@@ -1,4 +1,4 @@
-{
+﻿{
   "Culture": "en",
   "Texts": {
     "Menu:Shared": "Shared",
@@ -79,6 +79,11 @@
     "Setting:TipsCountTowardCash": "Cash tips count toward the register",
     "Setting:KitchenPrepTimeThresholdMinutes": "Kitchen prep time threshold (minutes)",
     "Setting:MaxPinUnlockAttempts": "Maximum failed attempts for PIN unlock",
+    "Setting:OnboardingStatus": "Onboarding status",
+    "Setting:OnboardingCurrentStep": "Onboarding step",
+    "Setting:OnboardingInviteTokenHash": "Invitation link verification hash",
+    "Setting:OnboardingInviteExpiresAt": "Invitation link expiry",
+    "Setting:OnboardingInviteConsumedAt": "Invitation link used at",
 
     "Shared:OrganizationUnit:HasChildren": "Cannot delete organization unit '{DisplayName}' because it has sub-units",
     "Shared:OrganizationUnit:CurrentNotSelected": "An organization unit must be selected. Provide it via the '{Header}' header.",
@@ -125,6 +130,26 @@
 
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "The inactivity lock timeout must be between {Min}-{Max} minutes, got: {InactivityLockTimeoutMinutes}",
 
+    "Shared:Onboarding:StepOutOfOrder": "This step is not available yet. Please complete the previous steps first.",
+    "Shared:Onboarding:StepsIncomplete": "All required steps must be completed before finishing the setup.",
+    "Shared:Onboarding:AlreadyCompleted": "This tenant has already completed onboarding; a new invitation cannot be sent.",
+    "Shared:Onboarding:TenantRequired": "An onboarding invitation can only be validated in the context of a tenant.",
+
+    "Permission:TenantProfiles": "Business Profile",
+    "Permission:TenantProfiles.Manage": "Manage Business Profile",
+    "Permission:TenantProfiles.ViewAll": "View All Business Profiles",
+    "Shared:TenantProfile:TermsVersionRequired": "Consent cannot be recorded without a terms version.",
+    "Shared:TenantProfile:TermsVersionMismatch": "The terms have been updated. Please refresh the page and accept the current version.",
+    "Shared:TenantProfile:TenantRequired": "The business profile can only be viewed in the context of a tenant.",
+    "Shared:TenantProfile:InvalidContactEmail": "The contact e-mail address is not valid.",
+    "Shared:TenantProfile:InvalidBillingEmail": "The billing e-mail address is not valid.",
+    "Shared:TenantProfile:InvalidPhone": "The phone number is not valid.",
+    "Shared:TenantProfile:InvalidTaxNumber": "The tax identification number is not valid. Please check it.",
+    "Shared:TenantProfile:LegalEntityTypeRequired": "Select the legal entity type before entering a tax identification number.",
+    "Shared:TenantProfile:InvalidSeatCapacity": "Seat capacity cannot be negative.",
+    "Shared:TenantProfile:InvalidBranchCount": "Branch count cannot be negative.",
+    "Shared:TenantProfile:ContactEmailMissing": "There is no contact e-mail address to verify.",
+    
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' is not a valid domain name.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' falls under the root domain ({RootDomain}) and cannot be added as a custom domain.",
     "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' is already registered to another tenant.",

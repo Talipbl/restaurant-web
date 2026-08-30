@@ -1,4 +1,4 @@
-{
+﻿{
   "Culture": "ru",
   "Texts": {
     "Shared:OrganizationUnit:HasChildren": "Невозможно удалить организационную единицу '{DisplayName}', так как у неё есть дочерние подразделения",
@@ -42,6 +42,26 @@
 
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Время блокировки при бездействии должно быть от {Min} до {Max} минут, указано: {InactivityLockTimeoutMinutes}",
 
+    "Shared:Onboarding:StepOutOfOrder": "Этот шаг ещё недоступен. Сначала завершите предыдущие шаги.",
+    "Shared:Onboarding:StepsIncomplete": "Для завершения настройки необходимо выполнить все обязательные шаги.",
+    "Shared:Onboarding:AlreadyCompleted": "Первичная настройка этого арендатора уже завершена; новое приглашение отправить нельзя.",
+    "Shared:Onboarding:TenantRequired": "Приглашение первичной настройки можно проверить только в контексте арендатора.",
+
+    "Permission:TenantProfiles": "Профиль заведения",
+    "Permission:TenantProfiles.Manage": "Управление профилем заведения",
+    "Permission:TenantProfiles.ViewAll": "Просмотр всех профилей заведений",
+    "Shared:TenantProfile:TermsVersionRequired": "Согласие невозможно записать без версии условий.",
+    "Shared:TenantProfile:TermsVersionMismatch": "Условия были обновлены. Обновите страницу и примите актуальную версию.",
+    "Shared:TenantProfile:TenantRequired": "Профиль заведения доступен только в контексте арендатора.",
+    "Shared:TenantProfile:InvalidContactEmail": "Адрес электронной почты контактного лица недействителен.",
+    "Shared:TenantProfile:InvalidBillingEmail": "Адрес электронной почты для счетов недействителен.",
+    "Shared:TenantProfile:InvalidPhone": "Номер телефона недействителен.",
+    "Shared:TenantProfile:InvalidTaxNumber": "Налоговый номер недействителен. Проверьте его.",
+    "Shared:TenantProfile:LegalEntityTypeRequired": "Перед вводом налогового номера выберите тип юридического лица.",
+    "Shared:TenantProfile:InvalidSeatCapacity": "Количество посадочных мест не может быть отрицательным.",
+    "Shared:TenantProfile:InvalidBranchCount": "Количество филиалов не может быть отрицательным.",
+    "Shared:TenantProfile:ContactEmailMissing": "Нет адреса электронной почты контактного лица для подтверждения.",
+    
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' не является допустимым доменным именем.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' находится в пределах корневого домена ({RootDomain}) и не может быть добавлен как собственный домен.",
     "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' уже зарегистрирован за другим арендатором.",

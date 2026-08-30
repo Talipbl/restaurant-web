@@ -1,4 +1,4 @@
-using Restaurant.Web.Localization;
+﻿using Restaurant.Web.Localization;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
 using Volo.Abp.MultiTenancy;
@@ -16,6 +16,12 @@ public class WebPermissionDefinitionProvider : PermissionDefinitionProvider
         myGroup.AddPermission(
             WebPermissions.TenantQuotas.Default,
             L("Permission:TenantQuotas"),
+            MultiTenancySides.Host);
+
+        // bkz. REST-268 - TenantQuotas İLE AYNI gerekçe/desen.
+        myGroup.AddPermission(
+            WebPermissions.Tenants.ManageInvite,
+            L("Permission:Tenants.ManageInvite"),
             MultiTenancySides.Host);
     }
 

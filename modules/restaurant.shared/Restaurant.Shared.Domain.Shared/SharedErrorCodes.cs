@@ -84,6 +84,49 @@ public static class SharedErrorCodes
     public const string TenantDomainNotFound = "Shared:TenantDomain:NotFound";
 
     /* ========================================
+     * ONBOARDING (REST-267)
+     * ======================================== */
+    /// <summary>Davet token'ı doğrulaması kiracı bağlamı olmadan (host tarafında) yapılamaz.</summary>
+    public const string OnboardingTenantRequired = "Shared:Onboarding:TenantRequired";
+
+    /// <summary>bkz. REST-268 - kurulumu tamamlamış bir kiracıya yeniden davet gönderilemez; link kalıcı bir arka kapıya dönüşürdü.</summary>
+    public const string OnboardingAlreadyCompleted = "Shared:Onboarding:AlreadyCompleted";
+
+    /// <summary>bkz. REST-270 - adım sırası atlanamaz; ör. parola belirlenmeden PIN adımı gönderilemez.</summary>
+    public const string OnboardingStepOutOfOrder = "Shared:Onboarding:StepOutOfOrder";
+
+    /// <summary>bkz. REST-270 - zorunlu adımlar tamamlanmadan wizard bitirilemez.</summary>
+    public const string OnboardingStepsIncomplete = "Shared:Onboarding:StepsIncomplete";
+
+    /* ========================================
+     * TENANT PROFILE (REST-271)
+     * ======================================== */
+    /// <summary>Profil kiracı bağlamı olmadan okunamaz/yazılamaz.</summary>
+    public const string TenantProfileTenantRequired = "Shared:TenantProfile:TenantRequired";
+
+    public const string TenantProfileInvalidContactEmail = "Shared:TenantProfile:InvalidContactEmail";
+    public const string TenantProfileInvalidBillingEmail = "Shared:TenantProfile:InvalidBillingEmail";
+    public const string TenantProfileInvalidPhone = "Shared:TenantProfile:InvalidPhone";
+
+    /// <summary>Vergi kimliği sağlama basamağını tutturmuyor (TCKN veya VKN algoritması).</summary>
+    public const string TenantProfileInvalidTaxNumber = "Shared:TenantProfile:InvalidTaxNumber";
+
+    /// <summary>Vergi kimliği verilmiş ama tüzel kişilik tipi seçilmemiş - hangi algoritmayla doğrulanacağı belirsiz.</summary>
+    public const string TenantProfileLegalEntityTypeRequired = "Shared:TenantProfile:LegalEntityTypeRequired";
+
+    public const string TenantProfileInvalidSeatCapacity = "Shared:TenantProfile:InvalidSeatCapacity";
+    public const string TenantProfileInvalidBranchCount = "Shared:TenantProfile:InvalidBranchCount";
+
+    /// <summary>İletişim e-postası girilmeden doğrulanmış olarak işaretlenemez.</summary>
+    public const string TenantProfileContactEmailMissing = "Shared:TenantProfile:ContactEmailMissing";
+
+    /// <summary>Sözleşme onayı sürümsüz kaydedilemez - hangi metnin kabul edildiği belirsiz kalırdı.</summary>
+    public const string TenantProfileTermsVersionRequired = "Shared:TenantProfile:TermsVersionRequired";
+
+    /// <summary>Gönderilen sözleşme sürümü güncel sürümle uyuşmuyor (ör. kullanıcı eski bir sayfayı açık bırakmış).</summary>
+    public const string TenantProfileTermsVersionMismatch = "Shared:TenantProfile:TermsVersionMismatch";
+
+    /* ========================================
      * FEATURE MANAGEMENT
      * ======================================== */
     public const string ReportRequiresDisabledModule = "Shared:Feature:ReportRequiresDisabledModule";

@@ -10,7 +10,7 @@
 # "legacy" bir PKCS12 şifrelemesi kullanıyor (canlı test: vite "Unsupported PKCS12 PFX data"
 # ile patladı) - PEM bu uyumsuzluğu tamamen ortadan kaldırıyor.
 param(
-    [string[]] $TenantSlugs = @('yildiz-restoran', 'talip', 'talip-2', 'yalcin', 'restoranta')
+    [string[]] $TenantSlugs = @('yildiz-restoran', 'talip', 'talip-2', 'yalcin', 'restoranta', 'cigerci-mehmet-usta')
 )
 
 $ErrorActionPreference = "Stop"

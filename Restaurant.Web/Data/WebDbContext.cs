@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
@@ -12,6 +12,7 @@ using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.MultiTenancy;
+using Restaurant.Shared.Onboarding;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
@@ -112,6 +113,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
 
     public DbSet<TenantDomain> TenantDomains { get; set; }
+
+    public DbSet<TenantProfile> TenantProfiles { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

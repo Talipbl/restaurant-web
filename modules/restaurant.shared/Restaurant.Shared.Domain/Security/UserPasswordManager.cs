@@ -83,6 +83,43 @@ namespace Restaurant.Shared.Security
         }
 
         /// <summary>
+        /// bkz. REST-270 - kullanıcının ilk kurulum wizard'ında KENDİ parolasını belirlemesi.
+        ///
+        /// <see cref="ResetPasswordAsync"/>'ten AYRI bir metot çünkü orası bilinçli olarak
+        /// "kendi parolanı bu uçtan değiştiremezsin" diyor - ele geçirilmiş bir oturumun mevcut
+        /// parola doğrulamasını atlatmasını engellemek için. Burada o gerekçe geçerli değil:
+        /// kullanıcının bileceği bir parola HENÜZ YOK, yetki davet linkiyle açılmış kısıtlı
+        /// oturumdan geliyor ve o oturum wizard dışına çıkamıyor (REST-269).
+        ///
+        /// Jira'da "GeneratePasswordResetTokenAsync + ResetPasswordAsync" yazıyordu; o yol bir
+        /// token sağlayıcısının kayıtlı olmasını ŞART koşuyor (host yapılandırmasına bağımlılık)
+        /// ve bu proje bilinçli olarak ondan kaçınmış. Bunun yerine ResetPasswordAsync ile AYNI
+        /// "önce doğrula, sonra yaz" deseni kullanılıyor - zayıf bir parola geldiğinde
+        /// kullanıcının PAROLASIZ kalmasını önleyen kritik ayrıntı budur.
+        /// </summary>
+        public virtual async Task SetInitialPasswordAsync(
+            Guid userId,
+            string newPassword,
+            string? ipAddress = null)
+        {
+            var user = await _userManager.GetByIdAsync(userId);
+
+            await ValidatePasswordAsync(user, newPassword);
+
+            if (await _userManager.HasPasswordAsync(user))
+            {
+                (await _userManager.RemovePasswordAsync(user)).CheckErrors();
+            }
+
+            (await _userManager.AddPasswordAsync(user, newPassword)).CheckErrors();
+
+            user.SetLastPasswordChangeTime(Clock.Now);
+            (await _userManager.UpdateAsync(user)).CheckErrors();
+
+            await LogAsync(userId, userId, UserSecurityEventType.PasswordSetDuringOnboarding, ipAddress);
+        }
+
+        /// <summary>
         /// ABP'nin kendi self-servis parola değiştirme akışı BAŞARILI olduktan sonra çağrılır.
         /// Parolayı DEĞİŞTİRMEZ - yalnızca denetim kaydını yazar.
         /// </summary>

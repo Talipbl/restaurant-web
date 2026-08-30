@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging.Abstractions;
+using Restaurant.Shared.Onboarding;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Identity;
@@ -79,7 +80,6 @@ public class WebDbMigrationService : ITransientDependency
         Logger.LogInformation("Successfully completed all database migrations.");
         Logger.LogInformation("You can safely end this process...");
     }
-
 
     private async Task MigrateDatabaseSchemaAsync(Tenant? tenant = null)
     {

@@ -19,6 +19,14 @@ namespace Restaurant.Shared.Web.Middlewares
 
         private const string ExcludedAppConfigApiPath = "/api/abp/application-configuration";
 
+        /// <summary>
+        /// bkz. REST-269 - PIN belirleme, onboarding wizard'ının BİR ADIMI. Wizard'ın kendi
+        /// uçları bu kontrolden muaf olmazsa kullanıcı PIN adımına hiç ulaşamaz: wizard 428
+        /// alır, PIN'i belirleyemez, 428 almaya devam eder. FED-160'ta yaşanan sonsuz döngünün
+        /// aynısı.
+        /// </summary>
+        private const string ExcludedOnboardingApiPath = "/api/onboarding";
+
         private readonly ICurrentUser _currentUser;
         private readonly ICurrentTenant _currentTenant;
         private readonly UserPinManager _userPinManager;
@@ -45,7 +53,8 @@ namespace Restaurant.Shared.Web.Middlewares
                 || _currentTenant.Id == null
                 || !context.Request.Path.StartsWithSegments(ApiPathPrefix, StringComparison.OrdinalIgnoreCase)
                 || context.Request.Path.StartsWithSegments(ExcludedPinApiPathPrefix, StringComparison.OrdinalIgnoreCase)
-                || context.Request.Path.StartsWithSegments(ExcludedAppConfigApiPath, StringComparison.OrdinalIgnoreCase))
+                || context.Request.Path.StartsWithSegments(ExcludedAppConfigApiPath, StringComparison.OrdinalIgnoreCase)
+                || context.Request.Path.StartsWithSegments(ExcludedOnboardingApiPath, StringComparison.OrdinalIgnoreCase))
             {
                 await next(context);
                 return;

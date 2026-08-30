@@ -1,4 +1,4 @@
-using Localization.Resources.AbpUi;
+﻿using Localization.Resources.AbpUi;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -32,6 +32,7 @@ using Restaurant.Web.Localization;
 using Restaurant.Web.Menus;
 using Restaurant.Web.MultiTenancy;
 using Restaurant.Shared.MultiTenancy;
+using Restaurant.Shared.Onboarding;
 using Restaurant.Web.Settings;
 using System.Net;
 using System.Threading.RateLimiting;
@@ -243,6 +244,8 @@ public class WebModule : AbpModule
         ConfigureStudio(hostingEnvironment);
         ConfigureAuthentication(context);
         ConfigureForwardedHeaders(context.Services, configuration);
+        ConfigureLegalTerms(context.Services, configuration);
+        ConfigureOnboarding(context.Services, configuration);
         ConfigureMultiTenancy(hostingEnvironment, configuration);
         ConfigureUrls(configuration);
         ConfigureBundles();
@@ -363,6 +366,20 @@ public class WebModule : AbpModule
     // "X-Forwarded-Host güvenilmeyen bir kaynaktan geldiğinde dikkate alınmaz".
     // Dağıtım altyapısı netleştiğinde App:KnownProxies (Caddy'nin IP'si) veya
     // App:KnownNetworks MUTLAKA doldurulmalı.
+    // bkz. REST-273 - yürürlükteki sözleşme sürümü ve metin adresleri. Sürüm koda gömülemez:
+    // metin her değiştiğinde ilerletilmeli ve kiracıların hangi sürümü onayladığı ayrışabilmeli.
+    // bkz. REST-269 - zorlama anahtarı. Varsayılan KAPALI: REST-275 seed'i çalışmadan veya
+    // wizard arayüzü (FED-174) yayına girmeden açılırsa mevcut kiracılar kilitlenir.
+    private static void ConfigureOnboarding(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<OnboardingEnforcementOptions>(configuration.GetSection(OnboardingEnforcementOptions.SectionName));
+    }
+
+    private static void ConfigureLegalTerms(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<LegalTermsOptions>(configuration.GetSection(LegalTermsOptions.SectionName));
+    }
+
     private static void ConfigureForwardedHeaders(IServiceCollection services, IConfiguration configuration)
     {
         var knownProxies = configuration.GetSection("App:KnownProxies").Get<string[]>() ?? [];
@@ -411,8 +428,30 @@ public class WebModule : AbpModule
                 // CORS preflight istekleri işlevsel API trafiği değildir. Bunları
                 // sınırlamak, tarayıcıda gerçek 429 yanıtının CORS hatası olarak
                 // görünmesine neden olur.
-                if (HttpMethods.IsOptions(context.Request.Method)
-                    || !IsExposedApplicationServiceRequest(context.Request.Path))
+                if (HttpMethods.IsOptions(context.Request.Method))
+                {
+                    return RateLimitPartition.GetNoLimiter("infrastructure");
+                }
+
+                // bkz. REST-269 - davet linki tek kullanımlık ve tahmin edilemez bir token
+                // taşıyor; yine de kaba kuvvet denemelerini ucuza kapatmak için bu yol genel
+                // API kotasından çok daha dar bir pencereye alınıyor. Onboarding wizard'ının
+                // KENDİ uçları (/api/onboarding) bu daraltmaya girmez - kullanıcı formu
+                // doldururken sınıra takılmamalı.
+                if (context.Request.Path.StartsWithSegments(OnboardingEnforcementPolicy.OnboardingPath))
+                {
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        "onboarding-invite:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true
+                        });
+                }
+
+                if (!IsExposedApplicationServiceRequest(context.Request.Path))
                 {
                     return RateLimitPartition.GetNoLimiter("infrastructure");
                 }
@@ -465,6 +504,8 @@ public class WebModule : AbpModule
         {
             options.IsDynamicClaimsEnabled = true;
             options.DynamicContributors.Add(typeof(SessionLockDynamicClaimsContributor));
+            // bkz. REST-269 - ilk kurulumu tamamlanmamış oturumu her istekte işaretler.
+            options.DynamicContributors.Add(typeof(OnboardingDynamicClaimsContributor));
         });
     }
 
@@ -742,6 +783,9 @@ public class WebModule : AbpModule
         app.UseAuthorization();
 
         app.UseMiddleware<CurrentOrganizationUnitMiddleware>();
+
+        app.UseMiddleware<OnboardingEnforcementMiddleware>();
+
         app.UseMiddleware<RequirePinSetupMiddleware>();
 
         app.UseSwagger();

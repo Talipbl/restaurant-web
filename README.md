@@ -1,4 +1,4 @@
-# Restaurant.Web
+﻿# Restaurant.Web
 
 ## About this solution
 
@@ -21,6 +21,37 @@ dotnet run --project Restaurant.Web
 Running `--migrate-database` will:
 1. Apply all pending EF Core migrations via `WebMigrationsDbContext`.
 2. Run all `IDataSeedContributor` implementations, including `OpenIddictDataSeedContributor`, which creates the `Restaurant_Swagger` OpenIddict client.
+
+### Enabling tenant onboarding (REST-266)
+
+The onboarding wizard is gated behind `App:Onboarding:EnforcementEnabled`, which ships **disabled**.
+The order below is not optional: enabling enforcement before the backfill has run locks every
+existing tenant into a wizard they have no reason to see.
+
+```bash
+# 1. Backfill: exempts every tenant that existed before the feature.
+#    Runs as part of --migrate-database; it is NOT a data seed contributor, so it never
+#    touches tenants created afterwards.
+dotnet run --project Restaurant.Web -- --migrate-database
+
+# 2. Verify: sign in as an existing tenant and confirm you are NOT redirected to /onboarding.
+
+# 3. Only then, enable enforcement:
+#    App:Onboarding:EnforcementEnabled = true
+
+# 4. Create a test tenant and walk the invite link end to end.
+```
+
+How a tenant is classified:
+
+| `Shared.Onboarding.Status` | Meaning | Backfill behaviour |
+| --- | --- | --- |
+| not written | Tenant predates the feature | Set to `Completed` (exempted) |
+| `NotStarted` | Invite issued, wizard not started | Left alone |
+| `InProgress` | Wizard under way | Left alone |
+| `Completed` | Wizard finished | Left alone |
+
+The backfill is idempotent and can be run again safely.
 
 ### Adding a new migration
 

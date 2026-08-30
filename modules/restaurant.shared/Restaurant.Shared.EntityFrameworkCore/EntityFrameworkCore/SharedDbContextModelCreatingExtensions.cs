@@ -1,6 +1,8 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.MultiTenancy;
+using Restaurant.Shared.Onboarding;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 using Volo.Abp;
 
@@ -201,5 +203,81 @@ public static class SharedDbContextModelCreatingExtensions
             b.HasIndex(x => x.TenantId)
                 .HasDatabaseName("IX_TenantDomains_TenantId");
         });
+
+        builder.Entity<TenantProfile>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "TenantProfiles", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            // Hesaplanmış - sütunu yoktur.
+            b.Ignore(x => x.CompletionPercentage);
+            b.Ignore(x => x.EffectiveBillingAddress);
+            b.Ignore(x => x.IsContactComplete);
+            b.Ignore(x => x.IsCompanyComplete);
+            b.Ignore(x => x.IsBusinessComplete);
+            b.Ignore(x => x.IsBillingComplete);
+
+            b.Property(x => x.ContactFullName).HasMaxLength(TenantProfileConsts.MaxContactFullNameLength);
+            b.Property(x => x.ContactTitle).HasMaxLength(TenantProfileConsts.MaxContactTitleLength);
+            b.Property(x => x.ContactEmail).HasMaxLength(TenantProfileConsts.MaxEmailLength);
+            b.Property(x => x.ContactPhone).HasMaxLength(TenantProfileConsts.MaxPhoneLength);
+
+            b.Property(x => x.LegalName).HasMaxLength(TenantProfileConsts.MaxLegalNameLength);
+            b.Property(x => x.LegalEntityType).HasConversion<int?>();
+            b.Property(x => x.TaxOffice).HasMaxLength(TenantProfileConsts.MaxTaxOfficeLength);
+            b.Property(x => x.TaxNumber).HasMaxLength(TenantProfileConsts.MaxTaxNumberLength);
+            b.Property(x => x.MersisNo).HasMaxLength(TenantProfileConsts.MaxMersisNoLength);
+
+            b.Property(x => x.BusinessType).HasConversion<int?>();
+            b.Property(x => x.ServiceTypes).HasConversion<int>();
+            b.Property(x => x.EmployeeRange).HasConversion<int?>();
+
+            b.Property(x => x.BillingEmail).HasMaxLength(TenantProfileConsts.MaxEmailLength);
+            b.Property(x => x.Website).HasMaxLength(TenantProfileConsts.MaxWebsiteLength);
+            b.Property(x => x.InstagramHandle).HasMaxLength(TenantProfileConsts.MaxInstagramHandleLength);
+
+            // bkz. REST-273 - onayın kanıtı: hangi sürüm, ne zaman, hangi IP, kim.
+            b.Property(x => x.TermsVersion).HasMaxLength(TenantProfileConsts.MaxTermsVersionLength);
+            b.Property(x => x.TermsAcceptedIp).HasMaxLength(TenantProfileConsts.MaxIpAddressLength);
+
+            // İki adres de ZORUNLU owned type'tır. Opsiyonel (nullable) yapılsaydı, tüm sütunlar
+            // nullable olduğu için EF Core "satır var mı yok mu" ayrımını yapamaz ve eşleme
+            // hatası verirdi; "adres yok" durumu bu yüzden Address.IsEmpty ile ifade ediliyor.
+            ConfigureAddress(b.OwnsOne(x => x.BusinessAddress), "BusinessAddress");
+            ConfigureAddress(b.OwnsOne(x => x.BillingAddress), "BillingAddress");
+
+            // bkz. REST-271 kabul kriteri - kiracı başına en fazla bir profil.
+            b.HasIndex(x => x.TenantId)
+                .HasDatabaseName("IX_TenantProfiles_TenantId")
+                .IsUnique();
+        });
+    }
+
+    /// <summary>İki adresin sütun eşlemesi birebir aynı; tek yerden tanımlanıyor.</summary>
+    private static void ConfigureAddress<TOwner>(
+        OwnedNavigationBuilder<TOwner, Address> b,
+        string columnPrefix)
+        where TOwner : class
+    {
+        b.Property(x => x.Country)
+            .HasColumnName(columnPrefix + "_Country")
+            .HasMaxLength(TenantProfileConsts.MaxAddressCountryLength);
+
+        b.Property(x => x.City)
+            .HasColumnName(columnPrefix + "_City")
+            .HasMaxLength(TenantProfileConsts.MaxAddressCityLength);
+
+        b.Property(x => x.District)
+            .HasColumnName(columnPrefix + "_District")
+            .HasMaxLength(TenantProfileConsts.MaxAddressDistrictLength);
+
+        b.Property(x => x.Line)
+            .HasColumnName(columnPrefix + "_Line")
+            .HasMaxLength(TenantProfileConsts.MaxAddressLineLength);
+
+        b.Property(x => x.PostalCode)
+            .HasColumnName(columnPrefix + "_PostalCode")
+            .HasMaxLength(TenantProfileConsts.MaxAddressPostalCodeLength);
     }
 }
