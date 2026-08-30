@@ -14,9 +14,6 @@ using Volo.Abp.TenantManagement;
 
 namespace Restaurant.Web.Services;
 
-/// <summary>
-/// Kiracı başına kota kullanımını (tenant quota usage) döner. Bu, host'un kiracılar için kota limitlerini ve mevcut kullanım durumunu izlemesine olanak tanır.
-/// </summary>
 [RemoteService(IsMetadataEnabled = false)]
 [Authorize(WebPermissions.TenantQuotas.Default)]
 public class TenantQuotaUsageAppService : WebAppService, ITenantQuotaUsageAppService

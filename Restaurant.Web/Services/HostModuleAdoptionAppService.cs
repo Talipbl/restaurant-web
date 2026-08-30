@@ -12,19 +12,10 @@ using Volo.Abp.TenantManagement;
 
 namespace Restaurant.Web.Services;
 
-/// <summary>
-/// bkz. IHostModuleAdoptionAppService sınıf üstü açıklaması.
-///
-/// TenantQuotaUsageAppService İLE BİREBİR AYNI desen - oradaki [RemoteService(IsMetadataEnabled=false)]
-/// ve "el ile controller yazma" açıklamaları buraya da aynen geçerlidir.
-/// </summary>
 [RemoteService(IsMetadataEnabled = false)]
 [Authorize(WebPermissions.TenantQuotas.Default)]
 public class HostModuleAdoptionAppService : WebAppService, IHostModuleAdoptionAppService
 {
-    /// <summary>bkz. REST-260 feature ağacı - host raporunda gösterilecek modüller. Sıra, host
-    /// ekranındaki sütun sırasıdır; Procurement bilinçli olarak Inventory'nin hemen ardından gelir
-    /// (onun ÇOCUĞUDUR - bkz. InventoryFeatureDefinitionProvider.CreateChild).</summary>
     private static readonly string[] ModuleFeatureNames =
     [
         InventoryFeatures.GroupName,
@@ -55,10 +46,6 @@ public class HostModuleAdoptionAppService : WebAppService, IHostModuleAdoptionAp
 
     public async Task<List<TenantModuleAdoptionDto>> GetListAsync()
     {
-        // bkz. modül görünen adları - her modül KENDİ localization resource'unda (InventoryResource/
-        // OrderResource/RecipeResource) tanımlı. Adları burada TEKRARLAMAK yerine feature TANIMINDAN
-        // okunur: host'un bu raporda gördüğü ad, ABP'nin Feature Management ekranında gördüğü adla
-        // otomatik olarak aynı kalır (tek kaynak).
         var displayNames = await ResolveDisplayNamesAsync();
 
         var tenants = await _tenantRepository.GetListAsync();
@@ -66,9 +53,8 @@ public class HostModuleAdoptionAppService : WebAppService, IHostModuleAdoptionAp
 
         foreach (var tenant in tenants)
         {
-            // bkz. TenantQuotaUsageAppService - Change() ZORUNLUDUR: HostBypassFeatureChecker
-            // yalnızca CurrentTenant.Id boşken devreye girip varsayılanı döner, dolayısıyla
-            // Change() olmadan HER kiracı için TÜM modüller "açık" görünürdü.
+            // HostBypassFeatureChecker yalnızca CurrentTenant.Id boşken devreye girip varsayılanı döner,
+            // dolayısıyla Change() olmadan HER kiracı için TÜM modüller "açık" görünür.
             using (_currentTenant.Change(tenant.Id, tenant.Name))
             {
                 var modules = new List<ModuleAdoptionItemDto>();

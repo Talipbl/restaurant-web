@@ -10,16 +10,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Web.MultiTenancy;
 
 /// <summary>
-/// bkz. REST-268 - kiracı oluşturulduğunda ilk giriş davetini üretir ve admin'e gönderir.
-///
-/// GÖNDERİM NEDEN UoW TAMAMLANDIKTAN SONRA: bu olay kiracı satırı eklendiğinde tetikleniyor,
-/// ama kiracının admin KULLANICISI aynı unit of work içinde, veri tohumlaması (data seeding)
-/// sırasında oluşuyor. Olay anında sorgulasaydık admin kullanıcısını (ve e-postasını) çoğu
-/// zaman bulamazdık. OnCompleted, işlem commit edildikten sonra çalışır - o noktada admin
-/// kullanıcısı vardır.
-///
-/// Ayrıca bu sıralama "e-posta gönderimi başarısız olsa bile kiracı oluşturma geri alınmıyor"
-/// kuralını yapısal olarak garanti eder: gönderim, commit'ten SONRA yaşanır.
+/// Tenant oluşturulduğunda ilk giriş davetini üretmek için bir olay işleyici.
 /// </summary>
 public class TenantCreatedInviteHandler : ILocalEventHandler<EntityCreatedEventData<Tenant>>, ITransientDependency
 {
@@ -44,7 +35,7 @@ public class TenantCreatedInviteHandler : ILocalEventHandler<EntityCreatedEventD
 
         if (currentUow == null)
         {
-            // Aktif bir UoW yoksa (ör. tohumlama senaryoları) doğrudan denenir.
+            // Aktif bir UoW yoksa doğrudan denenir.
             return IssueAsync(tenantId);
         }
 

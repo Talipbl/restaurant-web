@@ -8,15 +8,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Web.Middlewares
 {
     /// <summary>
-    /// bkz. REST-269 - ilk kurulumunu tamamlamamış bir kiracının wizard dışına çıkmasını engeller.
-    ///
-    /// SessionLockEnforcementMiddleware / RequirePinSetupMiddleware'in kardeşi; aynı üç deseni
-    /// izler: host muafiyeti, endpoint'i olmayan isteklerin (statik dosyalar) atlanması ve
-    /// API için makine tarafından okunabilir bir yanıt.
-    ///
-    /// Zorlama bir konfigürasyon anahtarının arkasında (bkz.
-    /// <see cref="OnboardingEnforcementOptions"/>): REST-275 seed'i çalışmadan ya da wizard
-    /// arayüzü yayına girmeden açılırsa mevcut kiracılar kilitlenir.
+    /// İlk kurulum tamamlanmamışsa kullanıcıyı onboarding wizard'a yönlendiren middleware.
     /// </summary>
     public class OnboardingEnforcementMiddleware : IMiddleware, ITransientDependency
     {
@@ -58,8 +50,7 @@ namespace Restaurant.Shared.Web.Middlewares
 
             if (OnboardingEnforcementPolicy.IsApiRequest(context.Request.Path.Value))
             {
-                // RequirePinSetupMiddleware'in PIN_REQUIRED yanıtıyla aynı biçim: istemci
-                // 428'i yakalayıp kullanıcıyı ilgili kurulum ekranına götürür.
+                // İstemci 428'i yakalayıp kullanıcıyı ilgili kurulum ekranına götürür.
                 context.Response.StatusCode = StatusCodes.Status428PreconditionRequired;
                 context.Response.ContentType = "application/json";
                 await context.Response.WriteAsync("{\"error\":\"ONBOARDING_REQUIRED\"}");

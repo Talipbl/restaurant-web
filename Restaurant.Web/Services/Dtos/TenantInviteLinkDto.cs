@@ -3,8 +3,7 @@ using System;
 namespace Restaurant.Web.Services.Dtos;
 
 /// <summary>
-/// bkz. REST-268 - YENİ üretilmiş davet linki.
-///
+/// Yeni üretilmiş davet linki.
 /// Mevcut bir linki "okuma" diye bir şey yoktur: veritabanında yalnızca token'ın hash'i durur.
 /// Bu yüzden linki görüntülemek her seferinde YENİ bir token üretir ve öncekini geçersiz kılar -
 /// ön yüz bu davranışı kullanıcıya açıkça söylemelidir.

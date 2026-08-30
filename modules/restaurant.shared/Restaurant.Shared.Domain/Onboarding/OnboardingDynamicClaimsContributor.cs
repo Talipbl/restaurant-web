@@ -14,19 +14,8 @@ using Volo.Abp.Settings;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-269 - "bu kiracının ilk kurulumu tamamlandı mı" sorusunu HER istekte çalıştırır ve
-/// sonucu <see cref="OnboardingClaimTypes.OnboardingPending"/> claim'i olarak principal'a
-/// ekler/kaldırır.
-///
-/// SessionLockDynamicClaimsContributor İLE AYNI gerekçeyle Dynamic Claims kullanılıyor: proje
-/// Bearer token'lı API çağrılarını da destekliyor ve statik bir cookie claim'i onları korumazdı.
-/// Ayrıca wizard tamamlandığı anda claim kendiliğinden düşer - kullanıcının yeniden giriş
-/// yapması ya da token'ının yenilenmesi gerekmez.
-///
-/// Durum ayarı distributed cache'li olduğu için bu kontrol her istekte DB'ye gitmez.
-///
-/// WebModule.cs'te AbpClaimsPrincipalFactoryOptions.DynamicContributors'a EKLENMEDEN devreye
-/// girmez.
+/// Kiracının onboarding durumunu her istekte kontrol eden ve claim olarak ekleyen contributor.
+/// bkz. <see cref="OnboardingClaimTypes.OnboardingPending"/>
 /// </summary>
 public class OnboardingDynamicClaimsContributor : AbpDynamicClaimsPrincipalContributorBase
 {
@@ -47,11 +36,7 @@ public class OnboardingDynamicClaimsContributor : AbpDynamicClaimsPrincipalContr
             return;
         }
 
-        // Kurulumu YALNIZCA işletme sahibi (davetle giriş yapan seed admin kullanıcısı)
-        // yapabilir/yapmak ZORUNDADIR. Bu claim olmadan personel hesapları wizard'a hiç
-        // yönlendirilmez - onboarding_pending, sahibin dışındaki kullanıcılar için asla
-        // eklenmez. bkz. OnboardingAppService'teki aynı kontrol (AppService, arayüzü atlayıp
-        // API'ye doğrudan istek atan bir personel hesabına karşı ikinci savunma hattıdır).
+        // Kurulumu yalnıza işletme sahibinin yapabilmesi için onboarding claim'i yalnızca admin kullanıcısına eklenir.
         var userNameClaim = identity!.FindFirst(AbpClaimTypes.UserName)?.Value;
         if (!string.Equals(userNameClaim, IdentityDataSeedContributor.AdminUserNameDefaultValue, StringComparison.OrdinalIgnoreCase))
         {

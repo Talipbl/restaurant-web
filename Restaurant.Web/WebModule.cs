@@ -362,14 +362,6 @@ public class WebModule : AbpModule
         });
     }
 
-    // "Proxy arkasında Request.Host gerçek istemci host'unu verir" ve
-    // "X-Forwarded-Host güvenilmeyen bir kaynaktan geldiğinde dikkate alınmaz".
-    // Dağıtım altyapısı netleştiğinde App:KnownProxies (Caddy'nin IP'si) veya
-    // App:KnownNetworks MUTLAKA doldurulmalı.
-    // bkz. REST-273 - yürürlükteki sözleşme sürümü ve metin adresleri. Sürüm koda gömülemez:
-    // metin her değiştiğinde ilerletilmeli ve kiracıların hangi sürümü onayladığı ayrışabilmeli.
-    // bkz. REST-269 - zorlama anahtarı. Varsayılan KAPALI: REST-275 seed'i çalışmadan veya
-    // wizard arayüzü (FED-174) yayına girmeden açılırsa mevcut kiracılar kilitlenir.
     private static void ConfigureOnboarding(IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<OnboardingEnforcementOptions>(configuration.GetSection(OnboardingEnforcementOptions.SectionName));
@@ -380,6 +372,10 @@ public class WebModule : AbpModule
         services.Configure<LegalTermsOptions>(configuration.GetSection(LegalTermsOptions.SectionName));
     }
 
+    // "Proxy arkasında Request.Host gerçek istemci host'unu verir" ve
+    // "X-Forwarded-Host güvenilmeyen bir kaynaktan geldiğinde dikkate alınmaz".
+    // Dağıtım altyapısı netleştiğinde App:KnownProxies (Caddy'nin IP'si) veya
+    // App:KnownNetworks MUTLAKA doldurulmalı.
     private static void ConfigureForwardedHeaders(IServiceCollection services, IConfiguration configuration)
     {
         var knownProxies = configuration.GetSection("App:KnownProxies").Get<string[]>() ?? [];
@@ -433,11 +429,8 @@ public class WebModule : AbpModule
                     return RateLimitPartition.GetNoLimiter("infrastructure");
                 }
 
-                // bkz. REST-269 - davet linki tek kullanımlık ve tahmin edilemez bir token
-                // taşıyor; yine de kaba kuvvet denemelerini ucuza kapatmak için bu yol genel
-                // API kotasından çok daha dar bir pencereye alınıyor. Onboarding wizard'ının
-                // KENDİ uçları (/api/onboarding) bu daraltmaya girmez - kullanıcı formu
-                // doldururken sınıra takılmamalı.
+                // Onboarding davetleri için ayrı bir kota uygulanır. Bu, kötü niyetli kullanıcıların 
+                // onboarding davetlerini spam yapmasını önlemeye yardımcı olur.
                 if (context.Request.Path.StartsWithSegments(OnboardingEnforcementPolicy.OnboardingPath))
                 {
                     return RateLimitPartition.GetFixedWindowLimiter(
@@ -504,7 +497,6 @@ public class WebModule : AbpModule
         {
             options.IsDynamicClaimsEnabled = true;
             options.DynamicContributors.Add(typeof(SessionLockDynamicClaimsContributor));
-            // bkz. REST-269 - ilk kurulumu tamamlanmamış oturumu her istekte işaretler.
             options.DynamicContributors.Add(typeof(OnboardingDynamicClaimsContributor));
         });
     }

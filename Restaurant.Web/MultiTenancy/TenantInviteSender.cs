@@ -1,29 +1,19 @@
-using System;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
 using Restaurant.Shared.MultiTenancy;
 using Restaurant.Shared.Onboarding;
 using Restaurant.Web.Localization;
-using Volo.Abp;
 using Volo.Abp.Data;
-using Volo.Abp.Domain.Entities;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.Emailing;
 using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.TenantManagement;
-using Volo.Abp.Uow;
 
 namespace Restaurant.Web.MultiTenancy;
 
 /// <summary>
-/// bkz. REST-268 - davet linkinin üretilip admin'e ulaştırılmasının tek yeri.
-///
-/// Hem kiracı oluşturulduğunda (TenantCreatedInviteHandler) hem de host admin "yeniden gönder"
-/// dediğinde (TenantInviteAppService) buradan geçilir; iki ayrı link kurma/e-posta gönderme
-/// mantığı olmamalı.
+/// Kiracı davet linki üretir ve isteğe bağlı olarak e-posta gönderir.
 /// </summary>
 public class TenantInviteSender : ITransientDependency
 {
@@ -61,14 +51,7 @@ public class TenantInviteSender : ITransientDependency
 
     /// <summary>
     /// Yeni bir davet üretir ve isteğe bağlı olarak e-postayla gönderir.
-    ///
-    /// Dönen link ham token içerir - LOGLANMAMALI, yalnızca çağırana (host admin ekranı ya da
-    /// e-posta gövdesi) verilmelidir.
     /// </summary>
-    /// <param name="sendEmail">
-    /// false ise yalnızca link üretilir. "Linki kopyala" akışı e-posta göndermez; SMTP çalışmadığı
-    /// durumlarda kiracının kilitlenmemesi için var olan kaçış yolu budur.
-    /// </param>
     public virtual async Task<TenantInviteResult> IssueAsync(Guid tenantId, bool sendEmail)
     {
         var tenant = await _tenantRepository.FindAsync(tenantId)

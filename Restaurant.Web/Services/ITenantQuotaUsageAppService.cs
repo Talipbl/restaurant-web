@@ -6,7 +6,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Web.Services;
 
 /// <summary>
-/// Host tarafından yönetilen kiracıların kota kullanımını almak için kullanılan uygulama hizmeti arayüzü.
+/// Kiracı başına kota kullanımını (tenant quota usage) döner. Bu, host'un kiracılar için kota limitlerini ve mevcut kullanım durumunu izlemesine olanak tanır.
 /// </summary>
 public interface ITenantQuotaUsageAppService : IApplicationService
 {

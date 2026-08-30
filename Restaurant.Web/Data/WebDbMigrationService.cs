@@ -1,13 +1,11 @@
-﻿using System.Diagnostics;
+﻿using Microsoft.Extensions.Logging.Abstractions;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Microsoft.Extensions.Logging.Abstractions;
-using Restaurant.Shared.Onboarding;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.TenantManagement;
-using Volo.Abp.Uow;
 
 namespace Restaurant.Web.Data;
 

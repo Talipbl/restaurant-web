@@ -8,17 +8,6 @@ using Volo.Abp;
 
 namespace Restaurant.Web.Services;
 
-/// <summary>
-/// bkz. REST-268 - host admin'in davet linki yönetimi (FED-176 bu uçları kullanır).
-///
-/// TenantQuotaUsageAppService İLE AYNI desen: host-only bir yönetim yüzeyi olduğundan
-/// IsMetadataEnabled=false ile Swagger'dan gizlenir. Bu dokümantasyon hijyeni; asıl koruma
-/// WebPermissions.Tenants.ManageInvite iznindedir ve o izin MultiTenancySides.Host ile tanımlı
-/// olduğu için hiçbir kiracıya verilemez.
-///
-/// İki metot da YENİ token üretir; "mevcut linki oku" diye bir işlem yoktur çünkü ham token
-/// hiçbir yerde saklanmaz.
-/// </summary>
 [RemoteService(IsMetadataEnabled = false)]
 [Authorize(WebPermissions.Tenants.ManageInvite)]
 public class TenantInviteAppService : WebAppService, ITenantInviteAppService
