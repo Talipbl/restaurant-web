@@ -61,7 +61,21 @@
     "Shared:TenantProfile:InvalidSeatCapacity": "Количество посадочных мест не может быть отрицательным.",
     "Shared:TenantProfile:InvalidBranchCount": "Количество филиалов не может быть отрицательным.",
     "Shared:TenantProfile:ContactEmailMissing": "Нет адреса электронной почты контактного лица для подтверждения.",
-    
+
+    "Shared:SalesReport:Csv:ByVariantSection": "ТОВАРНАЯ ВАРИАЦИЯ",
+    "Shared:SalesReport:Csv:ByVariantHeader": "IdВариантаТовара,НазваниеВариантаТовара,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС,КоличествоКомплиментов,КоличествоСписаний,КоличествоАннулирований",
+    "Shared:SalesReport:Csv:ByDepartmentSection": "ОТДЕЛ",
+    "Shared:SalesReport:Csv:ByDepartmentHeader": "НазваниеОтдела,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС,КоличествоКомплиментов,КоличествоСписаний,КоличествоАннулирований",
+    "Shared:SalesReport:Csv:ByCategorySection": "КАТЕГОРИЯ",
+    "Shared:SalesReport:Csv:ByCategoryHeader": "НазваниеКатегории,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС,КоличествоКомплиментов,КоличествоСписаний,КоличествоАннулирований",
+    "Shared:SalesReport:Csv:ByServiceTypeSection": "ТИП ОБСЛУЖИВАНИЯ",
+    "Shared:SalesReport:Csv:ByServiceTypeHeader": "ТипОбслуживания,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС",
+    "Shared:SalesReport:Csv:BySalesChannelSection": "КАНАЛ ПРОДАЖ",
+    "Shared:SalesReport:Csv:BySalesChannelHeader": "КаналПродаж,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС",
+    "Shared:SalesReport:Csv:TopModifiersSection": "НАИБОЛЕЕ ПОПУЛЯРНЫЕ МОДИФИКАТОРЫ",
+    "Shared:SalesReport:Csv:TopModifiersHeader": "IdОпцииМодификатора,Название,КоличествоВыбора",
+    "Shared:SalesReport:Csv:Unassigned": "Не назначено",
+
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' не является допустимым доменным именем.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' находится в пределах корневого домена ({RootDomain}) и не может быть добавлен как собственный домен.",
     "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' уже зарегистрирован за другим арендатором.",

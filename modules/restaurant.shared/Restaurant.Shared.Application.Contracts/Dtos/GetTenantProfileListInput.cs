@@ -3,7 +3,7 @@ using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-272 - host admin profil listesi filtreleri.</summary>
+    /// <summary>Host admin profil listesi filtreleri.</summary>
     public class GetTenantProfileListInput : PagedAndSortedResultRequestDto
     {
         /// <summary>Yalnızca profili eksik (tamamlanma &lt; %100) kiracılar.</summary>

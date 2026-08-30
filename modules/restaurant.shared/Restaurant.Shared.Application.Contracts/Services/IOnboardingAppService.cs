@@ -5,17 +5,8 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Shared.Services
 {
     /// <summary>
-    /// bkz. REST-270 - ilk kurulum wizard'ının tüm iş mantığı.
-    ///
-    /// UI bilinçli olarak İNCE tutuluyor: ilk sürüm Razor ile yapılsa da React'e geçişte
-    /// (FED-155) yalnızca görsel katman değişsin. Adım sırası, doğrulama ve "bitirilebilir mi"
-    /// kararı istemciye bırakılmaz.
-    ///
-    /// Her adım İDEMPOTENT'tir ve verisini doğrudan hedefine yazar (Identity, TenantProfile,
-    /// ayar, UserPin, OU). Wizard yarıda kalsa da yazılan veri geçerli kalır;
-    /// <c>CurrentStep</c> yalnızca "nerede kalındı" bilgisidir.
-    ///
-    /// Tüm uçlar, onboarding tamamlandıktan sonra reddedilir.
+    /// Onboarding wizard'ının tüm adımlarını yöneten servis. Wizard'ın durumunu ve adımını döndürür, adımları kaydeder ve ilerletir.
+    /// Onboarding tamamlandığında, <c>onboarding_pending</c> claim'i düşer ve kullanıcı normal uygulamaya yönlendirilir.
     /// </summary>
     public interface IOnboardingAppService : IApplicationService
     {

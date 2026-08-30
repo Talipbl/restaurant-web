@@ -1,7 +1,7 @@
 namespace Restaurant.Shared.Dtos
 {
     /// <summary>
-    /// bkz. REST-272 - fatura bölümü. <see cref="BillingAddress"/> boş bırakılırsa fatura adresi
+    /// Fatura bölümü. <see cref="BillingAddress"/> boş bırakılırsa fatura adresi
     /// olarak işletme adresi kullanılır.
     /// </summary>
     public class UpdateTenantProfileBillingDto

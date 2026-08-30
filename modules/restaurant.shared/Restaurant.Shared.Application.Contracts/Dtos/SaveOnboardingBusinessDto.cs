@@ -1,10 +1,10 @@
-using Restaurant.Shared.Enums;
+﻿using Restaurant.Shared.Enums;
 
 namespace Restaurant.Shared.Dtos
 {
     /// <summary>
-    /// bkz. REST-270 - işletme adımı. Kiracı hakkındaki OLGULAR profile, uygulamanın DAVRANIŞINI
-    /// değiştirenler ayara yazılır (bkz. REST-266 ayrım kuralı).
+    /// işletme adımı. Kiracı hakkındaki OLGULAR profile, uygulamanın DAVRANIŞINI
+    /// değiştirenler ayara yazılır (bkz. ayrım kuralı).
     /// </summary>
     public class SaveOnboardingBusinessDto
     {
@@ -25,3 +25,4 @@ namespace Restaurant.Shared.Dtos
         public string? DefaultLanguage { get; set; }
     }
 }
+

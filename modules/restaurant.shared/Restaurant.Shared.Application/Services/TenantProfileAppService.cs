@@ -1,15 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Permissions;
+using Restaurant.Shared.Services;
 using System;
 using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
-using Restaurant.Shared.Dtos;
-using Restaurant.Shared.Onboarding;
-using Restaurant.Shared.Permissions;
-using Restaurant.Shared.Services;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
@@ -18,16 +17,6 @@ using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Shared.Onboarding
 {
-    /// <summary>
-    /// bkz. REST-272 - işletme profilinin tek okuma/yazma yüzeyi.
-    ///
-    /// Sınıf düzeyinde [Authorize] YOK, izinler metot bazında: kiracı tarafı izinleri
-    /// MultiTenancySides.Tenant, host tarafı izni MultiTenancySides.Host ile tanımlı olduğu için
-    /// tek bir sınıf izni ikisinden birini daima bloklardı.
-    ///
-    /// Doğrulama burada DEĞİL, entity'nin setter'larında (bkz. TenantProfile): bu servis
-    /// yalnızca yetkilendirme, kalıcılık ve DTO dönüşümünden sorumlu.
-    /// </summary>
     public class TenantProfileAppService : AppService, ITenantProfileAppService
     {
         private readonly TenantProfileManager _tenantProfileManager;
@@ -50,12 +39,6 @@ namespace Restaurant.Shared.Onboarding
             _httpContextAccessor = httpContextAccessor;
         }
 
-        /// <summary>
-        /// SessionLockAppService.CurrentIpAddress İLE AYNI kaynak. ForwardedHeaders middleware'i
-        /// proxy arkasında bu değeri gerçek istemcinin IP'siyle değiştirir - o yüzden burada
-        /// X-Forwarded-For başlığı elle OKUNMAZ (elle okumak, yapılandırılmamış bir ortamda
-        /// sahte başlığa güvenmek olurdu).
-        /// </summary>
         private string? CurrentIpAddress => _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
 
         /// <summary>İstenen dil için metin yoksa yedek dile düşülür - onay ekranı boş kalmamalı.</summary>

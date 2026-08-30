@@ -1,20 +1,18 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
-using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Permissions;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 
 namespace Restaurant.Shared.Security
 {
-    /// <summary>bkz. REST-234 - ISessionLockAuditLogAppService implementasyonu.</summary>
     public class SessionLockAuditLogAppService : AppService, ISessionLockAuditLogAppService
     {
         private readonly IRepository<SessionLockAuditLog, Guid> _repository;
@@ -88,7 +86,7 @@ namespace Restaurant.Shared.Security
             var ouIds = logs.Where(x => x.OrganizationUnitId.HasValue).Select(x => x.OrganizationUnitId!.Value).Distinct().ToList();
             var organizationUnits = ouIds.Count > 0
                 ? (await _organizationUnitRepository.GetListAsync()).Where(ou => ouIds.Contains(ou.Id)).ToDictionary(ou => ou.Id)
-                : new Dictionary<Guid, Volo.Abp.Identity.OrganizationUnit>();
+                : new Dictionary<Guid, OrganizationUnit>();
 
             return logs.Select(log => new SessionLockAuditLogDto
             {

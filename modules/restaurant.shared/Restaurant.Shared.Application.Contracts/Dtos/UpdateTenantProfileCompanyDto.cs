@@ -3,7 +3,7 @@ using Restaurant.Shared.Enums;
 namespace Restaurant.Shared.Dtos
 {
     /// <summary>
-    /// bkz. REST-272 - firma/legal bölümü. Vergi kimliği verilecekse
+    /// Firma/legal bölümü. Vergi kimliği verilecekse
     /// <see cref="LegalEntityType"/> de verilmelidir: şahıs şirketinde TCKN, diğerlerinde VKN
     /// algoritmasıyla doğrulanır.
     /// </summary>

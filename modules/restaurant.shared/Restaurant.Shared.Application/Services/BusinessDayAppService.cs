@@ -60,9 +60,6 @@ namespace Restaurant.Shared.Organizations
             return dto;
         }
 
-        /// <summary>
-        /// Günlük iş günlerini sayfalı ve sıralı bir şekilde getirir.
-        /// </summary>
         [Authorize(Policy = SharedPermissions.BusinessDay.View)]
         public async Task<PagedResultDto<BusinessDayDto>> GetListAsync(PagedAndSortedResultRequestDto input)
         {

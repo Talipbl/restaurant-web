@@ -27,7 +27,7 @@ public static class SharedErrorCodes
     public const string BusinessDayAlreadyClosed = "Shared:BusinessDay:AlreadyClosed";
     public const string BusinessDayInvalidStartHour = "Shared:BusinessDay:InvalidStartHour";
 
-    /// <summary>bkz. REST-216 - açık kasa oturumu varken gün sonu alınamaz.</summary>
+    /// <summary>Açık kasa oturumu varken gün sonu alınamaz.</summary>
     public const string BusinessDayHasOpenCashSessions = "Shared:BusinessDay:HasOpenCashSessions";
 
     /* ========================================
@@ -84,22 +84,22 @@ public static class SharedErrorCodes
     public const string TenantDomainNotFound = "Shared:TenantDomain:NotFound";
 
     /* ========================================
-     * ONBOARDING (REST-267)
+     * ONBOARDING
      * ======================================== */
     /// <summary>Davet token'ı doğrulaması kiracı bağlamı olmadan (host tarafında) yapılamaz.</summary>
     public const string OnboardingTenantRequired = "Shared:Onboarding:TenantRequired";
 
-    /// <summary>bkz. REST-268 - kurulumu tamamlamış bir kiracıya yeniden davet gönderilemez; link kalıcı bir arka kapıya dönüşürdü.</summary>
+    /// <summary>Kurulumu tamamlamış bir kiracıya yeniden davet gönderilemez; link kalıcı bir arka kapıya dönüşürdü.</summary>
     public const string OnboardingAlreadyCompleted = "Shared:Onboarding:AlreadyCompleted";
 
-    /// <summary>bkz. REST-270 - adım sırası atlanamaz; ör. parola belirlenmeden PIN adımı gönderilemez.</summary>
+    /// <summary>Adım sırası atlanamaz; ör. parola belirlenmeden PIN adımı gönderilemez.</summary>
     public const string OnboardingStepOutOfOrder = "Shared:Onboarding:StepOutOfOrder";
 
-    /// <summary>bkz. REST-270 - zorunlu adımlar tamamlanmadan wizard bitirilemez.</summary>
+    /// <summary>Zorunlu adımlar tamamlanmadan wizard bitirilemez.</summary>
     public const string OnboardingStepsIncomplete = "Shared:Onboarding:StepsIncomplete";
 
     /* ========================================
-     * TENANT PROFILE (REST-271)
+     * TENANT PROFILE
      * ======================================== */
     /// <summary>Profil kiracı bağlamı olmadan okunamaz/yazılamaz.</summary>
     public const string TenantProfileTenantRequired = "Shared:TenantProfile:TenantRequired";

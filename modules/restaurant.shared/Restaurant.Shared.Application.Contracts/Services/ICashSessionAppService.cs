@@ -7,7 +7,9 @@ using Volo.Abp.Application.Services;
 
 namespace Restaurant.Shared.Organizations
 {
-    /// <summary>bkz. REST-216 - kasa oturumu açma/kapama ve nakit giriş/çıkış hareketleri.</summary>
+    /// <summary>
+    /// Kasa oturumu açma/kapama ve nakit giriş/çıkış hareketleri.
+    /// </summary>
     public interface ICashSessionAppService : IApplicationService
     {
         /// <summary>Çağıran kullanıcının o an açık oturumu, yoksa null.</summary>
@@ -33,16 +35,18 @@ namespace Restaurant.Shared.Organizations
         Task<CashMovementDto> AddMovementAsync(Guid cashSessionId, AddCashMovementDto input);
 
         /// <summary>
-        /// bkz. REST-220 - kasa raporu: verilen iş günü aralığındaki (bkz. GetCashSessionReportInput
-        /// - OrganizationUnitId'nin DayStartHour'u üzerinden hesaplanır) KAPANMIŞ oturumların
-        /// mutabakat satırları, en yeni önce.
+        /// Kasa oturum raporunu sayfalanmış olarak döner.
         /// </summary>
         Task<PagedResultDto<CashSessionReportItemDto>> GetSessionReportAsync(GetCashSessionReportInput input);
 
-        /// <summary>bkz. REST-220 - kasiyer/vardiya bazında karşılaştırma; sistematik açık veren kasiyer öne çıkar.</summary>
+        /// <summary>
+        /// Kasa oturum raporunu sayfalanmış olarak döner. Her satırda, aynı gün ve aynı vardiya için birden fazla oturum varsa, bunlar tek satırda toplanır.
+        /// </summary>
         Task<List<CashierComparisonDto>> GetCashierComparisonAsync(GetCashSessionReportInput input);
 
-        /// <summary>bkz. REST-220 kabul kriteri "Dışa aktarım" - GetSessionReportAsync ile AYNI filtre, tam liste (sayfalanmamış), UTF-8 CSV.</summary>
+        /// <summary>
+        /// Kasa oturum raporunu Excel olarak döner.
+        /// </summary>
         Task<byte[]> ExportSessionReportAsync(GetCashSessionReportInput input);
     }
 }

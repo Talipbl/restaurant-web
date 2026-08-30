@@ -7,13 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Shared.Services
 {
     /// <summary>
-    /// bkz. REST-272 - işletme profilinin TEK okuma/yazma yüzeyi.
-    ///
-    /// Üç tüketici de (onboarding wizard'ı, Ayarlar › İşletme Profili ekranı, host admin kiracı
-    /// detayı) buradan geçer; doğrulama mantığının ikinci bir kopyası yazılmamalıdır.
-    ///
-    /// Update metotları BÖLÜM bazlıdır: wizard adım adım kaydeder, profil ekranı bölüm bölüm
-    /// düzenler - ikisi de aynı API ile karşılanır ve bir bölümü kaydetmek diğerlerini sıfırlamaz.
+    /// Kiracı profilini okuma ve güncelleme servisleri. Kiracı profili, kiracının kendisi tarafından yönetilen ve kiracıya özel bilgileri içerir. Bu bilgiler, kiracının şirket bilgileri, iletişim bilgileri, fatura bilgileri, pazarlama izinleri ve sözleşme onayları gibi alanları kapsar.
     /// </summary>
     public interface ITenantProfileAppService : IApplicationService
     {
@@ -34,20 +28,17 @@ namespace Restaurant.Shared.Services
         Task<TenantProfileDto> UpdateChannelsAsync(UpdateTenantProfileChannelsDto input);
 
         /// <summary>
-        /// bkz. REST-273 - yürürlükteki sözleşme sürümü, metin adresleri ve bu sürümün kiracı
-        /// tarafından onaylanıp onaylanmadığı.
+        /// Mevcut kiracının sözleşme/KVKK onay durumu ve yürürlükteki sözleşme sürümü. Sözleşme onayı yoksa null döner.
         /// </summary>
         Task<LegalTermsDto> GetTermsAsync();
 
         /// <summary>
-        /// bkz. REST-273 - sözleşme/KVKK onayını kaydeder. Gönderilen sürüm yürürlükteki
-        /// sürümle uyuşmuyorsa reddedilir.
+        /// Mevcut kiracının sözleşme/KVKK onayını kaydeder. Sözleşme onayı varsa günceller, yoksa oluşturur. Onaylanan sözleşme sürümü ve onay tarihi kaydedilir.
         /// </summary>
         Task<TenantProfileDto> AcceptTermsAsync(AcceptTermsDto input);
 
         /// <summary>
-        /// Pazarlama iletişimi izninin sonradan değiştirilmesi (KVKK: izin geri çekilebilir
-        /// olmalıdır). Sözleşme onayını ETKİLEMEZ.
+        /// Mevcut kiracının pazarlama izinlerini kaydeder. Pazarlama izni varsa günceller, yoksa oluşturur. Onaylanan pazarlama izni ve onay tarihi kaydedilir.
         /// </summary>
         Task<TenantProfileDto> UpdateMarketingConsentAsync(bool marketingConsent);
 

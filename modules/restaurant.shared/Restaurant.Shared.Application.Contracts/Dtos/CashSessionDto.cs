@@ -34,7 +34,7 @@ namespace Restaurant.Shared.Dtos
 
         public decimal? Difference { get; set; }
 
-        /// <summary>bkz. REST-216 kabul kriteri - ödeme tipi bazında kırılım; yalnızca kapanışta/GetAsync'te dolu.</summary>
+        /// <summary>Ödeme tipi bazında kırılım; yalnızca kapanışta/GetAsync'te dolu.</summary>
         public CashSessionPaymentBreakdownDto? PaymentBreakdown { get; set; }
     }
 

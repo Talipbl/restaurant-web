@@ -5,12 +5,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 
 namespace Restaurant.Shared.Organizations
 {
-    /// <summary>bkz. REST-208 - IBranchOperationAppService implementasyonu, salt görünürlük.</summary>
     public class BranchOperationAppService : AppService, IBranchOperationAppService
     {
         private readonly BranchOperationStateManager _branchOperationStateManager;

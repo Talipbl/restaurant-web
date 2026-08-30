@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-272 - işletme/fatura adresi. Boş alanlar "verilmedi" anlamına gelir.</summary>
+    /// <summary>İşletme/fatura adresi. Boş alanlar "verilmedi" anlamına gelir.</summary>
     public class AddressDto
     {
         public string Country { get; set; } = string.Empty;

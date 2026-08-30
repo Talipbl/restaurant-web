@@ -4,7 +4,7 @@ using Restaurant.Shared.Enums;
 namespace Restaurant.Shared.Dtos
 {
     /// <summary>
-    /// bkz. REST-272 - host admin kiracı listesi için özet satır.
+    /// Host admin kiracı listesi için özet satır.
     ///
     /// Kiracının ADI burada YOKTUR: o bilgi AbpTenants'ta yaşıyor ve Shared modülü
     /// TenantManagement'a bağımlı değil. Ön yüz (FED-176) bu listeyi kendi kiracı listesiyle

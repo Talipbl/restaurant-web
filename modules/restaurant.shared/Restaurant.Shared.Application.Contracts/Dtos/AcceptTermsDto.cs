@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-273 - sözleşme/KVKK onayı.</summary>
+    /// <summary>Sözleşme/KVKK onayı.</summary>
     public class AcceptTermsDto
     {
         /// <summary>

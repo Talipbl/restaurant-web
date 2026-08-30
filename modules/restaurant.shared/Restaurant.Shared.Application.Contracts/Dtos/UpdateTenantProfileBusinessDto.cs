@@ -2,7 +2,7 @@ using Restaurant.Shared.Enums;
 
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-272 - işletme bölümü.</summary>
+    /// <summary>İşletme bölümü.</summary>
     public class UpdateTenantProfileBusinessDto
     {
         public BusinessType? BusinessType { get; set; }

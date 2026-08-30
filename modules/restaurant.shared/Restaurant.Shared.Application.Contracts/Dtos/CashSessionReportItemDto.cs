@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-220 - kasa oturumu mutabakat satırı. Yalnızca KAPANMIŞ oturumlar için üretilir (bkz. GetSessionReportAsync).</summary>
+    /// <summary>Kasa oturumu mutabakat satırı. Yalnızca KAPANMIŞ oturumlar için üretilir (bkz. GetSessionReportAsync).</summary>
     public class CashSessionReportItemDto
     {
         public Guid Id { get; set; }
@@ -26,7 +26,7 @@ namespace Restaurant.Shared.Dtos
 
         public decimal ExpectedCash { get; set; }
 
-        /// <summary>bkz. REST-220 kuralı - İŞARETLİ: eksi = açık, artı = fazla. Mutlak değer ALINMAZ.</summary>
+        /// <summary>İŞARETLİ: eksi = açık, artı = fazla. Mutlak değer ALINMAZ.</summary>
         public decimal Difference { get; set; }
 
         public CashSessionPaymentBreakdownDto PaymentBreakdown { get; set; } = new();

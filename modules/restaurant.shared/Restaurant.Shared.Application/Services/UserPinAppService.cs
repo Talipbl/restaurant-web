@@ -4,7 +4,6 @@ using Volo.Abp.Users;
 
 namespace Restaurant.Shared.Security
 {
-    /// <summary>bkz. REST-230 - IUserPinAppService implementasyonu, her zaman CurrentUser üzerinde çalışır.</summary>
     public class UserPinAppService : AppService, IUserPinAppService
     {
         private readonly UserPinManager _userPinManager;

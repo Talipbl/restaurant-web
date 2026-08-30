@@ -20,17 +20,6 @@ using Volo.Abp.Users;
 
 namespace Restaurant.Shared.Onboarding
 {
-    /// <summary>
-    /// bkz. REST-270 - ilk kurulum wizard'ının tek iş mantığı yeri.
-    ///
-    /// TASARIM: her adım verisini DOĞRUDAN hedefine yazar (Identity, TenantProfile, ayar,
-    /// UserPin, OU); wizard'a özel bir "taslak" deposu yoktur. Böylece kullanıcı wizard'ı yarıda
-    /// bıraksa bile girdiği veri geçerli kalır ve tamamlanma kontrolü her zaman GERÇEK veriye
-    /// bakar - "adım tamamlandı" bayrağı ile gerçek durum ayrışamaz.
-    ///
-    /// <c>CurrentStep</c> yalnızca "nerede kalındı" bilgisidir ve ilerleme geri alınmaz:
-    /// kullanıcı geri dönüp bir adımı düzelttiğinde wizard başa sarmaz.
-    /// </summary>
     [Authorize]
     public class OnboardingAppService : AppService, IOnboardingAppService
     {
@@ -119,8 +108,8 @@ namespace Restaurant.Shared.Onboarding
                 EmployeeRange = input.EmployeeRange
             });
 
-            // Bunlar uygulamanın DAVRANIŞINI değiştirdiği için ayara yazılır (REST-266 kuralı).
-            // ABP'nin/uygulamanın KENDİ ayar adları kullanılıyor; paralel bir ayar tanımlamak
+            // Bunlar uygulamanın davranışını değiştirdiği için ayara yazılır.
+            // ABP'nin/uygulamanın kendi ayar adları kullanılıyor; paralel bir ayar tanımlamak
             // saatin ve dilin iki ayrı yerden okunmasına yol açardı.
             await TrySetSettingAsync(TimingSettingNames.TimeZone, input.TimeZone);
             await TrySetSettingAsync(DefaultLanguageSettingName, input.DefaultLanguage);
@@ -203,13 +192,7 @@ namespace Restaurant.Shared.Onboarding
         private const string DefaultLanguageSettingName = "Abp.Localization.DefaultLanguage";
 
         /// <summary>
-        /// Ayar YALNIZCA tanımlıysa yazılır.
-        ///
-        /// Gerekçe ölçüldü: <c>Abp.Timing.Timezone</c> bu çözümde hiçbir modül tarafından
-        /// TANIMLANMIYOR. Tanımsız bir ada yazmak, hiçbir şeyin okumadığı yetim bir satır
-        /// üretir - yani kullanıcı zaman dilimini seçer, kaydedildiğini sanır ve uygulama onu
-        /// hiç kullanmaz. Sessizce yanlış davranmaktansa yazmamak ve bunu görünür kılmak daha
-        /// doğru. Ayar tanımı eklendiği anda burası kendiliğinden çalışmaya başlar.
+        /// Ayar tanımı yoksa yazmaz, yoksa ayarı kaydeder. Ayar tanımı yoksa kullanıcıya uyarı logu bırakır.
         /// </summary>
         private async Task TrySetSettingAsync(string name, string? value)
         {
@@ -311,7 +294,7 @@ namespace Restaurant.Shared.Onboarding
                 throw new BusinessException(SharedErrorCodes.OnboardingTenantRequired);
             }
 
-            // İKİNCİ SAVUNMA HATTI: OnboardingDynamicClaimsContributor claim'i yalnızca sahibe
+            // OnboardingDynamicClaimsContributor claim'i yalnızca sahibe
             // ekliyor, dolayısıyla personel hesapları normalde bu uçlara hiç yönlendirilmiyor.
             // Ama arayüzü atlayıp API'ye doğrudan istek atan bir personel hesabına karşı bu
             // kontrol olmadan hiçbir şey durdurmazdı - kurulum sahibinin dışında biri tarafından

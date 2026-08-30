@@ -6,12 +6,14 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// bkz. REST-208 - tenant genelinde şu an dondurulmuş şubelerin, "hangi şube" ve "ne kadar
-    /// süredir" bilgisini bir arada gösterir. Yazma (dondurma/çözme) burada YOKTUR - yalnızca sayım
-    /// akışından yapılır (bkz. IBranchOperationGuard/BranchOperationStateManager, REST-207).
+    /// Şube operasyonları ile ilgili uygulama servislerini tanımlar. Bu servis, şubelerin donmuş (frozen) durumlarını yönetmek ve ilgili bilgileri almak için gerekli yöntemleri içerir.
     /// </summary>
     public interface IBranchOperationAppService : IApplicationService
     {
+        /// <summary>
+        /// Donmuş şubelerin listesini alır. Bu yöntem, donmuş şubeler hakkında bilgi içeren bir liste döndürür.
+        /// </summary>
+        /// <returns></returns>
         Task<List<FrozenBranchWarningDto>> GetFrozenBranchesAsync();
     }
 }

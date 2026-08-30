@@ -35,11 +35,7 @@ namespace Restaurant.Shared.Samples
 
         public virtual async Task<OrganizationUnitContextDto> GetAsync()
         {
-            // EnsureLoadedAsync yerine burada bilinçli olarak Fetch+Commit ayrı ayrı çağrılıyor:
-            // EnsureLoadedAsync'in KENDİSİ async bir metot olduğundan, içinde yaptığı commit bu
-            // metodun (GetAsync'in) devamına yansımaz (bkz. OrganizationUnitScopeProvider XML doc).
-            // Fetch+Commit'i doğrudan burada, kendi senkron akışımızda yapınca hemen altındaki
-            // AccessibleOrganizationUnitIds okuması güncel veriyi görür.
+            // Yüklenmemişse erişilebilir OU'ları önce alır, sonra provider cache'ine yazar.
             if (!_ouScopeProvider.IsLoaded)
             {
                 var ids = await _ouScopeProvider.FetchAccessibleOrganizationUnitIdsAsync();
@@ -69,7 +65,7 @@ namespace Restaurant.Shared.Samples
 
         public virtual async Task SetCurrentOrganizationUnitAsync(SetCurrentOrganizationUnitDto input)
         {
-            // Aynı sebeple burada da EnsureLoadedAsync yerine doğrudan Fetch+Commit kullanılıyor.
+            // İşleme geçmeden önce erişilebilir OU listesi mutlaka hazır hale getirilir.
             if (!_ouScopeProvider.IsLoaded)
             {
                 var ids = await _ouScopeProvider.FetchAccessibleOrganizationUnitIdsAsync();
@@ -81,16 +77,13 @@ namespace Restaurant.Shared.Samples
                 throw new AbpAuthorizationException("OrganizationUnitId is not accessible for current user.");
             }
 
-            // User-scoped setting
+            // Kalıcı değer user-scoped setting'e yazılır; böylece sonraki isteklerde de korunur.
             await _settingManager.SetForCurrentUserAsync(
                 SharedSettings.CurrentOrganizationUnitId,
                 input.OrganizationUnitId.ToString()
             );
 
-            // Not: AsyncLocal semantiği gereği bu değişiklik SADECE bu çağrının kendi nested
-            // akışına (varsa) yayılır; aynı request içindeki SONRAKİ, ayrı bir çağrı (ör. hemen
-            // ardından yapılan bir GetAsync) bunu göremeyebilir. Kalıcı/güvenilir garanti yukarıdaki
-            // setting yazımıdır - middleware bir SONRAKİ istekte bunu doğru şekilde okuyacaktır.
+            // Current OU ise sadece mevcut akış içinde güncellenir; kalıcı kaynak setting'dir.
             _currentOu.Change(input.OrganizationUnitId);
         }
 

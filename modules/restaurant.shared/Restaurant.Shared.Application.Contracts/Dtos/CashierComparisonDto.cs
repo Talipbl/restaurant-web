@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-220 - kasiyer/vardiya bazında karşılaştırma; belirli bir kasiyerde sistematik açık oluşuyorsa öne çıkarılır.</summary>
+    /// <summary>Kasiyer/vardiya bazında karşılaştırma; belirli bir kasiyerde sistematik açık oluşuyorsa öne çıkarılır.</summary>
     public class CashierComparisonDto
     {
         public Guid CashierUserId { get; set; }
@@ -18,7 +18,7 @@ namespace Restaurant.Shared.Dtos
 
         public int NegativeSessionCount { get; set; }
 
-        /// <summary>bkz. REST-220 kuralı - en az 2 kapanmış oturum VE oturumların yarısından fazlası açık verdiyse true.</summary>
+        /// <summary>En az 2 kapanmış oturum VE oturumların yarısından fazlası açık verdiyse true.</summary>
         public bool IsSystematicShortfall { get; set; }
     }
 }

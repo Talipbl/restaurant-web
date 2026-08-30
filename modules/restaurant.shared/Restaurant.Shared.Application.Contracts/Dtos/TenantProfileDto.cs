@@ -3,7 +3,7 @@ using Restaurant.Shared.Enums;
 
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-272 - kiracının işletme profilinin tamamı.</summary>
+    /// <summary>Kiracının işletme profilinin tamamı.</summary>
     public class TenantProfileDto
     {
         public Guid Id { get; set; }
@@ -66,7 +66,7 @@ namespace Restaurant.Shared.Dtos
 
         public string? InstagramHandle { get; set; }
 
-        /* Sözleşme / KVKK onayı (REST-273) */
+        /* Sözleşme / KVKK onayı */
 
         /// <summary>Kabul edilen metnin sürümü. Null ise henüz onay verilmemiştir.</summary>
         public string? TermsVersion { get; set; }

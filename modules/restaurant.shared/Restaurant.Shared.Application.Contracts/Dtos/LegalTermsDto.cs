@@ -1,7 +1,7 @@
 namespace Restaurant.Shared.Dtos
 {
     /// <summary>
-    /// bkz. REST-273 - onaylanacak metnin sürümü ve konumu.
+    /// Onaylanacak metnin sürümü ve konumu.
     ///
     /// Metnin GÖVDESİ burada dönmüyor: hukuki metinler uzun ve statiktir, her istekte JSON
     /// içinde taşınması hem gereksiz hem de tarayıcı önbelleğinden yararlanmayı engeller.

@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-272 - iletişim kanalları bölümü.</summary>
+    /// <summary>İletişim kanalları bölümü.</summary>
     public class UpdateTenantProfileChannelsDto
     {
         public string? Website { get; set; }

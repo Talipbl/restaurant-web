@@ -5,10 +5,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Shared.Security
 {
     /// <summary>
-    /// bkz. REST-231 - oturum kilitleme/PIN ile açma. Her zaman ÇAĞIRANIN kendi kullanıcısı
-    /// üzerinde çalışır. Gerçek enforcement (kilitliyken diğer tüm isteklerin reddi) burada DEĞİL,
-    /// sunucu tarafında bir middleware'de yapılır (bkz. RequirePinSetupMiddleware İLE AYNI desen,
-    /// SessionLockEnforcementMiddleware) - tek tek endpoint'lere if dağıtılmaz.
+    /// Kullanıcı oturum kilitleme ve açma işlemlerini yöneten uygulama servisi. Bu servis, kullanıcıların oturumlarını PIN ile kilitlemelerine ve doğru PIN ile açmalarına olanak tanır. Yanlış PIN veya deneme sınırı aşımı durumunda BusinessException fırlatır.
     /// </summary>
     public interface ISessionLockAppService : IApplicationService
     {
