@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Restaurant.Inventory
 {
-    /// <summary>bkz. REST-179 - AllergenType bitmask'i ile API/UI'nin kullandığı enum değer adı listesi arasında dönüşüm.</summary>
+    /// <summary>AllergenType bitmask'i ile ad listesi arasında dönüşüm yapar.</summary>
     public static class AllergenTypeConverter
     {
         public static List<string> ToNames(AllergenType tags)

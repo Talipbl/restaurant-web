@@ -23,24 +23,8 @@ using Volo.Abp.Users;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Şubeler arası stok transferi (bkz. REST-147/170-173). İki adımlı akış: CreateAsync (Taslak) ->
-    /// SendAsync (kaynak şubede stok düşer, Gönderildi) -> ReceiveAsync (hedef şubede stok artar,
-    /// TeslimAlındı). Send ve Receive ayrı AppService metotları - ABP her public metodu kendi Unit
-    /// of Work'ünde sarmaladığından (bkz. REST-172 "ayrı UOW'lar, her biri kendi içinde atomik")
-    /// bu doğal olarak sağlanır, ekstra bir şey yapmaya gerek yok.
-    ///
-    /// KARŞI ŞUBEYE DOKUNAN her okuma/yazma (bkz. REST-172 madde 1) _dataFilter.Disable&lt;IMultiOrganizationUnit&gt;()
-    /// scope'u içinde, EXPLICIT OrganizationUnitId ile yapılır - ambient current OU'ya asla
-    /// güvenilmez, çünkü Send/Receive kaynak/hedef şubeden FARKLI bir ambient context'te
-    /// tetiklenebilir (ör. çok şubeli erişimi olan bir kullanıcı).
-    ///
-    /// EYLEM SAHİPLİĞİ (bkz. EnsureCurrentBranchIs): Send yalnızca kaynak şubenin ambient OU'suyla
-    /// yapılabilir; Receive ve Cancel yalnızca hedef şubenin ambient OU'suyla yapılabilir. Kaynak
-    /// şube gönderdikten sonra belge üzerinde artık HİÇBİR işlem yapamaz - karar tamamen hedef
-    /// şubeye geçer (teslim alma veya iptal).
-    ///
-    /// Tüm repository yazma çağrıları autoSave:true kullanır - Lines ayrı tabloda tutulan owned bir
-    /// koleksiyon olduğundan (bkz. StockCount ile aynı gerekçe).
+    /// Şubeler arası stok transferini yönetir.
+    /// Create, send, receive ve cancel adımları ayrı yürütülür.
     /// </summary>
     public class StockTransferAppService : AppService, IStockTransferAppService
     {
@@ -171,8 +155,8 @@ namespace Restaurant.Inventory.Services
             // şubenin üzerinde artık hiçbir kontrolü kalmaz (bkz. ReceiveAsync/CancelAsync).
             EnsureCurrentBranchIs(stockTransfer.SourceOrganizationUnitId, InventoryErrorCodes.StockTransferOnlySourceBranchCanSend);
 
-            // REST-172 madde 1: kaynak şube ambient current OU'dan farklı olabilir - tüm
-            // Ingredient okuma/yazmaları burada EXPLICIT OU ile ve filtre kapalı yapılır.
+            // Kaynak şube ambient current OU'dan farklı olabilir; tüm okumalar ve yazmalar
+            // burada açık OU ile, filtre kapalı yapılır.
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var sourceIngredientIdsByDefinition = new Dictionary<Guid, Guid>();
@@ -188,9 +172,8 @@ namespace Restaurant.Inventory.Services
                     requirements[sourceIngredient.Id] = (line.SentQuantity, line.UnitCode);
                 }
 
-                // Önce TÜM satırların stoğu yeterli mi kontrol edilir (bkz. InventoryManager.
-                // ConsumeStockBulkAsync ile aynı desen) - yetersizse HİÇBİR hareket oluşmaz, belge
-                // Taslak'ta kalır (bkz. REST-172 kabul kriteri).
+                // Önce tüm satırların stoğu yeterli mi kontrol edilir; yetersizse hiçbir hareket oluşmaz
+                // ve belge Taslak'ta kalır.
                 var availability = await _inventoryManager.CheckStockAvailabilityAsync(requirements);
                 var insufficientIngredientIds = availability.Where(x => !x.Value.IsAvailable).Select(x => x.Key).ToList();
 
@@ -205,10 +188,8 @@ namespace Restaurant.Inventory.Services
                 stockTransfer.Send(CurrentUser.GetId(), Clock.Now, unitCostsAtSendByDefinition);
                 await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
 
-                // bkz. REST-176: hangi parti(ler)den ne kadar çekildiği yalnızca ConsumeStockAsync
-                // ÇALIŞTIKTAN sonra bilinebilir - bu yüzden Send()'in kendisi (yukarısı) yalnızca
-                // durum geçişi/maliyet dondurması yapar, parti bilgisi ayrı bir adımda (aşağıda)
-                // satırlara işlenir.
+                // Hangi parti(lerden) ne kadar çekildiği yalnızca ConsumeStockAsync çalıştıktan sonra
+                // bilinir; Send yalnızca durum ve maliyet bilgisini dondurur.
                 var sourceBatchAllocationsByDefinition = new Dictionary<Guid, List<StockBatchAllocationSnapshot>>();
 
                 foreach (var line in stockTransfer.Lines)
@@ -249,8 +230,7 @@ namespace Restaurant.Inventory.Services
 
             await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
 
-            // REST-172 madde 1: hedef şube ambient current OU'dan farklı olabilir - aynı gerekçeyle
-            // burada da filtre kapatılır.
+            // Hedef şube ambient current OU'dan farklı olabilir; aynı nedenle burada da filtre kapatılır.
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var receivedLines = stockTransfer.Lines.Where(l => l.ReceivedQuantity is > 0).ToList();
@@ -264,12 +244,8 @@ namespace Restaurant.Inventory.Services
                     var destinationIngredient = await _inventoryManager.GetOrCreateIngredientAsync(line.IngredientDefinitionId, stockTransfer.DestinationOrganizationUnitId);
                     var definition = definitions[line.IngredientDefinitionId];
 
-                    // UnitCostAtSend HER ZAMAN base-unit başınadır (kaynağın Ingredient.UnitCost'undan
-                    // yakalanır - bkz. StockTransferLine XML doc). AddStockAsync artık unitCost'u
-                    // KENDİSİ unitCode'a göre base'e çevirdiğinden (bkz. REST-197/2), burada satırın
-                    // UnitCode'unu (bir alış/alternatif birim olabilir) OLDUĞU GİBİ geçmek maliyeti
-                    // ikinci kez (ve YANLIŞ yönde) çevirtirdi - bunun yerine miktarı BİZ base unit'e
-                    // çevirip metoda hem miktarı hem maliyeti BaseUnit.Code üzerinden veriyoruz.
+                    // UnitCostAtSend her zaman base-unit başınadır. AddStockAsync unitCost'u kendi
+                    // çevirdiği için miktarı base unit'e biz çevirip öyle göndeririz.
                     var receivedQuantityInBase = definition.ConvertToBaseUnit(line.ReceivedQuantity!.Value, line.UnitCode);
 
                     var allocations = line.SourceBatchAllocations;
@@ -290,10 +266,8 @@ namespace Restaurant.Inventory.Services
                         continue;
                     }
 
-                    // bkz. REST-176 kabul kriteri: "transferde parti hedef şubeye taşınır" - her
-                    // parti kendi BatchNumber/ExpirationDate'iyle hedefte yeniden açılır. Kısmi
-                    // teslimde (ReceivedQuantity < SentQuantity, transfer kaybı) oran uygulanır;
-                    // yuvarlama farkının toplamı bozmaması için SON parti kalanı aynen alır.
+                    // Transferde parti bilgisi hedef şubeye taşınır. Kısmi teslimde oran uygulanır ve
+                    // son parti kalan miktarı alır.
                     var sentQuantityInBase = definition.ConvertToBaseUnit(line.SentQuantity, line.UnitCode);
                     var ratio = sentQuantityInBase == 0 ? 0 : receivedQuantityInBase / sentQuantityInBase;
                     var remaining = receivedQuantityInBase;
@@ -326,7 +300,7 @@ namespace Restaurant.Inventory.Services
                     }
                 }
 
-                // bkz. REST-178: bu transfer teslimatındaki TÜM malzeme tanımları TEK job'ta.
+                // Bu transferdeki tüm malzeme tanımları tek job'ta yeniden hesaplanır.
                 if (definitionIds.Count > 0)
                 {
                     await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
@@ -359,8 +333,7 @@ namespace Restaurant.Inventory.Services
             {
                 if (line.ReceivedQuantity is null)
                 {
-                    // REST-172 madde 1: kaynak şube ambient current OU'dan farklı olabilir - aynı gerekçeyle
-                    // burada da filtre kapatılır.
+                    // Kaynak şube ambient current OU'dan farklı olabilir; aynı nedenle burada da filtre kapatılır.
                     using (_dataFilter.Disable<IMultiOrganizationUnit>())
                     {
                         var sourceIngredient = await _inventoryManager.GetOrCreateIngredientAsync(line.IngredientDefinitionId, stockTransfer.SourceOrganizationUnitId);
@@ -379,7 +352,7 @@ namespace Restaurant.Inventory.Services
                 }
             }
 
-            // bkz. REST-178: bu iptaldeki TÜM malzeme tanımları TEK job'ta.
+            // Bu iptaldeki tüm malzeme tanımları tek job'ta yeniden hesaplanır.
             if (restoredDefinitionIds.Count > 0)
             {
                 await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
@@ -435,7 +408,7 @@ namespace Restaurant.Inventory.Services
             }
         }
 
-        /// <summary>bkz. REST-176 - ConsumeStockAsync'in döndürdüğü (bir veya FEFO ile birden fazla) StockTransaction'lardan, taşınacak parti bilgisini (BatchNumber/ExpirationDate/Quantity) çıkarır.</summary>
+        /// <summary>ConsumeStockAsync sonucundan taşınacak parti bilgisini çıkarır.</summary>
         private async Task<List<StockBatchAllocationSnapshot>> BuildBatchAllocationSnapshotsAsync(IEnumerable<StockTransaction> transactions)
         {
             var batchIds = transactions.Select(t => t.BatchId).Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();

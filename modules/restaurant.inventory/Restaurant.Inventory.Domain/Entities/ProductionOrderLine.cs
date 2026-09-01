@@ -5,11 +5,8 @@ using Volo.Abp;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// ProductionOrder'ın owned koleksiyonu (bkz. GoodsReceiptLine - aynı desen). Bir üretim
-    /// bileşen düşüm satırını temsil eder; NetQuantity reçetenin kendisinin dediği (fire
-    /// UYGULANMAMIŞ) miktar, GrossQuantity ise NetQuantity / (1 - WasteRate/100) ile brütlenmiş,
-    /// FİİLEN stoktan düşülen miktardır (bkz. REST-175 kabul kriteri - "reçete miktarı NET kabul
-    /// edilir, bileşen düşümü brütlenir").
+    /// <see cref="ProductionOrder"/>'in owned satırları. Belge oluşturulduktan sonra değiştirilemez.
+    /// Üretilen ürünün üretimi sırasında kullanılan malzemelerin miktar ve maliyetlerini içerir.
     /// </summary>
     [Owned]
     public class ProductionOrderLine

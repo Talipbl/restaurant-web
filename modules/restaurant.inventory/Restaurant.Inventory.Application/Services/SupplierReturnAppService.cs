@@ -120,8 +120,8 @@ namespace Restaurant.Inventory.Services
                         .WithData("GoodsReceiptLineId", lineInput.GoodsReceiptLineId);
                 }
 
-                // bkz. REST-196 - birden fazla iade belgesi AYNI kabul satırına karşı yazılabilir;
-                // sınır TEK belgeyle değil TOPLAMLA kontrol edilir.
+                // Aynı kabul satırına birden fazla iade belgesi yazılabilir;
+                // sınır toplam üzerinden kontrol edilir.
                 var alreadyReturned = await _supplierReturnRepository.GetReturnedQuantityByGoodsReceiptLineIdAsync(receiptLine.Id);
                 if (alreadyReturned + lineInput.Quantity > receiptLine.Quantity)
                 {

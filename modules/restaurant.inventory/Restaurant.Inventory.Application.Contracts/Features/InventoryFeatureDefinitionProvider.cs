@@ -17,9 +17,8 @@ public class InventoryFeatureDefinitionProvider : FeatureDefinitionProvider
             displayName: L("Feature:Inventory"),
             valueType: new ToggleStringValueType());
 
-        // bkz. REST-260 kararı - Procurement, Inventory'nin ÇOCUĞU: host ekranında Inventory'nin
-        // altında görünür ve Inventory kapatılınca UI'da seçilemez hale gelir. CreateChild bunu
-        // yalnızca UI seviyesinde sağlar - fiili zorlama (AppService reddi) REST-261'de yapılacak.
+        // Procurement, Inventory'nin altında görünür ve Inventory kapatılınca UI'da seçilemez.
+        // Fiili zorlama AppService tarafında yapılır.
         inventory.CreateChild(
             InventoryFeatures.Procurement.Default,
             defaultValue: "true",

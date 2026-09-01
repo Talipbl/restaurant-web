@@ -8,7 +8,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Tedarikçiye iade (bozuk/eksik mal) işlemlerini yönetir - bkz. REST-196.
+    /// Tedarikçiye iade işlemlerini yönetir.
     /// </summary>
     public interface ISupplierReturnAppService : IApplicationService
     {
@@ -23,7 +23,7 @@ namespace Restaurant.Inventory.Services
         /// </summary>
         Task<SupplierReturnDto> CreateAsync(CreateSupplierReturnDto input);
 
-        /// <summary>bkz. REST-196 - "iade tutarı tedarikçi bazında raporlanır" kriteri (cari hesap entegrasyonu kapsam dışı, yalnızca tutar).</summary>
+        /// <summary>Tedarikçi bazında iade tutarı özeti döner.</summary>
         Task<List<SupplierReturnSupplierSummaryDto>> GetSummaryBySupplierAsync(GetSupplierReturnSummaryDto input);
     }
 }

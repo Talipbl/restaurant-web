@@ -6,10 +6,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// bkz. REST-178 - Ingredient.UnitCost her değiştiğinde (AddStockAsync'in ağırlıklı ortalama
-    /// hesabı VEYA manuel düzenleme ile) yazılan, geçmişe dönük SENKRON ve UCUZ bir kayıt.
-    /// StockTransaction ile aynı felsefe (immutable, append-only) - yalnızca gerçek bir değişiklik
-    /// (OldUnitCost != NewUnitCost) olduğunda yazılır, no-op yazma yapılmaz.
+    /// Bir <see cref="Ingredient"/>'in maliyet değişikliklerini kaydeden denormalize tablo. Her değişiklik için bir satır eklenir.
     /// </summary>
     public class IngredientCostHistory : CreationAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {

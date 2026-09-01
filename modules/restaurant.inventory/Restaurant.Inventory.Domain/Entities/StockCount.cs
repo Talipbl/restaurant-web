@@ -9,9 +9,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// Envanter sayımı (stock count) oturumu aggregate root'u (bkz. REST-146/164). Şube bazlıdır.
-    /// Teorik tüketim (reçete x satış, REST-104) ile fiili sayım arasındaki farkı ölçer - kaçak,
-    /// aşırı porsiyonlama ve kayıt dışı fire tespitinin ana aracıdır.
+    /// Bir sayım oturumu (stock count session) - şube bazlıdır. Oluşturulduktan sonra yalnızca durum ve satırların actualQuantity'si değişebilir; CountNumber, IsFullCount, ScopeIngredientIds ve Notes değiştirilemez.
     /// </summary>
     public class StockCount : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
@@ -27,13 +25,13 @@ namespace Restaurant.Inventory.Entities
 
         public StockCountStatus Status { get; private set; }
 
-        /// <summary>Tüm aktif malzemeleri mi kapsıyor, yoksa seçilen bir alt kümeyi mi (bkz. REST-165 kısmi sayım).</summary>
+        /// <summary>
+        /// Tam sayım mı (true) yoksa kısmi sayım mı (false)? Kısmi sayımda yalnızca ScopeIngredientIds'deki malzemeler sayılır.
+        /// </summary>
         public bool IsFullCount { get; private set; }
 
         /// <summary>
-        /// Satırların teorik stok/maliyetinin donduğu an. Yalnızca bilgi amaçlı değil - onay
-        /// ekranı bu andan sonra oluşan stok hareketlerini bulup uyarı gösterir (bkz. REST-167).
-        /// Start() çağrılana kadar (Taslak durumunda) null'dır.
+        /// Sayımın başlatıldığı anın teorik stok/maliyet snapshot zamanı. Başlatılmadan önce null, başlatıldıktan sonra değişmez.
         /// </summary>
         public DateTime? SnapshotTime { get; private set; }
 
@@ -50,12 +48,7 @@ namespace Restaurant.Inventory.Entities
         public virtual ICollection<StockCountLine> Lines { get; private set; }
 
         /// <summary>
-        /// bkz. REST-208 - yalnızca kısmi sayımda (IsFullCount=false) doludur: Taslak'ta seçilen
-        /// malzeme kapsamı, StartAsync çağrılıp teorik miktar/maliyet TAZE okunana kadar burada
-        /// bekletilir. Sorgulanabilir bir domain kavramı DEĞİL, yalnızca Create→Start arası köprü
-        /// kuran dahili bir alan - CSV olarak saklanması bilinçli: hiçbir yerde SQL ile sorgulanmaz/
-        /// join edilmez, tek okuyucusu StartAsync; ayrı bir owned-collection tablosu (Recipe'nin
-        /// Subrecipes'ı JSON'dan ilişkisel tabloya taşımasının aksine) orantısız olurdu.
+        /// Kısmi sayımda sayılacak malzemelerin IngredientId'leri. CSV formatında saklanır; yalnızca Draft durumunda çağrılabilir (Start() sonrası değişmez).
         /// </summary>
         private string? ScopeIngredientIdsCsv { get; set; }
 
@@ -92,8 +85,7 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// bkz. REST-208 - kısmi sayımda Taslak'ta seçilen malzeme kapsamını saklar; yalnızca
-        /// Draft'ta çağrılabilir (Start() sonrası kapsam değişmez).
+        /// Kısmi sayımda sayılacak malzemelerin IngredientId'lerini ayarlar. Sadece Draft durumunda çağrılabilir; Start() sonrası değiştirilemez.
         /// </summary>
         public void SetScope(IEnumerable<Guid> ingredientIds)
         {
@@ -107,11 +99,7 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Oturumu Sayımda durumuna geçirir ve kapsamdaki her malzeme için teorik stok/maliyeti
-        /// DONDURARAK satır oluşturur (bkz. REST-165). "Dondurma", canlı stok hareketlerini
-        /// ENGELLEMEZ - servis sürerken satış devam eder, yalnızca bu satırlardaki kopya değişmez.
-        /// seeds, çağıran taraf (AppService) tarafından o anki Ingredient verilerinden önceden
-        /// yüklenmiş olmalı - aggregate başka bir aggregate'e doğrudan erişmez.
+        /// Sayım oturumunu başlatır. Başlatıldıktan sonra satırlar eklenemez/silinemez; yalnızca actualQuantity güncellenebilir. SnapshotTime, çağıran taraf (AppService) tarafından bu çağrı anında ilgili Ingredient'ten TAZE okunmuş olmalı.
         /// </summary>
         public void Start(IEnumerable<(Guid IngredientId, decimal TheoreticalQuantity, decimal UnitCostAtSnapshot)> seeds, DateTime snapshotTime)
         {
@@ -139,10 +127,7 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Yalnızca Sayımda durumunda satır düzenlenebilir - onaylanan/iptal edilen oturum salt okunur.
-        /// bkz. REST-212 - theoreticalQuantityAtCountTime, çağıran taraf (AppService) tarafından bu
-        /// ÇAĞRI ANINDA ilgili Ingredient'ten TAZE okunmuş olmalı; yalnızca actualQuantity dolu
-        /// geçildiğinde kullanılır (bkz. StockCountLine.SetActualQuantity).
+        /// Sayım satırının actualQuantity'sini ayarlar. Sadece Counting durumunda çağrılabilir. TheoreticalQuantityAtCountTime, sayım anında ilgili Ingredient'ten TAZE okunmuş olmalı.
         /// </summary>
         public void SetLineActualQuantity(Guid ingredientId, decimal? actualQuantity, decimal? theoreticalQuantityAtCountTime, DateTime countedAt)
         {

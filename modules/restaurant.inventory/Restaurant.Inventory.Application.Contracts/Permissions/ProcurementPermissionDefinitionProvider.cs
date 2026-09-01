@@ -35,9 +35,8 @@ public class ProcurementPermissionDefinitionProvider : PermissionDefinitionProvi
         var orderSuggestions = myGroup.AddPermission(ProcurementPermissions.OrderSuggestions.Default, L("Permission:OrderSuggestions"));
         orderSuggestions.AddChild(ProcurementPermissions.OrderSuggestions.View, L("Permission:View"));
 
-        // bkz. REST-261/REST-260 - Procurement, Inventory'nin ÇOCUĞU: ikisi de gerekli (Inventory
-        // kapalıyken Procurement'ın tek başına açık kalması anlamsız). RequireFeatures parent-child
-        // izin ağacında miras almadığından her alt izne tek tek uygulanır.
+        // Procurement, Inventory'ye bağlıdır; ikisi birlikte gerekli kabul edilir.
+        // RequireFeatures her alt izne ayrıca uygulanır.
         foreach (var permission in new[] { purchaseOrders, goodsReceipts, supplierReturns, orderSuggestions })
         {
             RequireFeaturesRecursively(permission, InventoryFeatures.GroupName, InventoryFeatures.Procurement.Default);

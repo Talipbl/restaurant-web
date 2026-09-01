@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Inventory.Dtos.CostReportDtos
 {
-    /// <summary>bkz. REST-178 - verilen tarih aralığında en çok zamlanan malzemeler listesindeki tek bir satır.</summary>
+    /// <summary>Verilen tarih aralığında en çok zamlanan malzemelerden birini temsil eder.</summary>
     public class InflatedIngredientDto
     {
         public Guid IngredientDefinitionId { get; set; }

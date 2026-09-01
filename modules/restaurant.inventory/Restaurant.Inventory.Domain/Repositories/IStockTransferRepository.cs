@@ -8,9 +8,7 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Inventory.Repositories
 {
     /// <summary>
-    /// StockTransfer <c>IMultiOrganizationUnit</c> uygulamadığından (bkz. StockTransfer XML doc)
-    /// otomatik global OU filtresine tabi DEĞİLDİR - görünürlük burada AÇIKÇA "kaynak VEYA hedef
-    /// eşleşiyor mu" olarak sorgulanır.
+    /// StockTransfer için görünürlük, kaynak veya hedef şube eşleşmesine göre açıkça sorgulanır.
     /// </summary>
     public interface IStockTransferRepository : IRepository<StockTransfer, Guid>
     {
@@ -35,9 +33,7 @@ namespace Restaurant.Inventory.Repositories
         Task<int> GetCountForDateAsync(Guid sourceOrganizationUnitId, DateTime date, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// bkz. REST-209 - bu şubeye "yolda" olan (gönderilmiş ama henüz teslim alınmamış) transfer
-        /// sayısı. Mevcut GetCountAsync kaynak-VEYA-hedef karıştırdığından (bkz. sınıf üstü doc)
-        /// yalnızca HEDEF tarafı için bu ayrı metot gerekiyor.
+        /// Bu şubeye gelen ve henüz teslim alınmamış transfer sayısı.
         /// </summary>
         Task<int> GetIncomingInTransitCountAsync(Guid destinationOrganizationUnitId, CancellationToken cancellationToken = default);
     }

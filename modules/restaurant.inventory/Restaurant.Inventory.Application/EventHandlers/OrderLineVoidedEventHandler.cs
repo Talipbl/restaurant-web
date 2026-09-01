@@ -16,15 +16,6 @@ namespace Restaurant.Inventory.EventHandlers
 {
     /// <summary>
     /// Bir sipariş satırı İkram veya Zayi olarak işaretlendiğinde (OrderLineVoidedEto) tetiklenir.
-    /// Type=Comp iken stok hareketi YOKTUR (ikram edilen ürün fiilen üretilip tüketilmiştir). 
-    /// Type=Waste iken, bu satır için daha önce düşülmüş Sale hareketleri StockTransaction.OrderLineId üzerinden
-    /// bulunur ve TERS KAYIT ÇİFTİ ile telafi edilir: pozitif bir "+Sale" kaydı orijinal düşümü
-    /// nötrler, ardından aynı miktar "Waste" tipinde tekrar düşülür. Böylece: (a) orijinal Sale
-    /// hareketi hiç DEĞİŞTİRİLMEZ (StockTransaction mutasyonsuz bir defter - bkz. REST-137), (b)
-    /// net stok değişimi sıfırdır, (c) raporlarda tüketim artık doğru şekilde Waste altında görünür.
-    /// Senkron/aynı-UOW çağrı deseni (onUnitOfWorkComplete:false) nedeniyle ayrı bir idempotency
-    /// tablosuna gerek yoktur - Order tarafındaki satır geçiş kontrolü (Comp/Waste terminal durum)
-    /// aynı satırın iki kez telafi edilmesini zaten engeller.
     /// </summary>
     public class OrderLineVoidedEventHandler : ILocalEventHandler<OrderLineVoidedEto>, ITransientDependency
     {
@@ -51,10 +42,7 @@ namespace Restaurant.Inventory.EventHandlers
             _featureChecker = featureChecker;
         }
 
-        /// <summary>bkz. REST-259/REST-260/262 - OrderLineStockConsumptionService.ConsumeAsync İLE
-        /// AYNI guard ve AYNI KARAR (sessizce atla, hata fırlatma): Inventory kapalıyken zaten
-        /// hiçbir Sale hareketi oluşmadığından telafi edilecek bir şey yok; hata fırlatmak Order'ın
-        /// zayi/ikram akışını (Inventory'nin durumundan bağımsız olması gereken bir işlemi) bloke ederdi.</summary>
+        /// <summary>Inventory kapalıysa telafi edilecek stok tüketimi yoktur; işlem sessizce atlanır.</summary>
         public async Task HandleEventAsync(OrderLineVoidedEto eventData)
         {
             if (eventData.Type != OrderLineStatus.Waste)

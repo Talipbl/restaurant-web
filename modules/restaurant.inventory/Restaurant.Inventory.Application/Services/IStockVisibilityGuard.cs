@@ -6,10 +6,8 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// bkz. REST-211 - kör sayım sırasında stok miktarı görünürlük kısıtı. Tek doğruluk kaynağı:
-    /// "bu OU şu an dondurulmuş MU ve mevcut kullanıcının ViewSystemStock izni YOK MU" sorusunu
-    /// yanıtlar. Beş+bir okuma yüzeyi (Ingredient, LowStock, OrderSuggestion, ProductionOrder
-    /// önizleme, StockCount sayım ekranı) bu tek servis üzerinden karar verir - mantık tekrarlanmaz.
+    /// Donmuş OU'larda stok görünürlüğü kararını verir.
+    /// Mantık tek yerde toplanır.
     /// </summary>
     public interface IStockVisibilityGuard: ITransientDependency
     {

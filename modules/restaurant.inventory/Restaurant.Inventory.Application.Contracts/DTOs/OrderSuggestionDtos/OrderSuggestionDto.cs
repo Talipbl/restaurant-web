@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace Restaurant.Inventory.Dtos.OrderSuggestionDtos
 {
-    /// <summary>bkz. REST-145. Bir malzeme için otomatik sipariş önerisi - kalıcı bir kayıt değil, her istekte yeniden hesaplanır.</summary>
+    /// <summary>Bir malzeme için otomatik sipariş önerisi.
+    /// Kalıcı kayıt değildir; her istekte yeniden hesaplanır.</summary>
     public class OrderSuggestionDto
     {
         public Guid IngredientDefinitionId { get; set; }

@@ -8,9 +8,8 @@ using Volo.Abp;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// StockTransfer'ın owned koleksiyonu (bkz. StockCountLine - aynı desen). IngredientDefinitionId
-    /// taşır, Ingredient.Id DEĞİL - aynı tanım kaynak ve hedef şubede iki farklı Ingredient (stok)
-    /// kaydına karşılık gelir (bkz. REST-171).
+    /// StockTransfer's owned koleksiyonu. IngredientDefinitionId tasır, Ingredient.Id DEĞİL -
+    /// aynı tanım kaynak ve hedef şubede iki farklı Ingredient (stok) kaydına karsılık gelir.
     /// </summary>
     [Owned]
     public class StockTransferLine
@@ -27,12 +26,12 @@ namespace Restaurant.Inventory.Entities
         public string UnitCode { get; private set; }
 
         /// <summary>
-        /// Kaynak şubenin GÖNDERİM anındaki (Send() çağrıldığı andaki) UnitCost'u - maliyet taşıma
-        /// için (bkz. REST-172). Taslak durumunda henüz bilinmediğinden 0'dır, Send() ile set edilir.
+        /// Kaynak şubenin GÖNDERİM anındaki (Send() cagrildigi andaki) UnitCost'u - maliyet taşıma için.
+        /// Taslak durumunda henuz bilinmediginden 0'dır, Send() ile set edilir.
         /// </summary>
         public decimal UnitCostAtSend { get; private set; }
 
-        /// <summary>bkz. REST-176 - StockBatchAllocationSnapshot listesinin JSON serileştirmesi. Doğrudan kullanmayın, bkz. SourceBatchAllocations.</summary>
+        /// <summary>StockBatchAllocationSnapshot listesinin JSON serileştirmesi. Doğrudan kullanmayın, bkz. SourceBatchAllocations.</summary>
         public string? SourceBatchAllocationsJson { get; private set; }
 
         /// <summary>Gönderim anında hangi parti(ler)den ne kadar çekildiği - bkz. StockBatchAllocationSnapshot. Bu özellik eklenmeden ÖNCEki transferlerde boş liste.</summary>
@@ -80,7 +79,7 @@ namespace Restaurant.Inventory.Entities
             ReceivedQuantity = receivedQuantity;
         }
 
-        /// <summary>Teslim alınana kadar null. Gönderilenden az teslim alınırsa transfer kaybı (bkz. REST-172).</summary>
+        /// <summary>Teslim alınana kadar null. Gönderilenden az teslim alınırsa transfer kaybı.</summary>
         public decimal? TransferLossQuantity => ReceivedQuantity.HasValue ? SentQuantity - ReceivedQuantity.Value : null;
 
         /// <summary>Kayıp, kaynağın gönderim anındaki maliyetiyle değerlenir - StockCountLine.DifferenceAmount ile aynı yuvarlama kuralı.</summary>

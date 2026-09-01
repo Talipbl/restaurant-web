@@ -17,15 +17,15 @@ namespace Restaurant.Inventory
         Sale = 2,          // Satış (sipariş)
         Adjustment = 3,    // Düzeltme/sayım
         Waste = 4,         // Fire/kayıp
-        Return = 5,        // Müşteri iadesi (stok ARTIRIR) - bkz. REST-196: bu anlam DEĞİŞTİRİLMEDİ
-        Transfer = 6,      // Şubeler arası transfer (bkz. REST-147/170) - yalnızca StockTransfer belgesi üzerinden oluşur
-        Production = 7,    // Üretim/Prep (bkz. REST-175) - bileşen düşümü VE ara ürün girişi için; yalnızca ProductionOrder belgesi üzerinden oluşur
-        SupplierReturn = 8 // Tedarikçiye iade (bkz. REST-196) - stok AZALTIR, kabul fiyatı üzerinden değerlenir; yalnızca SupplierReturn belgesi üzerinden oluşur
+        Return = 5,        // Müşteri iadesi; stok artırır.
+        Transfer = 6,      // Şubeler arası transfer; yalnızca StockTransfer üzerinden oluşur.
+        Production = 7,    // Üretim/Prep; bileşen düşümü ve ara ürün girişi için.
+        SupplierReturn = 8 // Tedarikçiye iade; stok azaltır ve kabul fiyatı üzerinden değerlenir.
     }
 
     /// <summary>
-    /// Tedarikçiye iade nedeni (bkz. REST-196). SupplierReturnLine bazında tutulur - tek belgede
-    /// farklı malzemelerin farklı nedenleri olabilir (bkz. Order.WasteReason ile aynı granülerlik).
+    /// Tedarikçiye iade nedenini belirtir.
+    /// SupplierReturnLine bazında tutulur.
     /// </summary>
     public enum SupplierReturnReasonType
     {
@@ -37,12 +37,8 @@ namespace Restaurant.Inventory
     }
 
     /// <summary>
-    /// Şubeler arası stok transferi (bkz. REST-147/171) belge yaşam döngüsü. Geçerli geçişler:
-    /// Taslak -> Gönderildi | İptal
-    /// Gönderildi -> TeslimAlındı | İptal
-    /// TeslimAlındı / İptal -> terminal, geçiş yok
-    /// Gönderildi ile TeslimAlındı arasındaki miktar "yolda" sayılır - hiçbir şubenin stoğunda
-    /// görünmez (kaynakta gönderimde düşülür, hedefte ancak teslim almada eklenir).
+    /// Şubeler arası stok transferi belge yaşam döngüsü.
+    /// Taslak, Gönderildi, TeslimAlındı ve İptal durumları vardır.
     /// </summary>
     public enum StockTransferStatus
     {
@@ -53,13 +49,8 @@ namespace Restaurant.Inventory
     }
 
     /// <summary>
-    /// Satın alma siparişinin (PurchaseOrder) asıl yaşam döngüsü (bkz. REST-143/153).
-    /// Geçerli geçişler (bkz. PurchaseOrder geçiş matrisi):
-    /// Taslak -> Onay Bekliyor | İptal
-    /// Onay Bekliyor -> Taslak | Onaylandı | İptal
-    /// Onaylandı -> Taslak | Gönderildi | İptal
-    /// Gönderildi -> Kapalı | İptal
-    /// Kapalı / İptal -> terminal, geçiş yok
+    /// Satın alma siparişinin yaşam döngüsünü belirtir.
+    /// Taslak, Onay Bekliyor, Onaylandı, Gönderildi, Kapalı ve İptal durumları vardır.
     /// </summary>
     public enum PurchaseOrderStatus
     {
@@ -72,8 +63,8 @@ namespace Restaurant.Inventory
     }
 
     /// <summary>
-    /// Otomatik sipariş önerisinde (bkz. REST-145) bir öneri satırı için tedarikçinin nasıl
-    /// seçildiği - ekranda gerekçe olarak gösterilir, kullanıcı yine de değiştirebilir.
+    /// Otomatik sipariş önerisinde tedarikçi seçim nedenini belirtir.
+    /// Kullanıcı gerekirse değiştirebilir.
     /// </summary>
     public enum OrderSuggestionSupplierSelectionReason
     {
@@ -84,10 +75,8 @@ namespace Restaurant.Inventory
     }
 
     /// <summary>
-    /// Envanter sayımı (bkz. REST-146) oturum yaşam döngüsü. Geçerli geçişler:
-    /// Taslak -> Sayımda | İptal
-    /// Sayımda -> Onaylandı | İptal
-    /// Onaylandı / İptal -> terminal, geçiş yok
+    /// Envanter sayımı oturum yaşam döngüsünü belirtir.
+    /// Taslak, Sayımda, Onaylandı ve İptal durumları vardır.
     /// </summary>
     public enum StockCountStatus
     {

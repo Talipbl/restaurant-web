@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Inventory.Dtos.SupplierReturnDtos
 {
-    /// <summary>bkz. REST-196 - "iade tutarı tedarikçi bazında raporlanır" kriteri. Cari hesap entegrasyonu kapsam dışı, yalnızca tutar.</summary>
+    /// <summary>Tedarikçi bazında iade tutarı özetidir.</summary>
     public class SupplierReturnSupplierSummaryDto
     {
         public Guid SupplierId { get; set; }

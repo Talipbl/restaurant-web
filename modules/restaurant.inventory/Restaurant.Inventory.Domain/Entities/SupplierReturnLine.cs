@@ -5,15 +5,14 @@ using Volo.Abp;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// SupplierReturn'ün owned koleksiyonu (bkz. GoodsReceiptLine - aynı desen). Bir iade belgesi
-    /// oluşturulduktan sonra satırları DEĞİŞTİRİLEMEZ.
+    /// SupplierReturn's owned koleksiyonu. Bir iade belgesi oluşturulduktan sonra satırları DEĞİŞTİRİLEMEZ.
     /// </summary>
     [Owned]
     public class SupplierReturnLine
     {
         public int Id { get; private set; }
 
-        /// <summary>Bağlı olduğu GoodsReceiptLine.Id - miktar sınırı ve kabul fiyatı buradan gelir (bkz. REST-196).</summary>
+        /// <summary>Bağlı olduğu GoodsReceiptLine.Id - miktar sınırı ve kabul fiyatı buradan gelir.</summary>
         public int GoodsReceiptLineId { get; private set; }
 
         public Guid IngredientDefinitionId { get; private set; }
@@ -24,8 +23,7 @@ namespace Restaurant.Inventory.Entities
         public string PurchaseUnitCode { get; private set; }
 
         /// <summary>
-        /// bkz. REST-196 - GoodsReceiptLine.UnitPrice'tan CREATE ANINDA kopyalanır: iade, İADE
-        /// ANINDAKİ güncel ağırlıklı ortalama DEĞİL, malın KABUL EDİLDİĞİ fiyat üzerinden değerlenir.
+        /// GoodsReceiptLine.UnitPrice'tan CREATE ANINDA kopyalanır: malın KABUL EDİLDİĞİ fiyat üzerinden değerlenir.
         /// </summary>
         public decimal UnitCostAtReceipt { get; private set; }
 
@@ -34,7 +32,7 @@ namespace Restaurant.Inventory.Entities
         /// <summary>Yalnızca ReasonType=Other iken dolu (zorunlu).</summary>
         public string? ReasonNote { get; private set; }
 
-        /// <summary>Quantity * UnitCostAtReceipt, 2 ondalığa yuvarlanmış (bkz. GoodsReceiptLine.LineNetAmount - aynı desen).</summary>
+        /// <summary>Quantity * UnitCostAtReceipt, 2 ondalığa yuvarlanmış.</summary>
         public decimal LineAmount { get; private set; }
 
         private SupplierReturnLine() { }

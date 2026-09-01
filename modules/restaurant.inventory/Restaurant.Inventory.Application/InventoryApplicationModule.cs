@@ -17,10 +17,8 @@ namespace Restaurant.Inventory;
     typeof(AbpDddApplicationModule),
     typeof(AbpIdentityDomainModule),
     typeof(AbpEventBusModule),
-    // bkz. REST-264 - StockCountAppService artık IOrderAppService'i DEĞİL, Shared'ın sözleşmesini
-    // (IOpenOrderCountProvider) enjekte ediyor; bu satır SADECE OrderFeatures.GroupName sabiti
-    // (feature-check, bkz. REST-260/262) için kalıyor - Recipe↔Inventory/Product→Recipe döngüleri
-    // İLE AYNI şekilde bu tur KAPSAM DIŞI bırakıldı (REST-264 kararı).
+    // StockCountAppService artık IOrderAppService yerine Shared sözleşmesini kullanır.
+    // Bu satır yalnızca OrderFeatures.GroupName sabiti için kalır; bu tur kapsam dışı bırakıldı.
     typeof(OrderApplicationContractsModule)
 )]
 public class InventoryApplicationModule : AbpModule

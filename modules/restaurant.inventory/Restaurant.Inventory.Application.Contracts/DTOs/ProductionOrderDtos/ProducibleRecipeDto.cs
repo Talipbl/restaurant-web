@@ -3,9 +3,8 @@ using System;
 namespace Restaurant.Inventory.Dtos.ProductionOrderDtos
 {
     /// <summary>
-    /// Üretim ekranındaki reçete seçim dropdown'ı için: yalnızca OutputIngredientDefinitionId'si
-    /// dolu (bkz. Recipe.OutputIngredientDefinitionId - REST-175) ve o anki şubede geçerli
-    /// reçeteler listelenir.
+    /// Üretim ekranında seçilebilir reçeteleri temsil eder.
+    /// Yalnızca çıktı malzemesi olan ve mevcut şubede geçerli reçeteler listelenir.
     /// </summary>
     public class ProducibleRecipeDto
     {

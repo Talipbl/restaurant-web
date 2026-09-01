@@ -1,6 +1,7 @@
 namespace Restaurant.Inventory.Dtos.AllergenDtos
 {
-    /// <summary>bkz. REST-179 - 1 satış birimi (porsiyon) başına besin değeri. Herhangi bir alan null ise o alan için eksik veri var demektir.</summary>
+    /// <summary>1 satış birimi başına besin değerlerini tutar.
+    /// Herhangi bir alan null ise ilgili veri eksiktir.</summary>
     public class NutritionInfoDto
     {
         public decimal? Calories { get; set; }

@@ -3,8 +3,8 @@ using Volo.Abp.Reflection;
 namespace Restaurant.Inventory.Permissions;
 
 /// <summary>
-/// Satın Alma & Tedarik (Procurement) izin grubu - Inventory'den ayrı, çünkü satın alma
-/// onaylama gibi eylemler ayrı bir rol/yetki kümesine hitap edebilir (bkz. REST-143/155).
+/// Satın Alma ve Tedarik izin grubu.
+/// Ayrı rollerle yönetilebilir.
 /// </summary>
 public class ProcurementPermissions
 {
@@ -20,8 +20,8 @@ public class ProcurementPermissions
         public const string SubmitForApproval = Default + ".SubmitForApproval";
 
         /// <summary>
-        /// Onaylama, oluşturma/düzenleme izninden AYRI tutulur (bkz. REST-153). Tutar bazında
-        /// onay limiti / çok kademeli onay Faz 2 kapsamı DIŞINDA - tek kademeli izin kontrolü.
+        /// Onaylama, oluşturma ve düzenleme izninden ayrıdır.
+        /// Tek kademeli izin kontrolü kullanılır.
         /// </summary>
         public const string Approve = Default + ".Approve";
 
@@ -31,7 +31,8 @@ public class ProcurementPermissions
         public const string Cancel = Default + ".Cancel";
     }
 
-    /// <summary>Mal kabul (bkz. REST-144/157/158). Belgeler immutable olduğundan Update/Delete yok.</summary>
+    /// <summary>Mal kabul izin grubu.
+    /// Belgeler immutable olduğundan Update/Delete yoktur.</summary>
     public static class GoodsReceipts
     {
         public const string Default = GroupName + ".GoodsReceipts";
@@ -39,7 +40,8 @@ public class ProcurementPermissions
         public const string Create = Default + ".Create";
     }
 
-    /// <summary>Tedarikçiye iade (bkz. REST-196). GoodsReceipts ile AYNI desen - belgeler immutable olduğundan Update/Delete yok.</summary>
+    /// <summary>Tedarikçiye iade izin grubu.
+    /// Belgeler immutable olduğundan Update/Delete yoktur.</summary>
     public static class SupplierReturns
     {
         public const string Default = GroupName + ".SupplierReturns";
@@ -48,8 +50,8 @@ public class ProcurementPermissions
     }
 
     /// <summary>
-    /// Otomatik sipariş önerisi (bkz. REST-145). Siparişe dönüştürme, PurchaseOrders.Create
-    /// (ve satır eklendiği için Update) iznini de gerektirir - ayrı bir Create izni tanımlanmaz.
+    /// Otomatik sipariş önerisi izin grubu.
+    /// Siparişe dönüştürme için sipariş izinleri de gerekir.
     /// </summary>
     public static class OrderSuggestions
     {

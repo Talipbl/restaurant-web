@@ -36,9 +36,8 @@ namespace Restaurant.Inventory.Dtos.GoodsReceiptDtos
         public DateTime CreationTime { get; set; }
 
         /// <summary>
-        /// Bu belgenin oluşturulması sırasında üretilen, kalıcı olmayan uyarılar (fiyat sapması
-        /// eşiği aşımı, aşırı kabul) - bkz. REST-158. Belgeyle birlikte kaydedilmez, yalnızca
-        /// CreateAsync yanıtında kullanıcıya gösterilir.
+        /// Belge oluşturulurken üretilen geçici uyarılar.
+        /// Belgeyle birlikte kaydedilmez, yalnızca yanıtta gösterilir.
         /// </summary>
         public List<string> Warnings { get; set; } = new();
     }

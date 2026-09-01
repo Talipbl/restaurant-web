@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Inventory.Dtos.ProductionOrderDtos
 {
-    /// <summary>bkz. PreviewProductionOrderDto - tek bir bileşenin ihtiyaç satırı (stok değişmeden hesaplanan tahmin).</summary>
+    /// <summary>Tek bir bileşenin ihtiyaç satırını temsil eder.</summary>
     public class ProductionRequirementDto
     {
         public Guid IngredientDefinitionId { get; set; }
@@ -17,10 +17,10 @@ namespace Restaurant.Inventory.Dtos.ProductionOrderDtos
 
         public decimal GrossQuantity { get; set; }
 
-        /// <summary>bkz. REST-211 - kör sayım sırasında (şube donmuşken) ViewSystemStock izni olmayan kullanıcı için null döner.</summary>
+        /// <summary>Donmuş şubede ViewSystemStock izni yoksa null döner.</summary>
         public decimal? CurrentStock { get; set; }
 
-        /// <summary>bkz. REST-211 - CurrentStock ile aynı gizlilik kuralı.</summary>
+        /// <summary>CurrentStock ile aynı gizlilik kuralını uygular.</summary>
         public bool? IsStockSufficient { get; set; }
 
         public decimal EstimatedUnitCost { get; set; }

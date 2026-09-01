@@ -9,13 +9,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// Mal kabul (goods receipt) aggregate root'u - bir satın alma siparişine karşı, kısmen veya
-    /// tamamen yapılan bir teslim alma olayının belgesi (bkz. REST-144/157/158). StockTransaction
-    /// gibi, oluşturulduktan sonra DEĞİŞTİRİLMEZ (immutable) - stok/maliyet güncellemesi
-    /// (InventoryManager.AddStockAsync) ve PurchaseOrderLine.ReceivedQuantity artışı, bu belgenin
-    /// oluşturulmasıyla aynı işlemde AppService tarafında orkestre edilir (bkz.
-    /// GoodsReceiptAppService). Şube bazlıdır (IMultiOrganizationUnit) - PurchaseOrder ile aynı
-    /// şubede tutulur.
+    /// Satın alma siparişine bağlı mal kabul belgesi. Oluşturulduktan sonra değişmez ve şube bazlıdır.
     /// </summary>
     public class GoodsReceipt : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
@@ -23,7 +17,7 @@ namespace Restaurant.Inventory.Entities
 
         public DateTime ReceiptDate { get; private set; }
 
-        /// <summary>İrsaliye/fatura numarası (bkz. REST-158: "referans olarak saklanıyor").</summary>
+        /// <summary>İrsaliye veya fatura numarası.</summary>
         public string DocumentNumber { get; private set; }
 
         public string? Notes { get; private set; }
@@ -75,9 +69,7 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Kabul satırı ekler. Yalnızca belge ilk oluşturulurken (AppService.CreateAsync içinde,
-        /// insert'ten önce) çağrılmalıdır - GoodsReceipt daha sonra düzenlenemez (bkz. sınıf
-        /// doc comment'i), dolayısıyla bilinçli olarak "sonradan satır ekleme" API'si sunulmaz.
+        /// Kabul satırı ekler. Yalnızca belge oluşturulurken çağrılmalıdır.
         /// </summary>
         public GoodsReceiptLine AddLine(
             int purchaseOrderLineId,

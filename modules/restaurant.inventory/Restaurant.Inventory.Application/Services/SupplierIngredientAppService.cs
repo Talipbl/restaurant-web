@@ -14,9 +14,8 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Tedarikçi-malzeme fiyat listesi (REST-142). Fiyatlar tenant geneli IngredientDefinition
-    /// düzeyinde tutulur; şube stok kaydına (Ingredient) uygulanmadan önce para birimi kontrolü
-    /// GetCurrentPriceForIngredientAsync üzerinden yapılır.
+    /// Tedarikçi-malzeme fiyat listesini yönetir.
+    /// Fiyatlar tenant genelinde tutulur.
     /// </summary>
     public class SupplierIngredientAppService : AppService, ISupplierIngredientAppService
     {
@@ -273,9 +272,8 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Aynı tedarikçi+malzeme için açık uçlu bir fiyat varsa ve yeni fiyat ondan sonra
-        /// başlıyorsa, öncekini otomatik kapatır (bkz. REST-150). Overlap kontrolünün doğru
-        /// çalışabilmesi için değişiklik hemen kaydedilir.
+        /// Aynı tedarikçi ve malzeme için açık fiyat varsa, yenisi başlayınca önceki kapanır.
+        /// Değişiklik hemen kaydedilir.
         /// </summary>
         private async Task CloseOpenEndedPriceIfNeededAsync(SupplierIngredient newPrice)
         {

@@ -116,7 +116,7 @@ namespace Restaurant.Inventory.Services
                         throw new BusinessException(InventoryErrorCodes.QuantityMustBePositive);
                     }
 
-                    // bkz. REST-176: FEFO ile birden fazla partiye bölünebilir.
+                    // FEFO ile birden fazla partiye bölünebilir.
                     transactions = await _inventoryManager.ConsumeStockAsync(
                         ingredient.Id,
                         input.Quantity,
@@ -149,11 +149,8 @@ namespace Restaurant.Inventory.Services
                     break;
 
                 case StockTransactionType.Transfer:
-                    // REST-170: Serbest tek yönlü transfer fişi BİLEREK reddediliyor - karşı taraf
-                    // hareketsiz kalan bir çıkış/giriş oluşurdu, tam da REST-147'nin StockTransfer
-                    // belgesiyle çözdüğü sorun. Transfer hareketleri yalnızca StockTransferAppService
-                    // (bkz. REST-172, Send/Receive) üzerinden, birbirine belge/transfer numarasıyla
-                    // bağlı ÇİFT hareket olarak oluşur.
+                    // Serbest tek yönlü transfer fişi bilerek reddedilir; transfer hareketleri yalnızca
+                    // StockTransferAppService üzerinden, bağlı çift hareket olarak oluşur.
                     throw new BusinessException(InventoryErrorCodes.InvalidTransactionType);
 
                 default:
@@ -177,7 +174,7 @@ namespace Restaurant.Inventory.Services
             return ingredients.ToDictionary(i => i.Id, i => definitionNames.GetValueOrDefault(i.IngredientDefinitionId));
         }
 
-        /// <summary>bkz. REST-176 - liste ekranında hangi partiden geldiğini göstermek için (izlenmeyen kova dahil, o durumda BatchNumber/ExpirationDate null döner).</summary>
+        /// <summary>Listede stok hareketinin hangi partiden geldiğini gösterir.</summary>
         private async Task<Dictionary<Guid, StockBatch>> GetBatchesAsync(IEnumerable<StockTransaction> transactions)
         {
             var batchIds = transactions.Select(t => t.BatchId).Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();

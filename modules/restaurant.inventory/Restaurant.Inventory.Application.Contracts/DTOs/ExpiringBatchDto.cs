@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Inventory.Dtos
 {
-    /// <summary>bkz. REST-176 - SKT'si yaklaşan/geçen bir parti satırı.</summary>
+    /// <summary>SKT'si yaklaşan veya geçen parti satırı.</summary>
     public class ExpiringBatchDto
     {
         public Guid Id { get; set; }

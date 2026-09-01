@@ -15,19 +15,12 @@ namespace Restaurant.Inventory.Entities
         public decimal UnitCost { get; private set; } // İşlem anındaki birim maliyet
 
         /// <summary>
-        /// Order.OrderLine.Id - ReferenceNumber (sipariş no) birden fazla satırı ayırt edemediğinden
-        /// (aynı siparişte aynı malzemeyi kullanan birden fazla satır olabilir), hangi hareketin
-        /// hangi satırdan kaynaklandığını izlemek için eklendi (bkz. REST-135/195). Sipariş dışı
-        /// hareketlerde (alış, manuel düzeltme vs.) null kalır.
+        /// Sipariş satırını izlemek için kullanılır; sipariş dışı hareketlerde null kalır.
         /// </summary>
         public int? OrderLineId { get; private set; }
 
         /// <summary>
-        /// Bu hareketin hangi <see cref="StockBatch"/>'ten (parti veya izlenmeyen kova) geldiği/oraya
-        /// gittiği (bkz. REST-176) - OrderLineId ile AYNI gerekçe (REST-135/195): tek bir mantıksal
-        /// hareket (ör. bir satış) FEFO ile birden fazla partiye bölünebildiğinden, hangi hareketin
-        /// hangi partiden kaynaklandığını izlemek için. Parti takibi eklenmeden ÖNCEki (tarihi)
-        /// kayıtlarda null.
+        /// Hareketin bağlı olduğu parti; parti takibi yoksa null kalır.
         /// </summary>
         public Guid? BatchId { get; private set; }
 

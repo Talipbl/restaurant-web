@@ -4,9 +4,8 @@ using System.ComponentModel.DataAnnotations;
 namespace Restaurant.Inventory.Dtos.OrderSuggestionDtos
 {
     /// <summary>
-    /// Kullanıcının onayladığı (gerekirse tedarikçi/fiyatını değiştirdiği) tek bir öneri satırı -
-    /// bkz. REST-163 "kullanıcı [tedarikçi seçimini] değiştirebilir". Aynı SupplierId'ye sahip
-    /// satırlar tek bir taslak PurchaseOrder'da gruplanır (bkz. OrderSuggestionAppService.ConvertToPurchaseOrdersAsync).
+    /// Kullanıcının onayladığı tek bir öneri satırı.
+    /// Aynı tedarikçiye ait satırlar aynı taslak siparişte gruplanır.
     /// </summary>
     public class OrderSuggestionLineInputDto
     {
