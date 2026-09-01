@@ -9,11 +9,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Shared.Controllers
 {
     /// <summary>
-    /// bkz. REST-272 - kiracının KENDİ işletme profili. Onboarding wizard'ı (FED-174) ve
-    /// Ayarlar › İşletme Profili ekranı (FED-175) bu uçları kullanır.
-    ///
-    /// Host tarafı (tüm kiracıların profilleri) AYRI bir controller'da: bkz.
-    /// TenantProfileAdminController.
+    /// Kiracının kendi işletme profili uçları.
+    /// Host tarafı için ayrı bir controller vardır.
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [Authorize]
@@ -64,7 +61,7 @@ namespace Restaurant.Shared.Controllers
             return _tenantProfileAppService.UpdateChannelsAsync(input);
         }
 
-        /// <summary>bkz. REST-273 - yürürlükteki sözleşme sürümü ve metin adresleri.</summary>
+        /// <summary>Yürürlükteki sözleşme sürümü ve metin adresleri.</summary>
         [HttpGet("terms")]
         public Task<LegalTermsDto> GetTermsAsync()
         {

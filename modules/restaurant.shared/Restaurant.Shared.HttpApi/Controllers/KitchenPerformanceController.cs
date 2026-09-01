@@ -7,7 +7,7 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
 {
-    /// <summary>bkz. IKitchenPerformanceAppService sınıf üstü açıklaması (REST-229) - mutfak hazırlık süresi raporu.</summary>
+    /// <summary>Mutfak hazırlık süresi raporu.</summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/kitchen-performance")]

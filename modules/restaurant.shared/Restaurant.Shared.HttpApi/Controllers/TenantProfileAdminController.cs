@@ -11,16 +11,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Shared.Controllers
 {
     /// <summary>
-    /// bkz. REST-272 - host admin'in kiracı profillerine erişimi (FED-176).
-    ///
-    /// IsMetadataEnabled=false: TenantDomainController İLE AYNI gerekçe - host-only bir yönetim
-    /// yüzeyi olduğundan Swagger/api-definition'da yer almaz; kiracı geliştiricisinin hiç
-    /// çağıramayacağı işlemler genel API sözleşmesini kirletmesin. Bu bir GÜVENLİK önlemi
-    /// DEĞİLDİR - koruma SharedPermissions.TenantProfiles.ViewAll iznindedir ve o izin
-    /// MultiTenancySides.Host ile tanımlı olduğu için hiçbir kiracıya verilemez.
-    ///
-    /// Kiracının kendi profili AYRI controller'da (TenantProfileController) ve o Swagger'da
-    /// görünür.
+    /// Host admin için kiracı profili yönetimi.
+    /// Swagger'da gösterilmez.
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [Authorize]

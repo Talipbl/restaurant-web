@@ -9,12 +9,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Shared.Controllers
 {
     /// <summary>
-    /// bkz. REST-270 - ilk kurulum wizard'ının uçları (FED-174 bunları kullanır).
-    ///
-    /// Route öneki <c>/api/onboarding</c> RASTGELE DEĞİL: hem OnboardingEnforcementMiddleware'in
-    /// hem RequirePinSetupMiddleware'in muafiyet listesinde tam olarak bu önek var (REST-269).
-    /// Önek değiştirilirse wizard kendi uçlarına erişemez hale gelir ve kullanıcı kurulumu
-    /// bitiremez.
+    /// İlk kurulum wizard'ı için uçlar.
+    /// Route öneki sabittir.
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [Authorize]

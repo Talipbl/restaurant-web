@@ -23,7 +23,7 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.Property(x => x.FrozenReason).HasConversion<int?>();
 
-            // "Hangi şubeler donmuş" sorgusu bu index üzerinden çalışır (bkz. REST-207 kabul kriteri).
+            // Donmuş şube sorguları bu indeks üzerinden çalışır.
             b.HasIndex(x => x.IsStockFrozen)
                 .HasDatabaseName("IX_BranchOperationStates_IsStockFrozen");
         });
@@ -36,9 +36,7 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.Property(x => x.Status).HasConversion<int>();
 
-            // bkz. REST-215 - şube başına en fazla BİR Status=Open satırı olabilir; DomainService
-            // seviyesindeki kontrole (BusinessDayManager.OpenDayAsync) ek olarak DB tarafında da
-            // yarış koşullarına karşı korunur (filtreli benzersiz indeks - yalnızca Open satırları kapsar).
+            // Şube başına tek açık gün olabilir; veritabanı seviyesinde de korunur.
             b.HasIndex(x => new { x.OrganizationUnitId, x.Status })
                 .HasDatabaseName("IX_BusinessDays_OrganizationUnitId_Status")
                 .IsUnique()
@@ -68,8 +66,7 @@ public static class SharedDbContextModelCreatingExtensions
             b.Property(x => x.ExpectedCash).HasPrecision(18, 4);
             b.Property(x => x.Difference).HasPrecision(18, 4);
 
-            // bkz. REST-216 kabul kriteri - "aynı kasiyer için aynı anda tek açık oturum" (şube
-            // başına DEĞİL - bkz. BusinessDay'in OrganizationUnitId+Status indeksiyle KARŞILAŞTIR).
+            // Aynı kasiyer için aynı anda tek açık oturum olabilir.
             b.HasIndex(x => new { x.CashierUserId, x.Status })
                 .HasDatabaseName("IX_CashSessions_CashierUserId_Status")
                 .IsUnique()
@@ -108,17 +105,13 @@ public static class SharedDbContextModelCreatingExtensions
             b.Property(x => x.NetRevenueExcludingVat).HasPrecision(18, 4);
             b.Property(x => x.TotalCashDifference).HasPrecision(18, 4);
 
-            // bkz. REST-176 (StockTransferLine.SourceBatchAllocationsJson) ile AYNI gerekçe - açık bir
-            // HasColumnType VERİLMEZ - "nvarchar(max)" SQL Server'a özgüdür ve SQLite (test host'u)
-            // bunu "(max)" kısmında sözdizimi hatasıyla reddeder; sınırsız uzunluk için MaxLength
-            // belirtmeden bırakmak her iki sağlayıcıda da doğru varsayılana (nvarchar(max) / TEXT) düşer.
+            // Sağlayıcı bağımsız olması için sütun türü belirtilmez.
             b.Property(x => x.PaymentBreakdownJson).IsRequired();
             b.Property(x => x.ServiceTypeBreakdownJson).IsRequired();
             b.Property(x => x.SalesChannelBreakdownJson).IsRequired();
             b.Property(x => x.DepartmentBreakdownJson).IsRequired();
 
-            // bkz. REST-219 - bir BusinessDay'e en fazla BİR rapor karşılık gelir (DomainService
-            // seviyesindeki kontrole ek olarak DB'de de garanti altına alınır).
+            // Bir BusinessDay için tek rapor olabilir.
             b.HasIndex(x => x.BusinessDayId)
                 .HasDatabaseName("IX_DayEndReports_BusinessDayId")
                 .IsUnique();
@@ -159,8 +152,7 @@ public static class SharedDbContextModelCreatingExtensions
             b.Property(x => x.EventType).HasConversion<int>();
             b.Property(x => x.IpAddress).HasMaxLength(64);
 
-            // bkz. REST-234 - "başarısız PIN denemeleri terminal bazında sorgulanabiliyor" kabul
-            // kriteri; şube+kullanıcı+zaman kırılımlı sorgular bu indeksten yararlanır.
+            // Başarısız PIN denemeleri şube, kullanıcı ve zamana göre sorgulanır.
             b.HasIndex(x => new { x.OrganizationUnitId, x.UserId, x.EventType, x.CreationTime })
                 .HasDatabaseName("IX_SessionLockAuditLogs_OrganizationUnitId_UserId_EventType_CreationTime");
         });
@@ -195,7 +187,7 @@ public static class SharedDbContextModelCreatingExtensions
             b.Property(x => x.VerificationToken).HasMaxLength(64).IsRequired();
             b.Property(x => x.Status).HasConversion<int>();
 
-            // bkz. REST-239 kabul kriteri - aynı hostname iki kiracıya bağlanamaz.
+            // Aynı hostname yalnızca bir kiracıya bağlanabilir.
             b.HasIndex(x => x.Hostname)
                 .HasDatabaseName("IX_TenantDomains_Hostname")
                 .IsUnique();
@@ -237,7 +229,7 @@ public static class SharedDbContextModelCreatingExtensions
             b.Property(x => x.Website).HasMaxLength(TenantProfileConsts.MaxWebsiteLength);
             b.Property(x => x.InstagramHandle).HasMaxLength(TenantProfileConsts.MaxInstagramHandleLength);
 
-            // bkz. REST-273 - onayın kanıtı: hangi sürüm, ne zaman, hangi IP, kim.
+            // Onayın sürümü ve kabul bilgileri saklanır.
             b.Property(x => x.TermsVersion).HasMaxLength(TenantProfileConsts.MaxTermsVersionLength);
             b.Property(x => x.TermsAcceptedIp).HasMaxLength(TenantProfileConsts.MaxIpAddressLength);
 
@@ -247,7 +239,7 @@ public static class SharedDbContextModelCreatingExtensions
             ConfigureAddress(b.OwnsOne(x => x.BusinessAddress), "BusinessAddress");
             ConfigureAddress(b.OwnsOne(x => x.BillingAddress), "BillingAddress");
 
-            // bkz. REST-271 kabul kriteri - kiracı başına en fazla bir profil.
+            // Kiracı başına tek profil olabilir.
             b.HasIndex(x => x.TenantId)
                 .HasDatabaseName("IX_TenantProfiles_TenantId")
                 .IsUnique();

@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
 {
-    /// <summary>bkz. ICashSessionAppService sınıf üstü açıklaması (REST-216) - kasa oturumu açma/kapama ve nakit giriş/çıkış hareketleri.</summary>
+    /// <summary>Kasa oturumu açma, kapama ve nakit hareketleri.</summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/cash-sessions")]
@@ -69,21 +69,21 @@ namespace Restaurant.Shared.Controllers
             return await _cashSessionAppService.AddMovementAsync(cashSessionId, input);
         }
 
-        /// <summary>bkz. REST-220 - kasa raporu: verilen iş günü aralığındaki KAPANMIŞ oturumların mutabakat satırları.</summary>
+        /// <summary>İş günü aralığındaki kapanmış oturumların mutabakat satırları.</summary>
         [HttpGet("report")]
         public async Task<PagedResultDto<CashSessionReportItemDto>> GetSessionReportAsync([FromQuery] GetCashSessionReportInput input)
         {
             return await _cashSessionAppService.GetSessionReportAsync(input);
         }
 
-        /// <summary>bkz. REST-220 - kasiyer/vardiya bazında karşılaştırma.</summary>
+        /// <summary>Kasiyer ve vardiya bazında karşılaştırma.</summary>
         [HttpGet("report/cashier-comparison")]
         public async Task<List<CashierComparisonDto>> GetCashierComparisonAsync([FromQuery] GetCashSessionReportInput input)
         {
             return await _cashSessionAppService.GetCashierComparisonAsync(input);
         }
 
-        /// <summary>bkz. REST-220 kabul kriteri "Dışa aktarım" - GetSessionReportAsync İLE AYNI filtre, tam liste, UTF-8 CSV.</summary>
+        /// <summary>Raporu tam liste olarak UTF-8 CSV'ye aktarır.</summary>
         [HttpGet("report/export")]
         public async Task<FileContentResult> ExportSessionReportAsync([FromQuery] GetCashSessionReportInput input)
         {
