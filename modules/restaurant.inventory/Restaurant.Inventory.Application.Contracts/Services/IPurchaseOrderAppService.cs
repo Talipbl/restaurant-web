@@ -13,8 +13,8 @@ namespace Restaurant.Inventory.Services
         Task<PagedResultDto<PurchaseOrderDto>> GetListAsync(GetPurchaseOrderListDto input);
 
         /// <summary>
-        /// O anki (ambient) şubede Taslak durumunda yeni bir sipariş açar; sipariş numarası
-        /// otomatik üretilir (bkz. REST-152).
+        /// O anki şubede Taslak sipariş açar.
+        /// Sipariş numarası otomatik üretilir.
         /// </summary>
         Task<PurchaseOrderDto> CreateAsync(CreatePurchaseOrderDto input);
 
@@ -34,8 +34,8 @@ namespace Restaurant.Inventory.Services
         Task<PurchaseOrderDto> SubmitForApprovalAsync(Guid id);
 
         /// <summary>
-        /// Onay Bekliyor -> Onaylandı. Onaylama izni (Procurement.PurchaseOrders.Approve),
-        /// oluşturma/düzenleme izninden ayrıdır (bkz. REST-153).
+        /// Onay Bekliyor -> Onaylandı.
+        /// Onaylama izni oluşturma ve düzenlemeden ayrıdır.
         /// </summary>
         Task<PurchaseOrderDto> ApproveAsync(Guid id);
 

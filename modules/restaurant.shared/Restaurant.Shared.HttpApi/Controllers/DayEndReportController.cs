@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
 {
-    /// <summary>bkz. IDayEndReportAppService sınıf üstü açıklaması (REST-219) - gün sonu (Z) raporu görüntüleme/listeleme/dışa aktarım.</summary>
+    /// <summary>Gün sonu raporu görüntüleme, listeleme ve dışa aktarma.</summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/day-end-reports")]
@@ -34,14 +34,14 @@ namespace Restaurant.Shared.Controllers
             return await _dayEndReportAppService.GetListAsync(input);
         }
 
-        /// <summary>bkz. REST-219 kabul kriteri - yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir; ayrı ve işaretli bir işlem.</summary>
+        /// <summary>Yalnızca kapanmış bir günün raporu yeniden hesaplanabilir.</summary>
         [HttpPost("{id}/regenerate")]
         public async Task<DayEndReportDto> RegenerateAsync(Guid id)
         {
             return await _dayEndReportAppService.RegenerateAsync(id);
         }
 
-        /// <summary>bkz. REST-219 kabul kriteri "Yazdırma / dışa aktarım desteği".</summary>
+        /// <summary>Raporu yazdırma ve dışa aktarma desteği.</summary>
         [HttpGet("{id}/export")]
         public async Task<FileContentResult> ExportAsync(Guid id)
         {

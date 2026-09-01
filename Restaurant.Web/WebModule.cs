@@ -1,4 +1,4 @@
-using Localization.Resources.AbpUi;
+﻿using Localization.Resources.AbpUi;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -32,6 +32,7 @@ using Restaurant.Web.Localization;
 using Restaurant.Web.Menus;
 using Restaurant.Web.MultiTenancy;
 using Restaurant.Shared.MultiTenancy;
+using Restaurant.Shared.Onboarding;
 using Restaurant.Web.Settings;
 using System.Net;
 using System.Threading.RateLimiting;
@@ -91,6 +92,7 @@ using Volo.Abp.UI.Navigation;
 using Volo.Abp.UI.Navigation.Urls;
 using Volo.Abp.Validation.Localization;
 using Volo.Abp.VirtualFileSystem;
+using System.Reflection;
 
 namespace Restaurant.Web;
 
@@ -243,6 +245,8 @@ public class WebModule : AbpModule
         ConfigureStudio(hostingEnvironment);
         ConfigureAuthentication(context);
         ConfigureForwardedHeaders(context.Services, configuration);
+        ConfigureLegalTerms(context.Services, configuration);
+        ConfigureOnboarding(context.Services, configuration);
         ConfigureMultiTenancy(hostingEnvironment, configuration);
         ConfigureUrls(configuration);
         ConfigureBundles();
@@ -359,6 +363,16 @@ public class WebModule : AbpModule
         });
     }
 
+    private static void ConfigureOnboarding(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<OnboardingEnforcementOptions>(configuration.GetSection(OnboardingEnforcementOptions.SectionName));
+    }
+
+    private static void ConfigureLegalTerms(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<LegalTermsOptions>(configuration.GetSection(LegalTermsOptions.SectionName));
+    }
+
     // "Proxy arkasında Request.Host gerçek istemci host'unu verir" ve
     // "X-Forwarded-Host güvenilmeyen bir kaynaktan geldiğinde dikkate alınmaz".
     // Dağıtım altyapısı netleştiğinde App:KnownProxies (Caddy'nin IP'si) veya
@@ -411,8 +425,27 @@ public class WebModule : AbpModule
                 // CORS preflight istekleri işlevsel API trafiği değildir. Bunları
                 // sınırlamak, tarayıcıda gerçek 429 yanıtının CORS hatası olarak
                 // görünmesine neden olur.
-                if (HttpMethods.IsOptions(context.Request.Method)
-                    || !IsExposedApplicationServiceRequest(context.Request.Path))
+                if (HttpMethods.IsOptions(context.Request.Method))
+                {
+                    return RateLimitPartition.GetNoLimiter("infrastructure");
+                }
+
+                // Onboarding davetleri için ayrı bir kota uygulanır. Bu, kötü niyetli kullanıcıların 
+                // onboarding davetlerini spam yapmasını önlemeye yardımcı olur.
+                if (context.Request.Path.StartsWithSegments(OnboardingEnforcementPolicy.OnboardingPath))
+                {
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        "onboarding-invite:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true
+                        });
+                }
+
+                if (!IsExposedApplicationServiceRequest(context.Request.Path))
                 {
                     return RateLimitPartition.GetNoLimiter("infrastructure");
                 }
@@ -465,6 +498,7 @@ public class WebModule : AbpModule
         {
             options.IsDynamicClaimsEnabled = true;
             options.DynamicContributors.Add(typeof(SessionLockDynamicClaimsContributor));
+            options.DynamicContributors.Add(typeof(OnboardingDynamicClaimsContributor));
         });
     }
 
@@ -629,6 +663,7 @@ public class WebModule : AbpModule
                     In = ParameterLocation.Header,
                     Description = "Enter your JWT Bearer token. Example: eyJhbGciOi..."
                 });
+
                 options.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
                     {
@@ -742,6 +777,9 @@ public class WebModule : AbpModule
         app.UseAuthorization();
 
         app.UseMiddleware<CurrentOrganizationUnitMiddleware>();
+
+        app.UseMiddleware<OnboardingEnforcementMiddleware>();
+
         app.UseMiddleware<RequirePinSetupMiddleware>();
 
         app.UseSwagger();

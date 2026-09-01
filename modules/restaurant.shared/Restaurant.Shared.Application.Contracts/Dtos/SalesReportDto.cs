@@ -1,12 +1,12 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Restaurant.Shared.Dtos
 {
     /// <summary>
-    /// bkz. REST-222 - "bugün ne sattık" düz dökümü (REST-187 menü mühendisliği analitik aracından
+    /// "bugün ne sattık" düz dökümü (menü mühendisliği analitik aracından
     /// FARKLI - burada kadran/eşik yok, yalnızca beş kırılım ekseni). Order.GetBusinessDayLineSalesAsync
-    /// (REST-219'un GetBusinessDaySalesSummaryAsync'i İLE PARALEL, ondan BAĞIMSIZ bir sorgu) ile
+    /// (un GetBusinessDaySalesSummaryAsync'i İLE PARALEL, ondan BAĞIMSIZ bir sorgu) ile
     /// gelen ham satırlar, burada (Shared - Department/Category'yi bilen taraf) beş eksende gruplanır.
     /// </summary>
     public class SalesReportDto
@@ -54,7 +54,7 @@ namespace Restaurant.Shared.Dtos
         public SalesAmountsDto Amounts { get; set; } = new();
     }
 
-    /// <summary>DepartmentId=null - bkz. VariantDepartmentDto (REST-218/219): "atanmamış" sessizce bir varsayılana düşürülmez, kendi grubunda toplanır.</summary>
+    /// <summary>DepartmentId=null - "atanmamış" sessizce bir varsayılana düşürülmez, kendi grubunda toplanır.</summary>
     public class DepartmentSalesReportItemDto
     {
         public Guid? DepartmentId { get; set; }
@@ -100,9 +100,8 @@ namespace Restaurant.Shared.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-222 kabul kriteri "Kombo tek kalem sayılır; bileşen dağılımı ayrı görünüm" - bu
-    /// yüzden SalesReportDto.ByVariant'ın İÇİNDE DEĞİL, TAMAMEN AYRI bir uç noktada (bkz.
-    /// ISalesReportAppService.GetComboComponentBreakdownAsync) döner.
+    /// Kabul kriteri "Kombo tek kalem sayılır; bileşen dağılımı ayrı görünüm" - bu
+    /// yüzden SalesReportDto.ByVariant'ın İÇİNDE DEĞİL, TAMAMEN AYRI bir uç noktada (ISalesReportAppService.GetComboComponentBreakdownAsync) döner.
     /// </summary>
     public class ComboComponentBreakdownDto
     {

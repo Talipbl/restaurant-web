@@ -5,13 +5,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// bkz. REST-231 - kullanıcının oturumunun (aynı cihazda) kilitli olup olmadığı. PIN altyapısı
-    /// (REST-230, <see cref="UserPin"/>) İLE AYNI kimliklendirici deseni: Id, kullanıcının Guid'i
-    /// ile AYNIDIR - kullanıcı başına en fazla bir satır olabilir.
-    ///
-    /// Bu satırın varlığı ABP Dynamic Claims tarafından HER İSTEKTE okunur (bkz.
-    /// SessionLockDynamicClaimsContributor) - kilit, cookie/token'a gömülü statik bir claim DEĞİL,
-    /// sunucu tarafında anlık olarak sorgulanan bir state'tir.
+    /// Kullanıcının oturum kilitleme durumunu temsil eden bir varlık. Bu, kullanıcıların oturumlarını kilitlemek veya kilidini açmak için kullanılabilir.
     /// </summary>
     public class UserSessionLock : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

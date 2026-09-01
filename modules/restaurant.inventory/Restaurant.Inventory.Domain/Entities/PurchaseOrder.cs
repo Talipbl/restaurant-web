@@ -9,10 +9,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// Satın alma siparişi aggregate root'u (bkz. REST-143). Şube bazlıdır (IMultiOrganizationUnit) -
-    /// merkezi/çoklu şubeye tek siparişle mal alma Faz 2 kapsamı dışıdır (bkz. REST-152).
-    /// TotalNetAmount/TotalTaxAmount her zaman satırlardan (satır bazında yuvarlanmış tutarların
-    /// toplamı olarak) hesaplanır, dışarıdan set edilemez.
+    /// Satın alma siparişi. Oluşturulduktan sonra değişmez ve şube bazlıdır. Sipariş satırları <see cref="PurchaseOrderLine"/> üzerinde tutulur.
     /// </summary>
     public class PurchaseOrder : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
@@ -42,16 +39,11 @@ namespace Restaurant.Inventory.Entities
 
         public PurchaseOrderStatus Status { get; private set; }
 
-        /// <summary>Belge düzeyinde para birimi; tüm satırlar bu para biriminde kabul edilir (bkz. REST-152).</summary>
+        /// <summary>Belge düzeyinde para birimi; tüm satırlar bu para biriminde kabul edilir.</summary>
         public string Currency { get; private set; }
 
         public string? Notes { get; private set; }
 
-        /// <summary>
-        /// Onaylayan kullanıcı/zaman - RevertToDraft() ile Taslak'a dönülse dahi TEMİZLENMEZ,
-        /// bir önceki onayın izi audit amacıyla korunur (bkz. REST-153: "onay geri alındığında
-        /// kim/ne zaman bilgisi audit'te kalıyor"). Yeniden onaylandığında üzerine yazılır.
-        /// </summary>
         public Guid? ApprovedByUserId { get; private set; }
 
         public DateTime? ApprovedAt { get; private set; }
@@ -125,7 +117,7 @@ namespace Restaurant.Inventory.Entities
             Notes = notes;
         }
 
-        #region Satır ekleme/çıkarma/güncelleme (yalnızca Taslak/Onay Bekliyor - bkz. REST-153)
+        #region Satır ekleme/çıkarma/güncelleme
 
         public PurchaseOrderLine AddLine(
             Guid ingredientDefinitionId,
@@ -172,7 +164,7 @@ namespace Restaurant.Inventory.Entities
 
         #endregion
 
-        #region Durum akışı (bkz. REST-153)
+        #region Durum akışı
 
         public void SubmitForApproval()
         {
@@ -248,7 +240,7 @@ namespace Restaurant.Inventory.Entities
 
         #endregion
 
-        #region Mal kabul entegrasyonu (bkz. REST-158)
+        #region Mal kabul entegrasyonu
 
         /// <summary>
         /// Bir GoodsReceiptLine'ın kabul ettiği miktarı, ait olduğu sipariş satırına işler.

@@ -47,10 +47,10 @@ namespace Restaurant.Inventory.Dtos
 
         public List<CreateIngredientUnitConversionDto> UnitConversions { get; set; }
 
-        /// <summary>bkz. REST-179 - AllergenType enum değer adları (ör. "Gluten", "Milk").</summary>
+        /// <summary>AllergenType enum değer adları (ör. "Gluten", "Milk").</summary>
         public List<string> AllergenNames { get; set; } = new();
 
-        /// <summary>bkz. REST-179 - "per base unit" (UnitCost ile aynı konvansiyon).</summary>
+        /// <summary>Besin değeri base unit başınadır.</summary>
         public decimal? CaloriesPerBaseUnit { get; set; }
         public decimal? ProteinPerBaseUnit { get; set; }
         public decimal? FatPerBaseUnit { get; set; }

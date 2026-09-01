@@ -17,6 +17,9 @@ public static class SharedErrorCodes
     public const string BranchAlreadyFrozen = "Shared:BranchOperation:AlreadyFrozen";
     public const string BranchStockFrozen = "Shared:BranchOperation:StockFrozen";
 
+    /// <summary>Dondurmayı koymayan bir akış çözmeye çalıştı.</summary>
+    public const string BranchFreezeOwnerMismatch = "Shared:BranchOperation:FreezeOwnerMismatch";
+
     /* ========================================
      * BUSINESS DAY
      * ======================================== */
@@ -27,7 +30,7 @@ public static class SharedErrorCodes
     public const string BusinessDayAlreadyClosed = "Shared:BusinessDay:AlreadyClosed";
     public const string BusinessDayInvalidStartHour = "Shared:BusinessDay:InvalidStartHour";
 
-    /// <summary>bkz. REST-216 - açık kasa oturumu varken gün sonu alınamaz.</summary>
+    /// <summary>Açık kasa oturumu varken gün sonu alınamaz.</summary>
     public const string BusinessDayHasOpenCashSessions = "Shared:BusinessDay:HasOpenCashSessions";
 
     /* ========================================
@@ -47,7 +50,7 @@ public static class SharedErrorCodes
     public const string DayEndReportBusinessDayNotClosed = "Shared:DayEndReport:BusinessDayNotClosed";
 
     /* ========================================
-     * USER PIN (REST-230)
+     * USER PIN
      * ======================================== */
     public const string UserPinAlreadySet = "Shared:UserPin:AlreadySet";
     public const string UserPinNotSet = "Shared:UserPin:NotSet";
@@ -82,6 +85,49 @@ public static class SharedErrorCodes
     public const string TenantDomainRootDomainNotAllowed = "Shared:TenantDomain:RootDomainNotAllowed";
     public const string TenantDomainDuplicateHostname = "Shared:TenantDomain:DuplicateHostname";
     public const string TenantDomainNotFound = "Shared:TenantDomain:NotFound";
+
+    /* ========================================
+     * ONBOARDING
+     * ======================================== */
+    /// <summary>Davet token'ı doğrulaması kiracı bağlamı olmadan (host tarafında) yapılamaz.</summary>
+    public const string OnboardingTenantRequired = "Shared:Onboarding:TenantRequired";
+
+    /// <summary>Kurulumu tamamlamış bir kiracıya yeniden davet gönderilemez; link kalıcı bir arka kapıya dönüşürdü.</summary>
+    public const string OnboardingAlreadyCompleted = "Shared:Onboarding:AlreadyCompleted";
+
+    /// <summary>Adım sırası atlanamaz; ör. parola belirlenmeden PIN adımı gönderilemez.</summary>
+    public const string OnboardingStepOutOfOrder = "Shared:Onboarding:StepOutOfOrder";
+
+    /// <summary>Zorunlu adımlar tamamlanmadan wizard bitirilemez.</summary>
+    public const string OnboardingStepsIncomplete = "Shared:Onboarding:StepsIncomplete";
+
+    /* ========================================
+     * TENANT PROFILE
+     * ======================================== */
+    /// <summary>Profil kiracı bağlamı olmadan okunamaz/yazılamaz.</summary>
+    public const string TenantProfileTenantRequired = "Shared:TenantProfile:TenantRequired";
+
+    public const string TenantProfileInvalidContactEmail = "Shared:TenantProfile:InvalidContactEmail";
+    public const string TenantProfileInvalidBillingEmail = "Shared:TenantProfile:InvalidBillingEmail";
+    public const string TenantProfileInvalidPhone = "Shared:TenantProfile:InvalidPhone";
+
+    /// <summary>Vergi kimliği sağlama basamağını tutturmuyor (TCKN veya VKN algoritması).</summary>
+    public const string TenantProfileInvalidTaxNumber = "Shared:TenantProfile:InvalidTaxNumber";
+
+    /// <summary>Vergi kimliği verilmiş ama tüzel kişilik tipi seçilmemiş - hangi algoritmayla doğrulanacağı belirsiz.</summary>
+    public const string TenantProfileLegalEntityTypeRequired = "Shared:TenantProfile:LegalEntityTypeRequired";
+
+    public const string TenantProfileInvalidSeatCapacity = "Shared:TenantProfile:InvalidSeatCapacity";
+    public const string TenantProfileInvalidBranchCount = "Shared:TenantProfile:InvalidBranchCount";
+
+    /// <summary>İletişim e-postası girilmeden doğrulanmış olarak işaretlenemez.</summary>
+    public const string TenantProfileContactEmailMissing = "Shared:TenantProfile:ContactEmailMissing";
+
+    /// <summary>Sözleşme onayı sürümsüz kaydedilemez - hangi metnin kabul edildiği belirsiz kalırdı.</summary>
+    public const string TenantProfileTermsVersionRequired = "Shared:TenantProfile:TermsVersionRequired";
+
+    /// <summary>Gönderilen sözleşme sürümü güncel sürümle uyuşmuyor (ör. kullanıcı eski bir sayfayı açık bırakmış).</summary>
+    public const string TenantProfileTermsVersionMismatch = "Shared:TenantProfile:TermsVersionMismatch";
 
     /* ========================================
      * FEATURE MANAGEMENT

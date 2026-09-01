@@ -128,11 +128,8 @@ namespace Restaurant.Inventory.Services
 
                     // Recipe (varsayılan)
                     default:
-                        // bkz. REST-262 - Recipe feature kapalıysa reçete verisi sorgulanamaz/
-                        // güvenilemez; bu durum YENİ bir davranış dalı İCAT ETMEDEN "aktif reçete
-                        // bulunamadı" ile AYNI, zaten var olan karara (HandleMissingRecipeAsync)
-                        // yönlendirilir - InventorySettings.RejectSaleWithoutRecipe ayarı burada da
-                        // aynen geçerli olur (sessizce atla/hata fırlat kararı zaten tenant'a bırakılmış).
+                        // Recipe feature kapalıysa reçete verisi kullanılmaz; mevcut "aktif reçete
+                        // bulunamadı" kararı üzerinden ilerlenir.
                         if (!await _featureChecker.IsEnabledAsync(RecipeFeatures.GroupName))
                         {
                             await HandleMissingRecipeAsync(variant.Id);

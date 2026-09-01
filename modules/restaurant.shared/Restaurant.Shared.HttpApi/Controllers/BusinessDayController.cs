@@ -8,7 +8,7 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
 {
-    /// <summary>bkz. IBusinessDayAppService sınıf üstü açıklaması (REST-215) - o anki (ambient/header ile seçili) şube için iş günü açma/kapama ve gün başlangıç saati ayarı.</summary>
+    /// <summary>Seçili şube için iş günü açma, kapama ve başlangıç saati ayarı.</summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/business-days")]

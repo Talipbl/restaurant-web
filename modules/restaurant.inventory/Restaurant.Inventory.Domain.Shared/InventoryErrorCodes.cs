@@ -25,7 +25,7 @@ public static class InventoryErrorCodes
     public const string IngredientUsedInActiveRecipe = "Inventory:IngredientUsedInActiveRecipe";
 
     /* ========================================
-     * ORDER COMPLETED EVENT HANDLER (REST-104/136)
+     * ORDER COMPLETED EVENT HANDLER
      * ======================================== */
     public const string ProductHasNoActiveRecipeForSale = "Inventory:ProductHasNoActiveRecipeForSale";
 
@@ -50,7 +50,7 @@ public static class InventoryErrorCodes
     public const string QuantityMustBePositive = "Inventory:QuantityMustBePositive";
 
     /* ========================================
-     * SUPPLIER INGREDIENT APP SERVICE (REST-142)
+     * SUPPLIER INGREDIENT APP SERVICE
      * ======================================== */
     public const string InvalidPurchaseUnitForIngredient = "Inventory:InvalidPurchaseUnitForIngredient";
     public const string OverlappingSupplierIngredientPriceRange = "Inventory:OverlappingSupplierIngredientPriceRange";
@@ -59,7 +59,7 @@ public static class InventoryErrorCodes
     public const string SupplierIngredientValidToBeforeValidFrom = "Inventory:SupplierIngredientValidToBeforeValidFrom";
 
     /* ========================================
-     * PURCHASE ORDER (REST-143)
+     * PURCHASE ORDER
      * ======================================== */
     public const string InvalidPurchaseOrderStatusTransition = "Inventory:InvalidPurchaseOrderStatusTransition";
     public const string PurchaseOrderLineNotFound = "Inventory:PurchaseOrderLineNotFound";
@@ -73,7 +73,7 @@ public static class InventoryErrorCodes
     public const string PurchaseOrderHasReceivedGoods = "Inventory:PurchaseOrderHasReceivedGoods";
 
     /* ========================================
-     * GOODS RECEIPT (REST-144/157/158)
+     * GOODS RECEIPT
      * ======================================== */
     public const string GoodsReceiptQuantityMustBePositive = "Inventory:GoodsReceiptQuantityMustBePositive";
     public const string GoodsReceiptUnitPriceCannotBeNegative = "Inventory:GoodsReceiptUnitPriceCannotBeNegative";
@@ -82,12 +82,12 @@ public static class InventoryErrorCodes
     public const string DuplicateGoodsReceiptLineForPurchaseOrderLine = "Inventory:DuplicateGoodsReceiptLineForPurchaseOrderLine";
 
     /* ========================================
-     * ORDER SUGGESTIONS (REST-145/161/162/163)
+     * ORDER SUGGESTIONS
      * ======================================== */
     public const string OrderSuggestionConversionMustHaveAtLeastOneLine = "Inventory:OrderSuggestionConversionMustHaveAtLeastOneLine";
 
     /* ========================================
-     * STOCK COUNT (REST-146/164/165/166/167)
+     * STOCK COUNT
      * ======================================== */
     public const string InvalidStockCountStatusTransition = "Inventory:InvalidStockCountStatusTransition";
     public const string StockCountLineNotFound = "Inventory:StockCountLineNotFound";
@@ -99,7 +99,7 @@ public static class InventoryErrorCodes
     public const string StockCountBranchHasOpenOrders = "Inventory:StockCountBranchHasOpenOrders";
 
     /* ========================================
-     * STOCK TRANSFER (REST-147/170/171/172/173)
+     * STOCK TRANSFER
      * ======================================== */
     public const string StockTransferSourceEqualsDestination = "Inventory:StockTransferSourceEqualsDestination";
     public const string StockTransferNotEditableInCurrentStatus = "Inventory:StockTransferNotEditableInCurrentStatus";
@@ -115,7 +115,7 @@ public static class InventoryErrorCodes
     public const string StockTransferOnlyDestinationBranchCanCancel = "Inventory:StockTransferOnlyDestinationBranchCanCancel";
 
     /* ========================================
-     * PRODUCTION ORDER (REST-175)
+     * PRODUCTION ORDER
      * ======================================== */
     public const string ProductionTargetQuantityMustBePositive = "Inventory:ProductionTargetQuantityMustBePositive";
     public const string ProductionActualQuantityMustBePositive = "Inventory:ProductionActualQuantityMustBePositive";
@@ -123,12 +123,12 @@ public static class InventoryErrorCodes
     public const string RecipeNotStockTracked = "Inventory:RecipeNotStockTracked";
 
     /* ========================================
-     * STOCK BATCH / EXPIRATION TRACKING (REST-176)
+     * STOCK BATCH / EXPIRATION TRACKING
      * ======================================== */
     public const string BatchNumberRequiredWhenExpirationDateSet = "Inventory:BatchNumberRequiredWhenExpirationDateSet";
 
     /* ========================================
-     * SUPPLIER RETURN (REST-196)
+     * SUPPLIER RETURN
      * ======================================== */
     public const string SupplierReturnQuantityMustBePositive = "Inventory:SupplierReturnQuantityMustBePositive";
     public const string SupplierReturnMustHaveAtLeastOneLine = "Inventory:SupplierReturnMustHaveAtLeastOneLine";

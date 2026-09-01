@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Inventory.Dtos.CostReportDtos
 {
-    /// <summary>bkz. REST-178 - tek bir malzemenin maliyet geçmişi drill-down satırı.</summary>
+    /// <summary>Tek bir malzemenin maliyet geçmişi satırıdır.</summary>
     public class IngredientCostHistoryDto
     {
         public DateTime ChangedAt { get; set; }

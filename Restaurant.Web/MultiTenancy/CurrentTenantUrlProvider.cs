@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Configuration;
 using Restaurant.Shared.MultiTenancy;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.MultiTenancy;
@@ -11,6 +10,9 @@ public interface ICurrentTenantUrlProvider
     Task<string> GetRootUrlAsync();
 }
 
+/// <summary>
+/// Aktif olan kiracının kök URL'sini sağlayan servis.
+/// </summary>
 public class CurrentTenantUrlProvider : ICurrentTenantUrlProvider, ITransientDependency
 {
     private readonly ICurrentTenant _currentTenant;

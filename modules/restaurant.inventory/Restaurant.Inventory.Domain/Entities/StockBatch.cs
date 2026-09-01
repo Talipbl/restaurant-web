@@ -6,17 +6,8 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// Bir <see cref="Ingredient"/>'ın (şube stok kaydı) parti/SKT bazında bakiyesi (bkz. REST-176).
-    /// Değerleme birimi DEĞİLDİR - maliyet her zaman <see cref="Ingredient.UnitCost"/> ağırlıklı
-    /// ortalamasından okunur (KARAR 1), bu entity yalnızca fiziksel iz sürülebilirlik/SKT içindir.
-    ///
-    /// "İzlenmeyen kova" kuralı: <see cref="BatchNumber"/> VE <see cref="ExpirationDate"/> ikisi de
-    /// null olan TEK bir satır, bir ingredient'in parti bilgisi olmadan hareket eden stoğunu (parti
-    /// belirtilmeden yapılan alış/satış, sayım farkı, transfer) temsil eder - ayrı bir kod yolu
-    /// DEĞİL, aynı mekanizmanın parçasıdır. Bu sayede her zaman
-    /// SUM(StockBatch.Quantity WHERE IngredientId=X) == Ingredient.CurrentStock değişmezi
-    /// korunur (bkz. InventoryManager - her stok hareketi ya dated bir partiye ya izlenmeyen
-    /// kovaya yazılır, üçüncü bir yol yoktur).
+    /// Ingredient'in parti ve son kullanma tarihi bazındaki stok kaydıdır. Maliyet içermez;
+    /// yalnızca fiziksel iz sürülebilirlik içindir.
     /// </summary>
     public class StockBatch : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
@@ -61,13 +52,13 @@ namespace Restaurant.Inventory.Entities
 
         public bool IsExpired(DateTime asOf) => ExpirationDate.HasValue && ExpirationDate.Value < asOf.Date;
 
-        /// <summary>Yalnızca InventoryManager çağırmalı - miktar dışındaki tüm iş kuralları (yeterlilik, negatif stok politikası) orada uygulanır.</summary>
+        /// <summary>Yalnızca InventoryManager çağırmalı.</summary>
         internal void Increase(decimal quantity)
         {
             Quantity += quantity;
         }
 
-        /// <summary>Yalnızca InventoryManager çağırmalı - bkz. Increase.</summary>
+        /// <summary>Yalnızca InventoryManager çağırmalı.</summary>
         internal void Decrease(decimal quantity)
         {
             Quantity -= quantity;

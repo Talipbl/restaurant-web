@@ -12,9 +12,8 @@ namespace Restaurant.Inventory.Services
         Task<PagedResultDto<StockTransactionDto>> GetListAsync(GetStockTransactionListDto input);
 
         /// <summary>
-        /// bkz. REST-176 - Sale/Waste/Adjustment-eksik tipleri artık FEFO ile birden fazla partiye
-        /// bölünebildiğinden (her biri kendi StockTransaction satırı), birden fazla kayıt dönebilir.
-        /// Purchase/Return/Adjustment-fazla her zaman TEK satır döner.
+        /// Sale, Waste ve eksik Adjustment işlemleri FEFO nedeniyle birden fazla kayıt döndürebilir.
+        /// Purchase, Return ve fazla Adjustment tek kayıt döner.
         /// </summary>
         Task<List<StockTransactionDto>> CreateAsync(CreateStockTransactionDto input);
     }

@@ -1,10 +1,7 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
-using OrderEntity = Restaurant.Order.Entities.Order;
-using OrderSequenceEntity = Restaurant.Order.Entities.OrderSequence;
-using OrderTableEntity = Restaurant.Order.Entities.Table;
 using Restaurant.Products.Entities;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes;
@@ -12,6 +9,7 @@ using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.MultiTenancy;
+using Restaurant.Shared.Onboarding;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
@@ -22,6 +20,9 @@ using Volo.Abp.OpenIddict.EntityFrameworkCore;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.TenantManagement.EntityFrameworkCore;
+using OrderEntity = Restaurant.Order.Entities.Order;
+using OrderSequenceEntity = Restaurant.Order.Entities.OrderSequence;
+using OrderTableEntity = Restaurant.Order.Entities.Table;
 
 namespace Restaurant.Web.Data;
 
@@ -72,17 +73,11 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<PurchaseOrder> PurchaseOrders { get; set; }
 
     public DbSet<GoodsReceipt> GoodsReceipts { get; set; }
-
     public DbSet<SupplierReturn> SupplierReturns { get; set; }
-
     public DbSet<StockCount> StockCounts { get; set; }
-
     public DbSet<StockTransfer> StockTransfers { get; set; }
-
     public DbSet<ProductionOrder> ProductionOrders { get; set; }
-
     public DbSet<StockBatch> StockBatches { get; set; }
-
     public DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
 
     public DbSet<OrderEntity> Orders { get; set; }
@@ -90,28 +85,20 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<OrderTableEntity> Tables { get; set; }
 
     public DbSet<BranchOperationState> BranchOperationStates { get; set; }
-
     public DbSet<BusinessDay> BusinessDays { get; set; }
-
     public DbSet<BranchDaySettings> BranchDaySettings { get; set; }
-
     public DbSet<CashSession> CashSessions { get; set; }
-
     public DbSet<CashMovement> CashMovements { get; set; }
-
     public DbSet<DayEndReport> DayEndReports { get; set; }
 
     public DbSet<UserPin> UserPins { get; set; }
-
     public DbSet<UserSessionLock> UserSessionLocks { get; set; }
-
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
-
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
-
     public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
 
     public DbSet<TenantDomain> TenantDomains { get; set; }
+    public DbSet<TenantProfile> TenantProfiles { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

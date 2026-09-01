@@ -45,7 +45,8 @@ public class BranchOperationAppService_Tests : SharedIntegrationTestBase
                 frozenOu.Id, BranchFreezeReason.StockCount, referenceId: Guid.NewGuid(), frozenByUserId);
             await _branchOperationStateManager.FreezeAsync(
                 unfrozenOu.Id, BranchFreezeReason.StockCount, referenceId: null, frozenByUserId);
-            await _branchOperationStateManager.UnfreezeAsync(unfrozenOu.Id);
+            await _branchOperationStateManager.UnfreezeAsync(
+                unfrozenOu.Id, BranchFreezeReason.StockCount, expectedReferenceId: null);
 
             var result = await _branchOperationAppService.GetFrozenBranchesAsync();
 

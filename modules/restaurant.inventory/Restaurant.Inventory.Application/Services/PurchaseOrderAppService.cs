@@ -18,13 +18,8 @@ using Volo.Abp.Users;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Satın alma siparişi (PurchaseOrder) - bkz. REST-143. Durum akışı ve satır bütünlüğü
-    /// entity üzerinde (PurchaseOrder.cs) uygulanır; burada yalnızca yetkilendirme, çapraz
-    /// entity doğrulama (tedarikçi/malzeme var mı, alış birimi geçerli mi) ve DTO eşleme yapılır.
-    /// Tüm repository yazma çağrıları autoSave:true kullanır - Lines, ayrı tabloda tutulan owned
-    /// bir koleksiyon olduğundan (bkz. EF config), SaveChanges hemen çalışmazsa aynı işlem
-    /// içindeki (ör. testte tek bir WithUnitOfWorkAsync içinde art arda) bir sonraki GetAsync
-    /// sorgusu henüz veritabanına yazılmamış satırları göremeyip koleksiyonu boş sanabilir.
+    /// Satın alma siparişi uçları.
+    /// Yetkilendirme, çapraz doğrulama ve DTO eşleme burada yapılır.
     /// </summary>
     public class PurchaseOrderAppService : AppService, IPurchaseOrderAppService
     {

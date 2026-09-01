@@ -12,15 +12,8 @@ using Volo.Abp.Identity;
 namespace Restaurant.Shared.Security
 {
     /// <summary>
-    /// Yönetici tarafından parola sıfırlamanın tek yazma yolu ve parola olaylarının denetim
-    /// kaydının tek yazma yolu. UserPinManager (REST-230) İLE AYNI mimari desende: hash'leme
-    /// kendi şemamızla DEĞİL, ASP.NET Core Identity'nin (IdentityUserManager) kendi altyapısı
-    /// üzerinden yapılır.
-    ///
-    /// Kullanıcının KENDİ parolasını değiştirmesi bilinçli olarak burada DEĞİL - o akış ABP'nin
-    /// hazır <c>IProfileAppService.ChangePasswordAsync</c> ucunda kalır (mevcut parola doğrulaması,
-    /// dış sağlayıcı kontrolü ve parola politikası zaten orada doğru işliyor). Bu sınıf o akış
-    /// için yalnızca denetim kaydını yazar (bkz. <see cref="LogPasswordChangedBySelfAsync"/>).
+    /// Kullanıcı parolalarını değiştirmek ve parola değişikliklerini denetim kaydına almak için bir hizmettir.
+    /// Yönetici tarafından parola sıfırlama ve kullanıcı tarafından kendi parolasını değiştirme senaryolarını kapsar.
     /// </summary>
     public class UserPasswordManager : DomainService
     {
@@ -36,11 +29,7 @@ namespace Restaurant.Shared.Security
         }
 
         /// <summary>
-        /// Mevcut parolayı SORMADAN yeni parolayı belirler. Yetki ve şube kapsamı kontrolü BURADA
-        /// DEĞİL, çağıran AppService'tedir (bkz. SessionLockAuditLogAppService İLE AYNI ayrım).
-        ///
-        /// Parola politikası (uzunluk/karmaşıklık) ABP'nin <c>Abp.Identity.Password.*</c>
-        /// ayarlarından UserManager tarafından uygulanır - burada tekrar doğrulanmaz.
+        /// Yönetici tarafından bir kullanıcının parolasını sıfırlamak için kullanılır.
         /// </summary>
         public virtual async Task ResetPasswordAsync(
             Guid targetUserId,
@@ -57,25 +46,12 @@ namespace Restaurant.Shared.Security
 
             var user = await _userManager.GetByIdAsync(targetUserId);
 
-            // ÖNCE doğrula, SONRA yaz. ABP'nin kendi IdentityUserAppService.UpdateAsync'i bu ön
-            // doğrulamayı YAPMAZ ve doğrudan RemovePassword + AddPassword çiftini çağırır; o çift
-            // atomik DEĞİLDİR - politikayı ihlal eden bir parola verildiğinde ilki kalıcı olur,
-            // ikincisi patlar ve kullanıcı PAROLASIZ kalır. Bu davranış testle doğrulandı (bkz.
-            // UserPasswordManager_Tests.ResetPasswordAsync_Should_Not_Leave_The_User_Without_A_Password_When_Rejected).
-            //
-            // GeneratePasswordResetToken + ResetPassword yolu da atomiktir ama bir token
-            // sağlayıcısının kayıtlı olmasını ŞART koşar (host yapılandırmasına bağımlılık) -
-            // bu yüzden tercih edilmedi.
+            // Parola doğrulayıcıları (IdentityOptions.Password) tarafından belirlenen kurallara göre yeni parolanın geçerli olup olmadığını kontrol eder.
             await ValidatePasswordAsync(user, newPassword);
 
             (await _userManager.RemovePasswordAsync(user)).CheckErrors();
             (await _userManager.AddPasswordAsync(user, newPassword)).CheckErrors();
 
-            // Her iki çağrı da SecurityStamp'i döndürür (UpdatePasswordHash ->
-            // UpdateSecurityStampInternal); dinamik claim'ler açık olduğundan (bkz.
-            // WebModule.ConfigureAuthentication, IsDynamicClaimsEnabled) bu, hedef kullanıcının
-            // diğer oturumlarının düşmesi için yeterlidir - ayrı bir UpdateSecurityStampAsync
-            // çağrısı gereksiz ikinci bir yazma olurdu.
             user.SetLastPasswordChangeTime(Clock.Now);
             (await _userManager.UpdateAsync(user)).CheckErrors();
 
@@ -83,8 +59,32 @@ namespace Restaurant.Shared.Security
         }
 
         /// <summary>
-        /// ABP'nin kendi self-servis parola değiştirme akışı BAŞARILI olduktan sonra çağrılır.
-        /// Parolayı DEĞİŞTİRMEZ - yalnızca denetim kaydını yazar.
+        /// Kullanıcı için ilk parolayı ayarlamak için kullanılır. Bu, kullanıcı kaydı sırasında veya yönetici tarafından kullanıcı oluşturulduğunda çağrılabilir.
+        /// </summary>
+        public virtual async Task SetInitialPasswordAsync(
+            Guid userId,
+            string newPassword,
+            string? ipAddress = null)
+        {
+            var user = await _userManager.GetByIdAsync(userId);
+
+            await ValidatePasswordAsync(user, newPassword);
+
+            if (await _userManager.HasPasswordAsync(user))
+            {
+                (await _userManager.RemovePasswordAsync(user)).CheckErrors();
+            }
+
+            (await _userManager.AddPasswordAsync(user, newPassword)).CheckErrors();
+
+            user.SetLastPasswordChangeTime(Clock.Now);
+            (await _userManager.UpdateAsync(user)).CheckErrors();
+
+            await LogAsync(userId, userId, UserSecurityEventType.PasswordSetDuringOnboarding, ipAddress);
+        }
+
+        /// <summary>
+        /// Parola değişikliklerini denetim kaydına almak için kullanılır.
         /// </summary>
         public virtual Task LogPasswordChangedBySelfAsync(Guid userId, string? ipAddress = null)
         {
@@ -92,10 +92,7 @@ namespace Restaurant.Shared.Security
         }
 
         /// <summary>
-        /// UserManager&lt;TUser&gt;.ValidatePasswordAsync'in yaptığının aynısı (kayıtlı TÜM parola
-        /// doğrulayıcılarını çalıştırıp hataları BİRLEŞTİRİR) - o metot protected olduğundan
-        /// buradan çağrılamıyor. Hataların birleştirilmesi bilinçlidir: kullanıcı "en az 6 karakter"
-        /// ile "en az bir rakam" kurallarını ayrı ayrı denemek zorunda kalmamalı.
+        /// IdentityUserManager tarafından sağlanan parola doğrulayıcıları kullanarak yeni parolanın geçerliliğini kontrol eder.
         /// </summary>
         private async Task ValidatePasswordAsync(IdentityUser user, string newPassword)
         {

@@ -11,11 +11,7 @@ using Volo.Abp.Domain.Services;
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// bkz. REST-216 - CashSession/CashMovement'ın tek yazma/okuma yolu (BusinessDayManager -
-    /// REST-215 - ile AYNI desen). Beklenen nakit hesabı (açılış florası + nakit satış + nakit
-    /// girişleri - nakit çıkışları) cross-module bir girdi (Order'daki nakit satış toplamı)
-    /// gerektirdiğinden BURADA DEĞİL, CashSessionAppService.CloseAsync'te hesaplanıp
-    /// CloseSessionAsync'e hazır değer olarak geçirilir.
+    /// Kasa oturumları (cash sessions) ve hareketleri (cash movements) ile ilgili iş mantığını kapsar. Bu sınıf, oturum açma, kapama, hareket ekleme ve toplamları hesaplama gibi işlemleri sağlar.
     /// </summary>
     public class CashSessionManager : DomainService, ICashSessionGuard
     {
@@ -53,7 +49,7 @@ namespace Restaurant.Shared.Organizations
             }
         }
 
-        /// <summary>bkz. REST-215/216 bağımlılığı - gün sonu alınmadan önce şubede açık oturum kalmadığı doğrulanır.</summary>
+        /// <summary> Verilen organizasyon birimi için açık kasa oturumlarını döndürür. </summary>
         public virtual Task<List<CashSession>> GetOpenSessionsForBranchAsync(Guid organizationUnitId)
         {
             return _cashSessionRepository.GetListAsync(
@@ -100,7 +96,6 @@ namespace Restaurant.Shared.Organizations
             return session;
         }
 
-        /// <summary>CreatorId ABP audit tarafından otomatik doldurulur (bkz. CashMovement : CreationAuditedAggregateRoot).</summary>
         public virtual async Task<CashMovement> AddMovementAsync(
             Guid cashSessionId,
             CashMovementType type,
@@ -120,7 +115,7 @@ namespace Restaurant.Shared.Organizations
             return movement;
         }
 
-        /// <summary>bkz. REST-216 beklenen nakit formülü - kasa oturumundaki tüm hareketlerin (giriş - çıkış) toplamı.</summary>
+        /// <summary> Verilen kasa oturumu için nakit giriş ve çıkış toplamlarını döndürür. </summary>
         public virtual async Task<(decimal CashIn, decimal CashOut)> GetMovementTotalsAsync(Guid cashSessionId)
         {
             var movements = await _cashMovementRepository.GetListAsync(m => m.CashSessionId == cashSessionId);
@@ -132,9 +127,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. REST-220 - GetMovementTotalsAsync'in çoklu-oturum sürümü (kasa raporu N oturumu tek
-        /// seferde listelediğinden, oturum başına ayrı sorgu yerine). Hiç hareketi olmayan bir
-        /// cashSessionId için sözlükte satır YOKTUR - çağıran taraf (0, 0) olarak yorumlamalı.
+        /// Verilen birden fazla kasa oturumu için nakit giriş ve çıkış toplamlarını döndürür. Sonuç, her bir kasa oturumu kimliği için nakit giriş ve çıkış toplamlarını içeren bir sözlük olarak döndürülür.
         /// </summary>
         public virtual async Task<Dictionary<Guid, (decimal CashIn, decimal CashOut)>> GetMovementTotalsBulkAsync(List<Guid> cashSessionIds)
         {

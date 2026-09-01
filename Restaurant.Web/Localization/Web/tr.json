@@ -1,4 +1,4 @@
-{
+﻿{
   "culture": "tr",
   "texts": {
     "AppName": "Web",
@@ -9,10 +9,15 @@
     "OrganizationUnitSwitch:CurrentOrganizationUnit": "Mevcut şube",
     "OrganizationUnitSwitch:NotSelected": "Şube seçin",
     "OrganizationUnitSwitch:NoAccess": "Şube atanmadı",
-
     "Web:Tenant:InvalidSlugFormat": "'{Slug}' geçerli bir adres değil. Yalnızca küçük harf, rakam ve tire (-) kullanılabilir; tire ile başlayamaz/bitemez ve en az {MinLength}, en fazla {MaxLength} karakter olmalıdır.",
     "Web:Tenant:ReservedSlug": "'{Slug}' sistem tarafından ayrılmış bir addır ve kiracı adresi olarak kullanılamaz.",
-
-    "Permission:TenantQuotas": "Kiracı Kota Kullanımı"
+    "Permission:TenantQuotas": "Kiracı Kota Kullanımı",
+    "Permission:Tenants.ManageInvite": "Kiracı Davet Linki Yönetimi",
+    "Onboarding:InviteEmail:Subject": "{0} - Restaurant Web kurulumunuzu tamamlayın",
+    "Onboarding:InviteEmail:Body": "Merhaba,\n\n{0} için Restaurant Web hesabınız oluşturuldu. Kurulumu tamamlamak ve şifrenizi belirlemek için aşağıdaki bağlantıyı kullanın:\n\n{1}\n\nBu bağlantı tek kullanımlıktır ve {2} tarihinde geçerliliğini yitirir.\n\nBu e-postayı beklemiyorsanız dikkate almayın.",
+    "Onboarding:Invite:InvalidTitle": "Bağlantı geçerli değil",
+    "Onboarding:Invite:InvalidMessage": "Bu kurulum bağlantısı geçersiz, süresi dolmuş ya da daha önce kullanılmış.",
+    "Onboarding:Invite:RequestNewLink": "Yeni bir bağlantı için lütfen yöneticinizle iletişime geçin.",
+    "Onboarding:Invite:BackToLogin": "Giriş sayfasına dön"
   }
 }

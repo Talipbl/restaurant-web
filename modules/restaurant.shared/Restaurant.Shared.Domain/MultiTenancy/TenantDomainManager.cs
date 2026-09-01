@@ -9,6 +9,9 @@ using Volo.Abp.Domain.Services;
 
 namespace Restaurant.Shared.MultiTenancy;
 
+/// <summary>
+/// Kiracıların özel alan adlarını yönetmek için bir alan hizmeti. Bu sınıf, kiracıların özel alan adlarını oluşturma, silme, doğrulama ve birincil olarak ayarlama gibi işlemleri gerçekleştirir.
+/// </summary>
 public class TenantDomainManager : DomainService
 {
     private readonly IRepository<TenantDomain, Guid> _repository;

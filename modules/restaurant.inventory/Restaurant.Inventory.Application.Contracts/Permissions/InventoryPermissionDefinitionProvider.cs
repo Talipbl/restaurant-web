@@ -70,8 +70,8 @@ public class InventoryPermissionDefinitionProvider : PermissionDefinitionProvide
         allergens.AddChild(InventoryPermissions.Allergens.View, L("Permission:View"));
         allergens.AddChild(InventoryPermissions.Allergens.ManageManualOverride, L("Permission:ManageManualOverride"));
 
-        // bkz. REST-261 - RequireFeatures parent-child izin ağacında OTOMATİK miras almıyor (ABP
-        // dokümantasyonu bunu garanti etmiyor), bu yüzden her alt izne de tek tek uygulanmalı.
+        // RequireFeatures parent-child izin ağacında otomatik miras alınmaz.
+        // Bu yüzden her alt izne ayrıca uygulanır.
         foreach (var permission in new[]
                  {
                      ingredients, suppliers, supplierIngredients, stockTransactions, stockCounts,

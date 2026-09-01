@@ -18,7 +18,7 @@ namespace Restaurant.Inventory.Dtos.SupplierReturnDtos
 
         public string PurchaseUnitCode { get; set; }
 
-        /// <summary>bkz. REST-196 - iade anındaki güncel ortalama DEĞİL, malın kabul edildiği fiyat.</summary>
+        /// <summary>İade anındaki ortalama değil, kabul fiyatıdır.</summary>
         public decimal UnitCostAtReceipt { get; set; }
 
         public SupplierReturnReasonType ReasonType { get; set; }

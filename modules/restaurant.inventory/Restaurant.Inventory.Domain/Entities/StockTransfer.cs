@@ -8,11 +8,10 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// Şubeler arası stok transferi (bkz. REST-147/171) aggregate root'u. BİLEREK
-    /// <c>IMultiOrganizationUnit</c> UYGULAMAZ: belge iki şubeyi (kaynak+hedef) ilgilendirir, tek bir
-    /// OrganizationUnitId ile global filtreye tabi tutulursa karşı şube belgeyi hiç göremez.
-    /// Görünürlük bunun yerine repository sorgusunda AÇIKÇA "kaynak VEYA hedef eşleşiyor mu" şeklinde
-    /// ele alınır (bkz. IStockTransferRepository.GetListAsync), otomatik global filtreye bırakılmaz.
+    /// Şubeler arası stok transferi aggregate root'u. BİLEREK <c>IMultiOrganizationUnit</c> UYGULAMAZ:
+    /// belge iki şubeyi (kaynak+hedef) ilgilendirir, tek bir OrganizationUnitId ile global filtreye tabi
+    /// tutulursa karşı şube belgeyi hiç göremez. Görünürlük bunun yerine repository sorgusunda AÇIKÇA
+    /// "kaynak VEYA hedef eşleşiyor mu" seklinde ele alınır, otomatik global filtreye bırakılmaz.
     /// </summary>
     public class StockTransfer : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
@@ -128,10 +127,8 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// bkz. REST-176 - hangi partiden ne kadar çekildiği yalnızca gerçek stok düşümü (Inventory
-        /// Manager.ConsumeStockAsync) çalıştıktan SONRA bilinebildiğinden, bu ayrı bir adım olarak
-        /// Send()'İ TAKİBEN çağrılır (bkz. StockTransferAppService.SendAsync) - Send()'in kendisi
-        /// yalnızca durum geçişi ve maliyet dondurmasından sorumlu kalır.
+        /// Hangi partiden ne kadar çekildiğini hesaplamak - bu ayrı bir adım olduğu için
+        /// Send()'i TAKIBEN çagrılır. Send()'in kendisi yalnızca durum geçişi ve maliyet dondurmasından sorumludur.
         /// </summary>
         public void SetSourceBatchAllocations(IReadOnlyDictionary<Guid, List<StockBatchAllocationSnapshot>> allocationsByIngredientDefinitionId)
         {
@@ -145,8 +142,7 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Teslim alma - tüm satırlar için TEK seferde işlenir (bkz. REST-172 "ayrı UOW'lar, her biri
-        /// kendi içinde atomik"). Hedef şubenin STOK artışı AppService tarafında ayrıca yapılır.
+        /// Teslim alma - tüm satırlar için TEK seferde işlenir. Hedef şubenin STOK artışı AppService tarafında ayrıca yapılır.
         /// </summary>
         public void Receive(Guid receivedByUserId, DateTime receivedAt, IReadOnlyDictionary<int, decimal> receivedQuantitiesByLineId)
         {

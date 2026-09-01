@@ -1,4 +1,4 @@
-{
+﻿{
   "Culture": "tr",
   "Texts": {
     "Menu:Shared": "Paylaşılan",
@@ -79,6 +79,25 @@
     "Setting:TipsCountTowardCash": "Nakit bahşiş kasaya dahil edilsin",
     "Setting:KitchenPrepTimeThresholdMinutes": "Mutfak hazırlık süresi eşiği (dakika)",
     "Setting:MaxPinUnlockAttempts": "PIN ile açmada azami başarısız deneme sayısı",
+    "Setting:OnboardingStatus": "İlk kurulum durumu",
+    "Setting:OnboardingCurrentStep": "İlk kurulum adımı",
+    "Setting:OnboardingInviteTokenHash": "Davet bağlantısı doğrulama özeti",
+    "Setting:OnboardingInviteExpiresAt": "Davet bağlantısı son geçerlilik tarihi",
+    "Setting:OnboardingInviteConsumedAt": "Davet bağlantısı kullanım tarihi",
+
+    "Shared:SalesReport:Csv:ByVariantSection": "URUN VARYANTI",
+    "Shared:SalesReport:Csv:ByVariantHeader": "UrunVaryantiId,UrunVaryantiAdi,SatilanMiktar,BrutTutar,KDVHaricNetTutar,IkramMiktari,ZayiMiktari,IptalMiktari",
+    "Shared:SalesReport:Csv:ByDepartmentSection": "DEPARTMAN",
+    "Shared:SalesReport:Csv:ByDepartmentHeader": "DepartmanAdi,SatilanMiktar,BrutTutar,KDVHaricNetTutar,IkramMiktari,ZayiMiktari,IptalMiktari",
+    "Shared:SalesReport:Csv:ByCategorySection": "KATEGORI",
+    "Shared:SalesReport:Csv:ByCategoryHeader": "KategoriAdi,SatilanMiktar,BrutTutar,KDVHaricNetTutar,IkramMiktari,ZayiMiktari,IptalMiktari",
+    "Shared:SalesReport:Csv:ByServiceTypeSection": "SERVIS TIPI",
+    "Shared:SalesReport:Csv:ByServiceTypeHeader": "ServisTipi,SatilanMiktar,BrutTutar,KDVHaricNetTutar",
+    "Shared:SalesReport:Csv:BySalesChannelSection": "SATIS KANALI",
+    "Shared:SalesReport:Csv:BySalesChannelHeader": "SatisKanali,SatilanMiktar,BrutTutar,KDVHaricNetTutar",
+    "Shared:SalesReport:Csv:TopModifiersSection": "EN COK TERCIH EDILEN MODIFIERLAR",
+    "Shared:SalesReport:Csv:TopModifiersHeader": "ModifierSecenekId,Ad,SecilenMiktar",
+    "Shared:SalesReport:Csv:Unassigned": "Atanmamis",
 
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
@@ -88,6 +107,7 @@
 
     "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
     "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez",
+    "Shared:BranchOperation:FreezeOwnerMismatch": "'{OrganizationUnitId}' şubesindeki dondurma başka bir işleme ait ({FrozenReason}/{FrozenReferenceId}); yalnızca onu başlatan işlem kaldırabilir",
 
     "Shared:BusinessDay:NotOpen": "'{OrganizationUnitId}' şubesinde iş günü açık değil. Satış/stok işlemi yapılamaz - önce günü açın.",
     "Shared:BusinessDay:AlreadyOpen": "'{OrganizationUnitId}' şubesinde zaten açık bir iş günü var",
@@ -125,6 +145,26 @@
 
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}",
 
+    "Shared:Onboarding:StepOutOfOrder": "Bu adıma henüz sıra gelmedi. Lütfen önceki adımları tamamlayın.",
+    "Shared:Onboarding:StepsIncomplete": "Kurulumu bitirmek için zorunlu adımların tamamlanması gerekiyor.",
+    "Shared:Onboarding:AlreadyCompleted": "Bu işletmenin ilk kurulumu tamamlanmış; yeniden davet gönderilemez.",
+    "Shared:Onboarding:TenantRequired": "İlk kurulum daveti yalnızca bir işletme adresi üzerinden doğrulanabilir.",
+
+    "Permission:TenantProfiles": "İşletme Profili",
+    "Permission:TenantProfiles.Manage": "İşletme Profilini Düzenle",
+    "Permission:TenantProfiles.ViewAll": "Tüm İşletme Profillerini Görüntüle",
+    "Shared:TenantProfile:TermsVersionRequired": "Sözleşme sürümü belirtilmeden onay kaydedilemez.",
+    "Shared:TenantProfile:TermsVersionMismatch": "Sözleşme metni güncellenmiş. Lütfen sayfayı yenileyip güncel metni onaylayın.",
+    "Shared:TenantProfile:TenantRequired": "İşletme profili yalnızca bir işletme adresi üzerinden görüntülenebilir.",
+    "Shared:TenantProfile:InvalidContactEmail": "Yetkili kişi e-posta adresi geçerli değil.",
+    "Shared:TenantProfile:InvalidBillingEmail": "Fatura e-posta adresi geçerli değil.",
+    "Shared:TenantProfile:InvalidPhone": "Telefon numarası geçerli değil. Örnek: 0532 111 22 33",
+    "Shared:TenantProfile:InvalidTaxNumber": "Vergi kimlik numarası geçerli değil. Lütfen kontrol edin.",
+    "Shared:TenantProfile:LegalEntityTypeRequired": "Vergi kimlik numarası girmeden önce tüzel kişilik tipini seçin.",
+    "Shared:TenantProfile:InvalidSeatCapacity": "Koltuk kapasitesi negatif olamaz.",
+    "Shared:TenantProfile:InvalidBranchCount": "Şube sayısı negatif olamaz.",
+    "Shared:TenantProfile:ContactEmailMissing": "Doğrulanacak bir yetkili kişi e-posta adresi yok.",
+    
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' geçerli bir alan adı değil.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' kök alan adı ({RootDomain}) altında olduğu için özel alan adı olarak eklenemez.",
     "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' zaten başka bir kiracıya kayıtlı.",

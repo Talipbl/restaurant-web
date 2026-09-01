@@ -1,4 +1,4 @@
-using Volo.Abp.Reflection;
+﻿using Volo.Abp.Reflection;
 
 namespace Restaurant.Shared.Permissions;
 
@@ -90,6 +90,16 @@ public class SharedPermissions
         public const string Default = GroupName + ".TenantDomains";
         public const string Create = Default + ".Create";
         public const string Delete = Default + ".Delete";
+    }
+
+    /// <summary>bkz. REST-272 - kiracının kendi işletme profili.</summary>
+    public static class TenantProfiles
+    {
+        public const string Default = GroupName + ".TenantProfiles";
+        public const string Manage = Default + ".Manage";
+
+        /// <summary>Host tarafı: tüm kiracıların profillerini görüntüleme. Hiçbir kiracıya verilemez.</summary>
+        public const string ViewAll = Default + ".ViewAll";
     }
 
     public static string[] GetAll()

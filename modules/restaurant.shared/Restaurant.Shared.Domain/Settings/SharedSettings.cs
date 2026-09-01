@@ -6,24 +6,18 @@ public static class SharedSettings
     public const string CurrentOrganizationUnitId = GroupName + ".CurrentOrganizationUnitId";
 
     /// <summary>
-    /// bkz. REST-216 - nakit bahşişin kasa oturumunun beklenen nakit hesabına dahil edilip
+    /// Nakit bahşişin kasa oturumunun beklenen nakit hesabına dahil edilip
     /// edilmeyeceği. Varsayılan: true (kasaya girer, beklenen nakde eklenir).
     /// </summary>
     public const string TipsCountTowardCash = GroupName + ".CashSessions.TipsCountTowardCash";
 
     /// <summary>
-    /// bkz. REST-229 - mutfak hazırlık süresi (FiredAt->ReadyAt) bu eşiği (dakika) aşan satırlar
-    /// "eşik aşımı" listesinde işaretlenir. BURADA (Order modülünde DEĞİL) tanımlıdır çünkü
-    /// TÜKETEN taraf (KitchenPerformanceAppService) Shared modülünde yaşar - Shared.Application,
-    /// Order.Application.Contracts'a bağımlı ama Order.Domain'e (OrderSettings'in yaşadığı katman)
-    /// DEĞİL; ayrı bir cross-module bağımlılık büyütmemek için ayar TÜKETİLDİĞİ YERDE tanımlandı.
+    /// Mutfak hazırlık süresi eşiği (dakika). Bu süreyi aşan siparişler için mutfak hazırlık süresi uyarısı verilir.
     /// </summary>
     public const string KitchenPrepTimeThresholdMinutes = GroupName + ".KitchenPrepTimeThresholdMinutes";
 
     /// <summary>
-    /// bkz. REST-231 - oturum kilidini PIN ile açmada izin verilen azami başarısız deneme sayısı.
-    /// Bu sayıya ulaşıldığında PIN yolu kapanır, kullanıcı tam girişe (kullanıcı adı + parola) düşer.
-    /// Varsayılan: 5.
+    /// Müşteri PIN kilidini açmak için maksimum deneme sayısı. Bu sayıyı aşan denemelerden sonra PIN kilidi devre dışı bırakılır.
     /// </summary>
     public const string MaxPinUnlockAttempts = GroupName + ".SessionLock.MaxPinUnlockAttempts";
 }

@@ -26,11 +26,8 @@ using Volo.Abp.Settings;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Üretim/Prep hareketi (bkz. REST-175). CreateAsync tek işlemde: reçetenin (SubRecipes dahil,
-    /// bkz. ExpandProductionRequirementsAsync) bileşen ihtiyacını fire ile brütleyerek hesaplar,
-    /// stok yeterliliğini kontrol eder, bileşenleri InventoryManager.ConsumeStockAsync ile düşer,
-    /// ara ürünü AddStockAsync ile stoğa ekler ve ProductionOrder belgesini kalıcı olarak kaydeder.
-    /// Belge oluşturulduktan sonra DEĞİŞTİRİLEMEZ - GoodsReceipt ile aynı desen.
+    /// Üretim/Prep hareketini yönetir.
+    /// Tek işlemde bileşenleri düşer, ara ürünü stoğa ekler ve belgeyi kaydeder.
     /// </summary>
     public class ProductionOrderAppService : AppService, IProductionOrderAppService
     {
@@ -169,9 +166,8 @@ namespace Restaurant.Inventory.Services
 
             foreach (var (definitionId, entry) in accumulator)
             {
-                // bkz. REST-176: FEFO istenen miktarı birden fazla partiye bölebildiğinden birden
-                // fazla StockTransaction dönebilir - değerleme partiden BAĞIMSIZ olduğundan
-                // (KARAR 1) UnitCost hepsinde aynıdır, yalnızca miktar toplanır.
+                // FEFO istenen miktarı birden fazla partiye bölebilir; bu yüzden birden fazla
+                // StockTransaction dönebilir ve UnitCost hepsinde aynıdır.
                 var transactions = await _inventoryManager.ConsumeStockAsync(
                     entry.IngredientId,
                     entry.GrossQuantity,
@@ -197,7 +193,7 @@ namespace Restaurant.Inventory.Services
                 referenceNumber: productionNumber,
                 notes: L["Note:ProductionOutput", productionNumber].Value);
 
-            // bkz. REST-178: üretilen ara ürünün maliyeti değişti - asenkron yeniden hesabı tetikle.
+            // Üretilen ara ürünün maliyeti değiştiyse asenkron yeniden hesaplama tetiklenir.
             await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
             {
                 IngredientDefinitionIds = new List<Guid> { outputIngredient.IngredientDefinitionId }
@@ -236,17 +232,8 @@ namespace Restaurant.Inventory.Services
             decimal WasteRate);
 
         /// <summary>
-        /// bkz. REST-175: bir reçetenin (numberOfPortions kadarının) ÜRETİM için bileşen ihtiyacını
-        /// accumulator'a ÖZYİNELEMELİ olarak ekler - OrderLineFiredEventHandler.ExpandRecipeRequirementsAsync
-        /// ile AYNI dal deseni (Phantom alt reçeteler kendi bileşenlerine patlatılır, Stoklanan alt
-        /// reçeteler kendi stok kartına yaprak olarak eklenir) ile AYNIDIR, TEK FARKLA: burada HER
-        /// yaprak (hem doğrudan Item hem stoklanan alt reçete bağlantısı) kendi branş Ingredient'inin
-        /// WasteRate'i ile brütlenir (reçete miktarı NET kabul edilir - bkz. kabul kriteri). Satış anı
-        /// tüketimi BİLEREK bu grosslama'yı uygulamaz (bkz. ExpandRecipeRequirementsAsync doc) - iki
-        /// akış farklı iş kurallarına tabidir.
-        /// ancestorPath/depth deseni RecipeAppService.EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync
-        /// ile AYNI sınırları paylaşır; Create/Update zaten yapısal olarak engellediğinden burası
-        /// veri tutarsızlığına karşı SESSİZ bir son savunma hattıdır.
+        /// Bir reçetenin üretim için gereken bileşenlerini özyinelemeli olarak toplar.
+        /// Alt reçeteler yaprak veya devam eden dal olarak işlenir; döngüler sessizce atlanır.
         /// </summary>
         private async Task ExpandProductionRequirementsAsync(
             Recipe recipe,
@@ -283,8 +270,8 @@ namespace Restaurant.Inventory.Services
                 {
                     var quantityUsed = link.Quantity * multiplier;
 
-                    // bkz. REST-202: phantom/stoklanan ayrımı artık linkte değil, referans verilen
-                    // reçetenin KENDİ OutputIngredientDefinitionId'sinde - tek doğruluk kaynağı.
+                    // Phantom/stoklanan ayrımı artık linkte değil, reçetenin kendi
+                    // OutputIngredientDefinitionId alanındadır.
                     var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
 
                     if (subRecipe.OutputIngredientDefinitionId.HasValue)
@@ -368,8 +355,7 @@ namespace Restaurant.Inventory.Services
             var definitionIds = accumulator.Keys.ToList();
             var definitions = (await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id);
 
-            // bkz. REST-211 - Preview tek ambient OU üzerinde çalışır, CreateAsync bu helper'ı hiç
-            // çağırmaz (zaten sızıntı yok) - tek bir OU kontrolü tüm satırlara uygulanır.
+            // Preview tek ambient OU üzerinde çalışır; tek OU kontrolü tüm satırlara uygulanır.
             var hiddenOuIds = await _stockVisibilityGuard.GetHiddenOrganizationUnitIdsAsync(new[] { organizationUnitId });
             var hideSystemStock = hiddenOuIds.Contains(organizationUnitId);
 

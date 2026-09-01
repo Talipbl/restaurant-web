@@ -14,7 +14,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
-using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Settings;
@@ -104,11 +103,6 @@ namespace Restaurant.Shared.Organizations
             return (await MapSessionsWithUserNamesAsync(new List<CashSession> { session })).Single();
         }
 
-        /// <summary>
-        /// bkz. REST-216 formülü: açılış florası + nakit satış + (ayar açıksa nakit bahşiş) +
-        /// nakit girişleri - nakit çıkışları = beklenen nakit. Nakit satış/bahşiş toplamı
-        /// cross-module bir sorudur (bkz. IOrderAppService.GetCashSessionPaymentSummaryAsync).
-        /// </summary>
         [Authorize(Policy = SharedPermissions.CashSessions.Close)]
         public async Task<CashSessionDto> CloseAsync(Guid id, CloseCashSessionDto input)
         {
@@ -157,7 +151,6 @@ namespace Restaurant.Shared.Organizations
             };
         }
 
-        /// <summary>bkz. REST-220 kabul kriteri - oturum bazında tüm kalemler (mutabakat sadece KAPANMIŞ oturumlar için anlamlıdır).</summary>
         [Authorize(Policy = SharedPermissions.CashSessions.View)]
         public async Task<PagedResultDto<CashSessionReportItemDto>> GetSessionReportAsync(GetCashSessionReportInput input)
         {
@@ -174,7 +167,6 @@ namespace Restaurant.Shared.Organizations
             return new PagedResultDto<CashSessionReportItemDto>(totalCount, items);
         }
 
-        /// <summary>bkz. REST-220 kabul kriteri - kasiyer/vardiya karşılaştırması ve sistematik sapma vurgusu.</summary>
         [Authorize(Policy = SharedPermissions.CashSessions.View)]
         public async Task<List<CashierComparisonDto>> GetCashierComparisonAsync(GetCashSessionReportInput input)
         {
@@ -207,7 +199,6 @@ namespace Restaurant.Shared.Organizations
                 .ToList();
         }
 
-        /// <summary>bkz. REST-220 kabul kriteri "Dışa aktarım" - GetSessionReportAsync ile AYNI filtre, tam liste.</summary>
         [Authorize(Policy = SharedPermissions.CashSessions.View)]
         public async Task<byte[]> ExportSessionReportAsync(GetCashSessionReportInput input)
         {
@@ -219,10 +210,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. REST-220 - OrganizationUnitId BİLEREK zorunlu-ambient-fallback'lidir (bkz.
-        /// GetCashSessionReportInput sınıf üstü açıklaması): iş günü sınırları şubeye özel olduğundan
-        /// tek bir DayStartHour olmadan tarih aralığı hesaplanamaz. Yalnızca KAPANMIŞ oturumlar
-        /// döner - açık bir oturumun mutabakatı henüz YOKTUR (ExpectedCash/CountedCash null).
+        /// Kapanmış oturumları filtreler ve döndürür. Bu metot, rapor oluşturma ve karşılaştırma işlemlerinde kullanılır.
         /// </summary>
         private async Task<List<CashSession>> GetFilteredClosedSessionsAsync(GetCashSessionReportInput input)
         {
@@ -294,11 +282,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. REST-220 kuralı - kasiyeri bilinmeyen (REST-217 öncesi) geçmiş ödemeler sahte bir
-        /// kullanıcıya atanmaz; bu metot da AYNI ilkeyle, silinmiş/bulunamayan bir kullanıcı için
-        /// sözlükte satır BIRAKMAZ (çağıran taraf null/"Bilinmiyor" olarak gösterir). CashSession.
-        /// CashierUserId'nin kendisi HİÇBİR ZAMAN null değildir (oturum kimliksiz açılamaz) - bu
-        /// yalnızca kullanıcı SONRADAN silinmişse devreye girer.
+        /// Verilen kullanıcı kimliklerini alır ve bunların adlarını çözümler. Kullanıcı adı yoksa kullanıcı adı yerine kullanıcı adını döndürür.
         /// </summary>
         private async Task<Dictionary<Guid, string>> ResolveCashierNamesAsync(List<Guid> cashierUserIds)
         {

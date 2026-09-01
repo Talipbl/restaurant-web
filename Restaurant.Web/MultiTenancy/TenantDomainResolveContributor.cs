@@ -7,10 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Web.MultiTenancy;
 
 /// <summary>
-/// Özel alan adlarını (ör. siparis.yildizrestoran.com) TenantDomain tablosundan çözer. 
-/// ABP'nin kendi DomainTenantResolveContributor'ı (subdomain) eşleşmese bile
-/// context.Handled'ı KOŞULSUZ true yapıyor (rel-10.0 kaynağından doğrulandı) - bu yüzden bu
-/// contributor zincirde Domain resolver'dan ÖNCE kayıtlı olmalı, aksi halde hiçbir zaman çalışmaz.
+/// HTTP isteklerinden kiracı kimliğini veya adını çözmek için özel bir katkı sağlayıcıdır. Bu katkı sağlayıcı, gelen HTTP isteğinin ana bilgisayar adını (host) kullanarak kiracı kimliğini veya adını çözmeye çalışır. Eğer ana bilgisayar adı kök alan adı altındaysa, bu katkı sağlayıcı subdomain resolver'a ait olduğu için çözümleme yapmaz. Aksi takdirde, VerifiedTenantDomainLookup kullanılarak kiracı kimliği bulunur ve çözümleme tamamlanır.
 /// </summary>
 public class TenantDomainResolveContributor : HttpTenantResolveContributorBase
 {

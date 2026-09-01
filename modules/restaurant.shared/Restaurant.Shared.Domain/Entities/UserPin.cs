@@ -5,13 +5,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// bkz. REST-230 - kullanıcının oturum kilidi (REST-231) için kendi belirlediği 4 haneli PIN'in
-    /// hash'lenmiş hâli. IdentityUser'a extension property olarak DEĞİL, ayrı bir entity olarak
-    /// tutulur: başarısız deneme sayacı sık yazılan bir alan ve her denemede Identity modülünün
-    /// user satırını kilitlemek istenmiyor (bkz. Jira kararı).
-    ///
-    /// Kimliklendirici ilişki deseni: Id, ilgili kullanıcının Guid'i ile AYNIDIR (BranchOperationState
-    /// İLE AYNI desen, bkz. REST-207) - kullanıcı başına en fazla bir satır olabilir.
+    /// Kullanıcının PIN bilgisini temsil eden varlık. Kullanıcıya ait PIN hash'ini, başarısız deneme sayısını ve son başarısız deneme zamanını içerir.
     /// </summary>
     public class UserPin : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

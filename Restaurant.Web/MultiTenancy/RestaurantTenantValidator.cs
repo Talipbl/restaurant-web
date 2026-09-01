@@ -1,11 +1,13 @@
-using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
 using Restaurant.Shared.MultiTenancy;
 using Volo.Abp;
 using Volo.Abp.TenantManagement;
 
 namespace Restaurant.Web.MultiTenancy;
 
+/// <summary>
+/// Tenant slug formatını ve rezerve edilmiş slug'ları doğrulamak için özel bir tenant doğrulayıcıdır.
+/// bkz. <see cref="TenantSlugGenerator"/> ve <see cref="WebErrorCodes"/>.
+/// </summary>
 public class RestaurantTenantValidator : AbpTenantValidator
 {
     private readonly IConfiguration _configuration;

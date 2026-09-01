@@ -1,14 +1,14 @@
 using System.Threading.Tasks;
 using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Permissions;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// bkz. REST-215 - o anki (ambient/header ile seçili) şube için iş günü açma/kapama ve gün
-    /// başlangıç saati ayarı. Tüm metotlar X-OrganizationUnitId header'ından gelen şubeye göre
-    /// çalışır (bkz. OrganizationUnitContextGuard).
+    /// Seçili şubenin iş günü yönetimi için servis. İş günü açma/kapama ve geçmiş iş günü kayıtlarını listeleme işlemleri sağlar. 
+    /// İş günü açma/kapama işlemleri için yetki gerekir (bkz. <see cref="SharedPermissions.BusinessDay.ManageSettings"/>).
     /// </summary>
     public interface IBusinessDayAppService : IApplicationService
     {
@@ -16,23 +16,28 @@ namespace Restaurant.Shared.Organizations
         Task<BusinessDayDto?> GetCurrentAsync();
 
         /// <summary>
-        /// Geçmiş iş günü kayıtları (kim ne zaman açmış/kapatmış - bkz. REST-215 kabul kriteri),
-        /// en yeni önce.
+        /// Geçmiş iş günü kayıtları
         /// </summary>
+        /// <returns>Geçmiş iş günü kayıtları. En yeni önce gelir.</returns>
         Task<PagedResultDto<BusinessDayDto>> GetListAsync(PagedAndSortedResultRequestDto input);
 
-        /// <summary>Şubeyi bugünün iş günü için açar. Önceki gün kapatılmadan yenisi açılamaz.</summary>
+        /// <summary>
+        /// Şubeyi bugünün iş günü için açar. Önceki gün kapatılmadan yenisi açılamaz.
+        /// </summary>
         Task<BusinessDayDto> OpenAsync();
 
         /// <summary>
-        /// Açık iş gününü kapatır. Açık adisyon varken reddedilir (bkz.
-        /// SharedErrorCodes.BusinessDayHasOpenOrders). Kasa oturumu ön koşulu henüz kasa oturumu
-        /// kavramı olmadığından (REST-220) uygulanmıyor.
+        /// Açık iş gününü kapatır. Açık adisyon ve kasa oturumu varken reddedilir.
         /// </summary>
         Task<BusinessDayDto> CloseAsync();
-
+                
         Task<BranchDaySettingsDto> GetSettingsAsync();
 
+        /// <summary>
+        /// Seçili şubenin iş günü ayarlarını günceller. Yetki gerekir (bkz. <see cref="SharedPermissions.BusinessDay.ManageSettings"/>).
+        /// </summary>
+        /// <param name="input"></param>
+        /// <returns></returns>
         Task<BranchDaySettingsDto> UpdateSettingsAsync(UpdateBranchDaySettingsDto input);
     }
 }

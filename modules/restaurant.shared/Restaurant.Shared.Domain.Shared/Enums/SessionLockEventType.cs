@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Enums
 {
-    /// <summary>bkz. REST-234 - oturum kilidi denetim kaydı olay türü.</summary>
+    /// <summary>Oturum kilidi denetim kaydı olay türleri.</summary>
     public enum SessionLockEventType
     {
         Locked = 1,

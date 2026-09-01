@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Restaurant.Inventory.Dtos.AllergenDtos
 {
-    /// <summary>bkz. REST-179 - bir ürünün (ambient şubede) türetilen ∪ elle eklenen alerjen bilgisi.</summary>
+    /// <summary>Bir ürünün türetilen ve elle eklenen alerjen bilgisi.</summary>
     public class ProductAllergenInfoDto
     {
         /// <summary>true ise reçete bulunamadı - AllergenNames boş olsa BİLE "alerjen yok" anlamına gelmez (kabul kriteri).</summary>

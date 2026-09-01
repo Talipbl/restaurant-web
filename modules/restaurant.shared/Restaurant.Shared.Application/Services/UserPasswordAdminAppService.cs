@@ -13,7 +13,6 @@ using Volo.Abp.Users;
 
 namespace Restaurant.Shared.Security
 {
-    /// <summary>IUserPasswordAdminAppService implementasyonu - yetki ve şube kapsamı burada, parola yazımı UserPasswordManager'da.</summary>
     public class UserPasswordAdminAppService : AppService, IUserPasswordAdminAppService
     {
         private readonly UserPasswordManager _userPasswordManager;
@@ -30,7 +29,6 @@ namespace Restaurant.Shared.Security
             _httpContextAccessor = httpContextAccessor;
         }
 
-        /// <summary>SessionLockAppService.CurrentIpAddress İLE AYNI gerekçe (REST-234).</summary>
         private string? CurrentIpAddress => _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
 
         [Authorize(Policy = SharedPermissions.Users.ResetPassword)]
@@ -49,9 +47,7 @@ namespace Restaurant.Shared.Security
         }
 
         /// <summary>
-        /// Şube (OU) kapsamı: OrganizationUnits.ViewAll izni olan (kiracı yöneticisi) herkese
-        /// dokunabilir; olmayan (ör. şube müdürü) yalnızca KENDİSİYLE ortak bir şubede olan
-        /// kullanıcıya dokunabilir. Bu ayrım, projenin OrganizationUnits.ViewAll deseninin aynısıdır.
+        /// Kiracı yöneticisinin, kendi yetki alanı dışındaki bir kullanıcının şifresini sıfırlamasını engellemek için kontrol eder.
         /// </summary>
         private async Task EnsureUserInScopeAsync(Guid targetUserId)
         {

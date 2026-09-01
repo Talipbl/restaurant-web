@@ -17,13 +17,13 @@ namespace Restaurant.Inventory.Dtos.StockCountDtos
 
         public string BaseUnitCode { get; set; }
 
-        /// <summary>bkz. REST-211 - kör sayım: ViewSystemStock izni olmayan sayımcı için (şube donmuşken) null döner ki sistem sayısını kopyalayamasın.</summary>
+        /// <summary>Donmuş şubede ViewSystemStock izni yoksa null döner.</summary>
         public decimal? TheoreticalQuantity { get; set; }
 
-        /// <summary>bkz. REST-212 - bu satırın fiilen sayıldığı an. Null = hiç sayılmadı/geri alındı.</summary>
+        /// <summary>Bu satırın fiilen sayıldığı anı gösterir.</summary>
         public DateTime? CountedAt { get; set; }
 
-        /// <summary>Null = sayılmadı. 0 = fiilen sıfır bulundu (bkz. REST-164 - null/sıfır ayrımı).</summary>
+        /// <summary>Null = sayılmadı. 0 = fiilen sıfır bulundu.</summary>
         public decimal? ActualQuantity { get; set; }
 
         public decimal UnitCostAtSnapshot { get; set; }
@@ -34,7 +34,7 @@ namespace Restaurant.Inventory.Dtos.StockCountDtos
 
         public bool IsCounted { get; set; }
 
-        /// <summary>SnapshotTime sonrası bu malzemede stok hareketi oluşmuş mu (bkz. REST-167).</summary>
+        /// <summary>SnapshotTime sonrası bu malzemede stok hareketi oluştu mu.</summary>
         public bool HasActivitySinceSnapshot { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-using Restaurant.Shared.Localization;
+﻿using Restaurant.Shared.Localization;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
 using Volo.Abp.MultiTenancy;
@@ -145,7 +145,30 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
             SharedPermissions.TenantDomains.Delete,
             L("Permission:TenantDomains.Delete"),
             MultiTenancySides.Host);
+
+        DefineTenantProfilePermissions(sharedGroup);
     }
+    private static void DefineTenantProfilePermissions(PermissionGroupDefinition sharedGroup)
+    {
+        // Kiracının KENDİ profili - host'un böyle bir profili yoktur, o yüzden Tenant tarafı.
+        var tenantProfilesPermission = sharedGroup.AddPermission(
+            SharedPermissions.TenantProfiles.Default,
+            L("Permission:TenantProfiles"),
+            MultiTenancySides.Tenant);
+
+        tenantProfilesPermission.AddChild(
+            SharedPermissions.TenantProfiles.Manage,
+            L("Permission:TenantProfiles.Manage"),
+            MultiTenancySides.Tenant);
+
+        // Tüm kiracıların profillerini görmek yalnızca host'a ait bir yetkidir; bu izin bir
+        // kiracıya verilebilseydi o kiracı diğerlerinin yetkili kişi bilgilerini okuyabilirdi.
+        sharedGroup.AddPermission(
+            SharedPermissions.TenantProfiles.ViewAll,
+            L("Permission:TenantProfiles.ViewAll"),
+            MultiTenancySides.Host);
+    }
+
     private static LocalizableString L(string name)
     {
         return LocalizableString.Create<SharedResource>(name);

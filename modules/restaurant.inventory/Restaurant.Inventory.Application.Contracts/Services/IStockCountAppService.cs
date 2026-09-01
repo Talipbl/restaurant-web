@@ -7,9 +7,8 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Envanter sayımı (bkz. REST-146/208). CreateAsync yalnızca Taslak üretir (kapsamı seçer);
-    /// StartAsync ayrı bir eylemdir - teorik stok/maliyeti TAZE okuyup satırları dondurur ve tam
-    /// sayımda (IsFullCount) şubeyi REST-207 üzerinden dondurur.
+    /// Envanter sayımı uçları.
+    /// Create taslak üretir, Start ise ölçüm ve dondurma adımını yürütür.
     /// </summary>
     public interface IStockCountAppService : IApplicationService
     {
@@ -20,17 +19,16 @@ namespace Restaurant.Inventory.Services
         Task<StockCountDto> CreateAsync(CreateStockCountDto input);
 
         /// <summary>
-        /// bkz. REST-208 - Taslak'ı Sayımda'ya geçirir: açık adisyon kontrolü, teorik stok/maliyet
-        /// snapshot'ı ve (yalnızca IsFullCount=true ise) şube dondurma bu adımda gerçekleşir.
+        /// Taslak'ı Sayımda'ya geçirir.
+        /// Açık adisyon kontrolü ve şube dondurma bu adımda gerçekleşir.
         /// </summary>
         Task<StockCountDto> StartAsync(Guid id);
 
         Task<StockCountDto> SetLineActualQuantityAsync(Guid id, Guid ingredientId, SetStockCountLineActualQuantityDto input);
 
         /// <summary>
-        /// Onaylar ve sayılmış (ActualQuantity dolu), farkı sıfır olmayan her satır için DELTA
-        /// (fiili - dondurulmuş teorik) kadar Adjustment stok hareketi yazar - mutlak atama YAPMAZ
-        /// (bkz. REST-167). Negatif fark AllowNegativeStock ayarını bypass eder.
+        /// Sayımı onaylar ve farkı sıfır olmayan satırlar için delta Adjustment hareketi yazar.
+        /// Negatif fark AllowNegativeStock ayarını bypass eder.
         /// </summary>
         Task<StockCountDto> ApproveAsync(Guid id);
 

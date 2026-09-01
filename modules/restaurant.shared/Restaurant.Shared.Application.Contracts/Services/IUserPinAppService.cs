@@ -5,8 +5,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Shared.Security
 {
     /// <summary>
-    /// bkz. REST-230 - kullanıcının kendi PIN'ini yönetmesi. Her zaman ÇAĞIRANIN kendi kullanıcısı
-    /// üzerinde çalışır - başka bir kullanıcının PIN'ini görme/belirleme ucu YOKTUR (admin dahil).
+    /// Kullanıcı PIN'i ile ilgili işlemleri tanımlar.
     /// </summary>
     public interface IUserPinAppService : IApplicationService
     {
@@ -19,9 +18,7 @@ namespace Restaurant.Shared.Security
         Task ChangePinAsync(ChangePinDto input);
 
         /// <summary>
-        /// bkz. REST-233 - "PIN'imi unuttum" akışı. Mevcut PIN İSTEMEZ - yalnızca [Authorize]
-        /// yeterli (REST-230 kararı: tam giriş zaten yeterince güçlü doğrulama). Frontend bu ucu
-        /// yalnızca kullanıcı tam giriş (kullanıcı adı+parola) yaptıktan SONRA çağırmalı.
+        /// PIN'i sıfırlar ve yeni PIN belirler. Mevcut PIN doğrulaması yapılmaz.
         /// </summary>
         Task ResetPinAsync(SetInitialPinDto input);
     }

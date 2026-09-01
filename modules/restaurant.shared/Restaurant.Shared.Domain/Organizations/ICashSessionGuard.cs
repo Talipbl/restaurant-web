@@ -4,9 +4,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// bkz. REST-216/217 - Order modülünün nakit ödeme alırken sorduğu okuma-amaçlı sözleşme
-    /// (IBusinessDayGuard/IBranchOperationGuard ile AYNI desen). Kasa oturumu açma/kapama/hareket
-    /// ekleme burada YOKTUR; yalnızca CashSessionAppService üzerinden yapılır.
+    /// Kasiyerin o an açık bir kasa oturumu olup olmadığını kontrol etmek için kullanılan servis arayüzü.
     /// </summary>
     public interface ICashSessionGuard
     {
@@ -14,6 +12,7 @@ namespace Restaurant.Shared.Organizations
         Task<Guid?> GetOpenSessionIdAsync(Guid cashierUserId);
 
         /// <summary>Kasiyerin açık bir kasa oturumu yoksa <see cref="Volo.Abp.BusinessException"/> fırlatır.</summary>
+        /// <exception cref="Volo.Abp.BusinessException">Kasiyerin açık bir oturumu yoksa fırlatılır.</exception>
         Task EnsureCashSessionOpenAsync(Guid cashierUserId);
     }
 }

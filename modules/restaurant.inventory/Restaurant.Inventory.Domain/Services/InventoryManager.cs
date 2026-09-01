@@ -23,10 +23,7 @@ namespace Restaurant.Inventory.Services
     /// </summary>
     public class InventoryManager : DomainService
     {
-        /// <summary>
-        /// REST-76: Ingredient.ConcurrencyStamp (her ABP AggregateRoot'ta otomatik gelir) üzerinden
-        /// eşzamanlı stok düşümü/eklemesi çakışmalarında yapılacak azami yeniden deneme sayısı.
-        /// </summary>
+        // Çakışma sonrası retry mekanizması, 3 denemeden sonra başarısız olursa AbpDbConcurrencyException fırlatır ve üst katman (AppService) bunu yakalayıp kullanıcıya uygun mesajla döner.
         private const int MaxConcurrencyRetryCount = 3;
 
         private readonly IIngredientRepository _ingredientRepository;
@@ -138,7 +135,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Stok düşür ve transaction oluştur
+        /// Stok düşümü (tüketim, fire, satış, mutfak gönderimi vb.)
         /// </summary>
         /// <param name="ingredientId">Ingredient (stok) ID</param>
         /// <param name="quantity">Miktar (pozitif değer - düşüm için)</param>
@@ -146,16 +143,10 @@ namespace Restaurant.Inventory.Services
         /// <param name="type">Transaction tipi</param>
         /// <param name="referenceNumber">Referans numara (örn: sipariş no)</param>
         /// <param name="notes">Notlar</param>
-        /// <param name="orderLineId">Sipariş satırı ID'si (bkz. StockTransaction.OrderLineId) - sipariş dışı hareketlerde null</param>
-        /// <param name="overrideAllowNegative">
-        /// null (varsayılan) iken davranış InventorySettings.AllowNegativeStock ayarından okunur.
-        /// true/false verilirse ayar tamamen GEÇERSİZ KILINIR (bkz. REST-197/167 - sayım onayı
-        /// otoritedir, fiziksel gerçek bir ayara tabi olamaz).
-        /// </param>
+        /// <param name="orderLineId"> Sipariş satırı ID'si (bkz. StockTransaction.OrderLineId) - sipariş dışı hareketlerde null</param>
+        /// <param name="overrideAllowNegative"> Negatif stok izni geçersiz kılınır.</param>
         /// <returns>
-        /// Oluşturulan StockTransaction'lar - FEFO (bkz. REST-176) istenen miktarı birden fazla
-        /// partiye bölebildiğinden, düşülen HER parti için ayrı bir satır (kendi BatchId'siyle)
-        /// döner; toplam miktar bu listenin Quantity'lerinin toplamına eşittir.
+        /// Oluşturulan transaction listesi (birden fazla partiye bölünmüşse her parti için ayrı transaction)
         /// </returns>
         public Task<List<StockTransaction>> ConsumeStockAsync(
             Guid ingredientId,
@@ -186,39 +177,23 @@ namespace Restaurant.Inventory.Services
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
 
-            // bkz. REST-209 - altı stok etkili akışın (mal kabul, manuel işlem, fire, transfer,
-            // üretim) TEK merkezi noktası burası; her AppService'e ayrı bir kontrol dağıtılmaz.
-            // İstisna (sayım onayının kendi Adjustment hareketleri) StockTransactionType'a göre
-            // DEĞİL, açıkça geçilen overrideBranchFreeze ile sağlanır - aksi halde
-            // StockTransactionAppService'in manuel "Düzeltme" ekranından da Adjustment tipi
-            // seçilebildiğinden, type bazlı bir istisna izin bazlı bir bypass kapısı açardı.
+            // Sayım gibi otoriter çağrılar overrideBranchFreeze=true ile branch freeze guard'ını atlayabilir, aksi halde guard tetiklenir.
             if (!overrideBranchFreeze)
             {
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
-                // bkz. REST-215 - iş günü açık değilken stok hareketi yazılamaz (AYNI istisna:
-                // overrideBranchFreeze=true iken - ör. sayım onayının otoriter düzeltmesi - bu da atlanır).
                 await _businessDayGuard.EnsureDayOpenAsync(ingredient.OrganizationUnitId);
             }
 
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
-            // bkz. REST-176 KARAR 2: SKT'si geçmiş partiler, bu ingredient'e her dokunulduğunda
-            // (ilk iş burada) otomatik olarak Zayi'ye dönüştürülür - satış/mutfağa gönderme
-            // REDDEDİLMEZ, yalnızca FEFO seçiminden ve CurrentStock'tan düşer. ingredient nesnesi
-            // sweep sırasında güncellenip taze tutulur.
             ingredient = await SweepExpiredBatchesAsync(ingredient, definition);
 
             // Birim dönüşümü
             var quantityInBase = definition.ConvertToBaseUnit(quantity, unitCode);
 
-            // overrideAllowNegative (bkz. REST-197/167): null iken ayardan okunur; true/false
-            // verilirse ayar tamamen geçersiz kılınır - sayım onayı gibi otoriter çağrılar ayardan
-            // bağımsız olarak negatif farkı yazabilmeli/yazamamalı.
             var allowNegativeStock = overrideAllowNegative ?? await IsNegativeStockAllowedAsync();
 
-            // Stok yeterli mi kontrol (tenant negatif stoğa izin vermiyorsa) - sweep SONRASI
-            // ingredient.CurrentStock üzerinden (bkz. StockBatch değişmezi: SUM(batches) ==
-            // CurrentStock, dolayısıyla bu kontrol parti toplamıyla zaten tutarlı).
+            // Stok yeterli mi diye kontrol edilir.
             if (!allowNegativeStock && ingredient.CurrentStock < quantityInBase)
             {
                 throw new BusinessException(InventoryErrorCodes.InsufficientStock)
@@ -228,9 +203,7 @@ namespace Restaurant.Inventory.Services
                     .WithData("UnitCode", definition.BaseUnit.Code);
             }
 
-            // FEFO (bkz. REST-176 KARAR 1): SKT'si en yakın parti ÖNCE, izlenmeyen kova EN SONA -
-            // istenen miktar birden fazla partiye bölünebilir. Değerleme (UnitCost) partiden
-            // BAĞIMSIZ - her zaman Ingredient.UnitCost ağırlıklı ortalaması.
+            // FEFO: SKT'si en yakın parti ÖNCE, izlenmeyen kova EN SONA çekilir.
             var transactions = new List<StockTransaction>();
             var remaining = quantityInBase;
 
@@ -278,9 +251,6 @@ namespace Restaurant.Inventory.Services
             // kendi payını yukarıda ayrı ayrı düşürdü).
             ingredient.AdjustStock(-quantityInBase, notes ?? $"Consumed via {type}", allowNegativeStock);
 
-            // autoSave: Ingredient.ConcurrencyStamp üzerindeki çakışmayı (bkz. REST-76) ambient
-            // Unit of Work'ün sonunu beklemeden HEMEN burada tetikler - böylece dışarıdaki retry
-            // döngüsü AbpDbConcurrencyException'ı yakalayıp taze veriyle yeniden deneyebilir.
             await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
 
             foreach (var transaction in transactions)
@@ -346,21 +316,6 @@ namespace Restaurant.Inventory.Services
         /// <summary>
         /// Stok ekle (alış, iade, düzeltme için)
         /// </summary>
-        /// <param name="unitCost">
-        /// bkz. REST-197/2: bu değer BASE UNIT başına DEĞİL, <paramref name="unitCode"/> başınadır -
-        /// tıpkı <paramref name="quantity"/> gibi. Metot ikisini de aynı birimden base unit'e KENDİSİ
-        /// çevirir (bkz. IngredientDefinition.ConvertUnitCostToBaseUnit); çağıranın önceden
-        /// dönüştürmesi GEREKMEZ (ve dönüştürülmüş bir değer geçmek çift çevrime yol açar).
-        /// </param>
-        /// <param name="overrideAllowNegative">bkz. ConsumeStockAsync'teki aynı parametre.</param>
-        /// <param name="batchNumber">
-        /// bkz. REST-176 - doluysa bu miktar, eşleşen (aynı IngredientId+BatchNumber+ExpirationDate)
-        /// mevcut bir StockBatch'e (varsa) ya da yeni açılan bir partiye yazılır. Boşsa - ve
-        /// <paramref name="expirationDate"/> de boşsa - ingredient'in İZLENMEYEN kovasına yazılır
-        /// (bkz. StockBatch sınıf dokümanı). <paramref name="expirationDate"/> doluyken bu alan
-        /// ZORUNLUDUR (bkz. InventoryErrorCodes.BatchNumberRequiredWhenExpirationDateSet).
-        /// </param>
-        /// <param name="expirationDate">bkz. <paramref name="batchNumber"/>.</param>
         public Task<StockTransaction> AddStockAsync(
             Guid ingredientId,
             decimal quantity,
@@ -413,11 +368,7 @@ namespace Restaurant.Inventory.Services
             // Birim dönüşümü
             var quantityInBase = definition.ConvertToBaseUnit(quantity, unitCode);
 
-            // REST-197/2: unitCost, quantity ile AYNI unitCode'a göre verilir (ör. "10 koli @ 250 TL"
-            // girildiğinde unitCost=250, unitCode="koli") - ingredient.UnitCost her zaman base unit
-            // başına saklandığından, ağırlıklı ortalamaya girmeden ÖNCE burada base unit'e çevrilir.
-            // Aksi halde (eski davranış) unitCost doğrudan base-unit-başına kabul edilir ve maliyet
-            // dönüşüm katsayısı kadar yanlış hesaplanırdı.
+            // UnitCost null ise maliyet güncellemesi yapılmaz, aksi halde base-unit başına çevrilir.
             var unitCostInBase = unitCost.HasValue
                 ? definition.ConvertUnitCostToBaseUnit(unitCost.Value, unitCode)
                 : (decimal?)null;
@@ -429,15 +380,11 @@ namespace Restaurant.Inventory.Services
             // çakışma sonrası da hesap tutarlı kalır.
             var stockBeforeAdd = ingredient.CurrentStock;
 
-            // overrideAllowNegative (bkz. REST-197/3): null iken ayardan okunur.
             var allowNegativeStock = overrideAllowNegative ?? await IsNegativeStockAllowedAsync();
 
             // Stok artır
             ingredient.AdjustStock(quantityInBase, notes ?? $"Added via {type}", allowNegativeStock);
 
-            // Maliyet güncelleme - Purchase (alış), Transfer (bkz. REST-172, maliyet taşıma) VE
-            // Production (bkz. REST-175 - ara ürünün maliyeti üretim maliyetinden hesaplanır) için.
-            // Diğer tipler (Sale/Adjustment/Waste/Return) unitCost'u zaten hiç geçmiyor.
             decimal? costHistoryOldUnitCost = null;
             decimal? costHistoryNewUnitCost = null;
 
@@ -447,12 +394,6 @@ namespace Restaurant.Inventory.Services
 
                 if (stockBeforeAdd < 0)
                 {
-                    // REST-159: negatif başlangıç stoğunda ağırlıklı ortalama formülü anlamsız
-                    // (hatta negatif/dengesiz) bir birim maliyet üretebilir - bu durumda ortalama
-                    // alınmaz, doğrudan yeni alış fiyatı maliyet kabul edilir. Bu aynı zamanda
-                    // stockBeforeAdd >= 0 iken teorik olarak imkansız olan CurrentStock == 0'a
-                    // bölme senaryosunu da (stockBeforeAdd negatif ve quantityInBase'i tam
-                    // sıfırlıyorsa) bertaraf eder.
                     newUnitCost = unitCostInBase.Value;
                 }
                 else
@@ -463,14 +404,6 @@ namespace Restaurant.Inventory.Services
                     newUnitCost = totalValue / ingredient.CurrentStock;
                 }
 
-                // bkz. REST-178 - senkron/ucuz maliyet geçmişi: yalnızca gerçek bir değişiklik varsa
-                // yazılır (ör. ağırlıklı ortalama tesadüfen aynı değeri üretebilir). Kayıt BİLEREK
-                // ingredient güncellemesi (aşağıdaki autoSave:true) BAŞARILI olduktan SONRA yazılır -
-                // aksi halde retry mekanizması (bkz. ExecuteWithConcurrencyRetryAsync) bu INSERT'ü
-                // izlemediğinden, başarısız bir deneme sonrası tekrar denemede AYNI context'te hâlâ
-                // "Added" olarak takip edilen ESKİ history nesnesi tekrar eklenmeye çalışılır (bkz.
-                // AbpDbConcurrencyException sonrası yeniden deneme - iki farklı GUID'li satır/aynı ID
-                // çakışması riski).
                 var oldUnitCost = ingredient.UnitCost;
                 ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
 
@@ -481,8 +414,6 @@ namespace Restaurant.Inventory.Services
                 }
             }
 
-            // autoSave: Ingredient.ConcurrencyStamp üzerindeki çakışmayı (bkz. REST-76) ambient
-            // Unit of Work'ün sonunu beklemeden HEMEN burada tetikler.
             await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
 
             if (costHistoryOldUnitCost.HasValue)
@@ -501,15 +432,10 @@ namespace Restaurant.Inventory.Services
                     autoSave: true);
             }
 
-            // bkz. REST-176: eklenen miktar, parti no/SKT doluysa kendi partisine, boşsa
-            // izlenmeyen kovaya yazılır - StockBatch değişmezi (SUM(batches) == CurrentStock)
-            // böylece her giriş hareketinde de korunur.
             var batch = await GetOrCreateBatchAsync(ingredient, batchNumber, expirationDate);
             batch.Increase(quantityInBase);
             await _stockBatchRepository.UpdateAsync(batch, autoSave: true);
 
-            // Transaction kaydı - notes kalıcı olarak saklanır (bkz. REST-197/1); UnitCost her zaman
-            // base-unit-başına (bkz. yukarısı) kaydedilir, tıpkı ConsumeStockOnceAsync'teki gibi.
             var transaction = new StockTransaction(
                 GuidGenerator.Create(),
                 ingredientId,
@@ -529,14 +455,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// bkz. REST-196 - tedarikçiye iade: stok ÇIKIŞI yazar ama ConsumeStockAsync'ten İKİ
-        /// önemli noktada FARKLIDIR: (1) değerleme İADE ANINDAKİ Ingredient.UnitCost ağırlıklı
-        /// ortalaması DEĞİL, çağıranın verdiği <paramref name="unitCostAtReceipt"/> (malın kabul
-        /// edildiği fiyat) üzerindendir; (2) Ingredient.UnitCost, bu iadeyi yansıtacak şekilde
-        /// AddStockAsync'in ağırlıklı ortalama formülünün TERSİ ile yeniden hesaplanır (aksi halde
-        /// ortalama maliyet, artık depoda olmayan bu malın değerini taşımaya devam ederdi).
-        /// StockBatch fiziksel/SKT izi İÇİN kullanılır (bkz. StockBatch KARAR 1 - değerleme birimi
-        /// DEĞİLDİR), FEFO ile düşülür - tıpkı ConsumeStockAsync gibi.
+        /// Stok iadesi (satıcıya geri gönderim)
         /// </summary>
         public Task<StockTransaction> ReturnStockToSupplierAsync(
             Guid ingredientId,
@@ -563,8 +482,6 @@ namespace Restaurant.Inventory.Services
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
 
-            // bkz. REST-209 - diğer beş stok-etkili akışla (mal kabul, manuel işlem, fire, transfer,
-            // üretim) AYNI merkezi guard.
             if (!overrideBranchFreeze)
             {
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
@@ -589,11 +506,7 @@ namespace Restaurant.Inventory.Services
                     .WithData("UnitCode", definition.BaseUnit.Code);
             }
 
-            // bkz. REST-196 - AddStockOnceAsync'in ağırlıklı ortalama formülünün TERSİ: stok
-            // düşürülmeden ÖNCEKİ toplam değerden, iade edilen miktarın KABUL FİYATIYLA değeri
-            // çıkarılır, kalan yeni toplam stoğa bölünür. Kalan stok <= 0 ise (tüm stok veya fazlası
-            // iade ediliyor) ortalama anlamsız kalır - AddStockOnceAsync'in negatif-başlangıç
-            // istisnasıyla simetrik olarak mevcut UnitCost korunur.
+            // Stok düşülmeden önceki miktar ve maliyet bilgisi, yeni birim maliyet hesaplaması için saklanır.
             var stockBeforeReturn = ingredient.CurrentStock;
             var remainingStock = stockBeforeReturn - quantityInBase;
             var oldUnitCost = ingredient.UnitCost;
@@ -612,8 +525,6 @@ namespace Restaurant.Inventory.Services
 
             ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
 
-            // bkz. REST-176 KARAR 1: FEFO ile düşülür - ConsumeStockOnceAsync ile AYNI mantık,
-            // yalnızca değerleme (yukarısı) ve StockTransactionType farklı.
             var remaining = quantityInBase;
             Guid? lastBatchId = null;
 
@@ -683,11 +594,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Bir ingredient için verilen parti no + SKT'ye (ikisi de null ise İZLENMEYEN KOVAYA) tam
-        /// eşleşen partiyi bulur; yoksa (miktarı 0 olarak) yeni bir StockBatch açar (bkz. REST-176 -
-        /// StockBatch sınıf dokümanındaki "izlenmeyen kova" kuralı). Aynı parti no + SKT ile tekrar
-        /// mal kabul edildiğinde YENİ bir satır AÇMAZ, mevcut olanı büyütür - FEFO listesinin
-        /// gereksiz yere çoğalmaması için.
+        /// Verilen ingredient ve batch bilgisiyle eşleşen parti varsa onu döner, yoksa yeni bir StockBatch yaratır ve döner.
         /// </summary>
         private async Task<StockBatch> GetOrCreateBatchAsync(Ingredient ingredient, string? batchNumber, DateTime? expirationDate)
         {
@@ -706,12 +613,11 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// bkz. REST-176 KARAR 2: SKT'si geçmiş ama hâlâ kalan miktarı olan partileri bulur, her
-        /// birini otomatik bir Zayi hareketiyle sıfırlar. Kullanıcı onayı GEREKMEZ - bir arka plan
-        /// zamanlayıcı da yoktur (kod tabanında hiç background job altyapısı yok); bunun yerine bu
-        /// ingredient'e her DOKUNULDUĞUNDA (ConsumeStockAsync'in başında) çalışır, "bir sonraki
-        /// dokunuşta otomatik zayi'ye dönüşür" davranışını sağlar. Güncel ingredient'i döner (stok
-        /// sweep sırasında değişmiş olabilir).
+        /// SKT'si geçmiş partileri bulur ve her biri için: <br></br>
+        /// <c>(1) parti miktarını sıfırlar,</c><br></br>
+        /// <c>(2) ingredient.CurrentStock'tan düşer,</c><br></br>
+        /// <c>(3) StockTransactionType.Waste tipi transaction yazar. Bu sayede SKT'si geçmiş partiler.</c><br></br>
+        /// <c>(4) ingredient güncellenir. Bu işlem, her stok düşümü öncesinde çağrılır.</c>
         /// </summary>
         private async Task<Ingredient> SweepExpiredBatchesAsync(Ingredient ingredient, IngredientDefinition definition)
         {
@@ -729,9 +635,6 @@ namespace Restaurant.Inventory.Services
                 batch.Decrease(wastedQuantity);
                 await _stockBatchRepository.UpdateAsync(batch, autoSave: true);
 
-                // overrideAllowNegative: true - bkz. StockCount.Approve ile aynı gerekçe: bu
-                // otomatik düşüm otoriterdir (fiziksel gerçek - parti gerçekten süresi geçmiş),
-                // AllowNegativeStock ayarına tabi olamaz.
                 ingredient.AdjustStock(-wastedQuantity, "Auto-waste: batch expired", allowNegative: true);
 
                 var transaction = new StockTransaction(
@@ -755,11 +658,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Bir şubede SKT'si verilen gün sayısı içinde (veya zaten geçmiş - bkz. IStockBatchRepository.
-        /// GetExpiringAsync dokümanı) olan partiler - "yaklaşan/geçen SKT" uyarı listesi (bkz.
-        /// REST-176). Salt görünürlük amaçlıdır; SKT'si zaten geçmiş partiler bir sonraki tüketimde
-        /// otomatik zayi'ye dönüşür (bkz. SweepExpiredBatchesAsync), bu liste onu BEKLEMEDEN de
-        /// görünür olmasını sağlar.
+        /// Verilen şubede, SKT'si yaklaşan ve hâlâ kalan miktarı olan partileri döner. withinDays parametresi, kaç gün içinde SKT'si dolacak partilerin listeleneceğini belirler.
         /// </summary>
         public Task<List<StockBatch>> GetExpiringBatchesAsync(Guid organizationUnitId, int withinDays)
         {
@@ -768,10 +667,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// REST-76: ConsumeStockAsync/AddStockAsync'in paylaştığı merkezi retry mekanizması.
-        /// AbpDbConcurrencyException'ı yakalayıp çakışan entry'leri taze veriyle yeniden yükler
-        /// (bkz. ReloadConflictingEntriesAsync) ve verilen işlemi baştan çalıştırır; deneme sayısı
-        /// MaxConcurrencyRetryCount'u aşarsa temiz bir BusinessException fırlatır.
+        /// Verilen ingredientId için, çakışma (concurrency) hatası alındığında belirli sayıda retry yapar. Eğer retry sayısı aşılırsa BusinessException fırlatır. Bu mekanizma, stok düşümü veya ekleme işlemlerinde çakışma durumlarını yönetmek için kullanılır.
         /// </summary>
         private async Task<T> ExecuteWithConcurrencyRetryAsync<T>(Guid ingredientId, Func<Task<T>> action)
         {
@@ -795,12 +691,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// AbpDbContext.SaveChangesAsync, ham DbUpdateConcurrencyException'ı yakalayıp
-        /// Volo.Abp.Data.AbpDbConcurrencyException(message, ex) şeklinde InnerException olarak
-        /// sarıp yeniden fırlatıyor - bu yüzden EntityEntry listesine InnerException üzerinden
-        /// erişiyoruz. Her entry veritabanındaki GÜNCEL değerlerle (ConcurrencyStamp dahil) yeniden
-        /// yükleniyor - böylece çağıran taraf ingredient'i tekrar GetAsync ile çektiğinde artık
-        /// taze veriyi görür ve iş mantığını ondan itibaren güvenle yeniden çalıştırabilir.
+        /// AbpDbConcurrencyException içindeki çakışan entity'leri yeniden yükler. Bu sayede bir sonraki retry denemesinde güncel verilerle işlem yapılabilir.
         /// </summary>
         private static async Task ReloadConflictingEntriesAsync(AbpDbConcurrencyException exception)
         {
@@ -816,10 +707,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// O anki (ambient) şubede verilen tanım için stok kaydını getirir; yoksa sıfır stoklu
-        /// olarak otomatik oluşturur. Bu sayede bir reçetede tanımlı ama şubede henüz hiç
-        /// stoklanmamış bir malzeme, ilk stok hareketiyle (alış, düzeltme, hatta satış/fire -
-        /// bu durumda doğal olarak InsufficientStock ile reddedilir) şubeye bağlanabilir.
+        /// Ambient (o anki HTTP isteğinin) şubesi için stok kaydını getirir/oluşturur. Eğer ingredientDefinitionId ile eşleşen bir Ingredient yoksa, yeni bir Ingredient yaratır ve döner.
         /// </summary>
         public Task<Ingredient> GetOrCreateIngredientAsync(Guid ingredientDefinitionId)
         {
@@ -828,10 +716,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Ambient (o anki HTTP isteğinin) şubesi yerine EXPLICIT bir şube için stok kaydını
-        /// getirir/oluşturur - event handler gibi ambient organization unit context'i olmayan
-        /// çağrı yerleri için (bkz. Order modülünün OrganizationUnitId parametresini her yerde
-        /// açıkça geçmesiyle aynı desen; REST-104 - OrderCompletedEventHandler).
+        /// Verilen şube ve ingredientDefinitionId için stok kaydını getirir/oluşturur. Eğer eşleşen bir Ingredient yoksa, yeni bir Ingredient yaratır ve döner.
         /// </summary>
         public async Task<Ingredient> GetOrCreateIngredientAsync(Guid ingredientDefinitionId, Guid organizationUnitId)
         {
@@ -855,20 +740,13 @@ namespace Restaurant.Inventory.Services
                 OrganizationUnitId = organizationUnitId
             };
 
-            // autoSave: true - çağıranlar (bkz. StockTransactionAppService) genellikle bu Id'yi
-            // hemen ayrı bir GetAsync ile tekrar okuyor (AddStockAsync/ConsumeStockAsync); satır
-            // DB'ye yazılmadan bu sorgu EntityNotFoundException fırlatır.
             await _ingredientRepository.InsertAsync(ingredient, autoSave: true);
 
             return ingredient;
         }
 
         /// <summary>
-        /// Tüketim sayılan hareket tipleri (bkz. REST-161). Açık beyaz liste - "negatif olan her
-        /// hareket" mantığı BİLEREK kullanılmıyor: Transfer (bkz. REST-147/170) yer değiştirmedir,
-        /// tüketim değildir - kaynak şubede düşer ama hedef şubede aynı miktar geri görünür, net
-        /// tüketim sıfırdır; Adjustment (sayım farkı) kayıt dışı tüketimi temsil edebilir ama tarihi
-        /// belirsizdir, günlük hız hesabını çarpıtmaması için dışlanır (fark analizi REST-146'nın işi).
+        /// Tüketim (consumption) olarak sayılacak transaction tipleri. Sale ve Waste hareketleri, günlük tüketim hızının hesaplanmasında dikkate alınır.
         /// </summary>
         private static readonly StockTransactionType[] ConsumptionTransactionTypes =
         {
@@ -876,15 +754,7 @@ namespace Restaurant.Inventory.Services
         };
 
         /// <summary>
-        /// Son lookbackDays gün içindeki Sale+Waste hareketlerinden, ingredient başına günlük
-        /// ortalama tüketim hızını (BaseUnit/gün) hesaplar (bkz. REST-161).
-        ///
-        /// KRİTİK - İŞARETLİ toplam kullanılır, mutlak değer DEĞİL: Zayi yeniden sınıflandırması
-        /// (REST-137) append-only ters kayıt çifti oluşturur (ör. Sale -250, Sale +250, Waste -250
-        /// aynı 250g'lık tüketim için) - mutlak değer toplanırsa gerçeğin katları çıkar. İşaretli
-        /// toplamın negatifi (çıkışlar negatif saklandığı için) doğru sonucu verir: -(-250) = 250.
-        ///
-        /// Hiç hareketi olmayan ingredient için 0 döner, hata vermez.
+        /// Verilen ingredientId'ler için, son lookbackDays gününde gerçekleşen tüketim miktarlarını günlük ortalama olarak döner. Tüketim, Sale ve Waste transaction tipleri ile sayılır. Eğer lookbackDays <= 0 ise boş bir sözlük döner.
         /// </summary>
         public async Task<Dictionary<Guid, decimal>> GetDailyConsumptionRatesAsync(
             IEnumerable<Guid> ingredientIds,

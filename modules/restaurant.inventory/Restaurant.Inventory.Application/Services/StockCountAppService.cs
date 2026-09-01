@@ -21,10 +21,8 @@ using Volo.Abp.Users;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// Envanter sayımı (bkz. REST-146/164-167/208). Tüm repository yazma çağrıları autoSave:true
-    /// kullanır - Lines, ayrı tabloda tutulan owned bir koleksiyon olduğundan (bkz. PurchaseOrder/
-    /// GoodsReceipt ile aynı gerekçe), SaveChanges hemen çalışmazsa aynı işlem içindeki bir
-    /// sonraki GetAsync sorgusu henüz yazılmamış satırları göremez.
+    /// Envanter sayımı uçları.
+    /// Repository yazmaları autoSave:true ile yapılır.
     /// </summary>
     public class StockCountAppService : AppService, IStockCountAppService
     {
@@ -107,10 +105,8 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// bkz. REST-208 - yalnızca Taslak üretir; teorik stok/maliyet OKUNMAZ (dondurma anındaki
-        /// TAZE değer olsun diye bu StartAsync'e ertelendi). Kısmi sayımda seçilen kapsam ID'leri
-        /// var olduğu doğrulanıp (fail-fast) SetScope ile saklanır - StartAsync bunları tekrar
-        /// TAZE veriyle sorgulayacak.
+        /// Yalnızca Taslak üretir; teorik stok ve maliyet StartAsync'te okunur.
+        /// Kısmi sayımda kapsam ID'leri saklanır.
         /// </summary>
         [Authorize(Policy = InventoryPermissions.StockCounts.Create)]
         public async Task<StockCountDto> CreateAsync(CreateStockCountDto input)
@@ -146,19 +142,16 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// bkz. REST-208 - Taslak'ı Sayımda'ya geçirir. Sırayla: açık adisyon kontrolü, teorik
-        /// stok/maliyetin TAZE okunup dondurulması, ve yalnızca tam sayımda (IsFullCount) şubenin
-        /// REST-207 üzerinden dondurulması - hepsi tek ambient UOW içinde.
+        /// Taslak'ı Sayımda'ya geçirir.
+        /// Açık adisyon kontrolü, taze veri okuma ve tam sayımda şube dondurma tek UOW içindedir.
         /// </summary>
         [Authorize(Policy = InventoryPermissions.StockCounts.Start)]
         public async Task<StockCountDto> StartAsync(Guid id)
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
 
-            // bkz. REST-259/REST-260/262 - KARAR: sessizce atla (hata fırlatma). Order feature
-            // kapalıysa "açık adisyon" kavramı hiç yok - kontrolü atlamak (0 açık adisyon varsaymak)
-            // veri tutarsızlığı ÜRETMEZ; tam tersine hata fırlatmak, Order'la hiç ilgisi olmayan bir
-            // sayım işlemini Order'ın açık/kapalı durumuna gereksiz yere bağımlı kılardı.
+            // Order feature kapalıysa kontrol sessizce atlanır.
+            // Hata fırlatmak sayımı gereksiz yere Order durumuna bağlardı.
             if (await FeatureChecker.IsEnabledAsync(OrderFeatures.GroupName))
             {
                 var openOrderCount = await _openOrderCountProvider.GetOpenOrderCountAsync(stockCount.OrganizationUnitId);
@@ -186,12 +179,8 @@ namespace Restaurant.Inventory.Services
 
             var dto = await BuildDtoAsync(stockCount);
 
-            // bkz. REST-209 - engelleyici DEĞİL, yalnızca bilgilendirici: sayım sırasında bu şubeye
-            // gelen mal (yolda transfer/bekleyen mal kabul) fiziksel olarak kapıda olsa da teslim
-            // alma/kabul guard tarafından reddedileceğinden depoda görünmeyecek - sayımcı bunu
-            // bilerek dışarıda tutmalı. Yalnızca StartAsync yanıtında dolu, BuildDtoAsync'e
-            // gömülmez (bkz. tasarım kararı 5 - her GetAsync'te ekstra sorgu + eski sayımlarda
-            // yanıltıcı canlı veri riski).
+            // Sayım sırasında yoldaki mal görünmez; dışarıda tutulmalıdır.
+            // Yanıt yalnızca StartAsync'te doldurulur.
             dto.InTransitTransferCount = await _stockTransferRepository.GetIncomingInTransitCountAsync(stockCount.OrganizationUnitId);
             dto.PendingGoodsReceiptCount = await _purchaseOrderRepository.GetCountByOrganizationUnitAsync(
                 stockCount.OrganizationUnitId, (int)PurchaseOrderStatus.Sent);
@@ -214,9 +203,8 @@ namespace Restaurant.Inventory.Services
 
                 baseQuantity = definition.ConvertToBaseUnit(input.Quantity.Value, unitCode);
 
-                // bkz. REST-212 - teorik deger T0'da degil, TAM OLARAK bu sayimin yapildigi anda
-                // (Ingredient.CurrentStock buradan TAZE okunarak) donuyor; boylece T0->Tc arasi
-                // olusan hareketler onay anindaki delta hesabina ikinci kez karismiyor.
+                // Teorik değer T0'da değil, sayım anında taze okunur.
+                // Böylece aradaki hareketler iki kez hesaba katılmaz.
                 theoreticalQuantityAtCountTime = ingredient.CurrentStock;
             }
 
@@ -256,10 +244,8 @@ namespace Restaurant.Inventory.Services
                     var definition = definitions[ingredient.IngredientDefinitionId];
                     var diff = line.DifferenceQuantity!.Value;
 
-                    // REST-167 (4): maliyet güncellenmez - AddStockOnceAsync unitCost'u yalnızca
-                    // type == Purchase iken günceller, bu yüzden unitCost BİLEREK geçilmiyor.
-                    // REST-209: overrideBranchFreeze:true - sayım onayının kendi Adjustment
-                    // hareketleri, tam da bu hareketlerin kaldıracağı dondurmaya TAKILMAMALI.
+                    // Maliyet güncellenmez; unitCost bilerek geçilmez.
+                    // Sayımın kendi Adjustment hareketleri dondurmaya takılmamalıdır.
                     if (diff > 0)
                     {
                         await _inventoryManager.AddStockAsync(
@@ -269,9 +255,8 @@ namespace Restaurant.Inventory.Services
                     }
                     else
                     {
-                        // REST-167 (1)+(3): DELTA yazılır (mutlak atama değil) ve AllowNegativeStock
-                        // ayarı GEÇERSİZ KILINIR (bkz. REST-197/3 - overrideAllowNegative) - sayım
-                        // otoritedir, fiziksel gerçek bir ayara tabi olamaz.
+                        // Delta yazılır, mutlak atama yapılmaz.
+                        // Sayım, negatif stok ayarını geçersiz kılar.
                         await _inventoryManager.ConsumeStockAsync(
                             ingredient.Id, -diff, definition.BaseUnit.Code, StockTransactionType.Adjustment,
                             referenceNumber: stockCount.CountNumber, notes: L["Note:StockCountShortage"].Value,
@@ -280,14 +265,12 @@ namespace Restaurant.Inventory.Services
                 }
             }
 
-            // bkz. REST-208 (6): düzeltme hareketleri ÖNCE, dondurmanın kalkması SONRA - aynı
-            // ambient UOW içinde, yeni bir transaction açmadan (InventoryManager.
-            // ConsumeStockOnceAsync'teki "art arda autoSave:true" konvansiyonuyla aynı). Approve'a
-            // yalnızca Counting'den geçilebildiğinden (durum makinesi), tam sayım StartAsync'ten
-            // geçmiş ve donmuş OLMAK ZORUNDADIR - ekstra bir "wasCounting" kontrolüne gerek yok.
+            // Düzeltme hareketleri önce, dondurma kaldırma sonra yapılır.
+            // Approve yalnızca Counting durumundan geçilebilir.
             if (stockCount.IsFullCount)
             {
-                await _branchOperationStateManager.UnfreezeAsync(stockCount.OrganizationUnitId);
+                await _branchOperationStateManager.UnfreezeAsync(
+                    stockCount.OrganizationUnitId, BranchFreezeReason.StockCount, stockCount.Id);
             }
 
             return await BuildDtoAsync(stockCount);
@@ -298,11 +281,8 @@ namespace Restaurant.Inventory.Services
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
 
-            // bkz. REST-208 (2): Cancel hem Taslak'tan hem Sayımda'dan çağrılabilir. Taslak'tan
-            // iptal edilen tam sayım HİÇ dondurulmamıştır (dondurma yalnızca StartAsync'te olur) -
-            // bu durumda Unfreeze çağırmak BranchOperationState satırı yokken EntityNotFoundException
-            // fırlatırdı. Mutasyondan ÖNCEKİ durumu yakalayıp yalnızca gerçekten donmuş (Counting'ten
-            // gelen) oturumlarda unfreeze ediyoruz.
+            // Cancel hem Taslak'tan hem Sayımda'dan çağrılabilir.
+            // Yalnızca gerçekten donmuş oturumlarda unfreeze edilir.
             var wasCounting = stockCount.Status == StockCountStatus.Counting;
 
             stockCount.Cancel();
@@ -311,7 +291,8 @@ namespace Restaurant.Inventory.Services
 
             if (stockCount.IsFullCount && wasCounting)
             {
-                await _branchOperationStateManager.UnfreezeAsync(stockCount.OrganizationUnitId);
+                await _branchOperationStateManager.UnfreezeAsync(
+                    stockCount.OrganizationUnitId, BranchFreezeReason.StockCount, stockCount.Id);
             }
 
             return await BuildDtoAsync(stockCount);
@@ -350,20 +331,16 @@ namespace Restaurant.Inventory.Services
                 ? new Dictionary<Guid, IngredientDefinition>()
                 : (await _definitionRepository.GetListAsync(d => definitionIds.Contains(d.Id))).ToDictionary(d => d.Id);
 
-            // bkz. REST-212 - sorgu en erken olasi referanstan (oturumun SnapshotTime'i, T0) baslar;
-            // asil karsilastirma asagida SATIR bazinda kendi referansiyla (CountedAt varsa o, yoksa
-            // T0) yapilir - boylece T0->Tc arasi (artik dogru sekilde absorbe edilen) bir hareket
-            // sayilmis bir satirda YANLIS ALARM uretmez.
+            // Sorgu en erken referanstan başlar; karşılaştırma satır bazında kendi zamanıyla yapılır.
+            // Böylece aradaki hareketler yanlış alarm üretmez.
             var latestActivityByIngredient = stockCount.SnapshotTime.HasValue
                 ? await _stockTransactionRepository.GetLatestActivityTimeByIngredientAsync(ingredientIds, stockCount.SnapshotTime.Value)
                 : new Dictionary<Guid, DateTime>();
 
             var dto = ObjectMapper.Map<StockCount, StockCountDto>(stockCount);
 
-            // bkz. REST-211 - kritik bulgu: sayan kisi kendi girdigi ActualQuantity'yi zaten
-            // bildiginden, TheoreticalQuantity gizlense bile Difference alanlari acik kalirsa
-            // Theoretical = Actual - Difference ile geri hesaplanabilir - bu yuzden ucu birden
-            // (TheoreticalQuantity, DifferenceQuantity, DifferenceAmount) maskelenir.
+            // Sayan kişi kendi girdiği ActualQuantity'yi zaten bildiği için,
+            // teorik ve fark alanları birlikte maskelenir.
             var hiddenOuIds = await _stockVisibilityGuard.GetHiddenOrganizationUnitIdsAsync(new[] { stockCount.OrganizationUnitId });
             var hideSystemStock = hiddenOuIds.Contains(stockCount.OrganizationUnitId);
 

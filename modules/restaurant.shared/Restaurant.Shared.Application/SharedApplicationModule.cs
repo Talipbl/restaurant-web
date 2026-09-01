@@ -17,28 +17,16 @@ namespace Restaurant.Shared;
     typeof(SharedCoreModule),
     typeof(AbpDddApplicationModule),
     typeof(AbpSettingManagementApplicationModule),
-    // bkz. REST-264 - BusinessDayAppService.CloseAsync'in açık adisyon kontrolü artık Order'ı DEĞİL,
-    // Shared'ın kendi IOpenOrderCountProvider sözleşmesini kullanıyor (bkz. IOpenOrderCountProvider
-    // sınıf üstü açıklaması) - bu satır o gerekçeyle KALMIYOR. Hâlâ gerekli çünkü: CashSessionAppService
-    // (GetCashSessionPaymentSummaryAsync), SalesReportAppService/KitchenPerformanceAppService/
-    // DayEndReportGenerator (IOrderReportQueryService + Order.Dtos, bkz. REST-263) hâlâ Order'ın
-    // sözleşmelerine doğrudan bağımlı - bunlar bu turun (REST-264) KAPSAMI DIŞINDA.
     typeof(OrderApplicationContractsModule),
-    // bkz. REST-219 - gün sonu (Z) raporunun departman kırılımı için IDepartmentAppService.
     typeof(ProductApplicationContractsModule)
 )]
 public class SharedApplicationModule: AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-        // OrganizationUnit/IdentityUser -> DTO eşlemelerinin tamamı bire bir olduğu için
-        // Mapster convention ile hallediyor; bu modülde hiçbir eşleme tanımı yok.
         context.Services.AddMapsterObjectMapper<SharedApplicationModule>();
 
-        // bkz. REST-265/MaxUserCountValidator sınıf üstü açıklaması - ABP'nin conventional
-        // registration'ı ASP.NET Core Identity'nin (üçüncü taraf, ABP dışı) IUserValidator<> gibi
-        // generic arayüzlerini HER ZAMAN yakalamayabiliyor (bkz. IBranchOperationGuard/IBusinessDayGuard
-        // İLE AYNI "adı sonek kuralına uymuyor" gerekçesi) - açıkça kaydedilir.
+        // Add a custom user validator to enforce the maximum user count feature
         context.Services.AddTransient<IUserValidator<IdentityUser>, MaxUserCountValidator>();
     }
 }

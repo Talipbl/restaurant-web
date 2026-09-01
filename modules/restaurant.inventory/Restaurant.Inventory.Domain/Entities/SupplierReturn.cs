@@ -9,19 +9,15 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// Tedarikçiye iade (bozuk/eksik mal) belgesi - bkz. REST-196. Mal kabulün ikizi: bir
-    /// GoodsReceipt'e bağlanır, iade edilen miktar o kabuldeki miktarı aşamaz. GoodsReceipt gibi
-    /// oluşturulduktan sonra DEĞİŞTİRİLEMEZ (immutable) - stok çıkışı/maliyet yeniden hesabı
-    /// (InventoryManager.ReturnStockToSupplierAsync) bu belgenin oluşturulmasıyla aynı işlemde
-    /// AppService tarafında orkestre edilir (bkz. SupplierReturnAppService).
+    /// Tedarikçiye iade (bozuk/eksik mal) belgesi. Mal kabulün ikizi: bir GoodsReceipt'e bağlanır,
+    /// iade edilen miktar o kabuldeki miktarı aşamaz. Oluşturulduktan sonra DEĞİŞTİRİLEMEZ (immutable).
     /// </summary>
     public class SupplierReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
         public Guid GoodsReceiptId { get; private set; }
 
         /// <summary>
-        /// bkz. REST-196 - PurchaseOrder.SupplierId'den CREATE ANINDA kopyalanır (denormalize).
-        /// Tedarikçi bazlı raporlama için join zinciri gerektirmez; tarihsel doğruluk için
+        /// PurchaseOrder.SupplierId'den CREATE ANINDA kopyalanır (denormalize). Tarihsel doğruluk için
         /// sonradan değişmez.
         /// </summary>
         public Guid SupplierId { get; private set; }

@@ -14,7 +14,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp;
-using Volo.Abp.Application.Services;
 
 namespace Restaurant.Shared.Organizations
 {
@@ -476,13 +475,13 @@ namespace Restaurant.Shared.Organizations
                 .ToList();
         }
 
-        private static string BuildCsv(SalesReportDto report)
+        private string BuildCsv(SalesReportDto report)
         {
             var sb = new StringBuilder();
             var ci = CultureInfo.InvariantCulture;
 
-            sb.AppendLine("== URUN VARYANTI ==");
-            sb.AppendLine("ProductVariantId,ProductVariantName,SoldQuantity,GrossAmount,NetExcludingVatAmount,CompQuantity,WasteQuantity,VoidedQuantity");
+            sb.AppendLine($"== {L["Shared:SalesReport:Csv:ByVariantSection"]} ==");
+            sb.AppendLine(L["Shared:SalesReport:Csv:ByVariantHeader"]);
             foreach (var item in report.ByVariant)
             {
                 sb.AppendLine(string.Join(",",
@@ -493,20 +492,20 @@ namespace Restaurant.Shared.Organizations
             }
 
             sb.AppendLine();
-            sb.AppendLine("== DEPARTMAN ==");
-            sb.AppendLine("DepartmentName,SoldQuantity,GrossAmount,NetExcludingVatAmount,CompQuantity,WasteQuantity,VoidedQuantity");
+            sb.AppendLine($"== {L["Shared:SalesReport:Csv:ByDepartmentSection"]} ==");
+            sb.AppendLine(L["Shared:SalesReport:Csv:ByDepartmentHeader"]);
             foreach (var item in report.ByDepartment)
             {
                 sb.AppendLine(string.Join(",",
-                    CsvEscape(item.DepartmentName ?? "Atanmamış"),
+                    CsvEscape(item.DepartmentName ?? L["Shared:SalesReport:Csv:Unassigned"]),
                     item.Amounts.SoldQuantity.ToString(ci), item.Amounts.GrossAmount.ToString(ci),
                     item.Amounts.NetExcludingVatAmount.ToString(ci), item.Amounts.CompQuantity.ToString(ci),
                     item.Amounts.WasteQuantity.ToString(ci), item.Amounts.VoidedQuantity.ToString(ci)));
             }
 
             sb.AppendLine();
-            sb.AppendLine("== KATEGORI ==");
-            sb.AppendLine("CategoryName,SoldQuantity,GrossAmount,NetExcludingVatAmount,CompQuantity,WasteQuantity,VoidedQuantity");
+            sb.AppendLine($"== {L["Shared:SalesReport:Csv:ByCategorySection"]} ==");
+            sb.AppendLine(L["Shared:SalesReport:Csv:ByCategoryHeader"]);
             foreach (var item in report.ByCategory)
             {
                 sb.AppendLine(string.Join(",",
@@ -517,8 +516,8 @@ namespace Restaurant.Shared.Organizations
             }
 
             sb.AppendLine();
-            sb.AppendLine("== SERVIS TIPI ==");
-            sb.AppendLine("ServiceType,SoldQuantity,GrossAmount,NetExcludingVatAmount");
+            sb.AppendLine($"== {L["Shared:SalesReport:Csv:ByServiceTypeSection"]} ==");
+            sb.AppendLine(L["Shared:SalesReport:Csv:ByServiceTypeHeader"]);
             foreach (var item in report.ByServiceType)
             {
                 sb.AppendLine(string.Join(",",
@@ -527,8 +526,8 @@ namespace Restaurant.Shared.Organizations
             }
 
             sb.AppendLine();
-            sb.AppendLine("== SATIS KANALI ==");
-            sb.AppendLine("SalesChannel,SoldQuantity,GrossAmount,NetExcludingVatAmount");
+            sb.AppendLine($"== {L["Shared:SalesReport:Csv:BySalesChannelSection"]} ==");
+            sb.AppendLine(L["Shared:SalesReport:Csv:BySalesChannelHeader"]);
             foreach (var item in report.BySalesChannel)
             {
                 sb.AppendLine(string.Join(",",
@@ -537,8 +536,8 @@ namespace Restaurant.Shared.Organizations
             }
 
             sb.AppendLine();
-            sb.AppendLine("== EN COK TERCIH EDILEN MODIFIERLAR ==");
-            sb.AppendLine("ModifierOptionId,Name,SelectedQuantity");
+            sb.AppendLine($"== {L["Shared:SalesReport:Csv:TopModifiersSection"]} ==");
+            sb.AppendLine(L["Shared:SalesReport:Csv:TopModifiersHeader"]);
             foreach (var item in report.TopModifiers)
             {
                 sb.AppendLine(string.Join(",", item.ModifierOptionId, CsvEscape(item.Name), item.SelectedQuantity.ToString(ci)));

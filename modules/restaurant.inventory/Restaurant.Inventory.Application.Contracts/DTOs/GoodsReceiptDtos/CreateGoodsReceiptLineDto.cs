@@ -19,7 +19,7 @@ namespace Restaurant.Inventory.Dtos.GoodsReceiptDtos
         [Range(0, 100)]
         public decimal TaxRate { get; set; }
 
-        /// <summary>bkz. REST-176 - opsiyonel parti no. ExpirationDate doluyken zorunludur.</summary>
+        /// <summary>Opsiyonel parti numarasıdır; ExpirationDate doluyken zorunludur.</summary>
         [StringLength(100)]
         public string BatchNumber { get; set; }
 

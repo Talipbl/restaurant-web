@@ -9,11 +9,7 @@ using Volo.Abp.Domain.Services;
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// bkz. REST-215 - iş günü açma/kapama ve şube bazlı gün başlangıç saati ayarının tek
-    /// yazma/okuma yolu. BranchOperationStateManager (REST-207) ile AYNI mimari desende: saf domain
-    /// katmanı, yalnızca doğrudan BusinessDayAppService tarafından çağrılır - açık adisyon kontrolü
-    /// gibi cross-module doğrulamalar (Order modülüne bağımlılık gerektirdiğinden) burada DEĞİL,
-    /// AppService katmanında yapılır (bkz. StockCountAppService.StartAsync ile AYNI gerekçe).
+    /// İş günü yönetimi ve doğrulama işlemlerini sağlayan servis. Bu servis, bir organizasyon biriminin iş gününün açık olup olmadığını kontrol etme, iş gününü açma ve kapatma gibi işlemleri gerçekleştirir.
     /// </summary>
     public class BusinessDayManager : DomainService, IBusinessDayGuard
     {
@@ -86,10 +82,9 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. REST-215 kabul kriteri - açık adisyon/kasa oturumu kontrolü (cross-module) BURADA
-        /// DEĞİL, BusinessDayAppService.CloseAsync'te yapılır; bu metot yalnızca yapısal geçişi
-        /// (Open var mı, Close() geçerli mi) uygular.
+        /// Verilen organizasyon birimi için yeni bir iş günü açar. Eğer zaten açık bir iş günü varsa, bir BusinessException fırlatır.
         /// </summary>
+        /// <exception cref="BusinessException">Zaten açık bir iş günü varsa fırlatılır.</exception>
         public virtual async Task<BusinessDay> OpenDayAsync(Guid organizationUnitId, Guid openedByUserId, DateTime now)
         {
             var existingOpenDay = await GetOpenDayAsync(organizationUnitId);

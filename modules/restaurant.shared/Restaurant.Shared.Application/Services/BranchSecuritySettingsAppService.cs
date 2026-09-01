@@ -7,7 +7,6 @@ using Restaurant.Shared.Permissions;
 
 namespace Restaurant.Shared.Security
 {
-    /// <summary>bkz. REST-232 - IBranchSecuritySettingsAppService implementasyonu.</summary>
     public class BranchSecuritySettingsAppService : AppService, IBranchSecuritySettingsAppService
     {
         private readonly BranchSecuritySettingsManager _branchSecuritySettingsManager;

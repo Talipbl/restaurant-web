@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Restaurant.Shared.Dtos
 {
-    /// <summary>bkz. REST-219 - gün sonu (Z) raporu. DÖNDÜRÜLEN her satır, kapanış anında hesaplanıp saklanmış SABİT bir görünümdür (bkz. DayEndReport sınıf üstü açıklaması).</summary>
+    /// <summary>Gün sonu (Z) raporu. DÖNDÜRÜLEN her satır, kapanış anında hesaplanıp saklanmış SABİT bir görünümdür (bkz. DayEndReport sınıf üstü açıklaması).</summary>
     public class DayEndReportDto
     {
         public Guid Id { get; set; }
@@ -44,14 +44,14 @@ namespace Restaurant.Shared.Dtos
         public decimal DiscountAmount { get; set; }
         public decimal NetRevenueAfterDiscount { get; set; }
 
-        /// <summary>bkz. REST-219 kuralı - asıl gösterge.</summary>
+        /// <summary>Asıl gösterge.</summary>
         public decimal NetRevenueExcludingVat { get; set; }
 
         public int OrderCount { get; set; }
 
         public decimal AverageOrderAmount => OrderCount == 0 ? 0 : Math.Round(NetRevenueAfterDiscount / OrderCount, 2);
 
-        /// <summary>bkz. REST-219 - bu sistemde misafir/kuver sayısı takip edilmediğinden HER ZAMAN null; sahte bir değer üretilmez.</summary>
+        /// <summary>Bu sistemde misafir/kuver sayısı takip edilmediğinden HER ZAMAN null; sahte bir değer üretilmez.</summary>
         public decimal? AveragePerPerson { get; set; }
 
         public List<AmountByKeyDto> PaymentBreakdown { get; set; } = new();
@@ -63,7 +63,7 @@ namespace Restaurant.Shared.Dtos
     {
         public int CashSessionCount { get; set; }
 
-        /// <summary>İşaretli - eksi=toplam açık, artı=toplam fazla (bkz. REST-216/220).</summary>
+        /// <summary>İşaretli - eksi=toplam açık, artı=toplam fazla.</summary>
         public decimal TotalCashDifference { get; set; }
     }
 
@@ -87,7 +87,7 @@ namespace Restaurant.Shared.Dtos
 
     public class DepartmentAmountDto
     {
-        /// <summary>Null = atanmamış (bkz. REST-218 - sessizce bir varsayılana düşürülmez).</summary>
+        /// <summary>Null = atanmamış (sessizce bir varsayılana düşürülmez).</summary>
         public Guid? DepartmentId { get; set; }
 
         public string? DepartmentName { get; set; }
@@ -95,3 +95,4 @@ namespace Restaurant.Shared.Dtos
         public decimal Amount { get; set; }
     }
 }
+

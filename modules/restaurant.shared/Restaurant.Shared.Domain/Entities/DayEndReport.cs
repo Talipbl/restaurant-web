@@ -7,16 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// bkz. REST-219 - gün sonu (Z) raporu. Kapanış anında HESAPLANIP SAKLANAN, DEĞİŞMEZ bir mali
-    /// belge (OrderLine'da fiyat/maliyet dondurma kararının - REST-99 - AYNI refleksi): geçmiş bir
-    /// günün raporu, sonradan yapılan düzeltmelerden (fiyat değişikliği, ürün silme, maliyet
-    /// güncellemesi) ETKİLENMEMELİDİR. Bu yüzden JSON kırılım sütunları (PaymentBreakdownJson vb.)
-    /// bilinçli olarak bir "kayıtlı görünüm" DEĞİL, o an hesaplanmış SABİT bir metin bloğudur -
-    /// ilişkisel olarak yeniden sorgulanmaz, olduğu gibi okunur (bkz. sınıf altındaki
-    /// ReplaceWithRegeneratedData - TEK değişiklik yolu, bilinçli ve denetlenebilir).
-    ///
-    /// Şube başına bir BusinessDay'e (REST-215) en fazla BİR rapor karşılık gelir - bkz.
-    /// DayEndReportManager.CreateAsync (BusinessDayId üzerinde uygulama/DB seviyesi benzersizlik).
+    /// Gün sonu raporu - her iş günü için bir tane. Hesaplanan ve değişmez (immutable) veri içerir. Raporun kendisi, raporu hesaplayan algoritmayı bilmez; yalnızca dışarıdan gelen veriyi uygular. Raporu yeniden hesaplamak için, raporu oluşturan algoritma (DayEndReportGenerator) çağrılır ve yeni veri ile ReplaceWithRegeneratedData() çağrılır. Bu sayede, raporun değişmezliği korunur ve denetim izi kaybolmaz.
     /// </summary>
     public class DayEndReport : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
@@ -28,9 +19,7 @@ namespace Restaurant.Shared.Entities
 
         public Guid OrganizationUnitId { get; set; }
 
-        /* ========================================
-         * SATIŞ
-         * ======================================== */
+        // Satış verileri
         public decimal GrossRevenue { get; private set; }
         public decimal VatAmount { get; private set; }
         public decimal DiscountAmount { get; private set; }
@@ -40,7 +29,7 @@ namespace Restaurant.Shared.Entities
         public int WasteLineCount { get; private set; }
         public decimal NetRevenueAfterDiscount { get; private set; }
 
-        /// <summary>bkz. REST-219 kuralı - asıl gösterge: KDV HARİÇ net ciro.</summary>
+        /// <summary>KDV HARİÇ net ciro.</summary>
         public decimal NetRevenueExcludingVat { get; private set; }
 
         public int OrderCount { get; private set; }
@@ -51,22 +40,14 @@ namespace Restaurant.Shared.Entities
         public string ServiceTypeBreakdownJson { get; private set; } = "[]";
         public string SalesChannelBreakdownJson { get; private set; } = "[]";
 
-        /* ========================================
-         * KASA
-         * ======================================== */
+        // Kasa
         public int CashSessionCount { get; private set; }
 
-        /// <summary>İşaretli - kapanmış kasa oturumlarının Difference toplamı (bkz. REST-216/220).</summary>
+        /// <summary>İşaretli kasa oturumlarının Difference toplamı.</summary>
         public decimal TotalCashDifference { get; private set; }
 
-        /* ========================================
-         * OPERASYON
-         * ======================================== */
         public string DepartmentBreakdownJson { get; private set; } = "[]";
 
-        /* ========================================
-         * DENETİM / DEĞİŞMEZLİK
-         * ======================================== */
         public DateTime GeneratedAt { get; private set; }
         public Guid GeneratedByUserId { get; private set; }
         public DateTime? RegeneratedAt { get; private set; }
@@ -97,9 +78,7 @@ namespace Restaurant.Shared.Entities
         }
 
         /// <summary>
-        /// bkz. sınıf üstü açıklama - raporu değiştirmenin TEK yolu. Bilinçli olarak "Update" değil
-        /// "Regenerate" adını taşır ve her çağrıda RegenerationCount'u artırır - denetim izi asla
-        /// sessizce kaybolmaz (kaçıncı kez yeniden hesaplandığı her zaman görünür kalır).
+        /// Denetim kaydı kaybolmadan, raporun yeniden hesaplanan verisi ile değiştirilmesini sağlar. Bu sayede, raporun değişmezliği korunur ve denetim izi kaybolmaz.
         /// </summary>
         public void ReplaceWithRegeneratedData(DayEndReportData data, Guid regeneratedByUserId, DateTime regeneratedAt)
         {
@@ -132,9 +111,7 @@ namespace Restaurant.Shared.Entities
     }
 
     /// <summary>
-    /// bkz. DayEndReport - hem ilk üretimde hem yeniden hesaplamada AYNI veri şeklini taşıyan,
-    /// entity'nin DIŞINDA hesaplanmış (DayEndReportGenerator tarafından, cross-module) salt veri
-    /// taşıyıcısı. Entity'nin kendisi bu veriyi NASIL hesaplayacağını bilmez - yalnızca uygular.
+    /// Gün sonu raporu verilerini temsil eden sınıf. DayEndReport nesnesi oluşturulurken veya yeniden hesaplanırken kullanılır. Bu sınıf, raporun kendisi tarafından değil, raporu hesaplayan algoritma tarafından oluşturulur ve uygulanır.
     /// </summary>
     public class DayEndReportData
     {

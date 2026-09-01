@@ -10,9 +10,8 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Inventory.Services
 {
     /// <summary>
-    /// bkz. IStockVisibilityGuard. Sınıf adı arayüz adıyla ("I" hariç) tam eşleştiğinden ABP'nin
-    /// conventional registration'ı bunu otomatik kaydeder (bkz. REST-210'da öğrenilen kısıt -
-    /// SharedDomainModule'deki gibi ekstra bir AddTransient KAYDINA gerek yok).
+    /// IStockVisibilityGuard ile eşleşen somut uygulama.
+    /// ABP bunu otomatik kaydeder.
     /// </summary>
     public class StockVisibilityGuard : IStockVisibilityGuard
     {

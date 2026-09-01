@@ -11,17 +11,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Shared.Controllers
 {
     /// <summary>
-    /// bkz. REST-239/241/242 - kiracıya bağlanmış özel alan adları. Host-only (bkz. SharedPermissions.TenantDomains).
-    ///
-    /// IsMetadataEnabled=false: host-only bir yönetim yüzeyi olduğundan Swagger/api-definition'da
-    /// YER ALMAZ - kiracı geliştiricisinin hiç çağıramayacağı işlemler genel API sözleşmesini
-    /// kirletmesin diye (TenantQuotaUsageAppService İLE AYNI gerekçe). Bu bir GÜVENLİK önlemi
-    /// DEĞİLDİR - koruma [Authorize] + MultiTenancySides.Host iznindedir; bu yalnızca dokümantasyon
-    /// hijyenidir. Uç noktalar normal çalışmaya devam eder.
-    /// DİKKAT: [RemoteService(false)] (IsEnabled=false) KULLANILMAMALI - manuel controller'da
-    /// gizleme GARANTİSİ VERMEZ, yalnızca ABP convention'ını atlar.
-    /// Yan etki: bu controller artık dinamik JS proxy'sinde (controllers.tenantDomain.*) de
-    /// üretilmez; ileride bir ön yüz yazılırsa düz fetch/HTTP ile çağrılmalıdır.
+    /// Host için kiracıya bağlı özel alan adı yönetimi.
+    /// Swagger'da yer almaz.
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [Authorize]

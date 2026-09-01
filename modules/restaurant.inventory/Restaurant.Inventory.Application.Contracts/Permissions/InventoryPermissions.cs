@@ -43,7 +43,8 @@ public class InventoryPermissions
         public const string Create = Default + ".Create";
     }
 
-    /// <summary>Envanter sayımı (bkz. REST-146). Onaylama, oluşturma/düzenlemeden AYRI tutulur (bkz. PurchaseOrders.Approve ile aynı gerekçe).</summary>
+    /// <summary>Envanter sayımı izin grubu.
+    /// Onaylama, oluşturma ve düzenlemeden ayrıdır.</summary>
     public static class StockCounts
     {
         public const string Default = GroupName + ".StockCounts";
@@ -54,11 +55,13 @@ public class InventoryPermissions
         public const string Approve = Default + ".Approve";
         public const string Cancel = Default + ".Cancel";
 
-        /// <summary>bkz. REST-211 - kör sayım sırasında (şube donmuşken) sistemin stok miktarını görebilme izni. Sayımı yapan personelden bilerek AYRI tutulur.</summary>
+        /// <summary>Donmuş şubede sistem stok miktarını görme izni.
+        /// Sayımı yapan personelden ayrıdır.</summary>
         public const string ViewSystemStock = Default + ".ViewSystemStock";
     }
 
-    /// <summary>Şubeler arası stok transferi (bkz. REST-147). Send/Receive ayrı yetkiler - REST-172'nin iki ayrı adımını yansıtır.</summary>
+    /// <summary>Şubeler arası stok transferi izin grubu.
+    /// Send ve Receive ayrı yetkilerdir.</summary>
     public static class StockTransfers
     {
         public const string Default = GroupName + ".StockTransfers";
@@ -69,7 +72,8 @@ public class InventoryPermissions
         public const string Cancel = Default + ".Cancel";
     }
 
-    /// <summary>Üretim/Prep hareketi (bkz. REST-175) - tek adımda oluşturulup hemen stok/maliyet günceller, ayrı bir onay adımı yok.</summary>
+    /// <summary>Üretim/Prep izin grubu.
+    /// Tek adımda oluşturulur ve stok/maliyeti hemen günceller.</summary>
     public static class ProductionOrders
     {
         public const string Default = GroupName + ".ProductionOrders";
@@ -83,21 +87,24 @@ public class InventoryPermissions
         public const string Manage = Default + ".Manage";
     }
 
-    /// <summary>SKT yaklaşan/geçen parti uyarı listesi (bkz. REST-176) - salt görünürlük, ayrı bir düzenleme yetkisi yok.</summary>
+    /// <summary>SKT yaklaşan veya geçen parti uyarı listesi.
+    /// Salt görünürlük yetkisidir.</summary>
     public static class StockBatches
     {
         public const string Default = GroupName + ".StockBatches";
         public const string View = Default + ".View";
     }
 
-    /// <summary>Maliyet geçmişi/trend raporu (bkz. REST-178) - salt görünürlük, ayrı bir düzenleme yetkisi yok.</summary>
+    /// <summary>Maliyet geçmişi ve trend raporu.
+    /// Salt görünürlük yetkisidir.</summary>
     public static class CostReports
     {
         public const string Default = GroupName + ".CostReports";
         public const string View = Default + ".View";
     }
 
-    /// <summary>Ürün alerjen/nutrisyon bilgisi (bkz. REST-179). Görüntüleme herkese, elle eklenen çapraz bulaşma uyarısı/alerjen ayrı bir yetki (bkz. StockCounts.Approve ile aynı desen - görüntüle/düzenle ayrımı).</summary>
+    /// <summary>Ürün alerjen ve besin bilgisi.
+    /// Görüntüleme ve manuel düzenleme ayrıdır.</summary>
     public static class Allergens
     {
         public const string Default = GroupName + ".Allergens";

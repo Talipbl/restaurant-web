@@ -5,11 +5,7 @@ using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Shared.Entities
 {
-    /// <summary>
-    /// bkz. REST-232 - şube bazlı güvenlik ayarları (şimdilik yalnızca hareketsizlik kilidi süresi).
-    /// BranchDaySettings İLE AYNI kimlik deseni: Id, OrganizationUnit'in Guid'i ile aynıdır (şube
-    /// başına en fazla bir satır) - bilinçli olarak IMultiOrganizationUnit implemente ETMEZ (bkz.
-    /// BranchOperationState sınıf dokümanındaki AYNI gerekçe).
+    /// <summary>Şube bazlı güvenlik ayarlarını temsil eden varlık. Bu ayarlar, her şube için ayrı ayrı yapılandırılabilir ve şubenin güvenlik politikalarını belirler.
     /// </summary>
     public class BranchSecuritySettings : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
@@ -22,7 +18,7 @@ namespace Restaurant.Shared.Entities
         /// <summary>Id'nin takma adı - okunabilirlik için. Ayrı bir sütun değildir.</summary>
         public Guid OrganizationUnitId => Id;
 
-        /// <summary>bkz. REST-232 - hareketsizlik sonrası oturumun otomatik kilitleneceği süre (dakika).</summary>
+        /// <summary>Hareketsizlik sonrası oturumun otomatik kilitleneceği süre (dakika).</summary>
         public int InactivityLockTimeoutMinutes { get; private set; }
 
         protected BranchSecuritySettings()

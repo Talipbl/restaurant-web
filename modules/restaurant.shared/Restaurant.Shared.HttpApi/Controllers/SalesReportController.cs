@@ -8,7 +8,7 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
 {
-    /// <summary>bkz. ISalesReportAppService sınıf üstü açıklaması (REST-222/224) - günlük satış raporu ve saatlik satış yoğunluğu (gün×saat ısı haritası).</summary>
+    /// <summary>Günlük satış raporu ve saatlik yoğunluk görünümü.</summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/sales-report")]
@@ -40,7 +40,7 @@ namespace Restaurant.Shared.Controllers
             return await _salesReportAppService.ExportAsync(input);
         }
 
-        /// <summary>bkz. REST-224 - saatlik satış yoğunluğu (gün×saat ısı haritası); departman/servis tipi/kanal kırılımı ve dönem karşılaştırması.</summary>
+        /// <summary>Saatlik satış yoğunluğu ve dönem karşılaştırması.</summary>
         [HttpGet("hourly-density")]
         public async Task<HourlyDensityReportDto> GetHourlyDensityReportAsync([FromQuery] GetHourlyDensityReportInput input)
         {

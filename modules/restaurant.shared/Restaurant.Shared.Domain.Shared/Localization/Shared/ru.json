@@ -1,4 +1,4 @@
-{
+﻿{
   "Culture": "ru",
   "Texts": {
     "Shared:OrganizationUnit:HasChildren": "Невозможно удалить организационную единицу '{DisplayName}', так как у неё есть дочерние подразделения",
@@ -9,6 +9,7 @@
 
     "Shared:BranchOperation:AlreadyFrozen": "Организационная единица '{OrganizationUnitId}' уже заморожена",
     "Shared:BranchOperation:StockFrozen": "Организационная единица '{OrganizationUnitId}' заморожена с {FrozenAt} из-за инвентаризации, эта операция невозможна",
+    "Shared:BranchOperation:FreezeOwnerMismatch": "Заморозка организационной единицы '{OrganizationUnitId}' принадлежит другой операции ({FrozenReason}/{FrozenReferenceId}); снять её может только та операция, которая её установила",
 
     "Shared:BusinessDay:NotOpen": "У организационной единицы '{OrganizationUnitId}' нет открытого рабочего дня. Откройте день перед продажей/движением товара.",
     "Shared:BusinessDay:AlreadyOpen": "У организационной единицы '{OrganizationUnitId}' уже есть открытый рабочий день",
@@ -41,6 +42,40 @@
     "Shared:UserPassword:UserOutOfScope": "Этот пользователь не состоит ни в одном из управляемых вами подразделений, сбросить его пароль нельзя.",
 
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Время блокировки при бездействии должно быть от {Min} до {Max} минут, указано: {InactivityLockTimeoutMinutes}",
+
+    "Shared:Onboarding:StepOutOfOrder": "Этот шаг ещё недоступен. Сначала завершите предыдущие шаги.",
+    "Shared:Onboarding:StepsIncomplete": "Для завершения настройки необходимо выполнить все обязательные шаги.",
+    "Shared:Onboarding:AlreadyCompleted": "Первичная настройка этого арендатора уже завершена; новое приглашение отправить нельзя.",
+    "Shared:Onboarding:TenantRequired": "Приглашение первичной настройки можно проверить только в контексте арендатора.",
+
+    "Permission:TenantProfiles": "Профиль заведения",
+    "Permission:TenantProfiles.Manage": "Управление профилем заведения",
+    "Permission:TenantProfiles.ViewAll": "Просмотр всех профилей заведений",
+    "Shared:TenantProfile:TermsVersionRequired": "Согласие невозможно записать без версии условий.",
+    "Shared:TenantProfile:TermsVersionMismatch": "Условия были обновлены. Обновите страницу и примите актуальную версию.",
+    "Shared:TenantProfile:TenantRequired": "Профиль заведения доступен только в контексте арендатора.",
+    "Shared:TenantProfile:InvalidContactEmail": "Адрес электронной почты контактного лица недействителен.",
+    "Shared:TenantProfile:InvalidBillingEmail": "Адрес электронной почты для счетов недействителен.",
+    "Shared:TenantProfile:InvalidPhone": "Номер телефона недействителен.",
+    "Shared:TenantProfile:InvalidTaxNumber": "Налоговый номер недействителен. Проверьте его.",
+    "Shared:TenantProfile:LegalEntityTypeRequired": "Перед вводом налогового номера выберите тип юридического лица.",
+    "Shared:TenantProfile:InvalidSeatCapacity": "Количество посадочных мест не может быть отрицательным.",
+    "Shared:TenantProfile:InvalidBranchCount": "Количество филиалов не может быть отрицательным.",
+    "Shared:TenantProfile:ContactEmailMissing": "Нет адреса электронной почты контактного лица для подтверждения.",
+
+    "Shared:SalesReport:Csv:ByVariantSection": "ТОВАРНАЯ ВАРИАЦИЯ",
+    "Shared:SalesReport:Csv:ByVariantHeader": "IdВариантаТовара,НазваниеВариантаТовара,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС,КоличествоКомплиментов,КоличествоСписаний,КоличествоАннулирований",
+    "Shared:SalesReport:Csv:ByDepartmentSection": "ОТДЕЛ",
+    "Shared:SalesReport:Csv:ByDepartmentHeader": "НазваниеОтдела,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС,КоличествоКомплиментов,КоличествоСписаний,КоличествоАннулирований",
+    "Shared:SalesReport:Csv:ByCategorySection": "КАТЕГОРИЯ",
+    "Shared:SalesReport:Csv:ByCategoryHeader": "НазваниеКатегории,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС,КоличествоКомплиментов,КоличествоСписаний,КоличествоАннулирований",
+    "Shared:SalesReport:Csv:ByServiceTypeSection": "ТИП ОБСЛУЖИВАНИЯ",
+    "Shared:SalesReport:Csv:ByServiceTypeHeader": "ТипОбслуживания,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС",
+    "Shared:SalesReport:Csv:BySalesChannelSection": "КАНАЛ ПРОДАЖ",
+    "Shared:SalesReport:Csv:BySalesChannelHeader": "КаналПродаж,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС",
+    "Shared:SalesReport:Csv:TopModifiersSection": "НАИБОЛЕЕ ПОПУЛЯРНЫЕ МОДИФИКАТОРЫ",
+    "Shared:SalesReport:Csv:TopModifiersHeader": "IdОпцииМодификатора,Название,КоличествоВыбора",
+    "Shared:SalesReport:Csv:Unassigned": "Не назначено",
 
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' не является допустимым доменным именем.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' находится в пределах корневого домена ({RootDomain}) и не может быть добавлен как собственный домен.",

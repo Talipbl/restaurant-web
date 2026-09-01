@@ -4,10 +4,10 @@ using System.Collections.Generic;
 namespace Restaurant.Shared.Dtos
 {
     /// <summary>
-    /// bkz. REST-224 - gün×saat ısı haritası ("hangi gün/saat yoğunuz"). Order.
-    /// GetHourlyDensityFactsAsync'ten (REST-224 - ham gerçekler) gelen veriyi burada (Department'ı
+    /// gün×saat ısı haritası ("hangi gün/saat yoğunuz"). Order.
+    /// GetHourlyDensityFactsAsync'ten (ham gerçekler) gelen veriyi burada (Department'ı
     /// bilen taraf) beş görünüme çevirir. Saat, siparişin AÇILIŞ anına göredir (kapanış DEĞİL) -
-    /// "talebin ne zaman geldiğini" ölçüyoruz. Gün, İŞ GÜNÜNE göredir (REST-215) - 01:00'deki bir
+    /// "talebin ne zaman geldiğini" ölçüyoruz. Gün, İŞ GÜNÜNE göredir - 01:00'deki bir
     /// satış önceki günün ısı haritası hücresine düşer, AMA saat hâlâ 01'dir (kaymaz).
     /// </summary>
     public class HourlyDensityReportDto
@@ -40,7 +40,7 @@ namespace Restaurant.Shared.Dtos
 
         public decimal NetRevenueExcludingVat { get; set; }
 
-        /// <summary>bkz. Jira "yoğunluk zirveleri" - RAPORDAKİ diğer hücrelerin ortalaması + 1 standart sapmanın üzerinde (REST-225'teki AYNI istatistiksel eşik).</summary>
+        /// <summary>RAPORDAKİ diğer hücrelerin ortalaması + 1 standart sapmanın üzerinde (İstatistiksel eşik).</summary>
         public bool IsPeak { get; set; }
 
         /// <summary>bkz. Jira "ölü saatler" - ortalama - 1 standart sapmanın altında (adet=0 dahil).</summary>
@@ -103,7 +103,7 @@ namespace Restaurant.Shared.Dtos
         public decimal? RevenueChangePercent { get; set; }
     }
 
-    /// <summary>bkz. GetCashSessionReportInput (REST-220) İLE AYNI iş günü aralığı deseni.</summary>
+    /// <summary>İş günü aralığı deseni.</summary>
     public class GetHourlyDensityReportInput
     {
         public Guid? OrganizationUnitId { get; set; }
@@ -116,3 +116,5 @@ namespace Restaurant.Shared.Dtos
         public int? ServiceType { get; set; }
     }
 }
+
+

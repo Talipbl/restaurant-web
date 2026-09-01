@@ -1,9 +1,8 @@
 namespace Restaurant.Inventory.Dtos.StockCountDtos
 {
     /// <summary>
-    /// Quantity null geçilirse satır bilerek "sayılmadı" durumuna geri döner (düzeltme senaryosu).
-    /// Quantity doluysa UnitCode zorunludur; alternatif birimde giriş base unit'e çevrilerek
-    /// saklanır (bkz. REST-166).
+    /// Quantity null geçilirse satır "sayılmadı" durumuna geri döner.
+    /// Quantity doluysa UnitCode zorunludur; değer base unit'e çevrilerek saklanır.
     /// </summary>
     public class SetStockCountLineActualQuantityDto
     {

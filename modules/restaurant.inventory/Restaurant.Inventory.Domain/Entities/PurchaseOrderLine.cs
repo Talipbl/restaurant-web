@@ -5,9 +5,7 @@ using Volo.Abp;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// PurchaseOrder'ın owned koleksiyonu; kendi başına repository'si yok, yaşam döngüsü
-    /// PurchaseOrder'a bağlı (bkz. Restaurant.Order.Entities.OrderLine - aynı desen). Id, DB
-    /// tarafından üretilir (OwnsMany + ValueGeneratedOnAdd).
+    /// <see cref="PurchaseOrder"/>'in owned satırları. Belge oluşturulduktan sonra değiştirilemez.
     /// </summary>
     [Owned]
     public class PurchaseOrderLine
@@ -26,9 +24,7 @@ namespace Restaurant.Inventory.Entities
         public decimal TaxRate { get; private set; }
 
         /// <summary>
-        /// Quantity * UnitPrice, 2 ondalığa yuvarlanmış. Belge toplamı, önce toplayıp sonra
-        /// yuvarlamak yerine SATIR bazında yuvarlanmış bu değerlerin toplamıdır - fatura
-        /// mutabakatı için (bkz. REST-152).
+        /// Quantity * UnitPrice, 2 ondalığa yuvarlanmış. Satın alma birimi başına fiyatın kullanıldığı toplam tutar. Satın alma birimi başına fiyatın KDV dahil olup olmadığına bakılmaksızın, bu alan KDV hariç toplam tutarı verir.
         /// </summary>
         public decimal LineNetAmount { get; private set; }
 
@@ -36,9 +32,7 @@ namespace Restaurant.Inventory.Entities
         public decimal LineTaxAmount { get; private set; }
 
         /// <summary>
-        /// Bu satır için bugüne kadar mal kabul edilen toplam miktar (bkz. REST-158). Satın alma
-        /// birimi cinsindendir (PurchaseUnitCode ile aynı birim) - stok tarafı ayrıca base unit'e
-        /// çevrilir (bkz. GoodsReceiptAppService).
+        /// Siparişe bağlı mal kabul belgelerinde bu satır için kaydedilen toplam miktar. Sipariş miktarını aşabilir (RemainingQuantity negatif olur) - fazla kabul reddedilmez, uyarıyla izin verilir (bkz. PurchaseOrder.RegisterGoodsReceiptLine).
         /// </summary>
         public decimal ReceivedQuantity { get; private set; }
 
@@ -89,9 +83,7 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Mal kabulde bu satıra kaydedilen miktarı ekler (bkz. REST-158). ReceivedQuantity
-        /// sipariş miktarını aşabilir (RemainingQuantity negatif olur) - fazla kabul reddedilmez,
-        /// uyarıyla izin verilir (bkz. PurchaseOrder.RegisterGoodsReceiptLine).
+        /// Siparişe bağlı mal kabul belgelerinde bu satır için kaydedilen toplam miktarı artırır. RemainingQuantity'yi azaltır. Aşırı kabul (over-receipt) durumunda RemainingQuantity negatif olur.
         /// </summary>
         internal void RegisterReceivedQuantity(decimal receivedQuantity)
         {

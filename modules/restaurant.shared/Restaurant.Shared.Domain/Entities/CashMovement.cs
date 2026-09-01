@@ -8,13 +8,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// bkz. REST-216 - satış dışı nakit giriş/çıkış hareketi (gider ödemesi, avans, çekme, takviye).
-    /// StockTransaction (Inventory) ile AYNI desende: append-only log - hiçbir zaman
-    /// güncellenmez/silinmez, bu yüzden CreationAuditedAggregateRoot yeterli (FullAudited gerekmez).
-    /// Amount her zaman POZİTİF (magnitude) tutulur; yön Type'tan türetilir (bkz.
-    /// CashMovementTypeExtensions.IsCashIn) - StockTransaction.Quantity'nin +/- işaret kuralının
-    /// AKSİNE, burada iki ayrı alan (Type + pozitif Amount) tercih edildi çünkü Type zaten yönü
-    /// benzersiz belirliyor ve raporlarda "ne kadar" ile "hangi sebepten" ayrı sorulabiliyor.
+    /// Satış dışı nakit hareketlerini temsil eder. Örneğin, nakit çekme, nakit yatırma, vb. Bu sınıf, nakit hareketlerinin türünü ve miktarını içerir. Miktar her zaman pozitif bir değer olmalıdır; hareketin yönü (giriş veya çıkış) CashMovementType enum'ından türetilir.
     /// </summary>
     public class CashMovement : CreationAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {

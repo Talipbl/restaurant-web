@@ -9,12 +9,8 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities
 {
     /// <summary>
-    /// Üretim/Prep hareketi (bkz. REST-175) - stoklanan bir alt reçetenin (Recipe.OutputIngredientDefinitionId
-    /// dolu) bileşenlerinin tüketilip ara ürünün stoğa girmesinin belgesi. GoodsReceipt gibi,
-    /// oluşturulduktan sonra DEĞİŞTİRİLEMEZ - bileşen tüketimi (InventoryManager.ConsumeStockAsync)
-    /// ve ara ürün girişi (InventoryManager.AddStockAsync), bu belgenin oluşturulmasıyla AYNI işlemde
-    /// (tek UOW) ProductionOrderAppService tarafından orkestre edilir. Şube bazlıdır
-    /// (IMultiOrganizationUnit) - üretimin yapıldığı şube.
+    /// Bir üretim siparişi belgesi. Oluşturulduktan sonra değişmez ve şube bazlıdır.
+    /// Stoklanan alt reçete (Recipe) için planlanan ve fiilen üretilen miktar ile üretim sırasında tüketilen bileşenlerin kaydını tutar.
     /// </summary>
     public class ProductionOrder : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {

@@ -20,13 +20,6 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 
 namespace Restaurant.Order.Services
 {
-    /// <summary>
-    /// bkz. REST-215 sonrası refactor - yalnızca sipariş YAŞAM DÖNGÜSÜ (CRUD/mutfak akışı/ödeme) VE
-    /// diğer modüllerin (Inventory/Shared) ihtiyaç duyduğu İNCE cross-module sorgular (açık adisyon
-    /// sayısı, kasa oturumu ödeme özeti) burada kalır. REST-219→229 arasında biriken salt-okunur
-    /// RAPORLAMA uç noktaları IOrderReportAppService/OrderReportAppService'e taşındı (bkz. o sınıfın
-    /// üstündeki açıklama) - bu dosya artık yalnızca "sipariş DEĞİŞTİREN" işlemlerden sorumludur.
-    /// </summary>
     public class OrderAppService : AppService, IOrderAppService
     {
         private readonly IOrderRepository _orderRepository;
@@ -244,11 +237,6 @@ namespace Restaurant.Order.Services
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
-        /// <summary>
-        /// bkz. REST-200/201: mutfak gerektirmeyen ürünleri doğrudan Teslim'e geçirir. StockMode
-        /// kontrolü cross-module olduğundan (Order, Product'ı bilmez) burada yapılır - domain
-        /// (Order.DeliverLinesDirectly) yalnızca yapısal geçiş kuralını zorlar.
-        /// </summary>
         [Authorize(Policy = OrderPermissions.Orders.DeliverDirectly)]
         public virtual async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, OrderLineIdsDto input)
         {
@@ -329,11 +317,6 @@ namespace Restaurant.Order.Services
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
-        /// <summary>
-        /// bkz. REST-216/217 - ödemeyi alan kullanıcı her zaman damgalanır. Nakit ödeme, çağıranın
-        /// açık bir kasa oturumu YOKSA reddedilir (bkz. ICashSessionGuard); açık bir oturum varsa
-        /// (ödeme tipi ne olursa olsun) POS mutabakatı için CashSessionId yine de damgalanır.
-        /// </summary>
         [Authorize(Policy = OrderPermissions.Orders.TakePayment)]
         public virtual async Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input)
         {
@@ -364,16 +347,6 @@ namespace Restaurant.Order.Services
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }
 
-        /// <summary>
-        /// bkz. REST-208 - EnsureProductAvailableForSaleAsync ile aynı desen: OU açıkça parametre
-        /// olarak geldiğinden ambient IMultiOrganizationUnit filtresi devre dışı bırakılıp tüm açık
-        /// siparişler çekilip bellekte OU'ya göre sayılır (bkz. IOrderRepository.GetCountAsync'e OU
-        /// parametresi yok).
-        /// bkz. REST-264 - önceden [Authorize] YOKTU (OrderController'ın open-count endpoint'i de
-        /// korumasızdı); gerçek sorgu mantığı OrderOpenOrderCountProvider'a taşındı (bkz. IOpenOrderCountProvider
-        /// sınıf üstü açıklaması - StockCountAppService/BusinessDayAppService bu [Authorize]'ı ATLAYARAK
-        /// aynı mantığa erişir, kendi izin politikalarının ARKASINDA zaten korumalı olduğundan).
-        /// </summary>
         [Authorize(Policy = OrderPermissions.Orders.View)]
         public virtual Task<int> GetOpenOrderCountAsync(Guid organizationUnitId) =>
             _openOrderCountProvider.GetOpenOrderCountAsync(organizationUnitId);
@@ -447,9 +420,7 @@ namespace Restaurant.Order.Services
         /// <summary>
         /// Bir veya birden çok siparişin satırlarındaki benzersiz varyantları tek seferde çözer. KDS
         /// gibi ekranlar ürün adını ve stok modunu zaten sipariş cevabından alır; ayrıca geniş ürün
-        /// lookup yüklemez. bkz. REST-221 - GetListAsync (çoklu sipariş) İÇİN kullanılır; RaporAppService
-        /// tarafındaki GetReportDetailAsync AYNI mantığı (BİLEREK duplike edilmiş, bkz. o sınıftaki
-        /// açıklama) kendi tarafında tutar.
+        /// lookup yüklemez.
         /// </summary>
         private async Task PopulateLineProductDetailsAsync(IReadOnlyCollection<OrderLineDto> lines)
         {

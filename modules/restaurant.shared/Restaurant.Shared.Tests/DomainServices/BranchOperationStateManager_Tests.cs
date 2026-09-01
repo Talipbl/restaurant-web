@@ -78,7 +78,7 @@ public class BranchOperationStateManager_Tests : SharedIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            await _manager.UnfreezeAsync(ouId);
+            await _manager.UnfreezeAsync(ouId, BranchFreezeReason.StockCount, expectedReferenceId: null);
         });
 
         await WithUnitOfWorkAsync(async () =>
@@ -89,6 +89,126 @@ public class BranchOperationStateManager_Tests : SharedIntegrationTestBase
             state.FrozenReason.ShouldBeNull();
             state.FrozenByUserId.ShouldBeNull();
             state.FrozenAt.ShouldBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_Unfreezing_With_A_Different_Reference()
+    {
+        var ouId = Guid.NewGuid();
+        var referenceId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _manager.FreezeAsync(ouId, BranchFreezeReason.StockCount, referenceId, Guid.NewGuid());
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _manager.UnfreezeAsync(ouId, BranchFreezeReason.StockCount, Guid.NewGuid());
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:FreezeOwnerMismatch");
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var state = await _repository.GetAsync(ouId);
+
+            state.IsStockFrozen.ShouldBeTrue();
+            state.FrozenReferenceId.ShouldBe(referenceId);
+        });
+    }
+
+    /// <summary>
+    /// Enum bugün tek değerli (StockCount); ileride eklenecek sebebi (bakım/geçici kapanış) taklit
+    /// etmek için tanımsız bir değer kullanılıyor - asıl korunan senaryo bu: başka bir akışın
+    /// koyduğu dondurmayı sayım onayı sessizce kaldırmamalı.
+    /// </summary>
+    [Fact]
+    public async Task Should_Throw_When_Unfreezing_With_A_Different_Reason()
+    {
+        var ouId = Guid.NewGuid();
+        var referenceId = Guid.NewGuid();
+        var futureReason = (BranchFreezeReason)2;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _manager.FreezeAsync(ouId, futureReason, referenceId, Guid.NewGuid());
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _manager.UnfreezeAsync(ouId, BranchFreezeReason.StockCount, referenceId);
+            });
+
+            exception.Code.ShouldBe("Shared:BranchOperation:FreezeOwnerMismatch");
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await _repository.GetAsync(ouId)).IsStockFrozen.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public async Task Should_Unfreeze_When_Reason_And_Reference_Match()
+    {
+        var ouId = Guid.NewGuid();
+        var referenceId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _manager.FreezeAsync(ouId, BranchFreezeReason.StockCount, referenceId, Guid.NewGuid());
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _manager.UnfreezeAsync(ouId, BranchFreezeReason.StockCount, referenceId);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var state = await _repository.GetAsync(ouId);
+
+            state.IsStockFrozen.ShouldBeFalse();
+            state.FrozenReferenceId.ShouldBeNull();
+        });
+    }
+
+    /// <summary>
+    /// Zaten çözülmüş satırda sahiplik kontrolü yapılmaz - tekrarlanan çözme (ör. yeniden deneme)
+    /// hata vermeden geçmelidir.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Throw_When_Unfreezing_An_Already_Unfrozen_Branch()
+    {
+        var ouId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _manager.FreezeAsync(ouId, BranchFreezeReason.StockCount, Guid.NewGuid(), Guid.NewGuid());
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var state = await _repository.GetAsync(ouId);
+            state.Unfreeze(BranchFreezeReason.StockCount, state.FrozenReferenceId);
+            await _repository.UpdateAsync(state, autoSave: true);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var exception = await Record.ExceptionAsync(async () =>
+            {
+                await _manager.UnfreezeAsync(ouId, BranchFreezeReason.StockCount, Guid.NewGuid());
+            });
+
+            exception.ShouldBeNull();
         });
     }
 
@@ -161,7 +281,7 @@ public class BranchOperationStateManager_Tests : SharedIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            await _manager.UnfreezeAsync(unfrozenOuId);
+            await _manager.UnfreezeAsync(unfrozenOuId, BranchFreezeReason.StockCount, expectedReferenceId: null);
         });
 
         await WithUnitOfWorkAsync(async () =>
