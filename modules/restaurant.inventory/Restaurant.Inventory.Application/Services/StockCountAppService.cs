@@ -287,7 +287,8 @@ namespace Restaurant.Inventory.Services
             // geçmiş ve donmuş OLMAK ZORUNDADIR - ekstra bir "wasCounting" kontrolüne gerek yok.
             if (stockCount.IsFullCount)
             {
-                await _branchOperationStateManager.UnfreezeAsync(stockCount.OrganizationUnitId);
+                await _branchOperationStateManager.UnfreezeAsync(
+                    stockCount.OrganizationUnitId, BranchFreezeReason.StockCount, stockCount.Id);
             }
 
             return await BuildDtoAsync(stockCount);
@@ -311,7 +312,8 @@ namespace Restaurant.Inventory.Services
 
             if (stockCount.IsFullCount && wasCounting)
             {
-                await _branchOperationStateManager.UnfreezeAsync(stockCount.OrganizationUnitId);
+                await _branchOperationStateManager.UnfreezeAsync(
+                    stockCount.OrganizationUnitId, BranchFreezeReason.StockCount, stockCount.Id);
             }
 
             return await BuildDtoAsync(stockCount);

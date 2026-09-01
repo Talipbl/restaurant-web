@@ -17,6 +17,9 @@ public static class SharedErrorCodes
     public const string BranchAlreadyFrozen = "Shared:BranchOperation:AlreadyFrozen";
     public const string BranchStockFrozen = "Shared:BranchOperation:StockFrozen";
 
+    /// <summary>Dondurmayı koymayan bir akış çözmeye çalıştı.</summary>
+    public const string BranchFreezeOwnerMismatch = "Shared:BranchOperation:FreezeOwnerMismatch";
+
     /* ========================================
      * BUSINESS DAY
      * ======================================== */

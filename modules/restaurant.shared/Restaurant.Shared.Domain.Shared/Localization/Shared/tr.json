@@ -107,6 +107,7 @@
 
     "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
     "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez",
+    "Shared:BranchOperation:FreezeOwnerMismatch": "'{OrganizationUnitId}' şubesindeki dondurma başka bir işleme ait ({FrozenReason}/{FrozenReferenceId}); yalnızca onu başlatan işlem kaldırabilir",
 
     "Shared:BusinessDay:NotOpen": "'{OrganizationUnitId}' şubesinde iş günü açık değil. Satış/stok işlemi yapılamaz - önce günü açın.",
     "Shared:BusinessDay:AlreadyOpen": "'{OrganizationUnitId}' şubesinde zaten açık bir iş günü var",

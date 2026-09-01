@@ -8,8 +8,15 @@ namespace Restaurant.Shared.Entities
 {
     /// <summary>
     /// Bir şubenin (OrganizationUnit) stok etkili işlemlere kapalı olup olmadığını tutan,
-    /// modüller arası paylaşılan tek doğruluk kaynağı. Bilinçli olarak
-    /// <see cref="Restaurant.Shared.Organizations.IMultiOrganizationUnit"/> implemente etmez.
+    /// modüller arası paylaşılan tek doğruluk kaynağı.
+    /// <para>
+    /// Bilinçli olarak <see cref="Organizations.IMultiOrganizationUnit"/> implemente ETMEZ: bu bir
+    /// görünürlük verisi değil, guard kaynağıdır. Şube query filter'ı uygulansaydı erişilemeyen
+    /// şubenin satırı sorgudan düşer, guard "donmuş değil" sonucuna varır ve kontrol sessizce
+    /// fail-open olurdu. Yetki zaten çağıran taraftaki OU-filtreli aggregate'ten (StockCount,
+    /// Order, Ingredient) geliyor. PK'nın kendisi şube kimliği olduğundan ayrı bir
+    /// OrganizationUnitId sütunu da gerekmez - satır silinmez, yalnızca dondurulur/çözülür.
+    /// </para>
     /// </summary>
     public class BranchOperationState : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
@@ -52,8 +59,27 @@ namespace Restaurant.Shared.Entities
             FrozenByUserId = frozenByUserId;
         }
 
-        public void Unfreeze()
+        /// <summary>
+        /// Yalnızca dondurmayı KOYAN akış çözebilir. <see cref="Freeze"/> "zaten donmuş" diye
+        /// reddettiğinden aynı anda tek sahip vardır; sahiplik kontrolü olmasaydı ileride eklenecek
+        /// ikinci bir sebep (bakım, geçici kapanış) başkasının donmasını sessizce kaldırırdı.
+        /// Eski satırlarda <see cref="FrozenReferenceId"/> boş olabildiğinden referans yalnızca
+        /// doluysa karşılaştırılır.
+        /// </summary>
+        public void Unfreeze(BranchFreezeReason expectedReason, Guid? expectedReferenceId)
         {
+            if (IsStockFrozen &&
+                (FrozenReason != expectedReason ||
+                 (FrozenReferenceId.HasValue && FrozenReferenceId != expectedReferenceId)))
+            {
+                throw new BusinessException(SharedErrorCodes.BranchFreezeOwnerMismatch)
+                    .WithData("OrganizationUnitId", OrganizationUnitId)
+                    .WithData("FrozenReason", FrozenReason)
+                    .WithData("FrozenReferenceId", FrozenReferenceId)
+                    .WithData("ExpectedReason", expectedReason)
+                    .WithData("ExpectedReferenceId", expectedReferenceId);
+            }
+
             IsStockFrozen = false;
             FrozenReason = null;
             FrozenReferenceId = null;

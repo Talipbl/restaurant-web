@@ -9,6 +9,7 @@
 
     "Shared:BranchOperation:AlreadyFrozen": "Организационная единица '{OrganizationUnitId}' уже заморожена",
     "Shared:BranchOperation:StockFrozen": "Организационная единица '{OrganizationUnitId}' заморожена с {FrozenAt} из-за инвентаризации, эта операция невозможна",
+    "Shared:BranchOperation:FreezeOwnerMismatch": "Заморозка организационной единицы '{OrganizationUnitId}' принадлежит другой операции ({FrozenReason}/{FrozenReferenceId}); снять её может только та операция, которая её установила",
 
     "Shared:BusinessDay:NotOpen": "У организационной единицы '{OrganizationUnitId}' нет открытого рабочего дня. Откройте день перед продажей/движением товара.",
     "Shared:BusinessDay:AlreadyOpen": "У организационной единицы '{OrganizationUnitId}' уже есть открытый рабочий день",
