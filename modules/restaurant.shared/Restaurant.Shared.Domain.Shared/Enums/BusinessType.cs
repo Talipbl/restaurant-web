@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Enums
 {
-    /// <summary>bkz. REST-271 - işletmenin türü. Segmentasyon ve varsayılan kurulum önerileri için.</summary>
+    /// <summary>İşletme Türü</summary>
     public enum BusinessType
     {
         Restaurant = 1,

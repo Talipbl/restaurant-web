@@ -7,11 +7,8 @@ using Volo.Abp.Domain.Services;
 
 namespace Restaurant.Shared.Organizations
 {
-    /// <summary>
-    /// bkz. REST-219 - DayEndReport'un tek yazma yolu. Veri toplama/hesaplama (cross-module)
-    /// BURADA DEĞİL, DayEndReportGenerator'dadır (Application katmanı) - bu sınıf yalnızca
-    /// değişmezlik kuralını (bir BusinessDayId için en fazla bir rapor, "Regenerate" DIŞINDA hiçbir
-    /// yoldan değiştirilemez) uygular.
+    /// <summary> 
+    /// Gün sonu raporlarını yönetmek için bir domain servisidir. Bu servis, gün sonu raporlarının oluşturulması, bulunması ve yeniden oluşturulması gibi işlemleri sağlar.
     /// </summary>
     public class DayEndReportManager : DomainService
     {

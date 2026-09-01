@@ -1,8 +1,8 @@
 namespace Restaurant.Shared.Enums
 {
     /// <summary>
-    /// bkz. REST-271 - kiracının tüzel kişilik tipi. Vergi kimliğinin hangi biçimde
-    /// doğrulanacağını belirler: şahıs şirketinde TCKN (11 hane), diğerlerinde VKN (10 hane).
+    /// Kiracının tüzel kişilik tipini belirtir.
+    /// Vergi kimliği doğrulamasında kullanılır.
     /// </summary>
     public enum LegalEntityType
     {

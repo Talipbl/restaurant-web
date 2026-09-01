@@ -50,7 +50,7 @@ public static class SharedErrorCodes
     public const string DayEndReportBusinessDayNotClosed = "Shared:DayEndReport:BusinessDayNotClosed";
 
     /* ========================================
-     * USER PIN (REST-230)
+     * USER PIN
      * ======================================== */
     public const string UserPinAlreadySet = "Shared:UserPin:AlreadySet";
     public const string UserPinNotSet = "Shared:UserPin:NotSet";

@@ -1,12 +1,8 @@
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-273 - yürürlükteki kullanım şartları / KVKK aydınlatma metninin sürümü ve konumu.
+/// Yürürlükteki kullanım şartları ve KVKK metin sürümünü tanımlar.
 /// <c>App:Legal</c> bölümünden bağlanır.
-///
-/// Sürüm bir TARİH gibi yazılır (ör. <c>2026-08-01</c>) ve metin her değiştiğinde ilerletilir.
-/// Kiracının kabul ettiği sürüm profilinde saklandığı için, sürüm ilerlediğinde kimlerin hangi
-/// metni onayladığı geriye dönük olarak bilinir.
 /// </summary>
 public class LegalTermsOptions
 {

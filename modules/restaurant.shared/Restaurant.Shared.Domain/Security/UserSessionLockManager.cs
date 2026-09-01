@@ -12,13 +12,7 @@ using Volo.Abp.Settings;
 namespace Restaurant.Shared.Security
 {
     /// <summary>
-    /// bkz. REST-231 - UserSessionLock'un tek yazma/okuma yolu. PIN doğrulaması bilinçli olarak
-    /// <see cref="UserPinManager"/>'a delege edilir - (userId, pin) imzası sabit kalır (bkz. Jira
-    /// kararı, B senaryosuna - paylaşılan terminal - geçişte yeniden yazılmaması için).
-    ///
-    /// bkz. REST-234 - her kilitleme/açma/başarısız PIN denemesi <see cref="SessionLockAuditLog"/>'a
-    /// yazılır. IP adresi parametre olarak akar (Domain katmanı bilinçli olarak ASP.NET Core'a
-    /// bağımlı DEĞİL - HttpContext'e erişimi olan çağıran, ör. AppService, sağlar).
+    /// Session kilitleme ve açma işlemlerini yöneten servis. Kullanıcı oturumunun kilitli olup olmadığını kontrol eder, kilitleme ve açma işlemlerini gerçekleştirir, ayrıca PIN doğrulaması ile açma işlemlerini yönetir.
     /// </summary>
     public class UserSessionLockManager : DomainService
     {
@@ -69,10 +63,11 @@ namespace Restaurant.Shared.Security
         }
 
         /// <summary>
-        /// bkz. REST-231 - "Çıkış kilit bırakmaz": logout (cookie OnSigningOut) burayı çağırır.
-        /// PIN dışında, doğrulama gerektirmeyen koşulsuz açma - yalnızca framework'ün kendi
-        /// oturum sonlandırma akışından çağrılmalıdır.
+        /// Kullanıcının oturum kilidini açar. Bu işlem, kullanıcının oturumunun kilitli olup olmadığını kontrol eder ve kilitli ise oturumu açar. Ayrıca, oturum açma işlemi sırasında bir denetim kaydı oluşturur.
         /// </summary>
+        /// <remarks>
+        /// <b>Bu yöntem, yalnızca framework'ün kendi oturum sonlandırma akışından çağrılmalıdır. PIN doğrulaması gerektirmeyen koşulsuz bir açma işlemi sağlar. Kullanıcının oturumu kilitli değilse, işlem yapılmaz.</b>
+        /// </remarks>
         public virtual async Task UnlockAsync(Guid userId, string? ipAddress = null)
         {
             var state = await _repository.FindAsync(userId);
@@ -87,7 +82,9 @@ namespace Restaurant.Shared.Security
             await LogEventAsync(userId, SessionLockEventType.Unlocked, ipAddress);
         }
 
-        /// <summary>bkz. REST-231 - PIN ile açma. N başarısız denemeden sonra PIN yolu kapanır; kullanıcı tam girişe düşer.</summary>
+        /// <summary>
+        /// Kullanıcının oturum kilidini PIN doğrulaması ile açar. Bu işlem, kullanıcının oturumunun kilitli olup olmadığını kontrol eder, PIN doğrulamasını gerçekleştirir ve kilidi açar. Ayrıca, başarısız PIN denemeleri ve kilit açma işlemleri için denetim kayıtları oluşturur. Kullanıcı oturum açma ekranına yönlendirilir.
+        /// </summary>
         public virtual async Task UnlockWithPinAsync(Guid userId, string pin, string? ipAddress = null)
         {
             var state = await _repository.FindAsync(userId);
@@ -110,7 +107,6 @@ namespace Restaurant.Shared.Security
             {
                 await LogEventAsync(userId, SessionLockEventType.FailedPinAttempt, ipAddress);
 
-                // bkz. REST-233 - kilit ekranında "N hakkınız kaldı" gösterimi için.
                 var failedAttemptCountAfter = await _userPinManager.GetFailedAttemptCountAsync(userId);
                 var remainingAttempts = Math.Max(maxAttempts - failedAttemptCountAfter, 0);
 

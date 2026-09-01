@@ -6,10 +6,8 @@ using Volo.Abp.Settings;
 namespace Restaurant.Shared.Settings;
 
 /// <summary>
-/// bkz. REST-267. SharedSettingDefinitionProvider'dan AYRI tutuldu: onboarding ayarlarının
-/// tamamı tek bir akışa ait ve <see cref="SettingDefinition.IsVisibleToClients"/> ayrımı burada
-/// bir GÜVENLİK SINIRI - token ayarları istemciye açılırsa hash, /api/abp/application-configuration
-/// yanıtıyla herkese sızar. Bu kuralın tek bir dosyada, gerekçesiyle birlikte durması isteniyor.
+/// Onboarding işlemleri için gerekli ayarları tanımlar. 
+/// <see cref="SettingDefinition.IsVisibleToClients"/> özelliği ile istemciye açık veya kapalı olarak ayarlanabilir.
 /// </summary>
 public class OnboardingSettingDefinitionProvider : SettingDefinitionProvider
 {

@@ -1,9 +1,8 @@
 namespace Restaurant.Shared.Enums
 {
     /// <summary>
-    /// bkz. REST-267 - wizard'ın hangi adımında kalındığı. Yalnızca "nerede kalındı" bilgisidir;
-    /// adım verisi doğrudan hedefine (Identity, TenantProfile, ayar, UserPin, OU) yazıldığı için
-    /// bu değer kaybolsa da girilen veri geçerli kalır.
+    /// Kullanıcının onboarding'deki mevcut adımını belirtir.
+    /// Veri doğrudan ilgili hedefe yazılır.
     /// </summary>
     public enum OnboardingStep
     {

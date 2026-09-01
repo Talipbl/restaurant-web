@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Enums
 {
-    /// <summary>bkz. REST-216 - bir kasiyerin kasa oturumunun açık/kapalı durumu.</summary>
+    /// <summary>Kasa oturumunun açık mı kapalı mı olduğunu gösterir.</summary>
     public enum CashSessionStatus
     {
         Open = 1,

@@ -1,8 +1,8 @@
 namespace Restaurant.Shared.Enums
 {
     /// <summary>
-    /// bkz. REST-271 - personel sayısı aralığı. Kesin sayı yerine aralık soruluyor: kesin sayı
-    /// hem sürekli değişir hem de kullanıcı için cevaplaması zor bir sorudur.
+    /// İşletmenin personel sayısı aralığını belirtir.
+    /// Kesin sayı yerine aralık kullanılır.
     /// </summary>
     public enum EmployeeRange
     {

@@ -4,14 +4,8 @@ using Restaurant.Shared.Enums;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-270 - wizard adımlarının SIRASI.
-///
-/// Sıra sunucu tarafında zorlanır: istemciye güvenip PIN adımını parola belirlenmeden kabul
-/// etmek, davet linkiyle açılmış kısıtlı oturumun parolasız bir hesapta kalıcılaşmasına yol
-/// açardı.
-///
-/// Buna karşılık TAMAMLANMIŞ bir adım her zaman yeniden gönderilebilir - kullanıcı geri dönüp
-/// bilgisini düzeltebilmeli ve aynı adımın iki kez gönderilmesi hata üretmemeli (idempotenlik).
+/// Onboarding adım sırasını belirler.
+/// Tamamlanan adımlar yeniden gönderilebilir.
 /// </summary>
 public static class OnboardingStepPolicy
 {

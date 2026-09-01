@@ -1,23 +1,16 @@
 namespace Restaurant.Shared.Settings;
 
 /// <summary>
-/// bkz. REST-267 - kiracı ilk kurulum (onboarding) akışının durumu ve davet token'ı.
-///
-/// Neden ayar, neden tablo değil: davet linki zaten kiracının slug subdomain'inde
-/// (<c>{slug}.{RootDomain}/onboarding/{token}</c>) olduğu için token doğrulanmadan ÖNCE kiracı
-/// çözülmüş oluyor. Yani hash'ten kiracıya GERİ ARAMA yapmamız gerekmiyor - yalnızca mevcut
-/// kiracının ayarını okuyup karşılaştırıyoruz. Bu da ayrı bir tabloyu (ve migration'ı) gereksiz
-/// kılıyor. Ayrıca durum ayarı her istekte zorlama middleware'i tarafından okunacağı için ayar
-/// sisteminin distributed cache'i bize bedava geliyor.
+/// <see cref="Enums.OnboardingStatus"/> ve <see cref="Enums.OnboardingStep"/> değerlerini saklamak için kullanılan ayarların adlarını tutar.
 /// </summary>
 public static class OnboardingSettings
 {
     public const string GroupName = SharedSettings.GroupName + ".Onboarding";
 
     /// <summary>
-    /// <see cref="Restaurant.Shared.Enums.OnboardingStatus"/> değerinin adı. Varsayılan
+    /// <see cref="Enums.OnboardingStatus"/> değerinin adı. Varsayılan
     /// <c>NotStarted</c> olduğu için, bu özellik devreye alınmadan ÖNCE mevcut kiracılar için
-    /// <c>Completed</c> yazılmalıdır (REST-275) - aksi halde hepsi wizard'a kilitlenir.
+    /// <c>Completed</c> yazılmalıdır. Aksi halde hepsi wizard'a kilitlenir.
     /// </summary>
     public const string Status = GroupName + ".Status";
 

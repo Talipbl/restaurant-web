@@ -1,12 +1,8 @@
 namespace Restaurant.Shared.Enums
 {
     /// <summary>
-    /// bkz. REST-267 - davet token'ı doğrulamasının sonucu.
-    ///
-    /// Başarısızlık nedenleri AYRI değerler olarak dönüyor ki çağıran taraf (REST-269) denetim
-    /// kaydına gerçek nedeni yazabilsin. Ancak KULLANICIYA gösterilen mesaj her başarısızlık için
-    /// AYNI olmalıdır - aksi halde geçerli bir kiracıda token'ın var olup olmadığı dışarıdan
-    /// anlaşılır (enumeration).
+    /// Davet token doğrulama sonucunu belirtir.
+    /// Başarısızlık nedenleri ayrı değerlerdir.
     /// </summary>
     public enum OnboardingInviteValidationResult
     {

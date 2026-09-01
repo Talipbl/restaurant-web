@@ -3,8 +3,8 @@ using System;
 namespace Restaurant.Shared.Enums
 {
     /// <summary>
-    /// bkz. REST-271 - işletmenin sunduğu hizmet tipleri. Bir işletme birden fazlasını
-    /// sunabildiği için bayrak (flags) enum'dur.
+    /// İşletmenin sunduğu hizmet tiplerini belirtir.
+    /// Birden fazla değer seçilebilir.
     /// </summary>
     [Flags]
     public enum TenantServiceTypes

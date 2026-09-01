@@ -11,21 +11,13 @@ using Volo.Abp.Identity;
 namespace Restaurant.Shared.Security
 {
     /// <summary>
-    /// bkz. REST-230 - UserPin'in tek yazma/okuma yolu. Hash'leme ABP'nin
-    /// IPasswordHasher&lt;IdentityUser&gt; altyapısı üzerinden yapılır - kendi hash şemamız yazılmaz.
-    ///
-    /// Kilitleme EŞİĞİ (kaç başarısız denemeden sonra oturum kilitlenir) bu story'nin kapsamı
-    /// DIŞINDA - REST-231'in kararı. Burada yalnızca sayaç/hash altyapısı sağlanır.
+    /// Kullanıcı PIN'lerini yönetir. PIN'ler yalnızca 4 haneli sayılardır ve güvenlik nedeniyle hash'lenir.
     /// </summary>
     public class UserPinManager : DomainService
     {
         private static readonly Regex PinFormatRegex = new("^[0-9]{4}$", RegexOptions.Compiled);
 
-        /// <summary>
-        /// IPasswordHasher&lt;IdentityUser&gt; imzası bir IdentityUser bekler ama ASP.NET Core Identity'nin
-        /// varsayılan PasswordHasher'ı bu nesnenin içeriğine hiç dokunmaz (salt yalnızca hash'in
-        /// içine gömülür) - bu yüzden tek, paylaşılan bir sahte örnek yeterli; gerçek bir DB kaydı DEĞİLDİR.
-        /// </summary>
+        // Salt okunur IdentityUser örneği, PIN hash'leme ve doğrulama işlemlerinde kullanılmak üzere oluşturulmuştur. Bu kullanıcı, gerçek bir kullanıcıyı temsil etmez ve yalnızca hash işlemleri için bir bağlam sağlar.
         private static readonly IdentityUser HasherContext = new(Guid.Empty, "pin-hasher", "pin-hasher@local");
 
         private readonly IRepository<UserPin, Guid> _repository;
@@ -42,13 +34,18 @@ namespace Restaurant.Shared.Security
             return await _repository.FindAsync(userId) != null;
         }
 
-        /// <summary>bkz. REST-231 - oturum kilidinin PIN denemesi eşiğini değerlendirmesi için.</summary>
+        /// <summary>
+        /// Kullanıcının başarısız PIN deneme sayısını döndürür. Bu sayı, kullanıcı PIN doğrulama işlemlerinde başarısız olduğunda artar ve başarılı bir doğrulama ile sıfırlanır.
+        /// </summary>
         public virtual async Task<int> GetFailedAttemptCountAsync(Guid userId)
         {
             var userPin = await _repository.FindAsync(userId);
             return userPin?.FailedAttemptCount ?? 0;
         }
 
+        /// <summary>
+        /// Kullanıcıya ilk kez PIN belirlemesini sağlar. Eğer kullanıcı zaten bir PIN belirlemişse, bir BusinessException fırlatır.
+        /// </summary>
         public virtual async Task SetInitialPinAsync(Guid userId, string pin)
         {
             EnsureValidFormat(pin);
@@ -63,6 +60,9 @@ namespace Restaurant.Shared.Security
             await _repository.InsertAsync(userPin, autoSave: true);
         }
 
+        /// <summary>
+        /// Kullanıcının mevcut PIN'ini doğruladıktan sonra yeni bir PIN belirlemesini sağlar. Eğer mevcut PIN yanlışsa, başarısız deneme sayısını artırır ve bir BusinessException fırlatır.
+        /// </summary>
         public virtual async Task ChangePinAsync(Guid userId, string currentPin, string newPin)
         {
             EnsureValidFormat(newPin);
@@ -86,12 +86,11 @@ namespace Restaurant.Shared.Security
         }
 
         /// <summary>
-        /// bkz. REST-233 - "PIN'imi unuttum" akışı: kullanıcı tam giriş (kullanıcı adı + parola)
-        /// yaptıktan sonra, mevcut PIN'i BİLMEDEN yeni PIN belirleyebilir. Mevcut PIN kontrolü
-        /// BİLİNÇLİ olarak yok - REST-230'un kararı: parola ile giriş zaten yeterince güçlü bir
-        /// doğrulama, ayrı bir zaman/tazelik kontrolüne gerek yok. Yalnızca [Authorize] (çağıran
-        /// AppService'te) yeterli koruma. PIN yoksa da (ör. hiç belirlenmemiş) çalışır.
+        /// Kullanıcının mevcut PIN'ini doğrulamadan yeni bir PIN belirlemesini sağlar. Bu yöntem, kullanıcı PIN'ini unuttuğunda veya sıfırlamak istediğinde kullanılabilir.
         /// </summary>
+        /// <remarks>
+        /// <b>PIN sıfırlandıktan sonra kullanıcı oturum açma ekranına yönlendirilmelidir. Bu yöntem, PIN doğrulama işlemlerini atladığı için güvenlik açısından dikkatli kullanılmalıdır.</b>
+        /// </remarks>
         public virtual async Task ResetPinAsync(Guid userId, string newPin)
         {
             EnsureValidFormat(newPin);
@@ -108,7 +107,9 @@ namespace Restaurant.Shared.Security
             await _repository.UpdateAsync(userPin, autoSave: true);
         }
 
-        /// <summary>bkz. REST-231 - oturum kilidini PIN ile açma burayı tüketecek.</summary>
+        /// <summary>
+        /// Kullanıcının PIN'ini doğrular. Eğer PIN doğruysa, başarısız deneme sayısını sıfırlar; yanlışsa, başarısız deneme sayısını artırır.
+        /// </summary>
         public virtual async Task<bool> VerifyPinAsync(Guid userId, string pin)
         {
             var userPin = await _repository.FindAsync(userId);

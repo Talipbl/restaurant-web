@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Enums
 {
-    /// <summary>bkz. REST-215 - bir şubenin bir iş günü için açık/kapalı durumu.</summary>
+    /// <summary>Şubenin bir iş günü durumu.</summary>
     public enum BusinessDayStatus
     {
         Open = 1,

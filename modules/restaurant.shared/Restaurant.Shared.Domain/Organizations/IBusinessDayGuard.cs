@@ -4,9 +4,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// bkz. REST-215 - satış/stok etkili işlem yapmadan önce Order/Inventory tarafından sorulan
-    /// okuma-amaçlı sözleşme (IBranchOperationGuard ile AYNI desen - bkz. o sınıfın dokümanı).
-    /// Gün açma/kapama burada YOKTUR; yalnızca BusinessDayAppService üzerinden yapılır.
+    /// İş günü doğrulama işlemlerini sağlayan servis. Bu servis, bir organizasyon biriminin iş gününün açık olup olmadığını kontrol etme ve iş günü açık değilse uygun bir istisna fırlatma işlemlerini gerçekleştirir.
     /// </summary>
     public interface IBusinessDayGuard
     {

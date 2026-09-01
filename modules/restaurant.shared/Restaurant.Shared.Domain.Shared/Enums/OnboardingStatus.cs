@@ -1,8 +1,8 @@
 namespace Restaurant.Shared.Enums
 {
     /// <summary>
-    /// bkz. REST-267 - kiracının ilk kurulum akışının nerede olduğu. Ayar olarak tutulur
-    /// (<c>Shared.Onboarding.Status</c>), ayrı bir tablo yoktur.
+    /// Kiracının ilk kurulum durumunu belirtir.
+    /// Ayar olarak tutulur.
     /// </summary>
     public enum OnboardingStatus
     {

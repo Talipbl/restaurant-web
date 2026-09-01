@@ -6,7 +6,7 @@ using Volo.Abp.Domain.Services;
 
 namespace Restaurant.Shared.Security
 {
-    /// <summary>bkz. REST-232 - BranchSecuritySettings'in tek yazma/okuma yolu (BusinessDayManager'ın gün başlangıç saati kısmıyla AYNI desen).</summary>
+    /// <summary> BranchSecuritySettings nesnelerini yönetmek için bir domain servisidir. Bu servis, branch güvenlik ayarlarının oluşturulması, bulunması ve güncellenmesi gibi işlemleri sağlar. </summary>
     public class BranchSecuritySettingsManager : DomainService
     {
         private readonly IRepository<BranchSecuritySettings, Guid> _repository;

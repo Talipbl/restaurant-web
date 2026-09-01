@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Enums
 {
-    /// <summary>bkz. REST-216 - satış dışında kasaya giren/çıkan para hareketinin sebebi.</summary>
+    /// <summary>Kasaya giren/çıkan para hareketinin sebebi.</summary>
     public enum CashMovementType
     {
         /// <summary>Gider ödemesi (kasadan ödenen fatura, market alışverişi) - çıkış.</summary>

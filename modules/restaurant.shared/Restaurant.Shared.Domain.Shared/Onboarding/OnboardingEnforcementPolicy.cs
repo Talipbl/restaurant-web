@@ -3,19 +3,14 @@ using System;
 namespace Restaurant.Shared.Onboarding;
 
 /// <summary>
-/// bkz. REST-269 - ilk kurulum tamamlanmadan hangi yolların açık kalacağı.
-///
-/// Bu karar GÜVENLİK açısından kritik olduğu kadar KULLANILABİLİRLİK açısından da kritiktir:
-/// listeye bir yol eklemeyi unutmak kullanıcıyı wizard'ı bitiremez halde kilitler (bkz. FED-160
-/// sonsuz yönlendirme döngüsü). Bu yüzden karar ASP.NET tiplerinden bağımsız, saf bir fonksiyon
-/// olarak burada duruyor ve birim testleri var.
+/// İlk kurulum bitmeden açık kalacak yolları belirler.
 /// </summary>
 public static class OnboardingEnforcementPolicy
 {
     /// <summary>Wizard'ın kendi sayfası ve davet linki.</summary>
     public const string OnboardingPath = "/app/onboarding";
 
-    /// <summary>Wizard'ın adım uçları (REST-270).</summary>
+    /// <summary>Onboarding API yolları.</summary>
     public const string OnboardingApiPath = "/api/onboarding";
 
     /// <summary>

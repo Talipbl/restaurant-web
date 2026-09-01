@@ -1,6 +1,6 @@
 namespace Restaurant.Shared.Onboarding;
 
-/// <summary>bkz. REST-271 - TenantProfile alanlarının azami uzunlukları (EF eşlemesi ve doğrulama tek kaynaktan okur).</summary>
+/// <summary>TenantProfile alanlarının azami uzunlukları.</summary>
 public static class TenantProfileConsts
 {
     public const int MaxContactFullNameLength = 128;
