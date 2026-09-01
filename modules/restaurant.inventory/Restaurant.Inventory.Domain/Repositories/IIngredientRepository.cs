@@ -9,10 +9,6 @@ namespace Restaurant.Inventory.Repositories
 {
     public interface IIngredientRepository : IRepository<Ingredient, Guid>
     {
-        /// <summary>
-        /// Ingredient (stok) kayıtlarını tenant geneli IngredientDefinition (tanım) ile join ederek
-        /// filtreler/sıralar - isim/kod filtresi ve sıralaması tanım üzerinden yapılabilsin diye.
-        /// </summary>
         Task<List<IngredientWithDefinition>> GetListWithDefinitionAsync(
             bool? isActive = null,
             bool? isBelowReorderPoint = null,
@@ -33,13 +29,12 @@ namespace Restaurant.Inventory.Repositories
         Task<List<IngredientWithDefinition>> GetActiveListWithDefinitionAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Verilen ID listesindeki ingredient'leri (stok kayıtları) tanımlarıyla birlikte getirir
-        /// (bkz. REST-165 - kısmi sayım kapsamı seçimi).
+        /// Verilen ingredient (stok) ID'lerinin tanım adlarını ve diğer bilgilerini getirir.
         /// </summary>
         Task<List<IngredientWithDefinition>> GetListWithDefinitionByIdsAsync(IEnumerable<Guid> ingredientIds, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Verilen ingredient (stok) ID'lerinin tanım adlarını getirir (toplu yetersiz stok mesajı için).
+        /// Verilen ingredient (stok) ID'lerinin tanım adlarını getirir.
         /// </summary>
         Task<List<string>> GetDefinitionNamesAsync(IEnumerable<Guid> ingredientIds, CancellationToken cancellationToken = default);
     }

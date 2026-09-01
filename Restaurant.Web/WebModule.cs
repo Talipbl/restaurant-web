@@ -92,6 +92,7 @@ using Volo.Abp.UI.Navigation;
 using Volo.Abp.UI.Navigation.Urls;
 using Volo.Abp.Validation.Localization;
 using Volo.Abp.VirtualFileSystem;
+using System.Reflection;
 
 namespace Restaurant.Web;
 
@@ -662,6 +663,7 @@ public class WebModule : AbpModule
                     In = ParameterLocation.Header,
                     Description = "Enter your JWT Bearer token. Example: eyJhbGciOi..."
                 });
+
                 options.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
                     {

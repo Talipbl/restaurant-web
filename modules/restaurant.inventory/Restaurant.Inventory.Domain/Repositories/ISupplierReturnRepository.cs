@@ -7,7 +7,6 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Inventory.Repositories
 {
-    /// <summary>bkz. IGoodsReceiptRepository - aynı desen.</summary>
     public interface ISupplierReturnRepository : IRepository<SupplierReturn, Guid>
     {
         Task<List<SupplierReturn>> GetListAsync(
@@ -28,24 +27,20 @@ namespace Restaurant.Inventory.Repositories
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// bkz. REST-196 - verilen GoodsReceiptLine'a karşı DAHA ÖNCE yazılmış (bu veya başka
-        /// belgelerdeki) tüm SupplierReturnLine'ların toplam miktarı. Miktar sınırı TEK belgeyle
-        /// değil bu TOPLAMLA karşılaştırılır (birden fazla iade belgesi aynı kabul satırına karşı
-        /// yazılabilir).
+        /// Belirli bir GoodsReceiptLineId için iade edilen toplam miktarı döndürür. Bu, iade edilen ürünlerin toplam miktarını hesaplamak için kullanılır.
         /// </summary>
         Task<decimal> GetReturnedQuantityByGoodsReceiptLineIdAsync(
             int goodsReceiptLineId,
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Belge numarası üretiminde kullanılan, belirli bir tarihte oluşturulmuş iade sayısı -
-        /// bkz. IStockCountRepository/IPurchaseOrderRepository ile aynı desen: SupplierReturn
-        /// IMultiOrganizationUnit uyguladığından ambient şube filtresi otomatik uygulanır, explicit
-        /// bir organizationUnitId parametresi gerekmez.
+        /// Sipariş numarası üretiminde kullanılan, o anki şubede belirli bir tarihte oluşturulmuş iade sayısını verir.
         /// </summary>
         Task<int> GetCountForDateAsync(DateTime date, CancellationToken cancellationToken = default);
 
-        /// <summary>bkz. SupplierReturnAppService.GetSummaryBySupplierAsync - tedarikçi bazlı toplam tutar/adet raporu.</summary>
+        /// <summary>
+        /// Belirli bir tarih aralığındaki iade listesini döndürür. Bu, özet bilgileri oluşturmak için kullanılır.
+        /// </summary>
         Task<List<SupplierReturn>> GetListForSummaryAsync(
             DateTime? fromDate,
             DateTime? toDate,

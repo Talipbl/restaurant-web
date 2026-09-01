@@ -10,9 +10,7 @@ namespace Restaurant.Inventory.Repositories
     public interface IStockBatchRepository : IRepository<StockBatch, Guid>
     {
         /// <summary>
-        /// Bir ingredient için, verilen parti no + SKT'ye (ikisi de null ise izlenmeyen kovaya)
-        /// tam eşleşen partiyi bulur (bkz. InventoryManager.GetOrCreateBatchAsync - alış/mal
-        /// kabulde aynı parti tekrar geldiğinde YENİ satır açmak yerine mevcut olanı büyütür).
+        /// Verilen ingredientId ve batchNumber ile eşleşen partiyi bulur. Eğer batchNumber null ise, SKT'si null olan partiyi bulur.
         /// </summary>
         Task<StockBatch?> FindAsync(
             Guid ingredientId,
@@ -21,24 +19,22 @@ namespace Restaurant.Inventory.Repositories
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// FEFO tüketim sırası: kalan miktarı (Quantity > 0) olan partiler, SKT'si dolu olanlar
-        /// ARTAN tarihle ÖNCE, izlenmeyen kova (SKT null) EN SONA gelecek şekilde.
+        /// Verilen ingredientId için, SKT'si en yakın olan ve hâlâ kalan miktarı olan partileri FEFO (First Expired, First Out) sırasına göre getirir.
         /// </summary>
         Task<List<StockBatch>> GetFefoOrderedWithStockAsync(
             Guid ingredientId,
             CancellationToken cancellationToken = default);
 
-        /// <summary>Süresi geçmiş (asOf'tan ÖNCE) ve hâlâ kalan miktarı olan partiler (bkz. sweep-to-waste).</summary>
+        /// <summary>
+        /// Verilen ingredientId için, SKT'si verilen tarih itibariyle geçmiş olan ve hâlâ kalan miktarı olan partileri getirir.
+        /// </summary>
         Task<List<StockBatch>> GetExpiredWithStockAsync(
             Guid ingredientId,
             DateTime asOf,
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Bir şubede, SKT'si verilen eşik tarihine kadar (dahil) olan ve kalan miktarı olan tüm
-        /// partiler - "yaklaşan/geçen SKT" uyarı listesi için (bkz. REST-176). Süresi zaten geçmiş
-        /// ama henüz bir tüketim tetiklememiş (dolayısıyla sweep'in henüz dokunmadığı) partiler de
-        /// bilinçli olarak dahildir - bu liste salt görünürlük amaçlıdır.
+        /// Verilen organizationUnitId için, SKT'si verilen tarih itibariyle yaklaşan ve hâlâ kalan miktarı olan partileri getirir.
         /// </summary>
         Task<List<StockBatch>> GetExpiringAsync(
             Guid organizationUnitId,

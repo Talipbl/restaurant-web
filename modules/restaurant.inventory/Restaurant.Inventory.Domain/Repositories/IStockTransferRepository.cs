@@ -7,9 +7,6 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Inventory.Repositories
 {
-    /// <summary>
-    /// StockTransfer için görünürlük, kaynak veya hedef şube eşleşmesine göre açıkça sorgulanır.
-    /// </summary>
     public interface IStockTransferRepository : IRepository<StockTransfer, Guid>
     {
         Task<List<StockTransfer>> GetListAsync(
@@ -29,7 +26,9 @@ namespace Restaurant.Inventory.Repositories
             DateTime? toDate = null,
             CancellationToken cancellationToken = default);
 
-        /// <summary>Transfer numarası üretiminde kullanılan, kaynak şubede belirli bir tarihte oluşturulmuş transfer sayısı.</summary>
+        /// <summary>
+        /// Sipariş numarası üretiminde kullanılan, o anki şubede belirli bir tarihte oluşturulmuş transfer sayısını verir.
+        /// </summary>
         Task<int> GetCountForDateAsync(Guid sourceOrganizationUnitId, DateTime date, CancellationToken cancellationToken = default);
 
         /// <summary>

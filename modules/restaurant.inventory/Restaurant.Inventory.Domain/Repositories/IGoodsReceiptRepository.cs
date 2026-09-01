@@ -7,7 +7,6 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Inventory.Repositories
 {
-    /// <summary>bkz. IPurchaseOrderRepository - aynı desen.</summary>
     public interface IGoodsReceiptRepository : IRepository<GoodsReceipt, Guid>
     {
         Task<List<GoodsReceipt>> GetListAsync(
