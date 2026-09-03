@@ -29,18 +29,26 @@ namespace Restaurant.SiteController
         /// </summary>
         public List<string> AllowedApiPrefixes { get; set; } = new()
         {
+            // Çerçeve
             "/api/abp/application-configuration",
-            "/api/account",
-            "/api/orders",
+
+            // Satış
+            "/api/order/orders",
+            "/api/order/tables",
             "/api/products",
-            "/api/recipes",
-            "/api/inventory",
-            "/api/business-days",
-            "/api/cash-sessions",
-            "/api/branch-operation",
-            "/api/organization-unit-context",
-            "/api/session-lock",
-            "/api/user-pin"
+            "/api/menus",
+            "/api/campaigns",
+            "/api/modifier-groups",
+
+            // Vardiya ve kasa
+            "/api/shared/business-days",
+            "/api/shared/cash-sessions",
+            "/api/shared/branch-operations",
+            "/api/shared/organization-unit-contexts",
+
+            // Oturum güvenliği (kesintide de geçerli)
+            "/api/shared/session-lock",
+            "/api/shared/user-pin"
         };
 
         public void Validate()

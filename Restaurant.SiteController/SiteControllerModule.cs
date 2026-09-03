@@ -120,6 +120,8 @@ public class SiteControllerModule : AbpModule
 
     private void ConfigureDatabase(ServiceConfigurationContext context)
     {
+        var configuration = context.Services.GetConfiguration();
+
         // Bulut host'uyla AYNI DbContext ve AYNI migration seti (Restaurant.Persistence);
         // ikinci bir şema kaynağı yok.
         context.Services.AddAbpDbContext<WebDbContext>(options =>
@@ -127,13 +129,22 @@ public class SiteControllerModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
-        Configure<AbpDbContextOptions>(options =>
+        // Sağlayıcı seçimi yapılandırmadan okunur ve VARSAYILAN SQL Server'dır. Bu dikişin sebebi
+        // somut: test host'u gerçek SiteControllerModule'ü yüklüyor ve modülün sağlayıcı seçimini
+        // dışarıdan geçersiz kılmak güvenilir değil - bir kez bu yüzden smoke testi geliştirme
+        // veritabanına yazdı. Testler bu bayrağı kapatıp kendi bellek içi SQLite'ını verir.
+        var useSqlServer = configuration.GetValue($"{SiteControllerOptions.SectionName}:UseSqlServer", true);
+
+        if (useSqlServer)
         {
-            options.Configure(configurationContext =>
+            Configure<AbpDbContextOptions>(options =>
             {
-                configurationContext.UseSqlServer();
+                options.Configure(configurationContext =>
+                {
+                    configurationContext.UseSqlServer();
+                });
             });
-        });
+        }
 
         Configure<AbpDataFilterOptions>(options =>
         {
