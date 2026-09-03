@@ -26,7 +26,7 @@ public static class ProductErrorCodes
     public const string CategoryHasChildren = "Product:CategoryHasChildren";
 
     /* ========================================
-     * STOCK MODE (REST-200)
+     * STOCK MODE
      * ======================================== */
     public const string DirectStockLinkRequiresIngredientDefinition = "Product:DirectStockLinkRequiresIngredientDefinition";
     public const string DirectStockLinkRequiresQuantity = "Product:DirectStockLinkRequiresQuantity";
@@ -36,27 +36,37 @@ public static class ProductErrorCodes
     public const string StockUnitIncompatible = "Product:StockUnitIncompatible";
 
     /* ========================================
-     * MODIFIER GROUPS (REST-183)
+     * MODIFIER GROUPS
      * ======================================== */
     public const string DuplicateModifierGroupCode = "Product:DuplicateModifierGroupCode";
     public const string ModifierGroupRequiresAtLeastOneOption = "Product:ModifierGroupRequiresAtLeastOneOption";
 
     /* ========================================
-     * MENU / PRODUCT COMPONENT (REST-184)
+     * MENU / PRODUCT COMPONENT
      * ======================================== */
     public const string DuplicateMenuCode = "Product:DuplicateMenuCode";
     public const string CircularComponentReference = "Product:CircularComponentReference";
     public const string ComponentDepthExceeded = "Product:ComponentDepthExceeded";
 
     /* ========================================
-     * CAMPAIGN (REST-185)
+     * CAMPAIGN
      * ======================================== */
     public const string DuplicateCampaignCode = "Product:DuplicateCampaignCode";
     public const string InvalidCampaignDiscountValue = "Product:InvalidCampaignDiscountValue";
     public const string CampaignValidToBeforeValidFrom = "Product:CampaignValidToBeforeValidFrom";
 
     /* ========================================
-     * DEPARTMENT (REST-218)
+     * PRODUCT BARCODE
+     * ======================================== */
+    public const string DuplicateBarcode = "Product:DuplicateBarcode";
+    public const string InvalidBarcodeValue = "Product:InvalidBarcodeValue";
+    public const string InvalidBarcodeLength = "Product:InvalidBarcodeLength";
+    public const string InvalidBarcodeChecksum = "Product:InvalidBarcodeChecksum";
+    public const string BarcodeUnitMultiplierMustBePositive = "Product:BarcodeUnitMultiplierMustBePositive";
+    public const string BarcodeNotFound = "Product:BarcodeNotFound";
+
+    /* ========================================
+     * DEPARTMENT
      * ======================================== */
     public const string DepartmentNotFound = "Product:DepartmentNotFound";
     public const string DepartmentHasAssignedVariants = "Product:DepartmentHasAssignedVariants";

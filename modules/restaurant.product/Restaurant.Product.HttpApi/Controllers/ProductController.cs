@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Services;
 using System;
@@ -18,15 +18,18 @@ namespace Restaurant.Products.Controllers
         private readonly IProductsAppService _productAppService;
         private readonly IProductAvailabilityAppService _productAvailabilityAppService;
         private readonly IProductVariantsAppService _productVariantsAppService;
+        private readonly IProductBarcodesAppService _productBarcodesAppService;
 
         public ProductController(
             IProductsAppService productAppService,
             IProductAvailabilityAppService productAvailabilityAppService,
-            IProductVariantsAppService productVariantsAppService)
+            IProductVariantsAppService productVariantsAppService,
+            IProductBarcodesAppService productBarcodesAppService)
         {
             _productAppService = productAppService;
             _productAvailabilityAppService = productAvailabilityAppService;
             _productVariantsAppService = productVariantsAppService;
+            _productBarcodesAppService = productBarcodesAppService;
         }
 
         /// <summary>
@@ -117,6 +120,56 @@ namespace Restaurant.Products.Controllers
         public async Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
         {
             return await _productAppService.GetCostHistoryAsync(id, fromDate, toDate);
+        }
+
+        /// <summary>
+        /// bkz. REST-282 - okutulan/yazılan barkoddan satılabilir varyantı çözer. Barkod
+        /// bulunamazsa ProductVariant.Code'a düşülür; hiçbiri tutmazsa 204 döner (bulunamayan
+        /// barkod bir HATA DEĞİLDİR, POS kendi mesajını gösterir).
+        /// </summary>
+        [HttpGet("barcodes/lookup")]
+        public async Task<ActionResult<BarcodeLookupResultDto>> LookupBarcodeAsync([FromQuery] string value)
+        {
+            var result = await _productBarcodesAppService.LookupAsync(value);
+            return result == null ? NoContent() : Ok(result);
+        }
+
+        /// <summary>bkz. REST-282 - bir varyantın tüm barkodları (asıl barkod başta).</summary>
+        [HttpGet("variants/{id}/barcodes")]
+        public async Task<List<ProductBarcodeDto>> GetVariantBarcodesAsync(Guid id)
+        {
+            return await _productBarcodesAppService.GetListAsync(id);
+        }
+
+        [HttpPost("variants/{id}/barcodes")]
+        public async Task<ProductBarcodeDto> CreateVariantBarcodeAsync(Guid id, [FromBody] CreateOrUpdateProductBarcodeDto input)
+        {
+            return await _productBarcodesAppService.CreateAsync(id, input);
+        }
+
+        [HttpPut("barcodes/{barcodeId}")]
+        public async Task<ProductBarcodeDto> UpdateVariantBarcodeAsync(Guid barcodeId, [FromBody] CreateOrUpdateProductBarcodeDto input)
+        {
+            return await _productBarcodesAppService.UpdateAsync(barcodeId, input);
+        }
+
+        [HttpDelete("barcodes/{barcodeId}")]
+        public async Task DeleteVariantBarcodeAsync(Guid barcodeId)
+        {
+            await _productBarcodesAppService.DeleteAsync(barcodeId);
+        }
+
+        [HttpPost("barcodes/{barcodeId}/activate")]
+        public async Task<ProductBarcodeDto> ActivateVariantBarcodeAsync(Guid barcodeId)
+        {
+            return await _productBarcodesAppService.ActivateAsync(barcodeId);
+        }
+
+        /// <summary>Pasif barkod satış aramasında dönmez; değeri başka bir varyantta yeniden kullanılabilir.</summary>
+        [HttpPost("barcodes/{barcodeId}/deactivate")]
+        public async Task<ProductBarcodeDto> DeactivateVariantBarcodeAsync(Guid barcodeId)
+        {
+            return await _productBarcodesAppService.DeactivateAsync(barcodeId);
         }
 
         /// <summary>bkz. REST-182 - bir ürünün tüm varyantlarını (varsayılan dahil) listeler</summary>

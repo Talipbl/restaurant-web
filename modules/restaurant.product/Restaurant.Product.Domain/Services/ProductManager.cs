@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
 using Restaurant.Shared.Enums;
@@ -27,6 +28,7 @@ namespace Restaurant.Products.Services
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
         private readonly IRepository<ProductCostSnapshot, Guid> _productCostSnapshotRepository;
         private readonly IProductVariantPriceRepository _productVariantPriceRepository;
+        private readonly IProductBarcodeRepository _productBarcodeRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ISettingProvider _settingProvider;
 
@@ -37,6 +39,7 @@ namespace Restaurant.Products.Services
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             IRepository<ProductCostSnapshot, Guid> productCostSnapshotRepository,
             IProductVariantPriceRepository productVariantPriceRepository,
+            IProductBarcodeRepository productBarcodeRepository,
             IDataFilter dataFilter,
             ISettingProvider settingProvider)
         {
@@ -46,6 +49,7 @@ namespace Restaurant.Products.Services
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _productCostSnapshotRepository = productCostSnapshotRepository;
             _productVariantPriceRepository = productVariantPriceRepository;
+            _productBarcodeRepository = productBarcodeRepository;
             _dataFilter = dataFilter;
             _settingProvider = settingProvider;
         }
@@ -491,5 +495,162 @@ namespace Restaurant.Products.Services
             var price = await _productVariantPriceRepository.GetAsync(productVariantPriceId);
             await _productVariantPriceRepository.DeleteAsync(price);
         }
+
+        #region Barcodes
+
+        /// <summary>
+        /// Varyanta barkod ekler. Tür verilmezse değerden çıkarılır (bkz. ProductBarcode.DetectType) -
+        /// kullanıcıya tür seçtirmek gereksiz bir hata kaynağı. Aynı aktif barkod aynı kiracıda ikinci
+        /// bir varyanta atanamaz; kontrol normalize edilmiş değer üzerinden yapılır, dolayısıyla UPC-A
+        /// ve EAN-13 yazılışları AYNI barkod sayılır.
+        /// </summary>
+        public async Task<ProductBarcode> AddBarcodeAsync(
+            Guid productVariantId,
+            string value,
+            BarcodeType? type = null,
+            decimal unitMultiplier = 1m,
+            bool isPrimary = false)
+        {
+            await _productVariantRepository.GetAsync(productVariantId);
+
+            var barcode = new ProductBarcode(
+                GuidGenerator.Create(),
+                productVariantId,
+                value,
+                type ?? ProductBarcode.DetectType(value),
+                unitMultiplier
+            );
+
+            await EnsureBarcodeIsUniqueAsync(barcode.NormalizedValue, barcode.Value);
+
+            await _productBarcodeRepository.InsertAsync(barcode);
+
+            if (isPrimary)
+            {
+                await SetPrimaryBarcodeAsync(barcode);
+            }
+
+            return barcode;
+        }
+
+        public async Task<ProductBarcode> UpdateBarcodeAsync(
+            Guid barcodeId,
+            string value,
+            BarcodeType? type = null,
+            decimal unitMultiplier = 1m,
+            bool isPrimary = false)
+        {
+            var barcode = await _productBarcodeRepository.GetAsync(barcodeId);
+
+            barcode.SetValue(value, type ?? ProductBarcode.DetectType(value));
+            barcode.SetUnitMultiplier(unitMultiplier);
+
+            if (barcode.IsActive)
+            {
+                await EnsureBarcodeIsUniqueAsync(barcode.NormalizedValue, barcode.Value, barcode.Id);
+            }
+
+            await _productBarcodeRepository.UpdateAsync(barcode);
+
+            if (isPrimary)
+            {
+                await SetPrimaryBarcodeAsync(barcode);
+            }
+            else if (barcode.IsPrimary)
+            {
+                barcode.ClearPrimary();
+                await _productBarcodeRepository.UpdateAsync(barcode);
+            }
+
+            return barcode;
+        }
+
+        public async Task DeleteBarcodeAsync(Guid barcodeId)
+        {
+            var barcode = await _productBarcodeRepository.GetAsync(barcodeId);
+            await _productBarcodeRepository.DeleteAsync(barcode);
+        }
+
+        /// <summary>Pasifleştirilen barkod satış aramasında dönmez ve değeri başka bir varyantta yeniden kullanılabilir hâle gelir.</summary>
+        public async Task<ProductBarcode> SetBarcodeActiveAsync(Guid barcodeId, bool isActive)
+        {
+            var barcode = await _productBarcodeRepository.GetAsync(barcodeId);
+
+            if (isActive)
+            {
+                await EnsureBarcodeIsUniqueAsync(barcode.NormalizedValue, barcode.Value, barcode.Id);
+                barcode.Activate();
+            }
+            else
+            {
+                barcode.Deactivate();
+                barcode.ClearPrimary();
+            }
+
+            await _productBarcodeRepository.UpdateAsync(barcode);
+            return barcode;
+        }
+
+        /// <summary>Varyant başına tek asıl barkod - diğerlerinin işareti temizlenir.</summary>
+        public async Task SetPrimaryBarcodeAsync(ProductBarcode barcode)
+        {
+            var siblings = await _productBarcodeRepository.GetListByProductVariantIdAsync(barcode.ProductVariantId);
+
+            foreach (var sibling in siblings)
+            {
+                if (sibling.Id == barcode.Id || !sibling.IsPrimary)
+                {
+                    continue;
+                }
+
+                sibling.ClearPrimary();
+                await _productBarcodeRepository.UpdateAsync(sibling);
+            }
+
+            barcode.MarkAsPrimary();
+            await _productBarcodeRepository.UpdateAsync(barcode);
+        }
+
+        /// <summary>
+        /// Satış akışının araması: önce aktif barkod, bulunamazsa ProductVariant.Code'a düşülür
+        /// (barkod tanımlanmamış ürünlerde kasiyerin varyant kodunu okutması/yazması eskiden beri
+        /// çalışıyordu, bozulmamalı). Code eşleşmesinde çarpan her zaman 1'dir.
+        /// </summary>
+        public async Task<(ProductVariant Variant, decimal UnitMultiplier, bool MatchedByBarcode)?> ResolveVariantByBarcodeAsync(string value)
+        {
+            var normalized = ProductBarcode.Normalize(value);
+            if (normalized.Length == 0)
+            {
+                return null;
+            }
+
+            var barcode = await _productBarcodeRepository.FindActiveByNormalizedValueAsync(normalized);
+            if (barcode != null)
+            {
+                var variant = await _productVariantRepository.FindAsync(barcode.ProductVariantId);
+                return variant == null ? null : (variant, barcode.UnitMultiplier, true);
+            }
+
+            var trimmed = value.Trim();
+            var byCode = await _productVariantRepository.FirstOrDefaultAsync(v => v.Code == trimmed);
+            return byCode == null ? null : (byCode, 1m, false);
+        }
+
+        private async Task EnsureBarcodeIsUniqueAsync(string normalizedValue, string value, Guid? excludedId = null)
+        {
+            var conflict = await _productBarcodeRepository.FindActiveByNormalizedValueAsync(normalizedValue);
+            if (conflict == null || conflict.Id == excludedId)
+            {
+                return;
+            }
+
+            var owner = await _productVariantRepository.FindAsync(conflict.ProductVariantId);
+
+            throw new BusinessException(ProductErrorCodes.DuplicateBarcode)
+                .WithData("Value", value)
+                .WithData("ProductVariantCode", owner?.Code ?? string.Empty);
+        }
+
+        #endregion
     }
 }

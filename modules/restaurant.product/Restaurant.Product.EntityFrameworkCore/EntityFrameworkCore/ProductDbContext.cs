@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Products.Entities;
 using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.Data;
@@ -26,6 +26,7 @@ public class ProductDbContext : OrganizationUnitFilteredDbContext<ProductDbConte
 
     public DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
     public DbSet<ProductVariantPrice> ProductVariantPrices { get; set; }
+    public DbSet<ProductBarcode> ProductBarcodes { get; set; }
     public DbSet<ModifierGroup> ModifierGroups { get; set; }
     public DbSet<ModifierOption> ModifierOptions { get; set; }
     public DbSet<ModifierOptionOrganizationUnit> ModifierOptionOrganizationUnits { get; set; }

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory;
 using Restaurant.Products.Constants;
 using Restaurant.Products.Entities;
@@ -335,6 +335,57 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .HasDatabaseName("IX_Product_ProductVariantPrices_TenantId_OrganizationUnitId");
+        });
+
+        builder.Entity<ProductBarcode>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(ProductDbProperties.DbTablePrefix + "ProductBarcodes", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.ProductVariantId)
+                .IsRequired();
+
+            b.Property(x => x.Value)
+                .IsRequired()
+                .HasMaxLength(ProductBarcodeConsts.MaxValueLength);
+
+            b.Property(x => x.NormalizedValue)
+                .IsRequired()
+                .HasMaxLength(ProductBarcodeConsts.MaxValueLength);
+
+            b.Property(x => x.Type)
+                .HasConversion<int>()
+                .IsRequired();
+
+            b.Property(x => x.UnitMultiplier)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.ProductVariantId)
+                .HasDatabaseName("IX_Product_ProductBarcodes_ProductVariantId");
+
+            // Aynı barkod bir kiracıda yalnızca BİR aktif varyanta bağlı olabilir; başka kiracı
+            // aynı değeri serbestçe kullanır (TenantId index'in parçası). Filtre IsActive'i de
+            // içerir - pasifleştirilmiş bir barkodun değeri yeniden kullanılabilir olmalı.
+            // Karşılaştırma normalize edilmiş kolon üzerindedir: normalizasyon UYGULAMADA yapılır
+            // (bkz. ProductBarcode.Normalize), SQL UPPER()'a bırakılmaz - Türkçe collation'da
+            // UPPER('i') → 'İ' üretip .NET tarafıyla uyuşmazdı.
+            b.HasIndex(x => new { x.TenantId, x.NormalizedValue })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0 AND [IsActive] = 1")
+                .HasDatabaseName("IX_Product_ProductBarcodes_TenantId_NormalizedValue");
         });
 
         builder.Entity<ProductCostSnapshot>(b =>

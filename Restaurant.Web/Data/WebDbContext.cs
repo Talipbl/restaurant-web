@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
@@ -58,6 +58,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     public DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
     public DbSet<ProductVariantPrice> ProductVariantPrices { get; set; }
+    public DbSet<ProductBarcode> ProductBarcodes { get; set; }
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<ModifierGroup> ModifierGroups { get; set; }
     public DbSet<ModifierOption> ModifierOptions { get; set; }
