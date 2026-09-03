@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <Import Project="..\common.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>Restaurant.SiteController</RootNamespace>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <!-- Kutu bir Windows servisi olarak koşar; oturum açmış kullanıcı gerektirmez. -->
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+        <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />
+        <PackageReference Include="Volo.Abp.Autofac" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.AutoMapper" Version="10.1.0" />
+        <PackageReference Include="Volo.Abp.Swashbuckle" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.Identity.AspNetCore" Version="10.0.3" />
+        <PackageReference Include="Volo.Abp.PermissionManagement.Domain.Identity" Version="10.0.3" />
+        <PackageReference Include="Volo.Abp.AuditLogging.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.BackgroundJobs.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.BlobStoring.Database.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.FeatureManagement.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.Identity.EntityFrameworkCore" Version="10.0.3" />
+        <PackageReference Include="Volo.Abp.OpenIddict.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.PermissionManagement.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.SettingManagement.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.TenantManagement.EntityFrameworkCore" Version="10.0.2" />
+        <PackageReference Include="Volo.Abp.EntityFrameworkCore.SqlServer" Version="10.0.3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Restaurant.Persistence\Restaurant.Persistence.csproj" />
+        <ProjectReference Include="..\modules\restaurant.inventory\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />
+        <ProjectReference Include="..\modules\restaurant.inventory\Restaurant.Inventory.HttpApi\Restaurant.Inventory.HttpApi.csproj" />
+        <ProjectReference Include="..\modules\restaurant.order\Restaurant.Order.Application\Restaurant.Order.Application.csproj" />
+        <ProjectReference Include="..\modules\restaurant.order\Restaurant.Order.HttpApi\Restaurant.Order.HttpApi.csproj" />
+        <ProjectReference Include="..\modules\restaurant.product\Restaurant.Product.Application\Restaurant.Product.Application.csproj" />
+        <ProjectReference Include="..\modules\restaurant.product\Restaurant.Product.HttpApi\Restaurant.Product.HttpApi.csproj" />
+        <ProjectReference Include="..\modules\restaurant.recipe\Restaurant.Recipe.Application\Restaurant.Recipe.Application.csproj" />
+        <ProjectReference Include="..\modules\restaurant.recipe\Restaurant.Recipe.HttpApi\Restaurant.Recipe.HttpApi.csproj" />
+        <ProjectReference Include="..\modules\restaurant.shared\Restaurant.Shared.Application\Restaurant.Shared.Application.csproj" />
+        <ProjectReference Include="..\modules\restaurant.shared\Restaurant.Shared.HttpApi\Restaurant.Shared.HttpApi.csproj" />
+    </ItemGroup>
+
+</Project>

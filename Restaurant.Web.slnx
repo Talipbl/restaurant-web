@@ -2,6 +2,7 @@
     <Folder Name="/apps/">
         <Project Path="Restaurant.Web/Restaurant.Web.csproj" />
         <Project Path="Restaurant.Persistence/Restaurant.Persistence.csproj" />
+        <Project Path="Restaurant.SiteController/Restaurant.SiteController.csproj" />
     </Folder>
     <Folder Name="/modules/" />
     <Folder Name="/modules/product/">
