@@ -8,7 +8,7 @@
 > reddedildi, bir tuzak yüzünden yön değişti) önce bu dosyaya yazılır, sonra
 > grafiğe yansıtılır. Nasıl-çalıştırılır bilgisi buraya değil `README.md`'ye gider.
 
-Son güncelleme: 2026-08-30 · Branch: REST-266 · HEAD: `fc386e6`
+Son güncelleme: 2026-09-03 · Branch: REST-276 · HEAD: `6344792`
 
 ---
 
@@ -58,7 +58,15 @@ Modüller birbirine doğrudan değil, `shared` üzerinden veya ABP event bus ile
 modüller kendi arayüzlerine karşı yazılır, çalışma zamanında tek fiziksel context
 kullanılır — tek migration seti, tek transaction, modüller arası join mümkün.
 
-Migration'lar `Restaurant.Web/Migrations` altında tek yerde toplanır.
+`WebDbContext` ve migration'lar **`Restaurant.Persistence`** projesindedir; hem bulut
+host'u (`Restaurant.Web`) hem şube kutusu (`Restaurant.SiteController`) aynı şemayı ve
+aynı migration setini kullansın diye host'un içinden çıkarıldı (REST-278). Design-time
+factory host'ta kaldığı için migration eklerken iki proje de verilir:
+`dotnet ef migrations add <Ad> --project Restaurant.Persistence --startup-project Restaurant.Web`.
+Namespace'ler (`Restaurant.Web.Data`, `Restaurant.Web.Migrations`) taşımada bilinçli
+olarak korundu — 141 migration dosyasının namespace'ini değiştirmek riski gereksiz
+büyütürdü; yeniden adlandırma ayrı ve kozmetik bir iştir.
+
 `dotnet run --project Restaurant.Web -- --migrate-database` hem şemayı uygular hem
 seed contributor'ları çalıştırır.
 
@@ -130,6 +138,12 @@ Sıra kritik ve tesadüfi değil:
   güvenilir; yalnızca hesaplanmış alanlar tanımlanır.
 - **Lokalizasyon**: her kullanıcıya görünen metin `tr/en/ru` üçlüsünde eşzamanlı
   eklenir; hata kodları `*ErrorCodes` sabitlerinden gelir.
+- **Barkod normalizasyonu**: barkodun ham değeri ve normalize edilmiş arama anahtarı
+  ayrı kolonlarda tutulur; sayısal barkodlar GTIN-14'e doldurulur (UPC-A ile EAN-13
+  yazılışı aynı değere düşsün) ve büyük harfe çevirme `ToUpperInvariant` ile
+  **uygulamada** yapılır — SQL `UPPER()` Türkçe collation'da `'i' → 'İ'` üretip .NET
+  tarafıyla uyuşmaz. Benzersizlik normalize kolonun üzerindeki filtreli unique
+  index'le veritabanında zorlanır (REST-282).
 
 ## TRADEOFFS
 
@@ -140,6 +154,8 @@ Sıra kritik ve tesadüfi değil:
 | Şube filtresi global query filter | Her sorguda açık `Where` | Unutulma riski yok, güvenlik varsayılan | Singleton+AsyncLocal gibi kırılgan bir sözleşme; filtreyi atlamak için bilinçli `IgnoreQueryFilters` gerekir |
 | React ayrı repoda | Aynı repoda monorepo | Frontend kendi hızında ilerliyor | Sürüm eşleme el işi; build sırası (`kopyala → build`) zorunlu, aksi hâlde `/app` sessizce bozulur |
 | Şube kutusu için Site Controller | Electron | Offline zorunluluğu, cihaz bağımsız POS | Ek bir dağıtım/senkron yüzeyi (REST-276, REST-293) |
+| Kesintide PIN'i kutuda doğrulamak | Tam ABP Identity kopyası / vardiya başında çevrimiçi giriş | Çalınan kutu parola materyali taşımaz; kesintide şube açılabilir | Kullanıcı iptali senkron aralığı kadar gecikir |
+| LAN sertifikasını bulutta yenileyip kutuya indirmek | Kutuda ACME + DNS API anahtarı / iç CA | Kutu bir sır daha az taşır; N şubede tek merkezî süreç | Uzun çevrimdışı kalan kutunun sertifikası eskir, alarm gerekir |
 
 ## PHILOSOPHY
 
@@ -156,6 +172,104 @@ Sıra kritik ve tesadüfi değil:
 
 ---
 
+## ŞUBE KUTUSU (SITE CONTROLLER)
+
+Offline çalışma zorunlu bir gereksinimdir. Şubede, terminallerin LAN üzerinden
+konuştuğu ikinci bir host çalışır: `Restaurant.SiteController`. Akış:
+**terminal tarayıcısı → LAN → kutu (SPA + API + yerel DB + cihaz adaptörleri) →
+cihaz**. Kutu ayrıca buluta senkronlanır (REST-293).
+
+### Offline kapsamı: yalnızca satış
+
+Çevrimdışı çalışan tek akış satıştır. Raporlama, gün sonu raporları ve yönetim
+ekranları bağlantı ister. Kutuda yalnızca son N gün verisi durur; donanım
+(mini PC sınıfı) buna göre boyutlandırılır.
+
+### Kutu ayrı bir uygulama değildir
+
+Kutu, mevcut ABP modüllerini (`Order`, `Product`, `Inventory`, `Recipe`, `Shared`)
+**aynen referanslayan ikinci bir host projesidir**. Neden: sipariş invariant'ları,
+KDV, kampanya dağıtımı ve stok tüketimi tek kod tabanında kalmalıdır. İkinci bir
+"hafif POS motoru" yazılırsa bulut ile şube zamanla ayrışır ve bu ayrışma para
+farkı olarak ortaya çıkar.
+
+Kutu **tek kiracı, tek şube** çalışır. `IMultiTenant` altyapısı korunur (veri
+`TenantId` taşımalı, senkron buna dayanır) ama kiracı provizyonda sabitlenir.
+
+### Kutunun istek hattı (buluttan farkları)
+
+| Bileşen | Kutuda | Neden |
+| --- | --- | --- |
+| Tenant resolver | **Yok** — kiracı provizyonda sabit | Query-string resolver kimlik doğrulamayı ezip başka kiracıya erişim veriyordu (REST-245); kutuda çözülecek bir kiracı zaten yok |
+| `CurrentOrganizationUnitMiddleware` | Kalır, şube açılışta sabitlenir | Sözleşme (Singleton + AsyncLocal) korunur; Scoped'a çevirmek EF query filter closure'ını ilk isteğe kilitler |
+| `OnboardingEnforcementMiddleware` | **Yok** | Onboarding bulut akışıdır; kutu provizyonlanmış bir şubeye kurulur |
+| `SessionLockEnforcementMiddleware`, `RequirePinSetupMiddleware` | Kalır | Vardiya güvenliği kesintide de geçerlidir |
+| Auth bootstrap uç noktası | Middleware'lerden **istisna** | `/api/abp/application-configuration` PIN/kilit/OU zorlamalarından muaf değilse sonsuz login döngüsü oluşur (FED-160'ta canlıda yaşandı) |
+
+### Kimlik
+
+**Kutu kimliği:** her kutunun benzersiz kimliği vardır, provizyonda verilir;
+tenant ve şube sınırı hem kutuda hem bulutta doğrulanır. Komutlar imzalı, süreli
+ve tekrar oynatmaya karşı korumalıdır.
+
+**Kullanıcı kimliği — kesintide PIN yerelde doğrulanır.** Kullanıcı listesi ve
+`UserPin.PinHash` kutuya replike edilir; internet kesikken giriş PIN ile yerelde
+doğrulanır. Parola ile tam giriş yalnızca çevrimiçidir ve **parola hash'i kutuya
+replike edilmez**. Gerekçe: PIN kavramı projede zaten vardır (`UserPin`,
+`RequirePinSetupMiddleware`, `SessionLockEnforcementMiddleware`) ve çalınan bir
+kutu, parola doğrulama materyalini taşımaz — tehdit yüzeyi dar kalır.
+Reddedilenler: tam ABP Identity kopyası (çalınan kutu tüm kimlik materyalini
+taşır, iptal/rotasyon senkrona bağımlı hale gelir) ve "vardiya başında çevrimiçi
+giriş" (kesinti vardiya başlamadan önce başlarsa şube hiç açılamaz).
+
+PIN'in başarısız deneme sayacı ve kilidi kutuda yerel işler; senkron sonrası
+buluta taşınır. Kullanıcı iptali (işten çıkarma) senkronla iner — kesinti
+süresince iptal gecikmesi kabul edilmiştir, bu sürenin sınırı senkron aralığıdır.
+
+### Veri ve saat
+
+Kutu diski şifrelenir (BitLocker); cihaz ve sağlayıcı sırları UI'da ve loglarda
+bulunmaz. PAN/CVV saklanmaz. LAN sertifikası buluta yenilenip kutuya dosya olarak
+iner — kutuda ACME istemcisi ve DNS API anahtarı **yoktur** (REST-307).
+
+**Zaman damgasını kutu vurur.** Kutunun saati kayarsa mali belge, kasa oturumu ve
+senkron sıralaması bozulur; NTP zorunludur ve saat sıçraması alarm üretir.
+
+### Hata semantiği
+
+Kutu içi `DeviceCommand`/`PrintJob` teslimi **at-least-once + deduplication**'dır.
+Her komut türü bir idempotency anahtarı taşır; aynı anahtarla gelen ikinci istek
+yeni iş üretmez. Timeout sonrası retry üstel backoff ile yapılır, tükendiğinde iş
+dead-letter'a düşer ve manuel müdahale kuyruğunda görünür.
+
+**Ödemede Unknown otomatik tekrar edilmez.** Yalnızca sağlayıcı durum sorgusu veya
+manuel mutabakat sonuçlandırır; `Payment` kaydı **yalnızca kesin cihaz onayından
+sonra** oluşur.
+
+### İki kesinti türü ayrı ele alınır
+
+| Durum | Teknik | Kullanıcıya |
+| --- | --- | --- |
+| **İnternet yok** | Kutu çalışıyor, satış devam eder, senkron birikir | Bilgilendirme; kasiyer hiçbir şey yapmaz |
+| **Kutuya ulaşılamıyor** | Şube durur | Prosedür devreye girer: yedek kutu, kâğıt adisyon, yalnız nakit |
+
+İkisinin mesajı ve destek prosedürü farklıdır (REST-292 runbook).
+
+### Operasyon
+
+Kutu yazılımı merkezden güncellenir; bulut, desteklediği **asgari kutu sürümünü**
+ilan eder ve altındaki kutu senkron yapamaz. Kutunun **tek arıza noktası olduğu
+kabul edilmiştir**; karşılığında verilen garanti, kutu değiştirildiğinde son
+senkronlanmış duruma dönülebilmesidir (REST-303).
+
+### Açık maddeler
+
+- **Ödeme adaptörü sözleşmesi** — Token/Beko X30 TR'nin yerel yolu üreticiden
+  yazılı teyit bekliyor (REST-280). Kesintide kart, cihazda manuel tutar
+  girişiyle alınır; bu yol entegrasyon gerektirmez.
+- **Kutu güncelleme mekanizmasının kendisi** (paketleme, rollback) ayrı bir iş
+  olarak tanımlanmamıştır.
+
 ## Karar günlüğü
 
 | Tarih | Karar | Durum |
@@ -167,6 +281,11 @@ Sıra kritik ve tesadüfi değil:
 | — | Onboarding: davranış değiştiren → Setting, kiracı olgusu → `TenantProfile` entity (REST-266) | Kabul |
 | — | Şube kutusu: Site Controller seçildi, Electron **reddedildi** (REST-276, REST-293) | Kabul |
 | 2026-08-30 | Mimari kararların kanonik kaydı bu dosya; codebase-memory ADR'si yalnızca ayna | Kabul |
+| 2026-09-03 | Offline kapsamı **yalnızca satış**; raporlama/gün sonu/yönetim bağlantı ister (REST-280) | Kabul |
+| 2026-09-03 | Kesintide giriş: **PIN kutuda yerel doğrulanır**, parola hash'i replike **edilmez** (REST-277) | Kabul |
+| 2026-09-03 | LAN HTTPS: public DNS + Let's Encrypt, sertifikayı bulut yeniler kutuya iner; iç CA ve hosts **reddedildi** (REST-307) | Kabul |
+| 2026-09-03 | Kesintide kart ödemesi cihazda **manuel tutar girişiyle** alınır; offline vaadi ÖKC entegrasyonuna bağlı değil (REST-280) | Kabul |
+| 2026-09-03 | Yeni ekranlar yalnızca React'te; Razor'a yeni form eklenmez, arayüz işleri FED projesinde açılır (FED-177, FED-178) | Kabul |
 
 ## Bilinen tutarsızlıklar
 
@@ -174,3 +293,10 @@ Sıra kritik ve tesadüfi değil:
   `WebMigrationsDbContext`'ten "migration'ların tek kaynağı" diye söz ediyor; böyle
   bir sınıf artık kodda yok, migrator doğrudan `WebDbContext` çözüyor. Doküman ya da
   kod birinden biri düzeltilmeli.
+- Depoda **16 test temiz HEAD'de başarısız** (2026-09-03'te ayrı worktree ile doğrulandı):
+  shared 7, recipe 6, inventory 2, product 1; order temiz. Aralarında saf string eşleşmesi
+  yapan `OnboardingEnforcementPolicy_Tests` gibi altyapıdan bağımsız testler de var.
+  Sahibi belirlenmemiş; yeşil bir taban olmadan regresyon tespiti zorlaşıyor.
+- `OrderSequence` entity'si ve tablosu var ama hiçbir yerden çağrılmıyor; sipariş
+  numarası `OrderManager.GenerateOrderNumberAsync` içinde rastgele son ekle üretiliyor
+  ve bu, gün içinde çakışma üretebiliyor (REST-308). Entity bilinçli olarak bırakıldı.

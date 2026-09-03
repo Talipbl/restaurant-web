@@ -57,8 +57,8 @@ The backfill is idempotent and can be run again safely.
 
 ```bash
 dotnet ef migrations add <MigrationName> \
-  --project Restaurant.Web \
-  --context WebMigrationsDbContext
+  --project Restaurant.Persistence \
+  --startup-project Restaurant.Web
 ```
 
 ## API Authentication (JWT Bearer)
