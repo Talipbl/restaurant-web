@@ -9,6 +9,7 @@ using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Devices;
 using Restaurant.Devices.Adapters.Simulation;
+using Restaurant.Devices.Runtime;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.EntityFrameworkCore;
@@ -115,7 +116,7 @@ public class BranchBoxModule : AbpModule
             configuration.GetSection(BranchBoxOptions.SectionName));
 
         ConfigureDatabase(context);
-        ConfigureDeviceAdapters(context);
+        ConfigureDeviceRuntime(context, options);
 
         context.Services.AddHealthChecks();
 
@@ -126,15 +127,35 @@ public class BranchBoxModule : AbpModule
     }
 
     /// <summary>
-    /// Cihaz adaptörlerinin yapılandırması. Somut sürücülerin kaydı host'ta durur: hangi cihazın
-    /// takılı olduğu dağıtım kararıdır, modül kararı değil.
+    /// bkz. REST-310 - cihaz komut döngüsünün kurulumu.
+    ///
+    /// Worker'ın kiracı/şubesi <see cref="BranchBoxOptions"/>'tan gelir: worker HTTP isteğinin
+    /// dışında koşar ve <see cref="SiteScopeMiddleware"/>'in kurduğu kapsam onu kapsamaz.
+    ///
+    /// Döngü YALNIZCA burada, yani kutu host'unda başlatılır. Modülün kendisi hosted service
+    /// kaydetseydi, modülü referanslayan her test host'u da farkında olmadan bir arka plan
+    /// döngüsü başlatırdı ve testler birbirinin kuyruğundan iş çalardı.
     /// </summary>
-    private void ConfigureDeviceAdapters(ServiceConfigurationContext context)
+    private void ConfigureDeviceRuntime(ServiceConfigurationContext context, BranchBoxOptions boxOptions)
     {
         var configuration = context.Services.GetConfiguration();
 
         context.Services.Configure<SimulatedDeviceOptions>(
             configuration.GetSection(SimulatedDeviceOptions.SectionName));
+
+        context.Services.Configure<DeviceWorkerOptions>(workerOptions =>
+        {
+            configuration.GetSection(DeviceWorkerOptions.SectionName).Bind(workerOptions);
+
+            // Kutunun kimliği tek bir yerde tanımlıdır; worker ayarında ikinci kez yazılmasına
+            // izin vermek, iki değerin ayrışıp worker'ın YANLIŞ ŞUBENİN kuyruğunu boşaltmasına
+            // kapı açardı.
+            workerOptions.TenantId = boxOptions.TenantId;
+            workerOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
+            workerOptions.BoxId = boxOptions.BoxId ?? boxOptions.OrganizationUnitId.ToString("N");
+        });
+
+        context.Services.AddHostedService<DeviceCommandWorker>();
     }
 
     private void ConfigureDatabase(ServiceConfigurationContext context)

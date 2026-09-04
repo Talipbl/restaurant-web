@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Devices.EntityFrameworkCore;
+using Restaurant.Devices.Runtime;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
@@ -63,6 +64,27 @@ public class DevicesTestsModule : AbpModule
         ConfigureDatabase(context);
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
+        ConfigureDeviceRuntime();
+    }
+
+    /// <summary>
+    /// bkz. REST-310 - worker'ın kapsamı testte de yapılandırmadan gelir; kutu host'unda bunu
+    /// <c>BranchBoxModule</c> yapar.
+    ///
+    /// <see cref="DeviceCommandWorker"/> BİLEREK kaydedilmez: arka planda dönen bir döngü,
+    /// testlerin sıraya aldığı işi onlar bakmadan alır ve doğrulama zamanlamaya bağlı hâle gelir.
+    /// Testler <see cref="DeviceCommandProcessor"/>'ı doğrudan sürer; döngünün kendisi zaten
+    /// yalnızca bekleme mantığıdır.
+    /// </summary>
+    private void ConfigureDeviceRuntime()
+    {
+        Configure<DeviceWorkerOptions>(options =>
+        {
+            // Testler host kiracısında koşuyor; Guid.Empty gerçek bir kiracı olurdu.
+            options.TenantId = null;
+            options.OrganizationUnitId = DevicesTestData.WorkerOrganizationUnitId;
+            options.BoxId = "test";
+        });
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

@@ -82,6 +82,10 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
 
 - **ABP ayar satırını siler:** varsayılana eşit değer yazınca satır silinir. "Yazıldı mı"
   sinyali gerekiyorsa `forceToSet` şart.
+- **`[ExposeServices]` somut tipi kaydetmez.** `IncludeSelf = true` yazılmadıkça sınıfın kendisi
+  konteynere girmez; birden çok arayüz verildiğinde ABP **ilkini** implementasyona bağlar,
+  kalanları ona yönlendirir (yani singleton örnek paylaşılır). Testte somut tipi çözmeye
+  çalışmak `ComponentNotRegisteredException` verir — arayüz üzerinden çöz.
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
 - **Tenant resolver:** `AddDomainTenantResolver` kendini `Insert(1)` ile araya sokar;

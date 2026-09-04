@@ -404,6 +404,8 @@ senkronlanmış duruma dönülebilmesidir (REST-303).
 | 2026-09-04 | Modül adlandırması: klasör/proje **tekil**, namespace entity adıyla çakışıyorsa **çoğul** (`restaurant.device` → `Restaurant.Device.*` → `Restaurant.Devices`) | Kabul |
 | 2026-09-04 | Kutunun HTTP yüzeyi **derleme zamanında** daraltılır (`Restaurant.Shared.BranchBox.HttpApi`); beyaz liste ikinci savunma hattı olarak kalır (REST-281) | Kabul |
 | 2026-09-04 | Cihaz adaptör sözleşmeleri ve simülatör, kutu host'undan ayrı `Restaurant.Device.BranchBox` projesine alındı; bulut host'u referanslamaz | Kabul |
+| 2026-09-04 | Cihaz **çalışma zamanı** (worker, adaptör çözümleme, tekrar politikası) da aynı projede; bulutta hiç çalışmayacak bir arka plan döngüsü yüklenmez (REST-310) | Kabul |
+| 2026-09-04 | Cihaz komutunun tekrar politikası **komut türüne** bağlıdır ve tek bir tabloda durur (`DeviceCommandRetryPolicy`): ödemede `Failed` ve `TimedOut` otomatik tekrar edilmez, doğrudan dead-letter/mutabakat (REST-310) | Kabul |
 
 ## Bilinen tutarsızlıklar
 
