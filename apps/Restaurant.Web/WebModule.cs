@@ -21,6 +21,7 @@ using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Recipes.Permissions;
 using Restaurant.Recipes.Web.Menus;
 using Restaurant.Devices;
+using Restaurant.Sync;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
@@ -184,7 +185,10 @@ namespace Restaurant.Web;
     typeof(SharedEntityFrameworkCoreModule),
     typeof(SharedHttpApiModule),
     typeof(DevicesApplicationModule),
-    typeof(DevicesHttpApiModule)
+    typeof(DevicesHttpApiModule),
+    // bkz. REST-296 - katalog senkronu bulut tarafında sunulur; kutu istemcidir.
+    typeof(SyncApplicationModule),
+    typeof(SyncHttpApiModule)
 )]
 public class WebModule : AbpModule
 {

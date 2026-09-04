@@ -57,6 +57,18 @@ namespace Restaurant.Order.Entities
         /// </summary>
         public long OwnershipVersion { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-296 - siparişin hangi katalog sürümüyle fiyatlandığı. Yalnızca şube
+        /// kutusunda dolar; bulutta açılan siparişte <c>null</c>'dır çünkü bulut zaten kataloğun
+        /// kaynağıdır ve "hangi kopyayı kullandım" sorusu orada anlamsızdır.
+        ///
+        /// Damga sipariş AÇILIRKEN vurulur ve sonradan değişmez: kutu bu sırada elindeki
+        /// kataloğa göre fiyatlıyor demektir. Senkron sonrasında merkezdeki fiyat farklıysa,
+        /// hangi siparişin hangi sürümle işlendiği ancak bu alan sayesinde bilinebilir - aksi
+        /// hâlde fark sessizce ezilirdi (fark raporlaması REST-277'nin işi).
+        /// </summary>
+        public DateTime? CatalogVersion { get; private set; }
+
         public decimal TotalAmount { get; private set; }
 
         /// <summary>bkz. REST-181 - Lines.Sum(TaxAmount); LineTotal/TotalAmount BRÜT kalmaya devam eder, bu yalnızca içindeki KDV payının toplamı.</summary>
@@ -120,6 +132,22 @@ namespace Restaurant.Order.Entities
             TotalTaxAmount = 0;
             Status = OrderStatus.Open;
             OwnershipVersion = 0;
+        }
+
+        /// <summary>
+        /// bkz. REST-296 - siparişi, açıldığı andaki katalog sürümüyle damgalar. Yalnızca bir kez
+        /// yazılır: ikinci kez damgalamak "bu sipariş şu sürümle fiyatlandı" ifadesini geçersiz
+        /// kılardı, çünkü fiyatlar zaten hesaplanmış olur.
+        /// </summary>
+        public void StampCatalogVersion(DateTime? catalogVersion)
+        {
+            if (CatalogVersion.HasValue)
+            {
+                throw new BusinessException(OrderErrorCodes.CatalogVersionAlreadyStamped)
+                    .WithData("OrderId", Id);
+            }
+
+            CatalogVersion = catalogVersion;
         }
 
         /// <summary>Bulut sahipliğindeki yeni/açık siparişi bir şubeye verir.</summary>

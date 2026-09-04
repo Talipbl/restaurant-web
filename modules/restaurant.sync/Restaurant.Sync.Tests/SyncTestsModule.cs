@@ -1,0 +1,168 @@
+using System;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Devices.EntityFrameworkCore;
+using Restaurant.Order.EntityFrameworkCore;
+using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.Organizations;
+using Restaurant.Sync.EntityFrameworkCore;
+using Volo.Abp;
+using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.Caching;
+using Volo.Abp.Data;
+using Volo.Abp.DistributedLocking;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EntityFrameworkCore.Sqlite;
+using Volo.Abp.EventBus;
+using Volo.Abp.Modularity;
+using Volo.Abp.Uow;
+
+namespace Restaurant.Sync.Tests;
+
+/// <summary>
+/// bkz. REST-296 - katalog senkronu testlerinin host'u.
+///
+/// Snapshot dört modülün verisini birleştirdiği için testin dördünün de şemasını kurması
+/// gerekiyor: katalog Product'ta, masa Order'da, kutu kaydı Device'ta, şube Shared'da.
+/// Bu, senkronun modüller üstü olduğunun test tarafındaki karşılığı.
+/// </summary>
+[DependsOn(
+    typeof(SyncApplicationModule),
+    // Kutu tarafı (applier, senkron servisi) da aynı host'ta doğrulanıyor; worker'ın kendisi
+    // BİLEREK kaydedilmiyor - arka planda dönen bir döngü testlerin verisini altlarından çeker.
+    typeof(SyncBranchBoxModule),
+    typeof(SyncEntityFrameworkCoreModule),
+    typeof(ProductEntityFrameworkCoreModule),
+    typeof(OrderEntityFrameworkCoreModule),
+    typeof(DevicesEntityFrameworkCoreModule),
+    typeof(SharedEntityFrameworkCoreModule),
+    typeof(AbpAspNetCoreTestBaseModule),
+    typeof(AbpAspNetCoreMvcModule),
+    typeof(AbpEntityFrameworkCoreSqliteModule),
+    typeof(AbpEventBusModule),
+    typeof(AbpCachingModule),
+    typeof(AbpDistributedLockingAbstractionsModule)
+)]
+public class SyncTestsModule : AbpModule
+{
+    /// <summary>
+    /// Device.Tests'teki aynı desen: adlandırılmış, shared-cache SQLite in-memory veritabanı.
+    /// Ad her uygulama örneğinde benzersiz üretilir; sabit ad kullanıldığında bir test sınıfının
+    /// veritabanı sonraki sınıfın host'u kalkarken hâlâ yaşıyor oluyor ve <c>CreateTables()</c>
+    /// "table already exists" ile patlıyor.
+    /// </summary>
+    private readonly string _connectionString =
+        $"Data Source=RestaurantSyncTestsDb_{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+
+    private SqliteConnection? _keepAliveConnection;
+
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        PreConfigure<AbpSqliteOptions>(x => x.BusyTimeout = null);
+    }
+
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.AddAlwaysAllowAuthorization();
+
+        _keepAliveConnection = CreateDatabaseAndGetKeepAliveConnection();
+
+        context.Services.AddAbpDbContext<ProductDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<OrderDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<DevicesDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<SharedDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<SyncDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+
+        Configure<AbpDbContextOptions>(options =>
+        {
+            options.PreConfigure<ProductDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<ProductDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<OrderDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<OrderDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<DevicesDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<DevicesDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<SharedDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<SharedDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<SyncDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<SyncDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+
+            options.Configure(o => o.DbContextOptions.UseSqlite(_connectionString));
+        });
+
+        context.Services.AddAlwaysDisableUnitOfWorkTransaction();
+
+        // Kutu tarafı servisleri (sürüm sağlayıcı, senkron servisi) şubeyi ayardan okur; kutu
+        // host'unda bunu BranchBoxModule dolduruyor.
+        Configure<Runtime.CatalogSyncOptions>(options =>
+        {
+            options.TenantId = null;
+            options.OrganizationUnitId = SyncTestData.BranchId;
+        });
+
+        // Şube filtresi varsayılan KAPALI; izolasyonu doğrulayan testler kendi içinde açar.
+        // Senkron servisinin kendisi zaten şube daraltmasını açık Where ile yapıyor.
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IMultiOrganizationUnit)] = new DataFilterState(isEnabled: false);
+        });
+    }
+
+    public override void OnApplicationInitialization(ApplicationInitializationContext context)
+    {
+        var app = context.GetApplicationBuilder();
+
+        app.UseCorrelationId();
+        app.UseAbpRequestLocalization();
+        app.UseRouting();
+        app.UseUnitOfWork();
+        app.UseConfiguredEndpoints();
+    }
+
+    public override void OnApplicationShutdown(ApplicationShutdownContext context)
+    {
+        _keepAliveConnection?.Dispose();
+    }
+
+    private SqliteConnection CreateDatabaseAndGetKeepAliveConnection()
+    {
+        var keepAlive = new SqliteConnection(_connectionString);
+        keepAlive.Open();
+
+        using (var schemaConnection = new SqliteConnection(_connectionString))
+        {
+            schemaConnection.Open();
+
+            var command = schemaConnection.CreateCommand();
+            command.CommandText = "PRAGMA foreign_keys = OFF;";
+            command.ExecuteNonQuery();
+
+            new ProductDbContext(
+                new DbContextOptionsBuilder<ProductDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new OrderDbContext(
+                new DbContextOptionsBuilder<OrderDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new DevicesDbContext(
+                new DbContextOptionsBuilder<DevicesDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new SharedDbContext(
+                new DbContextOptionsBuilder<SharedDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new SyncDbContext(
+                new DbContextOptionsBuilder<SyncDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        return keepAlive;
+    }
+}

@@ -86,6 +86,20 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   konteynere girmez; birden çok arayüz verildiğinde ABP **ilkini** implementasyona bağlar,
   kalanları ona yönlendirir (yani singleton örnek paylaşılır). Testte somut tipi çözmeye
   çalışmak `ComponentNotRegisteredException` verir — arayüz üzerinden çöz.
+- **`[ReplaceDbContext]` yalnızca ARAYÜZÜ yönlendirir, somut tipi değil.** `EfCoreRepository<XDbContext, …>`
+  somut context'i kullandığı için `WebDbContext`'e düşmez; üretimde bağlantı dizesi aynı olduğu
+  için fark edilmez, ama SQLite kullanan test host'unda o repository gerçek SQL Server'a bağlanmaya
+  çalışır. Yeni bir modül EF context'i eklerken `BranchBoxTestsModule`'deki `Configure<XDbContext>`
+  listesine de eklemek gerekir.
+- **`FindAsync` change tracker'a bakar, `FirstOrDefaultAsync` bakmaz.** Aynı iş biriminde
+  eklenmiş ama henüz kaydedilmemiş satır LINQ sorgusunda görünmez; upsert döngülerinde bu
+  mükerrer kayıt üretir. Doğal anahtarla arıyorsan önce `set.Local.FirstOrDefault(...)`,
+  sonra veritabanı.
+- **`ISoftDelete` `Volo.Abp` namespace'inde**, `Volo.Abp.Data`'da veya
+  `Volo.Abp.Domain.Entities`'te değil (ABP 10). `IDataFilter` gerçekten `Volo.Abp.Data`'da
+  olduğu için `using Volo.Abp.Data;` yeterli sanılıyor ve `Disable<ISoftDelete>()` "tip
+  bulunamadı" veriyor. Bir tipin namespace'ini tahmin etmek yerine, aday tam adları tek bir
+  probe dosyasında `typeof(...)` ile derleyip elemek en hızlı yol.
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
 - **Tenant resolver:** `AddDomainTenantResolver` kendini `Insert(1)` ile araya sokar;

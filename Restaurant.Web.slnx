@@ -19,6 +19,18 @@
             <Build Solution="Debug|*" Project="false" />
         </Project>
     </Folder>
+    <Folder Name="/modules/sync/">
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Application.Contracts/Restaurant.Sync.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.BranchBox/Restaurant.Sync.BranchBox.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Application/Restaurant.Sync.Application.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Domain.Shared/Restaurant.Sync.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Domain/Restaurant.Sync.Domain.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.EntityFrameworkCore/Restaurant.Sync.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.HttpApi/Restaurant.Sync.HttpApi.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Tests/Restaurant.Sync.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
+    </Folder>
     <Folder Name="/modules/product/">
         <Project Path="modules/restaurant.product/Restaurant.Product.Application.Contracts/Restaurant.Product.Application.Contracts.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Application/Restaurant.Product.Application.csproj" />

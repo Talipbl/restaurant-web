@@ -1,0 +1,9 @@
+{
+  "Culture": "en",
+  "Texts": {
+    "Sync:Catalog:BoxHasNoOrganizationUnit": "The branch of the box could not be resolved; the catalog snapshot cannot be built",
+    "Sync:Catalog:SinceIsInFuture": "The requested catalog version is ahead of server time; check the box clock",
+    "Sync:Catalog:VersionWentBackwards": "The catalog version from the cloud is older than the box's; check the server clock",
+    "Sync:Catalog:Rejected": "The cloud did not recognize the box; catalog sync failed"
+  }
+}

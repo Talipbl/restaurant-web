@@ -1,0 +1,9 @@
+{
+  "Culture": "tr",
+  "Texts": {
+    "Sync:Catalog:BoxHasNoOrganizationUnit": "Kutunun şubesi çözülemedi; katalog anlık görüntüsü hazırlanamaz",
+    "Sync:Catalog:SinceIsInFuture": "İstenen katalog sürümü sunucu saatinin ilerisinde; kutunun saati kontrol edilmeli",
+    "Sync:Catalog:VersionWentBackwards": "Buluttan gelen katalog sürümü kutudakinden eski; sunucu saati kontrol edilmeli",
+    "Sync:Catalog:Rejected": "Bulut kutuyu tanımadı; katalog senkronu yapılamadı"
+  }
+}

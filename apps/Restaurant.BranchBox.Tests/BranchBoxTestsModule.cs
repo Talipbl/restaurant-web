@@ -9,6 +9,7 @@ using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Sync.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.BranchBox.Tests.Fakes;
 using Restaurant.Persistence.Data;
@@ -67,6 +68,11 @@ public class BranchBoxTestsModule : AbpModule
             options.Configure<InventoryDbContext>(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
             options.Configure<RecipeDbContext>(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
             options.Configure<SharedDbContext>(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
+            // bkz. REST-296 - katalog sürümü sağlayıcısı CatalogSyncState'i SyncDbContext
+            // üzerinden okuyor; [ReplaceDbContext] yalnızca ISyncDbContext ARAYÜZÜNÜ WebDbContext'e
+            // yönlendirir, somut tipi değil. Bu satır olmadan kutu smoke testi sipariş açarken
+            // gerçek SQL Server'a bağlanmayı deniyor.
+            options.Configure<SyncDbContext>(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
 
             options.Configure(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
         });

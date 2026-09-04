@@ -46,6 +46,12 @@
          * ======================================== */
         public const string ProductNotAvailableForSale = "Order:ProductNotAvailableForSale";
 
+        /// <summary>bkz. REST-296 - merkezde pasifleştirilmiş/kaldırılmış ürün yeni satışa eklenemez.</summary>
+        public const string ProductIsNotActive = "Order:ProductIsNotActive";
+
+        /// <summary>bkz. REST-296 - katalog sürümü damgası yalnızca bir kez yazılır.</summary>
+        public const string CatalogVersionAlreadyStamped = "Order:CatalogVersionAlreadyStamped";
+
         /* ========================================
          * PAYMENT (REST-101)
          * ======================================== */

@@ -1,0 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Sync.Entities;
+using Volo.Abp.Data;
+
+namespace Restaurant.Sync.EntityFrameworkCore;
+
+/// <summary>
+/// Production'da bu context WebDbContext tarafından [ReplaceDbContext] ile değiştirilir; ayrı
+/// varlığının sebebi modülün host'a ihtiyaç duymadan (modül testlerinde) çalışabilmesi.
+/// Senkron durumu şubeye ait olduğu için şube filtreli taban kullanılıyor.
+/// </summary>
+[ConnectionStringName(SyncDbProperties.ConnectionStringName)]
+public class SyncDbContext : OrganizationUnitFilteredDbContext<SyncDbContext>, ISyncDbContext
+{
+    public DbSet<CatalogSyncState> CatalogSyncStates { get; set; }
+
+    public SyncDbContext(DbContextOptions<SyncDbContext> options)
+        : base(options)
+    {
+    }
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.ConfigureSync();
+    }
+}

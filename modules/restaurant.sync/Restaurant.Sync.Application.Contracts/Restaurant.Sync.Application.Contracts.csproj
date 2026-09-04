@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Sync</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application.Contracts" Version="10.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Sync.Domain.Shared\Restaurant.Sync.Domain.Shared.csproj" />
+    <!-- Snapshot DTO'ları katalog enum'larını AYNEN taşır; kutuda ikinci bir enum tanımı olsaydı
+         iki listenin ayrışması sessiz bir fiyatlandırma hatası üretirdi. -->
+    <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Domain.Shared\Restaurant.Product.Domain.Shared.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain.Shared\Restaurant.Shared.Domain.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

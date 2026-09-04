@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Sync</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Sync.Application.Contracts\Restaurant.Sync.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Restaurant.Sync.Domain\Restaurant.Sync.Domain.csproj" />
+    <!-- Katalog EF seviyesinde yazılıyor (kutuda salt kopya), bu yüzden Product'ın EF katmanı
+         gerekiyor - bkz. CatalogSnapshotApplier. -->
+    <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
+    <!-- Masa Order modülünde; snapshot onu da taşıyor. -->
+    <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.EntityFrameworkCore\Restaurant.Order.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+</Project>

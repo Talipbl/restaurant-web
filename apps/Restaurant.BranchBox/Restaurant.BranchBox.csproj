@@ -47,6 +47,8 @@
         <!-- Cihaz çalışma zamanı (worker, adaptörler) YALNIZCA kutuda anlamlı; bulut host'u bunu
              referanslamaz — bkz. DevicesBranchBoxModule. -->
         <ProjectReference Include="..\..\modules\restaurant.device\Restaurant.Device.BranchBox\Restaurant.Device.BranchBox.csproj" />
+        <!-- Katalog senkronunun kutu tarafı; bulut host'u bunu referanslamaz. -->
+        <ProjectReference Include="..\..\modules\restaurant.sync\Restaurant.Sync.BranchBox\Restaurant.Sync.BranchBox.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.shared\Restaurant.Shared.Application\Restaurant.Shared.Application.csproj" />
         <!-- Kutu, Shared'ın YALNIZCA şube dilimini referanslar. Restaurant.Shared.HttpApi (kiracı
              yönetimi, onboarding, parola, raporlar) bilinçli olarak DIŞARIDA — bkz.

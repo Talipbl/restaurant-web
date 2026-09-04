@@ -29,6 +29,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\modules\restaurant.device\Restaurant.Device.EntityFrameworkCore\Restaurant.Device.EntityFrameworkCore.csproj" />
+        <ProjectReference Include="..\..\modules\restaurant.sync\Restaurant.Sync.EntityFrameworkCore\Restaurant.Sync.EntityFrameworkCore.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.inventory\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.order\Restaurant.Order.EntityFrameworkCore\Restaurant.Order.EntityFrameworkCore.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />

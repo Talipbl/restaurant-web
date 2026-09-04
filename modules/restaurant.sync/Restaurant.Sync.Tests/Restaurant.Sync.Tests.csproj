@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\common.props" />
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.2" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.extensibility.execution" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.AspNetCore.TestBase" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.EntityFrameworkCore.Sqlite" Version="10.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Sync.Application\Restaurant.Sync.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Sync.BranchBox\Restaurant.Sync.BranchBox.csproj" />
+    <ProjectReference Include="..\Restaurant.Sync.EntityFrameworkCore\Restaurant.Sync.EntityFrameworkCore.csproj" />
+    <!-- Snapshot dört modülün verisini birleştiriyor; testin hepsinin şemasını kurması gerekiyor. -->
+    <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.EntityFrameworkCore\Restaurant.Order.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.EntityFrameworkCore\Restaurant.Device.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+</Project>

@@ -8,6 +8,8 @@ using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.EntityFrameworkCore;
+using Restaurant.Sync.Entities;
+using Restaurant.Sync.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.MultiTenancy;
@@ -35,6 +37,7 @@ namespace Restaurant.Persistence.Data;
     typeof(IProductDbContext),
     typeof(ISharedDbContext),
     typeof(IDevicesDbContext),
+    typeof(ISyncDbContext),
     typeof(IOrderDbContext))]
 public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     IInventoryDbContext,
@@ -42,6 +45,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     IProductDbContext,
     ISharedDbContext,
     IDevicesDbContext,
+    ISyncDbContext,
     IOrderDbContext
 {
 
@@ -112,6 +116,12 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<TenantDomain> TenantDomains { get; set; }
     public DbSet<TenantProfile> TenantProfiles { get; set; }
 
+    /// <summary>
+    /// bkz. REST-296 - kutunun katalog senkron durumu. Tablo ortak şemada durur ama BULUT
+    /// veritabanında boş kalır; senkron durumu kutunun kendi bilgisidir.
+    /// </summary>
+    public DbSet<CatalogSyncState> CatalogSyncStates { get; set; }
+
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)
     {
@@ -126,6 +136,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
         builder.ConfigureProduct();
         builder.ConfigureShared();
         builder.ConfigureDevices();
+        builder.ConfigureSync();
         builder.ConfigureOrder();
 
         /* Include modules to your migration db context */

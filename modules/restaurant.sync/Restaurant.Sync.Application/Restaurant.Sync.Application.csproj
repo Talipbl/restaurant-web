@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Sync</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.*" />
+    <PackageReference Include="Microsoft.AspNetCore.Authorization" Version="10.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Sync.Application.Contracts\Restaurant.Sync.Application.Contracts.csproj" />
+    <!-- Senkron doğası gereği modüller üstü: katalog Product'ta, masa Order'da, kutu kimliği
+         Device'ta. Bağımlılık tek yönlü (Sync → diğerleri); hiçbiri Sync'i tanımaz. -->
+    <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.Domain\Restaurant.Order.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.Domain\Restaurant.Device.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

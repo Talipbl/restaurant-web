@@ -1,0 +1,12 @@
+using Microsoft.EntityFrameworkCore;
+using Restaurant.Sync.Entities;
+using Volo.Abp.Data;
+using Volo.Abp.EntityFrameworkCore;
+
+namespace Restaurant.Sync.EntityFrameworkCore;
+
+[ConnectionStringName(SyncDbProperties.ConnectionStringName)]
+public interface ISyncDbContext : IEfCoreDbContext
+{
+    DbSet<CatalogSyncState> CatalogSyncStates { get; }
+}

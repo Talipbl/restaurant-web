@@ -55,6 +55,7 @@ namespace Restaurant.Order.Services
         private readonly IBranchOperationGuard _branchOperationGuard;
         private readonly IBusinessDayGuard _businessDayGuard;
         private readonly IWriteAuthorityContext _writeAuthorityContext;
+        private readonly ICatalogVersionProvider _catalogVersionProvider;
 
         public OrderManager(
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
@@ -75,7 +76,8 @@ namespace Restaurant.Order.Services
             ISettingProvider settingProvider,
             IBranchOperationGuard branchOperationGuard,
             IBusinessDayGuard businessDayGuard,
-            IWriteAuthorityContext writeAuthorityContext)
+            IWriteAuthorityContext writeAuthorityContext,
+            ICatalogVersionProvider catalogVersionProvider)
         {
             _organizationUnitRepository = organizationUnitRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -96,6 +98,7 @@ namespace Restaurant.Order.Services
             _branchOperationGuard = branchOperationGuard;
             _businessDayGuard = businessDayGuard;
             _writeAuthorityContext = writeAuthorityContext;
+            _catalogVersionProvider = catalogVersionProvider;
         }
 
         /// <summary>
@@ -118,6 +121,10 @@ namespace Restaurant.Order.Services
 
             var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
             var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId, salesChannel);
+
+            // bkz. REST-296 - sipariş, açıldığı andaki katalog sürümüyle damgalanır. Kutuda bu
+            // "hangi kopyayla fiyatladım" bilgisidir; bulutta null kalır.
+            order.StampCatalogVersion(await _catalogVersionProvider.GetCurrentVersionAsync());
 
             var authority = _writeAuthorityContext.Current;
             if (authority.Kind == WriteAuthorityKind.Branch)

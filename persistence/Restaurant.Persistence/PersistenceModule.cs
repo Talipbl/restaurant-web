@@ -3,6 +3,7 @@ using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Devices.EntityFrameworkCore;
+using Restaurant.Sync.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Modularity;
@@ -30,6 +31,7 @@ namespace Restaurant.Persistence.Data;
     typeof(AbpEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(DevicesEntityFrameworkCoreModule),
+    typeof(SyncEntityFrameworkCoreModule),
     typeof(ProductEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
     typeof(InventoryEntityFrameworkCoreModule),

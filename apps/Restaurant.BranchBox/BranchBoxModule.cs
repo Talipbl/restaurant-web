@@ -10,6 +10,8 @@ using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Devices;
 using Restaurant.Devices.Adapters.Simulation;
 using Restaurant.Devices.Runtime;
+using Restaurant.Sync;
+using Restaurant.Sync.Runtime;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.EntityFrameworkCore;
@@ -99,7 +101,9 @@ namespace Restaurant.BranchBox;
     typeof(SharedBranchBoxHttpApiModule),
     typeof(SharedApplicationModule),
     typeof(DevicesApplicationModule),
-    typeof(DevicesBranchBoxModule)
+    typeof(DevicesBranchBoxModule),
+    // bkz. REST-296 - katalog senkronunun kutu tarafı.
+    typeof(SyncBranchBoxModule)
 )]
 public class BranchBoxModule : AbpModule
 {
@@ -117,6 +121,7 @@ public class BranchBoxModule : AbpModule
 
         ConfigureDatabase(context);
         ConfigureDeviceRuntime(context, options);
+        ConfigureCatalogSync(context, options);
 
         context.Services.AddHealthChecks();
 
@@ -156,6 +161,36 @@ public class BranchBoxModule : AbpModule
         });
 
         context.Services.AddHostedService<DeviceCommandWorker>();
+    }
+
+    /// <summary>
+    /// bkz. REST-296 - katalog senkronunun kurulumu.
+    ///
+    /// Kutunun kiracı/şubesi <see cref="BranchBoxOptions"/>'tan gelir; senkron ayarında ikinci
+    /// kez yazılmasına izin vermek, iki değerin ayrışıp kutunun YANLIŞ ŞUBENİN kataloğunu
+    /// çekmesine kapı açardı. Kutu kimliği (BoxId) ise senkron ayarında da bulunabilir çünkü
+    /// provizyon sonrası oraya yazılır.
+    /// </summary>
+    private void ConfigureCatalogSync(ServiceConfigurationContext context, BranchBoxOptions boxOptions)
+    {
+        var configuration = context.Services.GetConfiguration();
+
+        context.Services.Configure<CatalogSyncOptions>(syncOptions =>
+        {
+            configuration.GetSection(CatalogSyncOptions.SectionName).Bind(syncOptions);
+
+            syncOptions.TenantId = boxOptions.TenantId;
+            syncOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
+
+            // Kutu kimliği tek bir yerde tanımlıysa oradan gelsin.
+            if (!syncOptions.BoxId.HasValue && Guid.TryParse(boxOptions.BoxId, out var boxId))
+            {
+                syncOptions.BoxId = boxId;
+            }
+        });
+
+        context.Services.AddHttpClient(HttpCatalogSyncClient.HttpClientName);
+        context.Services.AddHostedService<CatalogSyncWorker>();
     }
 
     private void ConfigureDatabase(ServiceConfigurationContext context)
@@ -242,6 +277,7 @@ public class BranchBoxModule : AbpModule
         app.UseAuditing();
         app.UseConfiguredEndpoints(endpoints =>
         {
+            endpoints.MapFallbackToFile("/app", "app/index.html");
             endpoints.MapFallbackToFile("/app/{*path}", "app/index.html");
         });
     }

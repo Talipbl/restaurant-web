@@ -462,6 +462,39 @@ namespace Restaurant.Order.Services
                         .WithData("OrganizationUnitId", organizationUnitId);
                 }
             }
+
+            await EnsureProductIsActiveAsync(productVariantId);
+        }
+
+        /// <summary>
+        /// bkz. REST-296 - merkezde pasifleştirilen (ya da kaldırılan) ürün YENİ satışa eklenemez.
+        ///
+        /// Bu kontrol şube uygunluğundan ayrıdır: uygunluk "bu şube bu ürünü satıyor mu", aktiflik
+        /// ise "bu ürün hâlâ satılıyor mu" sorusudur ve ikincisi merkezin kararıdır. Kutuya inen
+        /// katalogda pasifleşme <c>IsActive=false</c>, kaldırılma ise soft delete olarak görünür;
+        /// ikisi de yeni satırı engeller.
+        ///
+        /// AÇIK ADİSYONDAKİ SATIRLARA DOKUNULMAZ. Kontrol yalnızca satır eklerken çalışır; masada
+        /// duran bir adisyonun ürünü merkezde pasifleştiği için satırın kaybolması, kasiyerin
+        /// tahsil edemediği bir hesap demek olurdu.
+        /// </summary>
+        private async Task EnsureProductIsActiveAsync(Guid productVariantId)
+        {
+            var variant = await _productVariantRepository.FindAsync(productVariantId);
+
+            if (variant is not { IsActive: true })
+            {
+                throw new BusinessException(OrderErrorCodes.ProductIsNotActive)
+                    .WithData("ProductVariantId", productVariantId);
+            }
+
+            var product = await _productRepository.FindAsync(variant.ProductId);
+
+            if (product is not { IsActive: true })
+            {
+                throw new BusinessException(OrderErrorCodes.ProductIsNotActive)
+                    .WithData("ProductVariantId", productVariantId);
+            }
         }
 
         /// <summary>
@@ -481,11 +514,23 @@ namespace Restaurant.Order.Services
                 return;
             }
 
-            var variants = (await _productVariantRepository.GetListAsync(variant => variantIds.Contains(variant.Id)))
-                .ToDictionary(variant => variant.Id);
-            var productIds = variants.Values.Select(variant => variant.ProductId).Distinct().ToList();
-            var products = (await _productRepository.GetListAsync(product => productIds.Contains(product.Id)))
-                .ToDictionary(product => product.Id);
+            // bkz. REST-296 - soft delete filtresi KAPALI okunur. Merkezde kaldırılan bir ürün
+            // kutuya "silinmiş" olarak iner; filtre açık kalsaydı açık adisyondaki satırın adı ve
+            // stok modu çözülemez, kasiyer masada duran hesabı okuyamazdı. Satırın kendisi zaten
+            // korunuyor; onu OKUNAMAZ hâle getirmek de bozmakla aynı kapıya çıkar.
+            Dictionary<Guid, ProductVariant> variants;
+            Dictionary<Guid, Product> products;
+
+            using (_dataFilter.Disable<ISoftDelete>())
+            {
+                variants = (await _productVariantRepository.GetListAsync(variant => variantIds.Contains(variant.Id)))
+                    .ToDictionary(variant => variant.Id);
+
+                var productIds = variants.Values.Select(variant => variant.ProductId).Distinct().ToList();
+
+                products = (await _productRepository.GetListAsync(product => productIds.Contains(product.Id)))
+                    .ToDictionary(product => product.Id);
+            }
 
             foreach (var line in lines)
             {
