@@ -3,14 +3,14 @@ name: Developer documentation
 on:
   pull_request:
     paths:
-      - 'Restaurant.Web/**'
+      - 'apps/Restaurant.Web/**'
       - 'modules/**'
       - 'docs/**'
       - '.github/workflows/developer-docs.yml'
   push:
     branches: [main]
     paths:
-      - 'Restaurant.Web/**'
+      - 'apps/Restaurant.Web/**'
       - 'modules/**'
       - 'docs/**'
 
@@ -26,10 +26,10 @@ jobs:
         with:
           node-version: '22'
       - name: Build API and produce XML documentation
-        run: dotnet build Restaurant.Web/Restaurant.Web.csproj --configuration Release
+        run: dotnet build apps/Restaurant.Web/Restaurant.Web.csproj --configuration Release
       - name: Verify Swagger documentation integration
         run: |
-          test -f Restaurant.Web/bin/Release/net10.0/Restaurant.Web.xml
+          test -f apps/Restaurant.Web/bin/Release/net10.0/Restaurant.Web.xml
           rg 'IncludeXmlComments' Restaurant.Web/WebModule.cs
       - name: Build developer portal
         working-directory: docs

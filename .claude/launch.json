@@ -4,7 +4,7 @@
     {
       "name": "restaurant-web",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "Restaurant.Web/Restaurant.Web.csproj", "--launch-profile", "Restaurant.Web"],
+      "runtimeArgs": ["run", "--project", "apps/Restaurant.Web/Restaurant.Web.csproj", "--launch-profile", "Restaurant.Web"],
       "port": 44361
     }
   ]

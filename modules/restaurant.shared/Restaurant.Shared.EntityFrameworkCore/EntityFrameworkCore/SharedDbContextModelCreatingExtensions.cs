@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.MultiTenancy;
@@ -127,6 +127,98 @@ public static class SharedDbContextModelCreatingExtensions
             b.ConfigureByConvention();
 
             b.Property(x => x.PinHash).IsRequired();
+        });
+
+        builder.Entity<SiteControllerBox>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "SiteControllerBoxes", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Name).IsRequired().HasMaxLength(SiteControllerConsts.MaxNameLength);
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.ReportedVersion).HasMaxLength(SiteControllerConsts.MaxVersionLength);
+            b.Property(x => x.OperatingSystem).HasMaxLength(SiteControllerConsts.MaxOperatingSystemLength);
+            b.Property(x => x.LastErrorSummary).HasMaxLength(SiteControllerConsts.MaxErrorSummaryLength);
+            b.Property(x => x.RevokeReason).HasMaxLength(SiteControllerConsts.MaxReasonLength);
+
+            // Bir şubede aynı anda tek AKTİF kutu olabilir: kutu o şubenin tek yazma otoritesidir.
+            // Filtre Status'ü içerir, böylece arızalı kutu iptal edilip yenisi kurulabilir.
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0 AND [Status] <> 3")
+                .HasDatabaseName("IX_Shared_SiteControllerBoxes_TenantId_OrganizationUnitId_Active");
+        });
+
+        builder.Entity<SiteControllerEnrollmentToken>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "SiteControllerEnrollmentTokens", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.TokenHash).IsRequired();
+
+            b.HasIndex(x => x.SiteControllerBoxId)
+                .HasDatabaseName("IX_Shared_SiteControllerEnrollmentTokens_BoxId");
+        });
+
+        builder.Entity<HardwareTerminal>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "HardwareTerminals", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Name).IsRequired().HasMaxLength(SiteControllerConsts.MaxNameLength);
+
+            b.HasIndex(x => x.SiteControllerBoxId)
+                .HasDatabaseName("IX_Shared_HardwareTerminals_BoxId");
+        });
+
+        builder.Entity<Device>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "Devices", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Kind).HasConversion<int>().IsRequired();
+            b.Property(x => x.Name).IsRequired().HasMaxLength(SiteControllerConsts.MaxNameLength);
+            b.Property(x => x.DriverKey).IsRequired().HasMaxLength(SiteControllerConsts.MaxDriverKeyLength);
+            b.Property(x => x.ConnectionInfo).HasMaxLength(SiteControllerConsts.MaxConnectionInfoLength);
+            b.Property(x => x.LastHealthDetail).HasMaxLength(SiteControllerConsts.MaxErrorSummaryLength);
+
+            b.HasIndex(x => x.SiteControllerBoxId)
+                .HasDatabaseName("IX_Shared_Devices_BoxId");
+        });
+
+        builder.Entity<DeviceCommand>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "DeviceCommands", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.DeviceId).IsRequired();
+            b.Property(x => x.CommandType).HasConversion<int>().IsRequired();
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+
+            b.Property(x => x.IdempotencyKey)
+                .IsRequired()
+                .HasMaxLength(DeviceCommandConsts.MaxIdempotencyKeyLength);
+
+            b.Property(x => x.Payload).IsRequired();
+
+            b.Property(x => x.LeaseOwner).HasMaxLength(DeviceCommandConsts.MaxLeaseOwnerLength);
+            b.Property(x => x.LastError).HasMaxLength(DeviceCommandConsts.MaxLastErrorLength);
+
+            // Tekilleştirme veritabanında garanti edilir: aynı anahtarla ikinci kez sıraya alma
+            // yarış durumunda bile ikinci bir iş üretemez (at-least-once + deduplication).
+            b.HasIndex(x => new { x.TenantId, x.IdempotencyKey })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Shared_DeviceCommands_TenantId_IdempotencyKey");
+
+            // Kuyruktan sıradaki işi çekme sorgusunun taradığı kolonlar.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.Status, x.NextAttemptAt })
+                .HasDatabaseName("IX_Shared_DeviceCommands_OU_Status_NextAttemptAt");
         });
 
         builder.Entity<UserSessionLock>(b =>

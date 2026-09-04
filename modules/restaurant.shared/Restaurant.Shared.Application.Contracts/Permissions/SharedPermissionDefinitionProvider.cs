@@ -1,4 +1,4 @@
-﻿using Restaurant.Shared.Localization;
+using Restaurant.Shared.Localization;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
 using Volo.Abp.MultiTenancy;
@@ -159,6 +159,33 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
         tenantProfilesPermission.AddChild(
             SharedPermissions.TenantProfiles.Manage,
             L("Permission:TenantProfiles.Manage"),
+            MultiTenancySides.Tenant);
+
+        // bkz. REST-281 - kutu kayıt defteri. Kutu bir kiracının şubesinde çalışır, bu yüzden
+        // izinler kiracı tarafındadır.
+        var siteControllersPermission = sharedGroup.AddPermission(
+            SharedPermissions.SiteControllers.Default,
+            L("Permission:SiteControllers"),
+            MultiTenancySides.Tenant);
+
+        siteControllersPermission.AddChild(
+            SharedPermissions.SiteControllers.Create,
+            L("Permission:SiteControllers.Create"),
+            MultiTenancySides.Tenant);
+
+        siteControllersPermission.AddChild(
+            SharedPermissions.SiteControllers.Update,
+            L("Permission:SiteControllers.Update"),
+            MultiTenancySides.Tenant);
+
+        siteControllersPermission.AddChild(
+            SharedPermissions.SiteControllers.ManageCredentials,
+            L("Permission:SiteControllers.ManageCredentials"),
+            MultiTenancySides.Tenant);
+
+        siteControllersPermission.AddChild(
+            SharedPermissions.SiteControllers.Revoke,
+            L("Permission:SiteControllers.Revoke"),
             MultiTenancySides.Tenant);
 
         // Tüm kiracıların profillerini görmek yalnızca host'a ait bir yetkidir; bu izin bir

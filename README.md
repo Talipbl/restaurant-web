@@ -1,4 +1,4 @@
-﻿# Restaurant.Web
+# Restaurant.Web
 
 ## About this solution
 
@@ -12,10 +12,10 @@ The application uses **`WebMigrationsDbContext`** as the single source of truth 
 
 ```bash
 # 1. Migrate the database schema AND seed initial data (including OpenIddict clients)
-dotnet run --project Restaurant.Web -- --migrate-database
+dotnet run --project apps/Restaurant.Web -- --migrate-database
 
 # 2. Start the application
-dotnet run --project Restaurant.Web
+dotnet run --project apps/Restaurant.Web
 ```
 
 Running `--migrate-database` will:
@@ -32,7 +32,7 @@ existing tenant into a wizard they have no reason to see.
 # 1. Backfill: exempts every tenant that existed before the feature.
 #    Runs as part of --migrate-database; it is NOT a data seed contributor, so it never
 #    touches tenants created afterwards.
-dotnet run --project Restaurant.Web -- --migrate-database
+dotnet run --project apps/Restaurant.Web -- --migrate-database
 
 # 2. Verify: sign in as an existing tenant and confirm you are NOT redirected to /onboarding.
 
@@ -57,8 +57,8 @@ The backfill is idempotent and can be run again safely.
 
 ```bash
 dotnet ef migrations add <MigrationName> \
-  --project Restaurant.Persistence \
-  --startup-project Restaurant.Web
+  --project shared/Restaurant.Persistence \
+  --startup-project apps/Restaurant.Web
 ```
 
 ## API Authentication (JWT Bearer)
@@ -156,11 +156,11 @@ npm ci
 npm run build
 
 # 2. Copy the output into wwwroot/app
-rm -rf ../restaurant-web/Restaurant.Web/wwwroot/app
-cp -r dist ../restaurant-web/Restaurant.Web/wwwroot/app
+rm -rf ../restaurant-web/apps/Restaurant.Web/wwwroot/app
+cp -r dist ../restaurant-web/apps/Restaurant.Web/wwwroot/app
 
 # 3. Build/publish the backend AFTER copying — not before
-cd ../restaurant-web/Restaurant.Web
+cd ../restaurant-web/apps/Restaurant.Web
 dotnet build   # or dotnet publish -c Release
 ```
 

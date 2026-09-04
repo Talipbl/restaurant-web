@@ -1,11 +1,7 @@
 <Solution>
     <Folder Name="/apps/">
-        <Project Path="Restaurant.Web/Restaurant.Web.csproj" />
-        <Project Path="Restaurant.Persistence/Restaurant.Persistence.csproj" />
-        <Project Path="Restaurant.SiteController/Restaurant.SiteController.csproj" />
-        <Project Path="Restaurant.SiteController.Tests/Restaurant.SiteController.Tests.csproj">
-            <Build Solution="Debug|*" Project="false" />
-        </Project>
+        <Project Path="apps/Restaurant.Web/Restaurant.Web.csproj" />
+        <Project Path="apps/Restaurant.SiteController/Restaurant.SiteController.csproj" />
     </Folder>
     <Folder Name="/modules/" />
     <Folder Name="/modules/product/">
@@ -64,4 +60,12 @@
 	        <Build Solution="Debug|*" Project="false" />
 	    </Project>
 	</Folder>
+    <Folder Name="/shared/">
+        <Project Path="shared/Restaurant.Persistence/Restaurant.Persistence.csproj" />
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="tests/Restaurant.SiteController.Tests/Restaurant.SiteController.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
+    </Folder>
 </Solution>

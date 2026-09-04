@@ -1,11 +1,11 @@
-﻿{
+{
   "applications": {
     "Restaurant.Web": {
       "type": "dotnet-project",
       "launchUrl": "https://localhost:44361",
       "healthCheckEndpoint": "/health-status",
       "healthUiEndpoint": "/health-ui",
-      "path": "../../Restaurant.Web/Restaurant.Web.csproj",
+      "path": "../../apps/Restaurant.Web/Restaurant.Web.csproj",
       "execution": {
         "order": 0
       }

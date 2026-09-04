@@ -255,7 +255,7 @@ paket-files/
 **/.abpstudio/
 
 # Web
-Restaurant.Web/Logs/*
+apps/Restaurant.Web/Logs/*
 
 *.db
 *.db-shm

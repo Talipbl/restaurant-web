@@ -1,4 +1,4 @@
-﻿using Volo.Abp.Reflection;
+using Volo.Abp.Reflection;
 
 namespace Restaurant.Shared.Permissions;
 
@@ -100,6 +100,20 @@ public class SharedPermissions
 
         /// <summary>Host tarafı: tüm kiracıların profillerini görüntüleme. Hiçbir kiracıya verilemez.</summary>
         public const string ViewAll = Default + ".ViewAll";
+    }
+
+    /// <summary>bkz. REST-281 - şube kutusu kayıt defteri ve sağlık görünümü.</summary>
+    public static class SiteControllers
+    {
+        public const string Default = GroupName + ".SiteControllers";
+        public const string Create = Default + ".Create";
+        public const string Update = Default + ".Update";
+
+        /// <summary>Enrollment token üretme ve sır rotasyonu - kutuyu sahada provizyonlama yetkisi.</summary>
+        public const string ManageCredentials = Default + ".ManageCredentials";
+
+        /// <summary>Kutu kimliğini iptal etme. Şubenin buluta bağlanmasını kestiği için ayrı yetkidir.</summary>
+        public const string Revoke = Default + ".Revoke";
     }
 
     public static string[] GetAll()

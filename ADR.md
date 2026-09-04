@@ -62,12 +62,12 @@ kullanılır — tek migration seti, tek transaction, modüller arası join müm
 host'u (`Restaurant.Web`) hem şube kutusu (`Restaurant.SiteController`) aynı şemayı ve
 aynı migration setini kullansın diye host'un içinden çıkarıldı (REST-278). Design-time
 factory host'ta kaldığı için migration eklerken iki proje de verilir:
-`dotnet ef migrations add <Ad> --project Restaurant.Persistence --startup-project Restaurant.Web`.
+`dotnet ef migrations add <Ad> --project shared/Restaurant.Persistence --startup-project apps/Restaurant.Web`.
 Namespace'ler (`Restaurant.Web.Data`, `Restaurant.Web.Migrations`) taşımada bilinçli
 olarak korundu — 141 migration dosyasının namespace'ini değiştirmek riski gereksiz
 büyütürdü; yeniden adlandırma ayrı ve kozmetik bir iştir.
 
-`dotnet run --project Restaurant.Web -- --migrate-database` hem şemayı uygular hem
+`dotnet run --project apps/Restaurant.Web -- --migrate-database` hem şemayı uygular hem
 seed contributor'ları çalıştırır.
 
 ### Şube (OrganizationUnit) izolasyonu
@@ -226,6 +226,31 @@ PIN'in başarısız deneme sayacı ve kilidi kutuda yerel işler; senkron sonras
 buluta taşınır. Kullanıcı iptali (işten çıkarma) senkronla iner — kesinti
 süresince iptal gecikmesi kabul edilmiştir, bu sürenin sınırı senkron aralığıdır.
 
+### Kutu kimliği iptali (revoke)
+
+Kutu provizyonda buluttan bir kimlik alır. **Revoke**, bu kimliğin bulut tarafında iptal
+edilmesidir: kutu artık heartbeat gönderemez, senkron yapamaz, katalog güncellemesi
+alamaz. Sebebi kutunun çalınması, şubenin kapanması, arızalı kutunun değiştirilmesi ya
+da yanlış şubeye kurulmuş bir kutunun fark edilmesi olabilir.
+
+**Revoke ile çevrimdışı olmak aynı şey değildir** ve kutu ikisini karıştırmaz.
+Çevrimdışı olmak normal ve beklenen durumdur ("buluta ulaşamıyorum"); revoke bilinçli
+bir karardır ("bulut beni tanımıyor"). İkisi farklı tepki doğurur.
+
+**Karar:** revoke haberi kutuya ulaştığında kutu **açık vardiyayı tamamlar, vardiya
+kapandıktan sonra yeniden açılmaz.**
+
+Gerekçe: revoke bulut tarafında kolaydır ama kutunun asıl işi LAN'dadır ve orada buluta
+ihtiyacı yoktur — revoke edilmiş bir kutu şubede satış yapmaya devam edebilir. Karşı
+uçta, "revoke edilince anında dur" kuralı offline vaadini tehdit eder: kutu revoke
+haberini ancak internete çıkabildiğinde alır, ve kötü kurgulanmış bir "haber alamazsam
+dururum" mantığı tam da kesinti anında şubeyi kapatır. Vardiya sınırı bu ikisinin
+ortasıdır: kimse satışın ortasında kalmaz, kutu da süresiz çalışmaz.
+
+Çalınma gibi acil durumlar için ayrı bir **anında kilit** komutu bulunur; o da yalnızca
+internet varken işler. İnternetsiz çalınan bir kutu için tek gerçek koruma disk
+şifrelemesidir — bu bilinçli olarak kabul edilmiştir.
+
 ### Veri ve saat
 
 Kutu diski şifrelenir (BitLocker); cihaz ve sağlayıcı sırları UI'da ve loglarda
@@ -234,6 +259,17 @@ iner — kutuda ACME istemcisi ve DNS API anahtarı **yoktur** (REST-307).
 
 **Zaman damgasını kutu vurur.** Kutunun saati kayarsa mali belge, kasa oturumu ve
 senkron sıralaması bozulur; NTP zorunludur ve saat sıçraması alarm üretir.
+
+### Cihaz ve komut tablolarının yeri
+
+`SiteController`, `HardwareTerminal`, `Device` ve `DeviceCommand` tabloları **ortak
+şemada** (`Restaurant.Persistence`) durur; kutuya özel ikinci bir DbContext veya
+migration seti açılmaz. Kayıt tabloları (kutu/terminal/cihaz) zaten buluta aittir;
+`DeviceCommand` kuyruğu ise yalnızca kutuda dolar ve bulut veritabanında boş kalır.
+
+Boş bir tablonun maliyeti yoktur; buna karşılık ikinci bir migration seti "tek migration
+seti" kararını bozar ve kutu güncellemesini (REST-309) belirgin biçimde zorlaştırır —
+her güncellemede iki şemanın birbirine göre sürümünü de yönetmek gerekirdi.
 
 ### Hata semantiği
 
@@ -286,6 +322,8 @@ senkronlanmış duruma dönülebilmesidir (REST-303).
 | 2026-09-03 | LAN HTTPS: public DNS + Let's Encrypt, sertifikayı bulut yeniler kutuya iner; iç CA ve hosts **reddedildi** (REST-307) | Kabul |
 | 2026-09-03 | Kesintide kart ödemesi cihazda **manuel tutar girişiyle** alınır; offline vaadi ÖKC entegrasyonuna bağlı değil (REST-280) | Kabul |
 | 2026-09-03 | Yeni ekranlar yalnızca React'te; Razor'a yeni form eklenmez, arayüz işleri FED projesinde açılır (FED-177, FED-178) | Kabul |
+| 2026-09-03 | Revoke edilen kutu **açık vardiyayı tamamlar, sonra yeniden açılmaz**; acil durum için ayrı anında kilit (REST-281) | Kabul |
+| 2026-09-03 | Kutu/terminal/cihaz ve `DeviceCommand` tabloları **ortak şemada**; kutuya özel ikinci migration seti yok (REST-281) | Kabul |
 
 ## Bilinen tutarsızlıklar
 

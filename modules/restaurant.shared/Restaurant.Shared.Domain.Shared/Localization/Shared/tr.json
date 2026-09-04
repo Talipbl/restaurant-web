@@ -1,4 +1,4 @@
-﻿{
+{
   "Culture": "tr",
   "Texts": {
     "Menu:Shared": "Paylaşılan",
@@ -84,7 +84,6 @@
     "Setting:OnboardingInviteTokenHash": "Davet bağlantısı doğrulama özeti",
     "Setting:OnboardingInviteExpiresAt": "Davet bağlantısı son geçerlilik tarihi",
     "Setting:OnboardingInviteConsumedAt": "Davet bağlantısı kullanım tarihi",
-
     "Shared:SalesReport:Csv:ByVariantSection": "URUN VARYANTI",
     "Shared:SalesReport:Csv:ByVariantHeader": "UrunVaryantiId,UrunVaryantiAdi,SatilanMiktar,BrutTutar,KDVHaricNetTutar,IkramMiktari,ZayiMiktari,IptalMiktari",
     "Shared:SalesReport:Csv:ByDepartmentSection": "DEPARTMAN",
@@ -98,17 +97,14 @@
     "Shared:SalesReport:Csv:TopModifiersSection": "EN COK TERCIH EDILEN MODIFIERLAR",
     "Shared:SalesReport:Csv:TopModifiersHeader": "ModifierSecenekId,Ad,SecilenMiktar",
     "Shared:SalesReport:Csv:Unassigned": "Atanmamis",
-
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
     "Shared:OrganizationUnit:CannotMoveToSelf": "Bir organizasyon birimi kendi altına taşınamaz",
     "Shared:OrganizationUnit:CannotMoveToDescendant": "Bir organizasyon birimi kendi alt birimlerinden birinin altına taşınamaz",
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'",
-
     "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
     "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez",
     "Shared:BranchOperation:FreezeOwnerMismatch": "'{OrganizationUnitId}' şubesindeki dondurma başka bir işleme ait ({FrozenReason}/{FrozenReferenceId}); yalnızca onu başlatan işlem kaldırabilir",
-
     "Shared:BusinessDay:NotOpen": "'{OrganizationUnitId}' şubesinde iş günü açık değil. Satış/stok işlemi yapılamaz - önce günü açın.",
     "Shared:BusinessDay:AlreadyOpen": "'{OrganizationUnitId}' şubesinde zaten açık bir iş günü var",
     "Shared:BusinessDay:PreviousDayNotClosed": "'{OrganizationUnitId}' şubesinde {OpenBusinessDate} iş günü hâlâ açık. Yeni gün açmadan önce bu günü kapatın.",
@@ -116,40 +112,30 @@
     "Shared:BusinessDay:AlreadyClosed": "'{OrganizationUnitId}' şubesinin {BusinessDate} iş günü zaten kapatılmış",
     "Shared:BusinessDay:InvalidStartHour": "Gün başlangıç saati 0-23 arasında olmalıdır, verilen: {DayStartHour}",
     "Shared:BusinessDay:HasOpenCashSessions": "Açık {OpenCashSessionCount} kasa oturumu varken gün kapatılamaz",
-
     "Shared:CashSession:NotOpen": "Açık bir kasa oturumunuz yok. Nakit ödeme almadan önce kasa oturumu açın.",
     "Shared:CashSession:AlreadyOpen": "Zaten açık bir kasa oturumunuz var: '{ExistingCashSessionId}'",
     "Shared:CashSession:AlreadyClosed": "'{CashSessionId}' kasa oturumu zaten kapatılmış",
     "Shared:CashSession:MovementAmountMustBePositive": "Nakit hareketi tutarı pozitif olmalıdır, verilen: {Amount}",
     "Shared:CashSession:MovementDescriptionRequired": "Nakit hareketi için açıklama zorunludur",
-
     "Shared:Feature:ReportRequiresDisabledModule": "Bu rapor, mevcut paketinizde kapalı olan '{ModuleFeature}' modülüne ihtiyaç duyuyor. Veriniz kaybolmadı - modül yeniden açıldığında rapor tekrar erişilebilir olacak.",
-
     "Shared:Quota:Exceeded": "'{QuotaName}' sınırına ulaşıldı ({CurrentCount}/{Limit}). Mevcut kayıtlarınız etkilenmedi, ama yeni bir tane daha ekleyemezsiniz. Daha fazlası için paketinizi yükseltin.",
-
     "Shared:DayEndReport:NotFound": "Bu iş günü için gün sonu raporu bulunamadı",
     "Shared:DayEndReport:AlreadyExists": "Bu iş günü için gün sonu raporu zaten üretilmiş",
     "Shared:DayEndReport:BusinessDayNotClosed": "Yalnızca kapanmış bir güne ait rapor yeniden hesaplanabilir",
-
     "Shared:UserPin:AlreadySet": "PIN zaten belirlenmiş. Değiştirmek için mevcut PIN'inizi kullanın.",
     "Shared:UserPin:NotSet": "Henüz bir PIN belirlemediniz",
     "Shared:UserPin:InvalidCurrent": "Mevcut PIN yanlış",
     "Shared:UserPin:InvalidFormat": "PIN 4 haneli rakamlardan oluşmalıdır",
-
     "Shared:SessionLock:NotLocked": "Oturumunuz kilitli değil",
     "Shared:SessionLock:InvalidPin": "PIN yanlış",
     "Shared:SessionLock:PinAttemptsExceeded": "Çok fazla başarısız deneme. Lütfen kullanıcı adı ve parolanızla tekrar giriş yapın.",
-
     "Shared:UserPassword:CannotResetSelf": "Kendi parolanızı buradan sıfırlayamazsınız. Mevcut parolanızı soran 'Parola Değiştir' ekranını kullanın.",
     "Shared:UserPassword:UserOutOfScope": "Bu kullanıcı, yönettiğiniz şubelerin hiçbirinde değil; parolasını sıfırlayamazsınız.",
-
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}",
-
     "Shared:Onboarding:StepOutOfOrder": "Bu adıma henüz sıra gelmedi. Lütfen önceki adımları tamamlayın.",
     "Shared:Onboarding:StepsIncomplete": "Kurulumu bitirmek için zorunlu adımların tamamlanması gerekiyor.",
     "Shared:Onboarding:AlreadyCompleted": "Bu işletmenin ilk kurulumu tamamlanmış; yeniden davet gönderilemez.",
     "Shared:Onboarding:TenantRequired": "İlk kurulum daveti yalnızca bir işletme adresi üzerinden doğrulanabilir.",
-
     "Permission:TenantProfiles": "İşletme Profili",
     "Permission:TenantProfiles.Manage": "İşletme Profilini Düzenle",
     "Permission:TenantProfiles.ViewAll": "Tüm İşletme Profillerini Görüntüle",
@@ -164,14 +150,27 @@
     "Shared:TenantProfile:InvalidSeatCapacity": "Koltuk kapasitesi negatif olamaz.",
     "Shared:TenantProfile:InvalidBranchCount": "Şube sayısı negatif olamaz.",
     "Shared:TenantProfile:ContactEmailMissing": "Doğrulanacak bir yetkili kişi e-posta adresi yok.",
-    
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' geçerli bir alan adı değil.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' kök alan adı ({RootDomain}) altında olduğu için özel alan adı olarak eklenemez.",
     "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' zaten başka bir kiracıya kayıtlı.",
     "Shared:TenantDomain:NotFound": "Alan adı kaydı bulunamadı: {Id}",
-
     "Shared:TenantDomain:Verification:RecordNotFound": "'{0}' adında bir TXT kaydı bulunamadı. DNS sağlayıcınızda bu kaydı ekleyip birkaç dakika bekleyin, sonra tekrar deneyin.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT kaydı bulundu ama değeri beklenenle eşleşmiyor. Kaydın değerini kontrol edin.",
-    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin."
+    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin.",
+    "Shared:DeviceCommand:NotClaimable": "Cihaz komutu şu anda alınamaz (durum: {Status})",
+    "Shared:DeviceCommand:AlreadyCompleted": "Cihaz komutu zaten sonuçlanmış (durum: {Status})",
+    "Shared:DeviceCommand:NotResolvable": "Yalnızca sonucu belirsiz kalan komutlar mutabakatla kapatılabilir (durum: {Status})",
+    "Shared:DeviceCommand:LeaseLost": "Cihaz komutunun kirası başka bir çalışana geçmiş; sonuç kabul edilmedi",
+    "Permission:SiteControllers": "Şube Kutuları",
+    "Permission:SiteControllers.Create": "Oluştur",
+    "Permission:SiteControllers.Update": "Düzenle",
+    "Permission:SiteControllers.ManageCredentials": "Kimlik Bilgisi Yönet",
+    "Permission:SiteControllers.Revoke": "Kimliği İptal Et",
+    "Shared:SiteControllerBox:NotActive": "Kutu aktif değil (durum: {Status})",
+    "Shared:SiteControllerBox:Revoked": "Kutunun kimliği iptal edilmiş",
+    "Shared:SiteControllerBox:AlreadyExistsForBranch": "Bu şubede zaten aktif bir kutu var",
+    "Shared:EnrollmentToken:AlreadyUsed": "Provizyon token'ı zaten kullanılmış",
+    "Shared:EnrollmentToken:Expired": "Provizyon token'ının süresi dolmuş",
+    "Shared:EnrollmentToken:Invalid": "Provizyon token'ı geçersiz"
   }
 }
