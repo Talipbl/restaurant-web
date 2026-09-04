@@ -1,0 +1,55 @@
+using Restaurant.Order.Entities;
+using Restaurant.Shared.Authority;
+using Volo.Abp;
+using Volo.Abp.DependencyInjection;
+
+namespace Restaurant.Order.Services;
+
+/// <summary>Order mutasyonlarının tek-yazar ve fencing kontrolü.</summary>
+public class OrderWriteAuthorityGuard : ITransientDependency
+{
+    private readonly IWriteAuthorityContext _writeAuthorityContext;
+
+    public OrderWriteAuthorityGuard(IWriteAuthorityContext writeAuthorityContext)
+    {
+        _writeAuthorityContext = writeAuthorityContext;
+    }
+
+    public virtual void EnsureCanWrite(Entities.Order order)
+    {
+        if (AggregateAuthorityPolicy.GetDefaultAuthority(order.GetType()) != WriteAuthorityKind.Branch)
+        {
+            throw new InvalidOperationException($"{order.GetType().Name} is not registered as branch-owned.");
+        }
+
+        var authority = _writeAuthorityContext.Current;
+
+        if (authority.ExpectedOwnershipVersion.HasValue &&
+            authority.ExpectedOwnershipVersion.Value != order.OwnershipVersion)
+        {
+            throw new BusinessException(OrderErrorCodes.OrderOwnershipVersionMismatch)
+                .WithData("OrderId", order.Id)
+                .WithData("ExpectedOwnershipVersion", authority.ExpectedOwnershipVersion.Value)
+                .WithData("ActualOwnershipVersion", order.OwnershipVersion);
+        }
+
+        var isAllowed = order.OwnerOrganizationUnitId switch
+        {
+            null => authority.Kind == WriteAuthorityKind.Cloud,
+            var owner => authority.Kind == WriteAuthorityKind.Branch &&
+                         authority.OrganizationUnitId == owner
+        };
+
+        if (isAllowed)
+        {
+            return;
+        }
+
+        throw new BusinessException(OrderErrorCodes.OrderWriteAuthorityMismatch)
+            .WithData("OrderId", order.Id)
+            .WithData("OwnerOrganizationUnitId", order.OwnerOrganizationUnitId)
+            .WithData("OwnershipVersion", order.OwnershipVersion)
+            .WithData("CurrentAuthority", authority.Kind.ToString())
+            .WithData("CurrentOrganizationUnitId", authority.OrganizationUnitId);
+    }
+}

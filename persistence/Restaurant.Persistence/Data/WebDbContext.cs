@@ -23,6 +23,7 @@ using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using OrderEntity = Restaurant.Order.Entities.Order;
+using OrderOwnershipTransfer = Restaurant.Order.Entities.OrderOwnershipTransfer;
 using OrderSequenceEntity = Restaurant.Order.Entities.OrderSequence;
 using OrderTableEntity = Restaurant.Order.Entities.Table;
 
@@ -86,6 +87,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
 
     public DbSet<OrderEntity> Orders { get; set; }
+    public DbSet<OrderOwnershipTransfer> OrderOwnershipTransfers { get; set; }
     public DbSet<OrderSequenceEntity> OrderSequences { get; set; }
     public DbSet<OrderTableEntity> Tables { get; set; }
 

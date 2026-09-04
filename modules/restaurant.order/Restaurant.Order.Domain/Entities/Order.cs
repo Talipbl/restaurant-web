@@ -1,4 +1,5 @@
 using Restaurant.Shared.Enums;
+using Restaurant.Shared.Authority;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,7 @@ namespace Restaurant.Order.Entities
     /// Close()/Cancel() (her ikisi de koşulları kendi içinde doğrulayıp Status'u değiştirir)
     /// üzerinden değişir (bkz. REST-98).
     /// </summary>
-    public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
+    public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit, IBranchOwnedAggregate
     {
         /// <summary>
         /// Satır bazlı geçerli geçişler (bkz. REST-112). New -> Delivered (bkz. REST-200/201):
@@ -41,6 +42,20 @@ namespace Restaurant.Order.Entities
         };
 
         public string OrderNumber { get; private set; }
+
+        /// <summary>
+        /// Siparişin tek yazarlı otoritesi. <c>null</c> bulut sahipliğini, bir değer ise ilgili
+        /// OrganizationUnit şubesinin sahipliğini ifade eder. BranchBox.Id ile karıştırılmamalıdır.
+        /// </summary>
+        public Guid? OwnerOrganizationUnitId { get; private set; }
+
+        public DateTime? OwnershipAcquiredAt { get; private set; }
+
+        /// <summary>
+        /// Her sahiplik değişiminde artan fencing değeri. Gecikmiş replay komutları bu sürümü
+        /// taşıyarak eski sahibin yazılarının uygulanmasını engeller.
+        /// </summary>
+        public long OwnershipVersion { get; private set; }
 
         public decimal TotalAmount { get; private set; }
 
@@ -104,6 +119,83 @@ namespace Restaurant.Order.Entities
             TotalAmount = 0;
             TotalTaxAmount = 0;
             Status = OrderStatus.Open;
+            OwnershipVersion = 0;
+        }
+
+        /// <summary>Bulut sahipliğindeki yeni/açık siparişi bir şubeye verir.</summary>
+        public void AcquireOwnership(Guid organizationUnitId, DateTime acquiredAt, long expectedVersion)
+        {
+            if (organizationUnitId == Guid.Empty)
+            {
+                throw new ArgumentException("Owner organization unit cannot be empty.", nameof(organizationUnitId));
+            }
+
+            if (OwnerOrganizationUnitId.HasValue)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderOwnershipTransferNotAllowed)
+                    .WithData("OwnerOrganizationUnitId", OwnerOrganizationUnitId)
+                    .WithData("TargetOrganizationUnitId", organizationUnitId);
+            }
+
+            ChangeOwnership(organizationUnitId, acquiredAt, expectedVersion);
+        }
+
+        /// <summary>
+        /// Mevcut sahip tarafından yapılan açık devir. Ağdan kopuk kutuyu merkezden zorla ele
+        /// geçirmek bu metodun kapsamı değildir; böyle bir akış tek-yazar garantisini bozar.
+        /// </summary>
+        public void TransferOwnership(Guid? targetOrganizationUnitId, DateTime transferredAt, long expectedVersion)
+        {
+            if (targetOrganizationUnitId == Guid.Empty)
+            {
+                throw new ArgumentException("Target organization unit cannot be empty.", nameof(targetOrganizationUnitId));
+            }
+
+            if (OwnerOrganizationUnitId == targetOrganizationUnitId)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderOwnershipNoOp)
+                    .WithData("OwnerOrganizationUnitId", OwnerOrganizationUnitId);
+            }
+
+            ChangeOwnership(targetOrganizationUnitId, transferredAt, expectedVersion);
+        }
+
+        internal void ReleaseOwnershipAfterSuccessfulSync(
+            Guid ownerOrganizationUnitId,
+            long expectedVersion,
+            DateTime releasedAt)
+        {
+            if (Status is not (OrderStatus.Closed or OrderStatus.Cancelled))
+            {
+                throw new BusinessException(OrderErrorCodes.OrderOwnershipReleaseRequiresClosedOrder)
+                    .WithData("OrderId", Id)
+                    .WithData("Status", Status);
+            }
+
+            if (OwnerOrganizationUnitId != ownerOrganizationUnitId)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderWriteAuthorityMismatch)
+                    .WithData("OrderId", Id)
+                    .WithData("OwnerOrganizationUnitId", OwnerOrganizationUnitId)
+                    .WithData("CurrentOrganizationUnitId", ownerOrganizationUnitId);
+            }
+
+            ChangeOwnership(null, releasedAt, expectedVersion);
+        }
+
+        private void ChangeOwnership(Guid? targetOrganizationUnitId, DateTime changedAt, long expectedVersion)
+        {
+            if (expectedVersion != OwnershipVersion)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderOwnershipVersionMismatch)
+                    .WithData("OrderId", Id)
+                    .WithData("ExpectedOwnershipVersion", expectedVersion)
+                    .WithData("ActualOwnershipVersion", OwnershipVersion);
+            }
+
+            OwnerOrganizationUnitId = targetOrganizationUnitId;
+            OwnershipAcquiredAt = targetOrganizationUnitId.HasValue ? changedAt : null;
+            OwnershipVersion++;
         }
 
         public void SetOrderNumber(string orderNumber)

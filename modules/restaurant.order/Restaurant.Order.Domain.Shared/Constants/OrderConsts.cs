@@ -3,6 +3,8 @@ namespace Restaurant.Order
     public static class OrderConsts
     {
         public const int MaxOrderNumberLength = 40;
+
+        public const int MaxOwnershipTransferReasonLength = 512;
     }
 
     public static class TableConsts

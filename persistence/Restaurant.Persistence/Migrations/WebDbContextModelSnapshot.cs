@@ -1855,6 +1855,18 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("OwnerOrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("OwnershipAcquiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("OwnershipVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<int>("SalesChannel")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -1906,7 +1918,87 @@ namespace Restaurant.Persistence.Migrations
 
                     b.HasIndex("TenantId", "OrganizationUnitId");
 
+                    b.HasIndex("TenantId", "OwnerOrganizationUnitId", "Status")
+                        .HasDatabaseName("IX_Orders_TenantId_OwnerOrganizationUnitId_Status");
+
                     b.ToTable("Order_Orders", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Order.Entities.OrderOwnershipTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<Guid?>("FromOwnerOrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("FromOwnershipVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.Property<Guid?>("ToOwnerOrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("ToOwnershipVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("TransferredByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "OrganizationUnitId", "OrderId")
+                        .HasDatabaseName("IX_OrderOwnershipTransfers_TenantId_OrganizationUnitId_OrderId");
+
+                    b.ToTable("Order_OrderOwnershipTransfers", (string)null);
                 });
 
             modelBuilder.Entity("Restaurant.Order.Entities.OrderSequence", b =>
@@ -7374,6 +7466,15 @@ namespace Restaurant.Persistence.Migrations
                         });
 
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Restaurant.Order.Entities.OrderOwnershipTransfer", b =>
+                {
+                    b.HasOne("Restaurant.Order.Entities.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Restaurant.Order.Entities.Payment", b =>

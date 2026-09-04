@@ -1,0 +1,11 @@
+{
+  "culture": "ru",
+  "texts": {
+    "Permission:TransferOwnership": "Передача владельца заказа",
+    "Order:WriteAuthorityMismatch": "Этот заказ принадлежит другому источнику записи. Филиал-владелец: {OwnerOrganizationUnitId}; текущий источник: {CurrentAuthority}.",
+    "Order:OwnershipVersionMismatch": "Владелец заказа изменился. Ожидаемая версия: {ExpectedOwnershipVersion}; текущая версия: {ActualOwnershipVersion}.",
+    "Order:OwnershipTransferNotAllowed": "Запрошенная передача владельца заказа запрещена.",
+    "Order:OwnershipNoOp": "Заказ уже принадлежит указанному владельцу.",
+    "Order:OwnershipReleaseRequiresClosedOrder": "Владение заказом может вернуться в облако только после закрытия или отмены заказа и успешной синхронизации."
+  }
+}

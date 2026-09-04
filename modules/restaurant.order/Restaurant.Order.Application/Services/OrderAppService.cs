@@ -9,6 +9,7 @@ using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
+using System.Diagnostics;
 using System.Linq;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -33,6 +34,8 @@ namespace Restaurant.Order.Services
         private readonly ICashSessionGuard _cashSessionGuard;
         private readonly IReadOnlyRepository<Payment, Guid> _paymentRepository;
         private readonly IOpenOrderCountProvider _openOrderCountProvider;
+        private readonly OrderOwnershipManager _orderOwnershipManager;
+        private readonly OrderWriteAuthorityGuard _writeAuthorityGuard;
 
         public OrderAppService(
             IOrderRepository orderRepository,
@@ -45,7 +48,9 @@ namespace Restaurant.Order.Services
             ILocalEventBus localEventBus,
             ICashSessionGuard cashSessionGuard,
             IReadOnlyRepository<Payment, Guid> paymentRepository,
-            IOpenOrderCountProvider openOrderCountProvider)
+            IOpenOrderCountProvider openOrderCountProvider,
+            OrderOwnershipManager orderOwnershipManager,
+            OrderWriteAuthorityGuard writeAuthorityGuard)
         {
             _orderRepository = orderRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -58,6 +63,8 @@ namespace Restaurant.Order.Services
             _cashSessionGuard = cashSessionGuard;
             _paymentRepository = paymentRepository;
             _openOrderCountProvider = openOrderCountProvider;
+            _orderOwnershipManager = orderOwnershipManager;
+            _writeAuthorityGuard = writeAuthorityGuard;
         }
 
         [Authorize(Policy = OrderPermissions.Orders.View)]
@@ -96,9 +103,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Create)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> UpdateServiceContextAsync(Guid id, UpdateOrderServiceContextDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
             await _orderManager.UpdateServiceContextAsync(order, (ServiceType)input.ServiceType, input.TableId);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
@@ -106,9 +114,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.AddLine)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> AddLineAsync(Guid id, AddOrderLineDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             await EnsureProductAvailableForSaleAsync(input.ProductVariantId, order.OrganizationUnitId);
 
@@ -120,9 +129,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.RemoveLine)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> RemoveLineAsync(Guid id, int lineId)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             var line = order.Lines.FirstOrDefault(x => x.Id == lineId);
             if (line == null)
@@ -140,9 +150,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Close)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> CloseAsync(Guid id)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             await _orderManager.CloseOrderAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
@@ -151,9 +162,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Cancel)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> CancelAsync(Guid id, CancelOrderDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             var linesBecomingWaste = await _orderManager.CancelOrderAsync(order, input.WasteReason, input.WasteReasonNote);
             await _orderRepository.UpdateAsync(order, autoSave: true);
@@ -177,9 +189,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.FireToKitchen)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> FireLinesAsync(Guid id, OrderLineIdsDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             var lines = await _orderManager.FireLinesAsync(order, input.LineIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
@@ -205,9 +218,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> StartPreparingLinesAsync(Guid id, OrderLineIdsDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             _orderManager.StartPreparingLines(order, input.LineIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
@@ -216,9 +230,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             _orderManager.MarkLinesReady(order, input.LineIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
@@ -227,9 +242,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.MarkDelivered)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             _orderManager.MarkLinesDelivered(order, input.LineIds);
             await _orderRepository.UpdateAsync(order, autoSave: true);
@@ -238,9 +254,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.DeliverDirectly)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, OrderLineIdsDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             var targetLines = order.Lines.Where(l => input.LineIds.Contains(l.Id)).ToList();
             foreach (var line in targetLines)
@@ -278,9 +295,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Void)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> VoidLineAsync(Guid id, int lineId)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             _orderManager.VoidLine(order, lineId);
             await _orderManager.RecalculateCampaignDiscountsAsync(order);
@@ -290,9 +308,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Comp)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> CompLineAsync(Guid id, int lineId)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             var line = _orderManager.CompLine(order, lineId);
             await _orderManager.RecalculateCampaignDiscountsAsync(order);
@@ -304,9 +323,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Waste)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> WasteLineAsync(Guid id, int lineId, WasteOrderLineDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             var line = _orderManager.WasteLine(order, lineId, input.Reason, input.Note);
             await _orderManager.RecalculateCampaignDiscountsAsync(order);
@@ -318,9 +338,10 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.TakePayment)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             var cashierId = CurrentUser.GetId();
             var cashSessionId = await _cashSessionGuard.GetOpenSessionIdAsync(cashierId);
@@ -337,11 +358,30 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.ApplyDiscount)]
+        [OrderWriteGuarded]
         public virtual async Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input)
         {
-            var order = await _orderRepository.GetAsync(id);
+            var order = await GetForMutationAsync(id);
 
             order.ApplyDiscount(input.Amount);
+            await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            return ObjectMapper.Map<OrderEntity, OrderDto>(order);
+        }
+
+        [Authorize(Policy = OrderPermissions.Orders.TransferOwnership)]
+        [OrderWriteGuarded]
+        public virtual async Task<OrderDto> TransferOwnershipAsync(Guid id, TransferOrderOwnershipDto input)
+        {
+            var order = await GetForMutationAsync(id);
+            await _orderOwnershipManager.TransferAsync(
+                order,
+                input.TargetOrganizationUnitId,
+                input.ExpectedOwnershipVersion,
+                CurrentUser.Id,
+                input.Reason,
+                Activity.Current?.Id);
+
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -350,6 +390,13 @@ namespace Restaurant.Order.Services
         [Authorize(Policy = OrderPermissions.Orders.View)]
         public virtual Task<int> GetOpenOrderCountAsync(Guid organizationUnitId) =>
             _openOrderCountProvider.GetOpenOrderCountAsync(organizationUnitId);
+
+        private async Task<OrderEntity> GetForMutationAsync(Guid id)
+        {
+            var order = await _orderRepository.GetAsync(id);
+            _writeAuthorityGuard.EnsureCanWrite(order);
+            return order;
+        }
 
         public virtual async Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId)
         {

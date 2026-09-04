@@ -19,6 +19,15 @@
         public const string OrderFulfillmentNotComplete = "Order:OrderFulfillmentNotComplete";
 
         /* ========================================
+         * WRITE OWNERSHIP (REST-295)
+         * ======================================== */
+        public const string OrderWriteAuthorityMismatch = "Order:WriteAuthorityMismatch";
+        public const string OrderOwnershipVersionMismatch = "Order:OwnershipVersionMismatch";
+        public const string OrderOwnershipTransferNotAllowed = "Order:OwnershipTransferNotAllowed";
+        public const string OrderOwnershipNoOp = "Order:OwnershipNoOp";
+        public const string OrderOwnershipReleaseRequiresClosedOrder = "Order:OwnershipReleaseRequiresClosedOrder";
+
+        /* ========================================
          * ORDER LINE STATUS / LIFECYCLE (REST-98/112/113)
          * ======================================== */
         public const string InvalidLineStatusTransition = "Order:InvalidLineStatusTransition";

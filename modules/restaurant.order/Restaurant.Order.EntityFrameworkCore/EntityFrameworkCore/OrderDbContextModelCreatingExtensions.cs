@@ -31,6 +31,17 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsRequired()
                 .HasMaxLength(OrderConsts.MaxOrderNumberLength);
 
+            b.Property(x => x.OwnerOrganizationUnitId)
+                .IsRequired(false);
+
+            b.Property(x => x.OwnershipAcquiredAt)
+                .IsRequired(false);
+
+            b.Property(x => x.OwnershipVersion)
+                .HasDefaultValue(0L)
+                .IsConcurrencyToken()
+                .IsRequired();
+
             b.Property(x => x.TotalAmount)
                 .HasPrecision(18, 4)
                 .HasDefaultValue(0);
@@ -70,6 +81,9 @@ public static class OrderDbContextModelCreatingExtensions
             b.HasIndex(x => x.TenantId);
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            b.HasIndex(x => new { x.TenantId, x.OwnerOrganizationUnitId, x.Status })
+                .HasDatabaseName("IX_Orders_TenantId_OwnerOrganizationUnitId_Status");
 
             // Durum bazlı filtreleme için (ör. "açık siparişler" listesi).
             b.HasIndex(x => x.Status)
@@ -226,6 +240,34 @@ public static class OrderDbContextModelCreatingExtensions
                 .WithOne()
                 .HasForeignKey(x => x.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<OrderOwnershipTransfer>(b =>
+        {
+            b.ToTable(OrderDbProperties.DbTablePrefix + "OrderOwnershipTransfers", OrderDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Reason)
+                .IsRequired()
+                .HasMaxLength(OrderConsts.MaxOwnershipTransferReasonLength);
+
+            b.Property(x => x.CorrelationId)
+                .IsRequired(false)
+                .HasMaxLength(64);
+
+            b.Property(x => x.Kind)
+                .HasConversion<int>()
+                .IsRequired();
+
+            b.HasIndex(x => x.TenantId);
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.OrderId })
+                .HasDatabaseName("IX_OrderOwnershipTransfers_TenantId_OrganizationUnitId_OrderId");
+
+            b.HasOne<Entities.Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Payment>(b =>

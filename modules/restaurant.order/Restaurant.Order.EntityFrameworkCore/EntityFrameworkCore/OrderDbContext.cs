@@ -11,6 +11,8 @@ public class OrderDbContext : OrganizationUnitFilteredDbContext<OrderDbContext>,
 {
     public DbSet<Entities.Order> Orders { get; set; }
 
+    public DbSet<OrderOwnershipTransfer> OrderOwnershipTransfers { get; set; }
+
     public DbSet<OrderSequence> OrderSequences { get; set; }
 
     public DbSet<Table> Tables { get; set; }

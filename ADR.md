@@ -406,6 +406,7 @@ senkronlanmış duruma dönülebilmesidir (REST-303).
 | 2026-09-04 | Cihaz adaptör sözleşmeleri ve simülatör, kutu host'undan ayrı `Restaurant.Device.BranchBox` projesine alındı; bulut host'u referanslamaz | Kabul |
 | 2026-09-04 | Cihaz **çalışma zamanı** (worker, adaptör çözümleme, tekrar politikası) da aynı projede; bulutta hiç çalışmayacak bir arka plan döngüsü yüklenmez (REST-310) | Kabul |
 | 2026-09-04 | Cihaz komutunun tekrar politikası **komut türüne** bağlıdır ve tek bir tabloda durur (`DeviceCommandRetryPolicy`): ödemede `Failed` ve `TimedOut` otomatik tekrar edilmez, doğrudan dead-letter/mutabakat (REST-310) | Kabul |
+| 2026-09-04 | Siparişte tek-yazar otoritesi `OwnerOrganizationUnitId` ile tutulur: `null` bulut, değer şube OU'sudur; her devir `OwnershipVersion` fencing değerini artırır. BranchBox request-scope otoriteyi `AsyncLocal` bağlamına yazar, bulut replay'i aynı bağlamı şube kimliğiyle geçici değiştirir. Kapalı siparişin buluta dönüşü yalnız başarılı replay ile aynı transaction'da yapılır (REST-295/299) | Kabul |
 
 ## Bilinen tutarsızlıklar
 

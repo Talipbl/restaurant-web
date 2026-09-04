@@ -5,6 +5,7 @@ using Restaurant.Products.Enums;
 using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
 using Restaurant.Shared.Enums;
+using Restaurant.Shared.Authority;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -53,6 +54,7 @@ namespace Restaurant.Order.Services
         private readonly ISettingProvider _settingProvider;
         private readonly IBranchOperationGuard _branchOperationGuard;
         private readonly IBusinessDayGuard _businessDayGuard;
+        private readonly IWriteAuthorityContext _writeAuthorityContext;
 
         public OrderManager(
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
@@ -72,7 +74,8 @@ namespace Restaurant.Order.Services
             IDataFilter dataFilter,
             ISettingProvider settingProvider,
             IBranchOperationGuard branchOperationGuard,
-            IBusinessDayGuard businessDayGuard)
+            IBusinessDayGuard businessDayGuard,
+            IWriteAuthorityContext writeAuthorityContext)
         {
             _organizationUnitRepository = organizationUnitRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -92,6 +95,7 @@ namespace Restaurant.Order.Services
             _settingProvider = settingProvider;
             _branchOperationGuard = branchOperationGuard;
             _businessDayGuard = businessDayGuard;
+            _writeAuthorityContext = writeAuthorityContext;
         }
 
         /// <summary>
@@ -114,6 +118,19 @@ namespace Restaurant.Order.Services
 
             var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
             var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId, salesChannel);
+
+            var authority = _writeAuthorityContext.Current;
+            if (authority.Kind == WriteAuthorityKind.Branch)
+            {
+                if (authority.OrganizationUnitId != organizationUnitId)
+                {
+                    throw new BusinessException(OrderErrorCodes.OrderWriteAuthorityMismatch)
+                        .WithData("OrderOrganizationUnitId", organizationUnitId)
+                        .WithData("CurrentOrganizationUnitId", authority.OrganizationUnitId);
+                }
+
+                order.AcquireOwnership(organizationUnitId, Clock.Now, expectedVersion: 0);
+            }
 
             if (serviceType == ServiceType.DineIn)
             {

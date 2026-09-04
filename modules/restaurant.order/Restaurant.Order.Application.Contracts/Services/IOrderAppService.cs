@@ -69,6 +69,12 @@ namespace Restaurant.Order.Services
         /// </summary>
         Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input);
 
+        /// <summary>
+        /// Sipariş sahipliğini mevcut otoriteden buluta veya bir şubeye açıkça devreder.
+        /// Ağdan kopuk bir şubeyi merkezden zorla ele geçirmez.
+        /// </summary>
+        Task<OrderDto> TransferOwnershipAsync(Guid id, TransferOrderOwnershipDto input);
+
         Task<int> GetOpenOrderCountAsync(Guid organizationUnitId);
 
         /// <summary>

@@ -502,5 +502,28 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         });
     }
 
+    [Fact]
+    public async Task Cloud_Should_Reject_Payment_For_Branch_Owned_Order_Without_Side_Effect()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            _currentOu.Change(branch.Id);
+            var order = new OrderEntity(Guid.NewGuid(), branch.Id, "00001-20260904-REST295");
+            order.AcquireOwnership(branch.Id, DateTime.UtcNow, expectedVersion: 0);
+            await _orderRepository.InsertAsync(order, autoSave: true);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(() =>
+                _orderAppService.AddPaymentAsync(order.Id, new AddPaymentDto
+                {
+                    PaymentType = PaymentType.Card,
+                    Amount = 10m
+                }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.OrderWriteAuthorityMismatch);
+            (await _orderRepository.GetAsync(order.Id)).Payments.ShouldBeEmpty();
+        });
+    }
+
     #endregion
 }
