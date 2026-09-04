@@ -1,0 +1,265 @@
+using Restaurant.Devices.Entities;
+using Restaurant.Devices.Enums;
+using Restaurant.Devices.Services;
+using Shouldly;
+using System;
+using System.Threading.Tasks;
+using Volo.Abp;
+using Volo.Abp.Domain.Repositories;
+using Xunit;
+
+namespace Restaurant.Devices.Tests.DomainServices;
+
+/// <summary>
+/// bkz. REST-281 - şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon, rotasyon,
+/// iptal ve heartbeat.
+/// </summary>
+public class BranchBoxManager_Tests : DevicesIntegrationTestBase
+{
+    private readonly BranchBoxManager _manager;
+    private readonly IRepository<BranchBox, Guid> _boxRepository;
+
+    public BranchBoxManager_Tests()
+    {
+        _manager = GetRequiredService<BranchBoxManager>();
+        _boxRepository = GetRequiredService<IRepository<BranchBox, Guid>>();
+    }
+
+    /* ========================================
+     * KAYIT
+     * ======================================== */
+
+    [Fact]
+    public async Task Create_Should_Register_Box_As_Pending()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kadıköy Kutusu");
+
+            box.Status.ShouldBe(BranchBoxStatus.Pending);
+            box.CredentialHash.ShouldBeNull();
+        });
+    }
+
+    /// <summary>
+    /// Kutu, şubenin tek yazma otoritesidir; iki aktif kutu aynı şubede aynı siparişleri kendi
+    /// yerel veritabanında ayrı ayrı üretirdi.
+    /// </summary>
+    [Fact]
+    public async Task Create_Should_Reject_Second_Active_Box_In_Same_Branch()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            await _manager.CreateAsync(branchId, "Birinci Kutu");
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                async () => await _manager.CreateAsync(branchId, "İkinci Kutu"));
+
+            exception.Code.ShouldBe(DevicesErrorCodes.BranchBoxAlreadyExistsForBranch);
+        });
+    }
+
+    /// <summary>Arızalı kutu iptal edilip yerine yenisi kurulabilmeli.</summary>
+    [Fact]
+    public async Task Create_Should_Allow_Replacement_After_Revoke()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var first = await _manager.CreateAsync(branchId, "Arızalı Kutu");
+            await _manager.RevokeAsync(first.Id, "donanım arızası");
+
+            var replacement = await _manager.CreateAsync(branchId, "Yedek Kutu");
+
+            replacement.Id.ShouldNotBe(first.Id);
+        });
+    }
+
+    /* ========================================
+     * PROVİZYON (ENROLLMENT)
+     * ======================================== */
+
+    [Fact]
+    public async Task Enroll_Should_Activate_Box_And_Return_Credential_Once()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+
+            var (enrolled, credential) = await _manager.EnrollAsync(box.Id, token);
+
+            enrolled.Status.ShouldBe(BranchBoxStatus.Active);
+            credential.ShouldNotBeNullOrWhiteSpace();
+
+            // Sır düz metin SAKLANMAZ; kayıtta yalnızca hash'i vardır.
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.CredentialHash.ShouldNotBeNull();
+            stored.CredentialHash.ShouldNotBe(credential);
+
+            (await _manager.ValidateCredentialAsync(box.Id, credential)).ShouldBeTrue();
+        });
+    }
+
+    /// <summary>Token tek kullanımlıktır: sızan bir token ikinci bir kutuyu provizyonlayamaz.</summary>
+    [Fact]
+    public async Task Enrollment_Token_Should_Be_Single_Use()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+
+            await _manager.EnrollAsync(box.Id, token);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                async () => await _manager.EnrollAsync(box.Id, token));
+
+            exception.Code.ShouldBe(DevicesErrorCodes.EnrollmentTokenInvalid);
+        });
+    }
+
+    /// <summary>Süresi geçmiş token hiç kullanılmamış olsa da kabul edilmez.</summary>
+    [Fact]
+    public async Task Expired_Enrollment_Token_Should_Be_Rejected()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id, TimeSpan.FromMilliseconds(-1));
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                async () => await _manager.EnrollAsync(box.Id, token));
+
+            exception.Code.ShouldBe(DevicesErrorCodes.EnrollmentTokenExpired);
+        });
+    }
+
+    [Fact]
+    public async Task Enroll_Should_Reject_Wrong_Token()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            await _manager.IssueEnrollmentTokenAsync(box.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                async () => await _manager.EnrollAsync(box.Id, "yanlis-token"));
+
+            exception.Code.ShouldBe(DevicesErrorCodes.EnrollmentTokenInvalid);
+        });
+    }
+
+    /* ========================================
+     * ROTASYON VE İPTAL
+     * ======================================== */
+
+    [Fact]
+    public async Task Rotate_Should_Invalidate_Previous_Credential()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            var (_, oldCredential) = await _manager.EnrollAsync(box.Id, token);
+
+            var newCredential = await _manager.RotateCredentialAsync(box.Id);
+
+            (await _manager.ValidateCredentialAsync(box.Id, newCredential)).ShouldBeTrue();
+            (await _manager.ValidateCredentialAsync(box.Id, oldCredential)).ShouldBeFalse();
+        });
+    }
+
+    /// <summary>İptal edilen kutu bağlanamaz ve sırrı kayıtta tutulmaz.</summary>
+    [Fact]
+    public async Task Revoke_Should_Block_Authentication_And_Clear_Credential()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            var (_, credential) = await _manager.EnrollAsync(box.Id, token);
+
+            await _manager.RevokeAsync(box.Id, "kutu çalındı");
+
+            (await _manager.ValidateCredentialAsync(box.Id, credential)).ShouldBeFalse();
+
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.Status.ShouldBe(BranchBoxStatus.Revoked);
+            stored.CredentialHash.ShouldBeNull();
+            stored.RevokeReason.ShouldBe("kutu çalındı");
+        });
+    }
+
+    /// <summary>İptal edilmiş kayıt yeniden provizyonlanamaz; çalınan kutu sessizce diriltilemez.</summary>
+    [Fact]
+    public async Task Revoked_Box_Should_Not_Be_Re_Enrolled()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            await _manager.RevokeAsync(box.Id, "kutu çalındı");
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                async () => await _manager.IssueEnrollmentTokenAsync(box.Id));
+
+            exception.Code.ShouldBe(DevicesErrorCodes.BranchBoxRevoked);
+        });
+    }
+
+    /* ========================================
+     * HEARTBEAT
+     * ======================================== */
+
+    [Fact]
+    public async Task Heartbeat_Should_Record_Version_And_Queue_Depth()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            await _manager.EnrollAsync(box.Id, token);
+
+            await _manager.RecordHeartbeatAsync(box.Id, "1.2.3", "Windows 11", queueDepth: 4, terminalCount: 2, null);
+
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.ReportedVersion.ShouldBe("1.2.3");
+            stored.LastQueueDepth.ShouldBe(4);
+            stored.LastTerminalCount.ShouldBe(2);
+            stored.LastSeenAt.ShouldNotBeNull();
+
+            (await _manager.IsOnlineAsync(box.Id)).ShouldBeTrue();
+        });
+    }
+
+    /// <summary>Heartbeat gelmemiş kutu Offline görünür - ama bu "bozuk" demek DEĞİLDİR.</summary>
+    [Fact]
+    public async Task Box_Without_Heartbeat_Should_Be_Offline()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+
+            (await _manager.IsOnlineAsync(box.Id)).ShouldBeFalse();
+        });
+    }
+
+    /// <summary>İptal edilmiş kutunun heartbeat'i kabul edilmez.</summary>
+    [Fact]
+    public async Task Revoked_Box_Should_Not_Record_Heartbeat()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            await _manager.EnrollAsync(box.Id, token);
+            await _manager.RevokeAsync(box.Id, "şube kapandı");
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(
+                async () => await _manager.RecordHeartbeatAsync(box.Id, "1.0.0", "Windows", 0, 0, null));
+
+            exception.Code.ShouldBe(DevicesErrorCodes.BranchBoxNotActive);
+        });
+    }
+}

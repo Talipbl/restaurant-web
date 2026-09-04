@@ -20,12 +20,14 @@ using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Recipes.Permissions;
 using Restaurant.Recipes.Web.Menus;
+using Restaurant.Devices;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Security;
 using Restaurant.Shared.Web.Menus;
 using Restaurant.Shared.Web.Middlewares;
+using Restaurant.Persistence.Data;
 using Restaurant.Web.Data;
 using Restaurant.Web.HealthChecks;
 using Restaurant.Web.Localization;
@@ -180,7 +182,9 @@ namespace Restaurant.Web;
     typeof(SharedApplicationContractsModule),
     typeof(SharedApplicationModule),
     typeof(SharedEntityFrameworkCoreModule),
-    typeof(SharedHttpApiModule)
+    typeof(SharedHttpApiModule),
+    typeof(DevicesApplicationModule),
+    typeof(DevicesHttpApiModule)
 )]
 public class WebModule : AbpModule
 {
@@ -615,28 +619,28 @@ public class WebModule : AbpModule
             if (hostingEnvironment.IsDevelopment())
             {
                 /* Using physical files in development, so we don't need to recompile on changes */
-                options.FileSets.ReplaceEmbeddedByPhysical<RecipeDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Domain.Shared", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<RecipeDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Domain", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<RecipeHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.HttpApi", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<RecipeApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Application", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<RecipeApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Application.Contracts", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<InventoryDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Domain.Shared", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<InventoryHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.HttpApi", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<InventoryEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.EntityFrameworkCore", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<InventoryApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Application", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<InventoryApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Application.Contracts", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<OrderDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Domain.Shared", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<OrderEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.EntityFrameworkCore", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Application", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.Application.Contracts", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<OrderHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.order{0}Restaurant.Order.HttpApi", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Domain.Shared", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Domain", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.HttpApi", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Application", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<RecipeApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.recipe{0}Restaurant.Recipe.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<InventoryDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Domain.Shared", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<InventoryHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.HttpApi", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<InventoryEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.EntityFrameworkCore", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<InventoryApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Application", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<InventoryApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.inventory{0}Restaurant.Inventory.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.order{0}Restaurant.Order.Domain.Shared", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.order{0}Restaurant.Order.EntityFrameworkCore", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.order{0}Restaurant.Order.Application", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.order{0}Restaurant.Order.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<OrderHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.order{0}Restaurant.Order.HttpApi", Path.DirectorySeparatorChar)));
                 options.FileSets.ReplaceEmbeddedByPhysical<WebModule>(hostingEnvironment.ContentRootPath);
-                options.FileSets.ReplaceEmbeddedByPhysical<SharedDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Domain", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SharedEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.EntityFrameworkCore", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SharedApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Application", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SharedApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Application.Contracts", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SharedHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.HttpApi", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SharedDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Domain.Shared", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SharedDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Domain", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SharedEntityFrameworkCoreModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.shared{0}Restaurant.Shared.EntityFrameworkCore", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SharedApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Application", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SharedApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SharedHttpApiModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.shared{0}Restaurant.Shared.HttpApi", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SharedDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}modules{0}restaurant.shared{0}Restaurant.Shared.Domain.Shared", Path.DirectorySeparatorChar)));
             }
         });
     }

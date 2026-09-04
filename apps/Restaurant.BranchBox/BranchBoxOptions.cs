@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+
+namespace Restaurant.BranchBox
+{
+    /// <summary>
+    /// Kutunun kim olduğunu söyleyen yapılandırma. Kutu TEK KİRACI, TEK ŞUBE çalışır: kiracı ve
+    /// şube istekten çözülmez, provizyonda sabitlenir (bkz. ADR.md → ŞUBE KUTUSU). Bu yüzden
+    /// kutuda tenant resolver zinciri yoktur — `?__tenant=` gibi bir yolla kimlik doğrulamayı ezip
+    /// başka kiracıya geçme yüzeyi hiç oluşmaz (REST-245'in kutudaki karşılığı).
+    /// </summary>
+    public class BranchBoxOptions
+    {
+        public const string SectionName = "BranchBox";
+
+        /// <summary>Kutunun hizmet verdiği kiracı. Boş bırakılamaz — doğrulama açılışta patlar.</summary>
+        public Guid TenantId { get; set; }
+
+        /// <summary>Kutunun hizmet verdiği şube (OrganizationUnit). Boş bırakılamaz.</summary>
+        public Guid OrganizationUnitId { get; set; }
+
+        /// <summary>Bu kutunun bulut tarafındaki kimliği; heartbeat ve senkron bunu kullanır (REST-281).</summary>
+        public string? BoxId { get; set; }
+
+        /// <summary>
+        /// Kutunun LAN'a açtığı API ön ekleri. Beyaz listedir: burada olmayan `/api/...` yolu 404
+        /// döner (bkz. ApiAllowListMiddleware).
+        ///
+        /// Bu liste artık BİRİNCİ savunma hattı değil, ikincisidir. Shared modülünün yönetim
+        /// controller'ları ayrı bir projeye alındığı için (bkz. SharedBranchBoxHttpApiModule) kutunun
+        /// sürecine hiç girmiyorlar. Ama Product/Order/Inventory/Recipe modülleri hâlâ bütün olarak
+        /// referanslanıyor ve bir modülü referanslamak onun TÜM controller'larını map'ler; liste bu
+        /// yüzden duruyor.
+        ///
+        /// Arıza yönü şudur: liste default-deny olduğu için yeni bir YÖNETİM uç noktası kazara
+        /// açılmaz — tersine, yeni bir SATIŞ uç noktası buraya eklenmezse kutuda sessizce 404 döner.
+        /// </summary>
+        public List<string> AllowedApiPrefixes { get; set; } = new()
+        {
+            // Çerçeve
+            "/api/abp/application-configuration",
+
+            // Satış
+            "/api/order/orders",
+            "/api/order/tables",
+            "/api/products",
+            "/api/menus",
+            "/api/campaigns",
+            "/api/modifier-groups",
+
+            // Vardiya ve kasa
+            "/api/shared/business-days",
+            "/api/shared/cash-sessions",
+            "/api/shared/branch-operations",
+            "/api/shared/organization-unit-contexts",
+
+            // Oturum güvenliği (kesintide de geçerli)
+            "/api/shared/session-lock",
+            "/api/shared/user-pin"
+        };
+
+        public void Validate()
+        {
+            if (TenantId == Guid.Empty)
+            {
+                throw new InvalidOperationException(
+                    $"{SectionName}:{nameof(TenantId)} yapılandırılmadan kutu başlatılamaz. " +
+                    "Kutu tek kiracı çalışır ve kiracıyı istekten çözmez.");
+            }
+
+            if (OrganizationUnitId == Guid.Empty)
+            {
+                throw new InvalidOperationException(
+                    $"{SectionName}:{nameof(OrganizationUnitId)} yapılandırılmadan kutu başlatılamaz. " +
+                    "Kutu tek şube çalışır ve şubeyi istekten çözmez.");
+            }
+        }
+    }
+}

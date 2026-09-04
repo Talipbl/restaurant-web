@@ -71,21 +71,6 @@
     "Shared:TenantDomain:NotFound": "Запись домена не найдена: {Id}",
     "Shared:TenantDomain:Verification:RecordNotFound": "TXT-запись с именем '{0}' не найдена. Добавьте её у вашего DNS-провайдера, подождите несколько минут и попробуйте снова.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT-запись найдена, но её значение не совпадает с ожидаемым. Проверьте значение записи.",
-    "Shared:TenantDomain:Verification:Timeout": "Истекло время ожидания DNS-запроса. Попробуйте снова через несколько минут.",
-    "Shared:DeviceCommand:NotClaimable": "Команду устройства сейчас нельзя взять в работу (статус: {Status})",
-    "Shared:DeviceCommand:AlreadyCompleted": "Команда устройства уже завершена (статус: {Status})",
-    "Shared:DeviceCommand:NotResolvable": "Сверкой можно закрыть только команды с неизвестным результатом (статус: {Status})",
-    "Shared:DeviceCommand:LeaseLost": "Аренда команды устройства перешла другому обработчику; результат отклонён",
-    "Permission:SiteControllers": "Филиальные контроллеры",
-    "Permission:SiteControllers.Create": "Создать",
-    "Permission:SiteControllers.Update": "Изменить",
-    "Permission:SiteControllers.ManageCredentials": "Управление учётными данными",
-    "Permission:SiteControllers.Revoke": "Отозвать учётные данные",
-    "Shared:SiteControllerBox:NotActive": "Контроллер неактивен (статус: {Status})",
-    "Shared:SiteControllerBox:Revoked": "Учётные данные контроллера отозваны",
-    "Shared:SiteControllerBox:AlreadyExistsForBranch": "В этом филиале уже есть активный контроллер",
-    "Shared:EnrollmentToken:AlreadyUsed": "Токен регистрации уже использован",
-    "Shared:EnrollmentToken:Expired": "Срок действия токена регистрации истёк",
-    "Shared:EnrollmentToken:Invalid": "Токен регистрации недействителен"
+    "Shared:TenantDomain:Verification:Timeout": "Истекло время ожидания DNS-запроса. Попробуйте снова через несколько минут."
   }
 }

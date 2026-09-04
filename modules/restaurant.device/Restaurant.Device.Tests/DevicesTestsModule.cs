@@ -1,0 +1,157 @@
+using System;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Devices.EntityFrameworkCore;
+using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.Organizations;
+using Volo.Abp;
+using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.Caching;
+using Volo.Abp.Data;
+using Volo.Abp.DistributedLocking;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EntityFrameworkCore.Sqlite;
+using Volo.Abp.EventBus;
+using Volo.Abp.Modularity;
+using Volo.Abp.Uow;
+
+namespace Restaurant.Devices.Tests;
+
+[DependsOn(
+    typeof(DevicesApplicationModule),
+    typeof(DevicesBranchBoxModule),
+    typeof(DevicesEntityFrameworkCoreModule),
+    typeof(SharedEntityFrameworkCoreModule),
+    typeof(AbpAspNetCoreTestBaseModule),
+    typeof(AbpAspNetCoreMvcModule),
+    typeof(AbpEntityFrameworkCoreSqliteModule),
+    typeof(AbpEventBusModule),
+    typeof(AbpCachingModule),
+    typeof(AbpDistributedLockingAbstractionsModule)
+)]
+[AdditionalAssembly(typeof(DevicesApplicationContractsModule))]
+public class DevicesTestsModule : AbpModule
+{
+    /// <summary>
+    /// Adlandırılmış, shared-cache SQLite in-memory veritabanı: her DbContext kendi bağlantısını
+    /// açar (iç içe transaction hatasını önlemek için), hepsi aynı mantıksal veriye bakar, ve süreç
+    /// boyunca en az bir bağlantı açık kalmalıdır — bunu <see cref="_keepAliveConnection"/> sağlar.
+    ///
+    /// Ad her uygulama örneğinde BENZERSİZ üretilir. Sabit bir ad kullanıldığında bir test
+    /// sınıfının veritabanı, sonraki sınıfın host'u ayağa kalkarken hâlâ yaşıyor oluyor ve
+    /// <c>CreateTables()</c> "table already exists" ile patlıyordu. Benzersiz ad, sınıflar arası
+    /// sızıntıyı imkânsız kılar.
+    /// </summary>
+    private readonly string _connectionString =
+        $"Data Source=RestaurantDevicesTestsDb_{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+
+    private SqliteConnection? _keepAliveConnection;
+
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        PreConfigure<AbpSqliteOptions>(x => x.BusyTimeout = null);
+    }
+
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.AddAlwaysAllowAuthorization();
+        ConfigureDatabase(context);
+        ConfigureDatabaseTransactions(context);
+        ConfigureOrganizationUnitDataFilter();
+    }
+
+    public override void OnApplicationInitialization(ApplicationInitializationContext context)
+    {
+        var app = context.GetApplicationBuilder();
+
+        app.UseCorrelationId();
+        app.UseAbpRequestLocalization();
+        app.UseRouting();
+        app.UseUnitOfWork();
+        app.UseConfiguredEndpoints();
+    }
+
+    public override void OnApplicationShutdown(ApplicationShutdownContext context)
+    {
+        _keepAliveConnection?.Dispose();
+    }
+
+    private void ConfigureDatabase(ServiceConfigurationContext context)
+    {
+        _keepAliveConnection = CreateDatabaseAndGetKeepAliveConnection();
+
+        context.Services.AddAbpDbContext<DevicesDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
+        // BranchBoxAppService şube adını OrganizationUnit'ten okuyor.
+        context.Services.AddAbpDbContext<SharedDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
+        Configure<AbpDbContextOptions>(options =>
+        {
+            options.PreConfigure<DevicesDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<DevicesDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<SharedDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<SharedDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+
+            // Identity/SettingManagement kendi context'lerini kullanıyor; global fallback onları da
+            // aynı veritabanına yönlendirir (Shared.Tests'teki aynı desen).
+            options.Configure(o => o.DbContextOptions.UseSqlite(_connectionString));
+        });
+    }
+
+    private static void ConfigureDatabaseTransactions(ServiceConfigurationContext context)
+    {
+        context.Services.AddAlwaysDisableUnitOfWorkTransaction();
+
+        // SQLite in-memory'de iç içe transaction desteklenmiyor.
+        // Şube kutusu testleri transaction semantiğine bağlı değil.
+    }
+
+    /// <summary>
+    /// Diğer modül testlerindeki aynı desen: <c>IMultiOrganizationUnit</c> filtresi varsayılan
+    /// kapalı; izolasyonu doğrulayan testler kendi içinde açar.
+    /// </summary>
+    private void ConfigureOrganizationUnitDataFilter()
+    {
+        Configure<AbpDataFilterOptions>(options =>
+        {
+            options.DefaultStates[typeof(IMultiOrganizationUnit)] =
+                new DataFilterState(isEnabled: false);
+        });
+    }
+
+    private SqliteConnection CreateDatabaseAndGetKeepAliveConnection()
+    {
+        var keepAlive = new SqliteConnection(_connectionString);
+        keepAlive.Open();
+
+        using (var schemaConnection = new SqliteConnection(_connectionString))
+        {
+            schemaConnection.Open();
+
+            var command = schemaConnection.CreateCommand();
+            command.CommandText = "PRAGMA foreign_keys = OFF;";
+            command.ExecuteNonQuery();
+
+            new DevicesDbContext(
+                new DbContextOptionsBuilder<DevicesDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new SharedDbContext(
+                new DbContextOptionsBuilder<SharedDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+        }
+
+        return keepAlive;
+    }
+}

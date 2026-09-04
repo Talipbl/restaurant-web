@@ -26,15 +26,10 @@ public interface ISharedDbContext : IEfCoreDbContext
 
     DbSet<UserSessionLock> UserSessionLocks { get; }
 
-    DbSet<DeviceCommand> DeviceCommands { get; }
 
-    DbSet<SiteControllerBox> SiteControllerBoxes { get; }
 
-    DbSet<SiteControllerEnrollmentToken> SiteControllerEnrollmentTokens { get; }
 
-    DbSet<HardwareTerminal> HardwareTerminals { get; }
 
-    DbSet<Device> Devices { get; }
 
     DbSet<BranchSecuritySettings> BranchSecuritySettings { get; }
 

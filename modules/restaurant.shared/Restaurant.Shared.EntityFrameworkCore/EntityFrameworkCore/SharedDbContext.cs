@@ -34,11 +34,6 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
     public DbSet<UserPin> UserPins { get; set; }
 
     public DbSet<UserSessionLock> UserSessionLocks { get; set; }
-    public DbSet<DeviceCommand> DeviceCommands { get; set; }
-    public DbSet<SiteControllerBox> SiteControllerBoxes { get; set; }
-    public DbSet<SiteControllerEnrollmentToken> SiteControllerEnrollmentTokens { get; set; }
-    public DbSet<HardwareTerminal> HardwareTerminals { get; set; }
-    public DbSet<Device> Devices { get; set; }
 
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
 

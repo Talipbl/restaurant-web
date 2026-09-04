@@ -1,0 +1,26 @@
+{
+  "Culture": "ru",
+  "Texts": {
+    "Devices:DeviceCommand:NotClaimable": "Команду устройства сейчас нельзя взять в работу (статус: {Status})",
+    "Devices:DeviceCommand:AlreadyCompleted": "Команда устройства уже завершена (статус: {Status})",
+    "Devices:DeviceCommand:NotResolvable": "Сверкой можно закрыть только команды с неизвестным результатом (статус: {Status})",
+    "Devices:DeviceCommand:LeaseLost": "Аренда команды устройства перешла другому обработчику; результат отклонён",
+    "Devices:DeviceCommand:NotRenewable": "Продлить аренду можно только для команды в работе (статус: {Status})",
+    "Devices:DeviceCommand:NotReleasable": "Освободить аренду можно только для команды в работе (статус: {Status})",
+    "Devices:DeviceCommand:PayloadInvalid": "Не удалось разобрать тело команды устройства (тип: {CommandType})",
+    "Devices:Device:NotFound": "Устройство, указанное в команде, не найдено",
+    "Devices:Device:AdapterNotFound": "Для драйвера устройства не зарегистрирован адаптер (драйвер: {DriverKey})",
+    "Permission:BranchBoxes": "Филиальные контроллеры",
+    "Permission:BranchBoxes.Create": "Создать",
+    "Permission:BranchBoxes.Update": "Изменить",
+    "Permission:BranchBoxes.ManageCredentials": "Управление учётными данными",
+    "Permission:BranchBoxes.Revoke": "Отозвать учётные данные",
+    "Devices:BranchBox:NotActive": "Контроллер неактивен (статус: {Status})",
+    "Devices:BranchBox:Revoked": "Учётные данные контроллера отозваны",
+    "Devices:BranchBox:AlreadyExistsForBranch": "В этом филиале уже есть активный контроллер",
+    "Devices:EnrollmentToken:AlreadyUsed": "Токен регистрации уже использован",
+    "Devices:EnrollmentToken:Expired": "Срок действия токена регистрации истёк",
+    "Devices:EnrollmentToken:Invalid": "Токен регистрации недействителен",
+    "Permission:Devices": "Устройства"
+  }
+}

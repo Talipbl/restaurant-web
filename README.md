@@ -57,7 +57,7 @@ The backfill is idempotent and can be run again safely.
 
 ```bash
 dotnet ef migrations add <MigrationName> \
-  --project shared/Restaurant.Persistence \
+  --project persistence/Restaurant.Persistence \
   --startup-project apps/Restaurant.Web
 ```
 

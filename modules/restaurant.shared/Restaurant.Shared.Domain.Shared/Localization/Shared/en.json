@@ -156,21 +156,6 @@
     "Shared:TenantDomain:NotFound": "Domain record not found: {Id}",
     "Shared:TenantDomain:Verification:RecordNotFound": "No TXT record named '{0}' was found. Add it with your DNS provider, wait a few minutes, then try again.",
     "Shared:TenantDomain:Verification:ValueMismatch": "A TXT record was found but its value doesn't match the expected one. Check the record's value.",
-    "Shared:TenantDomain:Verification:Timeout": "The DNS query timed out. Please try again in a few minutes.",
-    "Shared:DeviceCommand:NotClaimable": "Device command cannot be claimed right now (status: {Status})",
-    "Shared:DeviceCommand:AlreadyCompleted": "Device command has already been completed (status: {Status})",
-    "Shared:DeviceCommand:NotResolvable": "Only commands with an unknown outcome can be reconciled (status: {Status})",
-    "Shared:DeviceCommand:LeaseLost": "The device command lease was taken over by another worker; the result was rejected",
-    "Permission:SiteControllers": "Site Controllers",
-    "Permission:SiteControllers.Create": "Create",
-    "Permission:SiteControllers.Update": "Edit",
-    "Permission:SiteControllers.ManageCredentials": "Manage Credentials",
-    "Permission:SiteControllers.Revoke": "Revoke Credentials",
-    "Shared:SiteControllerBox:NotActive": "The box is not active (status: {Status})",
-    "Shared:SiteControllerBox:Revoked": "The box credentials have been revoked",
-    "Shared:SiteControllerBox:AlreadyExistsForBranch": "This branch already has an active box",
-    "Shared:EnrollmentToken:AlreadyUsed": "The enrollment token has already been used",
-    "Shared:EnrollmentToken:Expired": "The enrollment token has expired",
-    "Shared:EnrollmentToken:Invalid": "The enrollment token is invalid"
+    "Shared:TenantDomain:Verification:Timeout": "The DNS query timed out. Please try again in a few minutes."
   }
 }

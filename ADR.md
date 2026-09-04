@@ -8,7 +8,7 @@
 > reddedildi, bir tuzak yüzünden yön değişti) önce bu dosyaya yazılır, sonra
 > grafiğe yansıtılır. Nasıl-çalıştırılır bilgisi buraya değil `README.md`'ye gider.
 
-Son güncelleme: 2026-09-03 · Branch: REST-276 · HEAD: `6344792`
+Son güncelleme: 2026-09-04 · Branch: REST-276 · HEAD: `2c76729`
 
 ---
 
@@ -40,16 +40,48 @@ yorumlar Türkçe yazılıyor.
 
 ### Modül topolojisi
 
-`modules/` altında beş ABP modülü, her biri klasik ABP dikey dilimi
-(`Domain.Shared / Domain / Application.Contracts / Application / EntityFrameworkCore / HttpApi / Web / Tests`):
+Depo dört üst klasöre ayrılır:
+
+| Klasör | İçerik |
+| --- | --- |
+| `apps/` | Çalıştırılabilir host'lar ve testleri: `Restaurant.Web` (bulut), `Restaurant.BranchBox` (şube kutusu) |
+| `modules/` | ABP iş modülleri, her biri klasik dikey dilim ve kendi `*.Tests` projesi |
+| `persistence/` | `Restaurant.Persistence` — `WebDbContext` ve tek migration seti |
+
+`modules/` altında altı ABP modülü
+(`Domain.Shared / Domain / Application.Contracts / Application / EntityFrameworkCore / HttpApi / Tests`):
 
 - `restaurant.shared` — çekirdek. Kiracı, şube (OU), güvenlik, onboarding, ayarlar,
   ortak raporlama. Diğer tüm modüller buna bağımlı.
+- `restaurant.device` — şube kutusu kayıt defteri (`BranchBox`), donanım terminali/cihaz
+  envanteri ve cihaz komut kuyruğu (REST-281). `shared`'a bağımlı, tersi değil.
 - `restaurant.product`, `restaurant.recipe`, `restaurant.inventory`, `restaurant.order`
 
-Bağımlılık yönü tek yönlü: `Web → modüller → shared`. Grafik ölçümü de bunu
+Bağımlılık yönü tek yönlü: `apps → modüller → shared`. Grafik ölçümü de bunu
 doğruluyor (`Web → restaurant` 127 çağrı, ters yön 38; `restaurant` = core katman).
 Modüller birbirine doğrudan değil, `shared` üzerinden veya ABP event bus ile bağlanır.
+
+**Modül adı = ABP modülü, `shared/` klasörü YOK.** Kökteki paylaşılan proje klasörü
+`persistence/` adını taşır; `modules/restaurant.shared` ile karışmasın diye. Eskiden ikisi de
+"shared" idi ve aynı kelime iki farklı şeyi anlatıyordu.
+
+**Adlandırma: klasör ve proje TEKİL, namespace gerekirse çoğul.**
+
+| | Kural | Örnek |
+| --- | --- | --- |
+| Klasör | `restaurant.<tekil>` | `restaurant.device` |
+| Proje | `Restaurant.<Tekil>.<Katman>` | `Restaurant.Device.Domain` |
+| Namespace | Modülün kök adı bir **entity adıyla çakışıyorsa çoğul**, yoksa tekil | `Restaurant.Devices.Entities` |
+
+Namespace'in çoğullaşması keyfi değil: `Product`, `Recipe` ve `Device` aynı zamanda birer
+entity adı, ve C#'ta `Restaurant.Device` namespace'i ile `Device` tipi aynı kapsamda
+çözümlenirken çakışıyor. Bu yüzden `Restaurant.Products`, `Restaurant.Recipes`,
+`Restaurant.Devices`; buna karşılık `Restaurant.Inventory`, `Restaurant.Order`,
+`Restaurant.Shared` tekil — o adlarda entity yok.
+
+Uyarı: `Product` ve `Recipe` modüllerinde `<RootNamespace>` tekil yazılmış ama hiçbir dosya
+o namespace'i kullanmıyor; orası hatalı, örnek alınmamalı. `restaurant.device` doğrusunu
+yapar (`<RootNamespace>Restaurant.Devices</RootNamespace>`).
 
 ### Tek DbContext, çok arayüz
 
@@ -59,13 +91,13 @@ modüller kendi arayüzlerine karşı yazılır, çalışma zamanında tek fizik
 kullanılır — tek migration seti, tek transaction, modüller arası join mümkün.
 
 `WebDbContext` ve migration'lar **`Restaurant.Persistence`** projesindedir; hem bulut
-host'u (`Restaurant.Web`) hem şube kutusu (`Restaurant.SiteController`) aynı şemayı ve
+host'u (`Restaurant.Web`) hem şube kutusu (`Restaurant.BranchBox`) aynı şemayı ve
 aynı migration setini kullansın diye host'un içinden çıkarıldı (REST-278). Design-time
 factory host'ta kaldığı için migration eklerken iki proje de verilir:
-`dotnet ef migrations add <Ad> --project shared/Restaurant.Persistence --startup-project apps/Restaurant.Web`.
-Namespace'ler (`Restaurant.Web.Data`, `Restaurant.Web.Migrations`) taşımada bilinçli
-olarak korundu — 141 migration dosyasının namespace'ini değiştirmek riski gereksiz
-büyütürdü; yeniden adlandırma ayrı ve kozmetik bir iştir.
+`dotnet ef migrations add <Ad> --project persistence/Restaurant.Persistence --startup-project apps/Restaurant.Web`.
+Namespace'ler `Restaurant.Persistence.Data` / `Restaurant.Persistence.Migrations`; klasör
+`persistence/`. EF, migration'ları assembly ve `[Migration]` attribute'undan bulduğu için
+namespace'in taşınması uygulanmış migration geçmişini etkilemez.
 
 `dotnet run --project apps/Restaurant.Web -- --migrate-database` hem şemayı uygular hem
 seed contributor'ları çalıştırır.
@@ -175,7 +207,7 @@ Sıra kritik ve tesadüfi değil:
 ## ŞUBE KUTUSU (SITE CONTROLLER)
 
 Offline çalışma zorunlu bir gereksinimdir. Şubede, terminallerin LAN üzerinden
-konuştuğu ikinci bir host çalışır: `Restaurant.SiteController`. Akış:
+konuştuğu ikinci bir host çalışır: `Restaurant.BranchBox`. Akış:
 **terminal tarayıcısı → LAN → kutu (SPA + API + yerel DB + cihaz adaptörleri) →
 cihaz**. Kutu ayrıca buluta senkronlanır (REST-293).
 
@@ -205,6 +237,30 @@ Kutu **tek kiracı, tek şube** çalışır. `IMultiTenant` altyapısı korunur 
 | `OnboardingEnforcementMiddleware` | **Yok** | Onboarding bulut akışıdır; kutu provizyonlanmış bir şubeye kurulur |
 | `SessionLockEnforcementMiddleware`, `RequirePinSetupMiddleware` | Kalır | Vardiya güvenliği kesintide de geçerlidir |
 | Auth bootstrap uç noktası | Middleware'lerden **istisna** | `/api/abp/application-configuration` PIN/kilit/OU zorlamalarından muaf değilse sonsuz login döngüsü oluşur (FED-160'ta canlıda yaşandı) |
+
+### Kutunun HTTP yüzeyi derleme zamanında daraltılır
+
+Bir ABP modülünü referanslamak onun **tüm** controller'larını map'ler. Shared modülü hem
+şube uç noktalarını (vardiya, kasa, oturum güvenliği) hem kiracı/host yönetimini
+(`TenantProfileAdmin`, `TenantDomain`, `Onboarding`, `OrganizationUnit`, `UserPassword`,
+raporlar) taşıyordu; kutu ikisini birden alıyor, fazlalık çalışma zamanında bir beyaz
+listeyle perdeleniyordu. Şube ağı güvenilir bir ağ değildir ve perdelemek kaldırmak değildir.
+
+Bu yüzden Shared'ın HTTP yüzeyi **ikiye ayrıldı**:
+
+| Proje | İçerik | Kimde |
+| --- | --- | --- |
+| `Restaurant.Shared.BranchBox.HttpApi` | Vardiya, kasa, şube operasyon durumu, şube bağlamı, PIN, oturum kilidi | Kutu **ve** bulut |
+| `Restaurant.Shared.HttpApi` | Kiracı yönetimi, onboarding, şube ağacı, parola, denetim, raporlar | Yalnızca bulut |
+
+Bulut host'u tek referansla ikisini de alır (`Shared.HttpApi` diğerine `DependsOn`); kutu
+yalnızca kendi dilimini referanslar. Yönetim controller'ları artık kutunun **sürecine hiç
+girmiyor**.
+
+`ApiAllowListMiddleware` kaldırılmadı, ikinci savunma hattı olarak duruyor: Product, Order,
+Inventory ve Recipe modülleri hâlâ bütün olarak referanslanıyor. Liste **default-deny**'dir,
+yani arıza yönü "yeni yönetim uç noktası sızar" değil, "yeni satış uç noktası sessizce 404
+döner". İkincisi daha az tehlikeli ama daha sinsidir.
 
 ### Kimlik
 
@@ -262,10 +318,15 @@ senkron sıralaması bozulur; NTP zorunludur ve saat sıçraması alarm üretir.
 
 ### Cihaz ve komut tablolarının yeri
 
-`SiteController`, `HardwareTerminal`, `Device` ve `DeviceCommand` tabloları **ortak
-şemada** (`Restaurant.Persistence`) durur; kutuya özel ikinci bir DbContext veya
-migration seti açılmaz. Kayıt tabloları (kutu/terminal/cihaz) zaten buluta aittir;
-`DeviceCommand` kuyruğu ise yalnızca kutuda dolar ve bulut veritabanında boş kalır.
+`BranchBox`, `HardwareTerminal`, `Device` ve `DeviceCommand` **`restaurant.device`
+modülüne** aittir ama tabloları **ortak şemada** (`Restaurant.Persistence`) durur;
+kutuya özel ikinci bir DbContext veya migration seti açılmaz. Kayıt tabloları
+(kutu/terminal/cihaz) zaten buluta aittir; `DeviceCommand` kuyruğu ise yalnızca kutuda
+dolar ve bulut veritabanında boş kalır.
+
+Modül ayrımının sebebi kapsam: bunlar önce hız için `restaurant.shared`'a konmuştu, ama
+orada vardiya, kasa, PIN ve oturum kilidiyle aynı çuvala düşüyorlardı. Ayrı modül,
+REST-283'ün (PrintJob kuyruğu) `shared`'ı daha da şişirmesini önler.
 
 Boş bir tablonun maliyeti yoktur; buna karşılık ikinci bir migration seti "tek migration
 seti" kararını bozar ve kutu güncellemesini (REST-309) belirgin biçimde zorlaştırır —
@@ -305,6 +366,18 @@ senkronlanmış duruma dönülebilmesidir (REST-303).
   girişiyle alınır; bu yol entegrasyon gerektirmez.
 - **Kutu güncelleme mekanizmasının kendisi** (paketleme, rollback) ayrı bir iş
   olarak tanımlanmamıştır.
+- **Kutunun kapattığı günün raporu kanonik mi?** Gün kapanışı raporu üretir
+  (`BusinessDayAppService.CloseAsync` → `DayEndReportGenerator`) ve gün kapatma
+  offline kapsamın içindedir; yani kutu kesintide de rapor üretir. Generator tek
+  şube kapsamında çalışır ve kutu şubenin tek yazma otoritesidir, dolayısıyla veri
+  normalde tamdır. **Tek boşluk:** kesinti sırasında şubeye kutudan başka bir
+  yoldan (paket/online kanal buluta yazarak) sipariş düşerse, kutunun ürettiği
+  rapor o ciroyu göremez. Senkron döndüğünde hangi kaydın kanonik olduğu
+  kararlaştırılmamıştır. Bu, REST-277'nin (senkron) kapsamını da belirler.
+  Uç noktayı kutuda kapatmak yanlış raporu düzeltmez, yalnızca gizler — bu yüzden
+  beyaz liste kararı değil, senkron kararıdır. Türev karar: `regenerate`
+  okuma/dışa aktarmadan ayrı bir yetkidir; kutuda açık olursa senkron sonrası
+  bulutta tamamlanmış raporu yerel veriyle yeniden hesaplayıp ezebilir.
 
 ## Karar günlüğü
 
@@ -324,10 +397,17 @@ senkronlanmış duruma dönülebilmesidir (REST-303).
 | 2026-09-03 | Yeni ekranlar yalnızca React'te; Razor'a yeni form eklenmez, arayüz işleri FED projesinde açılır (FED-177, FED-178) | Kabul |
 | 2026-09-03 | Revoke edilen kutu **açık vardiyayı tamamlar, sonra yeniden açılmaz**; acil durum için ayrı anında kilit (REST-281) | Kabul |
 | 2026-09-03 | Kutu/terminal/cihaz ve `DeviceCommand` tabloları **ortak şemada**; kutuya özel ikinci migration seti yok (REST-281) | Kabul |
+| 2026-09-04 | Depo düzeni: `apps/` + `modules/` + `persistence/`; kökte `shared/` **yok** (`modules/restaurant.shared` ile ad çakışıyordu), testler modülün/uygulamanın yanında | Kabul |
+| 2026-09-04 | Persistence namespace'i `Restaurant.Persistence.*`; EF migration'ları assembly + `[Migration]` üzerinden bulduğu için taşıma geçmişi etkilemez | Kabul |
+| 2026-09-04 | "SiteController" adı **terk edildi** (ASP.NET `Controller`'ıyla çakışıyordu); host `Restaurant.BranchBox`, entity `BranchBox`; tablolar `Devices_` ön ekine RENAME ile taşındı, DROP/CREATE reddedildi | Kabul |
+| 2026-09-04 | Cihaz/kutu varlıkları ayrı `restaurant.device` modülüne alındı; `restaurant.shared`'ın çöplüğe dönmesi REST-283 öncesi durduruldu | Kabul |
+| 2026-09-04 | Modül adlandırması: klasör/proje **tekil**, namespace entity adıyla çakışıyorsa **çoğul** (`restaurant.device` → `Restaurant.Device.*` → `Restaurant.Devices`) | Kabul |
+| 2026-09-04 | Kutunun HTTP yüzeyi **derleme zamanında** daraltılır (`Restaurant.Shared.BranchBox.HttpApi`); beyaz liste ikinci savunma hattı olarak kalır (REST-281) | Kabul |
+| 2026-09-04 | Cihaz adaptör sözleşmeleri ve simülatör, kutu host'undan ayrı `Restaurant.Device.BranchBox` projesine alındı; bulut host'u referanslamaz | Kabul |
 
 ## Bilinen tutarsızlıklar
 
-- `README.md` ve `Restaurant.Web/Data/WebDbSchemaMigrator.cs` içindeki yorum
+- `README.md` ve `apps/Restaurant.Web/Data/WebDbSchemaMigrator.cs` içindeki yorum
   `WebMigrationsDbContext`'ten "migration'ların tek kaynağı" diye söz ediyor; böyle
   bir sınıf artık kodda yok, migrator doğrudan `WebDbContext` çözüyor. Doküman ya da
   kod birinden biri düzeltilmeli.
@@ -335,6 +415,8 @@ senkronlanmış duruma dönülebilmesidir (REST-303).
   shared 7, recipe 6, inventory 2, product 1; order temiz. Aralarında saf string eşleşmesi
   yapan `OnboardingEnforcementPolicy_Tests` gibi altyapıdan bağımsız testler de var.
   Sahibi belirlenmemiş; yeşil bir taban olmadan regresyon tespiti zorlaşıyor.
+  2026-09-04'teki yeniden yapılandırmadan sonra da AYNI 16 test başarısız — sayı ve dağılım
+  değişmedi, yani yapı değişikliği regresyon üretmedi.
 - `OrderSequence` entity'si ve tablosu var ama hiçbir yerden çağrılmıyor; sipariş
   numarası `OrderManager.GenerateOrderNumberAsync` içinde rastgele son ekle üretiliyor
   ve bu, gün içinde çakışma üretebiliyor (REST-308). Entity bilinçli olarak bırakıldı.

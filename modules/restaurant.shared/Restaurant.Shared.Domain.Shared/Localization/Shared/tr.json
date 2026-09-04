@@ -156,21 +156,6 @@
     "Shared:TenantDomain:NotFound": "Alan adı kaydı bulunamadı: {Id}",
     "Shared:TenantDomain:Verification:RecordNotFound": "'{0}' adında bir TXT kaydı bulunamadı. DNS sağlayıcınızda bu kaydı ekleyip birkaç dakika bekleyin, sonra tekrar deneyin.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT kaydı bulundu ama değeri beklenenle eşleşmiyor. Kaydın değerini kontrol edin.",
-    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin.",
-    "Shared:DeviceCommand:NotClaimable": "Cihaz komutu şu anda alınamaz (durum: {Status})",
-    "Shared:DeviceCommand:AlreadyCompleted": "Cihaz komutu zaten sonuçlanmış (durum: {Status})",
-    "Shared:DeviceCommand:NotResolvable": "Yalnızca sonucu belirsiz kalan komutlar mutabakatla kapatılabilir (durum: {Status})",
-    "Shared:DeviceCommand:LeaseLost": "Cihaz komutunun kirası başka bir çalışana geçmiş; sonuç kabul edilmedi",
-    "Permission:SiteControllers": "Şube Kutuları",
-    "Permission:SiteControllers.Create": "Oluştur",
-    "Permission:SiteControllers.Update": "Düzenle",
-    "Permission:SiteControllers.ManageCredentials": "Kimlik Bilgisi Yönet",
-    "Permission:SiteControllers.Revoke": "Kimliği İptal Et",
-    "Shared:SiteControllerBox:NotActive": "Kutu aktif değil (durum: {Status})",
-    "Shared:SiteControllerBox:Revoked": "Kutunun kimliği iptal edilmiş",
-    "Shared:SiteControllerBox:AlreadyExistsForBranch": "Bu şubede zaten aktif bir kutu var",
-    "Shared:EnrollmentToken:AlreadyUsed": "Provizyon token'ı zaten kullanılmış",
-    "Shared:EnrollmentToken:Expired": "Provizyon token'ının süresi dolmuş",
-    "Shared:EnrollmentToken:Invalid": "Provizyon token'ı geçersiz"
+    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin."
   }
 }

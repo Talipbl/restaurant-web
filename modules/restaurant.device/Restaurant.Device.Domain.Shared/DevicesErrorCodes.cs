@@ -1,0 +1,44 @@
+namespace Restaurant.Devices;
+
+/// <summary>
+/// bkz. REST-281 - cihaz kuyruğu ve şube kutusu kayıt defterinin hata kodları.
+/// Ön ek <c>Devices:</c>; <see cref="DevicesDomainSharedModule"/> bu ad alanını
+/// <see cref="Localization.DevicesResource"/>'a bağlar.
+/// </summary>
+public static class DevicesErrorCodes
+{
+    /* ========================================
+     * CİHAZ KOMUT KUYRUĞU
+     * ======================================== */
+
+    public const string DeviceCommandNotClaimable = "Devices:DeviceCommand:NotClaimable";
+    public const string DeviceCommandAlreadyCompleted = "Devices:DeviceCommand:AlreadyCompleted";
+    public const string DeviceCommandNotResolvable = "Devices:DeviceCommand:NotResolvable";
+    public const string DeviceCommandLeaseLost = "Devices:DeviceCommand:LeaseLost";
+    public const string DeviceCommandNotRenewable = "Devices:DeviceCommand:NotRenewable";
+    public const string DeviceCommandNotReleasable = "Devices:DeviceCommand:NotReleasable";
+
+    /* ========================================
+     * KUTU İÇİ ÇALIŞMA ZAMANI (bkz. REST-310)
+     * ======================================== */
+
+    /// <summary>Komutun hedeflediği cihaz kutunun kayıtlarında yok.</summary>
+    public const string DeviceNotFound = "Devices:Device:NotFound";
+
+    /// <summary>Cihazın DriverKey'i için kayıtlı adaptör yok; komut düşürülmez, dead-letter'a alınır.</summary>
+    public const string DeviceAdapterNotFound = "Devices:Device:AdapterNotFound";
+
+    /// <summary>Komutun gövdesi türünün beklediği şekle çözülemedi.</summary>
+    public const string DeviceCommandPayloadInvalid = "Devices:DeviceCommand:PayloadInvalid";
+
+    /* ========================================
+     * ŞUBE KUTUSU KAYIT DEFTERİ
+     * ======================================== */
+
+    public const string BranchBoxNotActive = "Devices:BranchBox:NotActive";
+    public const string BranchBoxRevoked = "Devices:BranchBox:Revoked";
+    public const string BranchBoxAlreadyExistsForBranch = "Devices:BranchBox:AlreadyExistsForBranch";
+    public const string EnrollmentTokenAlreadyUsed = "Devices:EnrollmentToken:AlreadyUsed";
+    public const string EnrollmentTokenExpired = "Devices:EnrollmentToken:Expired";
+    public const string EnrollmentTokenInvalid = "Devices:EnrollmentToken:Invalid";
+}

@@ -1,0 +1,26 @@
+{
+  "Culture": "tr",
+  "Texts": {
+    "Devices:DeviceCommand:NotClaimable": "Cihaz komutu şu anda alınamaz (durum: {Status})",
+    "Devices:DeviceCommand:AlreadyCompleted": "Cihaz komutu zaten sonuçlanmış (durum: {Status})",
+    "Devices:DeviceCommand:NotResolvable": "Yalnızca sonucu belirsiz kalan komutlar mutabakatla kapatılabilir (durum: {Status})",
+    "Devices:DeviceCommand:LeaseLost": "Cihaz komutunun kirası başka bir çalışana geçmiş; sonuç kabul edilmedi",
+    "Devices:DeviceCommand:NotRenewable": "Yalnızca işlenmekte olan bir komutun kirası uzatılabilir (durum: {Status})",
+    "Devices:DeviceCommand:NotReleasable": "Yalnızca işlenmekte olan bir komutun kirası bırakılabilir (durum: {Status})",
+    "Devices:DeviceCommand:PayloadInvalid": "Cihaz komutunun gövdesi çözülemedi (tür: {CommandType})",
+    "Devices:Device:NotFound": "Komutun hedeflediği cihaz bulunamadı",
+    "Devices:Device:AdapterNotFound": "Cihazın sürücüsü için adaptör bulunamadı (sürücü: {DriverKey})",
+    "Permission:BranchBoxes": "Şube Kutuları",
+    "Permission:BranchBoxes.Create": "Oluştur",
+    "Permission:BranchBoxes.Update": "Düzenle",
+    "Permission:BranchBoxes.ManageCredentials": "Kimlik Bilgisi Yönet",
+    "Permission:BranchBoxes.Revoke": "Kimliği İptal Et",
+    "Devices:BranchBox:NotActive": "Kutu aktif değil (durum: {Status})",
+    "Devices:BranchBox:Revoked": "Kutunun kimliği iptal edilmiş",
+    "Devices:BranchBox:AlreadyExistsForBranch": "Bu şubede zaten aktif bir kutu var",
+    "Devices:EnrollmentToken:AlreadyUsed": "Provizyon token'ı zaten kullanılmış",
+    "Devices:EnrollmentToken:Expired": "Provizyon token'ının süresi dolmuş",
+    "Devices:EnrollmentToken:Invalid": "Provizyon token'ı geçersiz",
+    "Permission:Devices": "Cihazlar"
+  }
+}

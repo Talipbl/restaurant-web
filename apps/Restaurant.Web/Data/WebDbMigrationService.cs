@@ -7,6 +7,8 @@ using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.TenantManagement;
 
+using Restaurant.Persistence.Data;
+
 namespace Restaurant.Web.Data;
 
 public class WebDbMigrationService : ITransientDependency

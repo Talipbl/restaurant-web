@@ -3,6 +3,8 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Uow;
 
+using Restaurant.Persistence.Data;
+
 namespace Restaurant.Web.Data;
 
 public class WebDbSchemaMigrator : ITransientDependency

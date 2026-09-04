@@ -139,21 +139,4 @@ public static class SharedErrorCodes
      * ======================================== */
     public const string QuotaExceeded = "Shared:Quota:Exceeded";
 
-    /* ========================================
-     * DEVICE COMMAND QUEUE
-     * ======================================== */
-    public const string DeviceCommandNotClaimable = "Shared:DeviceCommand:NotClaimable";
-    public const string DeviceCommandAlreadyCompleted = "Shared:DeviceCommand:AlreadyCompleted";
-    public const string DeviceCommandNotResolvable = "Shared:DeviceCommand:NotResolvable";
-    public const string DeviceCommandLeaseLost = "Shared:DeviceCommand:LeaseLost";
-
-    /* ========================================
-     * SITE CONTROLLER (KUTU) KAYDI
-     * ======================================== */
-    public const string SiteControllerBoxNotActive = "Shared:SiteControllerBox:NotActive";
-    public const string SiteControllerBoxRevoked = "Shared:SiteControllerBox:Revoked";
-    public const string EnrollmentTokenAlreadyUsed = "Shared:EnrollmentToken:AlreadyUsed";
-    public const string EnrollmentTokenExpired = "Shared:EnrollmentToken:Expired";
-    public const string EnrollmentTokenInvalid = "Shared:EnrollmentToken:Invalid";
-    public const string SiteControllerBoxAlreadyExistsForBranch = "Shared:SiteControllerBox:AlreadyExistsForBranch";
 }

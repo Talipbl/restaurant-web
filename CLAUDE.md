@@ -39,7 +39,7 @@ dotnet test modules/restaurant.shared/Restaurant.Shared.Tests/Restaurant.Shared.
 ```
 
 Şema + seed: `dotnet run --project apps/Restaurant.Web -- --migrate-database`
-Yeni migration: `dotnet ef migrations add <Ad> --project shared/Restaurant.Persistence --startup-project apps/Restaurant.Web`
+Yeni migration: `dotnet ef migrations add <Ad> --project persistence/Restaurant.Persistence --startup-project apps/Restaurant.Web`
 
 ## Bağlam maliyeti
 
@@ -53,8 +53,15 @@ Yeni migration: `dotnet ef migrations add <Ad> --project shared/Restaurant.Persi
 
 - **İş kuralı `*Manager` domain servisinde**, AppService ince kalır. Testlerin ağırlığı
   `*.Tests/DomainServices` altında.
+- **Modül adı tekil, namespace gerekirse çoğul.** Klasör `restaurant.<tekil>`, proje
+  `Restaurant.<Tekil>.<Katman>`. Namespace ancak modülün kök adı bir entity adıyla
+  çakışıyorsa çoğullaşır (`Restaurant.Devices`, çünkü `Device` entity'si var); aksi hâlde
+  tekil kalır (`Restaurant.Order`). Ayrıntı ADR'de.
 - **HTTP controller elle yazılır.** ABP auto-routing kapalı; AppService yazmak endpoint
   üretmez. `*.HttpApi/Controllers` altına ekle ve Swagger'da gördüğünü doğrula.
+- **Shared'ın controller'ı iki projeye ayrılır.** Şube kutusunda görünmesi gereken uç nokta
+  `Restaurant.Shared.BranchBox.HttpApi`'ye; kiracı/host yönetimi `Restaurant.Shared.HttpApi`'de
+  kalır. İlkine eklemek o uç noktayı **şube LAN'ına açmak** demektir — bilinçli karar olsun.
 - **Mapping'de boilerplate yok.** Bire bir eşlemeler için tanım yazma, Mapster
   convention'ına güven; yalnız hesaplanmış/farklı isimli alanları tek bir `IRegister`'da
   tanımla. Kaynağı olmayan alana `Ignore` yazma. Çağrı yerlerinde daima

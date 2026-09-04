@@ -1,0 +1,26 @@
+{
+  "Culture": "en",
+  "Texts": {
+    "Devices:DeviceCommand:NotClaimable": "Device command cannot be claimed right now (status: {Status})",
+    "Devices:DeviceCommand:AlreadyCompleted": "Device command has already been completed (status: {Status})",
+    "Devices:DeviceCommand:NotResolvable": "Only commands with an unknown outcome can be reconciled (status: {Status})",
+    "Devices:DeviceCommand:LeaseLost": "The device command lease was taken over by another worker; the result was rejected",
+    "Devices:DeviceCommand:NotRenewable": "Only a command being processed can have its lease renewed (status: {Status})",
+    "Devices:DeviceCommand:NotReleasable": "Only a command being processed can have its lease released (status: {Status})",
+    "Devices:DeviceCommand:PayloadInvalid": "The device command payload could not be parsed (type: {CommandType})",
+    "Devices:Device:NotFound": "The device targeted by the command was not found",
+    "Devices:Device:AdapterNotFound": "No adapter is registered for the device driver (driver: {DriverKey})",
+    "Permission:BranchBoxes": "Site Controllers",
+    "Permission:BranchBoxes.Create": "Create",
+    "Permission:BranchBoxes.Update": "Edit",
+    "Permission:BranchBoxes.ManageCredentials": "Manage Credentials",
+    "Permission:BranchBoxes.Revoke": "Revoke Credentials",
+    "Devices:BranchBox:NotActive": "The box is not active (status: {Status})",
+    "Devices:BranchBox:Revoked": "The box credentials have been revoked",
+    "Devices:BranchBox:AlreadyExistsForBranch": "This branch already has an active box",
+    "Devices:EnrollmentToken:AlreadyUsed": "The enrollment token has already been used",
+    "Devices:EnrollmentToken:Expired": "The enrollment token has expired",
+    "Devices:EnrollmentToken:Invalid": "The enrollment token is invalid",
+    "Permission:Devices": "Devices"
+  }
+}

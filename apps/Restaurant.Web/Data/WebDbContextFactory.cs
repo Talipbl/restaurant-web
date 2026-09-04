@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
+using Restaurant.Persistence.Data;
+
 namespace Restaurant.Web.Data;
 
 public class WebDbContextFactory : IDesignTimeDbContextFactory<WebDbContext>
