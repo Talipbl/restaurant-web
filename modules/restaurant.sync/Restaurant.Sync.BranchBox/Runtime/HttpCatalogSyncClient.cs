@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Restaurant.Sync.Dtos;
+using Restaurant.Devices.Identity;
 using System;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -26,13 +27,16 @@ namespace Restaurant.Sync.Runtime
 
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly CatalogSyncOptions _options;
+        private readonly IBranchBoxIdentityStore _identityStore;
 
         public HttpCatalogSyncClient(
             IHttpClientFactory httpClientFactory,
-            IOptions<CatalogSyncOptions> options)
+            IOptions<CatalogSyncOptions> options,
+            IBranchBoxIdentityStore identityStore)
         {
             _httpClientFactory = httpClientFactory;
             _options = options.Value;
+            _identityStore = identityStore;
         }
 
         public async Task<CatalogSnapshotDto> FetchAsync(
@@ -44,13 +48,20 @@ namespace Restaurant.Sync.Runtime
                     .WithData("Reason", "CatalogSync yapılandırılmamış");
             }
 
+            var identity = await _identityStore.ReadAsync(cancellationToken);
+            if (identity == null || identity.IsRevoked || string.IsNullOrWhiteSpace(identity.Credential))
+            {
+                throw new BusinessException(SyncErrorCodes.CatalogSyncRejected)
+                    .WithData("Reason", "BranchBox kimliği provizyonlanmamış veya iptal edilmiş");
+            }
+
             var client = _httpClientFactory.CreateClient(HttpClientName);
             client.Timeout = _options.RequestTimeout;
 
             var request = new CatalogSyncRequestDto
             {
-                BoxId = _options.BoxId!.Value,
-                Credential = _options.Credential!,
+                BoxId = identity.BoxId,
+                Credential = identity.Credential,
                 Since = since
             };
 

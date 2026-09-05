@@ -26,7 +26,7 @@ builder.Configuration["BranchBox:OrganizationUnitId"] = BranchBoxTestData.Organi
 
 // Bilerek ulaşılamaz bir bulut adresi: kutunun açılışı, health ve yerel satış yüzeyi buluta
 // bağlanmayı gerektirmemelidir.
-builder.Configuration["Cloud:BaseUrl"] = "https://127.0.0.1:1";
+builder.Configuration["BranchBox:CloudAgent:CloudBaseUrl"] = "https://127.0.0.1:1";
 
 // Testler ASLA gerçek bir veritabanına yazmamalı. Kutunun appsettings.json'ı test çıktısına
 // kopyalandığı için buradaki bağlantı dizesi geliştirme veritabanını gösteriyordu; bir kez bu

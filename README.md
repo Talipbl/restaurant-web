@@ -218,7 +218,8 @@ root, database, configuration and BranchBox identity.
   -InstallRoot C:\ProgramData\Restaurant\BranchBox `
   -PackagePath ./artifacts/branchbox/Restaurant.BranchBox-1.5.0-win-x64.zip `
   -ConfigurationPath C:\secure\branchbox-appsettings.json `
-  -PublicKeyPath ./update-public.pem
+  -SigningKeyPath ./update-public.pem `
+  -EnrollmentTokenPath C:\secure\enrollment-token.txt
 
 ./etc/branchbox/uninstall-service.ps1
 ```
@@ -232,6 +233,20 @@ are available in `state/update-state.json`.
 
 The layout intentionally keeps `data/`, `identity/`, `config/`, `state/` and `backups/` outside
 `releases/<version>/`. Do not put the release private key anywhere under the installation root.
+
+BranchBox cloud enrollment is opt-in. Set `BranchBox:CloudAgent:Enabled=true`, provide the
+tenant-specific HTTPS `CloudBaseUrl`, and set `BranchBox:BoxId` in the persistent configuration.
+The installer copies the one-time token to `identity/enrollment-token.txt` only when neither an
+identity nor an installed token exists. A successful enrollment validates the returned tenant
+and organization-unit IDs, writes the encrypted credential atomically to
+`identity/branchbox-identity.json`, and removes the token. Re-running the installer never
+overwrites these files.
+
+If enrollment was accepted by the server but the process stopped before persisting the identity,
+the consumed token cannot be recovered because the server stores only the credential hash. The
+agent writes `identity/reprovision-required` and stops enrollment retries. Issue a new one-time
+token in the cloud, stop the service, remove that marker and the stale token, then rerun the
+installer with the new token. Never place a credential in `appsettings.json`.
 
 ## Deploying the application
 

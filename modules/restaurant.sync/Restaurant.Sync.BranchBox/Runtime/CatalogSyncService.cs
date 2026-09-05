@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Restaurant.Shared.Data;
+using Restaurant.Devices.Identity;
 using Restaurant.Sync.Entities;
 using System;
 using System.Linq;
@@ -27,15 +28,21 @@ namespace Restaurant.Sync.Runtime
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly CatalogSyncOptions _options;
+        private readonly IBranchBoxIdentityStore _identityStore;
+        private readonly IClock _clock;
 
         public ILogger<CatalogSyncService> Logger { get; set; }
 
         public CatalogSyncService(
             IServiceScopeFactory scopeFactory,
-            IOptions<CatalogSyncOptions> options)
+            IOptions<CatalogSyncOptions> options,
+            IBranchBoxIdentityStore identityStore,
+            IClock clock)
         {
             _scopeFactory = scopeFactory;
             _options = options.Value;
+            _identityStore = identityStore;
+            _clock = clock;
 
             Logger = NullLogger<CatalogSyncService>.Instance;
         }
@@ -50,6 +57,17 @@ namespace Restaurant.Sync.Runtime
             {
                 // Provizyonlanmamış kutu bir hata durumu değil: kurulum sırası budur.
                 return CatalogSyncResult.NotConfigured();
+            }
+
+            var identity = await _identityStore.ReadAsync(cancellationToken);
+            if (identity == null)
+            {
+                return CatalogSyncResult.NotConfigured();
+            }
+
+            if (identity.IsRevoked)
+            {
+                return CatalogSyncResult.Rejected(isRevoked: true);
             }
 
             var pages = 0;
@@ -77,6 +95,11 @@ namespace Restaurant.Sync.Runtime
 
                 if (!page.Accepted)
                 {
+                    if (page.IsRevoked)
+                    {
+                        await _identityStore.MarkRevokedAsync(_clock.Now, cancellationToken);
+                    }
+
                     var reason = page.IsRevoked ? "Kutu iptal edilmiş" : "Kutu tanınmadı";
                     await RecordFailureAsync(reason);
                     Logger.LogError("Katalog senkronu reddedildi: {Reason}", reason);

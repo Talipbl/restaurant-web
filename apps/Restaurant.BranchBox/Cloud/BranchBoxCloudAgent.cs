@@ -1,0 +1,241 @@
+using System.Net;
+using Microsoft.Extensions.Options;
+using Restaurant.Devices.Dtos;
+using Restaurant.Devices.Identity;
+
+namespace Restaurant.BranchBox.Cloud;
+
+public sealed class BranchBoxCloudAgent
+{
+    private readonly IBranchBoxCloudClient _client;
+    private readonly IBranchBoxIdentityStore _identityStore;
+    private readonly IBranchBoxHeartbeatCollector _collector;
+    private readonly BranchBoxRuntimeInfo _runtimeInfo;
+    private readonly BranchBoxOptions _boxOptions;
+    private readonly BranchBoxPaths _paths;
+    private readonly TimeProvider _timeProvider;
+    private string? _lastCloudError;
+
+    public BranchBoxCloudAgent(
+        IBranchBoxCloudClient client,
+        IBranchBoxIdentityStore identityStore,
+        IBranchBoxHeartbeatCollector collector,
+        BranchBoxRuntimeInfo runtimeInfo,
+        IOptions<BranchBoxOptions> boxOptions,
+        BranchBoxPaths paths,
+        TimeProvider timeProvider)
+    {
+        _client = client;
+        _identityStore = identityStore;
+        _collector = collector;
+        _runtimeInfo = runtimeInfo;
+        _boxOptions = boxOptions.Value;
+        _paths = paths;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task<BranchBoxCloudRunResult> RunOnceAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var identity = await _identityStore.ReadAsync(cancellationToken);
+            if (identity == null)
+            {
+                identity = await EnrollAsync(cancellationToken);
+                if (identity == null)
+                {
+                    return File.Exists(_paths.ReprovisionRequiredPath)
+                        ? BranchBoxCloudRunResult.ReprovisionRequired()
+                        : BranchBoxCloudRunResult.NotProvisioned();
+                }
+            }
+            else
+            {
+                TryDeleteEnrollmentToken();
+            }
+
+            if (identity.IsRevoked)
+            {
+                return BranchBoxCloudRunResult.Revoked();
+            }
+
+            var telemetry = await _collector.CollectAsync(
+                _lastCloudError,
+                identity.Credential,
+                cancellationToken);
+            var result = await _client.HeartbeatAsync(new BranchBoxHeartbeatDto
+            {
+                BoxId = identity.BoxId,
+                Credential = identity.Credential,
+                Version = _runtimeInfo.Version,
+                OperatingSystem = Truncate(_runtimeInfo.OperatingSystem, 128),
+                QueueDepth = telemetry.QueueDepth,
+                TerminalCount = telemetry.TerminalCount,
+                CatalogVersion = telemetry.CatalogVersion,
+                CatalogLastSuccessAt = telemetry.CatalogLastSuccessAt,
+                CatalogLastAttemptAt = telemetry.CatalogLastAttemptAt,
+                CatalogAgeSeconds = telemetry.CatalogAgeSeconds,
+                IsCatalogStale = telemetry.IsCatalogStale,
+                CatalogConsecutiveFailureCount = telemetry.CatalogConsecutiveFailureCount,
+                LastErrorSummary = telemetry.LastErrorSummary
+            }, cancellationToken);
+
+            if (result.IsRevoked)
+            {
+                await _identityStore.MarkRevokedAsync(
+                    _timeProvider.GetUtcNow().UtcDateTime,
+                    cancellationToken);
+                _lastCloudError = null;
+                return BranchBoxCloudRunResult.Revoked();
+            }
+
+            if (!result.Accepted)
+            {
+                _lastCloudError = "Bulut BranchBox kimliğini kabul etmedi";
+                return BranchBoxCloudRunResult.Rejected();
+            }
+
+            _lastCloudError = null;
+            return BranchBoxCloudRunResult.Success();
+        }
+        catch (BranchBoxIdentityException exception)
+        {
+            _lastCloudError = exception.Message;
+            return BranchBoxCloudRunResult.ReprovisionRequired();
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            _lastCloudError = "Bulut isteği zaman aşımına uğradı";
+            return BranchBoxCloudRunResult.TransientFailure(_lastCloudError);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _lastCloudError = SafeError(exception);
+            return BranchBoxCloudRunResult.TransientFailure(_lastCloudError);
+        }
+    }
+
+    private async Task<BranchBoxIdentity?> EnrollAsync(CancellationToken cancellationToken)
+    {
+        if (File.Exists(_paths.ReprovisionRequiredPath) || !File.Exists(_paths.EnrollmentTokenPath))
+        {
+            return null;
+        }
+
+        if (!Guid.TryParse(_boxOptions.BoxId, out var boxId) || boxId == Guid.Empty)
+        {
+            await MarkReprovisionRequiredAsync("BoxId yapılandırması geçersiz.", cancellationToken);
+            return null;
+        }
+
+        var token = (await File.ReadAllTextAsync(_paths.EnrollmentTokenPath, cancellationToken)).Trim();
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            await MarkReprovisionRequiredAsync("Enrollment token dosyası boş.", cancellationToken);
+            return null;
+        }
+
+        EnrollBranchBoxResultDto result;
+        try
+        {
+            result = await _client.EnrollAsync(new EnrollBranchBoxDto
+            {
+                BoxId = boxId,
+                EnrollmentToken = token
+            }, cancellationToken);
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError)
+        {
+            await MarkReprovisionRequiredAsync(
+                "Enrollment reddedildi; yeni tek kullanımlık token gerekiyor.",
+                cancellationToken);
+            return null;
+        }
+
+        if (result.BoxId != boxId
+            || result.TenantId != _boxOptions.TenantId
+            || result.OrganizationUnitId != _boxOptions.OrganizationUnitId
+            || string.IsNullOrWhiteSpace(result.Credential))
+        {
+            await MarkReprovisionRequiredAsync(
+                "Enrollment cevabındaki kiracı veya şube kapsamı yerel yapılandırmayla eşleşmiyor.",
+                cancellationToken);
+            return null;
+        }
+
+        var identity = new BranchBoxIdentity
+        {
+            BoxId = result.BoxId,
+            TenantId = _boxOptions.TenantId,
+            OrganizationUnitId = _boxOptions.OrganizationUnitId,
+            Credential = result.Credential,
+            ProvisionedAt = _timeProvider.GetUtcNow().UtcDateTime
+        };
+        await _identityStore.SaveAsync(identity, cancellationToken);
+        TryDeleteEnrollmentToken();
+        return identity;
+    }
+
+    private async Task MarkReprovisionRequiredAsync(string reason, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(_paths.IdentityDirectory);
+        await File.WriteAllTextAsync(_paths.ReprovisionRequiredPath, reason, cancellationToken);
+    }
+
+    private void TryDeleteEnrollmentToken()
+    {
+        try
+        {
+            if (File.Exists(_paths.EnrollmentTokenPath))
+            {
+                File.Delete(_paths.EnrollmentTokenPath);
+            }
+        }
+        catch (IOException)
+        {
+            // Kimlik kalıcılaştı; token bir sonraki turda tekrar temizlenecek.
+        }
+    }
+
+    private static string SafeError(Exception exception) =>
+        exception switch
+        {
+            HttpRequestException { StatusCode: { } statusCode } => $"Bulut HTTP hatası: {(int)statusCode}",
+            HttpRequestException => "Buluta bağlanılamadı",
+            TaskCanceledException => "Bulut isteği zaman aşımına uğradı",
+            _ => $"Bulut ajanı hatası: {exception.GetType().Name}"
+        };
+
+    private static string Truncate(string value, int maximumLength) =>
+        value.Length <= maximumLength ? value : value[..maximumLength];
+}
+
+public sealed class BranchBoxCloudRunResult
+{
+    private BranchBoxCloudRunResult(BranchBoxCloudRunStatus status, string? error = null)
+    {
+        Status = status;
+        Error = error;
+    }
+
+    public BranchBoxCloudRunStatus Status { get; }
+    public string? Error { get; }
+    public bool IsSuccess => Status == BranchBoxCloudRunStatus.Success;
+
+    public static BranchBoxCloudRunResult Success() => new(BranchBoxCloudRunStatus.Success);
+    public static BranchBoxCloudRunResult NotProvisioned() => new(BranchBoxCloudRunStatus.NotProvisioned);
+    public static BranchBoxCloudRunResult ReprovisionRequired() => new(BranchBoxCloudRunStatus.ReprovisionRequired);
+    public static BranchBoxCloudRunResult Rejected() => new(BranchBoxCloudRunStatus.Rejected);
+    public static BranchBoxCloudRunResult Revoked() => new(BranchBoxCloudRunStatus.Revoked);
+    public static BranchBoxCloudRunResult TransientFailure(string error) => new(BranchBoxCloudRunStatus.TransientFailure, error);
+}
+
+public enum BranchBoxCloudRunStatus
+{
+    Success,
+    NotProvisioned,
+    TransientFailure,
+    Rejected,
+    ReprovisionRequired,
+    Revoked
+}

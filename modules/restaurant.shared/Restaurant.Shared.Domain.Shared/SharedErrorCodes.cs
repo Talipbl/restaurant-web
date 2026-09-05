@@ -45,6 +45,9 @@ public static class SharedErrorCodes
     public const string BusinessDayAlreadyClosed = "Shared:BusinessDay:AlreadyClosed";
     public const string BusinessDayInvalidStartHour = "Shared:BusinessDay:InvalidStartHour";
 
+    /// <summary>İptal edilmiş BranchBox kimliğiyle yeni iş günü açılamaz.</summary>
+    public const string BusinessDayBranchBoxRevoked = "Shared:BusinessDay:BranchBoxRevoked";
+
     /// <summary>Açık kasa oturumu varken gün sonu alınamaz.</summary>
     public const string BusinessDayHasOpenCashSessions = "Shared:BusinessDay:HasOpenCashSessions";
 

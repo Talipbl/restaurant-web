@@ -36,6 +36,18 @@ namespace Restaurant.Devices.Dtos
 
         public string? LastErrorSummary { get; set; }
 
+        public DateTime? CatalogVersion { get; set; }
+
+        public DateTime? CatalogLastSuccessAt { get; set; }
+
+        public DateTime? CatalogLastAttemptAt { get; set; }
+
+        public long? CatalogAgeSeconds { get; set; }
+
+        public bool IsCatalogStale { get; set; }
+
+        public int CatalogConsecutiveFailureCount { get; set; }
+
         public DateTime? RevokedAt { get; set; }
 
         public string? RevokeReason { get; set; }
@@ -95,6 +107,22 @@ namespace Restaurant.Devices.Dtos
     }
 
     /// <summary>
+    /// Başarılı provizyon sonucu. Sunucudaki kapsam ayrıca döner; kutu bu değerleri kendi sabit
+    /// yapılandırmasıyla doğrulamadan kimlik sırrını kalıcılaştırmamalıdır.
+    /// </summary>
+    public class EnrollBranchBoxResultDto
+    {
+        public Guid BoxId { get; set; }
+
+        public Guid? TenantId { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        [DisableAuditing]
+        public string Credential { get; set; }
+    }
+
+    /// <summary>
     /// Kutunun sağlık bildirimi. Heartbeat **komut taşımaz**: kuyruk kutudadır ve buluttan
     /// çekilmez (bkz. ADR.md). Buraya gelen yalnızca durumdur.
     /// </summary>
@@ -114,9 +142,25 @@ namespace Restaurant.Devices.Dtos
         [StringLength(128)]
         public string? OperatingSystem { get; set; }
 
+        [Range(0, int.MaxValue)]
         public int QueueDepth { get; set; }
 
+        [Range(0, int.MaxValue)]
         public int TerminalCount { get; set; }
+
+        public DateTime? CatalogVersion { get; set; }
+
+        public DateTime? CatalogLastSuccessAt { get; set; }
+
+        public DateTime? CatalogLastAttemptAt { get; set; }
+
+        [Range(0, long.MaxValue)]
+        public long? CatalogAgeSeconds { get; set; }
+
+        public bool IsCatalogStale { get; set; }
+
+        [Range(0, int.MaxValue)]
+        public int CatalogConsecutiveFailureCount { get; set; }
 
         [StringLength(1024)]
         public string? LastErrorSummary { get; set; }

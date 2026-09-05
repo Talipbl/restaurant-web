@@ -1,0 +1,148 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Restaurant.Devices.Entities;
+using Restaurant.Devices.Runtime;
+using Restaurant.Shared.Data;
+using Restaurant.Sync.Runtime;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.Uow;
+
+namespace Restaurant.BranchBox.Cloud;
+
+public interface IBranchBoxHeartbeatCollector
+{
+    Task<BranchBoxHeartbeatSnapshot> CollectAsync(
+        string? lastCloudError,
+        string credential,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
+{
+    private readonly IQueueDepthProvider _queueDepthProvider;
+    private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BranchBoxOptions _boxOptions;
+    private readonly ILogger<BranchBoxHeartbeatCollector> _logger;
+
+    public BranchBoxHeartbeatCollector(
+        IQueueDepthProvider queueDepthProvider,
+        ICatalogFreshnessProvider catalogFreshnessProvider,
+        IServiceScopeFactory scopeFactory,
+        Microsoft.Extensions.Options.IOptions<BranchBoxOptions> boxOptions,
+        ILogger<BranchBoxHeartbeatCollector> logger)
+    {
+        _queueDepthProvider = queueDepthProvider;
+        _catalogFreshnessProvider = catalogFreshnessProvider;
+        _scopeFactory = scopeFactory;
+        _boxOptions = boxOptions.Value;
+        _logger = logger;
+    }
+
+    public async Task<BranchBoxHeartbeatSnapshot> CollectAsync(
+        string? lastCloudError,
+        string credential,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = new List<string>();
+        var queueDepth = 0;
+        var terminalCount = 0;
+        CatalogFreshnessDto? catalog = null;
+
+        try
+        {
+            queueDepth = await _queueDepthProvider.GetQueueDepthAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errors.Add("Cihaz kuyruğu okunamadı");
+            _logger.LogWarning("Heartbeat için cihaz kuyruğu okunamadı: {ExceptionType}", exception.GetType().Name);
+        }
+
+        try
+        {
+            terminalCount = await GetTerminalCountAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errors.Add("Terminal sayısı okunamadı");
+            _logger.LogWarning("Heartbeat için terminal sayısı okunamadı: {ExceptionType}", exception.GetType().Name);
+        }
+
+        try
+        {
+            catalog = await _catalogFreshnessProvider.GetAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errors.Add("Katalog sağlığı okunamadı");
+            _logger.LogWarning("Heartbeat için katalog sağlığı okunamadı: {ExceptionType}", exception.GetType().Name);
+        }
+
+        AddSanitized(errors, catalog?.LastError, credential);
+        AddSanitized(errors, lastCloudError, credential);
+
+        return new BranchBoxHeartbeatSnapshot
+        {
+            QueueDepth = Math.Max(0, queueDepth),
+            TerminalCount = Math.Max(0, terminalCount),
+            CatalogVersion = catalog?.CatalogVersion,
+            CatalogLastSuccessAt = catalog?.LastSuccessAt,
+            CatalogLastAttemptAt = catalog?.LastAttemptAt,
+            CatalogAgeSeconds = catalog?.Age is { } age
+                ? Math.Max(0, (long)age.TotalSeconds)
+                : null,
+            IsCatalogStale = catalog?.IsStale ?? true,
+            CatalogConsecutiveFailureCount = Math.Max(0, catalog?.ConsecutiveFailureCount ?? 0),
+            LastErrorSummary = errors.Count == 0 ? null : Truncate(string.Join("; ", errors), 1024)
+        };
+    }
+
+    private async Task<int> GetTerminalCountAsync()
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var provider = scope.ServiceProvider;
+        var currentTenant = provider.GetRequiredService<ICurrentTenant>();
+        var currentOu = provider.GetRequiredService<ICurrentOrganizationUnit>();
+        var uowManager = provider.GetRequiredService<IUnitOfWorkManager>();
+
+        using (currentTenant.Change(_boxOptions.TenantId))
+        {
+            currentOu.Change(_boxOptions.OrganizationUnitId);
+            using var uow = uowManager.Begin(requiresNew: true);
+            var repository = provider.GetRequiredService<IRepository<HardwareTerminal, Guid>>();
+            var count = await repository.CountAsync(x =>
+                x.OrganizationUnitId == _boxOptions.OrganizationUnitId && x.IsEnabled);
+            await uow.CompleteAsync();
+            return checked((int)count);
+        }
+    }
+
+    private static void AddSanitized(ICollection<string> errors, string? value, string credential)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        var sanitized = value.Replace(credential, "[SECRET]", StringComparison.Ordinal);
+        errors.Add(Truncate(sanitized, 512));
+    }
+
+    private static string Truncate(string value, int maximumLength) =>
+        value.Length <= maximumLength ? value : value[..maximumLength];
+}
+
+public sealed class BranchBoxHeartbeatSnapshot
+{
+    public int QueueDepth { get; init; }
+    public int TerminalCount { get; init; }
+    public DateTime? CatalogVersion { get; init; }
+    public DateTime? CatalogLastSuccessAt { get; init; }
+    public DateTime? CatalogLastAttemptAt { get; init; }
+    public long? CatalogAgeSeconds { get; init; }
+    public bool IsCatalogStale { get; init; }
+    public int CatalogConsecutiveFailureCount { get; init; }
+    public string? LastErrorSummary { get; init; }
+}

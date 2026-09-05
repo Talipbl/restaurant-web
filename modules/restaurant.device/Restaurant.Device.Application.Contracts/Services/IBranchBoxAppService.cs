@@ -42,7 +42,7 @@ namespace Restaurant.Devices.Services
          * ======================================== */
 
         /// <summary>Kutu, elindeki provizyon token'ıyla kalıcı kimlik sırrını alır.</summary>
-        Task<BranchBoxSecretDto> EnrollAsync(EnrollBranchBoxDto input);
+        Task<EnrollBranchBoxResultDto> EnrollAsync(EnrollBranchBoxDto input);
 
         /// <summary>Kutunun sağlık bildirimi. Komut taşımaz; yalnızca durum taşır.</summary>
         Task<BranchBoxHeartbeatResultDto> HeartbeatAsync(BranchBoxHeartbeatDto input);

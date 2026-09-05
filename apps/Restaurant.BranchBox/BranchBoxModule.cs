@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
@@ -19,6 +20,8 @@ using Restaurant.Shared.Data;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.BranchBox.Middlewares;
+using Restaurant.BranchBox.Cloud;
+using Restaurant.Devices.Identity;
 using Restaurant.Persistence.Data;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
@@ -121,9 +124,39 @@ public class BranchBoxModule : AbpModule
         context.Services.Configure<BranchBoxOptions>(
             configuration.GetSection(BranchBoxOptions.SectionName));
 
+        var cloudOptions = new BranchBoxCloudAgentOptions();
+        configuration.GetSection(BranchBoxCloudAgentOptions.SectionName).Bind(cloudOptions);
+        cloudOptions.Validate();
+        context.Services.Configure<BranchBoxCloudAgentOptions>(
+            configuration.GetSection(BranchBoxCloudAgentOptions.SectionName));
+
+        var paths = new BranchBoxPaths(Microsoft.Extensions.Options.Options.Create(cloudOptions));
+        Directory.CreateDirectory(paths.DataProtectionKeysPath);
+        var dataProtection = context.Services
+            .AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(paths.DataProtectionKeysPath))
+            .SetApplicationName("Restaurant.BranchBox");
+        if (OperatingSystem.IsWindows())
+        {
+            dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
+        }
+
+        context.Services.AddSingleton(paths);
+        context.Services.Replace(
+            ServiceDescriptor.Singleton<IBranchBoxIdentityStore, FileBranchBoxIdentityStore>());
+        context.Services.Replace(
+            ServiceDescriptor.Transient<IBusinessDayOpeningPolicy, BranchBoxBusinessDayOpeningPolicy>());
+        context.Services.TryAddSingleton(TimeProvider.System);
+        context.Services.AddSingleton<BranchBoxRuntimeInfo>();
+        context.Services.AddTransient<IBranchBoxHeartbeatCollector, BranchBoxHeartbeatCollector>();
+        context.Services.AddTransient<IBranchBoxCloudClient, BranchBoxCloudClient>();
+        context.Services.AddTransient<BranchBoxCloudAgent>();
+        context.Services.AddHttpClient(BranchBoxCloudClient.HttpClientName);
+        context.Services.AddHostedService<BranchBoxCloudWorker>();
+
         ConfigureDatabase(context);
         ConfigureDeviceRuntime(context, options);
-        ConfigureCatalogSync(context, options);
+        ConfigureCatalogSync(context, options, cloudOptions);
 
         // bkz. REST-307 - sertifika sağlayıcısı. Program.cs onu Kestrel'e bağlarken zaten
         // kaydeder; TryAdd, o örneğin KORUNMASINI sağlar (aynı dosyayı iki ayrı önbellekle okuyan
@@ -185,7 +218,10 @@ public class BranchBoxModule : AbpModule
     /// çekmesine kapı açardı. Kutu kimliği (BoxId) ise senkron ayarında da bulunabilir çünkü
     /// provizyon sonrası oraya yazılır.
     /// </summary>
-    private void ConfigureCatalogSync(ServiceConfigurationContext context, BranchBoxOptions boxOptions)
+    private void ConfigureCatalogSync(
+        ServiceConfigurationContext context,
+        BranchBoxOptions boxOptions,
+        BranchBoxCloudAgentOptions cloudOptions)
     {
         var configuration = context.Services.GetConfiguration();
 
@@ -195,12 +231,7 @@ public class BranchBoxModule : AbpModule
 
             syncOptions.TenantId = boxOptions.TenantId;
             syncOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
-
-            // Kutu kimliği tek bir yerde tanımlıysa oradan gelsin.
-            if (!syncOptions.BoxId.HasValue && Guid.TryParse(boxOptions.BoxId, out var boxId))
-            {
-                syncOptions.BoxId = boxId;
-            }
+            syncOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
         });
 
         context.Services.AddHttpClient(HttpCatalogSyncClient.HttpClientName);

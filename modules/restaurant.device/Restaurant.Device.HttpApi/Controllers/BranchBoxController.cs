@@ -86,7 +86,7 @@ namespace Restaurant.Devices.Controllers
         /// <summary>Kutu, provizyon token'ıyla kalıcı kimlik sırrını alır. Kullanıcı oturumu gerektirmez.</summary>
         [HttpPost("enroll")]
         [DisableAuditing]
-        public Task<BranchBoxSecretDto> EnrollAsync([FromBody] EnrollBranchBoxDto input)
+        public Task<EnrollBranchBoxResultDto> EnrollAsync([FromBody] EnrollBranchBoxDto input)
         {
             return _branchBoxBoxAppService.EnrollAsync(input);
         }

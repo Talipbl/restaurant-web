@@ -17,6 +17,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Sync.Application.Contracts\Restaurant.Sync.Application.Contracts.csproj" />
     <ProjectReference Include="..\Restaurant.Sync.Domain\Restaurant.Sync.Domain.csproj" />
+    <!-- Sync, modüller üstü orkestrasyon katmanı olarak kutunun kalıcı kimlik sözleşmesini okur. -->
+    <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.BranchBox\Restaurant.Device.BranchBox.csproj" />
     <!-- Katalog EF seviyesinde yazılıyor (kutuda salt kopya), bu yüzden Product'ın EF katmanı
          gerekiyor - bkz. CatalogSnapshotApplier. -->
     <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />

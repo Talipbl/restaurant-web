@@ -123,6 +123,15 @@ tek örnek üzerinden request başına ayrı değer taşıyarak bunu çözer.
 Grafikte `CurrentOrganizationUnit.Change` fan-in = 202 ile en yoğun düğüm; bu
 sözleşme kırılırsa etkisi her yere yayılır.
 
+**`Change` geri alınamaz.** `ICurrentTenant.Change`'in aksine imza `void`'dir, kapsam
+döndürmez: set edilen değer o async akışta kalır. HTTP isteğinde bu doğru davranıştır
+(middleware başta set eder, istek biter). Arka plan worker'ında ise akış süreç ömrü
+kadar yaşar — `Change` çağıran bir worker turu, ambient şubeyi sonraki turlara ve o
+akışta çalışan her şeye devreder. Kutuda tek şube olduğu için bugün zararsızdır
+(`BranchBoxHeartbeatCollector.GetTerminalCountAsync`), ama çok şubeli bir host'ta
+worker'dan `Change` çağırmak sızıntı üretir; oradaki doğru yol her tur için ayrı
+scope'ta değeri açıkça set etmektir.
+
 ### İstek hattı (WebModule.OnApplicationInitialization)
 
 ```
@@ -271,6 +280,19 @@ döner". İkincisi daha az tehlikeli ama daha sinsidir.
 tenant ve şube sınırı hem kutuda hem bulutta doğrulanır. Komutlar imzalı, süreli
 ve tekrar oynatmaya karşı korumalıdır.
 
+Kalıcı credential'ın tek kaynağı kurulum kökündeki `identity/branchbox-identity.json`
+dosyasıdır; appsettings veya release dizininde ikinci bir kopya tutulmaz. Credential dosyada
+ASP.NET Core Data Protection ile şifrelenir; Windows servisinde anahtarlar Local Machine DPAPI
+ile korunur. Kimlik ve revoke durumu immutable release dizinlerinin dışında kaldığı için
+güncelleme ve yeniden başlatma sırasında korunur.
+
+**Her kutu bir kiracıya bağlıdır; host seviyesinde kutu yoktur.** Kutu, enrollment cevabındaki
+tenant ve şube kimliğini kendi sabit yapılandırmasıyla karşılaştırır ve eşleşmezse credential'ı
+kalıcılaştırmaz. `BranchBoxOptions.TenantId` nullable değildir, dolayısıyla kiracısız (host)
+bir kutu bu karşılaştırmayı hiçbir zaman geçemez — böyle bir kutu enroll olmak yerine sessizce
+`reprovision-required` durumuna düşer. Bu bilinçli bir kısıttır: kutu şubede çalışan bir
+kiracı cihazıdır, host yönetim yüzeyi değildir.
+
 **Kullanıcı kimliği — kesintide PIN yerelde doğrulanır.** Kullanıcı listesi ve
 `UserPin.PinHash` kutuya replike edilir; internet kesikken giriş PIN ile yerelde
 doğrulanır. Parola ile tam giriş yalnızca çevrimiçidir ve **parola hash'i kutuya
@@ -296,8 +318,10 @@ da yanlış şubeye kurulmuş bir kutunun fark edilmesi olabilir.
 Çevrimdışı olmak normal ve beklenen durumdur ("buluta ulaşamıyorum"); revoke bilinçli
 bir karardır ("bulut beni tanımıyor"). İkisi farklı tepki doğurur.
 
-**Karar:** revoke haberi kutuya ulaştığında kutu **açık vardiyayı tamamlar, vardiya
-kapandıktan sonra yeniden açılmaz.**
+**Karar:** ayrı bir Shift aggregate'i olmadığı için sınır `BusinessDay`'dir. Revoke haberi
+kutuya ulaştığında kutu **açık iş gününü, siparişleri ve kasa oturumlarını tamamlayabilir;
+iş günü kapandıktan sonra yenisini açamaz.** Bu kontrol AppService'te değil
+`BusinessDayManager`'ın çağırdığı host politikasıyla uygulanır.
 
 Gerekçe: revoke bulut tarafında kolaydır ama kutunun asıl işi LAN'dadır ve orada buluta
 ihtiyacı yoktur — revoke edilmiş bir kutu şubede satış yapmaya devam edebilir. Karşı
@@ -459,6 +483,7 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-05 | Tek-yazar otoritesi vardiya ve iş gününe de genişletildi: `CashSession` ve `BusinessDay` de şube-yazarlıdır (`BranchOwnedAggregateRoot`). Sahiplik **açılışta** alınır, kontrol AppService'te değil **domain manager'ında** yapılır (kutunun senkron replay'i manager'ı doğrudan çağırır). Sipariş aksine **manuel devir yoktur**: vardiya/gün şubede açılıp şubede kapanır, merkezin devralması diye bir akış yok — olsaydı kutu ağdan kopukken merkez şubenin kasasını devralabilirdi (REST-295) | Kabul |
 | 2026-09-05 | Sipariş, açıldığı andaki katalog sürümüyle **bir kez** damgalanır (`Order.CatalogVersion`); bulutta `null`'dır çünkü bulut kataloğun kaynağıdır. Sürümü Order'ın tanımladığı `ICatalogVersionProvider` dikişi verir — Order senkronu tanımaz, kutu varsayılanı kendi sağlayıcısıyla değiştirir. Merkezde pasifleşen ürün yeni satıra eklenemez ama açık adisyondaki satır korunur; satır detayı soft-delete filtresi KAPALI okunur, yoksa kaldırılan ürünün satırı okunamaz hâle gelirdi (REST-296) | Kabul |
 | 2026-09-05 | Kutuya inen aggregate'lerin **owned koleksiyonları birleştirilmez, bütün olarak yenilenir** (kampanyanın varyant/kategori/menü bağları, menünün kanal listesi). İlişki satırlarının kimliği bulutta ve kutuda farklıdır — audit taşımadıkları için eşleştirilemezler; kök zaten bütün olarak geldiğinden doğru olan çocukları da bütün olarak değiştirmektir. Menü/kampanyanın şube listesi snapshot'ta taşınmaz, kutu onu kendi şubesiyle doldurur: boş bırakmak "tüm şubelerde geçerli" demek olurdu ve bulutun kararını sessizce genişletirdi (REST-296) | Kabul |
+| 2026-09-05 | BranchBox credential'ının tek kaynağı release dışındaki DPAPI korumalı `identity/branchbox-identity.json` dosyasıdır. Enrollment cevabındaki tenant/OU yerel sabit kapsamla eşleşmeden credential kabul edilmez. Revoke kalıcıdır ve ayrı Shift modeli olmadığı için sınır `BusinessDay`'dir: açık gün kapanabilir, yenisi açılamaz (REST-317) | Kabul |
 | 2026-09-05 | **Katalog kutuda salt kopyadır**: buluttan inen snapshot domain metotlarından değil EF seviyesinden (alan alan `CurrentValues.SetValues`) yazılır. Invariant'lar bulutta zorlanır; kutuda ikinci kez zorlamak, merkezde geçerli sayılmış bir kaydın şubede sessizce reddedilip eski fiyatla satılmasına yol açardı. Silinen kayıt fiziksel olarak kaldırılmaz, `IsDeleted` işaretlenir — açık adisyondaki satır bozulmasın (REST-296) | Kabul |
 | 2026-09-05 | Katalog deltasının birimi **aggregate root**'tur: `CampaignProductVariant`, `MenuOrganizationUnit` gibi ilişki tabloları `OwnsMany` ile map'lendiği için audit alanı taşımaz ve kendi başlarına "ne zaman değişti"ye cevap veremez. Kök değişince çocukları bütün olarak gider; karşılığında ilişki değişiminde kökün `LastModificationTime`'ı güncellenmek zorundadır (REST-296) | Kabul |
 

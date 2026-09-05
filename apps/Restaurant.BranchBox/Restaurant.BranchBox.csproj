@@ -11,6 +11,7 @@
         <NoWarn>$(NoWarn);CS1591</NoWarn>
         <!-- Kutu bir Windows servisi olarak koşar; oturum açmış kullanıcı gerektirmez. -->
         <OutputType>Exe</OutputType>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
 
     <ItemGroup>

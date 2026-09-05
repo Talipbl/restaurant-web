@@ -40,7 +40,7 @@ namespace Restaurant.Sync.Runtime
                 // Provizyonlanmamış kutu sessizce beklemez, bunu SÖYLER: "katalog hiç gelmiyor"
                 // sorununun en sık sebebi eksik yapılandırmadır ve loglanmazsa fark edilmez.
                 Logger.LogWarning(
-                    "Katalog senkronu yapılandırılmadığı için başlatılmadı (CloudBaseUrl/BoxId/Credential).");
+                    "Katalog senkronu yapılandırılmadığı için başlatılmadı (CloudBaseUrl).");
                 return;
             }
 
@@ -54,7 +54,11 @@ namespace Restaurant.Sync.Runtime
                 {
                     var result = await _syncService.RunOnceAsync(stoppingToken);
 
-                    if (result.IsSuccess)
+                    if (!result.IsConfigured)
+                    {
+                        delay = _options.ProvisioningPollInterval;
+                    }
+                    else if (result.IsSuccess)
                     {
                         failureDelay = _options.BaseRetryDelay;
                         delay = _options.Interval;

@@ -66,12 +66,18 @@ try {
         $versionJson,
         ([System.Text.UTF8Encoding]::new($false)))
 
-    dotnet publish $branchBoxProject -c Release -r $RuntimeIdentifier --self-contained false -o $payloadPath /p:Version=$Version /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    dotnet publish $branchBoxProject -c Release -r $RuntimeIdentifier --self-contained false -o $payloadPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "BranchBox publish başarısız oldu." }
 
-    dotnet publish $updaterProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/updater") /p:Version=$Version /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    $publishedExecutable = Join-Path $payloadPath "Restaurant.BranchBox.exe"
+    $publishedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($publishedExecutable).ProductVersion
+    if ($publishedVersion -ne $Version) {
+        throw "BranchBox assembly sürümü paket sürümüyle eşleşmiyor. Beklenen=$Version; Gerçek=$publishedVersion"
+    }
+
+    dotnet publish $updaterProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/updater") /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "Updater publish başarısız oldu." }
-    dotnet publish $bootstrapperProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/bootstrapper") /p:Version=$Version /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    dotnet publish $bootstrapperProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/bootstrapper") /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "Bootstrapper publish başarısız oldu." }
 
     $manifestJson = [ordered]@{

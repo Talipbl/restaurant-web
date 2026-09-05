@@ -76,6 +76,8 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
         typeof(BranchBoxHeartbeatDto).GetProperty(nameof(BranchBoxHeartbeatDto.Credential))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        typeof(EnrollBranchBoxResultDto).GetProperty(nameof(EnrollBranchBoxResultDto.Credential))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
 
         typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.EnrollAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();

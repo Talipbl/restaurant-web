@@ -38,6 +38,7 @@ public sealed class BranchBoxProcessWorker : BackgroundService
             };
             startInfo.Environment["RESTAURANT_BRANCHBOX_CONFIG"] = _options.ConfigPath;
             startInfo.Environment["RESTAURANT_BRANCHBOX_SHUTDOWN_PIPE"] = _options.ShutdownPipeName;
+            startInfo.Environment["RESTAURANT_BRANCHBOX_ROOT"] = _options.RootPath;
 
             _child = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("BranchBox child process başlatılamadı.");

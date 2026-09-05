@@ -4,6 +4,8 @@ using Restaurant.Devices.Services;
 using Shouldly;
 using System;
 using System.Threading.Tasks;
+using Volo.Abp.Domain.Entities;
+using Volo.Abp.MultiTenancy;
 using Xunit;
 
 namespace Restaurant.Devices.Tests.ApplicationServices;
@@ -49,14 +51,24 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 EnrollmentToken = token.Secret
             });
 
+            enrolled.BoxId.ShouldBe(box.Id);
+            enrolled.TenantId.ShouldBeNull();
+            enrolled.OrganizationUnitId.ShouldBe(box.OrganizationUnitId);
+
             var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
             {
                 BoxId = box.Id,
-                Credential = enrolled.Secret,
+                Credential = enrolled.Credential,
                 Version = "1.0.0",
                 OperatingSystem = "Windows 11",
                 QueueDepth = 3,
-                TerminalCount = 2
+                TerminalCount = 2,
+                CatalogVersion = new DateTime(2026, 9, 5, 8, 0, 0, DateTimeKind.Utc),
+                CatalogLastSuccessAt = new DateTime(2026, 9, 5, 8, 1, 0, DateTimeKind.Utc),
+                CatalogLastAttemptAt = new DateTime(2026, 9, 5, 8, 2, 0, DateTimeKind.Utc),
+                CatalogAgeSeconds = 60,
+                IsCatalogStale = false,
+                CatalogConsecutiveFailureCount = 0
             });
 
             result.Accepted.ShouldBeTrue();
@@ -67,6 +79,8 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             reloaded.IsOnline.ShouldBeTrue();
             reloaded.LastQueueDepth.ShouldBe(3);
             reloaded.ReportedVersion.ShouldBe("1.0.0");
+            reloaded.CatalogAgeSeconds.ShouldBe(60);
+            reloaded.CatalogVersion.ShouldBe(new DateTime(2026, 9, 5, 8, 0, 0, DateTimeKind.Utc));
         });
     }
 
@@ -122,7 +136,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
             {
                 BoxId = box.Id,
-                Credential = enrolled.Secret
+                Credential = enrolled.Credential
             });
 
             result.Accepted.ShouldBeFalse();
@@ -145,6 +159,43 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             result.Accepted.ShouldBeFalse();
             result.IsRevoked.ShouldBeFalse();
         });
+    }
+
+    [Fact]
+    public async Task Enrollment_And_Heartbeat_Should_Not_Cross_Tenant_Boundary()
+    {
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+        Guid boxId = Guid.Empty;
+        string token = string.Empty;
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+
+        using (currentTenant.Change(tenantA))
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var box = await CreateBoxAsync("Kiracı A Kutusu");
+                boxId = box.Id;
+                token = (await _appService.IssueEnrollmentTokenAsync(box.Id)).Secret;
+            });
+        }
+
+        using (currentTenant.Change(tenantB))
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                await Should.ThrowAsync<EntityNotFoundException>(() => _appService.EnrollAsync(
+                    new EnrollBranchBoxDto { BoxId = boxId, EnrollmentToken = token }));
+
+                var heartbeat = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
+                {
+                    BoxId = boxId,
+                    Credential = "credential"
+                });
+                heartbeat.Accepted.ShouldBeFalse();
+                heartbeat.IsRevoked.ShouldBeFalse();
+            });
+        }
     }
 
     [Fact]

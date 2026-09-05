@@ -141,13 +141,19 @@ namespace Restaurant.Devices.Services
         /// </summary>
         [AllowAnonymous]
         [DisableAuditing]
-        public async Task<BranchBoxSecretDto> EnrollAsync(EnrollBranchBoxDto input)
+        public async Task<EnrollBranchBoxResultDto> EnrollAsync(EnrollBranchBoxDto input)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var (box, credential) = await _boxManager.EnrollAsync(input.BoxId, input.EnrollmentToken);
 
-                return new BranchBoxSecretDto { BoxId = box.Id, Secret = credential };
+                return new EnrollBranchBoxResultDto
+                {
+                    BoxId = box.Id,
+                    TenantId = box.TenantId,
+                    OrganizationUnitId = box.OrganizationUnitId,
+                    Credential = credential
+                };
             }
         }
 
@@ -187,7 +193,13 @@ namespace Restaurant.Devices.Services
                     input.OperatingSystem,
                     input.QueueDepth,
                     input.TerminalCount,
-                    input.LastErrorSummary);
+                    input.LastErrorSummary,
+                    input.CatalogVersion,
+                    input.CatalogLastSuccessAt,
+                    input.CatalogLastAttemptAt,
+                    input.CatalogAgeSeconds,
+                    input.IsCatalogStale,
+                    input.CatalogConsecutiveFailureCount);
 
                 return new BranchBoxHeartbeatResultDto
                 {

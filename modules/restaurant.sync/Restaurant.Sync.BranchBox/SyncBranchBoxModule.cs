@@ -1,5 +1,12 @@
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Devices;
+using Restaurant.Devices.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Volo.Abp.Domain;
 using Volo.Abp.Modularity;
 
@@ -19,6 +26,7 @@ namespace Restaurant.Sync;
 [DependsOn(
     typeof(SyncDomainModule),
     typeof(SyncApplicationContractsModule),
+    typeof(DevicesBranchBoxModule),
     typeof(ProductEntityFrameworkCoreModule),
     // Masalar Order'da; ayrıca kutu, Order'ın katalog sürümü dikişini kendi sağlayıcısıyla
     // değiştiriyor (bkz. BranchBoxCatalogVersionProvider).
@@ -27,4 +35,22 @@ namespace Restaurant.Sync;
 )]
 public class SyncBranchBoxModule : AbpModule
 {
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        // Kutu host'u bunu şifreli dosya deposuyla değiştirir. Saf modül/test host'larında ise
+        // provizyonlanmamış durum güvenli ve yan etkisizdir.
+        context.Services.TryAddSingleton<IBranchBoxIdentityStore, UnprovisionedIdentityStore>();
+    }
+
+    private sealed class UnprovisionedIdentityStore : IBranchBoxIdentityStore
+    {
+        public Task<BranchBoxIdentity?> ReadAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<BranchBoxIdentity?>(null);
+
+        public Task SaveAsync(BranchBoxIdentity identity, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Bu host BranchBox kimlik deposu yapılandırmadı.");
+
+        public Task MarkRevokedAsync(DateTime revokedAt, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
 }

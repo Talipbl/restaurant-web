@@ -27,6 +27,7 @@
     <ProjectReference Include="..\Restaurant.Device.Application\Restaurant.Device.Application.csproj" />
     <ProjectReference Include="..\Restaurant.Device.EntityFrameworkCore\Restaurant.Device.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\Restaurant.Device.BranchBox\Restaurant.Device.BranchBox.csproj" />
+    <ProjectReference Include="..\Restaurant.Device.HttpApi\Restaurant.Device.HttpApi.csproj" />
     <!-- BranchBoxAppService, şube adını çözmek için IRepository<OrganizationUnit, Guid> kullanıyor;
          bu yüzden Shared'ın EF Core projesi de test host'una yükleniyor. -->
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />

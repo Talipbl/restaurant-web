@@ -15,6 +15,7 @@ public class SharedDomainModule : AbpModule
     {
         context.Services.AddTransient<IBranchOperationGuard, BranchOperationStateManager>();
         context.Services.AddTransient<IBusinessDayGuard, BusinessDayManager>();
+        context.Services.AddTransient<IBusinessDayOpeningPolicy, AllowBusinessDayOpeningPolicy>();
         context.Services.AddTransient<ICashSessionGuard, CashSessionManager>();
         context.Services.AddTransient<IOpenOrderCountProvider, DefaultOpenOrderCountProvider>();
     }

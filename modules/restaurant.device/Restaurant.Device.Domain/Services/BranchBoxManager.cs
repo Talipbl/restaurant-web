@@ -176,11 +176,29 @@ namespace Restaurant.Devices.Services
             string? operatingSystem,
             int queueDepth,
             int terminalCount,
-            string? lastErrorSummary)
+            string? lastErrorSummary,
+            DateTime? catalogVersion = null,
+            DateTime? catalogLastSuccessAt = null,
+            DateTime? catalogLastAttemptAt = null,
+            long? catalogAgeSeconds = null,
+            bool isCatalogStale = false,
+            int catalogConsecutiveFailureCount = 0)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
-            box.RecordHeartbeat(Clock.Now, version, operatingSystem, queueDepth, terminalCount, lastErrorSummary);
+            box.RecordHeartbeat(
+                Clock.Now,
+                version,
+                operatingSystem,
+                queueDepth,
+                terminalCount,
+                lastErrorSummary,
+                catalogVersion,
+                catalogLastSuccessAt,
+                catalogLastAttemptAt,
+                catalogAgeSeconds,
+                isCatalogStale,
+                catalogConsecutiveFailureCount);
 
             return await _boxRepository.UpdateAsync(box, autoSave: true);
         }

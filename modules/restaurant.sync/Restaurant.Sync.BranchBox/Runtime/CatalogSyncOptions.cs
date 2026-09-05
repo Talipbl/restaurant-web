@@ -27,14 +27,11 @@ namespace Restaurant.Sync.Runtime
         /// </summary>
         public string? CloudBaseUrl { get; set; }
 
-        /// <summary>Kutunun bulut kimliği. Boşsa senkron kapalıdır.</summary>
-        public Guid? BoxId { get; set; }
-
-        /// <summary>Provizyonda alınan kutu sırrı. Yapılandırmada durur, loglanmaz.</summary>
-        public string? Credential { get; set; }
-
         /// <summary>Senkron denemeleri arası süre.</summary>
         public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(5);
+
+        /// <summary>Kalıcı kimlik henüz oluşmadığında yeniden kontrol süresi.</summary>
+        public TimeSpan ProvisioningPollInterval { get; set; } = TimeSpan.FromSeconds(30);
 
         /// <summary>
         /// Başarısızlıktan sonraki ilk bekleme; üst üste hatada üstel olarak
@@ -60,10 +57,6 @@ namespace Restaurant.Sync.Runtime
         /// </summary>
         public int MaxPagesPerRun { get; set; } = 50;
 
-        public bool IsConfigured =>
-            !string.IsNullOrWhiteSpace(CloudBaseUrl)
-            && BoxId.HasValue
-            && BoxId.Value != Guid.Empty
-            && !string.IsNullOrWhiteSpace(Credential);
+        public bool IsConfigured => !string.IsNullOrWhiteSpace(CloudBaseUrl);
     }
 }

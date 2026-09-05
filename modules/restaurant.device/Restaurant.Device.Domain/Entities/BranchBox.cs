@@ -52,6 +52,18 @@ namespace Restaurant.Devices.Entities
 
         public string? LastErrorSummary { get; private set; }
 
+        public DateTime? CatalogVersion { get; private set; }
+
+        public DateTime? CatalogLastSuccessAt { get; private set; }
+
+        public DateTime? CatalogLastAttemptAt { get; private set; }
+
+        public long? CatalogAgeSeconds { get; private set; }
+
+        public bool IsCatalogStale { get; private set; }
+
+        public int CatalogConsecutiveFailureCount { get; private set; }
+
         public DateTime? RevokedAt { get; private set; }
 
         public string? RevokeReason { get; private set; }
@@ -121,7 +133,13 @@ namespace Restaurant.Devices.Entities
             string? operatingSystem,
             int queueDepth,
             int terminalCount,
-            string? lastErrorSummary)
+            string? lastErrorSummary,
+            DateTime? catalogVersion,
+            DateTime? catalogLastSuccessAt,
+            DateTime? catalogLastAttemptAt,
+            long? catalogAgeSeconds,
+            bool isCatalogStale,
+            int catalogConsecutiveFailureCount)
         {
             EnsureActive();
 
@@ -131,6 +149,12 @@ namespace Restaurant.Devices.Entities
             LastQueueDepth = queueDepth;
             LastTerminalCount = terminalCount;
             LastErrorSummary = lastErrorSummary;
+            CatalogVersion = catalogVersion;
+            CatalogLastSuccessAt = catalogLastSuccessAt;
+            CatalogLastAttemptAt = catalogLastAttemptAt;
+            CatalogAgeSeconds = catalogAgeSeconds;
+            IsCatalogStale = isCatalogStale;
+            CatalogConsecutiveFailureCount = catalogConsecutiveFailureCount;
         }
 
         /// <summary>

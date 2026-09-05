@@ -29,6 +29,21 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<long?>("CatalogAgeSeconds")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("CatalogConsecutiveFailureCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CatalogLastAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CatalogLastSuccessAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CatalogVersion")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -62,6 +77,9 @@ namespace Restaurant.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsCatalogStale")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()

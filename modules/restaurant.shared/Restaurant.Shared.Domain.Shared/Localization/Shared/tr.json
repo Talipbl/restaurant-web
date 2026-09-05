@@ -160,6 +160,7 @@
     "Shared:TenantDomain:NotFound": "Alan adı kaydı bulunamadı: {Id}",
     "Shared:TenantDomain:Verification:RecordNotFound": "'{0}' adında bir TXT kaydı bulunamadı. DNS sağlayıcınızda bu kaydı ekleyip birkaç dakika bekleyin, sonra tekrar deneyin.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT kaydı bulundu ama değeri beklenenle eşleşmiyor. Kaydın değerini kontrol edin.",
-    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin."
+    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin.",
+    "Shared:BusinessDay:BranchBoxRevoked": "Bu şube kutusunun kimliği iptal edildiği için yeni iş günü açılamaz. Açık iş gününü tamamlayıp yöneticinizle iletişime geçin."
   }
 }

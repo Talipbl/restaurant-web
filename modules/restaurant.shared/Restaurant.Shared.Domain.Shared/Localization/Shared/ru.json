@@ -75,6 +75,7 @@
     "Shared:TenantDomain:NotFound": "Запись домена не найдена: {Id}",
     "Shared:TenantDomain:Verification:RecordNotFound": "TXT-запись с именем '{0}' не найдена. Добавьте её у вашего DNS-провайдера, подождите несколько минут и попробуйте снова.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT-запись найдена, но её значение не совпадает с ожидаемым. Проверьте значение записи.",
-    "Shared:TenantDomain:Verification:Timeout": "Истекло время ожидания DNS-запроса. Попробуйте снова через несколько минут."
+    "Shared:TenantDomain:Verification:Timeout": "Истекло время ожидания DNS-запроса. Попробуйте снова через несколько минут.",
+    "Shared:BusinessDay:BranchBoxRevoked": "Новый операционный день нельзя открыть, поскольку идентификатор этого филиального блока отозван. Завершите открытый день и обратитесь к администратору."
   }
 }

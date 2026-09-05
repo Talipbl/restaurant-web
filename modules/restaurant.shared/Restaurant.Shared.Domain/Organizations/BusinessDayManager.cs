@@ -17,15 +17,18 @@ namespace Restaurant.Shared.Organizations
         private readonly IRepository<BusinessDay, Guid> _businessDayRepository;
         private readonly IRepository<BranchDaySettings, Guid> _settingsRepository;
         private readonly BranchOwnedWriteGuard _writeGuard;
+        private readonly IBusinessDayOpeningPolicy _openingPolicy;
 
         public BusinessDayManager(
             IRepository<BusinessDay, Guid> businessDayRepository,
             IRepository<BranchDaySettings, Guid> settingsRepository,
-            BranchOwnedWriteGuard writeGuard)
+            BranchOwnedWriteGuard writeGuard,
+            IBusinessDayOpeningPolicy openingPolicy)
         {
             _businessDayRepository = businessDayRepository;
             _settingsRepository = settingsRepository;
             _writeGuard = writeGuard;
+            _openingPolicy = openingPolicy;
         }
 
         public virtual async Task<bool> IsDayOpenAsync(Guid organizationUnitId)
@@ -99,6 +102,8 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OrganizationUnitId", organizationUnitId)
                     .WithData("OpenBusinessDate", existingOpenDay.BusinessDate);
             }
+
+            await _openingPolicy.EnsureCanOpenAsync(organizationUnitId);
 
             var businessDate = await ComputeBusinessDateAsync(organizationUnitId, now);
 
