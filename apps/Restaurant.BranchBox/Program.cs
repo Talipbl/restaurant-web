@@ -2,6 +2,7 @@ using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.Versioning;
 using Microsoft.Extensions.Hosting.WindowsServices;
+using Restaurant.BranchBox.Security;
 using Restaurant.Persistence.Data;
 using Volo.Abp.Autofac;
 
@@ -21,6 +22,12 @@ public class Program
                 optional: false,
                 reloadOnChange: true);
         }
+
+        // bkz. REST-307 - LAN sertifikası. Kestrel'e sabit bir sertifika VERİLMEZ; her TLS el
+        // sıkışmasında dosyaya bakan bir seçici verilir. Sertifika bulutta yenilenip kutuya dosya
+        // olarak indiği için, sabit sertifika yenilemenin ancak servis yeniden başlatılınca
+        // etkili olması demekti — şube gece yarısı yeniden başlatılmaz.
+        var certificateProvider = ConfigureLanCertificate(builder);
 
         // Kutu, oturum açmış bir kullanıcı olmadan çalışmak zorundadır: şube bilgisayarı açıldığında
         // kimse giriş yapmasa bile mutfak yazıcısı ve API ayakta olmalı. Windows servisi olarak
@@ -81,6 +88,37 @@ public class Program
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// bkz. REST-307 - sertifika seçicisini Kestrel'e bağlar ve sağlayıcıyı konteynere verir.
+    ///
+    /// Sertifika yoksa süreç yine de ayağa kalkar; seçici <c>null</c> döner ve TLS el sıkışması
+    /// başarısız olur. Açılışta patlamak kilitlenme üretirdi: sertifikayı indirecek olan senkron,
+    /// ancak kutu çalışıyorken çalışır. Bu hâl <c>/health</c>'te görünür.
+    /// </summary>
+    private static BranchBoxCertificateProvider ConfigureLanCertificate(WebApplicationBuilder builder)
+    {
+        var options = new BranchBoxOptions();
+        builder.Configuration.GetSection(BranchBoxOptions.SectionName).Bind(options);
+
+        var provider = new BranchBoxCertificateProvider(
+            options,
+            LoggerFactory
+                .Create(logging => logging.AddConfiguration(builder.Configuration.GetSection("Logging")).AddConsole())
+                .CreateLogger<BranchBoxCertificateProvider>());
+
+        builder.Services.AddSingleton(provider);
+
+        builder.WebHost.ConfigureKestrel(kestrel =>
+        {
+            kestrel.ConfigureHttpsDefaults(https =>
+            {
+                https.ServerCertificateSelector = (_, _) => provider.SelectCertificate();
+            });
+        });
+
+        return provider;
     }
 
     private static bool HasArgument(string[] args, string name)

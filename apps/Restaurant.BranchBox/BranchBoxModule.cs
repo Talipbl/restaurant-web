@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order;
@@ -123,7 +125,19 @@ public class BranchBoxModule : AbpModule
         ConfigureDeviceRuntime(context, options);
         ConfigureCatalogSync(context, options);
 
-        context.Services.AddHealthChecks();
+        // bkz. REST-307 - sertifika sağlayıcısı. Program.cs onu Kestrel'e bağlarken zaten
+        // kaydeder; TryAdd, o örneğin KORUNMASINI sağlar (aynı dosyayı iki ayrı önbellekle okuyan
+        // iki örnek istemiyoruz). Test host'u Program.cs'i çalıştırmadığı için kayıt burada da
+        // gerekli — aksi hâlde health check bağımlılığını çözemez ve /health topluca düşer.
+        context.Services.TryAddSingleton(serviceProvider => new Security.BranchBoxCertificateProvider(
+            options,
+            serviceProvider.GetRequiredService<ILogger<Security.BranchBoxCertificateProvider>>()));
+
+        // Sertifika durumu health'te görünür; sessizce eskiyen sertifika bir sabah şubenin
+        // hiçbir terminalinin bağlanamaması demektir.
+        context.Services
+            .AddHealthChecks()
+            .AddCheck<Security.BranchBoxCertificateHealthCheck>("branchbox-lan-certificate");
 
         context.Services.AddAbpSwaggerGen(swaggerOptions =>
         {

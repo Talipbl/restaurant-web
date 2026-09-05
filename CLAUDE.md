@@ -106,6 +106,12 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   derlenmez hâle gelir ve bu ancak o test projesi ÇALIŞTIRILINCA görünür. AppService
   arayüzüne üye eklediysen `grep -rl "I<Modül>AppService" --include=Fake*.cs` ile double'ları
   tara.
+- **PEM'den yüklenen sertifika Kestrel'de sunucu sertifikası olarak çalışmaz.**
+  `X509Certificate2.CreateFromPemFile(...)` özel anahtarı **ephemeral** bir depoda bırakır;
+  Windows'ta Schannel bunu TLS sunucu sertifikası olarak kabul etmez ve el sıkışma "sertifika
+  yok" gibi sessizce başarısız olur — sertifikanın kendisi geçerli olduğu için hata yanıltıcıdır.
+  Çözüm: `LoadPkcs12(cert.Export(X509ContentType.Pfx), null, MachineKeySet | PersistKeySet)` ile
+  export/import. Aynı tuzak testte sunucu tarafı sertifika kurarken de çıkar.
 - **EF, nullable kolonlu unique index'e sessizce `IS NOT NULL` filtresi ekler.** `HasIndex(x => new { x.A, x.NullableB })`.`IsUnique()` yazınca üretilen migration `filter: "[NullableB] IS NOT NULL"` içerir; yani **B'nin null olduğu satırlar benzersizlik korumasının dışında kalır** ve istediğin tekillik garantisi tam da en çok güvendiğin yerde yoktur. Build ve testler bunu göstermez, ancak migration'ı okuyunca fark edilir. SQL Server unique index'te NULL'ları birbirine eşit sayar; `.HasFilter(null)` ile filtreyi kaldırmak doğru davranışı verir. Nullable ayrımlı unique index yazdıysan **migration'daki `filter:` satırını gözle doğrula**.
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.

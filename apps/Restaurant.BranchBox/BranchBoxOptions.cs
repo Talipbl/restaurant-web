@@ -23,6 +23,30 @@ namespace Restaurant.BranchBox
         public string? BoxId { get; set; }
 
         /// <summary>
+        /// bkz. REST-307 - LAN sertifikası zinciri (Let's Encrypt `fullchain.pem`). Sertifika
+        /// kutuda ÜRETİLMEZ: bulut yeniler ve senkron kanalından dosya olarak iner, böylece
+        /// kutuda ACME istemcisi ve DNS API anahtarı bulunmaz.
+        ///
+        /// Sürüm dizinlerinin DIŞINDA durmalıdır (ör. `config/`), yoksa her güncellemede kaybolur.
+        /// </summary>
+        public string? CertificatePath { get; set; }
+
+        /// <summary>LAN sertifikasının özel anahtarı (`privkey.pem`).</summary>
+        public string? CertificateKeyPath { get; set; }
+
+        /// <summary>
+        /// Sertifikanın bitmesine bu kadar gün kalınca health "uyarı"ya döner. Varsayılan 14 gün:
+        /// Let's Encrypt 90 günlük sertifika verir ve 30 gün kala yenilemeye başlar; 14 gün,
+        /// yenilemenin birkaç kez üst üste başarısız olduğunu gösterecek kadar geç, müdahale
+        /// için yeterince erkendir.
+        /// </summary>
+        public int CertificateExpiryWarningDays { get; set; } = 14;
+
+        /// <summary>Sertifika yolu verilmiş mi; verilmemişse kutu TLS veremez.</summary>
+        public bool HasCertificateConfiguration =>
+            !string.IsNullOrWhiteSpace(CertificatePath) && !string.IsNullOrWhiteSpace(CertificateKeyPath);
+
+        /// <summary>
         /// Kutunun LAN'a açtığı API ön ekleri. Beyaz listedir: burada olmayan `/api/...` yolu 404
         /// döner (bkz. ApiAllowListMiddleware).
         ///
