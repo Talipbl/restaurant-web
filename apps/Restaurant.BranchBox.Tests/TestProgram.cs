@@ -1,14 +1,32 @@
+using System.IO;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Logging;
 using Restaurant.BranchBox.Tests;
 using Volo.Abp.AspNetCore.TestBase;
 
-var builder = WebApplication.CreateBuilder();
-builder.Environment.ContentRootPath = GetWebProjectContentRootPathHelper.Get("Restaurant.BranchBox.Tests.csproj");
+var contentRootPath = GetWebProjectContentRootPathHelper.Get("Restaurant.BranchBox.Tests.csproj");
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    ContentRootPath = contentRootPath,
+    WebRootPath = Path.GetFullPath(Path.Combine(
+        contentRootPath,
+        "wwwroot"))
+});
+
+// Windows'taki varsayılan EventLog provider, test kullanıcısının yazma yetkisi olmadığı
+// makinelerde gerçek uygulama hatasını örterek testleri düşürüyor. Test host'u yalnızca konsola
+// yazar; üretim host'unun Windows Service/Event Log kompozisyonuna dokunmaz.
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
 
 // Kutu, yapılandırma eksikse açılışta patlar (bilinçli). Testte de gerçek yolu izliyoruz:
 // kiracı ve şube sabit değerlerle veriliyor, istekten çözülmüyor.
 builder.Configuration["BranchBox:TenantId"] = BranchBoxTestData.TenantId.ToString();
 builder.Configuration["BranchBox:OrganizationUnitId"] = BranchBoxTestData.OrganizationUnitId.ToString();
+
+// Bilerek ulaşılamaz bir bulut adresi: kutunun açılışı, health ve yerel satış yüzeyi buluta
+// bağlanmayı gerektirmemelidir.
+builder.Configuration["Cloud:BaseUrl"] = "https://127.0.0.1:1";
 
 // Testler ASLA gerçek bir veritabanına yazmamalı. Kutunun appsettings.json'ı test çıktısına
 // kopyalandığı için buradaki bağlantı dizesi geliştirme veritabanını gösteriyordu; bir kez bu

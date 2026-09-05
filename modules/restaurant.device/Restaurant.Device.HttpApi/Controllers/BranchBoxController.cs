@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.Auditing;
 
 namespace Restaurant.Devices.Controllers
 {
@@ -57,6 +58,7 @@ namespace Restaurant.Devices.Controllers
 
         /// <summary>Tek kullanımlık provizyon token'ı üretir. Düz metin yalnızca bu cevapta döner.</summary>
         [HttpPost("{id}/enrollment-token")]
+        [DisableAuditing]
         public Task<BranchBoxSecretDto> IssueEnrollmentTokenAsync(Guid id)
         {
             return _branchBoxBoxAppService.IssueEnrollmentTokenAsync(id);
@@ -64,6 +66,7 @@ namespace Restaurant.Devices.Controllers
 
         /// <summary>Kimlik sırrını döndürür; eski sır anında geçersizleşir.</summary>
         [HttpPost("{id}/rotate-credential")]
+        [DisableAuditing]
         public Task<BranchBoxSecretDto> RotateCredentialAsync(Guid id)
         {
             return _branchBoxBoxAppService.RotateCredentialAsync(id);
@@ -82,6 +85,7 @@ namespace Restaurant.Devices.Controllers
 
         /// <summary>Kutu, provizyon token'ıyla kalıcı kimlik sırrını alır. Kullanıcı oturumu gerektirmez.</summary>
         [HttpPost("enroll")]
+        [DisableAuditing]
         public Task<BranchBoxSecretDto> EnrollAsync([FromBody] EnrollBranchBoxDto input)
         {
             return _branchBoxBoxAppService.EnrollAsync(input);
@@ -92,6 +96,7 @@ namespace Restaurant.Devices.Controllers
         /// olarak döner — kutu "ulaşamıyorum" ile "tanınmıyorum" durumlarını ayırt edebilmelidir.
         /// </summary>
         [HttpPost("heartbeat")]
+        [DisableAuditing]
         public Task<BranchBoxHeartbeatResultDto> HeartbeatAsync([FromBody] BranchBoxHeartbeatDto input)
         {
             return _branchBoxBoxAppService.HeartbeatAsync(input);

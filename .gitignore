@@ -267,6 +267,8 @@ apps/Restaurant.Web/Logs/*
 # React (restaurant-web-ui) build çıktısı buraya kopyalanıyor/deploy
 # ediliyor; derlenmiş varlık repoya commit'lenmez, FED-159 pipeline'ı her build'de üretir.
 Restaurant.Web/wwwroot/app/
+apps/Restaurant.Web/wwwroot/app/
+apps/Restaurant.BranchBox/wwwroot/app/
 
 # Api dokümantasyonu (Swashbuckle) build çıktısı buraya kopyalanıyor/deploy
 docs

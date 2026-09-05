@@ -1,0 +1,15 @@
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Restaurant.Persistence.Data;
+
+/// <summary>
+/// Ortak fiziksel şemanın migration sınırı. Web ve BranchBox aynı implementasyonu kullanır;
+/// host'a özel ikinci bir migration yolu oluşturulmaz.
+/// </summary>
+public interface IDatabaseSchemaMigrator
+{
+    Task MigrateAsync(string? expectedSchemaVersion = null, CancellationToken cancellationToken = default);
+
+    Task<string?> GetCurrentSchemaVersionAsync(CancellationToken cancellationToken = default);
+}

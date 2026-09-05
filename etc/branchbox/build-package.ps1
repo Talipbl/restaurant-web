@@ -1,0 +1,112 @@
+param(
+    [Parameter(Mandatory = $true)][string]$Version,
+    [Parameter(Mandatory = $true)][string]$PrivateKeyPath,
+    [Parameter(Mandatory = $true)][string]$SigningKeyId,
+    [string]$RuntimeIdentifier = "win-x64",
+    [string]$MinimumCurrentVersion,
+    [string]$MaximumCurrentVersion,
+    [string[]]$RollbackSchemaVersions = @(),
+    [string]$UiRepoPath = (Join-Path $PSScriptRoot "../../../restaurant-web-ui"),
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot "../../artifacts/branchbox")
+)
+
+$ErrorActionPreference = "Stop"
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+$branchBoxProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox/Restaurant.BranchBox.csproj"
+$updaterProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.Updater/Restaurant.BranchBox.Updater.csproj"
+$bootstrapperProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.Bootstrapper/Restaurant.BranchBox.Bootstrapper.csproj"
+$branchBoxAppPath = Join-Path $repositoryRoot "apps/Restaurant.BranchBox/wwwroot/app"
+$UiRepoPath = [System.IO.Path]::GetFullPath($UiRepoPath)
+$OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
+$PrivateKeyPath = [System.IO.Path]::GetFullPath($PrivateKeyPath)
+
+if (-not (Test-Path -LiteralPath $UiRepoPath)) { throw "UI deposu bulunamadı: $UiRepoPath" }
+if (-not (Test-Path -LiteralPath $PrivateKeyPath)) { throw "İmzalama anahtarı bulunamadı: $PrivateKeyPath" }
+
+$latestMigration = Get-ChildItem (Join-Path $repositoryRoot "persistence/Restaurant.Persistence/Migrations") -Filter "*.cs" |
+    Where-Object { $_.Name -notlike "*.Designer.cs" -and $_.Name -ne "WebDbContextModelSnapshot.cs" } |
+    Sort-Object Name |
+    Select-Object -Last 1
+if (-not $latestMigration) { throw "Hedef migration bulunamadı." }
+$targetSchemaVersion = [System.IO.Path]::GetFileNameWithoutExtension($latestMigration.Name)
+
+$workPath = Join-Path ([System.IO.Path]::GetTempPath()) ("restaurant-branchbox-package-" + [Guid]::NewGuid().ToString("N"))
+$payloadPath = Join-Path $workPath "payload"
+$manifestPath = Join-Path $workPath "manifest-template.json"
+$packagePath = Join-Path $OutputDirectory "Restaurant.BranchBox-$Version-$RuntimeIdentifier.zip"
+
+try {
+    New-Item -ItemType Directory -Path $payloadPath -Force | Out-Null
+    New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+
+    Push-Location $UiRepoPath
+    try {
+        $uiDirty = git status --porcelain
+        if ($uiDirty) { Write-Warning "UI çalışma ağacı kirli; paket commit dışı değişiklikleri içerecek." }
+        npm ci
+        if ($LASTEXITCODE -ne 0) { throw "npm ci başarısız oldu." }
+        npm run build
+        if ($LASTEXITCODE -ne 0) { throw "UI build başarısız oldu." }
+    }
+    finally { Pop-Location }
+
+    if (Test-Path -LiteralPath $branchBoxAppPath) {
+        Remove-Item -LiteralPath $branchBoxAppPath -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $branchBoxAppPath -Force | Out-Null
+    Copy-Item (Join-Path $UiRepoPath "dist/*") $branchBoxAppPath -Recurse -Force
+
+    $versionJson = [ordered]@{
+        uiCommit = (git -C $UiRepoPath rev-parse HEAD).Trim()
+        backendCommit = (git -C $repositoryRoot rev-parse HEAD).Trim()
+        builtAtUtc = (Get-Date).ToUniversalTime().ToString("o")
+    } | ConvertTo-Json
+    [System.IO.File]::WriteAllText(
+        (Join-Path $branchBoxAppPath "version.json"),
+        $versionJson,
+        ([System.Text.UTF8Encoding]::new($false)))
+
+    dotnet publish $branchBoxProject -c Release -r $RuntimeIdentifier --self-contained false -o $payloadPath /p:Version=$Version /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    if ($LASTEXITCODE -ne 0) { throw "BranchBox publish başarısız oldu." }
+
+    dotnet publish $updaterProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/updater") /p:Version=$Version /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    if ($LASTEXITCODE -ne 0) { throw "Updater publish başarısız oldu." }
+    dotnet publish $bootstrapperProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/bootstrapper") /p:Version=$Version /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    if ($LASTEXITCODE -ne 0) { throw "Bootstrapper publish başarısız oldu." }
+
+    $manifestJson = [ordered]@{
+        manifestVersion = 1
+        packageId = "restaurant-branchbox"
+        version = $Version
+        runtimeIdentifier = $RuntimeIdentifier
+        minimumCurrentVersion = $MinimumCurrentVersion
+        maximumCurrentVersion = $MaximumCurrentVersion
+        targetSchemaVersion = $targetSchemaVersion
+        rollbackSchemaVersions = $RollbackSchemaVersions
+        payloadSha256 = ("0" * 64)
+        publishedAtUtc = (Get-Date).ToUniversalTime().ToString("o")
+        signingKeyId = $SigningKeyId
+        minimumSyncProtocolVersion = $null
+    } | ConvertTo-Json
+    [System.IO.File]::WriteAllText(
+        $manifestPath,
+        $manifestJson,
+        ([System.Text.UTF8Encoding]::new($false)))
+
+    dotnet run --project $updaterProject -- create-package `
+        --payload $payloadPath `
+        --manifest $manifestPath `
+        --private-key $PrivateKeyPath `
+        --output $packagePath
+    if ($LASTEXITCODE -ne 0) { throw "Paket imzalama başarısız oldu." }
+
+    Write-Host "BranchBox paketi hazır: $packagePath" -ForegroundColor Green
+}
+finally {
+    if (Test-Path -LiteralPath $workPath) {
+        Remove-Item -LiteralPath $workPath -Recurse -Force
+    }
+    if (Test-Path -LiteralPath $branchBoxAppPath) {
+        Remove-Item -LiteralPath $branchBoxAppPath -Recurse -Force
+    }
+}

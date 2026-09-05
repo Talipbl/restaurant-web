@@ -12,6 +12,7 @@ using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
+using Volo.Abp.Auditing;
 
 namespace Restaurant.Devices.Services
 {
@@ -91,6 +92,7 @@ namespace Restaurant.Devices.Services
         }
 
         [Authorize(Policy = DevicesPermissions.BranchBoxes.ManageCredentials)]
+        [DisableAuditing]
         public async Task<BranchBoxSecretDto> IssueEnrollmentTokenAsync(Guid id)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
@@ -107,6 +109,7 @@ namespace Restaurant.Devices.Services
         }
 
         [Authorize(Policy = DevicesPermissions.BranchBoxes.ManageCredentials)]
+        [DisableAuditing]
         public async Task<BranchBoxSecretDto> RotateCredentialAsync(Guid id)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
@@ -137,6 +140,7 @@ namespace Restaurant.Devices.Services
         /// istisna fırlar.
         /// </summary>
         [AllowAnonymous]
+        [DisableAuditing]
         public async Task<BranchBoxSecretDto> EnrollAsync(EnrollBranchBoxDto input)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
@@ -153,6 +157,7 @@ namespace Restaurant.Devices.Services
         /// değil, "bulut beni tanımıyor" sinyali olarak işlemelidir (bkz. ADR.md → revoke).
         /// </summary>
         [AllowAnonymous]
+        [DisableAuditing]
         public async Task<BranchBoxHeartbeatResultDto> HeartbeatAsync(BranchBoxHeartbeatDto input)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())

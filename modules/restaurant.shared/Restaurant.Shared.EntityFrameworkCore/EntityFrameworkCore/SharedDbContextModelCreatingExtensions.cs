@@ -44,6 +44,11 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.OrganizationUnitId, x.BusinessDate })
                 .HasDatabaseName("IX_BusinessDays_OrganizationUnitId_BusinessDate");
+
+            // bkz. REST-295 - "bu şubenin sahipliğindeki açık günler" sorgusu senkron tarafının
+            // sık sorusudur.
+            b.HasIndex(x => new { x.TenantId, x.OwnerOrganizationUnitId, x.Status })
+                .HasDatabaseName("IX_BusinessDays_TenantId_OwnerOrganizationUnitId_Status");
         });
 
         builder.Entity<BranchDaySettings>(b =>
@@ -74,6 +79,10 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.OrganizationUnitId, x.Status })
                 .HasDatabaseName("IX_CashSessions_OrganizationUnitId_Status");
+
+            // bkz. REST-295 - sahiplik bazlı filtreleme (senkron ve mutabakat).
+            b.HasIndex(x => new { x.TenantId, x.OwnerOrganizationUnitId, x.Status })
+                .HasDatabaseName("IX_CashSessions_TenantId_OwnerOrganizationUnitId_Status");
         });
 
         builder.Entity<CashMovement>(b =>

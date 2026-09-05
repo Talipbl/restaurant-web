@@ -1,3 +1,4 @@
+using Restaurant.Shared.Authority;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using System;
@@ -15,13 +16,16 @@ namespace Restaurant.Shared.Organizations
     {
         private readonly IRepository<BusinessDay, Guid> _businessDayRepository;
         private readonly IRepository<BranchDaySettings, Guid> _settingsRepository;
+        private readonly BranchOwnedWriteGuard _writeGuard;
 
         public BusinessDayManager(
             IRepository<BusinessDay, Guid> businessDayRepository,
-            IRepository<BranchDaySettings, Guid> settingsRepository)
+            IRepository<BranchDaySettings, Guid> settingsRepository,
+            BranchOwnedWriteGuard writeGuard)
         {
             _businessDayRepository = businessDayRepository;
             _settingsRepository = settingsRepository;
+            _writeGuard = writeGuard;
         }
 
         public virtual async Task<bool> IsDayOpenAsync(Guid organizationUnitId)
@@ -99,6 +103,10 @@ namespace Restaurant.Shared.Organizations
             var businessDate = await ComputeBusinessDateAsync(organizationUnitId, now);
 
             var businessDay = new BusinessDay(GuidGenerator.Create(), organizationUnitId, businessDate, now, openedByUserId);
+
+            // bkz. REST-295 - günü açan otorite sahibi olur; kutuda açılan gün buluttan kapatılamaz.
+            _writeGuard.AcquireIfBranchAuthority(businessDay, organizationUnitId, now);
+
             await _businessDayRepository.InsertAsync(businessDay, autoSave: true);
             return businessDay;
         }
@@ -113,9 +121,27 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OrganizationUnitId", organizationUnitId);
             }
 
+            _writeGuard.EnsureCanWrite(openDay, openDay.Id);
+
             openDay.Close(now, closedByUserId);
             await _businessDayRepository.UpdateAsync(openDay, autoSave: true);
             return openDay;
+        }
+
+        /// <summary>
+        /// bkz. REST-295 - kapanmış günün sahipliğini buluta geri bırakır. HTTP yüzeyine açılmaz:
+        /// senkron uygulayıcısı, kapanış replay'iyle AYNI Unit of Work içinde çağırır. Ayrı bir
+        /// işlemde çağrılsaydı, sahiplik bırakılmış ama kapanış henüz buluta ulaşmamış bir aralık
+        /// doğar ve merkez eksik veriyle düzeltme yapabilirdi.
+        /// </summary>
+        public virtual async Task<BusinessDay> ReleaseOwnershipAfterSuccessfulSyncAsync(
+            BusinessDay businessDay,
+            Guid ownerOrganizationUnitId,
+            long expectedOwnershipVersion,
+            DateTime releasedAt)
+        {
+            businessDay.ReleaseOwnershipAfterSuccessfulSync(ownerOrganizationUnitId, expectedOwnershipVersion, releasedAt);
+            return await _businessDayRepository.UpdateAsync(businessDay, autoSave: false);
         }
     }
 }

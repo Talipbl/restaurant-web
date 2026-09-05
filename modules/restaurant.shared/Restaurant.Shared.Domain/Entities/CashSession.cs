@@ -1,16 +1,20 @@
+﻿using Restaurant.Shared.Authority;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
 using Volo.Abp;
-using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
     /// Kasiyerin açtığı ve kapattığı nakit oturumunu temsil eder. Açılışta kasada fiilen bulunan nakit miktarı (OpeningFloat) kaydedilir. Kapanışta kasada fiilen sayılan nakit (CountedCash) ile beklenen nakit (ExpectedCash) karşılaştırılır ve fark (Difference) hesaplanır. Bu fark, kasa açığı veya fazlasını gösterir.
+    ///
+    /// bkz. REST-295 - kasa oturumu ŞUBE-YAZARLI bir aggregate'tir. Oturumu açan otorite dışında
+    /// kimse ona yazamaz: kutuda açılmış bir oturumu buluttan kapatmak, kasa farkının (Difference)
+    /// iki farklı ExpectedCash hesabıyla iki kez yazılması demek olurdu.
     /// </summary>
-    public class CashSession : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
+    public class CashSession : BranchOwnedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
         public Guid? TenantId { get; private set; }
 
@@ -41,6 +45,9 @@ namespace Restaurant.Shared.Entities
 
         /// <summary>CountedCash - ExpectedCash (kasa açığı negatif, fazlası pozitif).</summary>
         public decimal? Difference { get; private set; }
+
+        /// <summary>Sahiplik ancak oturum kapatıldıktan sonra buluta bırakılabilir.</summary>
+        protected override bool IsOwnershipReleasable => Status == CashSessionStatus.Closed;
 
         protected CashSession()
         {

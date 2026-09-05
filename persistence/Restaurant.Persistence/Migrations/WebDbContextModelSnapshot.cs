@@ -4080,6 +4080,15 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("OwnerOrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("OwnershipAcquiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("OwnershipVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -4096,6 +4105,9 @@ namespace Restaurant.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_BusinessDays_OrganizationUnitId_Status")
                         .HasFilter("[Status] = 1");
+
+                    b.HasIndex("TenantId", "OwnerOrganizationUnitId", "Status")
+                        .HasDatabaseName("IX_BusinessDays_TenantId_OwnerOrganizationUnitId_Status");
 
                     b.ToTable("Shared_BusinessDays", (string)null);
                 });
@@ -4236,6 +4248,15 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("OwnerOrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("OwnershipAcquiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("OwnershipVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -4252,6 +4273,9 @@ namespace Restaurant.Persistence.Migrations
 
                     b.HasIndex("OrganizationUnitId", "Status")
                         .HasDatabaseName("IX_CashSessions_OrganizationUnitId_Status");
+
+                    b.HasIndex("TenantId", "OwnerOrganizationUnitId", "Status")
+                        .HasDatabaseName("IX_CashSessions_TenantId_OwnerOrganizationUnitId_Status");
 
                     b.ToTable("Shared_CashSessions", (string)null);
                 });

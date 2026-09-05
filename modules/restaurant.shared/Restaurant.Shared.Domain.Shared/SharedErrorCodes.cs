@@ -21,6 +21,21 @@ public static class SharedErrorCodes
     public const string BranchFreezeOwnerMismatch = "Shared:BranchOperation:FreezeOwnerMismatch";
 
     /* ========================================
+     * YAZMA OTORİTESİ (bkz. REST-295)
+     * ======================================== */
+    /// <summary>Aggregate başka bir yazma otoritesine ait; tek yazar garantisi gereği reddedildi.</summary>
+    public const string WriteAuthorityMismatch = "Shared:WriteAuthority:Mismatch";
+
+    /// <summary>Gecikmiş komut, sahiplik değiştikten sonra geldi (fencing).</summary>
+    public const string OwnershipVersionMismatch = "Shared:Ownership:VersionMismatch";
+
+    /// <summary>Zaten sahibi olan bir aggregate ikinci kez sahiplenilemez.</summary>
+    public const string OwnershipTransferNotAllowed = "Shared:Ownership:TransferNotAllowed";
+
+    /// <summary>Sahiplik yalnızca aggregate kapandıktan ve senkronlandıktan sonra buluta dönebilir.</summary>
+    public const string OwnershipReleaseRequiresClosedAggregate = "Shared:Ownership:ReleaseRequiresClosedAggregate";
+
+    /* ========================================
      * BUSINESS DAY
      * ======================================== */
     public const string BusinessDayNotOpen = "Shared:BusinessDay:NotOpen";

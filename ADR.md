@@ -55,6 +55,9 @@ Depo dört üst klasöre ayrılır:
   ortak raporlama. Diğer tüm modüller buna bağımlı.
 - `restaurant.device` — şube kutusu kayıt defteri (`BranchBox`), donanım terminali/cihaz
   envanteri ve cihaz komut kuyruğu (REST-281). `shared`'a bağımlı, tersi değil.
+- `restaurant.sync` — şube-bulut senkronu (REST-296). **Tek istisna: modüller üstüdür** ve
+  `product`, `order`, `device`, `shared`'a birden bağımlıdır; çünkü kutuya inen katalog
+  bunların hepsinden beslenir. Bağımlılık tek yönlüdür — hiçbir modül `sync`'i tanımaz.
 - `restaurant.product`, `restaurant.recipe`, `restaurant.inventory`, `restaurant.order`
 
 Bağımlılık yönü tek yönlü: `apps → modüller → shared`. Grafik ölçümü de bunu
@@ -359,13 +362,52 @@ ilan eder ve altındaki kutu senkron yapamaz. Kutunun **tek arıza noktası oldu
 kabul edilmiştir**; karşılığında verilen garanti, kutu değiştirildiğinde son
 senkronlanmış duruma dönülebilmesidir (REST-303).
 
+### Güncelleme ve rollback (REST-309)
+
+BranchBox release'i kendi dosyalarını değiştirmez. Windows Service olarak sabit bir
+`Restaurant.BranchBox.Bootstrapper` çalışır; aktif sürümü kurulum kökündeki atomik
+`active-release.json` pointer'ından okuyup child process olarak başlatır. Servis kapanırken
+child'a kullanıcı-scope named pipe üzerinden zarif kapanış sinyali gönderir; süre aşılırsa
+process ağacını sonlandırır.
+
+Kurulum yerleşimi sürümden bağımsız veri ile immutable release'leri ayırır:
+
+```
+releases/<version>/
+tools/bootstrapper/
+tools/updater/
+data/
+identity/
+config/appsettings.json
+config/update-public.pem
+state/update-state.json
+backups/
+active-release.json
+```
+
+Release ZIP'i RSA-PSS/SHA-256 imzalı `manifest.json`, ham `manifest.sig` ve `payload/`
+içerir. Manifest; paket/runtime sürümünü, desteklenen mevcut sürüm aralığını, payload
+hash'ini, hedef EF migration kimliğini, rollback yapılabilen şemaları, yayın zamanını ve
+anahtar kimliğini taşır. Özel anahtar yalnız release hattındadır; kutudaki Local Service
+hesabının public key, config, tools, release ve aktif pointer'a yazma yetkisi yoktur.
+
+Updater durumları atomik bir journal'da kalıcıdır:
+`Downloaded → Verified → Staged → BackedUp → Migrated → Activated → Healthy`.
+Her adım yeniden çalıştırılabilir. İmza her yeniden girişte ve servis durdurulmadan önce
+doğrulanır. Sonra servis durdurulur, açık kasa olmadığı doğrulanır, SQL Server yedeği
+`CHECKSUM` ile alınır ve `RESTORE VERIFYONLY` ile sınanır. Ortak
+`Restaurant.Persistence` migrator'ı hedef migration kimliğine kadar çalışır. Yeni sürüm
+health kontrolünden geçmezse pointer ve veritabanı yedeği geri alınır; EF `Down()` üretim
+rollback mekanizması değildir.
+
+Minimum sync protokolünü manifest taşır fakat enforcement burada yapılmaz; rollout/minimum
+sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
+
 ### Açık maddeler
 
 - **Ödeme adaptörü sözleşmesi** — Token/Beko X30 TR'nin yerel yolu üreticiden
   yazılı teyit bekliyor (REST-280). Kesintide kart, cihazda manuel tutar
   girişiyle alınır; bu yol entegrasyon gerektirmez.
-- **Kutu güncelleme mekanizmasının kendisi** (paketleme, rollback) ayrı bir iş
-  olarak tanımlanmamıştır.
 - **Kutunun kapattığı günün raporu kanonik mi?** Gün kapanışı raporu üretir
   (`BusinessDayAppService.CloseAsync` → `DayEndReportGenerator`) ve gün kapatma
   offline kapsamın içindedir; yani kutu kesintide de rapor üretir. Generator tek
@@ -407,6 +449,16 @@ senkronlanmış duruma dönülebilmesidir (REST-303).
 | 2026-09-04 | Cihaz **çalışma zamanı** (worker, adaptör çözümleme, tekrar politikası) da aynı projede; bulutta hiç çalışmayacak bir arka plan döngüsü yüklenmez (REST-310) | Kabul |
 | 2026-09-04 | Cihaz komutunun tekrar politikası **komut türüne** bağlıdır ve tek bir tabloda durur (`DeviceCommandRetryPolicy`): ödemede `Failed` ve `TimedOut` otomatik tekrar edilmez, doğrudan dead-letter/mutabakat (REST-310) | Kabul |
 | 2026-09-04 | Siparişte tek-yazar otoritesi `OwnerOrganizationUnitId` ile tutulur: `null` bulut, değer şube OU'sudur; her devir `OwnershipVersion` fencing değerini artırır. BranchBox request-scope otoriteyi `AsyncLocal` bağlamına yazar, bulut replay'i aynı bağlamı şube kimliğiyle geçici değiştirir. Kapalı siparişin buluta dönüşü yalnız başarılı replay ile aynı transaction'da yapılır (REST-295/299) | Kabul |
+| 2026-09-05 | BranchBox güncellemesi imzalı manifest + immutable yan yana release + sabit bootstrapper + atomik pointer ile yapılır; migration öncesi doğrulanmış SQL yedeği alınır, health hatasında pointer ve DB birlikte geri döner. Veri/config/identity release dışında kalır (REST-309) | Kabul |
+| 2026-09-05 | Paket doğrulama anahtarı, manifestin bildirdiği `SigningKeyId`'den SEÇİLİR (`config/update-keys/<keyId>.pem`); dizinin kendisi beyaz listedir, ayrı bir kabul listesi tutulmaz. Tek sabit anahtar + "beklenen keyId" modeli rotasyonu kilitlerdi: kutuyu yeni anahtara geçirmek için yeni anahtarla imzalı paket gerekir, ama kutu onu henüz tanımıyordur. Anahtar seçimi doğrulanmamış manifestten yapılır ve bu güvenlidir — kimliği değiştiren ya tanımsız anahtara işaret eder ya imzası tutmaz (REST-309) | Kabul |
+| 2026-09-05 | Güncellemenin reddedilme sebepleri servis DURDURULMADAN önce yoklanır (imza/hash, sürüm aralığı, rollback kabiliyeti ve **açık kasa oturumu**); durdurmadan sonra yalnızca yarış payı olan kontroller tekrarlanır. Reddedilecek bir güncelleme uğruna şubenin satışı kesilmez. Health probe loopback'te sertifika doğrulamasını atlar — kutunun sertifikası kendi DNS adına verilir, `127.0.0.1` ile tanım gereği uyuşmaz ve uyuşmazlığı "sağlıksız" okumak SAĞLIKLI sürümü rollback ederdi; loopback dışında doğrulama tam uygulanır (REST-309) | Kabul |
+| 2026-09-05 | Şube-bulut senkronu kendi modülünde (`restaurant.sync`): katalog Product'ta, masa Order'da, kutu kimliği Device'ta olduğu için senkron doğası gereği modüller üstü. `restaurant.shared`'a koymak onu tekrar çöplüğe çevirirdi, `restaurant.device` ise donanım alanı (REST-296) | Kabul |
+| 2026-09-05 | Katalog deltası `LastModificationTime`'a dayanır (`CreationTime`'a düşerek); ayrı bir değişiklik defteri kurulmadı. Bedeli kabul edildi: aynı tick ve saat sıçraması riskleri **örtüşme penceresi** (5 sn geriye alınmış sorgu) ile karşılanır, sürüm damgası yalnızca sunucu saatinden üretilir (REST-296) | Kabul |
+| 2026-09-05 | Tek-yazar otoritesi vardiya ve iş gününe de genişletildi: `CashSession` ve `BusinessDay` de şube-yazarlıdır (`BranchOwnedAggregateRoot`). Sahiplik **açılışta** alınır, kontrol AppService'te değil **domain manager'ında** yapılır (kutunun senkron replay'i manager'ı doğrudan çağırır). Sipariş aksine **manuel devir yoktur**: vardiya/gün şubede açılıp şubede kapanır, merkezin devralması diye bir akış yok — olsaydı kutu ağdan kopukken merkez şubenin kasasını devralabilirdi (REST-295) | Kabul |
+| 2026-09-05 | Sipariş, açıldığı andaki katalog sürümüyle **bir kez** damgalanır (`Order.CatalogVersion`); bulutta `null`'dır çünkü bulut kataloğun kaynağıdır. Sürümü Order'ın tanımladığı `ICatalogVersionProvider` dikişi verir — Order senkronu tanımaz, kutu varsayılanı kendi sağlayıcısıyla değiştirir. Merkezde pasifleşen ürün yeni satıra eklenemez ama açık adisyondaki satır korunur; satır detayı soft-delete filtresi KAPALI okunur, yoksa kaldırılan ürünün satırı okunamaz hâle gelirdi (REST-296) | Kabul |
+| 2026-09-05 | Kutuya inen aggregate'lerin **owned koleksiyonları birleştirilmez, bütün olarak yenilenir** (kampanyanın varyant/kategori/menü bağları, menünün kanal listesi). İlişki satırlarının kimliği bulutta ve kutuda farklıdır — audit taşımadıkları için eşleştirilemezler; kök zaten bütün olarak geldiğinden doğru olan çocukları da bütün olarak değiştirmektir. Menü/kampanyanın şube listesi snapshot'ta taşınmaz, kutu onu kendi şubesiyle doldurur: boş bırakmak "tüm şubelerde geçerli" demek olurdu ve bulutun kararını sessizce genişletirdi (REST-296) | Kabul |
+| 2026-09-05 | **Katalog kutuda salt kopyadır**: buluttan inen snapshot domain metotlarından değil EF seviyesinden (alan alan `CurrentValues.SetValues`) yazılır. Invariant'lar bulutta zorlanır; kutuda ikinci kez zorlamak, merkezde geçerli sayılmış bir kaydın şubede sessizce reddedilip eski fiyatla satılmasına yol açardı. Silinen kayıt fiziksel olarak kaldırılmaz, `IsDeleted` işaretlenir — açık adisyondaki satır bozulmasın (REST-296) | Kabul |
+| 2026-09-05 | Katalog deltasının birimi **aggregate root**'tur: `CampaignProductVariant`, `MenuOrganizationUnit` gibi ilişki tabloları `OwnsMany` ile map'lendiği için audit alanı taşımaz ve kendi başlarına "ne zaman değişti"ye cevap veremez. Kök değişince çocukları bütün olarak gider; karşılığında ilişki değişiminde kökün `LastModificationTime`'ı güncellenmek zorundadır (REST-296) | Kabul |
 
 ## Bilinen tutarsızlıklar
 

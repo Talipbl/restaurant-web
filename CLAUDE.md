@@ -100,6 +100,12 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   olduğu için `using Volo.Abp.Data;` yeterli sanılıyor ve `Disable<ISoftDelete>()` "tip
   bulunamadı" veriyor. Bir tipin namespace'ini tahmin etmek yerine, aday tam adları tek bir
   probe dosyasında `typeof(...)` ile derleyip elemek en hızlı yol.
+- **Arayüze üye eklemek başka modülün test double'ını sessizce kırar.** `*.Tests` Debug'da
+  solution build'e dâhil olmadığı için `IOrderAppService`'e bir metot eklemek yeşil build
+  verir, ama `Restaurant.Shared.Tests/Fakes/FakeOrderAppService` gibi cross-module double'lar
+  derlenmez hâle gelir ve bu ancak o test projesi ÇALIŞTIRILINCA görünür. AppService
+  arayüzüne üye eklediysen `grep -rl "I<Modül>AppService" --include=Fake*.cs` ile double'ları
+  tara.
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
 - **Tenant resolver:** `AddDomainTenantResolver` kendini `Insert(1)` ile araya sokar;

@@ -188,6 +188,51 @@ This produces `localhost-dev.pem` / `localhost-dev-key.pem` in `etc/dev-cert/` (
 
 `restaurant-web-ui`'s `vite.config.ts` reads the same files by default (assuming the sibling-checkout layout above).
 
+### BranchBox package and Windows service updates (REST-309)
+
+BranchBox packages are signed release artifacts. The private RSA key must exist only in the
+release environment; a BranchBox installation receives only its public key.
+
+```powershell
+# Example one-time release-key creation (store private.pem outside the repository)
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out private.pem
+openssl rsa -pubout -in private.pem -out update-public.pem
+
+# Build React first, publish BranchBox, create/sign the package and publish updater tools
+./etc/branchbox/build-package.ps1 `
+  -Version 1.5.0 `
+  -PrivateKeyPath C:\secure\private.pem `
+  -SigningKeyId production-2026 `
+  -MinimumCurrentVersion 1.4.0 `
+  -MaximumCurrentVersion 1.4.99 `
+  -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
+```
+
+Run the initial installation from an elevated PowerShell prompt. Re-running the script is
+idempotent; uninstall removes only the Windows service and deliberately preserves the install
+root, database, configuration and BranchBox identity.
+
+```powershell
+./etc/branchbox/install-service.ps1 `
+  -DistributionPath ./artifacts/branchbox `
+  -InstallRoot C:\ProgramData\Restaurant\BranchBox `
+  -PackagePath ./artifacts/branchbox/Restaurant.BranchBox-1.5.0-win-x64.zip `
+  -ConfigurationPath C:\secure\branchbox-appsettings.json `
+  -PublicKeyPath ./update-public.pem
+
+./etc/branchbox/uninstall-service.ps1
+```
+
+The updater reads `ConnectionStrings:Default` from the persistent
+`config/appsettings.json`; it never accepts or prints the database password as a command-line
+argument. The SQL Server service account must have write access to the installation's
+`backups/` directory because `BACKUP DATABASE` writes from the SQL Server process. The update
+is rejected while any local cash session is open. Its durable progress and last rollback reason
+are available in `state/update-state.json`.
+
+The layout intentionally keeps `data/`, `identity/`, `config/`, `state/` and `backups/` outside
+`releases/<version>/`. Do not put the release private key anywhere under the installation root.
+
 ## Deploying the application
 
 Deploying an ABP application follows the same process as deploying any .NET or ASP.NET Core application. However, there are important considerations to keep in mind. For detailed guidance, refer to ABP's [deployment documentation](https://abp.io/docs/latest/Deployment/Index).

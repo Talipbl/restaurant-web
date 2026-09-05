@@ -16,13 +16,13 @@ public class WebDbMigrationService : ITransientDependency
     public ILogger<WebDbMigrationService> Logger { get; set; }
 
     private readonly IDataSeeder _dataSeeder;
-    private readonly WebDbSchemaMigrator _dbSchemaMigrator;
+    private readonly IDatabaseSchemaMigrator _dbSchemaMigrator;
     private readonly ITenantRepository _tenantRepository;
     private readonly ICurrentTenant _currentTenant;
 
     public WebDbMigrationService(
         IDataSeeder dataSeeder,
-        WebDbSchemaMigrator dbSchemaMigrator,
+        IDatabaseSchemaMigrator dbSchemaMigrator,
         ITenantRepository tenantRepository,
         ICurrentTenant currentTenant)
     {

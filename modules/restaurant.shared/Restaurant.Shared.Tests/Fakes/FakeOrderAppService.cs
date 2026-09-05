@@ -91,5 +91,7 @@ namespace Restaurant.Shared.Tests.Fakes
         public Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input) => throw new NotImplementedException();
 
         public Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input) => throw new NotImplementedException();
+
+        public Task<OrderDto> TransferOwnershipAsync(Guid id, TransferOrderOwnershipDto input) => throw new NotImplementedException();
     }
 }

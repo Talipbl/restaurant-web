@@ -2,6 +2,7 @@ using Restaurant.Devices.Enums;
 using System;
 using System.ComponentModel.DataAnnotations;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Auditing;
 
 namespace Restaurant.Devices.Dtos
 {
@@ -73,6 +74,7 @@ namespace Restaurant.Devices.Dtos
     {
         public Guid BoxId { get; set; }
 
+        [DisableAuditing]
         public string Secret { get; set; }
 
         public DateTime? ExpiresAt { get; set; }
@@ -88,6 +90,7 @@ namespace Restaurant.Devices.Dtos
         public Guid BoxId { get; set; }
 
         [Required]
+        [DisableAuditing]
         public string EnrollmentToken { get; set; }
     }
 
@@ -102,6 +105,7 @@ namespace Restaurant.Devices.Dtos
 
         /// <summary>Kutunun kimlik sırrı; kullanıcı oturumu yoktur, kutu kendini bununla tanıtır.</summary>
         [Required]
+        [DisableAuditing]
         public string Credential { get; set; }
 
         [StringLength(32)]

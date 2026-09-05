@@ -2,6 +2,11 @@
     <Folder Name="/apps/">
         <Project Path="apps/Restaurant.Web/Restaurant.Web.csproj" />
         <Project Path="apps/Restaurant.BranchBox/Restaurant.BranchBox.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.Bootstrapper/Restaurant.BranchBox.Bootstrapper.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.Updater/Restaurant.BranchBox.Updater.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.Updater.Tests/Restaurant.BranchBox.Updater.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
         <Project Path="apps/Restaurant.BranchBox.Tests/Restaurant.BranchBox.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>

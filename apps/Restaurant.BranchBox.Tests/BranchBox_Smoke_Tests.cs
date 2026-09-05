@@ -11,6 +11,8 @@ using Restaurant.Products.Dtos;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Products.Services;
+using Restaurant.Devices.Dtos;
+using Restaurant.Devices.Services;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
@@ -19,6 +21,7 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Security.Claims;
+using Volo.Abp.Auditing;
 using Xunit;
 
 namespace Restaurant.BranchBox.Tests;
@@ -45,6 +48,43 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
         var response = await Client.GetAsync("/health");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// Test host'unun bulut adresi bilerek ulaşılamazdır. Buna rağmen statik POS kabuğu ve health
+    /// ayaktadır; kutunun yerel hizmet hattında bulut başlangıç bağımlılığı yoktur.
+    /// </summary>
+    [Fact]
+    public async Task Box_Should_Serve_App_When_Cloud_Is_Unreachable()
+    {
+        var response = await Client.GetAsync("/app");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).ShouldContain("branchbox-app");
+    }
+
+    /// <summary>
+    /// ABP action auditing DTO parametrelerini kaydeder. Bu sözleşme testi, provizyon token'ı veya
+    /// heartbeat credential'ının ileride yanlışlıkla audit log'a geri girmesini engeller.
+    /// </summary>
+    [Fact]
+    public void Box_Secrets_Should_Be_Excluded_From_Auditing()
+    {
+        typeof(BranchBoxSecretDto).GetProperty(nameof(BranchBoxSecretDto.Secret))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        typeof(EnrollBranchBoxDto).GetProperty(nameof(EnrollBranchBoxDto.EnrollmentToken))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        typeof(BranchBoxHeartbeatDto).GetProperty(nameof(BranchBoxHeartbeatDto.Credential))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+
+        typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.EnrollAsync))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.HeartbeatAsync))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.IssueEnrollmentTokenAsync))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.RotateCredentialAsync))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
     }
 
     /// <summary>
@@ -91,6 +131,30 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
 
         options.TenantId.ShouldBe(BranchBoxTestData.TenantId);
         options.OrganizationUnitId.ShouldBe(BranchBoxTestData.OrganizationUnitId);
+    }
+
+    [Fact]
+    public void Box_Should_Reject_Missing_Tenant_Configuration()
+    {
+        var options = new BranchBoxOptions
+        {
+            OrganizationUnitId = BranchBoxTestData.OrganizationUnitId
+        };
+
+        Should.Throw<InvalidOperationException>(options.Validate)
+            .Message.ShouldContain("BranchBox:TenantId");
+    }
+
+    [Fact]
+    public void Box_Should_Reject_Missing_Branch_Configuration()
+    {
+        var options = new BranchBoxOptions
+        {
+            TenantId = BranchBoxTestData.TenantId
+        };
+
+        Should.Throw<InvalidOperationException>(options.Validate)
+            .Message.ShouldContain("BranchBox:OrganizationUnitId");
     }
 
     /* ========================================

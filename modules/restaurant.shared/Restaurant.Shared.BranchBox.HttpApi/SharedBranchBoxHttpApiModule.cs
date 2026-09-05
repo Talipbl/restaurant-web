@@ -1,6 +1,8 @@
 using Localization.Resources.AbpUi;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 using Restaurant.Shared.Localization;
+using Volo.Abp.AspNetCore.ExceptionHandling;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.Localization;
 using Volo.Abp.Modularity;
@@ -41,6 +43,17 @@ public class SharedBranchBoxHttpApiModule : AbpModule
             options.Resources
                 .Get<SharedResource>()
                 .AddBaseTypes(typeof(AbpUiResource));
+        });
+
+        // bkz. REST-295 - tek-yazar ihlali bir yetki sorunu değil, bir ÇAKIŞMADIR: kayıt vardır,
+        // çağıran da yetkilidir, ama şu anda başka bir otorite ona yazmaktadır. İstemci bunu
+        // gördüğünde yeniden denemez, sahibi olan tarafa yönlendirir.
+        Configure<AbpExceptionHttpStatusCodeOptions>(options =>
+        {
+            options.Map(SharedErrorCodes.WriteAuthorityMismatch, HttpStatusCode.Conflict);
+            options.Map(SharedErrorCodes.OwnershipVersionMismatch, HttpStatusCode.Conflict);
+            options.Map(SharedErrorCodes.OwnershipTransferNotAllowed, HttpStatusCode.Conflict);
+            options.Map(SharedErrorCodes.OwnershipReleaseRequiresClosedAggregate, HttpStatusCode.Conflict);
         });
     }
 }
