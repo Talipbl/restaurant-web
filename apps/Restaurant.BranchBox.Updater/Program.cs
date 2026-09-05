@@ -42,6 +42,9 @@ public static class Program
                 case "apply":
                     return await ApplyAsync(values);
 
+                case "rollback":
+                    return await RollbackAsync(values);
+
                 default:
                     throw new ArgumentException($"Bilinmeyen komut: {command}.");
             }
@@ -55,21 +58,9 @@ public static class Program
 
     private static async Task<int> ApplyAsync(IReadOnlyDictionary<string, string> values)
     {
-        var rootPath = Path.GetFullPath(Required(values, "root"));
-        var configPath = Path.Combine(rootPath, "config", "appsettings.json");
-        var options = new BranchBoxUpdateOptions
-        {
-            RootPath = rootPath,
-            SigningKeysPath = values.GetValueOrDefault(
-                "keys",
-                Path.Combine(rootPath, "config", "update-keys")),
-            ConnectionString = await ReadConnectionStringAsync(configPath),
-            HealthUri = new Uri(values.GetValueOrDefault("health-url", "https://127.0.0.1:8443/health")),
-            ServiceName = values.GetValueOrDefault("service-name", "Restaurant BranchBox"),
-            RuntimeIdentifier = values.GetValueOrDefault("runtime", RuntimeInformation.RuntimeIdentifier)
-        };
+        var options = await CreateOptionsAsync(values);
         options.Validate();
-        await using var updateLock = AcquireUpdateLock(rootPath);
+        await using var updateLock = AcquireUpdateLock(options.RootPath);
 
         var verifier = new BranchBoxPackageVerifier(new DirectorySigningKeyStore(options.SigningKeysPath));
         var stager = new ReleaseStager(options.ReleasesPath);
@@ -79,6 +70,8 @@ public static class Program
         var migrator = new ProcessMigrationRunner(options.ConfigPath, options.OperationTimeout);
         var activeRelease = new ActiveReleaseStore(options.ActiveReleasePath);
         using var health = new HttpBranchBoxHealthProbe(options.HealthUri, options.OperationTimeout);
+        var maintenanceGuard = new FileUpdateMaintenanceGuard(options.MaintenancePath);
+        var phaseObserver = CreatePhaseObserver(values, options);
 
         var coordinator = new BranchBoxUpdateCoordinator(
             options,
@@ -89,10 +82,72 @@ public static class Program
             database,
             migrator,
             activeRelease,
-            health);
+            health,
+            maintenanceGuard,
+            phaseObserver);
         var state = await coordinator.ApplyAsync(Required(values, "package"));
         Console.WriteLine($"Güncelleme tamamlandı: {state.TargetVersion} ({state.Phase}).");
         return 0;
+    }
+
+    private static async Task<int> RollbackAsync(IReadOnlyDictionary<string, string> values)
+    {
+        var options = await CreateOptionsAsync(values);
+        options.Validate(requireSigningKeys: false);
+        await using var updateLock = AcquireUpdateLock(options.RootPath);
+        using var health = new HttpBranchBoxHealthProbe(options.HealthUri, options.OperationTimeout);
+
+        var coordinator = new BranchBoxUpdateCoordinator(
+            options,
+            new BranchBoxPackageVerifier(new DirectorySigningKeyStore(options.SigningKeysPath)),
+            new ReleaseStager(options.ReleasesPath),
+            new FileUpdateJournal(options.StatePath),
+            new WindowsServiceController(options.ServiceName, options.OperationTimeout),
+            new SqlServerBranchBoxDatabaseUpdater(options.ConnectionString),
+            new ProcessMigrationRunner(options.ConfigPath, options.OperationTimeout),
+            new ActiveReleaseStore(options.ActiveReleasePath),
+            health,
+            new FileUpdateMaintenanceGuard(options.MaintenancePath));
+
+        var state = await coordinator.RollbackAsync();
+        Console.WriteLine(
+            $"Rollback tamamlandı: {state.TargetVersion} → {state.PreviousVersion} ({state.Phase}).");
+        return 0;
+    }
+
+    private static async Task<BranchBoxUpdateOptions> CreateOptionsAsync(
+        IReadOnlyDictionary<string, string> values)
+    {
+        var rootPath = Path.GetFullPath(Required(values, "root"));
+        var configPath = Path.Combine(rootPath, "config", "appsettings.json");
+        return new BranchBoxUpdateOptions
+        {
+            RootPath = rootPath,
+            SigningKeysPath = values.GetValueOrDefault(
+                "keys",
+                Path.Combine(rootPath, "config", "update-keys")),
+            ConnectionString = await ReadConnectionStringAsync(configPath),
+            HealthUri = new Uri(values.GetValueOrDefault("health-url", "https://127.0.0.1:8443/health")),
+            ServiceName = values.GetValueOrDefault("service-name", "Restaurant BranchBox"),
+            RuntimeIdentifier = values.GetValueOrDefault("runtime", RuntimeInformation.RuntimeIdentifier)
+        };
+    }
+
+    private static IUpdatePhaseObserver CreatePhaseObserver(
+        IReadOnlyDictionary<string, string> values,
+        BranchBoxUpdateOptions options)
+    {
+        if (!values.TryGetValue("pause-after-phase", out var value))
+        {
+            return NoOpUpdatePhaseObserver.Instance;
+        }
+
+        if (!Enum.TryParse<UpdatePhase>(value, ignoreCase: true, out var phase))
+        {
+            throw new ArgumentException($"Geçersiz update fazı: {value}.");
+        }
+
+        return new FileUpdatePhasePause(phase, Path.GetDirectoryName(options.StatePath)!);
     }
 
     private static FileStream AcquireUpdateLock(string rootPath)
@@ -161,7 +216,8 @@ public static class Program
             Kullanım:
               create-package --payload <dizin> --manifest <json> --private-key <pem> --output <zip>
               verify --package <zip> --keys <anahtar-dizini>
-              apply --package <zip> --root <kurulum-kökü> [--keys <anahtar-dizini>] [--health-url <url>]
+              apply --package <zip> --root <kurulum-kökü> [--keys <anahtar-dizini>] [--health-url <url>] [--pause-after-phase <faz>]
+              rollback --root <kurulum-kökü> [--health-url <url>]
 
             Anahtar dizini manifestteki signingKeyId ile eşleşen <keyId>.pem dosyalarını içerir.
             """);

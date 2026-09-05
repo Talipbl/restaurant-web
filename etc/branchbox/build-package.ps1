@@ -20,8 +20,29 @@ $UiRepoPath = [System.IO.Path]::GetFullPath($UiRepoPath)
 $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
 $PrivateKeyPath = [System.IO.Path]::GetFullPath($PrivateKeyPath)
 
+function Assert-SelfContainedPublish {
+    param(
+        [Parameter(Mandatory = $true)][string]$PublishPath,
+        [Parameter(Mandatory = $true)][string]$ExecutableName,
+        [Parameter(Mandatory = $true)][string]$ComponentName
+    )
+
+    foreach ($requiredFile in @($ExecutableName, "hostfxr.dll", "hostpolicy.dll", "coreclr.dll")) {
+        $requiredPath = Join-Path $PublishPath $requiredFile
+        if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+            throw "$ComponentName self-contained publish doğrulamasından geçemedi; eksik dosya: $requiredFile"
+        }
+    }
+
+    $sizeBytes = (Get-ChildItem -LiteralPath $PublishPath -File -Recurse | Measure-Object -Property Length -Sum).Sum
+    Write-Host "$ComponentName self-contained publish doğrulandı: $([Math]::Round($sizeBytes / 1MB, 1)) MB"
+}
+
 if (-not (Test-Path -LiteralPath $UiRepoPath)) { throw "UI deposu bulunamadı: $UiRepoPath" }
 if (-not (Test-Path -LiteralPath $PrivateKeyPath)) { throw "İmzalama anahtarı bulunamadı: $PrivateKeyPath" }
+if (-not $RuntimeIdentifier.StartsWith("win-", [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "BranchBox Windows Service paketi için Windows runtime kimliği zorunludur: $RuntimeIdentifier"
+}
 
 $latestMigration = Get-ChildItem (Join-Path $repositoryRoot "persistence/Restaurant.Persistence/Migrations") -Filter "*.cs" |
     Where-Object { $_.Name -notlike "*.Designer.cs" -and $_.Name -ne "WebDbContextModelSnapshot.cs" } |
@@ -66,8 +87,9 @@ try {
         $versionJson,
         ([System.Text.UTF8Encoding]::new($false)))
 
-    dotnet publish $branchBoxProject -c Release -r $RuntimeIdentifier --self-contained false -o $payloadPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    dotnet publish $branchBoxProject -c Release -r $RuntimeIdentifier --self-contained true -o $payloadPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "BranchBox publish başarısız oldu." }
+    Assert-SelfContainedPublish -PublishPath $payloadPath -ExecutableName "Restaurant.BranchBox.exe" -ComponentName "BranchBox"
 
     $publishedExecutable = Join-Path $payloadPath "Restaurant.BranchBox.exe"
     $publishedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($publishedExecutable).ProductVersion
@@ -75,10 +97,21 @@ try {
         throw "BranchBox assembly sürümü paket sürümüyle eşleşmiyor. Beklenen=$Version; Gerçek=$publishedVersion"
     }
 
-    dotnet publish $updaterProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/updater") /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    $updaterOutputPath = Join-Path $OutputDirectory "tools/updater"
+    if (Test-Path -LiteralPath $updaterOutputPath) {
+        Remove-Item -LiteralPath $updaterOutputPath -Recurse -Force
+    }
+    dotnet publish $updaterProject -c Release -r $RuntimeIdentifier --self-contained true -o $updaterOutputPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "Updater publish başarısız oldu." }
-    dotnet publish $bootstrapperProject -c Release -r $RuntimeIdentifier --self-contained false -o (Join-Path $OutputDirectory "tools/bootstrapper") /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    Assert-SelfContainedPublish -PublishPath $updaterOutputPath -ExecutableName "Restaurant.BranchBox.Updater.exe" -ComponentName "Updater"
+
+    $bootstrapperOutputPath = Join-Path $OutputDirectory "tools/bootstrapper"
+    if (Test-Path -LiteralPath $bootstrapperOutputPath) {
+        Remove-Item -LiteralPath $bootstrapperOutputPath -Recurse -Force
+    }
+    dotnet publish $bootstrapperProject -c Release -r $RuntimeIdentifier --self-contained true -o $bootstrapperOutputPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "Bootstrapper publish başarısız oldu." }
+    Assert-SelfContainedPublish -PublishPath $bootstrapperOutputPath -ExecutableName "Restaurant.BranchBox.Bootstrapper.exe" -ComponentName "Bootstrapper"
 
     $manifestJson = [ordered]@{
         manifestVersion = 1

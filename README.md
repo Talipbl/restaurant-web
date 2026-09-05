@@ -188,7 +188,7 @@ This produces `localhost-dev.pem` / `localhost-dev-key.pem` in `etc/dev-cert/` (
 
 `restaurant-web-ui`'s `vite.config.ts` reads the same files by default (assuming the sibling-checkout layout above).
 
-### BranchBox package and Windows service updates (REST-309)
+### BranchBox package, Windows service updates and rollback (REST-309 / REST-318)
 
 BranchBox packages are signed release artifacts. The private RSA key must exist only in the
 release environment; a BranchBox installation receives only its public key.
@@ -198,7 +198,8 @@ release environment; a BranchBox installation receives only its public key.
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out private.pem
 openssl rsa -pubout -in private.pem -out update-public.pem
 
-# Build React first, publish BranchBox, create/sign the package and publish updater tools
+# Build React first, publish self-contained BranchBox/updater/bootstrapper artifacts,
+# create/sign the package and verify that the .NET runtime is embedded
 ./etc/branchbox/build-package.ps1 `
   -Version 1.5.0 `
   -PrivateKeyPath C:\secure\private.pem `
@@ -208,9 +209,9 @@ openssl rsa -pubout -in private.pem -out update-public.pem
   -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
 ```
 
-Run the initial installation from an elevated PowerShell prompt. Re-running the script is
-idempotent; uninstall removes only the Windows service and deliberately preserves the install
-root, database, configuration and BranchBox identity.
+Run the initial installation from an elevated PowerShell prompt. `HealthUrl` is passed to the
+updater explicitly; use the address actually exposed by that installation. Re-running the script
+is idempotent. By default uninstall removes only the Windows service and preserves every file.
 
 ```powershell
 ./etc/branchbox/install-service.ps1 `
@@ -219,9 +220,15 @@ root, database, configuration and BranchBox identity.
   -PackagePath ./artifacts/branchbox/Restaurant.BranchBox-1.5.0-win-x64.zip `
   -ConfigurationPath C:\secure\branchbox-appsettings.json `
   -SigningKeyPath ./update-public.pem `
-  -EnrollmentTokenPath C:\secure\enrollment-token.txt
+  -EnrollmentTokenPath C:\secure\enrollment-token.txt `
+  -HealthUrl https://127.0.0.1:8443/health
 
 ./etc/branchbox/uninstall-service.ps1
+
+# Remove only replaceable application artifacts. data, config, identity, backups and logs remain.
+./etc/branchbox/uninstall-service.ps1 `
+  -InstallRoot C:\ProgramData\Restaurant\BranchBox `
+  -RemoveApplicationFiles
 ```
 
 The updater reads `ConnectionStrings:Default` from the persistent
@@ -231,8 +238,26 @@ argument. The SQL Server service account must have write access to the installat
 is rejected while any local cash session is open. Its durable progress and last rollback reason
 are available in `state/update-state.json`.
 
-The layout intentionally keeps `data/`, `identity/`, `config/`, `state/` and `backups/` outside
-`releases/<version>/`. Do not put the release private key anywhere under the installation root.
+After a successful `N → N+1` update, the immediately previous release can be restored without
+using the normal downgrade path:
+
+```powershell
+C:\ProgramData\Restaurant\BranchBox\tools\updater\Restaurant.BranchBox.Updater.exe rollback `
+  --root C:\ProgramData\Restaurant\BranchBox `
+  --health-url https://127.0.0.1:8443/health
+```
+
+The updater creates `state/update-maintenance.json` before stopping the service. The bootstrapper
+will not launch any release while that durable marker exists, including after a reboot. Re-run the
+same `apply` or `rollback` command to resume an interrupted operation; do not delete the marker by
+hand. `--pause-after-phase Verified|Staged|BackedUp|Migrated|Activated` is a drill-only switch that
+writes `state/drill-ready-<Phase>.json` and waits so the updater can be killed or the VM can be
+powered off at a deterministic boundary. The repeatable procedure and result form are in
+`etc/branchbox/REST-318-rollback-drill.md`.
+
+The layout intentionally keeps `data/`, `identity/`, `config/`, `state/`, `backups/` and `logs/`
+outside `releases/<version>/`. Do not put the release private key anywhere under the installation
+root.
 
 BranchBox cloud enrollment is opt-in. Set `BranchBox:CloudAgent:Enabled=true`, provide the
 tenant-specific HTTPS `CloudBaseUrl`, and set `BranchBox:BoxId` in the persistent configuration.

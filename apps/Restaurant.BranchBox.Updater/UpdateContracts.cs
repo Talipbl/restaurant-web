@@ -37,3 +37,18 @@ public interface IActiveReleaseStore
 
     Task ActivateAsync(string version, CancellationToken cancellationToken = default);
 }
+
+public interface IUpdateMaintenanceGuard
+{
+    Task EnterAsync(
+        Guid operationId,
+        string targetVersion,
+        CancellationToken cancellationToken = default);
+
+    Task ExitAsync(CancellationToken cancellationToken = default);
+}
+
+public interface IUpdatePhaseObserver
+{
+    Task OnPersistedAsync(UpdatePhase phase, CancellationToken cancellationToken = default);
+}

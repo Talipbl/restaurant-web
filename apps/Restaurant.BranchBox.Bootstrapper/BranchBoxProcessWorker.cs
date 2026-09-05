@@ -7,22 +7,41 @@ namespace Restaurant.BranchBox.Bootstrapper;
 public sealed class BranchBoxProcessWorker : BackgroundService
 {
     private readonly BootstrapperOptions _options;
+    private readonly BranchBoxStartupGuard _startupGuard;
     private readonly ILogger<BranchBoxProcessWorker> _logger;
     private Process? _child;
     private volatile bool _stopping;
 
     public BranchBoxProcessWorker(
         BootstrapperOptions options,
+        BranchBoxStartupGuard startupGuard,
         ILogger<BranchBoxProcessWorker> logger)
     {
         _options = options;
+        _startupGuard = startupGuard;
         _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var maintenanceReported = false;
         while (!stoppingToken.IsCancellationRequested)
         {
+            if (_startupGuard.IsBlocked)
+            {
+                if (!maintenanceReported)
+                {
+                    _logger.LogWarning(
+                        "BranchBox kalıcı güncelleme bakım kilidi nedeniyle başlatılmadı: {MaintenancePath}",
+                        _options.MaintenancePath);
+                    maintenanceReported = true;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                continue;
+            }
+
+            maintenanceReported = false;
             var releasePath = await ResolveActiveReleasePathAsync(stoppingToken);
             var executable = Path.Combine(releasePath, "Restaurant.BranchBox.exe");
             if (!File.Exists(executable))

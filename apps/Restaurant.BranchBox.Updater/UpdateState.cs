@@ -15,6 +15,16 @@ public enum UpdatePhase
     Failed = 8
 }
 
+public enum RollbackPhase
+{
+    None = 0,
+    Requested = 1,
+    ServiceStopped = 2,
+    DatabaseRestored = 3,
+    Activated = 4,
+    Healthy = 5
+}
+
 public sealed class BranchBoxUpdateState
 {
     public Guid OperationId { get; set; } = Guid.NewGuid();
@@ -27,15 +37,21 @@ public sealed class BranchBoxUpdateState
 
     public string? PreviousSchemaVersion { get; set; }
 
+    public string? TargetSchemaVersion { get; set; }
+
     public string? ReleasePath { get; set; }
 
     public string? BackupPath { get; set; }
 
     public UpdatePhase Phase { get; set; }
 
+    public RollbackPhase RollbackPhase { get; set; }
+
     public DateTimeOffset UpdatedAtUtc { get; set; }
 
     public string? LastError { get; set; }
+
+    public DateTimeOffset? RolledBackAtUtc { get; set; }
 }
 
 public interface IUpdateJournal
@@ -76,18 +92,28 @@ public sealed class FileUpdateJournal : IUpdateJournal
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
 
         var temporaryPath = _path + ".tmp";
-        await using (var stream = new FileStream(
-                         temporaryPath,
-                         FileMode.Create,
-                         FileAccess.Write,
-                         FileShare.None,
-                         4096,
-                         FileOptions.WriteThrough))
+        try
         {
-            await JsonSerializer.SerializeAsync(stream, state, JsonOptions, cancellationToken);
-            await stream.FlushAsync(cancellationToken);
-        }
+            await using (var stream = new FileStream(
+                             temporaryPath,
+                             FileMode.Create,
+                             FileAccess.Write,
+                             FileShare.None,
+                             4096,
+                             FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
+                await JsonSerializer.SerializeAsync(stream, state, JsonOptions, cancellationToken);
+                await stream.FlushAsync(cancellationToken);
+            }
 
-        File.Move(temporaryPath, _path, overwrite: true);
+            File.Move(temporaryPath, _path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+            {
+                File.Delete(temporaryPath);
+            }
+        }
     }
 }

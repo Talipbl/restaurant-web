@@ -23,24 +23,35 @@ public sealed class BranchBoxUpdateOptions
 
     public string StatePath => Path.Combine(RootPath, "state", "update-state.json");
 
+    public string MaintenancePath => Path.Combine(RootPath, "state", "update-maintenance.json");
+
     public string ActiveReleasePath => Path.Combine(RootPath, "active-release.json");
 
     public string BackupsPath => Path.Combine(RootPath, "backups");
 
     public string ConfigPath => Path.Combine(RootPath, "config", "appsettings.json");
 
-    public void Validate()
+    public void Validate(bool requireSigningKeys = true)
     {
         if (string.IsNullOrWhiteSpace(RootPath) || !Path.IsPathFullyQualified(RootPath))
         {
             throw new InvalidOperationException("RootPath mutlak bir yol olmalıdır.");
         }
 
-        new Packages.DirectorySigningKeyStore(SigningKeysPath).EnsureAnyKeyExists();
+        if (requireSigningKeys)
+        {
+            new Packages.DirectorySigningKeyStore(SigningKeysPath).EnsureAnyKeyExists();
+        }
 
         if (string.IsNullOrWhiteSpace(ConnectionString))
         {
             throw new InvalidOperationException("BranchBox veritabanı bağlantı dizesi zorunludur.");
+        }
+
+        if (!HealthUri.IsAbsoluteUri ||
+            (HealthUri.Scheme != Uri.UriSchemeHttp && HealthUri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new InvalidOperationException("HealthUri mutlak bir HTTP/HTTPS adresi olmalıdır.");
         }
 
         Directory.CreateDirectory(ReleasesPath);

@@ -13,6 +13,8 @@ public sealed class BranchBoxUpdateCoordinator
     private readonly IBranchBoxMigrationRunner _migrationRunner;
     private readonly IActiveReleaseStore _activeReleaseStore;
     private readonly IBranchBoxHealthProbe _healthProbe;
+    private readonly IUpdateMaintenanceGuard _maintenanceGuard;
+    private readonly IUpdatePhaseObserver _phaseObserver;
 
     public BranchBoxUpdateCoordinator(
         BranchBoxUpdateOptions options,
@@ -23,7 +25,9 @@ public sealed class BranchBoxUpdateCoordinator
         IBranchBoxDatabaseUpdater database,
         IBranchBoxMigrationRunner migrationRunner,
         IActiveReleaseStore activeReleaseStore,
-        IBranchBoxHealthProbe healthProbe)
+        IBranchBoxHealthProbe healthProbe,
+        IUpdateMaintenanceGuard? maintenanceGuard = null,
+        IUpdatePhaseObserver? phaseObserver = null)
     {
         _options = options;
         _packageVerifier = packageVerifier;
@@ -34,6 +38,8 @@ public sealed class BranchBoxUpdateCoordinator
         _migrationRunner = migrationRunner;
         _activeReleaseStore = activeReleaseStore;
         _healthProbe = healthProbe;
+        _maintenanceGuard = maintenanceGuard ?? new FileUpdateMaintenanceGuard(options.MaintenancePath);
+        _phaseObserver = phaseObserver ?? NoOpUpdatePhaseObserver.Instance;
     }
 
     public async Task<BranchBoxUpdateState> ApplyAsync(
@@ -72,14 +78,14 @@ public sealed class BranchBoxUpdateCoordinator
             if (state.Phase < UpdatePhase.Verified)
             {
                 state.Phase = UpdatePhase.Verified;
-                await _journal.SaveAsync(state, cancellationToken);
+                await PersistPhaseAsync(state, cancellationToken);
             }
 
             if (state.Phase < UpdatePhase.Staged)
             {
                 state.ReleasePath = await _releaseStager.StageAsync(package, cancellationToken);
                 state.Phase = UpdatePhase.Staged;
-                await _journal.SaveAsync(state, cancellationToken);
+                await PersistPhaseAsync(state, cancellationToken);
             }
 
             if (string.IsNullOrWhiteSpace(state.ReleasePath))
@@ -91,6 +97,14 @@ public sealed class BranchBoxUpdateCoordinator
             package.Manifest.EnsureCanUpgradeFrom(state.PreviousVersion);
 
             state.PreviousSchemaVersion ??= await _database.GetCurrentSchemaVersionAsync(cancellationToken);
+            state.TargetSchemaVersion ??= package.Manifest.TargetSchemaVersion;
+            if (!string.Equals(
+                    state.TargetSchemaVersion,
+                    package.Manifest.TargetSchemaVersion,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidDataException("Update journal hedef şeması paket manifestiyle eşleşmiyor.");
+            }
             EnsureRollbackIsSupported(package.Manifest, state);
             await _journal.SaveAsync(state, cancellationToken);
 
@@ -100,6 +114,10 @@ public sealed class BranchBoxUpdateCoordinator
             // durması gerekmiyor - açık oturum sayısı canlı veritabanından okunuyor.
             await _database.EnsureQuiescentAsync(cancellationToken);
 
+            await _maintenanceGuard.EnterAsync(
+                state.OperationId,
+                state.TargetVersion,
+                cancellationToken);
             maintenanceStarted = true;
             await _serviceController.StopAsync(cancellationToken);
             serviceStopped = true;
@@ -121,7 +139,7 @@ public sealed class BranchBoxUpdateCoordinator
                 }
 
                 state.Phase = UpdatePhase.BackedUp;
-                await _journal.SaveAsync(state, cancellationToken);
+                await PersistPhaseAsync(state, cancellationToken);
             }
 
             if (state.Phase < UpdatePhase.Migrated)
@@ -131,16 +149,24 @@ public sealed class BranchBoxUpdateCoordinator
                     package.Manifest.TargetSchemaVersion,
                     cancellationToken);
                 state.Phase = UpdatePhase.Migrated;
-                await _journal.SaveAsync(state, cancellationToken);
+                await PersistPhaseAsync(state, cancellationToken);
             }
 
             if (state.Phase < UpdatePhase.Activated)
             {
                 await _activeReleaseStore.ActivateAsync(package.Manifest.Version, cancellationToken);
                 state.Phase = UpdatePhase.Activated;
-                await _journal.SaveAsync(state, cancellationToken);
+                await PersistPhaseAsync(state, cancellationToken);
             }
 
+            var activatedVersion = await _activeReleaseStore.GetActiveVersionAsync(cancellationToken);
+            if (!string.Equals(activatedVersion, state.TargetVersion, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Aktif release journal hedefiyle eşleşmiyor: {activatedVersion ?? "<boş>"} / {state.TargetVersion}.");
+            }
+
+            await _maintenanceGuard.ExitAsync(cancellationToken);
             await _serviceController.StartAsync(cancellationToken);
             serviceStopped = false;
 
@@ -174,6 +200,101 @@ public sealed class BranchBoxUpdateCoordinator
         }
     }
 
+    public async Task<BranchBoxUpdateState> RollbackAsync(CancellationToken cancellationToken = default)
+    {
+        var state = await _journal.LoadAsync(cancellationToken)
+            ?? throw new InvalidOperationException("Rollback için tamamlanmış bir update journal bulunamadı.");
+        if (state.Phase == UpdatePhase.RolledBack)
+        {
+            return state;
+        }
+
+        if (state.Phase != UpdatePhase.Healthy)
+        {
+            throw new InvalidOperationException(
+                $"Yalnız sağlıklı bir güncelleme geri alınabilir; mevcut durum: {state.Phase}.");
+        }
+
+        EnsureManualRollbackCanStart(state);
+        var activeVersion = await _activeReleaseStore.GetActiveVersionAsync(cancellationToken);
+        if (state.RollbackPhase < RollbackPhase.Activated
+            && string.Equals(activeVersion, state.PreviousVersion, StringComparison.Ordinal))
+        {
+            // Pointer atomik olarak değişmiş, fakat hemen arkasındaki journal yazımı güç
+            // kesintisinde tamamlanamamış olabilir. Diskteki güvenli durumdan devam edilir.
+            state.RollbackPhase = RollbackPhase.Activated;
+            await _journal.SaveAsync(state, cancellationToken);
+        }
+        else
+        {
+            var expectedActiveVersion = state.RollbackPhase >= RollbackPhase.Activated
+                ? state.PreviousVersion
+                : state.TargetVersion;
+            if (!string.Equals(activeVersion, expectedActiveVersion, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Aktif sürüm rollback journal'ıyla eşleşmiyor: {activeVersion ?? "<boş>"} / {expectedActiveVersion}.");
+            }
+        }
+
+        try
+        {
+            if (state.RollbackPhase < RollbackPhase.Requested)
+            {
+                state.RollbackPhase = RollbackPhase.Requested;
+                await _journal.SaveAsync(state, cancellationToken);
+            }
+
+            await _maintenanceGuard.EnterAsync(
+                state.OperationId,
+                state.PreviousVersion!,
+                cancellationToken);
+            await _serviceController.StopAsync(cancellationToken);
+            if (state.RollbackPhase < RollbackPhase.ServiceStopped)
+            {
+                state.RollbackPhase = RollbackPhase.ServiceStopped;
+                await _journal.SaveAsync(state, cancellationToken);
+            }
+
+            if (state.RollbackPhase < RollbackPhase.DatabaseRestored)
+            {
+                if (state.BackupPath is not null)
+                {
+                    await _database.RestoreAsync(state.BackupPath, cancellationToken);
+                }
+
+                state.RollbackPhase = RollbackPhase.DatabaseRestored;
+                await _journal.SaveAsync(state, cancellationToken);
+            }
+
+            if (state.RollbackPhase < RollbackPhase.Activated)
+            {
+                await _activeReleaseStore.ActivateAsync(state.PreviousVersion!, cancellationToken);
+                state.RollbackPhase = RollbackPhase.Activated;
+                await _journal.SaveAsync(state, cancellationToken);
+            }
+
+            await _maintenanceGuard.ExitAsync(cancellationToken);
+            await _serviceController.StartAsync(cancellationToken);
+            if (!await _healthProbe.IsHealthyAsync(cancellationToken))
+            {
+                throw new InvalidOperationException("Geri alınan BranchBox sürümü health kontrolünden geçemedi.");
+            }
+
+            state.RollbackPhase = RollbackPhase.Healthy;
+            state.Phase = UpdatePhase.RolledBack;
+            state.RolledBackAtUtc = DateTimeOffset.UtcNow;
+            state.LastError = null;
+            await _journal.SaveAsync(state, cancellationToken);
+            return state;
+        }
+        catch (Exception exception)
+        {
+            await KeepStoppedForRecoveryAsync(state, exception);
+            throw;
+        }
+    }
+
     private async Task<BranchBoxUpdateState> GetOrCreateStateAsync(
         VerifiedBranchBoxPackage package,
         CancellationToken cancellationToken)
@@ -191,10 +312,63 @@ public sealed class BranchBoxUpdateCoordinator
         {
             PackagePath = package.PackagePath,
             TargetVersion = package.Manifest.Version,
+            TargetSchemaVersion = package.Manifest.TargetSchemaVersion,
             Phase = UpdatePhase.Downloaded
         };
         await _journal.SaveAsync(state, cancellationToken);
         return state;
+    }
+
+    private void EnsureManualRollbackCanStart(BranchBoxUpdateState state)
+    {
+        if (string.IsNullOrWhiteSpace(state.PreviousVersion))
+        {
+            throw new InvalidOperationException("Rollback için önceki sürüm bilgisi bulunamadı.");
+        }
+
+        var previousReleasePath = Path.GetFullPath(Path.Combine(_options.ReleasesPath, state.PreviousVersion));
+        var releasesRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_options.ReleasesPath))
+                           + Path.DirectorySeparatorChar;
+        if (!previousReleasePath.StartsWith(releasesRoot, StringComparison.OrdinalIgnoreCase)
+            || !File.Exists(Path.Combine(previousReleasePath, "Restaurant.BranchBox.exe")))
+        {
+            throw new InvalidOperationException($"Önceki release rollback için bulunamadı: {state.PreviousVersion}.");
+        }
+
+        if (state.BackupPath is null
+            && !string.Equals(state.PreviousSchemaVersion, state.TargetSchemaVersion, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Şema değişmiş ancak rollback veritabanı yedeği bulunamadı.");
+        }
+    }
+
+    private async Task KeepStoppedForRecoveryAsync(BranchBoxUpdateState state, Exception exception)
+    {
+        try
+        {
+            await _maintenanceGuard.EnterAsync(
+                state.OperationId,
+                state.PreviousVersion ?? state.TargetVersion,
+                CancellationToken.None);
+            await _serviceController.StopAsync(CancellationToken.None);
+        }
+        catch (Exception stopException)
+        {
+            state.LastError = new AggregateException(exception, stopException).ToString();
+            await _journal.SaveAsync(state, CancellationToken.None);
+            return;
+        }
+
+        state.LastError = exception.ToString();
+        await _journal.SaveAsync(state, CancellationToken.None);
+    }
+
+    private async Task PersistPhaseAsync(
+        BranchBoxUpdateState state,
+        CancellationToken cancellationToken)
+    {
+        await _journal.SaveAsync(state, cancellationToken);
+        await _phaseObserver.OnPersistedAsync(state.Phase, cancellationToken);
     }
 
     private static void EnsureRollbackIsSupported(
@@ -222,6 +396,7 @@ public sealed class BranchBoxUpdateCoordinator
     {
         try
         {
+            await _maintenanceGuard.EnterAsync(state.OperationId, state.TargetVersion, cancellationToken);
             if (!serviceStopped)
             {
                 await _serviceController.StopAsync(cancellationToken);
@@ -232,16 +407,37 @@ public sealed class BranchBoxUpdateCoordinator
                 await _database.RestoreAsync(state.BackupPath, cancellationToken);
             }
 
-            if (state.PreviousVersion is not null)
+            if (state.PreviousVersion is null)
             {
-                await _activeReleaseStore.ActivateAsync(state.PreviousVersion, cancellationToken);
-                await _serviceController.StartAsync(cancellationToken);
+                return new InvalidOperationException(
+                    "İlk kurulum başarısız oldu; geri dönülebilecek önceki release bulunmuyor.");
+            }
+
+            await _activeReleaseStore.ActivateAsync(state.PreviousVersion, cancellationToken);
+            await _maintenanceGuard.ExitAsync(cancellationToken);
+            await _serviceController.StartAsync(cancellationToken);
+            if (!await _healthProbe.IsHealthyAsync(cancellationToken))
+            {
+                throw new InvalidOperationException("Rollback edilen BranchBox sürümü health kontrolünden geçemedi.");
             }
 
             return null;
         }
         catch (Exception exception)
         {
+            try
+            {
+                await _maintenanceGuard.EnterAsync(
+                    state.OperationId,
+                    state.PreviousVersion ?? state.TargetVersion,
+                    CancellationToken.None);
+                await _serviceController.StopAsync(CancellationToken.None);
+            }
+            catch (Exception stopException)
+            {
+                return new AggregateException(exception, stopException);
+            }
+
             return exception;
         }
     }

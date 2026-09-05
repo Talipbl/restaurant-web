@@ -8,7 +8,7 @@
 > reddedildi, bir tuzak yüzünden yön değişti) önce bu dosyaya yazılır, sonra
 > grafiğe yansıtılır. Nasıl-çalıştırılır bilgisi buraya değil `README.md`'ye gider.
 
-Son güncelleme: 2026-09-04 · Branch: REST-276 · HEAD: `2c76729`
+Son güncelleme: 2026-09-05 · Branch: REST-318 · HEAD: `458d946`
 
 ---
 
@@ -386,7 +386,7 @@ ilan eder ve altındaki kutu senkron yapamaz. Kutunun **tek arıza noktası oldu
 kabul edilmiştir**; karşılığında verilen garanti, kutu değiştirildiğinde son
 senkronlanmış duruma dönülebilmesidir (REST-303).
 
-### Güncelleme ve rollback (REST-309)
+### Güncelleme ve rollback (REST-309 / REST-318)
 
 BranchBox release'i kendi dosyalarını değiştirmez. Windows Service olarak sabit bir
 `Restaurant.BranchBox.Bootstrapper` çalışır; aktif sürümü kurulum kökündeki atomik
@@ -403,8 +403,9 @@ tools/updater/
 data/
 identity/
 config/appsettings.json
-config/update-public.pem
+config/update-keys/<keyId>.pem
 state/update-state.json
+state/update-maintenance.json
 backups/
 active-release.json
 ```
@@ -423,6 +424,24 @@ doğrulanır. Sonra servis durdurulur, açık kasa olmadığı doğrulanır, SQL
 `Restaurant.Persistence` migrator'ı hedef migration kimliğine kadar çalışır. Yeni sürüm
 health kontrolünden geçmezse pointer ve veritabanı yedeği geri alınır; EF `Down()` üretim
 rollback mekanizması değildir.
+
+BranchBox, updater ve sabit bootstrapper `win-x64` için **self-contained** yayınlanır; temiz
+Windows kurulumunda ayrıca .NET runtime önkoşulu aranmaz. Paket hattı yalnız publish seçeneğine
+güvenmez, her üç çıktıda `hostfxr.dll`, `hostpolicy.dll` ve `coreclr.dll` bulunduğunu doğrular.
+
+Updater servisi durdurmadan hemen önce atomik `state/update-maintenance.json` işareti yazar.
+Bootstrapper bu işaret varken, makine yeniden başlasa bile hiçbir release'i çalıştırmaz. İşaret
+yalnız aktif pointer güvenli sürümü gösterdikten sonra kaldırılır. Böylece özellikle `Migrated`
+fazındaki güç kaybında eski binary yeni şemayla açılmaz. Aynı `apply` komutu journal'dan devam
+eder; `Verified`, `Staged`, `BackedUp`, `Migrated` ve `Activated` sınırları tatbikat amacıyla
+deterministik olarak duraklatılabilir.
+
+Sağlıklı `N → N+1` sonrasında normal paket sürüm kontrolünü delmeden çalışan ayrı `rollback`
+komutu yalnız journal'daki **hemen önceki** release'e döner. Veritabanı şeması değiştiyse doğrulanmış
+yedeği geri yükler, pointer'ı atomik değiştirir, servisi başlatır ve health kontrolü yapar. Rollback
+fazları da kalıcıdır; pointer yazıldıktan sonra journal yazımı kesilirse diskteki pointer güvenli
+ilerleme kanıtı olarak kabul edilir. Rollback health kontrolü geçmezse bakım işareti kalır ve servis
+operatör müdahalesine kadar kapalı tutulur.
 
 Minimum sync protokolünü manifest taşır fakat enforcement burada yapılmaz; rollout/minimum
 sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
@@ -484,6 +503,7 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-05 | Sipariş, açıldığı andaki katalog sürümüyle **bir kez** damgalanır (`Order.CatalogVersion`); bulutta `null`'dır çünkü bulut kataloğun kaynağıdır. Sürümü Order'ın tanımladığı `ICatalogVersionProvider` dikişi verir — Order senkronu tanımaz, kutu varsayılanı kendi sağlayıcısıyla değiştirir. Merkezde pasifleşen ürün yeni satıra eklenemez ama açık adisyondaki satır korunur; satır detayı soft-delete filtresi KAPALI okunur, yoksa kaldırılan ürünün satırı okunamaz hâle gelirdi (REST-296) | Kabul |
 | 2026-09-05 | Kutuya inen aggregate'lerin **owned koleksiyonları birleştirilmez, bütün olarak yenilenir** (kampanyanın varyant/kategori/menü bağları, menünün kanal listesi). İlişki satırlarının kimliği bulutta ve kutuda farklıdır — audit taşımadıkları için eşleştirilemezler; kök zaten bütün olarak geldiğinden doğru olan çocukları da bütün olarak değiştirmektir. Menü/kampanyanın şube listesi snapshot'ta taşınmaz, kutu onu kendi şubesiyle doldurur: boş bırakmak "tüm şubelerde geçerli" demek olurdu ve bulutun kararını sessizce genişletirdi (REST-296) | Kabul |
 | 2026-09-05 | BranchBox credential'ının tek kaynağı release dışındaki DPAPI korumalı `identity/branchbox-identity.json` dosyasıdır. Enrollment cevabındaki tenant/OU yerel sabit kapsamla eşleşmeden credential kabul edilmez. Revoke kalıcıdır ve ayrı Shift modeli olmadığı için sınır `BusinessDay`'dir: açık gün kapanabilir, yenisi açılamaz (REST-317) | Kabul |
+| 2026-09-05 | BranchBox, updater ve bootstrapper self-contained yayınlanır. Güncelleme boyunca kalıcı bakım işareti bootstrapper başlangıcını engeller; kesilen faz aynı komutla devam eder. Sağlıklı güncelleme yalnız journal'daki hemen önceki release'e ayrı `rollback` komutuyla, DB yedeği + atomik pointer + health zinciri korunarak geri alınır (REST-318) | Kabul |
 | 2026-09-05 | **Katalog kutuda salt kopyadır**: buluttan inen snapshot domain metotlarından değil EF seviyesinden (alan alan `CurrentValues.SetValues`) yazılır. Invariant'lar bulutta zorlanır; kutuda ikinci kez zorlamak, merkezde geçerli sayılmış bir kaydın şubede sessizce reddedilip eski fiyatla satılmasına yol açardı. Silinen kayıt fiziksel olarak kaldırılmaz, `IsDeleted` işaretlenir — açık adisyondaki satır bozulmasın (REST-296) | Kabul |
 | 2026-09-05 | Katalog deltasının birimi **aggregate root**'tur: `CampaignProductVariant`, `MenuOrganizationUnit` gibi ilişki tabloları `OwnsMany` ile map'lendiği için audit alanı taşımaz ve kendi başlarına "ne zaman değişti"ye cevap veremez. Kök değişince çocukları bütün olarak gider; karşılığında ilişki değişiminde kökün `LastModificationTime`'ı güncellenmek zorundadır (REST-296) | Kabul |
 

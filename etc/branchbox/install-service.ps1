@@ -6,6 +6,7 @@ param(
     # Dosya adı manifestteki signingKeyId olmalıdır (ör. release-2026.pem -> "release-2026").
     [Parameter(Mandatory = $true)][string]$SigningKeyPath,
     [string]$EnrollmentTokenPath,
+    [Uri]$HealthUrl = "https://127.0.0.1:8443/health",
     [string]$ServiceName = "Restaurant BranchBox"
 )
 
@@ -24,6 +25,9 @@ foreach ($required in @($DistributionPath, $PackagePath, $ConfigurationPath, $Si
 }
 if ($EnrollmentTokenPath -and -not (Test-Path -LiteralPath $EnrollmentTokenPath)) {
     throw "Enrollment token dosyası bulunamadı: $EnrollmentTokenPath"
+}
+if (-not $HealthUrl.IsAbsoluteUri -or $HealthUrl.Scheme -notin @("http", "https")) {
+    throw "HealthUrl mutlak bir HTTP/HTTPS adresi olmalıdır: $HealthUrl"
 }
 
 $toolsPath = Join-Path $InstallRoot "tools"
@@ -125,5 +129,5 @@ foreach ($permission in $identityPermissions) {
 Set-Acl -LiteralPath $identityPath -AclObject $identityAcl
 
 $updater = Join-Path $toolsPath "updater/Restaurant.BranchBox.Updater.exe"
-& $updater apply --package $PackagePath --root $InstallRoot --service-name $ServiceName
+& $updater apply --package $PackagePath --root $InstallRoot --service-name $ServiceName --health-url $HealthUrl.AbsoluteUri
 if ($LASTEXITCODE -ne 0) { throw "İlk BranchBox kurulumu başarısız oldu." }

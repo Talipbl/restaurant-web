@@ -36,11 +36,33 @@ public sealed class ActiveReleaseStore : IActiveReleaseStore
 
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var temporaryPath = _path + ".tmp";
-        await File.WriteAllTextAsync(
-            temporaryPath,
-            JsonSerializer.Serialize(new ActiveReleasePointer(version, DateTimeOffset.UtcNow), JsonOptions),
-            cancellationToken);
-        File.Move(temporaryPath, _path, overwrite: true);
+        try
+        {
+            await using (var stream = new FileStream(
+                             temporaryPath,
+                             FileMode.Create,
+                             FileAccess.Write,
+                             FileShare.None,
+                             4096,
+                             FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
+                await JsonSerializer.SerializeAsync(
+                    stream,
+                    new ActiveReleasePointer(version, DateTimeOffset.UtcNow),
+                    JsonOptions,
+                    cancellationToken);
+                await stream.FlushAsync(cancellationToken);
+            }
+
+            File.Move(temporaryPath, _path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+            {
+                File.Delete(temporaryPath);
+            }
+        }
     }
 
     private sealed record ActiveReleasePointer(string Version, DateTimeOffset ActivatedAtUtc);

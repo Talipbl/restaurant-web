@@ -9,6 +9,7 @@ if (OperatingSystem.IsWindows())
     AddWindowsEventLog(builder);
 }
 builder.Services.AddSingleton(new BootstrapperOptions(Path.GetFullPath(rootPath)));
+builder.Services.AddSingleton<BranchBoxStartupGuard>();
 builder.Services.AddHostedService<BranchBoxProcessWorker>();
 
 await builder.Build().RunAsync();

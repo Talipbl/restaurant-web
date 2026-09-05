@@ -41,7 +41,9 @@ public sealed class UpdateCoordinatorTests
     [Fact]
     public async Task Health_Hatasinda_Surum_ve_Veritabani_Geri_Alinmali()
     {
-        var fixture = new CoordinatorFixture { HealthResult = false };
+        var fixture = new CoordinatorFixture();
+        fixture.HealthResults.Enqueue(false);
+        fixture.HealthResults.Enqueue(true);
 
         await Should.ThrowAsync<InvalidOperationException>(() => fixture.CreateCoordinator().ApplyAsync("package.zip"));
 
@@ -49,6 +51,21 @@ public sealed class UpdateCoordinatorTests
         fixture.Database.RestoreCount.ShouldBe(1);
         fixture.Service.StartCount.ShouldBe(2);
         fixture.Journal.State!.Phase.ShouldBe(UpdatePhase.RolledBack);
+    }
+
+    [Fact]
+    public async Task Rollback_Edilen_Surum_De_Sagliksizsa_Servis_Kapali_ve_Bakim_Kilidi_Aktif_Kalmali()
+    {
+        var fixture = new CoordinatorFixture();
+        fixture.HealthResults.Enqueue(false);
+        fixture.HealthResults.Enqueue(false);
+
+        await Should.ThrowAsync<AggregateException>(() => fixture.CreateCoordinator().ApplyAsync("package.zip"));
+
+        fixture.Journal.State!.Phase.ShouldBe(UpdatePhase.Failed);
+        fixture.Maintenance.IsActive.ShouldBeTrue();
+        fixture.Service.StopCount.ShouldBe(3);
+        fixture.Service.StartCount.ShouldBe(2);
     }
 
     /// <summary>
@@ -103,6 +120,16 @@ public sealed class UpdateCoordinatorTests
 
         result.Phase.ShouldBe(UpdatePhase.Healthy);
         fixture.Database.QuiescenceCallCount.ShouldBe(2);
+        fixture.Maintenance.EnterCount.ShouldBe(1);
+        fixture.Maintenance.ExitCount.ShouldBe(1);
+        fixture.Maintenance.IsActive.ShouldBeFalse();
+        fixture.Observer.Phases.ShouldBe([
+            UpdatePhase.Verified,
+            UpdatePhase.Staged,
+            UpdatePhase.BackedUp,
+            UpdatePhase.Migrated,
+            UpdatePhase.Activated
+        ]);
     }
 
     [Fact]
@@ -156,6 +183,221 @@ public sealed class UpdateCoordinatorTests
         fixture.Journal.State!.Phase.ShouldBe(UpdatePhase.RolledBack);
     }
 
+    [Fact]
+    public async Task Migrated_Durumundan_Yeniden_Giris_Migrationi_Tekrarlamamali()
+    {
+        var fixture = new CoordinatorFixture();
+        fixture.Journal.State = new BranchBoxUpdateState
+        {
+            PackagePath = Path.GetFullPath("package.zip"),
+            TargetVersion = "2.0.0",
+            TargetSchemaVersion = "schema-2",
+            PreviousVersion = "1.0.0",
+            PreviousSchemaVersion = "schema-1",
+            ReleasePath = fixture.ReleasePath,
+            BackupPath = "backup.bak",
+            Phase = UpdatePhase.Migrated
+        };
+
+        var result = await fixture.CreateCoordinator().ApplyAsync("package.zip");
+
+        result.Phase.ShouldBe(UpdatePhase.Healthy);
+        fixture.Database.BackupCount.ShouldBe(0);
+        fixture.Migrator.CallCount.ShouldBe(0);
+        fixture.Active.ActivatedVersions.ShouldBe(["2.0.0"]);
+        fixture.Maintenance.IsActive.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(UpdatePhase.Verified, 1, 1, 1, 1)]
+    [InlineData(UpdatePhase.Staged, 0, 1, 1, 1)]
+    [InlineData(UpdatePhase.BackedUp, 0, 0, 1, 1)]
+    [InlineData(UpdatePhase.Migrated, 0, 0, 0, 1)]
+    [InlineData(UpdatePhase.Activated, 0, 0, 0, 0)]
+    public async Task Kalici_Fazdan_Yeniden_Giris_Tamamlanmamis_Adimdan_Devam_Etmeli(
+        UpdatePhase phase,
+        int expectedStageCount,
+        int expectedBackupCount,
+        int expectedMigrationCount,
+        int expectedActivationCount)
+    {
+        var fixture = new CoordinatorFixture();
+        fixture.Journal.State = new BranchBoxUpdateState
+        {
+            PackagePath = Path.GetFullPath("package.zip"),
+            TargetVersion = "2.0.0",
+            TargetSchemaVersion = "schema-2",
+            PreviousVersion = phase >= UpdatePhase.BackedUp ? "1.0.0" : null,
+            PreviousSchemaVersion = phase >= UpdatePhase.BackedUp ? "schema-1" : null,
+            ReleasePath = phase >= UpdatePhase.Staged ? fixture.ReleasePath : null,
+            BackupPath = phase >= UpdatePhase.BackedUp ? "backup.bak" : null,
+            Phase = phase
+        };
+        if (phase >= UpdatePhase.Activated)
+        {
+            fixture.Active.CurrentVersion = "2.0.0";
+        }
+
+        var result = await fixture.CreateCoordinator().ApplyAsync("package.zip");
+
+        result.Phase.ShouldBe(UpdatePhase.Healthy);
+        fixture.Stager.CallCount.ShouldBe(expectedStageCount);
+        fixture.Database.BackupCount.ShouldBe(expectedBackupCount);
+        fixture.Migrator.CallCount.ShouldBe(expectedMigrationCount);
+        fixture.Active.ActivatedVersions.Count.ShouldBe(expectedActivationCount);
+        fixture.Maintenance.IsActive.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Saglikli_Guncelleme_Bir_Onceki_Surume_Geri_Alinabilmeli()
+    {
+        var fixture = new CoordinatorFixture();
+        fixture.PrepareHealthyUpdateForRollback();
+
+        try
+        {
+            var result = await fixture.CreateCoordinator().RollbackAsync();
+
+            result.Phase.ShouldBe(UpdatePhase.RolledBack);
+            result.RollbackPhase.ShouldBe(RollbackPhase.Healthy);
+            result.RolledBackAtUtc.ShouldNotBeNull();
+            fixture.Database.RestoreCount.ShouldBe(1);
+            fixture.Active.ActivatedVersions.ShouldBe(["1.0.0"]);
+            fixture.Service.StopCount.ShouldBe(1);
+            fixture.Service.StartCount.ShouldBe(1);
+            fixture.Maintenance.IsActive.ShouldBeFalse();
+        }
+        finally
+        {
+            fixture.DeleteRoot();
+        }
+    }
+
+    [Fact]
+    public async Task Yarida_Kalan_Rollback_Veritabani_Geri_Yuklemesini_Tekrarlamamali()
+    {
+        var fixture = new CoordinatorFixture();
+        fixture.PrepareHealthyUpdateForRollback(RollbackPhase.DatabaseRestored);
+
+        try
+        {
+            var result = await fixture.CreateCoordinator().RollbackAsync();
+
+            result.Phase.ShouldBe(UpdatePhase.RolledBack);
+            fixture.Database.RestoreCount.ShouldBe(0);
+            fixture.Active.ActivatedVersions.ShouldBe(["1.0.0"]);
+        }
+        finally
+        {
+            fixture.DeleteRoot();
+        }
+    }
+
+    [Fact]
+    public async Task Pointer_Degisip_Journal_Yazilamadan_Kesilen_Rollback_Guvenle_Devam_Etmeli()
+    {
+        var fixture = new CoordinatorFixture();
+        fixture.PrepareHealthyUpdateForRollback(RollbackPhase.DatabaseRestored);
+        fixture.Active.CurrentVersion = "1.0.0";
+
+        try
+        {
+            var result = await fixture.CreateCoordinator().RollbackAsync();
+
+            result.Phase.ShouldBe(UpdatePhase.RolledBack);
+            fixture.Database.RestoreCount.ShouldBe(0);
+            fixture.Active.ActivatedVersions.ShouldBeEmpty();
+            fixture.Service.StartCount.ShouldBe(1);
+        }
+        finally
+        {
+            fixture.DeleteRoot();
+        }
+    }
+
+    [Fact]
+    public async Task Rollback_Health_Hatasinda_Bakim_Kilidi_Kalmali_ve_Servis_Durmali()
+    {
+        var fixture = new CoordinatorFixture { HealthResult = false };
+        fixture.PrepareHealthyUpdateForRollback();
+
+        try
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() => fixture.CreateCoordinator().RollbackAsync());
+
+            fixture.Journal.State!.Phase.ShouldBe(UpdatePhase.Healthy);
+            fixture.Journal.State.RollbackPhase.ShouldBe(RollbackPhase.Activated);
+            fixture.Journal.State.LastError.ShouldNotBeNullOrWhiteSpace();
+            fixture.Maintenance.IsActive.ShouldBeTrue();
+            fixture.Service.StopCount.ShouldBe(2);
+        }
+        finally
+        {
+            fixture.DeleteRoot();
+        }
+    }
+
+    [Fact]
+    public async Task Bakim_Kilidi_Diske_Atomik_Yazilmali_ve_Kaldirilabilmeli()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "branchbox-maintenance-test-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(root, "state", "update-maintenance.json");
+        var guard = new FileUpdateMaintenanceGuard(path);
+
+        try
+        {
+            await guard.EnterAsync(Guid.NewGuid(), "2.0.0");
+            File.Exists(path).ShouldBeTrue();
+            File.Exists(path + ".tmp").ShouldBeFalse();
+
+            await guard.ExitAsync();
+            File.Exists(path).ShouldBeFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Tatbikat_Gozlemcisi_Hedef_Fazdan_Sonra_Hazirlik_Isareti_Yazmali()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "branchbox-phase-pause-" + Guid.NewGuid().ToString("N"));
+        using var cancellation = new CancellationTokenSource();
+        var observer = new FileUpdatePhasePause(UpdatePhase.Migrated, root);
+
+        try
+        {
+            await observer.OnPersistedAsync(UpdatePhase.BackedUp);
+            Directory.Exists(root).ShouldBeFalse();
+
+            var pause = observer.OnPersistedAsync(UpdatePhase.Migrated, cancellation.Token);
+            var readyPath = Path.Combine(root, "drill-ready-Migrated.json");
+            await WaitUntilAsync(() => File.Exists(readyPath));
+            cancellation.Cancel();
+            await Should.ThrowAsync<OperationCanceledException>(() => pause);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!condition())
+        {
+            await Task.Delay(20, timeout.Token);
+        }
+    }
+
     private sealed class CoordinatorFixture
     {
         public CoordinatorFixture()
@@ -184,6 +426,8 @@ public sealed class UpdateCoordinatorTests
 
         public string ReleasePath { get; }
 
+        public string RootPath { get; private set; } = Path.GetFullPath("test-root");
+
         public FakeVerifier Verifier { get; } = new();
 
         public FakeStager Stager { get; } = new();
@@ -198,14 +442,49 @@ public sealed class UpdateCoordinatorTests
 
         public FakeActiveRelease Active { get; } = new();
 
+        public FakeMaintenanceGuard Maintenance { get; } = new();
+
+        public FakePhaseObserver Observer { get; } = new();
+
         public bool HealthResult { get; set; } = true;
+
+        public Queue<bool> HealthResults { get; } = new();
+
+        public void PrepareHealthyUpdateForRollback(RollbackPhase rollbackPhase = RollbackPhase.None)
+        {
+            RootPath = Path.Combine(Path.GetTempPath(), "branchbox-rollback-test-" + Guid.NewGuid().ToString("N"));
+            var previousReleasePath = Path.Combine(RootPath, "releases", "1.0.0");
+            Directory.CreateDirectory(previousReleasePath);
+            File.WriteAllBytes(Path.Combine(previousReleasePath, "Restaurant.BranchBox.exe"), []);
+            Active.CurrentVersion = "2.0.0";
+            Journal.State = new BranchBoxUpdateState
+            {
+                PackagePath = Path.GetFullPath("package.zip"),
+                TargetVersion = "2.0.0",
+                TargetSchemaVersion = "schema-2",
+                PreviousVersion = "1.0.0",
+                PreviousSchemaVersion = "schema-1",
+                ReleasePath = ReleasePath,
+                BackupPath = Path.Combine(RootPath, "backups", "update.bak"),
+                Phase = UpdatePhase.Healthy,
+                RollbackPhase = rollbackPhase
+            };
+        }
+
+        public void DeleteRoot()
+        {
+            if (Directory.Exists(RootPath))
+            {
+                Directory.Delete(RootPath, recursive: true);
+            }
+        }
 
         public BranchBoxUpdateCoordinator CreateCoordinator()
         {
             return new BranchBoxUpdateCoordinator(
                 new BranchBoxUpdateOptions
                 {
-                    RootPath = Path.GetFullPath("test-root"),
+                    RootPath = RootPath,
                     SigningKeysPath = "unused",
                     ConnectionString = "unused",
                     RuntimeIdentifier = "test-runtime"
@@ -217,7 +496,9 @@ public sealed class UpdateCoordinatorTests
                 Database,
                 Migrator,
                 Active,
-                new FakeHealth(() => HealthResult));
+                new FakeHealth(() => HealthResults.Count > 0 ? HealthResults.Dequeue() : HealthResult),
+                Maintenance,
+                Observer);
         }
     }
 
@@ -236,8 +517,13 @@ public sealed class UpdateCoordinatorTests
     {
         public string ReleasePath { get; set; } = null!;
 
+        public int CallCount { get; private set; }
+
         public Task<string> StageAsync(VerifiedBranchBoxPackage package, CancellationToken cancellationToken = default)
-            => Task.FromResult(ReleasePath);
+        {
+            CallCount++;
+            return Task.FromResult(ReleasePath);
+        }
     }
 
     private sealed class FakeJournal : IUpdateJournal
@@ -341,5 +627,37 @@ public sealed class UpdateCoordinatorTests
     {
         public Task<bool> IsHealthyAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(result());
+    }
+
+    private sealed class FakeMaintenanceGuard : IUpdateMaintenanceGuard
+    {
+        public int EnterCount { get; private set; }
+        public int ExitCount { get; private set; }
+        public bool IsActive { get; private set; }
+
+        public Task EnterAsync(Guid operationId, string targetVersion, CancellationToken cancellationToken = default)
+        {
+            EnterCount++;
+            IsActive = true;
+            return Task.CompletedTask;
+        }
+
+        public Task ExitAsync(CancellationToken cancellationToken = default)
+        {
+            ExitCount++;
+            IsActive = false;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakePhaseObserver : IUpdatePhaseObserver
+    {
+        public List<UpdatePhase> Phases { get; } = [];
+
+        public Task OnPersistedAsync(UpdatePhase phase, CancellationToken cancellationToken = default)
+        {
+            Phases.Add(phase);
+            return Task.CompletedTask;
+        }
     }
 }
