@@ -161,6 +161,11 @@
     "Shared:TenantDomain:Verification:RecordNotFound": "No TXT record named '{0}' was found. Add it with your DNS provider, wait a few minutes, then try again.",
     "Shared:TenantDomain:Verification:ValueMismatch": "A TXT record was found but its value doesn't match the expected one. Check the record's value.",
     "Shared:TenantDomain:Verification:Timeout": "The DNS query timed out. Please try again in a few minutes.",
-    "Shared:BusinessDay:BranchBoxRevoked": "A new business day cannot be opened because this branch box identity has been revoked. Finish the open business day and contact your administrator."
+    "Shared:BusinessDay:BranchBoxRevoked": "A new business day cannot be opened because this branch box identity has been revoked. Finish the open business day and contact your administrator.",
+    "Shared:BranchBoxLogin:Failed": "Incorrect user name or PIN.",
+    "Shared:BranchBoxLogin:PinNotSet": "No PIN is defined for this user. PINs are set centrally; please contact your administrator.",
+    "Shared:BranchBoxLogin:PinAttemptsExceeded": "Too many incorrect PIN attempts. Please contact your administrator.",
+    "Shared:BranchBoxSession:OfflineExpired": "This box has not reached the cloud for {OfflineDays} days and the offline session period has expired. Restore the box's internet connection to continue selling.",
+    "Shared:BranchBoxSession:UserRevoked": "Your account has been disabled centrally. Please contact your administrator."
   }
 }

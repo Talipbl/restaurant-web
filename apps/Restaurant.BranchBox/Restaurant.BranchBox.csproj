@@ -55,6 +55,8 @@
              yönetimi, onboarding, parola, raporlar) bilinçli olarak DIŞARIDA — bkz.
              SharedBranchBoxHttpApiModule. -->
         <ProjectReference Include="..\..\modules\restaurant.shared\Restaurant.Shared.BranchBox.HttpApi\Restaurant.Shared.BranchBox.HttpApi.csproj" />
+        <!-- bkz. REST-297 - PIN ve oturum kilidi ara katmanları; iki host'ta da aynı sınıflar. -->
+        <ProjectReference Include="..\..\modules\restaurant.shared\Restaurant.Shared.AspNetCore\Restaurant.Shared.AspNetCore.csproj" />
     </ItemGroup>
 
 </Project>

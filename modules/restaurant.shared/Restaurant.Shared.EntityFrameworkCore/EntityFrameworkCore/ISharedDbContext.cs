@@ -35,6 +35,9 @@ public interface ISharedDbContext : IEfCoreDbContext
 
     DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; }
 
+    /// <summary>bkz. REST-297 - kutuda yapılan giriş denemeleri.</summary>
+    DbSet<BranchBoxLoginAuditLog> BranchBoxLoginAuditLogs { get; }
+
     DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; }
 
     DbSet<TenantDomain> TenantDomains { get; }

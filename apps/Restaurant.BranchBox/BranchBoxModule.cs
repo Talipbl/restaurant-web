@@ -21,6 +21,7 @@ using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.BranchBox.Middlewares;
 using Restaurant.BranchBox.Cloud;
+using Restaurant.Shared.Middlewares;
 using Restaurant.Devices.Identity;
 using Restaurant.Persistence.Data;
 using Volo.Abp.AspNetCore.Mvc;
@@ -89,7 +90,7 @@ namespace Restaurant.BranchBox;
 )]
 [DependsOn(
     // WebDbContext ve migration seti bu modülde (bkz. PersistenceModule).
-    typeof(Restaurant.Persistence.Data.PersistenceModule),
+    typeof(PersistenceModule),
     typeof(RecipeEntityFrameworkCoreModule),
     typeof(RecipeHttpApiModule),
     typeof(RecipeApplicationModule),
@@ -104,6 +105,8 @@ namespace Restaurant.BranchBox;
     typeof(OrderApplicationModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(SharedBranchBoxHttpApiModule),
+    // bkz. REST-297 - PIN kurulumu ve oturum kilidi zorlamaları; bulut host'uyla AYNI sınıflar.
+    typeof(SharedAspNetCoreModule),
     typeof(SharedApplicationModule),
     typeof(DevicesApplicationModule),
     typeof(DevicesBranchBoxModule),
@@ -112,6 +115,23 @@ namespace Restaurant.BranchBox;
 )]
 public class BranchBoxModule : AbpModule
 {
+    /// <summary>
+    /// bkz. REST-297 - host'un KENDİ controller'ları (yerel giriş) da map'lensin diye.
+    ///
+    /// Bir modül assembly'si kendiliğinden MVC uygulama parçası olmaz: controller yazmak tek
+    /// başına uç nokta üretmez, yol 404 döner ve sebep hiçbir yerde görünmez — beyaz listenin
+    /// verdiği 404'ten de ayırt edilemez. Modül projeleri bunu kendi
+    /// <c>PreConfigureServices</c>'lerinde yapıyor (bkz. <c>SharedBranchBoxHttpApiModule</c>);
+    /// host'un da yapması gerekiyor.
+    /// </summary>
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        PreConfigure<IMvcBuilder>(builder =>
+        {
+            builder.AddApplicationPartIfNotExists(typeof(BranchBoxModule).Assembly);
+        });
+    }
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         var configuration = context.Services.GetConfiguration();
@@ -155,6 +175,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHostedService<BranchBoxCloudWorker>();
 
         ConfigureDatabase(context);
+        ConfigureLocalAuthentication(context);
         ConfigureDeviceRuntime(context, options);
         ConfigureCatalogSync(context, options, cloudOptions);
 
@@ -170,7 +191,11 @@ public class BranchBoxModule : AbpModule
         // hiçbir terminalinin bağlanamaması demektir.
         context.Services
             .AddHealthChecks()
-            .AddCheck<Security.BranchBoxCertificateHealthCheck>("branchbox-lan-certificate");
+            .AddCheck<Security.BranchBoxCertificateHealthCheck>("branchbox-lan-certificate")
+            // bkz. REST-297 - "bağlantısızken son bilinen durum yönetici ekranında görünür"
+            // kriterinin kutu tarafındaki karşılığı; /health, kutu buluta ulaşamazken de cevap
+            // veren tek noktadır.
+            .AddCheck<Security.BranchBoxIdentityFreshnessHealthCheck>("branchbox-identity-freshness");
 
         context.Services.AddAbpSwaggerGen(swaggerOptions =>
         {
@@ -236,6 +261,64 @@ public class BranchBoxModule : AbpModule
 
         context.Services.AddHttpClient(HttpCatalogSyncClient.HttpClientName);
         context.Services.AddHostedService<CatalogSyncWorker>();
+
+        // bkz. REST-297 - kimlik kanalı. Kiracı/şube yine tek kaynaktan; bulut adresi de katalogla
+        // aynı ajan ayarından gelir ki iki kanal farklı buluta bakmasın.
+        context.Services.Configure<IdentitySyncOptions>(identityOptions =>
+        {
+            configuration.GetSection(IdentitySyncOptions.SectionName).Bind(identityOptions);
+
+            identityOptions.TenantId = boxOptions.TenantId;
+            identityOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
+            identityOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
+        });
+
+        context.Services.AddHttpClient(HttpIdentitySyncClient.HttpClientName);
+        context.Services.AddHostedService<IdentitySyncWorker>();
+    }
+
+    /// <summary>
+    /// bkz. REST-297 - kutunun kendi çerez oturumu.
+    ///
+    /// <para>
+    /// <b>Çerez adı kutuya özel.</b> Bulut ve kutu aynı tarayıcıda aynı ada sahip iki çerez
+    /// verseydi, biri diğerini ezerdi: kasiyer kutuda çalışırken bulut sekmesini açmak yerel
+    /// oturumu düşürürdü. Şifreleme zaten ayrı (kutunun Data Protection anahtarları
+    /// <c>identity/keys</c> altında, bkz. REST-317), yani çerezler karşılıklı olarak
+    /// çözülemiyor — ad ayrımı bunun görünür tarafı.
+    /// </para>
+    ///
+    /// <para>
+    /// Yetkisiz istek 302 DEĞİL 401 döner. Kutuda yönlendirilecek bir giriş sayfası yok
+    /// (Account modülü ve tema bilerek alınmadı); React istemci 401'i görüp kendi giriş
+    /// ekranını gösterir. Yönlendirme bırakılsaydı istemci HTML bir sayfayı JSON sanıp
+    /// ayrıştırma hatası verirdi.
+    /// </para>
+    /// </summary>
+    private void ConfigureLocalAuthentication(ServiceConfigurationContext context)
+    {
+        context.Services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.Name = ".Restaurant.BranchBox.Identity";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+
+            // Şube LAN'ı HTTPS ile sunuluyor (bkz. REST-307); sertifika henüz inmemişken de
+            // giriş denenebilsin diye SameAsRequest.
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+
+            options.Events.OnRedirectToLogin = ctx =>
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            };
+
+            options.Events.OnRedirectToAccessDenied = ctx =>
+            {
+                ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            };
+        });
     }
 
     private void ConfigureDatabase(ServiceConfigurationContext context)
@@ -309,6 +392,19 @@ public class BranchBoxModule : AbpModule
         app.UseUnitOfWork();
         app.UseDynamicClaims();
         app.UseAuthorization();
+
+        // bkz. REST-297 - oturum güvenliği zorlamaları. Sıra bulut hattındakiyle aynı: kilit
+        // kontrolü PIN kurulumundan ÖNCE. Tersi olsaydı PIN'i silinmiş kilitli bir kullanıcı,
+        // kilidi hiç görmeden 428 alır ve kilidi açacağı ekrana ulaşamazdı.
+        //
+        // İkisi de /api/abp/application-configuration'ı DIŞARIDA bırakır ve bu istisna
+        // pazarlık konusu değildir: FED-160'ta bootstrap ucu zorlamalara takıldığında canlıda
+        // sonsuz login döngüsü oluştu (bkz. ADR.md → auth bootstrap uç noktası).
+        // bkz. REST-297 - iptal ve çevrimdışı ömür kontrolü DİĞER İKİSİNDEN ÖNCE: iptal edilmiş
+        // bir kullanıcıya "PIN kur" ya da "kilidi aç" demek anlamsız, o oturum zaten geçersiz.
+        app.UseMiddleware<BranchBoxSessionPolicyMiddleware>();
+        app.UseMiddleware<SessionLockEnforcementMiddleware>();
+        app.UseMiddleware<RequirePinSetupMiddleware>();
 
         if (env.IsDevelopment())
         {

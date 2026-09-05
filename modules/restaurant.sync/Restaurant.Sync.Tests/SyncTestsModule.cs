@@ -20,7 +20,11 @@ using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.EventBus;
+using Volo.Abp.Identity;
+using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.Modularity;
+using Volo.Abp.PermissionManagement;
+using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.Uow;
 
 namespace Restaurant.Sync.Tests;
@@ -42,6 +46,10 @@ namespace Restaurant.Sync.Tests;
     typeof(OrderEntityFrameworkCoreModule),
     typeof(DevicesEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
+    // bkz. REST-297 - kimlik kanalı kullanıcı, rol, şube ataması ve izin kaydı okuyup yazıyor;
+    // bunların şeması ABP'nin kendi modüllerinde.
+    typeof(AbpIdentityEntityFrameworkCoreModule),
+    typeof(AbpPermissionManagementEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
@@ -78,6 +86,8 @@ public class SyncTestsModule : AbpModule
         context.Services.AddAbpDbContext<DevicesDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<SharedDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<SyncDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<IdentityDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<PermissionManagementDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
 
         Configure<AbpDbContextOptions>(options =>
         {
@@ -91,6 +101,10 @@ public class SyncTestsModule : AbpModule
             options.Configure<SharedDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.PreConfigure<SyncDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.Configure<SyncDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<IdentityDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<IdentityDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<PermissionManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<PermissionManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
 
             options.Configure(o => o.DbContextOptions.UseSqlite(_connectionString));
         });
@@ -100,6 +114,12 @@ public class SyncTestsModule : AbpModule
         // Kutu tarafı servisleri (sürüm sağlayıcı, senkron servisi) şubeyi ayardan okur; kutu
         // host'unda bunu BranchBoxModule dolduruyor.
         Configure<Runtime.CatalogSyncOptions>(options =>
+        {
+            options.TenantId = null;
+            options.OrganizationUnitId = SyncTestData.BranchId;
+        });
+
+        Configure<Runtime.IdentitySyncOptions>(options =>
         {
             options.TenantId = null;
             options.OrganizationUnitId = SyncTestData.BranchId;
@@ -160,6 +180,14 @@ public class SyncTestsModule : AbpModule
 
             new SyncDbContext(
                 new DbContextOptionsBuilder<SyncDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            // IdentityDbContext'in tabloları BURADA kurulmaz: SharedDbContext zaten
+            // ConfigureIdentity() çağırıyor ve aynı bağlantıda o tabloları üretiyor. İkinci kez
+            // kurmak "table AbpClaimTypes already exists" ile patlar. Context yine de kayıtlı;
+            // gerekli olan tablo değil, IIdentityDbContext'in çözümlenebilmesi.
+            new PermissionManagementDbContext(
+                new DbContextOptionsBuilder<PermissionManagementDbContext>().UseSqlite(schemaConnection).Options
             ).GetService<IRelationalDatabaseCreator>().CreateTables();
         }
 

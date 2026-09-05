@@ -92,6 +92,7 @@
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.HttpApi/Restaurant.Shared.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.BranchBox.HttpApi/Restaurant.Shared.BranchBox.HttpApi.csproj" />
+	    <Project Path="modules/restaurant.shared/Restaurant.Shared.AspNetCore/Restaurant.Shared.AspNetCore.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Tests/Restaurant.Shared.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
 	    </Project>

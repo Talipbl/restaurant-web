@@ -27,6 +27,7 @@ using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Security;
 using Restaurant.Shared.Web.Menus;
+using Restaurant.Shared.Middlewares;
 using Restaurant.Shared.Web.Middlewares;
 using Restaurant.Persistence.Data;
 using Restaurant.Web.Data;
@@ -182,6 +183,8 @@ namespace Restaurant.Web;
     typeof(SharedDomainModule),
     typeof(SharedApplicationContractsModule),
     typeof(SharedApplicationModule),
+    // bkz. REST-297 - PIN kurulumu ve oturum kilidi zorlamaları; kutu host'uyla AYNI sınıflar.
+    typeof(SharedAspNetCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(SharedHttpApiModule),
     typeof(DevicesApplicationModule),
@@ -508,7 +511,9 @@ public class WebModule : AbpModule
         context.Services.Configure<AbpClaimsPrincipalFactoryOptions>(options =>
         {
             options.IsDynamicClaimsEnabled = true;
-            options.DynamicContributors.Add(typeof(SessionLockDynamicClaimsContributor));
+            // Oturum kilidi katkı sağlayıcısı SharedAspNetCoreModule'e taşındı (bkz. REST-297):
+            // zorlama ara katmanıyla aynı yerde dursun ki bir host'ta biri olup diğeri olmasın.
+            // Onboarding yalnız bulutta var; kutu provizyonlanmış bir şubeye kurulur.
             options.DynamicContributors.Add(typeof(OnboardingDynamicClaimsContributor));
         });
     }

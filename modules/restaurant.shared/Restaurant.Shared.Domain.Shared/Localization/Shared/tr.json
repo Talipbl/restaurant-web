@@ -161,6 +161,11 @@
     "Shared:TenantDomain:Verification:RecordNotFound": "'{0}' adında bir TXT kaydı bulunamadı. DNS sağlayıcınızda bu kaydı ekleyip birkaç dakika bekleyin, sonra tekrar deneyin.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT kaydı bulundu ama değeri beklenenle eşleşmiyor. Kaydın değerini kontrol edin.",
     "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin.",
-    "Shared:BusinessDay:BranchBoxRevoked": "Bu şube kutusunun kimliği iptal edildiği için yeni iş günü açılamaz. Açık iş gününü tamamlayıp yöneticinizle iletişime geçin."
+    "Shared:BusinessDay:BranchBoxRevoked": "Bu şube kutusunun kimliği iptal edildiği için yeni iş günü açılamaz. Açık iş gününü tamamlayıp yöneticinizle iletişime geçin.",
+    "Shared:BranchBoxLogin:Failed": "Kullanıcı adı veya PIN hatalı.",
+    "Shared:BranchBoxLogin:PinNotSet": "Bu kullanıcı için PIN tanımlı değil. PIN merkezden tanımlanır; yöneticinizle iletişime geçin.",
+    "Shared:BranchBoxLogin:PinAttemptsExceeded": "Çok fazla yanlış PIN denemesi yapıldı. Yöneticinizle iletişime geçin.",
+    "Shared:BranchBoxSession:OfflineExpired": "Bu kutu {OfflineDays} gündür merkeze bağlanamadı ve çevrimdışı oturum süresi doldu. Satışa devam etmek için kutunun internet bağlantısını sağlayın.",
+    "Shared:BranchBoxSession:UserRevoked": "Kullanıcı hesabınız merkezde kapatıldı. Yöneticinizle iletişime geçin."
   }
 }

@@ -27,5 +27,20 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Sync_CatalogSyncStates_TenantId_OrganizationUnitId");
         });
+
+        // bkz. REST-297 - kimlik kanalının durumu; katalogla aynı şekil, ayrı satır.
+        builder.Entity<IdentitySyncState>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "IdentitySyncStates", SyncDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.LastError).HasMaxLength(IdentitySyncStateConsts.MaxErrorLength);
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Sync_IdentitySyncStates_TenantId_OrganizationUnitId");
+        });
     }
 }

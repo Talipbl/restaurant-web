@@ -92,6 +92,36 @@ public static class SharedErrorCodes
     public const string SessionPinAttemptsExceeded = "Shared:SessionLock:PinAttemptsExceeded";
 
     /* ========================================
+     * ŞUBE KUTUSUNDA YEREL GİRİŞ (bkz. REST-297)
+     * ======================================== */
+
+    /// <summary>
+    /// Kullanıcı adı bilinmiyor, kullanıcı pasif ya da PIN yanlış. Üç durum TEK kodda
+    /// birleştirildi: ayrıştırmak, kutuya erişebilen birine "bu kullanıcı var mı" sorusunu
+    /// deneme yanılmayla cevaplatırdı.
+    /// </summary>
+    public const string BranchBoxLoginFailed = "Shared:BranchBoxLogin:Failed";
+
+    /// <summary>
+    /// Kullanıcının PIN'i kurulmamış; kutuda kurulamaz çünkü PIN merkezde tanımlanır.
+    /// Genel hataya katılmadı: kasiyerin yapabileceği bir şey yok, yöneticiye gitmesi gerekiyor
+    /// ve "PIN'i yanlış giriyorum" sanıp denemeye devam etmesi zaman kaybı.
+    /// </summary>
+    public const string BranchBoxLoginPinNotSet = "Shared:BranchBoxLogin:PinNotSet";
+
+    /// <summary>Ardışık yanlış PIN sınırı aşıldı.</summary>
+    public const string BranchBoxLoginPinAttemptsExceeded = "Shared:BranchBoxLogin:PinAttemptsExceeded";
+
+    /// <summary>
+    /// Kutu, izin verilen süreden uzun süredir buluta ulaşamıyor. Kullanıcı listesi o kadar
+    /// eskidir ki iptal edilmiş bir kullanıcının hâlâ girebiliyor olması ihtimali kabul edilemez.
+    /// </summary>
+    public const string BranchBoxSessionOfflineExpired = "Shared:BranchBoxSession:OfflineExpired";
+
+    /// <summary>Açık oturumun kullanıcısı merkezde iptal edilmiş ya da pasifleştirilmiş.</summary>
+    public const string BranchBoxSessionUserRevoked = "Shared:BranchBoxSession:UserRevoked";
+
+    /* ========================================
      * BRANCH SECURITY SETTINGS
      * ======================================== */
     public const string InvalidInactivityLockTimeoutMinutes = "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes";

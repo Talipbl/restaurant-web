@@ -1,9 +1,13 @@
+using System;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Restaurant.Shared.Security;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.MultiTenancy;
 
-namespace Restaurant.Shared.Web.Middlewares
+namespace Restaurant.Shared.Middlewares
 {
     /// <summary>
     /// Oturum kilidi etkinleştirildiğinde, oturum kilitli kullanıcıların tüm uç noktalarına erişimini engelleyen bir ara yazılım. Kilitli kullanıcılar, yalnızca belirli uç noktalara (kilidi açma ve PIN durumu) erişebilir. Diğer tüm uç noktalara erişim 423 Locked yanıtıyla reddedilir.
@@ -21,6 +25,11 @@ namespace Restaurant.Shared.Web.Middlewares
         // Bu uç nokta, kilitli kullanıcı için frontend'in auth bootstrap'ının çalışmasına izin verir ve kilitli kullanıcıya SessionLockOverlay'i render etme olanağı sağlar.
         private const string ApplicationConfigurationApiPath = "/api/abp/application-configuration";
 
+        // Kutunun yerel giriş/çıkış ucu (bkz. REST-297). Kilitli kullanıcı OTURUM KAPATABİLMELİ:
+        // kapatamazsa kutu o kullanıcıda kilitli kalır ve vardiyayı devralacak kasiyer giriş
+        // yapamaz. Bulutta böyle bir yol yok, sabit orada da zararsız.
+        private const string BranchBoxAccountPathPrefix = "/api/branchbox/account";
+
         private readonly ICurrentTenant _currentTenant;
 
         public SessionLockEnforcementMiddleware(ICurrentTenant currentTenant)
@@ -36,7 +45,8 @@ namespace Restaurant.Shared.Web.Middlewares
                 || (HttpMethods.IsGet(context.Request.Method)
                     && context.Request.Path.StartsWithSegments(PinStatusApiPath, StringComparison.OrdinalIgnoreCase))
                 || (HttpMethods.IsGet(context.Request.Method)
-                    && context.Request.Path.StartsWithSegments(ApplicationConfigurationApiPath, StringComparison.OrdinalIgnoreCase)))
+                    && context.Request.Path.StartsWithSegments(ApplicationConfigurationApiPath, StringComparison.OrdinalIgnoreCase))
+                || context.Request.Path.StartsWithSegments(BranchBoxAccountPathPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 await next(context);
                 return;

@@ -23,6 +23,25 @@ namespace Restaurant.BranchBox
         public string? BoxId { get; set; }
 
         /// <summary>
+        /// bkz. REST-297 - kutu buluta ulaşamazken oturumların ne kadar süre geçerli kalacağı.
+        ///
+        /// <para>
+        /// Bu bir GÜVENLİK/SÜREKLİLİK dengesi ve bilinçli olarak yapılandırılabilir. Süre kısa
+        /// olursa normal bir internet kesintisi şubeyi durdurur — çevrimdışı çalışmayı mümkün
+        /// kılmak için verilen bütün emek geri alınır. Süre sonsuz olursa çalınıp ağdan koparılmış
+        /// bir kutu, iptal edilmiş kullanıcılarla süresiz satış yapmaya devam eder.
+        /// </para>
+        ///
+        /// <para>
+        /// Varsayılan 7 gün: tipik bir hat arızası birkaç günde çözülür, ama bir hafta boyunca
+        /// merkezle hiç konuşmamış bir kutunun kullanıcı listesine güvenilmez. Katalog bayatlığı
+        /// (varsayılan 24 saat) bundan ayrıdır ve satışı DURDURMAZ; bu süre dolduğunda ise
+        /// oturumlar düşer.
+        /// </para>
+        /// </summary>
+        public TimeSpan OfflineSessionLifetime { get; set; } = TimeSpan.FromDays(7);
+
+        /// <summary>
         /// bkz. REST-307 - LAN sertifikası zinciri (Let's Encrypt `fullchain.pem`). Sertifika
         /// kutuda ÜRETİLMEZ: bulut yeniler ve senkron kanalından dosya olarak iner, böylece
         /// kutuda ACME istemcisi ve DNS API anahtarı bulunmaz.
@@ -63,6 +82,9 @@ namespace Restaurant.BranchBox
         {
             // Çerçeve
             "/api/abp/application-configuration",
+
+            // Yerel giriş (bkz. REST-297). Kutu kendi çerezini verir; bulut oturumu kullanılmaz.
+            "/api/branchbox/account",
 
             // Satış
             "/api/order/orders",

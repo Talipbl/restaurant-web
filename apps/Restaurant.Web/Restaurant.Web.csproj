@@ -32,6 +32,8 @@
     <ProjectReference Include="../../modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
     <ProjectReference Include="../../modules/restaurant.recipe/Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../../modules/restaurant.shared/Restaurant.Shared.Domain/Restaurant.Shared.Domain.csproj" />
+    <!-- bkz. REST-297 - PIN ve oturum kilidi ara katmanları; iki host'ta da aynı sınıflar. -->
+    <ProjectReference Include="../../modules/restaurant.shared/Restaurant.Shared.AspNetCore/Restaurant.Shared.AspNetCore.csproj" />
     <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.Application/Restaurant.Device.Application.csproj" />
     <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.HttpApi/Restaurant.Device.HttpApi.csproj" />
     <!-- Katalog senkronu YALNIZCA bulutta sunulur; kutu bu uç noktayı çağırır, sunmaz. -->

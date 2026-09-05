@@ -111,6 +111,12 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<Device> Devices { get; set; }
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
+
+    /// <summary>
+    /// bkz. REST-297 - kutuda yapılan giriş denemeleri. Kayıt kutuda oluşur; buluta taşınması
+    /// komut replay altyapısına bağlı (REST-298/299).
+    /// </summary>
+    public DbSet<BranchBoxLoginAuditLog> BranchBoxLoginAuditLogs { get; set; }
     public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
 
     public DbSet<TenantDomain> TenantDomains { get; set; }
@@ -121,6 +127,12 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     /// veritabanında boş kalır; senkron durumu kutunun kendi bilgisidir.
     /// </summary>
     public DbSet<CatalogSyncState> CatalogSyncStates { get; set; }
+
+    /// <summary>
+    /// bkz. REST-297 - kutunun kimlik senkron durumu. Katalogla aynı gerekçe: tablo ortak şemada,
+    /// veri yalnız kutuda.
+    /// </summary>
+    public DbSet<IdentitySyncState> IdentitySyncStates { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

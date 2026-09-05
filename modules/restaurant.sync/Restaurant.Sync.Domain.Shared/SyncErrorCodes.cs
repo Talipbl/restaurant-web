@@ -25,4 +25,14 @@ public static class SyncErrorCodes
 
     /// <summary>Bulut kutuyu tanımadı ya da kimliğini iptal etti.</summary>
     public const string CatalogSyncRejected = "Sync:Catalog:Rejected";
+
+    /* ========================================
+     * KİMLİK KANALI (bkz. REST-297)
+     * ======================================== */
+
+    /// <summary>Buluttan gelen kullanıcı sürümü kutunun elindekinden eski; saat sıçraması işareti.</summary>
+    public const string IdentityVersionWentBackwards = "Sync:Identity:VersionWentBackwards";
+
+    /// <summary>Bulut kutuyu kimlik kanalında tanımadı ya da kimliğini iptal etti.</summary>
+    public const string IdentitySyncRejected = "Sync:Identity:Rejected";
 }

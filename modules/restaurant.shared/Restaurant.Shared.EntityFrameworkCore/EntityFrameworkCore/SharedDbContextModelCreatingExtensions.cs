@@ -166,6 +166,23 @@ public static class SharedDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_SessionLockAuditLogs_OrganizationUnitId_UserId_EventType_CreationTime");
         });
 
+        // bkz. REST-297 - kutuda yapılan giriş denemeleri.
+        builder.Entity<BranchBoxLoginAuditLog>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "BranchBoxLoginAuditLogs", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.UserName).HasMaxLength(BranchBoxLoginAuditLogConsts.MaxUserNameLength).IsRequired();
+            b.Property(x => x.FailureCode).HasMaxLength(BranchBoxLoginAuditLogConsts.MaxFailureCodeLength);
+            b.Property(x => x.IpAddress).HasMaxLength(BranchBoxLoginAuditLogConsts.MaxIpAddressLength);
+
+            // Sorgular "bu şubede son X saatte kimler denedi" biçiminde; kullanıcı bilinmeyebilir,
+            // bu yüzden anahtar UserId değil şube + zaman.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.CreationTime })
+                .HasDatabaseName("IX_BranchBoxLoginAuditLogs_OrganizationUnitId_CreationTime");
+        });
+
         builder.Entity<UserSecurityAuditLog>(b =>
         {
             b.ToTable(SharedDbProperties.DbTablePrefix + "UserSecurityAuditLogs", SharedDbProperties.DbSchema);

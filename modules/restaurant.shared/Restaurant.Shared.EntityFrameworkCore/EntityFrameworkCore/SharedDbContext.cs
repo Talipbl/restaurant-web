@@ -39,6 +39,8 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
 
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
 
+    public DbSet<BranchBoxLoginAuditLog> BranchBoxLoginAuditLogs { get; set; }
+
     public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
 
     public DbSet<TenantDomain> TenantDomains { get; set; }

@@ -13,6 +13,12 @@
   <ItemGroup>
     <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.*" />
     <PackageReference Include="Microsoft.AspNetCore.Authorization" Version="10.0.*" />
+    <!-- bkz. REST-297 - kutuya inen izin kayıtları (PermissionGrant) buradan okunuyor. -->
+    <PackageReference Include="Volo.Abp.PermissionManagement.Domain" Version="10.0.*" />
+    <!-- bkz. REST-297 - IdentityUser'ın rol ve şube atamaları OwnsMany DEĞİL, ayrı navigasyon;
+         EF onları kendiliğinden getirmiyor ve Include gerekiyor. Katalog tarafında bu ihtiyaç
+         yoktu çünkü oradaki koleksiyonlar kökün parçası olarak map'lenmiş. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
   </ItemGroup>
 
   <ItemGroup>

@@ -59,6 +59,10 @@ Yeni migration: `dotnet ef migrations add <Ad> --project persistence/Restaurant.
   tekil kalır (`Restaurant.Order`). Ayrıntı ADR'de.
 - **HTTP controller elle yazılır.** ABP auto-routing kapalı; AppService yazmak endpoint
   üretmez. `*.HttpApi/Controllers` altına ekle ve Swagger'da gördüğünü doğrula.
+  **Controller'ın assembly'si MVC uygulama parçası olmak zorunda:** modülün
+  `PreConfigureServices`'inde `PreConfigure<IMvcBuilder>(b => b.AddApplicationPartIfNotExists(...))`
+  yoksa yol sessizce **404** döner — kutuda beyaz listenin verdiği 404'ten ayırt edilemez.
+  Host projesine (ör. `apps/Restaurant.BranchBox`) controller eklerken de gerekir.
 - **Shared'ın controller'ı iki projeye ayrılır.** Şube kutusunda görünmesi gereken uç nokta
   `Restaurant.Shared.BranchBox.HttpApi`'ye; kiracı/host yönetimi `Restaurant.Shared.HttpApi`'de
   kalır. İlkine eklemek o uç noktayı **şube LAN'ına açmak** demektir — bilinçli karar olsun.
@@ -129,6 +133,45 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   her forwarded başlığa güvenilir (host spoofing).
 - **Parola sıfırlama atomik değil:** `RemovePassword` + `AddPassword` çifti, zayıf parolada
   kullanıcıyı parolasız bırakır.
+- **ABP `IdentityUser`'ın korumalı ctor'u koleksiyonları KURMAZ.** Katalog applier'ındaki
+  `Activator.CreateInstance(typeof(T), nonPublic: true)` deseni bu tipte çalışmaz: `Roles` ve
+  `OrganizationUnits` null kalır, `Roles`/`OrganizationUnits` setter'ları dış assembly'ye kapalıdır
+  ve ilk `AddRole` çağrısı `NullReferenceException` verir. Genel ctor
+  (`new IdentityUser(id, userName, email)`) koleksiyonları kurar; kalan alanlar yine
+  `CurrentValues.SetValues` ile yazılır. Aynı tuzağın ikinci yüzü sorgu tarafında: `Roles` ve
+  `OrganizationUnits` `OwnsMany` DEĞİL ayrı navigasyondur, `Include` yazılmazsa materyalize edilen
+  kullanıcıda null gelir — sorgu derlenir, test çalıştırılana kadar görünmez.
+- **ABP yetki verisi damgayla delta'ya UYGUN DEĞİL.** `PermissionGrant` hiçbir denetim alanı
+  taşımaz (`Entity<Guid>`); `IdentityRole`'da `LastModificationTime` yoktur ve soft delete
+  değildir. `LastModificationTime ?? CreationTime` üzerinden delta kurmak bunlarda sessizce
+  yanlış çalışır: geri alınan izin ve silinen rol kopyada sonsuza dek yaşar. Bu iki küme tam
+  gönderilip aynalanmak zorunda (bkz. REST-297). Bir tipe delta kurmadan önce
+  `IHasModificationTime`/`ISoftDelete` gerçekten var mı diye bak — varsayma.
+- **`.gitignore`'daki `**/packages/*` kaynak klasörünü yutar.** Windows'ta `core.ignoreCase`
+  açık olduğu için kural `apps/…/Updater/Packages/` klasörüyle de eşleşir; `git add -A` o dosyaları
+  sessizce atlar, çalışma makinesinde her şey derlenirken **temiz klon derlenmez**. REST-309'un
+  imzalı paket hattı altı dosyayla birlikte bu yüzden depoya hiç girmemişti. Yeni bir klasör
+  eklediğinde `git status --ignored` ile ya da `git check-ignore -v <yol>` ile kontrol et.
+- **Ara katmanı taşımak yetmez, onu BESLEYEN kaydı da taşı.** `SessionLockEnforcementMiddleware`
+  kutuya eklendiğinde sessizce etkisiz kaldı: kutu `UseDynamicClaims()` çağırıyordu ama
+  `SessionLockDynamicClaimsContributor` yalnızca `WebModule`'de kayıtlıydı, dolayısıyla claim hiç
+  oluşmuyordu ve kilitli kullanıcı her yere erişebiliyordu. Hata yok, log yok — yalnızca
+  entegrasyon testinde 423 yerine 204 görülünce çıktı. Bir zorlamayı yeni bir host'a taşırken
+  claim katkı sağlayıcısı, ayar tanımı, seed ve `[DependsOn]` kayıtlarını da tara; zorlama ile
+  onu besleyen kayıt aynı modülde dursun.
+- **Lokalizasyonda ADLI yer tutucu `IStringLocalizer[ad, arg]` ile çalışmaz.** ABP,
+  `BusinessException`'ın `WithData("X", …)` verilerini kaynak metindeki `{X}` ile eşleştirir; ama
+  aynı metni bir ara katmandan `_localizer[kod, deger]` ile almak `string.Format`'a düşer ve
+  `{X}` üzerinde **FormatException** verir. Aynı kaynak metni hem istisna hem ara katman
+  kullanıyorsa, ara katmanda `.Value` alıp `{X}`'i elle değiştir.
+- **İstisna atan yolda yazılan sayaç/denetim kaydı GERİ ALINIR.** `BusinessException` isteğin iş
+  birimini geri alır; `autoSave: true` ile yazılmış olsa bile başarısız deneme sayacı ve denetim
+  satırı kaybolur. Yani "3 yanlış PIN'de kilitle" kuralı üretimde hiç dolmaz, denetim izi de
+  yalnız BAŞARILI işlemleri gösterir. Böyle yazımlar kendi iş biriminde yapılmalı:
+  `_unitOfWorkManager.Begin(requiresNew: true, isTransactional: false)` + `CompleteAsync()`.
+  **Testler bunu göstermez:** test host'ları `AddAlwaysDisableUnitOfWorkTransaction()` kullanıyor,
+  yani yeşil test yanlış sebeple yeşil olur. Sayaç/audit yazan bir yol yazdıysan geri alma
+  davranışını kod okuyarak doğrula.
 - **Kiracıya sızıntı = P0.** Kiracı/şube sınırını delen her bulgu özellik işinden önce gelir.
 
 ## İş bitiminde öğrenme turu
