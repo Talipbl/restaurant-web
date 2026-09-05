@@ -15,5 +15,12 @@
         /// tam bir öğün normal koşullarda 90+ dakika sürebileceğinden daha yüksek bir varsayılan.
         /// </summary>
         public const string LongDineInSessionThresholdMinutes = GroupName + ".LongDineInSessionThresholdMinutes";
+
+        /// <summary>
+        /// bkz. REST-294 - sipariş numarası şablonu. Yer tutucular: <c>{Branch}</c>, <c>{Terminal}</c>,
+        /// <c>{Date}</c>, <c>{Sequence}</c>. Kod içine gömülmemesinin sebebi, numara biçiminin
+        /// işletmeye göre değişen bir tercih olması; şema veya kod değişikliği gerektirmemeli.
+        /// </summary>
+        public const string OrderNumberFormat = GroupName + ".OrderNumberFormat";
     }
 }

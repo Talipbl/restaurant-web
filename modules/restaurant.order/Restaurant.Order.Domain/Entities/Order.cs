@@ -44,6 +44,17 @@ namespace Restaurant.Order.Entities
         public string OrderNumber { get; private set; }
 
         /// <summary>
+        /// bkz. REST-294 - siparişi açan satış terminali. Bulutta <c>null</c>'dır (sipariş bir
+        /// terminale bağlı değildir); şube kutusunda zorunludur, çünkü sipariş numarası sayacı
+        /// terminal başına tutulur.
+        ///
+        /// Yabancı anahtar DEĞİLDİR: terminal kavramı `restaurant.device` modülünde yaşar ve
+        /// Order modülü onu tanımaz (bağımlılık yönü `device → shared`, `order → shared`).
+        /// Terminal silinse bile geçmiş siparişin hangi terminalde açıldığı bilgisi korunur.
+        /// </summary>
+        public Guid? TerminalId { get; private set; }
+
+        /// <summary>
         /// Siparişin tek yazarlı otoritesi. <c>null</c> bulut sahipliğini, bir değer ise ilgili
         /// OrganizationUnit şubesinin sahipliğini ifade eder. BranchBox.Id ile karıştırılmamalıdır.
         /// </summary>
@@ -118,10 +129,12 @@ namespace Restaurant.Order.Entities
             string orderNumber,
             ServiceType serviceType = ServiceType.Takeaway,
             Guid? tableId = null,
-            SalesChannel salesChannel = SalesChannel.InStore
+            SalesChannel salesChannel = SalesChannel.InStore,
+            Guid? terminalId = null
         ) : base(id)
         {
             OrganizationUnitId = organizationUnitId;
+            TerminalId = terminalId;
             SetOrderNumber(orderNumber);
             SetServiceType(serviceType, tableId);
             SalesChannel = salesChannel;

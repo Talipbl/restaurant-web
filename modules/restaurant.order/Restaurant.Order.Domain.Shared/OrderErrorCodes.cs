@@ -21,6 +21,9 @@
         /* ========================================
          * WRITE OWNERSHIP (REST-295)
          * ======================================== */
+        /// <summary>bkz. REST-294 - şube otoritesinde sipariş, terminal bağlamı olmadan açılamaz.</summary>
+        public const string OrderTerminalRequired = "Order:TerminalRequired";
+
         public const string OrderWriteAuthorityMismatch = "Order:WriteAuthorityMismatch";
         public const string OrderOwnershipVersionMismatch = "Order:OwnershipVersionMismatch";
         public const string OrderOwnershipTransferNotAllowed = "Order:OwnershipTransferNotAllowed";

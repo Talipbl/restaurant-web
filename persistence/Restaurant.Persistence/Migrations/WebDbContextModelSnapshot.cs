@@ -1852,8 +1852,8 @@ namespace Restaurant.Persistence.Migrations
 
                     b.Property<string>("OrderNumber")
                         .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
@@ -1891,6 +1891,9 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
+
+                    b.Property<Guid?>("TerminalId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("TotalAmount")
                         .ValueGeneratedOnAdd()
@@ -2038,11 +2041,14 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<DateTime>("SequenceDate")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("TerminalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("OrganizationUnitId", "SequenceDate")
+                    b.HasIndex("OrganizationUnitId", "TerminalId", "SequenceDate")
                         .IsUnique()
-                        .HasDatabaseName("IX_OrderSequences_OrganizationUnitId_SequenceDate");
+                        .HasDatabaseName("IX_OrderSequences_OrganizationUnitId_TerminalId_SequenceDate");
 
                     b.ToTable("Order_OrderSequences", (string)null);
                 });

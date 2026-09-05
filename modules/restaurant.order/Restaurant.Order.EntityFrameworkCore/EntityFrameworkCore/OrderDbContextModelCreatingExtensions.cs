@@ -31,6 +31,11 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsRequired()
                 .HasMaxLength(OrderConsts.MaxOrderNumberLength);
 
+            // bkz. REST-294 - siparişi açan terminal. FK yok: terminal kavramı device modülünde
+            // ve Order onu tanımaz.
+            b.Property(x => x.TerminalId)
+                .IsRequired(false);
+
             b.Property(x => x.OwnerOrganizationUnitId)
                 .IsRequired(false);
 
@@ -337,11 +342,20 @@ public static class OrderDbContextModelCreatingExtensions
              * INDEXES
              * ======================================== */
 
-            // Şube + gün başına tek sayaç satırı - OrderManager'daki eşzamanlılık kontrolünün
-            // (retry-on-conflict) dayandığı DB seviyesi garanti budur.
-            b.HasIndex(x => new { x.OrganizationUnitId, x.SequenceDate })
+            // bkz. REST-294 - şube + TERMİNAL + gün başına tek sayaç satırı. Terminal boyutu
+            // eklenmeseydi kutudaki iki terminal aynı sayaç satırı için yarışırdı; ayrı satır,
+            // yarışı ortadan kaldırır.
+            //
+            // HasFilter(null) ŞART: EF, nullable bir kolon unique index'e girdiğinde varsayılan
+            // olarak "[TerminalId] IS NOT NULL" filtresi üretir. O filtreyle BULUT satırları
+            // (TerminalId = null) benzersizlik korumasının DIŞINDA kalır ve aynı şube/gün için
+            // birden çok sayaç satırı oluşabilirdi — yani REST-308 bulut tarafında açık kalırdı.
+            // SQL Server unique index'te NULL'ları birbirine eşit sayar; filtre kaldırılınca
+            // (şube, null, gün) için de tek satır garantisi doğar.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.TerminalId, x.SequenceDate })
                 .IsUnique()
-                .HasDatabaseName("IX_OrderSequences_OrganizationUnitId_SequenceDate");
+                .HasFilter(null)
+                .HasDatabaseName("IX_OrderSequences_OrganizationUnitId_TerminalId_SequenceDate");
         });
 
         builder.Entity<Table>(b =>

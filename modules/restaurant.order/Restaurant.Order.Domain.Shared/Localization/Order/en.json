@@ -170,6 +170,8 @@
     "Order:DiscountExceedsOrderTotal": "Discount amount cannot exceed the order total.",
     "Order:DiscountCannotBeChangedAfterPayment": "Discount cannot be added or changed on an order that has already received payment.",
     "Order:TaxRateOutOfRange": "Tax rate must be between 0 and 100.",
+    "Order:TerminalRequired": "A terminal must be selected to open an order. On the branch box every order is bound to a terminal.",
+    "Setting:OrderNumberFormat": "Order Number Format",
     "Order:WriteAuthorityMismatch": "This order is owned by another write authority. Owner branch: {OwnerOrganizationUnitId}; current authority: {CurrentAuthority}.",
     "Order:OwnershipVersionMismatch": "The order ownership changed. Expected version: {ExpectedOwnershipVersion}; current version: {ActualOwnershipVersion}.",
     "Order:OwnershipTransferNotAllowed": "The requested order ownership transfer is not allowed.",
