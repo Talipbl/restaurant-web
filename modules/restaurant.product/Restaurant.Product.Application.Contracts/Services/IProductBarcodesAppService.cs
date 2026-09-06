@@ -7,10 +7,8 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Products.Services
 {
     /// <summary>
-    /// bkz. REST-282 - bir ürün varyantına birden fazla satış/tedarikçi barkodu tanımlamak ve
-    /// satış akışında barkoddan varyant çözmek için. Yetkilendirme ürün yönetimiyle AYNI izinlere
-    /// dayanır (barkod bağımsız bir kavram değil, varyantın bir özelliğidir); <see cref="LookupAsync"/>
-    /// ise satış akışının çağırdığı okuma yoludur ve ürün listeleme gibi izin gerektirmez.
+    /// Bir ürün varyantına birden fazla satış/tedarikçi barkodu tanımlamak ve
+    /// satış akışında barkoddan varyant çözmek için kullanılır. Barkod bağımsız bir kavram değildir, varyantın bir özelliğidir.
     /// </summary>
     public interface IProductBarcodesAppService : IApplicationService
     {

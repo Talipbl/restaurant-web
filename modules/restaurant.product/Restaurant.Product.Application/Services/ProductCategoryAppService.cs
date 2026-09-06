@@ -8,7 +8,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
-using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 using static Restaurant.Products.Permissions.ProductPermissions;
 
@@ -170,7 +169,6 @@ namespace Restaurant.Products.Services
             return await MapToCategoryDtoAsync(category);
         }
 
-        /// <summary>bkz. REST-222 - DepartmentAppService.GetVariantDepartmentsAsync İLE AYNI desen. Category, Department'ın AKSİNE OU-scoped DEĞİL - IMultiOrganizationUnit filtresi devre dışı bırakılmasına gerek yok.</summary>
         public async Task<List<VariantCategoryDto>> GetVariantCategoriesAsync(List<Guid> productVariantIds)
         {
             var variants = await _productVariantRepository.GetListAsync(v => productVariantIds.Contains(v.Id));

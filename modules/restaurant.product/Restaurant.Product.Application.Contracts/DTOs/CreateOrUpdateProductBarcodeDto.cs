@@ -4,7 +4,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-282 - barkod ekleme/güncelleme girdisi.</summary>
     public class CreateOrUpdateProductBarcodeDto
     {
         [Required]

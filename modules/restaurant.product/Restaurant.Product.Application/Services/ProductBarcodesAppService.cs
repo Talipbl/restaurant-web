@@ -11,11 +11,6 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// bkz. REST-282 - varyant barkodlarının yönetimi ve satış akışının barkod araması. Kurallar
-    /// (benzersizlik, tür/kontrol hanesi doğrulaması, tek asıl barkod) ProductManager ve
-    /// ProductBarcode entity'sindedir; bu servis ince kalır.
-    /// </summary>
     public class ProductBarcodesAppService : AppService, IProductBarcodesAppService
     {
         private readonly IProductBarcodeRepository _productBarcodeRepository;
@@ -114,7 +109,6 @@ namespace Restaurant.Products.Services
             };
         }
 
-        /// <summary>bkz. ProductVariantsAppService.BuildVariantDisplayName - AYNI gösterim sözleşmesi.</summary>
         private static string BuildVariantDisplayName(string? productName, string? variantName)
         {
             return variantName != null ? $"{productName} - {variantName}" : productName ?? string.Empty;

@@ -4,11 +4,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>
-    /// bkz. REST-183 - Options TAM liste olarak gönderilir; AppService var olanla diff'ler (ekle/
-    /// güncelle/sil) - Recipe.Items'ın "tüm liste tek seferde" deseniyle AYNI, REST-180'in tekli-
-    /// satır-upsert'ünden FARKLI (grup+opsiyonlar birlikte tek bir form oluşturuyor).
-    /// </summary>
     public class CreateOrUpdateModifierGroupDto
     {
         [Required]

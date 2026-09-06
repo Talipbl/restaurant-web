@@ -29,7 +29,6 @@ public class ProductPermissions
         public const string Manage = Default + ".Manage";
     }
 
-    /// <summary>bkz. REST-218 - gelir merkezi (bar/mutfak/vb); OrganizationType.Department İLE KARIŞTIRILMAMALI (bkz. Department entity sınıf üstü açıklaması).</summary>
     public static class Departments
     {
         public const string Default = GroupName + ".Departments";

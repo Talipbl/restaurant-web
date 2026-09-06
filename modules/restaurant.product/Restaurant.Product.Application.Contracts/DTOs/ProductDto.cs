@@ -20,7 +20,7 @@ namespace Restaurant.Products.Dtos
         public Guid CategoryId { get; set; }
         public string CategoryName { get; set; } // Cross-module
 
-        /// <summary>bkz. REST-203 - artık Product'ın kendi alanı değil, varsayılan (IsDefault) ProductVariant'tan okunur.</summary>
+        /// <summary>Varsayılan ürün varyantından okunur.</summary>
         public decimal Price { get; set; }
         public string Currency { get; set; }
 
@@ -41,21 +41,19 @@ namespace Restaurant.Products.Dtos
         public bool IsActive { get; set; }
         public int DisplayOrder { get; set; }
 
-        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği.</summary>
+        /// <summary>Ürün satıldığıda stoktan ne düşeceğini belirler.</summary>
         public ProductStockMode StockMode { get; set; }
 
         public Guid? StockIngredientDefinitionId { get; set; }
-
-        /// <summary>Cross-module (Inventory) - StockIngredientDefinitionId doluysa tanımın adı.</summary>
         public string? StockIngredientDefinitionName { get; set; }
 
         public decimal? StockQuantity { get; set; }
         public string? StockUnitCode { get; set; }
-
-        /// <summary>bkz. REST-181 - kategori varsayılanını geçersiz kılan ürün bazlı override. Boşsa null.</summary>
         public decimal? TaxRate { get; set; }
 
-        /// <summary>bkz. REST-181 - TaxRate → ProductCategory.TaxRate → ProductSettings.DefaultTaxRatePercentage zincirinden çözümlenen, şu an fiilen geçerli olan KDV oranı (bkz. ProductManager.GetEffectiveTaxRateAsync).</summary>
+        /// <summary>
+        /// Fiilen uygulanan vergi oranı. Örneğin, ürünün TaxRate'i %18, ancak şube için geçerli olan vergi muafiyeti nedeniyle fiilen %0 uygulanıyorsa, bu alan %0 olur.
+        /// </summary>
         public decimal EffectiveTaxRate { get; set; }
 
         public DateTime CreationTime { get; set; }

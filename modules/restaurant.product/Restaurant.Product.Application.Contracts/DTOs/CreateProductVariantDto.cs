@@ -4,7 +4,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-182 - var olan bir ürüne EK (varsayılan olmayan) bir varyant eklemek için.</summary>
     public class CreateProductVariantDto
     {
         [StringLength(200)]
@@ -27,7 +26,7 @@ namespace Restaurant.Products.Dtos
 
         public int DisplayOrder { get; set; } = 0;
 
-        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği. Varsayılan Recipe (mevcut davranış).</summary>
+        /// <summary>Ürün satıldığıda stoktan ne düşeceğini belirler.</summary>
         public ProductStockMode StockMode { get; set; } = ProductStockMode.Recipe;
 
         /// <summary>Yalnızca StockMode=DirectStockLink iken zorunlu.</summary>
@@ -41,7 +40,7 @@ namespace Restaurant.Products.Dtos
         [StringLength(10)]
         public string? StockUnitCode { get; set; }
 
-        /// <summary>bkz. REST-218 - gelir merkezi. Boş bırakılırsa varyant "atanmamış" kalır.</summary>
+        /// <summary>Gelir merkezi. Boş bırakılırsa departman "atanmamış" kalır.</summary>
         public Guid? DepartmentId { get; set; }
     }
 }

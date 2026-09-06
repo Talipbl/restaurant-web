@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-180 - upsert: aynı (varyant sözleşmesindeki productVariantId + bu ikisi) anahtarla ikinci çağrı var olan fiyatı günceller, yeni satır AÇMAZ.</summary>
     public class CreateOrUpdateProductVariantPriceDto
     {
         [Required]

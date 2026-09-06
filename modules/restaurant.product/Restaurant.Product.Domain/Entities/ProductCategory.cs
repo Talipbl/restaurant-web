@@ -1,4 +1,4 @@
-﻿using Restaurant.Products.Constants;
+using Restaurant.Products.Constants;
 using System;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
@@ -51,7 +51,7 @@ namespace Restaurant.Products.Entities
         /// </summary>
         public int DisplayOrder { get; private set; }
 
-        /// <summary>bkz. REST-181 - bu kategorideki ürünler için varsayılan KDV oranı yüzdesi (ör. 10 = %10). Boşsa ProductSettings.DefaultTaxRatePercentage kullanılır (bkz. ProductManager.GetEffectiveTaxRateAsync).</summary>
+        /// <summary>Bu kategorideki ürünler için varsayılan KDV oranı yüzdesi. Boş bırakılırsa sistem varsayılan KDV oranı kullanılır.</summary>
         public decimal? TaxRate { get; private set; }
 
         public Guid? TenantId {  get; private set; }
@@ -113,7 +113,7 @@ namespace Restaurant.Products.Entities
             DisplayOrder = order;
         }
 
-        /// <summary>bkz. REST-181 - null geçilirse override kaldırılır, ayar/varsayılan zincirine geri döner.</summary>
+        /// <summary>Kategori için varsayılan KDV oranını belirler. Boş geçilirse sistem varsayılanına dönülür.</summary>
         public void SetTaxRate(decimal? taxRate)
         {
             if (taxRate.HasValue && (taxRate.Value < 0 || taxRate.Value > 100))

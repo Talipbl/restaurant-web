@@ -8,13 +8,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-203 - şemsiye katalog kaydı (menü öğesi ailesi). Fiyat/birim/stok modu gibi
-    /// satılabilir-birim alanları artık burada DEĞİL, <see cref="ProductVariant"/>'ta (bkz.
-    /// Variants navigation) - her Product'ın EN AZ BİR ProductVariant'ı olmak ZORUNDADIR
-    /// (değişmez, bkz. ProductManager). Tek varyantlı ürünlerde (IsDefault=true, Name=null)
-    /// "varyant" kullanıcı için görünmez bir kavram olarak kalır. Tenant geneli katalog kaydı -
-    /// hangi şubelerde satışa açık olduğu artık ProductVariant bazında
-    /// <see cref="ProductOrganizationUnit"/> ara tablosuyla yönetilir.
+    /// Ürün ailesini ve temel katalog tanımını temsil eder. Fiyat, stok ve satılabilirlik bilgileri ürün varyantları üzerinden yönetilir.
     /// </summary>
     public class Product : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
@@ -24,7 +18,7 @@ namespace Restaurant.Products.Entities
         public string Name { get; private set; }
 
         /// <summary>
-        /// Ürün kodu - artık aile SKU'su (bkz. REST-203); tenant sınırları içinde hâlâ benzersiz.
+        /// Ürün kodu (SKU). Tenant sınırları içinde benzersizdir.
         /// </summary>
         public string Code { get; private set; }
 
@@ -58,17 +52,13 @@ namespace Restaurant.Products.Entities
         /// </summary>
         public int DisplayOrder { get; private set; }
 
-        /// <summary>bkz. REST-181 - kategori varsayılanını geçersiz kılan ürün bazlı KDV oranı yüzdesi. Boşsa ProductCategory.TaxRate, o da boşsa ProductSettings.DefaultTaxRatePercentage kullanılır (bkz. ProductManager.GetEffectiveTaxRateAsync). Varyant değil ürün seviyesinde - boy değişince KDV dilimi değişmez.</summary>
+        /// <summary>Kategori varsayılanını geçersiz kılan ürün bazlı KDV oranı yüzdesi. Boş bırakılırsa kategori veya genel sistem varsayılanı kullanılır.</summary>
         public decimal? TaxRate { get; private set; }
 
         public Guid? TenantId { get; set; }
 
         /// <summary>
-        /// bkz. REST-203 - bu ürünün satılabilir birimleri. EF konfigürasyonu için bkz.
-        /// ProductDbContextModelCreatingExtensions - bu ilişki YALNIZCA orada, tek bir yerde
-        /// tanımlanmalı; aynı ProductId FK'sı için ikinci bir HasOne/HasMany çağrısı EF Core'un
-        /// ayrı bir "shadow" ilişki (ör. ProductId1 kolonu) üretmesine yol açar (bkz.
-        /// ProductOrganizationUnit'teki aynı desen/uyarı).
+        /// Bu ürüne ait satılabilir varyantların listesi.
         /// </summary>
         public virtual List<ProductVariant> Variants { get; private set; } = new();
 
@@ -127,7 +117,7 @@ namespace Restaurant.Products.Entities
             DisplayOrder = order;
         }
 
-        /// <summary>bkz. REST-181 - null geçilirse override kaldırılır, kategori/ayar zincirine geri döner.</summary>
+        /// <summary>Ürün bazlı KDV oranını belirler. Boş geçilirse kategori veya genel varsayılan değere dönülür.</summary>
         public void SetTaxRate(decimal? taxRate)
         {
             if (taxRate.HasValue && (taxRate.Value < 0 || taxRate.Value > 100))

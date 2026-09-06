@@ -3,11 +3,7 @@ using System;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Kampanya'nın hedeflediği tek bir Menu (bkz. REST-185 - "Öğle Menüsü'ndeki tüm ürünler %15"
-    /// gibi menü-seviyeli kapsam; bir varyantın bu menüde olup olmadığı OrderManager'ın MenuItem'dan
-    /// çözdüğü variantMenuIds ile karşılaştırılır - bkz. Campaign.IsApplicableToVariant). Product.Domain
-    /// içi - Menu zaten aynı projede, cross-module referans YOK. Campaign.ProductVariants/Categories/
-    /// Menus üçü de boşsa kampanya tüm ürünlere uygular.
+    /// Kampanyanın hedeflediği menü kapsamını temsil eder. İlgili menüde yer alan ürün varyantları için indirim uygulanmasını sağlar.
     /// </summary>
     public class CampaignMenu
     {

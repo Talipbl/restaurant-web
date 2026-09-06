@@ -7,11 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-183b - bir ModifierOption'ın belirli bir şubedeki satış uygunluğu + fiyatı.
-    /// ProductOrganizationUnit İLE AYNI desen: bir satırın varlığı tek başına satışa açık anlamına
-    /// gelmez (bkz. IsAvailableForSale), ama ProductVariantPrice'tan FARKLI olarak burada kanal
-    /// boyutu ve tenant-geneli bir varsayılan fiyat katmanı YOK - satır yoksa (veya IsAvailableForSale
-    /// false ise) o opsiyon o şubede hiç seçilemez (bkz. OrderManager.ResolveModifierSelectionsAsync).
+    /// Bir seçeneğin belirli bir şubedeki satış uygunluğunu ve ek fiyatını temsil eder. İlgili şubede satılabilirlik durumunu ve şubeye özel ek ücreti belirler.
     /// </summary>
     public class ModifierOptionOrganizationUnit : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {

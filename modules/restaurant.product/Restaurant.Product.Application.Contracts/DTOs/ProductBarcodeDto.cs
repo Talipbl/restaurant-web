@@ -4,7 +4,6 @@ using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-282 - bir ürün varyantına tanımlı barkod.</summary>
     public class ProductBarcodeDto : EntityDto<Guid>
     {
         public Guid ProductVariantId { get; set; }

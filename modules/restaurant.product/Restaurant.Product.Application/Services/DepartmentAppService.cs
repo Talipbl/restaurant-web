@@ -15,7 +15,6 @@ using static Restaurant.Products.Permissions.ProductPermissions;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>bkz. REST-218 - gelir merkezi CRUD'u; ProductCategoryAppService İLE AYNI desen, ama OU-scoped.</summary>
     public class DepartmentAppService : AppService, IDepartmentAppService
     {
         private readonly IRepository<Department, Guid> _departmentRepository;
@@ -116,7 +115,6 @@ namespace Restaurant.Products.Services
             return await MapWithAssignedVariantCountAsync(department);
         }
 
-        /// <summary>bkz. REST-218 kabul kriteri - bağlı varyant varsa reddedilir (ProductCategory.DeleteAsync İLE AYNI koruma stili).</summary>
         [Authorize(Policy = Departments.Delete)]
         public async Task DeleteAsync(Guid id)
         {
@@ -150,13 +148,6 @@ namespace Restaurant.Products.Services
             return await MapWithAssignedVariantCountAsync(department);
         }
 
-        /// <summary>
-        /// bkz. REST-219 - çağıran taraf (DayEndReportGenerator) belirli bir şubenin (Order'dan
-        /// gelen VariantSales) varyantlarını çözer; ambient current-OU'dan BAĞIMSIZ olmalı (rapor
-        /// üretimi herhangi bir kullanıcı isteği/current-OU bağlamında tetiklenebilir) - bu yüzden
-        /// Department'ın IMultiOrganizationUnit filtresi GetOpenOrderCountAsync İLE AYNI gerekçeyle
-        /// devre dışı bırakılır.
-        /// </summary>
         public async Task<List<VariantDepartmentDto>> GetVariantDepartmentsAsync(List<Guid> productVariantIds)
         {
             var variants = await _productVariantRepository.GetListAsync(v => productVariantIds.Contains(v.Id));

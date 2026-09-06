@@ -5,10 +5,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Doğrudan döngü (ComponentProductVariantId == ProductVariantId) burada anlık reddedilir;
-    /// TRANSİTİF döngüler (A -> B -> A) ve derinlik aşımı, Recipe.AddSubRecipe/RecipeAppService'in
-    /// İKİ KATMANLI savunmasıyla AYNI şekilde, application katmanında (ProductVariantsAppService.
-    /// SetComponentsAsync) BFS ile tespit edilir - burası yalnızca en bariz/anlık hatayı yakalar.
+    /// Kombo veya set menü varyantlarının alt bileşenlerini ve miktarlarını temsil eder. Bir bileşenin doğrudan kendine referans vermesi engellenir.
     /// </summary>
     public class ProductComponent : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

@@ -117,10 +117,6 @@ namespace Restaurant.Products.Services
             return new PagedResultDto<ProductDto>(totalCount, dtos);
         }
 
-        /// <summary>
-        /// bkz. REST-203 - artık Product değil, aktif ProductVariant'ları döner (Id = ProductVariant.Id) -
-        /// Recipe'nin OutputProductVariantId seçicisi ve benzeri cross-module tüketiciler bunu kullanır.
-        /// </summary>
         public async Task<List<ProductLookupDto>> GetLookupAsync()
         {
             var variants = await _productVariantRepository.GetActiveListWithProductAsync();
@@ -149,7 +145,6 @@ namespace Restaurant.Products.Services
                 }).ToList();
         }
 
-        /// <summary>bkz. REST-265 - ürün kotası: mevcut ürünler asla etkilenmez, yalnızca YENİ oluşturma reddedilir.</summary>
         [Authorize(Policy = ProductPermissions.Products.Create)]
         public async Task<ProductDto> CreateAsync(CreateProductDto input)
         {
@@ -300,7 +295,6 @@ namespace Restaurant.Products.Services
             }).ToList();
         }
 
-        /// <summary>bkz. REST-183 - ProductVariantsAppService.GetOrganizationUnitIdsAsync İLE AYNI desen.</summary>
         public async Task<List<Guid>> GetModifierGroupIdsAsync(Guid id)
         {
             await _productRepository.GetAsync(id);
@@ -309,7 +303,6 @@ namespace Restaurant.Products.Services
             return assignments.Select(a => a.ModifierGroupId).ToList();
         }
 
-        /// <summary>Diff-based set - ProductVariantsAppService.SetOrganizationUnitsAsync İLE AYNI desen.</summary>
         [Authorize(Policy = ProductPermissions.Products.Update)]
         public async Task SetModifierGroupsAsync(Guid id, List<Guid> modifierGroupIds)
         {
@@ -334,12 +327,6 @@ namespace Restaurant.Products.Services
             }
         }
 
-        /// <summary>
-        /// bkz. REST-183b - sipariş satırı eklerken kullanılan, ŞUBEYE göre çözümlenmiş modifier
-        /// grupları: yalnızca o şubede IsAvailableForSale=true olan opsiyonlar döner, ExtraCharge
-        /// o şubenin değeriyle doludur. GetModifierGroupIdsAsync/SetModifierGroupsAsync (atama
-        /// yönetimi) İLE KARIŞTIRILMAMALI - bu metod salt-okunur, sipariş akışı için.
-        /// </summary>
         public async Task<List<ModifierGroupDto>> GetModifierGroupsForBranchAsync(Guid id, Guid organizationUnitId)
         {
             await _productRepository.GetAsync(id);
@@ -459,11 +446,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-200: StockMode=DirectStockLink için hedef tanımın var olduğunu ve
-        /// StockUnitCode'un o tanım için geçerli bir birim olduğunu (Recipe modülündeki
-        /// GetRecipeUnits() doğrulamasıyla AYNI desen) doğrular - cross-module olduğundan burada,
-        /// Application katmanında yapılır. Domain (ProductVariant.SetStockMode) yalnızca yapısal
-        /// kuralları (hangi alanların dolu/boş olması gerektiğini) zorlar.
+        /// ProductVariant.SetStockMode çağrısı öncesi, stockMode ve ingredientDefinitionId kombinasyonunun geçerliliğini kontrol eder.
         /// </summary>
         private async Task ValidateAndSetStockModeAsync(
             ProductVariant productVariant,
@@ -503,7 +486,6 @@ namespace Restaurant.Products.Services
             return variantName != null ? $"{productName} - {variantName}" : productName ?? string.Empty;
         }
 
-        /// <summary>bkz. REST-181 - netPrice, KDV'nin AYRIŞTIRILMIŞ hali (Price artık her zaman BRÜT); Cost zaten NET (Faz 2) - ikisi aynı birimde karşılaştırılır.</summary>
         private static void ApplyCost(ProductDto dto, decimal netPrice, decimal? cost)
         {
             dto.Cost = cost;

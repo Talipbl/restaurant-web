@@ -3,9 +3,7 @@ using System;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Kampanya'nın geçerli olduğu tek bir şube. Campaign.OrganizationUnits koleksiyonu boşsa
-    /// kampanya tenant geneli (tüm şubelerde) geçerlidir; dolu ise yalnızca listelenen şubelerde
-    /// geçerlidir (bkz. Campaign.IsTenantWide/IsAvailableIn - MenuOrganizationUnit İLE AYNI desen).
+    /// Kampanyanın geçerli olduğu şubeyi temsil eder. Liste boş olduğunda kampanya tüm şubelerde geçerli kabul edilir.
     /// </summary>
     public class CampaignOrganizationUnit
     {

@@ -41,7 +41,7 @@ namespace Restaurant.Products.Dtos
 
         public int DisplayOrder { get; set; } = 0;
 
-        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği. Varsayılan Recipe (mevcut davranış).</summary>
+        /// <summary>Ürün satıldığıda stoktan ne düşeceğini belirler.</summary>
         public ProductStockMode StockMode { get; set; } = ProductStockMode.Recipe;
 
         /// <summary>Yalnızca StockMode=DirectStockLink iken zorunlu.</summary>

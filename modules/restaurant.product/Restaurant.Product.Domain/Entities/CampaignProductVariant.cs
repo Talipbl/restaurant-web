@@ -3,9 +3,7 @@ using System;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Kampanya'nın DOĞRUDAN hedeflediği tek bir ProductVariant (bkz. REST-185 - "sadece Büyük boy
-    /// %20" gibi varyant-seviyeli kapsam). Campaign.ProductVariants/Categories/Menus üçü de boşsa
-    /// kampanya tüm ürünlere uygular - bkz. Campaign.IsApplicableToVariant.
+    /// Kampanyanın doğrudan hedeflediği ürün varyantını temsil eder. Belirtilen varyant için kampanyanın geçerli olmasını sağlar.
     /// </summary>
     public class CampaignProductVariant
     {

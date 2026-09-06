@@ -3,10 +3,7 @@ using Restaurant.Shared.Enums;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Menü'nün geçerli olduğu tek bir satış kanalı (bkz. REST-180 SalesChannel - PAYLAŞILAN enum).
-    /// Menu.SalesChannels koleksiyonu boşsa menü tüm kanallarda geçerlidir; dolu ise yalnızca
-    /// listelenen kanallarda geçerlidir (bkz. Menu.AppliesToAllChannels/IsAvailableForChannel).
-    /// Kendi kimliği yok - (MenuId, Channel) bileşik anahtarı yeterli (ModifierIngredientDelta İLE AYNI desen).
+    /// Menünün geçerli olduğu satış kanalını temsil eder. Liste boş olduğunda menü tüm kanallarda geçerli kabul edilir.
     /// </summary>
     public class MenuSalesChannel
     {

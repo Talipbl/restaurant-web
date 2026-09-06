@@ -8,13 +8,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-183 - "Ekstra Malzemeler"/"Çıkarılacaklar" gibi bir modifier grubu. Paylaşılan
-    /// master data - bir kez tanımlanır, istenen ürünlere ATANIR (bkz. ProductModifierGroupAssignment),
-    /// varyanttan BAĞIMSIZ (ProductCategory ile aynı katman/desen). Seçenekleri (bkz. ModifierOption)
-    /// BURADA bir owned koleksiyon OLARAK TUTULMAZ - kendi BAĞIMSIZ aggregate'i ve repository'si var
-    /// (ModifierGroupId FK'sı ile), ProductVariantPrice/ProductVariant ile AYNI desen - EF Core'un
-    /// owned koleksiyon izlemesi aynı SaveChanges'te bir öğeyi güncelleyip başka birini eklerken
-    /// tutarsız davranıyordu (bkz. ModifierGroupsAppService.UpdateAsync tarihçesi).
+    /// Ürünlere atanabilen opsiyon ve ek malzeme gruplarını temsil eder. Seçenekleri bağımsız ModifierOption varlıkları olarak yönetilir.
     /// </summary>
     public class ModifierGroup : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
@@ -22,7 +16,7 @@ namespace Restaurant.Products.Entities
 
         public string Code { get; private set; }
 
-        /// <summary>Bu gruptan seçim yapmak zorunlu mu? (bkz. OrderManager.ResolveModifierSelectionsAsync)</summary>
+        /// <summary>Bu gruptan seçim yapmanın zorunlu olup olmadığını belirtir.</summary>
         public bool IsRequired { get; private set; }
 
         public ModifierSelectionType SelectionType { get; private set; }

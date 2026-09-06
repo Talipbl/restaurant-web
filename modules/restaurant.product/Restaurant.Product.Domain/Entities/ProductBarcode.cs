@@ -9,45 +9,29 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-282 - bir ProductVariant'ın satış/tedarikçi barkodu. ProductVariantPrice ile AYNI
-    /// desende ayrı bir aggregate root: bir varyantın barkod sayısı sınırsızdır ve barkod ekleme/
-    /// kaldırma varyantın kendisini yüklemeyi gerektirmez.
-    ///
-    /// İKİ DEĞER TUTULUR: <see cref="Value"/> kullanıcının girdiği hâldir (ekranda o gösterilir),
-    /// <see cref="NormalizedValue"/> ise arama ve benzersizlik anahtarıdır. Ayrım şart, çünkü aynı
-    /// fiziksel barkod okuyucu ayarına göre farklı yazılabiliyor: UPC-A (12 hane) başına sıfır
-    /// eklenmiş hâliyle EAN-13'tür, aynı ürün bazen "012345678905" bazen "0012345678905" gelir.
-    /// Normalizasyon sayısal barkodları GTIN-14'e (14 haneye) sıfırla doldurarak bu üç türü tek bir
-    /// kanonik değere indirir - soldan sıfır eklemek GTIN kontrol hanesi hesabını DEĞİŞTİRMEZ
-    /// (ağırlıklar sağdan atanır, eklenen sıfırlar toplama katkı vermez), bu yüzden güvenlidir.
-    ///
-    /// Büyük harfe çevirme <see cref="string.ToUpperInvariant"/> ile UYGULAMADA yapılır, SQL
-    /// UPPER()'a BIRAKILMAZ: Türkçe collation'da SQL UPPER('i') → 'İ' üretir ve .NET tarafıyla
-    /// uyuşmaz; benzersizlik index'i normalize edilmiş kolonun ÜZERİNDE olduğu için normalizasyonun
-    /// tek kaynağı burasıdır.
+    /// Ürün varyantına ait satış ve tedarikçi barkodlarını temsil eder. Arama ve benzersizlik kontrolü normalize edilmiş değer üzerinden yürütülür.
     /// </summary>
     public class ProductBarcode : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         public Guid ProductVariantId { get; private set; }
 
-        /// <summary>Kullanıcının girdiği/okuyucunun ürettiği ham değer - ekranda bu gösterilir.</summary>
+        /// <summary>Kullanıcının girdiği veya okuyucudan gelen ham barkod değeri.</summary>
         public string Value { get; private set; }
 
-        /// <summary>Arama ve benzersizlik anahtarı (bkz. <see cref="Normalize"/>). Unique index bu kolondadır.</summary>
+        /// <summary>Arama ve benzersizlik kontrolünde kullanılan normalize edilmiş barkod değeri.</summary>
         public string NormalizedValue { get; private set; }
 
         public BarcodeType Type { get; private set; }
 
         /// <summary>
-        /// Bu barkod okutulduğunda sepete eklenecek varyant adedi. Tekil satış barkodunda 1, koli/
-        /// paket barkodunda koli içi adet (ör. 24'lü kola kolisi → 24). Sıfır veya negatif olamaz.
+        /// Barkod okutulduğunda sepete eklenecek varyant adedi. Tekil ürünlerde 1, koli ve paket barkodlarında koli içi adettir.
         /// </summary>
         public decimal UnitMultiplier { get; private set; }
 
-        /// <summary>Varyantın asıl barkodu mu (etiket basımı ve gösterim için). Varyant başına en fazla bir tane - bkz. ProductManager.</summary>
+        /// <summary>Varyantın etiket basımı ve gösterimde kullanılan birincil barkodu olup olmadığını belirtir.</summary>
         public bool IsPrimary { get; private set; }
 
-        /// <summary>Pasif barkod satış aramasında DÖNMEZ ve benzersizlik index'ine dahil değildir (aynı değer başka varyanta atanabilir).</summary>
+        /// <summary>Barkodun aktif olup olmadığını belirtir. Pasif barkodlar satış aramasında dönmez.</summary>
         public bool IsActive { get; private set; }
 
         public Guid? TenantId { get; set; }
@@ -99,7 +83,7 @@ namespace Restaurant.Products.Entities
             UnitMultiplier = unitMultiplier;
         }
 
-        /// <summary>Yalnızca ProductManager tarafından çağrılır - varyantın diğer barkodlarının IsPrimary'si orada temizlenir.</summary>
+        /// <summary>Barkodu varyantın birincil barkodu olarak işaretler.</summary>
         internal void MarkAsPrimary()
         {
             IsPrimary = true;
@@ -121,9 +105,7 @@ namespace Restaurant.Products.Entities
         }
 
         /// <summary>
-        /// Aramada ve benzersizlik kontrolünde kullanılan kanonik biçim: boşluk/tire atılır, büyük
-        /// harfe çevrilir (invariant), yalnızca rakamdan oluşuyorsa GTIN-14'e sıfırla doldurulur.
-        /// Sayısal olmayan değerler (Code128/Internal) doldurulmaz.
+        /// Barkod değerini boşlukları temizleyerek ve sayısal barkodları GTIN standartlarına uygun biçimlendirerek normalize eder.
         /// </summary>
         public static string Normalize(string? value)
         {
@@ -146,10 +128,7 @@ namespace Restaurant.Products.Entities
         }
 
         /// <summary>
-        /// Uzunluğa bakarak sayısal türü çıkarır; çıkaramazsa Internal döner. Kullanıcıya tür
-        /// seçtirmemek için (yanlış tür seçimi gereksiz bir hata kaynağı) AppService bunu kullanır -
-        /// Code128 gibi serbest sembolojiler veri bakılarak Internal'dan AYIRT EDİLEMEZ, o yüzden
-        /// çağıran açıkça belirtmek isterse türü kendisi geçer.
+        /// Barkod karakter uzunluğuna göre sayısal barkod türünü tespit eder. Uygun tür bulunamazsa dahili tür döner.
         /// </summary>
         public static BarcodeType DetectType(string? value)
         {
@@ -169,7 +148,7 @@ namespace Restaurant.Products.Entities
             };
         }
 
-        /// <summary>GTIN mod-10 kontrol hanesi. Normalize edilmiş (14 haneye doldurulmuş) değer üzerinde çalışır.</summary>
+        /// <summary>GTIN standartlarındaki mod-10 kontrol hanesini doğrular.</summary>
         public static bool HasValidGtinChecksum(string? value)
         {
             var normalized = Normalize(value);

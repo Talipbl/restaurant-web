@@ -4,9 +4,7 @@ using System;
 namespace Restaurant.Products.Dtos
 {
     /// <summary>
-    /// bkz. REST-282 - barkod okutulduğunda POS'un sepete satır eklemek için ihtiyaç duyduğu her şey.
-    /// ProductLookupDto ile AYNI kimlik sözleşmesi (Id = ProductVariant.Id) - üstüne, o barkodun
-    /// getirdiği <see cref="Quantity"/> eklenir.
+    /// Barkod okutulduğunda POS'un sepete satır eklemek için ihtiyaç duyduğu her şey.
     /// </summary>
     public class BarcodeLookupResultDto
     {

@@ -6,10 +6,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-178 - `ProductOrganizationUnit.Cost` her GERÇEKTEN değiştiğinde (ilk kez
-    /// hesaplandığında da dahil) yazılan, geçmişe dönük SENKRON bir kayıt - "geçen ay bu ürün ne
-    /// kadardı" sorusunu cevaplamak ve maliyetin hangi reçete/versiyondan geldiğini izlemek için.
-    /// StockTransaction/IngredientCostHistory ile aynı felsefe (immutable, append-only).
+    /// Bir ürün varyantının şube bazındaki maliyet geçmişini izleyen salt-eklenebilir anlık görüntü kaydını temsil eder. Maliyetin hangi reçete ve versiyondan geldiğini takip etmeyi sağlar.
     /// </summary>
     public class ProductCostSnapshot : CreationAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {

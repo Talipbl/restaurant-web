@@ -15,18 +15,6 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// Bu servisin tüm metotları şube (OrganizationUnit) ID'sini AÇIKÇA parametre olarak alır.
-    /// Ambient/current-OU'ya göre çalışan global IMultiOrganizationUnit query filter'ı bu açık
-    /// parametreyle çakışır (ör. current OU = A iken organizationUnitId = B için sorgu yapılırsa,
-    /// filtre sonucu sessizce A'ya kilitler) - bu yüzden her metotta bilinçli olarak devre dışı
-    /// bırakılıyor. Yetkilendirme zaten [Authorize] ile sağlanıyor.
-    ///
-    /// bkz. REST-203: "satışa açık" artık ProductVariant bazlı bir kavram (ProductOrganizationUnit.
-    /// ProductVariantId). Bu servisin dış sözleşmesi (productId parametreleri) KORUNUYOR - Products
-    /// sayfası hâlâ Product.Id ile çalışıyor; içeride varsayılan varyanta çözülüyor (tek-varyantlı
-    /// ürünlerde "varyant" kullanıcı için görünmez bir kavram kalmalı, bkz. ProductManager.GetDefaultVariantAsync).
-    /// </summary>
     [Authorize(Policy = ProductPermissions.Products.Update)]
     public class ProductAvailabilityAppService : AppService, IProductAvailabilityAppService
     {

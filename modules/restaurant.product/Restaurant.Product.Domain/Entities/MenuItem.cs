@@ -5,9 +5,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-184 - Menu ile ProductVariant arasındaki atama (join). ProductModifierGroupAssignment
-    /// İLE BİREBİR AYNI desen - bir ProductVariant birden fazla menüde olabilir, bir menünün birden
-    /// fazla ProductVariant'ı olabilir (M:N).
+    /// Menü ile ürün varyantı arasındaki çoka çok ilişkiyi temsil eder. Bir ürün varyantının menü içindeki yerini ve görüntülenme sırasını belirler.
     /// </summary>
     public class MenuItem : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

@@ -4,7 +4,7 @@ using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-185 - zaman/gün/tarih-aralığı/ürün/varyant/kategori/menü/şube/kanal bazlı indirim kampanyası.</summary>
+    /// <summary>zaman/gün/tarih-aralığı/ürün/varyant/kategori/menü/şube/kanal bazlı indirim kampanyası.</summary>
     public class CampaignDto : EntityDto<Guid>
     {
         public string Name { get; set; }
