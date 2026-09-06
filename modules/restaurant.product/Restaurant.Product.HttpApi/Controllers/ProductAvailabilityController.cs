@@ -10,6 +10,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Products.Controllers
 {
+    /// <summary>
+    /// Ürünlerin şube bazlı satışa açılma/kapatılma (kullanılabilirlik) durumlarını yöneten HTTP uç noktaları.
+    /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]
     [Route("api/products/{productId}/organization-units")]

@@ -10,6 +10,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Order.Controllers
 {
+    /// <summary>
+    /// Siparişlerin yaşam döngüsünü (oluşturma, satır ekleme/çıkarma, mutfak durumu, ödeme ve iptal) yöneten HTTP uç noktaları.
+    /// </summary>
     [Area(OrderRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = OrderRemoteServiceConsts.RemoteServiceName)]
     [Route("api/order/orders")]
@@ -23,7 +26,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Get order by ID
+        /// Belirtilen kimliğe sahip siparişi getirir.
         /// </summary>
         [HttpGet("{id}")]
         public async Task<OrderDto> GetAsync(Guid id)
@@ -32,7 +35,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Get order list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre sipariş listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<OrderDto>> GetListAsync([FromQuery] GetOrderListDto input)
@@ -41,7 +44,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Open a new order in the current (ambient) branch
+        /// Aktif şubede yeni bir sipariş açar.
         /// </summary>
         [HttpPost]
         public async Task<OrderDto> CreateAsync([FromBody] CreateOrderDto input)
@@ -49,7 +52,9 @@ namespace Restaurant.Order.Controllers
             return await _orderAppService.CreateAsync(input);
         }
 
-        /// <summary>Change service type and table assignment for an open order.</summary>
+        /// <summary>
+        /// Açık bir siparişin servis tipini ve masa atamasını günceller.
+        /// </summary>
         [HttpPut("{id}/service-context")]
         public async Task<OrderDto> UpdateServiceContextAsync(Guid id, [FromBody] UpdateOrderServiceContextDto input)
         {
@@ -57,7 +62,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Add a line to an order
+        /// Siparişe yeni bir ürün satırı ekler.
         /// </summary>
         [HttpPost("{id}/lines")]
         public async Task<OrderDto> AddLineAsync(Guid id, [FromBody] AddOrderLineDto input)
@@ -66,7 +71,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Remove a line from an order
+        /// Siparişten belirtilen satırı kaldırır.
         /// </summary>
         [HttpDelete("{id}/lines/{lineId}")]
         public async Task<OrderDto> RemoveLineAsync(Guid id, int lineId)
@@ -75,7 +80,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Close an order
+        /// Siparişi kapatır.
         /// </summary>
         [HttpPost("{id}/close")]
         public async Task<OrderDto> CloseAsync(Guid id)
@@ -84,7 +89,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Cancel an order
+        /// Siparişi iptal eder.
         /// </summary>
         [HttpPost("{id}/cancel")]
         public async Task<OrderDto> CancelAsync(Guid id, [FromBody] CancelOrderDto input)
@@ -93,7 +98,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Fire selected lines to the kitchen
+        /// Seçilen sipariş satırlarını mutfağa iletir (marş eder).
         /// </summary>
         [HttpPost("{id}/lines/fire")]
         public async Task<OrderDto> FireLinesAsync(Guid id, [FromBody] OrderLineIdsDto input)
@@ -101,7 +106,9 @@ namespace Restaurant.Order.Controllers
             return await _orderAppService.FireLinesAsync(id, input);
         }
 
-        /// <summary>Mark selected kitchen lines as preparation started.</summary>
+        /// <summary>
+        /// Seçilen mutfak satırlarının hazırlığına başlandığını işaretler.
+        /// </summary>
         [HttpPost("{id}/lines/start-preparation")]
         public async Task<OrderDto> StartPreparingLinesAsync(Guid id, [FromBody] OrderLineIdsDto input)
         {
@@ -109,7 +116,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Mark selected lines as ready
+        /// Seçilen sipariş satırlarını hazır olarak işaretler.
         /// </summary>
         [HttpPost("{id}/lines/ready")]
         public async Task<OrderDto> MarkLinesReadyAsync(Guid id, [FromBody] OrderLineIdsDto input)
@@ -118,7 +125,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Mark selected lines as delivered
+        /// Seçilen sipariş satırlarını teslim edildi olarak işaretler.
         /// </summary>
         [HttpPost("{id}/lines/delivered")]
         public async Task<OrderDto> MarkLinesDeliveredAsync(Guid id, [FromBody] OrderLineIdsDto input)
@@ -127,7 +134,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Deliver selected lines directly, skipping the kitchen (StockMode≠Recipe products only - bkz. REST-200/201)
+        /// Seçilen satırları mutfağa göndermeden doğrudan teslim eder (yalnızca reçetesiz ürünler, bkz. REST-200/201).
         /// </summary>
         [HttpPost("{id}/lines/deliver-directly")]
         public async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, [FromBody] OrderLineIdsDto input)
@@ -136,7 +143,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Void a line that has not been fired yet
+        /// Henüz mutfağa iletilmemiş bir sipariş satırını iptal eder.
         /// </summary>
         [HttpPost("{id}/lines/{lineId}/void")]
         public async Task<OrderDto> VoidLineAsync(Guid id, int lineId)
@@ -145,7 +152,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Mark a fired line as complimentary
+        /// Mutfağa iletilmiş bir sipariş satırını ikram olarak işaretler.
         /// </summary>
         [HttpPost("{id}/lines/{lineId}/comp")]
         public async Task<OrderDto> CompLineAsync(Guid id, int lineId)
@@ -154,7 +161,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Mark a fired line as waste
+        /// Mutfağa iletilmiş bir sipariş satırını zayi (atık) olarak işaretler.
         /// </summary>
         [HttpPost("{id}/lines/{lineId}/waste")]
         public async Task<OrderDto> WasteLineAsync(Guid id, int lineId, [FromBody] WasteOrderLineDto input)
@@ -163,7 +170,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Add a payment to an order
+        /// Siparişe ödeme ekler.
         /// </summary>
         [HttpPost("{id}/payments")]
         public async Task<OrderDto> AddPaymentAsync(Guid id, [FromBody] AddPaymentDto input)
@@ -172,7 +179,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Apply a discount to the order total (distributed pro-rata across lines - bkz. REST-204)
+        /// Sipariş toplamına indirim uygular (satırlara orantısal dağıtılır, bkz. REST-204).
         /// </summary>
         [HttpPost("{id}/discount")]
         public async Task<OrderDto> ApplyDiscountAsync(Guid id, [FromBody] ApplyDiscountDto input)

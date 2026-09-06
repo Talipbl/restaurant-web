@@ -9,6 +9,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Order.Controllers
 {
+    /// <summary>
+    /// Restoran masalarının tanımlanması ve yönetimini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(OrderRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = OrderRemoteServiceConsts.RemoteServiceName)]
     [Route("api/order/tables")]
@@ -22,7 +25,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Get table by ID
+        /// Belirtilen kimliğe sahip masanın detaylarını getirir.
         /// </summary>
         [HttpGet("{id}")]
         public async Task<TableDto> GetAsync(Guid id)
@@ -31,7 +34,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Get table list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre masa listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<TableDto>> GetListAsync([FromQuery] GetTableListDto input)
@@ -40,7 +43,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Create a new table in the current (ambient) branch
+        /// Aktif şubede yeni bir masa oluşturur.
         /// </summary>
         [HttpPost]
         public async Task<TableDto> CreateAsync([FromBody] CreateTableDto input)
@@ -49,7 +52,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Update an existing table
+        /// Belirtilen kimliğe sahip masayı günceller.
         /// </summary>
         [HttpPut("{id}")]
         public async Task<TableDto> UpdateAsync(Guid id, [FromBody] UpdateTableDto input)
@@ -58,7 +61,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Delete a table
+        /// Belirtilen kimliğe sahip masayı siler.
         /// </summary>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Restaurant.Products.Dtos;
 using Restaurant.Products.Services;
 using System;
@@ -10,6 +10,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Products.Controllers
 {
+    /// <summary>
+    /// Ürün kategorilerinin (paylaşılan ana veri) yönetimini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]
     [Route("api/products/categories")]
@@ -23,7 +26,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get category by ID
+        /// Belirtilen kimliğe sahip ürün kategorisini getirir.
         /// </summary>
         [HttpGet("{id}")]
         public async Task<ProductCategoryDto> GetAsync(Guid id)
@@ -32,7 +35,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get category list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre ürün kategorileri listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<ProductCategoryDto>> GetListAsync([FromQuery] GetProductCategoryListInput input)
@@ -41,7 +44,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get category lookup (for dropdowns)
+        /// Açılır seçim listeleri (lookup/dropdown) için kategori listesini getirir.
         /// </summary>
         [HttpGet("lookup")]
         public async Task<List<ProductCategoryLookupDto>> GetLookupAsync()
@@ -50,7 +53,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Create new category
+        /// Yeni bir ürün kategorisi oluşturur.
         /// </summary>
         [HttpPost]
         public async Task<ProductCategoryDto> CreateAsync([FromBody] CreateProductCategoryDto input)
@@ -59,7 +62,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Update existing category
+        /// Belirtilen kimliğe sahip ürün kategorisini günceller.
         /// </summary>
         [HttpPut("{id}")]
         public async Task<ProductCategoryDto> UpdateAsync(Guid id, [FromBody] UpdateProductCategoryDto input)
@@ -68,7 +71,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Delete category
+        /// Belirtilen kimliğe sahip ürün kategorisini siler.
         /// </summary>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)
@@ -77,7 +80,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Activate category
+        /// Ürün kategorisini aktif duruma getirir.
         /// </summary>
         [HttpPost("{id}/activate")]
         public async Task<ProductCategoryDto> ActivateAsync(Guid id)
@@ -86,7 +89,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Deactivate category
+        /// Ürün kategorisini pasif duruma getirir.
         /// </summary>
         [HttpPost("{id}/deactivate")]
         public async Task<ProductCategoryDto> DeactivateAsync(Guid id)

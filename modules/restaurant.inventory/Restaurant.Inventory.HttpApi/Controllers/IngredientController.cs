@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Restaurant.Inventory.Dtos;
 using Restaurant.Inventory.Services;
 using System;
@@ -10,6 +10,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Inventory.Controllers
 {
+    /// <summary>
+    /// Hammaddelerin (malzemelerin), birim dönüşümlerinin ve stok durumlarının yönetimini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
     [Route("api/inventory/ingredients")]
@@ -23,9 +26,8 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get ingredient by ID
+        /// Belirtilen kimliğe sahip malzemeyi getirir.
         /// </summary>
-        /// <param name="id">Ingredient ID</param>
         [HttpGet("{id}")]
         public async Task<IngredientDto> GetAsync(Guid id)
         {
@@ -33,7 +35,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get ingredient list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre malzeme listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<IngredientDto>> GetListAsync([FromQuery] GetIngredientListDto input)
@@ -42,7 +44,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get ingredient lookup (for dropdowns)
+        /// Açılır seçim listeleri (lookup/dropdown) için malzeme listesini getirir.
         /// </summary>
         [HttpGet("lookup")]
         public async Task<List<IngredientLookupDto>> GetLookupAsync()
@@ -51,7 +53,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get ambient branch's low-stock (below reorder point) ingredients with suggested order quantity
+        /// Aktif şubede kritik stok seviyesinin (yeniden sipariş noktası) altındaki malzemeleri önerilen sipariş miktarıyla birlikte getirir.
         /// </summary>
         [HttpGet("low-stock")]
         public async Task<List<LowStockIngredientDto>> GetLowStockListAsync()
@@ -60,7 +62,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get tenant-wide ingredient definition lookup (branch stock/active durumundan bağımsız)
+        /// Şube stok veya aktiflik durumundan bağımsız olarak kiracı genelindeki malzeme tanımları listesini getirir.
         /// </summary>
         [HttpGet("definitions/lookup")]
         public async Task<List<IngredientDefinitionLookupDto>> GetDefinitionLookupAsync()
@@ -69,7 +71,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get ambient branch's batches with expiration date within the warning threshold (or already expired) - bkz. REST-176
+        /// Aktif şubede son kullanma tarihi yaklaşan veya geçmiş malzeme partilerini (lot/batch) getirir (bkz. REST-176).
         /// </summary>
         [HttpGet("expiring-batches")]
         public async Task<List<ExpiringBatchDto>> GetExpiringBatchesAsync([FromQuery] int? withinDays)
@@ -78,7 +80,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Create new ingredient
+        /// Yeni bir malzeme oluşturur.
         /// </summary>
         [HttpPost]
         public async Task<IngredientDto> CreateAsync([FromBody] CreateIngredientDto input)
@@ -87,10 +89,8 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Update existing ingredient
+        /// Belirtilen kimliğe sahip malzemeyi günceller.
         /// </summary>
-        /// <param name="id">Ingredient ID</param>
-        /// <param name="input">Update data</param>
         [HttpPut("{id}")]
         public async Task<IngredientDto> UpdateAsync(Guid id, [FromBody] UpdateIngredientDto input)
         {
@@ -98,9 +98,8 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Delete ingredient (soft delete)
+        /// Belirtilen kimliğe sahip malzemeyi siler (soft delete).
         /// </summary>
-        /// <param name="id">Ingredient ID</param>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)
         {
@@ -108,9 +107,8 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Activate ingredient
+        /// Malzemeyi aktif duruma getirir.
         /// </summary>
-        /// <param name="id">Ingredient ID</param>
         [HttpPost("{id}/activate")]
         public async Task<IngredientDto> ActivateAsync(Guid id)
         {
@@ -118,9 +116,8 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Deactivate ingredient
+        /// Malzemeyi pasif duruma getirir.
         /// </summary>
-        /// <param name="id">Ingredient ID</param>
         [HttpPost("{id}/deactivate")]
         public async Task<IngredientDto> DeactivateAsync(Guid id)
         {
@@ -128,9 +125,8 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Add a unit conversion to an ingredient
+        /// Malzemeye yeni bir birim dönüşümü tanımlar.
         /// </summary>
-        /// <param name="id">Ingredient ID</param>
         [HttpPost("{id}/unit-conversions")]
         public async Task<IngredientDto> AddUnitConversionAsync(Guid id, [FromBody] CreateIngredientUnitConversionDto input)
         {
@@ -138,10 +134,8 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Remove a unit conversion from an ingredient
+        /// Malzemeden belirtilen birim dönüşümünü kaldırır.
         /// </summary>
-        /// <param name="id">Ingredient ID</param>
-        /// <param name="unitCode">Unit code to remove</param>
         [HttpDelete("{id}/unit-conversions/{unitCode}")]
         public async Task<IngredientDto> RemoveUnitConversionAsync(Guid id, string unitCode)
         {

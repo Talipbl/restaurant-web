@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Services;
@@ -11,6 +11,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Inventory.Dtos
 {
+    /// <summary>
+    /// Malzeme tedarikçilerinin tanımlanması ve yönetimini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
     [Route("api/inventory/suppliers")]
@@ -25,9 +28,8 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Get supplier by ID
+        /// Belirtilen kimliğe sahip tedarikçiyi getirir.
         /// </summary>
-        /// <param name="id">Supplier ID</param>
         [HttpGet("{id}")]
         public async Task<SupplierDto> GetAsync(Guid id)
         {
@@ -35,9 +37,8 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Get supplier by ID with its ingredient price list
+        /// Belirtilen kimliğe sahip tedarikçiyi malzeme fiyat listesiyle birlikte getirir.
         /// </summary>
-        /// <param name="id">Supplier ID</param>
         [HttpGet("{id}/detail")]
         public async Task<SupplierDetailDto> GetDetailAsync(Guid id)
         {
@@ -45,7 +46,7 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Get supplier list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre tedarikçiler listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<SupplierDto>> GetListAsync(
@@ -55,7 +56,7 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Get supplier lookup (for dropdowns)
+        /// Açılır seçim listeleri (lookup/dropdown) için tedarikçi listesini getirir.
         /// </summary>
         [HttpGet("lookup")]
         public async Task<List<SupplierLookupDto>> GetLookupAsync()
@@ -64,7 +65,7 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Create new supplier
+        /// Yeni bir tedarikçi oluşturur.
         /// </summary>
         [HttpPost]
         public async Task<SupplierDto> CreateAsync(
@@ -74,10 +75,8 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Update existing supplier
+        /// Belirtilen kimliğe sahip tedarikçiyi günceller.
         /// </summary>
-        /// <param name="id">Supplier ID</param>
-        /// <param name="input">Update data</param>
         [HttpPut("{id}")]
         public async Task<SupplierDto> UpdateAsync(
             Guid id,
@@ -87,9 +86,8 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Delete supplier (soft delete)
+        /// Belirtilen kimliğe sahip tedarikçiyi siler (soft delete).
         /// </summary>
-        /// <param name="id">Supplier ID</param>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)
         {
@@ -97,9 +95,8 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Activate supplier
+        /// Tedarikçiyi aktif duruma getirir.
         /// </summary>
-        /// <param name="id">Supplier ID</param>
         [HttpPost("{id}/activate")]
         public async Task<SupplierDto> ActivateAsync(Guid id)
         {
@@ -107,9 +104,8 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Deactivate supplier
+        /// Tedarikçiyi pasif duruma getirir.
         /// </summary>
-        /// <param name="id">Supplier ID</param>
         [HttpPost("{id}/deactivate")]
         public async Task<SupplierDto> DeactivateAsync(Guid id)
         {

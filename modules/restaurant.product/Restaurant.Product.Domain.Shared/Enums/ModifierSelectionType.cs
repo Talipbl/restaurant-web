@@ -1,6 +1,6 @@
 namespace Restaurant.Products.Enums
 {
-    /// <summary>bkz. REST-183 - bir modifier grubundan kaç seçenek seçilebileceğini belirler.</summary>
+    /// <summary>Seçenek grubundan kaç adet seçim yapılabileceğini belirler.</summary>
     public enum ModifierSelectionType
     {
         /// <summary>Gruptan en fazla bir seçenek seçilebilir (ör. "Boy").</summary>

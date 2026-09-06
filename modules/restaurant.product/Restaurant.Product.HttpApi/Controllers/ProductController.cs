@@ -10,6 +10,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Products.Controllers
 {
+    /// <summary>
+    /// Ürünlerin, varyantların, barkodların, fiyatlandırma ve kompozit bileşenlerinin yönetimini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]
     [Route("api/products")]
@@ -33,7 +36,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get product by ID
+        /// Belirtilen kimliğe sahip ürünün detaylarını getirir.
         /// </summary>
         [HttpGet("{id}")]
         public async Task<ProductDto> GetAsync(Guid id)
@@ -42,7 +45,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get product list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre ürün listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<ProductDto>> GetListAsync(GetProductListInput input)
@@ -51,7 +54,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get product lookup (for dropdowns)
+        /// Açılır seçim listeleri (lookup/dropdown) için ürün listesini getirir.
         /// </summary>
         [HttpGet("lookup")]
         public async Task<List<ProductLookupDto>> GetLookupAsync()
@@ -60,7 +63,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get products available (satışa açık) in the given organization unit
+        /// Belirtilen şubede satışa açık olan ürünlerin listesini getirir.
         /// </summary>
         [HttpGet("available/{organizationUnitId}")]
         public async Task<PagedResultDto<ProductLookupDto>> GetAvailableProductsAsync(Guid organizationUnitId, [FromQuery] GetProductListInput input)
@@ -69,7 +72,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Create new product
+        /// Yeni bir ürün oluşturur.
         /// </summary>
         [HttpPost]
         public async Task<ProductDto> CreateAsync([FromBody] CreateProductDto input)
@@ -78,7 +81,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Update existing product
+        /// Belirtilen kimliğe sahip ürünü günceller.
         /// </summary>
         [HttpPut("{id}")]
         public async Task<ProductDto> UpdateAsync(Guid id, [FromBody] UpdateProductDto input)
@@ -87,7 +90,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Delete product
+        /// Belirtilen kimliğe sahip ürünü siler.
         /// </summary>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)
@@ -96,7 +99,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Activate product
+        /// Ürünü aktif duruma getirir.
         /// </summary>
         [HttpPost("{id}/activate")]
         public async Task<ProductDto> ActivateAsync(Guid id)
@@ -105,7 +108,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Deactivate product
+        /// Ürünü pasif duruma getirir.
         /// </summary>
         [HttpPost("{id}/deactivate")]
         public async Task<ProductDto> DeactivateAsync(Guid id)
@@ -114,7 +117,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get product cost history (o anki şubede, bkz. REST-201)
+        /// Ürünün belirtilen tarih aralığında ve aktif şubedeki maliyet geçmişini getirir (bkz. REST-201).
         /// </summary>
         [HttpGet("{id}/cost-history")]
         public async Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
@@ -141,24 +144,36 @@ namespace Restaurant.Products.Controllers
             return await _productBarcodesAppService.GetListAsync(id);
         }
 
+        /// <summary>
+        /// Belirtilen varyanta yeni bir barkod tanımlar.
+        /// </summary>
         [HttpPost("variants/{id}/barcodes")]
         public async Task<ProductBarcodeDto> CreateVariantBarcodeAsync(Guid id, [FromBody] CreateOrUpdateProductBarcodeDto input)
         {
             return await _productBarcodesAppService.CreateAsync(id, input);
         }
 
+        /// <summary>
+        /// Belirtilen barkodun bilgilerini günceller.
+        /// </summary>
         [HttpPut("barcodes/{barcodeId}")]
         public async Task<ProductBarcodeDto> UpdateVariantBarcodeAsync(Guid barcodeId, [FromBody] CreateOrUpdateProductBarcodeDto input)
         {
             return await _productBarcodesAppService.UpdateAsync(barcodeId, input);
         }
 
+        /// <summary>
+        /// Belirtilen barkodu siler.
+        /// </summary>
         [HttpDelete("barcodes/{barcodeId}")]
         public async Task DeleteVariantBarcodeAsync(Guid barcodeId)
         {
             await _productBarcodesAppService.DeleteAsync(barcodeId);
         }
 
+        /// <summary>
+        /// Barkodu aktif duruma getirir.
+        /// </summary>
         [HttpPost("barcodes/{barcodeId}/activate")]
         public async Task<ProductBarcodeDto> ActivateVariantBarcodeAsync(Guid barcodeId)
         {
@@ -186,6 +201,9 @@ namespace Restaurant.Products.Controllers
             return await _productVariantsAppService.CreateAsync(productId, input);
         }
 
+        /// <summary>
+        /// Belirtilen varyantın bilgilerini günceller.
+        /// </summary>
         [HttpPut("variants/{id}")]
         public async Task<ProductVariantDto> UpdateVariantAsync(Guid id, [FromBody] UpdateProductVariantDto input)
         {
@@ -199,12 +217,18 @@ namespace Restaurant.Products.Controllers
             await _productVariantsAppService.DeleteAsync(id);
         }
 
+        /// <summary>
+        /// Varyantı aktif duruma getirir.
+        /// </summary>
         [HttpPost("variants/{id}/activate")]
         public async Task<ProductVariantDto> ActivateVariantAsync(Guid id)
         {
             return await _productVariantsAppService.ActivateAsync(id);
         }
 
+        /// <summary>
+        /// Varyantı pasif duruma getirir.
+        /// </summary>
         [HttpPost("variants/{id}/deactivate")]
         public async Task<ProductVariantDto> DeactivateVariantAsync(Guid id)
         {
@@ -218,6 +242,9 @@ namespace Restaurant.Products.Controllers
             return await _productVariantsAppService.GetOrganizationUnitIdsAsync(id);
         }
 
+        /// <summary>
+        /// Varyantın açık olduğu şube listesini verilen listeyle birebir eşleşecek şekilde günceller.
+        /// </summary>
         [HttpPut("variants/{id}/branches")]
         public async Task SetVariantOrganizationUnitsAsync(Guid id, [FromBody] List<Guid> organizationUnitIds)
         {

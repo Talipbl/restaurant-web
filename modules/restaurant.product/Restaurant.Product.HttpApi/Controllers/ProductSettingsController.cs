@@ -7,6 +7,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Products.Controllers
 {
+    /// <summary>
+    /// Ürün modülü ayarlarının yönetimini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]
     [Route("api/products/settings")]
@@ -20,7 +23,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get current product settings
+        /// Geçerli ürün modülü ayarlarını getirir.
         /// </summary>
         [HttpGet]
         public async Task<ProductSettingsDto> GetAsync()
@@ -29,7 +32,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Update product settings
+        /// Ürün modülü ayarlarını günceller.
         /// </summary>
         [HttpPut]
         public async Task UpdateAsync([FromBody] UpdateProductSettingsDto input)

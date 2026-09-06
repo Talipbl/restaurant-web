@@ -24,6 +24,9 @@ public class OrderOwnershipAdminController : AbpControllerBase
         _orderAppService = orderAppService;
     }
 
+    /// <summary>
+    /// Siparişin sahipliğini (atanmış personel/kullanıcı) başka bir kullanıcıya devreder.
+    /// </summary>
     [HttpPost("{id}/ownership/transfer")]
     public Task<OrderDto> TransferOwnershipAsync(Guid id, [FromBody] TransferOrderOwnershipDto input)
     {

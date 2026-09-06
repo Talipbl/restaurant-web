@@ -7,6 +7,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Inventory.Controllers
 {
+    /// <summary>
+    /// Envanter ve stok modülü ayarlarının yönetimini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
     [Route("api/inventory/settings")]
@@ -20,7 +23,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get current inventory settings
+        /// Geçerli envanter modülü ayarlarını getirir.
         /// </summary>
         [HttpGet]
         public async Task<InventorySettingsDto> GetAsync()
@@ -29,7 +32,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Update inventory settings
+        /// Envanter modülü ayarlarını günceller.
         /// </summary>
         [HttpPut]
         public async Task UpdateAsync([FromBody] UpdateInventorySettingsDto input)

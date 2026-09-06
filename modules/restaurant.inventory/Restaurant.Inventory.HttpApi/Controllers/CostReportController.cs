@@ -9,6 +9,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Inventory.Controllers
 {
+    /// <summary>
+    /// Malzeme maliyet trendleri, fiyat artışları ve maliyet geçmişi raporlama HTTP uç noktaları.
+    /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
     [Route("api/inventory/cost-reports")]

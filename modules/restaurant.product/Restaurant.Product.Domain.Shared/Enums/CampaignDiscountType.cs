@@ -1,8 +1,7 @@
 namespace Restaurant.Products.Enums
 {
     /// <summary>
-    /// bkz. REST-185 - bir Campaign'in indirim türü. MenuDaysOfWeek gibi modül-lokal, cross-module
-    /// PAYLAŞILMIYOR.
+    /// Kampanya kapsamında uygulanacak indirim türünü (yüzde veya sabit tutar) belirler.
     /// </summary>
     public enum CampaignDiscountType
     {

@@ -24,7 +24,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get department by ID
+        /// Belirtilen kimliğe sahip departmanı getirir.
         /// </summary>
         [HttpGet("{id}")]
         public async Task<DepartmentDto> GetAsync(Guid id)
@@ -33,7 +33,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get department list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre departman listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<DepartmentDto>> GetListAsync([FromQuery] GetDepartmentListInput input)
@@ -42,7 +42,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Get department lookup (for dropdowns)
+        /// Açılır seçim listeleri (lookup/dropdown) için departman listesini getirir.
         /// </summary>
         [HttpGet("lookup")]
         public async Task<List<DepartmentLookupDto>> GetLookupAsync()
@@ -51,7 +51,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Create new department
+        /// Yeni bir departman oluşturur.
         /// </summary>
         [HttpPost]
         public async Task<DepartmentDto> CreateAsync([FromBody] CreateDepartmentDto input)
@@ -60,7 +60,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Update existing department
+        /// Belirtilen kimliğe sahip departmanı günceller.
         /// </summary>
         [HttpPut("{id}")]
         public async Task<DepartmentDto> UpdateAsync(Guid id, [FromBody] UpdateDepartmentDto input)
@@ -69,7 +69,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Delete department (bağlı bir ProductVariant varsa reddedilir)
+        /// Belirtilen kimliğe sahip departmanı siler (bağlı bir ürün varyantı varsa işlem reddedilir).
         /// </summary>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)
@@ -78,7 +78,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Activate department
+        /// Departmanı aktif duruma getirir.
         /// </summary>
         [HttpPost("{id}/activate")]
         public async Task<DepartmentDto> ActivateAsync(Guid id)
@@ -87,7 +87,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Deactivate department
+        /// Departmanı pasif duruma getirir.
         /// </summary>
         [HttpPost("{id}/deactivate")]
         public async Task<DepartmentDto> DeactivateAsync(Guid id)

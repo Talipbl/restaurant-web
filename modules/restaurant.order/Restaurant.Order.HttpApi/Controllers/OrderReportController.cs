@@ -10,6 +10,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Order.Controllers
 {
+    /// <summary>
+    /// Sipariş, adisyon, satış, performans ve operasyonel raporlama HTTP uç noktaları.
+    /// </summary>
     [Area(OrderRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = OrderRemoteServiceConsts.RemoteServiceName)]
     [Route("api/order/reports")]
@@ -98,6 +101,9 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetCampaignUsageReportAsync(input);
         }
 
+        /// <summary>
+        /// Kampanya kullanım raporunu dışa aktarır (CSV/Excel byte dizisi olarak).
+        /// </summary>
         [HttpGet("campaign-usage/export")]
         public async Task<byte[]> ExportCampaignUsageReportAsync([FromQuery] GetCampaignUsageReportInput input)
         {
@@ -111,6 +117,9 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetVoidCompWasteReportAsync(input);
         }
 
+        /// <summary>
+        /// İptal, ikram ve zayi denetim raporunu dışa aktarır.
+        /// </summary>
         [HttpGet("void-comp-waste/export")]
         public async Task<byte[]> ExportVoidCompWasteReportAsync([FromQuery] GetVoidCompWasteReportInput input)
         {
@@ -124,6 +133,9 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetTableTurnoverReportAsync(input);
         }
 
+        /// <summary>
+        /// Masa devir hızı ve doluluk raporunu dışa aktarır.
+        /// </summary>
         [HttpGet("table-turnover/export")]
         public async Task<byte[]> ExportTableTurnoverReportAsync([FromQuery] GetTableTurnoverReportInput input)
         {
@@ -137,6 +149,9 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetTipReportAsync(input);
         }
 
+        /// <summary>
+        /// Bahşiş raporunu dışa aktarır.
+        /// </summary>
         [HttpGet("tip/export")]
         public async Task<byte[]> ExportTipReportAsync([FromQuery] GetTipReportInput input)
         {
@@ -150,6 +165,9 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetStaffPerformanceReportAsync(input);
         }
 
+        /// <summary>
+        /// Garson ve personel performans raporunu dışa aktarır.
+        /// </summary>
         [HttpGet("staff-performance/export")]
         public async Task<byte[]> ExportStaffPerformanceReportAsync([FromQuery] GetStaffPerformanceReportInput input)
         {

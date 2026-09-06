@@ -22,42 +22,63 @@ namespace Restaurant.Products.Controllers
             _campaignsAppService = campaignsAppService;
         }
 
+        /// <summary>
+        /// Tanımlı tüm kampanyaların listesini getirir.
+        /// </summary>
         [HttpGet]
         public async Task<List<CampaignDto>> GetListAsync()
         {
             return await _campaignsAppService.GetListAsync();
         }
 
+        /// <summary>
+        /// Belirtilen kimliğe sahip kampanyayı getirir.
+        /// </summary>
         [HttpGet("{id}")]
         public async Task<CampaignDto> GetAsync(Guid id)
         {
             return await _campaignsAppService.GetAsync(id);
         }
 
+        /// <summary>
+        /// Yeni bir kampanya oluşturur.
+        /// </summary>
         [HttpPost]
         public async Task<CampaignDto> CreateAsync([FromBody] CreateOrUpdateCampaignDto input)
         {
             return await _campaignsAppService.CreateAsync(input);
         }
 
+        /// <summary>
+        /// Belirtilen kimliğe sahip kampanyayı günceller.
+        /// </summary>
         [HttpPut("{id}")]
         public async Task<CampaignDto> UpdateAsync(Guid id, [FromBody] CreateOrUpdateCampaignDto input)
         {
             return await _campaignsAppService.UpdateAsync(id, input);
         }
 
+        /// <summary>
+        /// Belirtilen kimliğe sahip kampanyayı siler.
+        /// </summary>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)
         {
             await _campaignsAppService.DeleteAsync(id);
         }
 
+        /// <summary>
+        /// Kampanyayı aktif duruma getirir.
+        /// </summary>
         [HttpPost("{id}/activate")]
         public async Task<CampaignDto> ActivateAsync(Guid id)
         {
             return await _campaignsAppService.ActivateAsync(id);
         }
 
+        /// <summary>
+        /// Kampanyayı pasif duruma getirir.
+        /// </summary>
         [HttpPost("{id}/deactivate")]
         public async Task<CampaignDto> DeactivateAsync(Guid id)
         {

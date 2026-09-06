@@ -9,6 +9,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Inventory.Dtos
 {
+    /// <summary>
+    /// Stok hareketlerinin (giriş, çıkış, zayi, düzeltme vb.) listelenmesi ve kaydedilmesini sağlayan HTTP uç noktaları.
+    /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
     [Route("api/inventory/stock-transactions")]
@@ -23,7 +26,7 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Get stock transaction list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre stok hareketleri listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<StockTransactionDto>> GetListAsync(
@@ -33,7 +36,7 @@ namespace Restaurant.Inventory.Dtos
         }
 
         /// <summary>
-        /// Create a new stock transaction (purchase, sale, adjustment, waste, return)
+        /// Yeni bir stok hareketi kaydı oluşturur (satınalma, satış, düzeltme, zayi, iade vb.).
         /// </summary>
         [HttpPost]
         public async Task<List<StockTransactionDto>> CreateAsync(
