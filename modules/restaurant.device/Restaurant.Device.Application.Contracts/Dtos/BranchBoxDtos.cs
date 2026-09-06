@@ -56,6 +56,20 @@ namespace Restaurant.Devices.Dtos
 
         public DateTime? LastCommandSyncSuccessAt { get; set; }
 
+        public BranchBoxClockStatus ClockStatus { get; set; }
+
+        public DateTime? ClockLastSynchronizedAt { get; set; }
+
+        public long? ClockDriftMilliseconds { get; set; }
+
+        public long? ClockRoundTripMilliseconds { get; set; }
+
+        public int ClockBackwardJumpCount { get; set; }
+
+        public DateTime? ClockLastBackwardJumpAt { get; set; }
+
+        public int TerminalClockWarningCount { get; set; }
+
         public DateTime? RevokedAt { get; set; }
 
         public string? RevokeReason { get; set; }
@@ -180,6 +194,24 @@ namespace Restaurant.Devices.Dtos
         public int DeadLetteredSyncCommandCount { get; set; }
 
         public DateTime? LastCommandSyncSuccessAt { get; set; }
+
+        public DateTime BoxTime { get; set; }
+
+        public BranchBoxClockStatus ClockStatus { get; set; }
+
+        public DateTime? ClockLastSynchronizedAt { get; set; }
+
+        public long? ClockDriftMilliseconds { get; set; }
+
+        public long? ClockRoundTripMilliseconds { get; set; }
+
+        [Range(0, int.MaxValue)]
+        public int ClockBackwardJumpCount { get; set; }
+
+        public DateTime? ClockLastBackwardJumpAt { get; set; }
+
+        [Range(0, int.MaxValue)]
+        public int TerminalClockWarningCount { get; set; }
 
         [StringLength(1024)]
         public string? LastErrorSummary { get; set; }

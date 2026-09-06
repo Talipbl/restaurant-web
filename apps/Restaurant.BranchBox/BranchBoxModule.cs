@@ -22,6 +22,7 @@ using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.BranchBox.Middlewares;
 using Restaurant.BranchBox.Cloud;
+using Restaurant.BranchBox.Clock;
 using Restaurant.Shared.Middlewares;
 using Restaurant.Devices.Identity;
 using Restaurant.Persistence.Data;
@@ -151,6 +152,12 @@ public class BranchBoxModule : AbpModule
         context.Services.Configure<BranchBoxCloudAgentOptions>(
             configuration.GetSection(BranchBoxCloudAgentOptions.SectionName));
 
+        var clockOptions = new BranchBoxClockOptions();
+        configuration.GetSection(BranchBoxClockOptions.SectionName).Bind(clockOptions);
+        clockOptions.Validate();
+        context.Services.Configure<BranchBoxClockOptions>(
+            configuration.GetSection(BranchBoxClockOptions.SectionName));
+
         var paths = new BranchBoxPaths(Microsoft.Extensions.Options.Options.Create(cloudOptions));
         Directory.CreateDirectory(paths.DataProtectionKeysPath);
         var dataProtection = context.Services
@@ -168,6 +175,7 @@ public class BranchBoxModule : AbpModule
         context.Services.Replace(
             ServiceDescriptor.Transient<IBusinessDayOpeningPolicy, BranchBoxBusinessDayOpeningPolicy>());
         context.Services.TryAddSingleton(TimeProvider.System);
+        context.Services.Replace(ServiceDescriptor.Singleton<IBranchBoxClock, Clock.BranchBoxClock>());
         context.Services.AddSingleton<BranchBoxRuntimeInfo>();
         context.Services.AddTransient<IBranchBoxHeartbeatCollector, BranchBoxHeartbeatCollector>();
         context.Services.AddTransient<IBranchBoxCloudClient, BranchBoxCloudClient>();
@@ -197,7 +205,8 @@ public class BranchBoxModule : AbpModule
             // bkz. REST-297 - "bağlantısızken son bilinen durum yönetici ekranında görünür"
             // kriterinin kutu tarafındaki karşılığı; /health, kutu buluta ulaşamazken de cevap
             // veren tek noktadır.
-            .AddCheck<Security.BranchBoxIdentityFreshnessHealthCheck>("branchbox-identity-freshness");
+            .AddCheck<Security.BranchBoxIdentityFreshnessHealthCheck>("branchbox-identity-freshness")
+            .AddCheck<Clock.BranchBoxClockHealthCheck>("branchbox-clock");
 
         context.Services.AddAbpSwaggerGen(swaggerOptions =>
         {
@@ -415,6 +424,7 @@ public class BranchBoxModule : AbpModule
         app.UseMiddleware<SiteScopeMiddleware>();
 
         app.UseUnitOfWork();
+        app.UseMiddleware<TerminalClockMiddleware>();
         app.UseDynamicClaims();
         app.UseAuthorization();
 

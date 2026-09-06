@@ -232,7 +232,14 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
                 pendingSyncCommandCount: 7,
                 oldestPendingSyncCommandAgeSeconds: 90,
                 deadLetteredSyncCommandCount: 1,
-                lastCommandSyncSuccessAt: DateTime.UtcNow);
+                lastCommandSyncSuccessAt: DateTime.UtcNow,
+                clockStatus: BranchBoxClockStatus.Warning,
+                clockLastSynchronizedAt: DateTime.UtcNow.AddMinutes(-1),
+                clockDriftMilliseconds: 45_000,
+                clockRoundTripMilliseconds: 80,
+                clockBackwardJumpCount: 2,
+                clockLastBackwardJumpAt: DateTime.UtcNow.AddMinutes(-2),
+                terminalClockWarningCount: 1);
 
             var stored = await _boxRepository.GetAsync(box.Id);
             stored.ReportedVersion.ShouldBe("1.2.4");
@@ -243,6 +250,11 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             stored.OldestPendingSyncCommandAgeSeconds.ShouldBe(90);
             stored.DeadLetteredSyncCommandCount.ShouldBe(1);
             stored.LastCommandSyncSuccessAt.ShouldNotBeNull();
+            stored.ClockStatus.ShouldBe(BranchBoxClockStatus.Warning);
+            stored.ClockDriftMilliseconds.ShouldBe(45_000);
+            stored.ClockRoundTripMilliseconds.ShouldBe(80);
+            stored.ClockBackwardJumpCount.ShouldBe(2);
+            stored.TerminalClockWarningCount.ShouldBe(1);
 
             (await _manager.IsOnlineAsync(box.Id)).ShouldBeTrue();
             (await _boxRepository.CountAsync(x => x.Id == box.Id)).ShouldBe(1);

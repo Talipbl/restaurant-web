@@ -23,6 +23,12 @@ namespace Restaurant.Devices.Entities
 
         public DateTime? LastSeenAt { get; private set; }
 
+        public DateTime? LastReportedTime { get; private set; }
+
+        public long? LastClockSkewMilliseconds { get; private set; }
+
+        public bool IsClockSkewed { get; private set; }
+
         public bool IsEnabled { get; private set; }
 
         protected HardwareTerminal() { }
@@ -41,6 +47,14 @@ namespace Restaurant.Devices.Entities
         }
 
         public void RecordSeen(DateTime now) => LastSeenAt = now;
+
+        public void RecordClockObservation(DateTime boxTime, DateTime terminalTime, TimeSpan warningThreshold)
+        {
+            LastSeenAt = boxTime;
+            LastReportedTime = terminalTime;
+            LastClockSkewMilliseconds = (long)Math.Round((terminalTime - boxTime).TotalMilliseconds);
+            IsClockSkewed = Math.Abs(LastClockSkewMilliseconds.Value) > warningThreshold.TotalMilliseconds;
+        }
 
         public void Enable() => IsEnabled = true;
 

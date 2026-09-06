@@ -2,6 +2,8 @@ using Microsoft.Extensions.Options;
 using Restaurant.BranchBox.Cloud;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Identity;
+using Restaurant.Devices.Enums;
+using Restaurant.Sync.Outbox;
 using Shouldly;
 using Xunit;
 
@@ -41,6 +43,9 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         fixture.Client.HeartbeatRequest.OldestPendingSyncCommandAgeSeconds.ShouldBe(120);
         fixture.Client.HeartbeatRequest.DeadLetteredSyncCommandCount.ShouldBe(2);
         fixture.Client.HeartbeatRequest.LastCommandSyncSuccessAt.ShouldNotBeNull();
+        fixture.Client.HeartbeatRequest.ClockStatus.ShouldBe(BranchBoxClockStatus.Warning);
+        fixture.Client.HeartbeatRequest.TerminalClockWarningCount.ShouldBe(1);
+        fixture.Clock.SynchronizedAt.ShouldBe(fixture.Client.HeartbeatResult.ServerTime);
         fixture.Store.Identity!.Credential.ShouldBe(credential);
         File.Exists(fixture.Paths.EnrollmentTokenPath).ShouldBeFalse();
     }
@@ -163,6 +168,7 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
             }
         };
         var store = new MemoryIdentityStore();
+        var clock = new FakeClock();
         var agent = new BranchBoxCloudAgent(
             client,
             store,
@@ -175,9 +181,10 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
                 OrganizationUnitId = localOrganizationUnitId
             }),
             paths,
-            TimeProvider.System);
+            TimeProvider.System,
+            clock);
 
-        return new Fixture(agent, client, store, paths, boxId, tenantId, localOrganizationUnitId);
+        return new Fixture(agent, client, store, clock, paths, boxId, tenantId, localOrganizationUnitId);
     }
 
     private static BranchBoxIdentity CreatePersistedIdentity(Fixture fixture) => new()
@@ -193,6 +200,7 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         BranchBoxCloudAgent Agent,
         FakeCloudClient Client,
         MemoryIdentityStore Store,
+        FakeClock Clock,
         BranchBoxPaths Paths,
         Guid BoxId,
         Guid TenantId,
@@ -201,7 +209,11 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
     private sealed class FakeCloudClient : IBranchBoxCloudClient
     {
         public EnrollBranchBoxResultDto EnrollmentResult { get; init; } = new();
-        public BranchBoxHeartbeatResultDto HeartbeatResult { get; set; } = new() { Accepted = true };
+        public BranchBoxHeartbeatResultDto HeartbeatResult { get; set; } = new()
+        {
+            Accepted = true,
+            ServerTime = DateTime.UtcNow
+        };
         public Exception? HeartbeatException { get; set; }
         public EnrollBranchBoxDto? EnrollmentRequest { get; private set; }
         public BranchBoxHeartbeatDto? HeartbeatRequest { get; private set; }
@@ -236,8 +248,23 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
                 PendingSyncCommandCount = 11,
                 OldestPendingSyncCommandAgeSeconds = 120,
                 DeadLetteredSyncCommandCount = 2,
-                LastCommandSyncSuccessAt = DateTime.UtcNow
+                LastCommandSyncSuccessAt = DateTime.UtcNow,
+                BoxTime = DateTime.UtcNow,
+                ClockStatus = BranchBoxClockStatus.Warning,
+                ClockDriftMilliseconds = 45_000,
+                TerminalClockWarningCount = 1
             });
+    }
+
+    private sealed class FakeClock : IBranchBoxClock
+    {
+        public DateTime Now => DateTime.UtcNow;
+        public DateTime? SynchronizedAt { get; private set; }
+
+        public BranchBoxClockSnapshot GetSnapshot() => new(
+            BranchBoxClockStatus.Unsynchronized, Now, SynchronizedAt, null, null, 0, null);
+
+        public void Synchronize(DateTime serverTime, TimeSpan roundTrip) => SynchronizedAt = serverTime;
     }
 
     private sealed class MemoryIdentityStore : IBranchBoxIdentityStore

@@ -21,6 +21,7 @@
     "Devices:EnrollmentToken:AlreadyUsed": "The enrollment token has already been used",
     "Devices:EnrollmentToken:Expired": "The enrollment token has expired",
     "Devices:EnrollmentToken:Invalid": "The enrollment token is invalid",
+    "Devices:Terminal:Invalid": "The terminal identity is invalid or does not belong to this branch box",
     "Permission:Devices": "Devices"
   }
 }

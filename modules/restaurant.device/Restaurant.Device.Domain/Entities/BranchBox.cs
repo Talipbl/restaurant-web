@@ -72,6 +72,20 @@ namespace Restaurant.Devices.Entities
 
         public DateTime? LastCommandSyncSuccessAt { get; private set; }
 
+        public BranchBoxClockStatus ClockStatus { get; private set; }
+
+        public DateTime? ClockLastSynchronizedAt { get; private set; }
+
+        public long? ClockDriftMilliseconds { get; private set; }
+
+        public long? ClockRoundTripMilliseconds { get; private set; }
+
+        public int ClockBackwardJumpCount { get; private set; }
+
+        public DateTime? ClockLastBackwardJumpAt { get; private set; }
+
+        public int TerminalClockWarningCount { get; private set; }
+
         public DateTime? RevokedAt { get; private set; }
 
         public string? RevokeReason { get; private set; }
@@ -151,7 +165,14 @@ namespace Restaurant.Devices.Entities
             int pendingSyncCommandCount = 0,
             long? oldestPendingSyncCommandAgeSeconds = null,
             int deadLetteredSyncCommandCount = 0,
-            DateTime? lastCommandSyncSuccessAt = null)
+            DateTime? lastCommandSyncSuccessAt = null,
+            BranchBoxClockStatus clockStatus = BranchBoxClockStatus.Unsynchronized,
+            DateTime? clockLastSynchronizedAt = null,
+            long? clockDriftMilliseconds = null,
+            long? clockRoundTripMilliseconds = null,
+            int clockBackwardJumpCount = 0,
+            DateTime? clockLastBackwardJumpAt = null,
+            int terminalClockWarningCount = 0)
         {
             EnsureActive();
 
@@ -171,6 +192,13 @@ namespace Restaurant.Devices.Entities
             OldestPendingSyncCommandAgeSeconds = oldestPendingSyncCommandAgeSeconds;
             DeadLetteredSyncCommandCount = deadLetteredSyncCommandCount;
             LastCommandSyncSuccessAt = lastCommandSyncSuccessAt;
+            ClockStatus = clockStatus;
+            ClockLastSynchronizedAt = clockLastSynchronizedAt;
+            ClockDriftMilliseconds = clockDriftMilliseconds;
+            ClockRoundTripMilliseconds = clockRoundTripMilliseconds;
+            ClockBackwardJumpCount = clockBackwardJumpCount;
+            ClockLastBackwardJumpAt = clockLastBackwardJumpAt;
+            TerminalClockWarningCount = terminalClockWarningCount;
         }
 
         /// <summary>

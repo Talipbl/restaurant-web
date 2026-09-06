@@ -21,6 +21,7 @@
     "Devices:EnrollmentToken:AlreadyUsed": "Provizyon token'ı zaten kullanılmış",
     "Devices:EnrollmentToken:Expired": "Provizyon token'ının süresi dolmuş",
     "Devices:EnrollmentToken:Invalid": "Provizyon token'ı geçersiz",
+    "Devices:Terminal:Invalid": "Terminal kimliği geçersiz veya bu şube kutusuna ait değil",
     "Permission:Devices": "Cihazlar"
   }
 }

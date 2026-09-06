@@ -340,8 +340,16 @@ Kutu diski şifrelenir (BitLocker); cihaz ve sağlayıcı sırları UI'da ve log
 bulunmaz. PAN/CVV saklanmaz. LAN sertifikası buluta yenilenip kutuya dosya olarak
 iner — kutuda ACME istemcisi ve DNS API anahtarı **yoktur** (REST-307).
 
-**Zaman damgasını kutu vurur.** Kutunun saati kayarsa mali belge, kasa oturumu ve
-senkron sıralaması bozulur; NTP zorunludur ve saat sıçraması alarm üretir.
+**Zaman damgasını kutu vurur.** İşletim sistemi NTP'sine ek olarak kutu, kimliği doğrulanmış
+HTTPS heartbeat cevabındaki bulut saatini gidiş-dönüş süresinin yarısıyla düzelterek yerel bir
+ankor kurar; satış zamanını bu ankordan monoton sayaçla ilerletir. İşletim sistemi saati geri
+alınırsa uygulama zamanı geri gitmez, olay sayacı/log/health uyarısı üretir. Bu davranış kontrollü
+dağıtım için varsayılan kapalıdır. Terminaller kimliklerini ve UTC saatlerini LAN istek başlıklarında
+bildirir; kutu sapmayı saklar ve merkeze uyarı sayısını taşır fakat satış akışını durdurmaz.
+
+Offline açılan iş gününün `BusinessDate` değeri replay sonucundan korunur; uzun kesinti sonrası
+buluta ulaşma zamanı iş gününü veya kasa oturumunu geçmişe dönük değiştirmez. Senkron inbox kaydı
+hem kutunun `OccurredAt` değerini hem ilk bulut varış zamanını ayrı tutar (REST-301).
 
 ### Cihaz ve komut tablolarının yeri
 
@@ -516,6 +524,7 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-06 | Yetki kümesi **her sayfada** taşınır, yalnız son sayfada değil. Ara tasarımda son sayfada gönderiliyordu; kullanıcı-rol ve kullanıcı-şube atamaları o satırlara yabancı anahtarla bağlı olduğu için sayfalı ilk senkron FK ihlaliyle düşüyordu. Küme sayfaya değil tüm kapsama göre hesaplandığından her sayfada göndermek aynı doğru sonucu verir ve küçüktür (REST-297) | Kabul |
 | 2026-09-06 | BranchBox satış mutasyonları açık metot listeleriyle değil uygulama servisi üzerindeki **`SyncCommand` sözleşmesi** ile outbox'a alınır; domain değişikliği ve komut kaydı aynı ABP Unit of Work/transaction'ındadır. Teslim şube bazında monoton `Seq` ile yapılır, rollback'in bıraktığı sıra boşlukları kabul edilir; en eski kayıt başarıyla tamamlanmadan sonraki gönderilmez. Süresi dolan lease süreç çökmesinden sonra yeniden alınır, kalıcı hata dead-letter olup kuyruğu görünür biçimde durdurur. Bulut replay ucu REST-299 kapsamında olduğundan gönderici varsayılan kapalıdır (REST-298) | Kabul |
 | 2026-09-06 | Bulut replay yalnız sunucudaki kapalı `CommandName + PayloadVersion` kayıt listesini çalıştırır; payload'daki CLR servis/metot adı yürütülmez. Kutu kimliği kayıttan çözülür, aktörün şube kapsamı ve komutun açık yetki politikası yeniden doğrulanır. `SyncCommandInbox` sıra ve komut kimliğini kalıcı tekilleştirir; domain değişikliği, stok/muhasebe olayları ve başarılı inbox aynı transaction'da, hata/istisna kaydı rollback sonrasında ayrı transaction'dadır. Fiziksel etkiler replay bağlamında bastırılır, olgusal etkiler korunur; her yerel event handler `ReplayBehavior` ile sınıflandırılmadan host açılamaz. Sipariş satırlarının veritabanı üretimli `int` kimlikleri kutu-bulut eşlemesinde saklanır, GUID aggregate/ödeme/hareket kimlikleri ve `OccurredAt` korunur. Özellik bulutta varsayılan kapalıdır (REST-299/300) | Kabul |
+| 2026-09-06 | Kutu satış zamanı, HTTPS heartbeat'ten alınan bulut saati + monoton sayaçla üretilir; OS saatinin geriye sıçraması zamanı geri almaz, health/log alarmı üretir. Terminal sapması istek başlıklarından ölçülür ve satış engellenmeden merkeze taşınır. Offline `BusinessDate` replay'de yeniden hesaplanmaz; inbox kutu zamanı ile bulut varışını ayrı saklar. Saat otoritesi kontrollü dağıtım için varsayılan kapalıdır (REST-301) | Kabul |
 
 ## Bilinen tutarsızlıklar
 

@@ -24,6 +24,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     private readonly IQueueDepthProvider _queueDepthProvider;
     private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
     private readonly ISyncCommandMetricsProvider _syncCommandMetricsProvider;
+    private readonly IBranchBoxClock _clock;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly BranchBoxOptions _boxOptions;
     private readonly ILogger<BranchBoxHeartbeatCollector> _logger;
@@ -32,6 +33,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         IQueueDepthProvider queueDepthProvider,
         ICatalogFreshnessProvider catalogFreshnessProvider,
         ISyncCommandMetricsProvider syncCommandMetricsProvider,
+        IBranchBoxClock clock,
         IServiceScopeFactory scopeFactory,
         Microsoft.Extensions.Options.IOptions<BranchBoxOptions> boxOptions,
         ILogger<BranchBoxHeartbeatCollector> logger)
@@ -39,6 +41,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         _queueDepthProvider = queueDepthProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
         _syncCommandMetricsProvider = syncCommandMetricsProvider;
+        _clock = clock;
         _scopeFactory = scopeFactory;
         _boxOptions = boxOptions.Value;
         _logger = logger;
@@ -52,6 +55,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         var errors = new List<string>();
         var queueDepth = 0;
         var terminalCount = 0;
+        var terminalClockWarningCount = 0;
         CatalogFreshnessDto? catalog = null;
         SyncCommandMetrics? commandMetrics = null;
 
@@ -67,7 +71,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
 
         try
         {
-            terminalCount = await GetTerminalCountAsync();
+            (terminalCount, terminalClockWarningCount) = await GetTerminalMetricsAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -99,6 +103,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         AddSanitized(errors, commandMetrics?.LastError, credential);
         AddSanitized(errors, lastCloudError, credential);
 
+        var clock = _clock.GetSnapshot();
         return new BranchBoxHeartbeatSnapshot
         {
             QueueDepth = Math.Max(0, queueDepth),
@@ -115,11 +120,19 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
             OldestPendingSyncCommandAgeSeconds = commandMetrics?.OldestPendingAgeSeconds,
             DeadLetteredSyncCommandCount = Math.Max(0, commandMetrics?.DeadLetteredCount ?? 0),
             LastCommandSyncSuccessAt = commandMetrics?.LastSuccessAt,
+            BoxTime = clock.BoxTime,
+            ClockStatus = clock.Status,
+            ClockLastSynchronizedAt = clock.LastSynchronizedAt,
+            ClockDriftMilliseconds = clock.DriftMilliseconds,
+            ClockRoundTripMilliseconds = clock.RoundTripMilliseconds,
+            ClockBackwardJumpCount = clock.BackwardJumpCount,
+            ClockLastBackwardJumpAt = clock.LastBackwardJumpAt,
+            TerminalClockWarningCount = Math.Max(0, terminalClockWarningCount),
             LastErrorSummary = errors.Count == 0 ? null : Truncate(string.Join("; ", errors), 1024)
         };
     }
 
-    private async Task<int> GetTerminalCountAsync()
+    private async Task<(int Count, int ClockWarningCount)> GetTerminalMetricsAsync()
     {
         using var scope = _scopeFactory.CreateScope();
         var provider = scope.ServiceProvider;
@@ -134,8 +147,10 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
             var repository = provider.GetRequiredService<IRepository<HardwareTerminal, Guid>>();
             var count = await repository.CountAsync(x =>
                 x.OrganizationUnitId == _boxOptions.OrganizationUnitId && x.IsEnabled);
+            var warningCount = await repository.CountAsync(x =>
+                x.OrganizationUnitId == _boxOptions.OrganizationUnitId && x.IsEnabled && x.IsClockSkewed);
             await uow.CompleteAsync();
-            return checked((int)count);
+            return (checked((int)count), checked((int)warningCount));
         }
     }
 
@@ -168,5 +183,13 @@ public sealed class BranchBoxHeartbeatSnapshot
     public long? OldestPendingSyncCommandAgeSeconds { get; init; }
     public int DeadLetteredSyncCommandCount { get; init; }
     public DateTime? LastCommandSyncSuccessAt { get; init; }
+    public DateTime BoxTime { get; init; }
+    public Restaurant.Devices.Enums.BranchBoxClockStatus ClockStatus { get; init; }
+    public DateTime? ClockLastSynchronizedAt { get; init; }
+    public long? ClockDriftMilliseconds { get; init; }
+    public long? ClockRoundTripMilliseconds { get; init; }
+    public int ClockBackwardJumpCount { get; init; }
+    public DateTime? ClockLastBackwardJumpAt { get; init; }
+    public int TerminalClockWarningCount { get; init; }
     public string? LastErrorSummary { get; init; }
 }

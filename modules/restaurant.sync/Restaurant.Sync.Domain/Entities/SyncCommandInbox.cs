@@ -21,6 +21,8 @@ public class SyncCommandInbox : AggregateRoot<Guid>, IMultiTenant, IMultiOrganiz
     public string? LineIdMapJson { get; private set; }
     public string? ErrorCode { get; private set; }
     public DateTime FirstAttemptAt { get; private set; }
+    /// <summary>Komutun bulut API'sine ilk ulaştığı değişmez zaman.</summary>
+    public DateTime CloudReceivedAt { get; private set; }
     public DateTime LastAttemptAt { get; private set; }
     public bool Applied { get; private set; }
 
@@ -38,7 +40,7 @@ public class SyncCommandInbox : AggregateRoot<Guid>, IMultiTenant, IMultiOrganiz
         EnvelopeHash = envelopeHash;
         PayloadJson = payloadJson;
         EnvelopeJson = envelopeJson;
-        FirstAttemptAt = LastAttemptAt = now;
+        CloudReceivedAt = FirstAttemptAt = LastAttemptAt = now;
     }
 
     public void Complete(string resultJson, string lineIdMapJson, DateTime now)

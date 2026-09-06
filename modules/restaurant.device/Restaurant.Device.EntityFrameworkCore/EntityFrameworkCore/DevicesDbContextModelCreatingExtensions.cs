@@ -19,6 +19,7 @@ public static class DevicesDbContextModelCreatingExtensions
 
             b.Property(x => x.Name).IsRequired().HasMaxLength(BranchBoxConsts.MaxNameLength);
             b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.ClockStatus).HasConversion<int>().IsRequired();
             b.Property(x => x.ReportedVersion).HasMaxLength(BranchBoxConsts.MaxVersionLength);
             b.Property(x => x.OperatingSystem).HasMaxLength(BranchBoxConsts.MaxOperatingSystemLength);
             b.Property(x => x.LastErrorSummary).HasMaxLength(BranchBoxConsts.MaxErrorSummaryLength);
@@ -54,6 +55,9 @@ public static class DevicesDbContextModelCreatingExtensions
 
             b.HasIndex(x => x.BranchBoxId)
                 .HasDatabaseName("IX_Devices_HardwareTerminals_BoxId");
+
+            b.HasIndex(x => new { x.BranchBoxId, x.IsClockSkewed })
+                .HasDatabaseName("IX_Devices_HardwareTerminals_BoxId_IsClockSkewed");
         });
 
         builder.Entity<Device>(b =>

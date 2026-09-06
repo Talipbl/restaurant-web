@@ -44,6 +44,24 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<DateTime?>("CatalogVersion")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("ClockBackwardJumpCount")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ClockDriftMilliseconds")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ClockLastBackwardJumpAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ClockLastSynchronizedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("ClockRoundTripMilliseconds")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ClockStatus")
+                        .HasColumnType("int");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -149,6 +167,9 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
+
+                    b.Property<int>("TerminalClockWarningCount")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -471,6 +492,9 @@ namespace Restaurant.Persistence.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("ExtraProperties");
 
+                    b.Property<bool>("IsClockSkewed")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -480,6 +504,9 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<long?>("LastClockSkewMilliseconds")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime?>("LastModificationTime")
                         .HasColumnType("datetime2")
                         .HasColumnName("LastModificationTime");
@@ -487,6 +514,9 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid?>("LastModifierId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("LastModifierId");
+
+                    b.Property<DateTime?>("LastReportedTime")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("LastSeenAt")
                         .HasColumnType("datetime2");
@@ -507,6 +537,9 @@ namespace Restaurant.Persistence.Migrations
 
                     b.HasIndex("BranchBoxId")
                         .HasDatabaseName("IX_Devices_HardwareTerminals_BoxId");
+
+                    b.HasIndex("BranchBoxId", "IsClockSkewed")
+                        .HasDatabaseName("IX_Devices_HardwareTerminals_BoxId_IsClockSkewed");
 
                     b.ToTable("Devices_HardwareTerminals", (string)null);
                 });
@@ -5254,6 +5287,9 @@ namespace Restaurant.Persistence.Migrations
 
                     b.Property<Guid>("BoxId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CloudReceivedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid>("CommandId")
                         .HasColumnType("uniqueidentifier");

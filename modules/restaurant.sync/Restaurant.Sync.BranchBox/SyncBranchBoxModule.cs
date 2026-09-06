@@ -46,6 +46,7 @@ public class SyncBranchBoxModule : AbpModule
         // Kutu host'u bunu şifreli dosya deposuyla değiştirir. Saf modül/test host'larında ise
         // provizyonlanmamış durum güvenli ve yan etkisizdir.
         context.Services.TryAddSingleton<IBranchBoxIdentityStore, UnprovisionedIdentityStore>();
+        context.Services.TryAddTransient<IBranchBoxClock, SystemBranchBoxClock>();
     }
 
     private sealed class UnprovisionedIdentityStore : IBranchBoxIdentityStore

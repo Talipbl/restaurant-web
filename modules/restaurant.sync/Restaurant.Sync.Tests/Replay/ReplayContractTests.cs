@@ -82,5 +82,17 @@ public class ReplayContractTests
         Should.Throw<InvalidOperationException>(() => inbox.Complete("{}", "{}", DateTime.UtcNow));
     }
 
+    [Fact]
+    public void Inbox_kutu_zamaniyla_buluta_varis_zamanini_ayri_tutmali()
+    {
+        var cloudReceivedAt = new DateTime(2026, 9, 6, 12, 30, 0, DateTimeKind.Utc);
+        var inbox = new SyncCommandInbox(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            Guid.NewGuid(), Guid.NewGuid(), 1, new string('A', 64), "{}", cloudReceivedAt,
+            "{\"occurredAt\":\"2026-09-01T22:00:00Z\"}");
+
+        inbox.CloudReceivedAt.ShouldBe(cloudReceivedAt);
+        inbox.EnvelopeJson.ShouldContain("2026-09-01T22:00:00Z");
+    }
+
     private static JsonElement Json(string value) => JsonSerializer.Deserialize<JsonElement>(value);
 }

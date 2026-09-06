@@ -203,7 +203,14 @@ namespace Restaurant.Devices.Services
                     input.PendingSyncCommandCount,
                     input.OldestPendingSyncCommandAgeSeconds,
                     input.DeadLetteredSyncCommandCount,
-                    input.LastCommandSyncSuccessAt);
+                    input.LastCommandSyncSuccessAt,
+                    input.ClockStatus,
+                    input.ClockLastSynchronizedAt,
+                    input.ClockDriftMilliseconds,
+                    input.ClockRoundTripMilliseconds,
+                    input.ClockBackwardJumpCount,
+                    input.ClockLastBackwardJumpAt,
+                    input.TerminalClockWarningCount);
 
                 return new BranchBoxHeartbeatResultDto
                 {

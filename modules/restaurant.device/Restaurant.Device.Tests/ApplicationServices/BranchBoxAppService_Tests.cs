@@ -72,7 +72,15 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 PendingSyncCommandCount = 8,
                 OldestPendingSyncCommandAgeSeconds = 75,
                 DeadLetteredSyncCommandCount = 1,
-                LastCommandSyncSuccessAt = new DateTime(2026, 9, 5, 8, 3, 0, DateTimeKind.Utc)
+                LastCommandSyncSuccessAt = new DateTime(2026, 9, 5, 8, 3, 0, DateTimeKind.Utc),
+                BoxTime = new DateTime(2026, 9, 5, 8, 4, 0, DateTimeKind.Utc),
+                ClockStatus = BranchBoxClockStatus.Warning,
+                ClockLastSynchronizedAt = new DateTime(2026, 9, 5, 8, 3, 30, DateTimeKind.Utc),
+                ClockDriftMilliseconds = 45_000,
+                ClockRoundTripMilliseconds = 70,
+                ClockBackwardJumpCount = 1,
+                ClockLastBackwardJumpAt = new DateTime(2026, 9, 5, 7, 0, 0, DateTimeKind.Utc),
+                TerminalClockWarningCount = 2
             });
 
             result.Accepted.ShouldBeTrue();
@@ -89,6 +97,11 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             reloaded.OldestPendingSyncCommandAgeSeconds.ShouldBe(75);
             reloaded.DeadLetteredSyncCommandCount.ShouldBe(1);
             reloaded.LastCommandSyncSuccessAt.ShouldBe(new DateTime(2026, 9, 5, 8, 3, 0, DateTimeKind.Utc));
+            reloaded.ClockStatus.ShouldBe(BranchBoxClockStatus.Warning);
+            reloaded.ClockDriftMilliseconds.ShouldBe(45_000);
+            reloaded.ClockRoundTripMilliseconds.ShouldBe(70);
+            reloaded.ClockBackwardJumpCount.ShouldBe(1);
+            reloaded.TerminalClockWarningCount.ShouldBe(2);
         });
     }
 

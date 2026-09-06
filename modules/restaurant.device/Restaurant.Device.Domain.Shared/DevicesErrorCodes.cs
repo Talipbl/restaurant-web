@@ -41,4 +41,5 @@ public static class DevicesErrorCodes
     public const string EnrollmentTokenAlreadyUsed = "Devices:EnrollmentToken:AlreadyUsed";
     public const string EnrollmentTokenExpired = "Devices:EnrollmentToken:Expired";
     public const string EnrollmentTokenInvalid = "Devices:EnrollmentToken:Invalid";
+    public const string TerminalInvalid = "Devices:Terminal:Invalid";
 }

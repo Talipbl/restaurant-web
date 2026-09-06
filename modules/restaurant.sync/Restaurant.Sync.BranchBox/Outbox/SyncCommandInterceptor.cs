@@ -9,9 +9,9 @@ namespace Restaurant.Sync.Outbox;
 public class SyncCommandInterceptor : AbpInterceptor, ITransientDependency
 {
     private readonly ISyncCommandRecorder _recorder;
-    private readonly Volo.Abp.Timing.IClock _clock;
+    private readonly IBranchBoxClock _clock;
 
-    public SyncCommandInterceptor(ISyncCommandRecorder recorder, Volo.Abp.Timing.IClock clock)
+    public SyncCommandInterceptor(ISyncCommandRecorder recorder, IBranchBoxClock clock)
     {
         _recorder = recorder;
         _clock = clock;

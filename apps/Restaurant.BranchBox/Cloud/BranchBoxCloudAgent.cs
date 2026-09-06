@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Identity;
+using Restaurant.Sync.Outbox;
 
 namespace Restaurant.BranchBox.Cloud;
 
@@ -14,6 +15,7 @@ public sealed class BranchBoxCloudAgent
     private readonly BranchBoxOptions _boxOptions;
     private readonly BranchBoxPaths _paths;
     private readonly TimeProvider _timeProvider;
+    private readonly IBranchBoxClock _clock;
     private string? _lastCloudError;
 
     public BranchBoxCloudAgent(
@@ -23,7 +25,8 @@ public sealed class BranchBoxCloudAgent
         BranchBoxRuntimeInfo runtimeInfo,
         IOptions<BranchBoxOptions> boxOptions,
         BranchBoxPaths paths,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IBranchBoxClock clock)
     {
         _client = client;
         _identityStore = identityStore;
@@ -32,6 +35,7 @@ public sealed class BranchBoxCloudAgent
         _boxOptions = boxOptions.Value;
         _paths = paths;
         _timeProvider = timeProvider;
+        _clock = clock;
     }
 
     public async Task<BranchBoxCloudRunResult> RunOnceAsync(CancellationToken cancellationToken = default)
@@ -63,6 +67,7 @@ public sealed class BranchBoxCloudAgent
                 _lastCloudError,
                 identity.Credential,
                 cancellationToken);
+            var heartbeatStartedAt = _timeProvider.GetTimestamp();
             var result = await _client.HeartbeatAsync(new BranchBoxHeartbeatDto
             {
                 BoxId = identity.BoxId,
@@ -81,8 +86,17 @@ public sealed class BranchBoxCloudAgent
                 OldestPendingSyncCommandAgeSeconds = telemetry.OldestPendingSyncCommandAgeSeconds,
                 DeadLetteredSyncCommandCount = telemetry.DeadLetteredSyncCommandCount,
                 LastCommandSyncSuccessAt = telemetry.LastCommandSyncSuccessAt,
+                BoxTime = telemetry.BoxTime,
+                ClockStatus = telemetry.ClockStatus,
+                ClockLastSynchronizedAt = telemetry.ClockLastSynchronizedAt,
+                ClockDriftMilliseconds = telemetry.ClockDriftMilliseconds,
+                ClockRoundTripMilliseconds = telemetry.ClockRoundTripMilliseconds,
+                ClockBackwardJumpCount = telemetry.ClockBackwardJumpCount,
+                ClockLastBackwardJumpAt = telemetry.ClockLastBackwardJumpAt,
+                TerminalClockWarningCount = telemetry.TerminalClockWarningCount,
                 LastErrorSummary = telemetry.LastErrorSummary
             }, cancellationToken);
+            var roundTrip = _timeProvider.GetElapsedTime(heartbeatStartedAt, _timeProvider.GetTimestamp());
 
             if (result.IsRevoked)
             {
@@ -99,6 +113,7 @@ public sealed class BranchBoxCloudAgent
                 return BranchBoxCloudRunResult.Rejected();
             }
 
+            _clock.Synchronize(result.ServerTime, roundTrip);
             _lastCloudError = null;
             return BranchBoxCloudRunResult.Success();
         }

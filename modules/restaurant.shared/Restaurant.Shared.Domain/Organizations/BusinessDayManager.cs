@@ -105,7 +105,11 @@ namespace Restaurant.Shared.Organizations
 
             await _openingPolicy.EnsureCanOpenAsync(organizationUnitId);
 
-            var businessDate = await ComputeBusinessDateAsync(organizationUnitId, now);
+            // Çevrimdışı açılan gün buluta günler sonra ulaştığında merkez kendi gün sınırına
+            // göre yeniden hesaplamaz; kutunun kalıcılaştırdığı iş tarihi aynen korunur.
+            var businessDate = TryGetReplayBusinessDate(out var replayBusinessDate)
+                ? replayBusinessDate
+                : await ComputeBusinessDateAsync(organizationUnitId, now);
 
             var businessDay = new BusinessDay(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, businessDate, now, openedByUserId);
             if (Sync.ReplayContext.Operation != null) businessDay.CreationTime = now;
@@ -115,6 +119,25 @@ namespace Restaurant.Shared.Organizations
 
             await _businessDayRepository.InsertAsync(businessDay, autoSave: true);
             return businessDay;
+        }
+
+        private static bool TryGetReplayBusinessDate(out DateOnly businessDate)
+        {
+            businessDate = default;
+            var source = Sync.ReplayContext.Operation?.SourceResult;
+            if (source is not { ValueKind: System.Text.Json.JsonValueKind.Object }
+                || !source.Value.TryGetProperty("businessDate", out var value)
+                || value.ValueKind != System.Text.Json.JsonValueKind.String)
+            {
+                return false;
+            }
+
+            return DateOnly.TryParseExact(
+                value.GetString(),
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out businessDate);
         }
 
         public virtual async Task<BusinessDay> CloseDayAsync(Guid organizationUnitId, Guid closedByUserId, DateTime now)

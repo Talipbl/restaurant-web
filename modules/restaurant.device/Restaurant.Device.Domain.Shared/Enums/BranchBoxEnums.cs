@@ -16,6 +16,14 @@ namespace Restaurant.Devices.Enums
         Revoked = 3
     }
 
+    /// <summary>BranchBox saat otoritesinin buluta bildirdiği sağlık durumu.</summary>
+    public enum BranchBoxClockStatus
+    {
+        Unsynchronized = 0,
+        Healthy = 1,
+        Warning = 2
+    }
+
     /// <summary>
     /// bkz. REST-281 - kutuya bağlı cihaz türü. Kutu tarafındaki adaptör sözleşmeleri
     /// (<c>IPrinterAdapter</c>, <c>ICashDrawerAdapter</c>, <c>IPaymentTerminalAdapter</c>) bu

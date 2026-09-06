@@ -186,7 +186,14 @@ namespace Restaurant.Devices.Services
             int pendingSyncCommandCount = 0,
             long? oldestPendingSyncCommandAgeSeconds = null,
             int deadLetteredSyncCommandCount = 0,
-            DateTime? lastCommandSyncSuccessAt = null)
+            DateTime? lastCommandSyncSuccessAt = null,
+            BranchBoxClockStatus clockStatus = BranchBoxClockStatus.Unsynchronized,
+            DateTime? clockLastSynchronizedAt = null,
+            long? clockDriftMilliseconds = null,
+            long? clockRoundTripMilliseconds = null,
+            int clockBackwardJumpCount = 0,
+            DateTime? clockLastBackwardJumpAt = null,
+            int terminalClockWarningCount = 0)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -206,7 +213,14 @@ namespace Restaurant.Devices.Services
                 pendingSyncCommandCount,
                 oldestPendingSyncCommandAgeSeconds,
                 deadLetteredSyncCommandCount,
-                lastCommandSyncSuccessAt);
+                lastCommandSyncSuccessAt,
+                clockStatus,
+                clockLastSynchronizedAt,
+                clockDriftMilliseconds,
+                clockRoundTripMilliseconds,
+                clockBackwardJumpCount,
+                clockLastBackwardJumpAt,
+                terminalClockWarningCount);
 
             return await _boxRepository.UpdateAsync(box, autoSave: true);
         }

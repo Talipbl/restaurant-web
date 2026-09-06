@@ -21,6 +21,7 @@
     "Devices:EnrollmentToken:AlreadyUsed": "Токен регистрации уже использован",
     "Devices:EnrollmentToken:Expired": "Срок действия токена регистрации истёк",
     "Devices:EnrollmentToken:Invalid": "Токен регистрации недействителен",
+    "Devices:Terminal:Invalid": "Идентификатор терминала недействителен или терминал не принадлежит этому филиальному контроллеру",
     "Permission:Devices": "Устройства"
   }
 }
