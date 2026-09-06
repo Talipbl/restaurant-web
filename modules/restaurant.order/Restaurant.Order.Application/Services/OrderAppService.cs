@@ -183,7 +183,7 @@ namespace Restaurant.Order.Services
                     OrderId = order.Id,
                     OrganizationUnitId = order.OrganizationUnitId,
                     OrderNumber = order.OrderNumber,
-                    CancelledAt = Clock.Now
+                    CancelledAt = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock)
                 },
                 onUnitOfWorkComplete: false);
 
@@ -367,7 +367,10 @@ namespace Restaurant.Order.Services
                 await _cashSessionGuard.EnsureCashSessionOpenAsync(cashierId);
             }
 
-            order.AddPayment(input.PaymentType, input.Amount, input.Tip, Clock.Now, cashierId, cashSessionId);
+            var replay = ReplayContext.Operation;
+            Guid? paymentId = replay == null ? null : replay.SourceResult.GetProperty("payments").EnumerateArray()
+                .Select(p => p.GetProperty("id").GetGuid()).Single(id => order.Payments.All(p => p.Id != id));
+            order.AddPayment(input.PaymentType, input.Amount, input.Tip, ReplayContext.GetOperationTime(Clock), cashierId, cashSessionId, paymentId);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);

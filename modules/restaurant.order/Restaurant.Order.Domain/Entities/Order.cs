@@ -558,7 +558,8 @@ namespace Restaurant.Order.Entities
             decimal tip,
             DateTime paidAt,
             Guid? receivedByUserId = null,
-            Guid? cashSessionId = null)
+            Guid? cashSessionId = null,
+            Guid? paymentId = null)
         {
             EnsureOpen();
 
@@ -571,7 +572,7 @@ namespace Restaurant.Order.Entities
                     .WithData("Amount", amount);
             }
 
-            var payment = new Payment(Guid.NewGuid(), Id, paymentType, amount, tip, paidAt, receivedByUserId, cashSessionId);
+            var payment = new Payment(paymentId ?? Guid.NewGuid(), Id, paymentType, amount, tip, paidAt, receivedByUserId, cashSessionId);
             Payments.Add(payment);
             return payment;
         }

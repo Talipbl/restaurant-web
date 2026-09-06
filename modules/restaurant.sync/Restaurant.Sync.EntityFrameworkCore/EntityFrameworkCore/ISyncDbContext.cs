@@ -13,4 +13,6 @@ public interface ISyncDbContext : IEfCoreDbContext
     DbSet<IdentitySyncState> IdentitySyncStates { get; }
 
     DbSet<SyncCommand> SyncCommands { get; }
+    DbSet<SyncCommandInbox> SyncCommandInboxes { get; }
+    DbSet<SyncException> SyncExceptions { get; }
 }

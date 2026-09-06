@@ -76,7 +76,8 @@ namespace Restaurant.Shared.Organizations
                     .WithData("ExistingCashSessionId", existingOpenSession.Id);
             }
 
-            var session = new CashSession(GuidGenerator.Create(), organizationUnitId, cashierUserId, openingFloat, now, openedByUserId);
+            var session = new CashSession(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, cashierUserId, openingFloat, now, openedByUserId);
+            if (Sync.ReplayContext.Operation != null) session.CreationTime = now;
 
             // bkz. REST-295 - oturumu açan otorite sahibi olur; kutuda açılan kasa buluttan kapatılamaz.
             _writeGuard.AcquireIfBranchAuthority(session, organizationUnitId, now);
@@ -140,7 +141,9 @@ namespace Restaurant.Shared.Organizations
                     .WithData("CashSessionId", cashSessionId);
             }
 
-            var movement = new CashMovement(GuidGenerator.Create(), session.OrganizationUnitId, cashSessionId, type, amount, description);
+            var replay = Sync.ReplayContext.Operation;
+            var movement = new CashMovement(replay?.SourceResult.GetProperty("id").GetGuid() ?? GuidGenerator.Create(), session.OrganizationUnitId, cashSessionId, type, amount, description);
+            if (replay != null) movement.CreationTime = replay.OccurredAt;
             await _cashMovementRepository.InsertAsync(movement, autoSave: true);
             return movement;
         }

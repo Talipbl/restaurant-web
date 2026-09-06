@@ -88,7 +88,7 @@ namespace Restaurant.Shared.Organizations
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
-            var day = await _businessDayManager.OpenDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);
+            var day = await _businessDayManager.OpenDayAsync(organizationUnitId, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             var dto = ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
             await PopulateUserNamesAsync(new List<BusinessDayDto> { dto });
             return dto;
@@ -120,7 +120,7 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OpenCashSessionCount", openCashSessions.Count);
             }
 
-            var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);
+            var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
 
             await _dayEndReportGenerator.GenerateForClosedDayAsync(day, CurrentUser.GetId());
 

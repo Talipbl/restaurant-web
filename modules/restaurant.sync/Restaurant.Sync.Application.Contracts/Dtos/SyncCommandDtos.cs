@@ -7,6 +7,11 @@ namespace Restaurant.Sync.Dtos;
 /// <summary>BranchBox'ın buluta gönderdiği tek, sıralı komut zarfı.</summary>
 public class SubmitSyncCommandDto
 {
+    public Guid CommandId { get; set; }
+
+    [Required, StringLength(64, MinimumLength = 64)]
+    public string PayloadHash { get; set; } = string.Empty;
+
     public Guid BoxId { get; set; }
 
     [Required]

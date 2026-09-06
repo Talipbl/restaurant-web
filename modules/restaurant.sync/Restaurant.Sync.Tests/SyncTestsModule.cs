@@ -7,8 +7,11 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Devices.EntityFrameworkCore;
+using Restaurant.Inventory;
+using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.EntityFrameworkCore;
@@ -49,6 +52,9 @@ namespace Restaurant.Sync.Tests;
     typeof(OrderEntityFrameworkCoreModule),
     typeof(DevicesEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
+    typeof(InventoryApplicationModule),
+    typeof(InventoryEntityFrameworkCoreModule),
+    typeof(RecipeEntityFrameworkCoreModule),
     // bkz. REST-297 - kimlik kanalı kullanıcı, rol, şube ataması ve izin kaydı okuyup yazıyor;
     // bunların şeması ABP'nin kendi modüllerinde.
     typeof(AbpIdentityEntityFrameworkCoreModule),
@@ -80,6 +86,7 @@ public class SyncTestsModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
 
         _keepAliveConnection = CreateDatabaseAndGetKeepAliveConnection();
@@ -88,6 +95,8 @@ public class SyncTestsModule : AbpModule
         context.Services.AddAbpDbContext<OrderDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<DevicesDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<SharedDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<InventoryDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<RecipeDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<SyncDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<IdentityDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<PermissionManagementDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
@@ -102,6 +111,10 @@ public class SyncTestsModule : AbpModule
             options.Configure<DevicesDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.PreConfigure<SharedDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.Configure<SharedDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<InventoryDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<InventoryDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<RecipeDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<RecipeDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.PreConfigure<SyncDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.Configure<SyncDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.PreConfigure<IdentityDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
@@ -195,6 +208,14 @@ public class SyncTestsModule : AbpModule
 
             new SharedDbContext(
                 new DbContextOptionsBuilder<SharedDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new InventoryDbContext(
+                new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new RecipeDbContext(
+                new DbContextOptionsBuilder<RecipeDbContext>().UseSqlite(schemaConnection).Options
             ).GetService<IRelationalDatabaseCreator>().CreateTables();
 
             new SyncDbContext(

@@ -136,6 +136,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     /// <summary>Şube satış mutasyonlarının atomik komut outbox'ı; bulut veritabanında boş kalır.</summary>
     public DbSet<SyncCommand> SyncCommands { get; set; }
+    public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
+    public DbSet<SyncException> SyncExceptions { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

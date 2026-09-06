@@ -1,6 +1,17 @@
 {
   "Culture": "en",
   "Texts": {
+    "Sync:Replay:UnsupportedCommand": "Command or payload version is not supported for replay",
+    "Sync:Replay:InvalidPayload": "Replay command payload is invalid",
+    "Sync:Replay:ResultMismatch": "Cloud result differs from the branch sale; review is required",
+    "Sync:Replay:LineMappingMissing": "Cloud identity for the branch order line was not found",
+    "Sync:Replay:Rejected": "Replay identity or operation permission could not be verified",
+    "Sync:Replay:SequenceMismatch": "Previous command has not been applied; delivery order is preserved",
+    "Sync:Replay:Conflict": "Command identity or sequence was reused with different content",
+    "Sync:Replay:Blocked": "The previous branch command is awaiting review",
+    "Sync:Replay:Disabled": "Cloud command replay is disabled",
+    "Sync:Replay:CatalogMismatch": "Sale catalog version differs from the cloud; review is required",
+    "Sync:Replay:ExecutionFailed": "An unexpected replay error occurred; review is required",
     "Sync:Command:NotClaimable": "The sync command cannot currently be claimed for delivery",
     "Sync:Command:LeaseLost": "The delivery lease for the sync command was lost",
     "Sync:Command:ContextMissing": "The tenant or branch context for the sync command is missing",

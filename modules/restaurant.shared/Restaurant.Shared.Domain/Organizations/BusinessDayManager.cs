@@ -107,7 +107,8 @@ namespace Restaurant.Shared.Organizations
 
             var businessDate = await ComputeBusinessDateAsync(organizationUnitId, now);
 
-            var businessDay = new BusinessDay(GuidGenerator.Create(), organizationUnitId, businessDate, now, openedByUserId);
+            var businessDay = new BusinessDay(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, businessDate, now, openedByUserId);
+            if (Sync.ReplayContext.Operation != null) businessDay.CreationTime = now;
 
             // bkz. REST-295 - günü açan otorite sahibi olur; kutuda açılan gün buluttan kapatılamaz.
             _writeGuard.AcquireIfBranchAuthority(businessDay, organizationUnitId, now);
@@ -126,6 +127,8 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OrganizationUnitId", organizationUnitId);
             }
 
+            if (Sync.ReplayContext.Operation is { } replay && replay.AggregateId != openDay.Id)
+                throw new InvalidOperationException("Replay iş günü kimliği uyuşmuyor.");
             _writeGuard.EnsureCanWrite(openDay, openDay.Id);
 
             openDay.Close(now, closedByUserId);

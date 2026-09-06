@@ -10,6 +10,7 @@ namespace Restaurant.Inventory.EventHandlers
     /// <summary>
     /// Mutfak gerektirmeyen doğrudan teslim edilebilir ürünler için stok tüketimi yapan event handler.
     /// </summary>
+    [Restaurant.Shared.Sync.ReplayBehaviorAttribute(Restaurant.Shared.Sync.ReplayBehavior.Preserve)]
     public class OrderLineDeliveredEventHandler : ILocalEventHandler<OrderLineDeliveredEto>, ITransientDependency
     {
         private readonly OrderLineStockConsumptionService _consumptionService;

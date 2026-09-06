@@ -17,6 +17,7 @@ namespace Restaurant.Inventory.EventHandlers
     /// <summary>
     /// Bir sipariş satırı İkram veya Zayi olarak işaretlendiğinde (OrderLineVoidedEto) tetiklenir.
     /// </summary>
+    [Restaurant.Shared.Sync.ReplayBehaviorAttribute(Restaurant.Shared.Sync.ReplayBehavior.Preserve)]
     public class OrderLineVoidedEventHandler : ILocalEventHandler<OrderLineVoidedEto>, ITransientDependency
     {
         private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;

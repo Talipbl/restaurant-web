@@ -6,6 +6,11 @@ namespace Restaurant.Sync;
 
 [DependsOn(
     typeof(SyncApplicationContractsModule),
+    typeof(SyncDomainModule),
+    typeof(Restaurant.Order.OrderApplicationModule),
+    typeof(Restaurant.Shared.SharedApplicationModule),
+    typeof(Restaurant.Recipes.RecipeDomainModule),
+    typeof(Restaurant.Inventory.InventoryDomainModule),
     typeof(AbpDddApplicationModule),
     // Kutunun kimliğini BranchBoxManager doğruluyor; senkron kendi kimlik mekanizmasını
     // kurmaz - ikinci bir doğrulama yolu, ikinci bir güvenlik açığı yüzeyi demektir.

@@ -49,12 +49,14 @@ namespace Restaurant.Devices.Services
         /// var olanı döndürür — at-least-once teslimin "deduplication" yarısı budur. Çağıranın
         /// tekrar denemesi (ör. ağ hatası sonrası) fazladan fiş veya fazladan tahsilat üretmez.
         /// </summary>
-        public async Task<DeviceCommand> EnqueueAsync(
+        public async Task<DeviceCommand?> EnqueueAsync(
             Guid deviceId,
             DeviceCommandType commandType,
             string idempotencyKey,
             string payload)
         {
+            // Replay fiziksel işi yeniden kuyruğa almaz; stok/muhasebe olayları bundan etkilenmez.
+            if (Restaurant.Shared.Sync.ReplayContext.Operation != null) return null;
             var existing = await _deviceCommandRepository.FindByIdempotencyKeyAsync(idempotencyKey);
             if (existing != null)
             {

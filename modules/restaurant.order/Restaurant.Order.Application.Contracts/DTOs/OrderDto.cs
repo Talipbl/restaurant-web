@@ -34,6 +34,8 @@ namespace Restaurant.Order.Dtos
 
         public long OwnershipVersion { get; set; }
 
+        public DateTime? CatalogVersion { get; set; }
+
         public List<OrderLineDto> Lines { get; set; }
 
         public List<PaymentDto> Payments { get; set; }

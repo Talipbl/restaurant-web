@@ -11,6 +11,7 @@ namespace Restaurant.Web.MultiTenancy;
 /// Tenant silindikten sonra ilgili tenant'a ait profil verilerini temizlemek için kullanılan event handler.
 /// KVKK gereksinimlerini karşılamak için tenant silindiğinde ilgili profil verilerinin temizlenmesi gerekir.
 /// </summary>
+[Restaurant.Shared.Sync.ReplayBehaviorAttribute(Restaurant.Shared.Sync.ReplayBehavior.Preserve)]
 public class TenantProfileCleanupHandler : ILocalEventHandler<EntityDeletedEventData<Tenant>>, ITransientDependency
 {
     private readonly TenantProfileManager _tenantProfileManager;

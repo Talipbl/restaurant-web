@@ -8,6 +8,7 @@ using Volo.Abp.TenantManagement;
 namespace Restaurant.Web.MultiTenancy;
 
 /// <summary>Bir kiracı silindiğinde ona bağlı özel alan adı kayıtları da temizlenir.</summary>
+[Restaurant.Shared.Sync.ReplayBehaviorAttribute(Restaurant.Shared.Sync.ReplayBehavior.Preserve)]
 public class TenantDomainCleanupHandler : ILocalEventHandler<EntityDeletedEventData<Tenant>>, ITransientDependency
 {
     private readonly TenantDomainManager _tenantDomainManager;

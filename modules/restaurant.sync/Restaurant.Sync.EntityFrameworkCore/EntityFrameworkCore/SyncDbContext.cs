@@ -18,6 +18,8 @@ public class SyncDbContext : OrganizationUnitFilteredDbContext<SyncDbContext>, I
     public DbSet<IdentitySyncState> IdentitySyncStates { get; set; }
 
     public DbSet<SyncCommand> SyncCommands { get; set; }
+    public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
+    public DbSet<SyncException> SyncExceptions { get; set; }
 
     public SyncDbContext(DbContextOptions<SyncDbContext> options)
         : base(options)

@@ -11,6 +11,27 @@ public static class SyncDbContextModelCreatingExtensions
     {
         Check.NotNull(builder, nameof(builder));
 
+        builder.Entity<SyncException>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "Exceptions", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.ErrorCode).HasMaxLength(256).IsRequired();
+            b.HasIndex(x => x.InboxId).IsUnique();
+            b.HasOne<SyncCommandInbox>().WithMany().HasForeignKey(x => x.InboxId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<SyncCommandInbox>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "CommandInboxes", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.EnvelopeHash).HasMaxLength(64).IsRequired();
+            b.Property(x => x.PayloadJson).IsRequired();
+            b.Property(x => x.ErrorCode).HasMaxLength(256);
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Seq }).IsUnique().HasFilter(null);
+            b.HasIndex(x => new { x.TenantId, x.CommandId }).IsUnique().HasFilter(null);
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.AggregateId, x.Seq });
+        });
+
         builder.Entity<CatalogSyncState>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "CatalogSyncStates", SyncDbProperties.DbSchema);

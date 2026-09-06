@@ -12,7 +12,7 @@ namespace Restaurant.Sync.Outbox;
 
 public interface ISyncCommandDescriptor
 {
-    SyncCommandDescription Describe(IAbpMethodInvocation invocation, SyncCommandAttribute attribute);
+    SyncCommandDescription Describe(IAbpMethodInvocation invocation, SyncCommandAttribute attribute, long previousCommittedSeq);
 }
 
 public sealed record SyncCommandDescription(
@@ -22,13 +22,14 @@ public sealed record SyncCommandDescription(
 
 /// <summary>
 /// Attribute metadata'sını sürümlü, parametre adlarını koruyan bir çağrı sözleşmesine çevirir.
-/// Dönüş DTO'su payload'a yazılmaz; yalnız create kimliği ve katalog sürümü için okunur.
+/// Dönüş DTO'su, bulutta aynı olgusal sonucun oluştuğunu doğrulamak ve veritabanı üretimli
+/// satır kimliklerini eşlemek için payload'a donmuş sonuç olarak yazılır.
 /// </summary>
 public class SyncCommandDescriptor : ISyncCommandDescriptor, ITransientDependency
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public SyncCommandDescription Describe(IAbpMethodInvocation invocation, SyncCommandAttribute attribute)
+    public SyncCommandDescription Describe(IAbpMethodInvocation invocation, SyncCommandAttribute attribute, long previousCommittedSeq)
     {
         var aggregateId = attribute.AggregateIdFromResult
             ? ReadGuidProperty(invocation.ReturnValue, "Id")
@@ -57,10 +58,13 @@ public class SyncCommandDescriptor : ISyncCommandDescriptor, ITransientDependenc
                 : JsonSerializer.SerializeToElement(pair.Value, pair.Value.GetType(), JsonOptions);
         }
 
-        var payload = new SyncInvocationPayloadV1(
-            invocation.Method.DeclaringType?.FullName ?? invocation.TargetObject?.GetType().FullName ?? "Unknown",
-            invocation.Method.Name,
-            arguments);
+        var isCreate = attribute.CommandName is "CreateOrder" or "OpenCashSession" or "OpenBusinessDay";
+        var expectedVersion = isCreate ? 0 : ReadProperty(invocation.ReturnValue, "OwnershipVersion") is long version ? version : 1;
+        var payload = new Restaurant.Sync.Dtos.SyncInvocationPayload(
+            arguments,
+            JsonSerializer.SerializeToElement(invocation.ReturnValue, JsonOptions),
+            previousCommittedSeq,
+            expectedVersion);
 
         return new SyncCommandDescription(
             aggregateId.Value,
@@ -94,8 +98,3 @@ public class SyncCommandDescriptor : ISyncCommandDescriptor, ITransientDependenc
             ?.GetValue(value);
     }
 }
-
-public sealed record SyncInvocationPayloadV1(
-    string Service,
-    string Method,
-    IReadOnlyDictionary<string, JsonElement> Arguments);

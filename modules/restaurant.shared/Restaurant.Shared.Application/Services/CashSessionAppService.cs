@@ -100,7 +100,7 @@ namespace Restaurant.Shared.Organizations
             var cashierId = CurrentUser.GetId();
 
             var session = await _cashSessionManager.OpenSessionAsync(
-                organizationUnitId, cashierId, input.OpeningFloat, cashierId, Clock.Now);
+                organizationUnitId, cashierId, input.OpeningFloat, cashierId, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
 
             return (await MapSessionsWithUserNamesAsync(new List<CashSession> { session })).Single();
         }
@@ -121,7 +121,7 @@ namespace Restaurant.Shared.Organizations
                 - breakdown.CashOutMovementsTotal;
 
             var closed = await _cashSessionManager.CloseSessionAsync(
-                id, input.CountedCash, expectedCash, CurrentUser.GetId(), Clock.Now);
+                id, input.CountedCash, expectedCash, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
 
             var dto = (await MapSessionsWithUserNamesAsync(new List<CashSession> { closed })).Single();
             dto.PaymentBreakdown = breakdown;

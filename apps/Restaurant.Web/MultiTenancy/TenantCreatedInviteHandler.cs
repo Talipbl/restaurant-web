@@ -12,6 +12,7 @@ namespace Restaurant.Web.MultiTenancy;
 /// <summary>
 /// Tenant oluşturulduğunda ilk giriş davetini üretmek için bir olay işleyici.
 /// </summary>
+[Restaurant.Shared.Sync.ReplayBehaviorAttribute(Restaurant.Shared.Sync.ReplayBehavior.SuppressExternalEffect)]
 public class TenantCreatedInviteHandler : ILocalEventHandler<EntityCreatedEventData<Tenant>>, ITransientDependency
 {
     private readonly TenantInviteSender _tenantInviteSender;

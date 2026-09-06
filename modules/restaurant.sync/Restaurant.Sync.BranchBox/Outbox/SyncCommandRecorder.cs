@@ -13,6 +13,8 @@ using Volo.Abp.Users;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
 
 namespace Restaurant.Sync.Outbox;
 
@@ -73,12 +75,20 @@ public class SyncCommandRecorder : ISyncCommandRecorder, ITransientDependency
         }
 
         var organizationUnitId = _currentOrganizationUnit.Id.Value;
-        var description = _descriptor.Describe(invocation, attribute);
         var seq = await _sequenceGenerator.NextAsync(
             _currentTenant.Id,
             organizationUnitId,
             cancellationToken);
-        var occurredAt = _clock.Now;
+        // Kilit UoW sonuna kadar tutulur. Rollback boşlukları yerine son gerçek komut bağlanır.
+        var key = $"SyncPrevious:{_currentTenant.Id}:{organizationUnitId}";
+        var uow = _unitOfWorkManager.Current!;
+        var previous = uow.Items.TryGetValue(key, out var value) ? (long)value :
+            await (await _repository.GetQueryableAsync())
+                .Where(x => x.TenantId == _currentTenant.Id && x.OrganizationUnitId == organizationUnitId)
+                .MaxAsync(x => (long?)x.Seq, cancellationToken) ?? 0;
+        var description = _descriptor.Describe(invocation, attribute, previous);
+        uow.Items[key] = seq;
+        var occurredAt = ReplayContext.GetOperationTime(_clock);
 
         var command = new SyncCommand(
             _guidGenerator.Create(),

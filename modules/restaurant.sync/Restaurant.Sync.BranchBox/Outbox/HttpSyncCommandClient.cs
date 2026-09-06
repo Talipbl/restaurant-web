@@ -54,6 +54,9 @@ public class HttpSyncCommandClient : ISyncCommandClient, ITransientDependency
 
         var request = new SubmitSyncCommandDto
         {
+            CommandId = command.Id,
+            PayloadHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(command.PayloadJson))),
             BoxId = identity.BoxId,
             Credential = identity.Credential,
             TenantId = command.TenantId,

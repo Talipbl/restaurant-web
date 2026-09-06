@@ -239,6 +239,15 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
                     "CloseOrder"
                 });
                 commands.ShouldAllBe(command => command.Status == SyncCommandStatus.Pending);
+                commands.ShouldAllBe(command => command.PayloadVersion == 2);
+                var jsonOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+                var payloads = commands.OrderBy(x => x.Seq)
+                    .Select(x => System.Text.Json.JsonSerializer.Deserialize<Restaurant.Sync.Dtos.SyncInvocationPayload>(x.PayloadJson, jsonOptions)!)
+                    .ToList();
+                payloads.ShouldAllBe(payload => payload.SourceResult.ValueKind == System.Text.Json.JsonValueKind.Object);
+                payloads[0].PreviousCommittedSeq.ShouldBe(0);
+                for (var index = 1; index < payloads.Count; index++)
+                    payloads[index].PreviousCommittedSeq.ShouldBe(commands.OrderBy(x => x.Seq).ElementAt(index - 1).Seq);
             }
         });
     }

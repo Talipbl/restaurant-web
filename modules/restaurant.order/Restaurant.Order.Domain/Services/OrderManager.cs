@@ -126,9 +126,11 @@ namespace Restaurant.Order.Services
             // bkz. REST-215 - iş günü açık değilken satış (yeni sipariş) yapılamaz.
             await _businessDayGuard.EnsureDayOpenAsync(organizationUnitId);
 
-            var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
+            var replay = Restaurant.Shared.Sync.ReplayContext.Operation;
+            var orderNumber = replay?.SourceResult.GetProperty("orderNumber").GetString()
+                ?? await GenerateOrderNumberAsync(organizationUnitId);
             var order = new Entities.Order(
-                GuidGenerator.Create(),
+                replay?.AggregateId ?? GuidGenerator.Create(),
                 organizationUnitId,
                 orderNumber,
                 serviceType,
@@ -140,7 +142,10 @@ namespace Restaurant.Order.Services
 
             // bkz. REST-296 - sipariş, açıldığı andaki katalog sürümüyle damgalanır. Kutuda bu
             // "hangi kopyayla fiyatladım" bilgisidir; bulutta null kalır.
-            order.StampCatalogVersion(await _catalogVersionProvider.GetCurrentVersionAsync());
+            order.StampCatalogVersion(replay != null && replay.SourceResult.TryGetProperty("catalogVersion", out var stamp)
+                && stamp.ValueKind == System.Text.Json.JsonValueKind.String
+                ? stamp.GetDateTime() : await _catalogVersionProvider.GetCurrentVersionAsync());
+            if (replay != null) order.CreationTime = replay.OccurredAt;
 
             var authority = _writeAuthorityContext.Current;
             if (authority.Kind == WriteAuthorityKind.Branch)
@@ -152,7 +157,7 @@ namespace Restaurant.Order.Services
                         .WithData("CurrentOrganizationUnitId", authority.OrganizationUnitId);
                 }
 
-                order.AcquireOwnership(organizationUnitId, Clock.Now, expectedVersion: 0);
+                order.AcquireOwnership(organizationUnitId, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock), expectedVersion: 0);
             }
 
             if (serviceType == ServiceType.DineIn)
@@ -207,7 +212,7 @@ namespace Restaurant.Order.Services
         /// </summary>
         public virtual async Task CloseOrderAsync(Entities.Order order)
         {
-            order.Close(Clock.Now);
+            order.Close(Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             await ReleaseTableIfNeededAsync(order);
         }
 
@@ -224,7 +229,7 @@ namespace Restaurant.Order.Services
                 .Where(l => l.FiredAt != null && NonTerminalLineStatuses.Contains(l.Status))
                 .ToList();
 
-            order.Cancel(wasteReason, wasteReasonNote, Clock.Now);
+            order.Cancel(wasteReason, wasteReasonNote, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             await ReleaseTableIfNeededAsync(order);
 
             return linesBecomingWaste;
@@ -289,7 +294,7 @@ namespace Restaurant.Order.Services
             }
 
             var menus = await _menuRepository.GetListAsync(m => menuIds.Contains(m.Id) && m.IsActive, includeDetails: true);
-            var now = Clock.Now;
+            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
 
             var isOnValidMenu = menus.Any(m =>
                 m.IsAvailableIn(organizationUnitId) && m.IsAvailableForChannel(salesChannel) && m.IsValidAt(now));
@@ -328,7 +333,7 @@ namespace Restaurant.Order.Services
                 return;
             }
 
-            var now = Clock.Now;
+            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
             var activeCampaigns = (await _campaignRepository.GetListAsync(c => c.IsActive, includeDetails: true))
                 .Where(c => c.IsAvailableIn(order.OrganizationUnitId) && c.IsAvailableForChannel(order.SalesChannel) && c.IsValidAt(now))
                 .OrderBy(c => c.DisplayOrder)
@@ -559,14 +564,14 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.FireLines(lines, Clock.Now);
+            order.FireLines(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             return lines;
         }
 
         /// <summary>KDS'nin satırı üstlenme eylemi; yaşam döngüsü durumunu değiştirmez.</summary>
         public virtual void StartPreparingLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
-            order.StartPreparingLines(ResolveLines(order, lineIds), Clock.Now);
+            order.StartPreparingLines(ResolveLines(order, lineIds), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
         }
 
         /// <summary>bkz. REST-229 - ReadyAt damgası için Clock.Now burada, FireLinesAsync İLE AYNI şekilde açıkça geçirilir.</summary>
@@ -574,7 +579,7 @@ namespace Restaurant.Order.Services
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineReady(line, Clock.Now);
+                order.MarkLineReady(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             }
         }
 
@@ -583,7 +588,7 @@ namespace Restaurant.Order.Services
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineDelivered(line, Clock.Now);
+                order.MarkLineDelivered(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             }
         }
 
@@ -604,7 +609,7 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.DeliverLinesDirectly(lines, Clock.Now);
+            order.DeliverLinesDirectly(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             return lines;
         }
 
@@ -672,7 +677,7 @@ namespace Restaurant.Order.Services
         public virtual async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {
             var terminalId = ResolveTerminalId();
-            var sequenceDate = Clock.Now.Date;
+            var sequenceDate = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock).Date;
 
             var sequence = await _orderSequenceRepository.GetOrCreateAsync(
                 organizationUnitId,

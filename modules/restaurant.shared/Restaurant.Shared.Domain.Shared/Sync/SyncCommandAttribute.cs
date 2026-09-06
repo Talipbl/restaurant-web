@@ -27,5 +27,5 @@ public sealed class SyncCommandAttribute : Attribute
     public bool AggregateIdFromResult { get; set; }
 
     /// <summary>Komut payload sözleşmesinin sürümü. Eski kutu komutlarının yeni bulutta okunabilmesini sağlar.</summary>
-    public int PayloadVersion { get; set; } = 1;
+    public int PayloadVersion { get; set; } = 2;
 }
