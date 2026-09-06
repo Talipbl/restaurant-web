@@ -11,4 +11,6 @@ public interface ISyncDbContext : IEfCoreDbContext
     DbSet<CatalogSyncState> CatalogSyncStates { get; }
 
     DbSet<IdentitySyncState> IdentitySyncStates { get; }
+
+    DbSet<SyncCommand> SyncCommands { get; }
 }

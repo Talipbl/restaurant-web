@@ -222,13 +222,27 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             await _manager.EnrollAsync(box.Id, token);
 
             await _manager.RecordHeartbeatAsync(box.Id, "1.2.3", "Windows 11", queueDepth: 4, terminalCount: 2, null);
-            await _manager.RecordHeartbeatAsync(box.Id, "1.2.4", "Windows 11", queueDepth: 5, terminalCount: 2, null);
+            await _manager.RecordHeartbeatAsync(
+                box.Id,
+                "1.2.4",
+                "Windows 11",
+                queueDepth: 5,
+                terminalCount: 2,
+                null,
+                pendingSyncCommandCount: 7,
+                oldestPendingSyncCommandAgeSeconds: 90,
+                deadLetteredSyncCommandCount: 1,
+                lastCommandSyncSuccessAt: DateTime.UtcNow);
 
             var stored = await _boxRepository.GetAsync(box.Id);
             stored.ReportedVersion.ShouldBe("1.2.4");
             stored.LastQueueDepth.ShouldBe(5);
             stored.LastTerminalCount.ShouldBe(2);
             stored.LastSeenAt.ShouldNotBeNull();
+            stored.PendingSyncCommandCount.ShouldBe(7);
+            stored.OldestPendingSyncCommandAgeSeconds.ShouldBe(90);
+            stored.DeadLetteredSyncCommandCount.ShouldBe(1);
+            stored.LastCommandSyncSuccessAt.ShouldNotBeNull();
 
             (await _manager.IsOnlineAsync(box.Id)).ShouldBeTrue();
             (await _boxRepository.CountAsync(x => x.Id == box.Id)).ShouldBe(1);

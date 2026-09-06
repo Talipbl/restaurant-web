@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Features;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Sync;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Permissions;
 using System;
@@ -82,6 +83,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Open)]
+        [SyncCommand("OpenBusinessDay", "BusinessDay", AggregateIdFromResult = true)]
         public async Task<BusinessDayDto> OpenAsync()
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
@@ -93,6 +95,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Close)]
+        [SyncCommand("CloseBusinessDay", "BusinessDay", AggregateIdFromResult = true)]
         public async Task<BusinessDayDto> CloseAsync()
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);

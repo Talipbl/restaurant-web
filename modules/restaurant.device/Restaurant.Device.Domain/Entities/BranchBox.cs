@@ -64,6 +64,14 @@ namespace Restaurant.Devices.Entities
 
         public int CatalogConsecutiveFailureCount { get; private set; }
 
+        public int PendingSyncCommandCount { get; private set; }
+
+        public long? OldestPendingSyncCommandAgeSeconds { get; private set; }
+
+        public int DeadLetteredSyncCommandCount { get; private set; }
+
+        public DateTime? LastCommandSyncSuccessAt { get; private set; }
+
         public DateTime? RevokedAt { get; private set; }
 
         public string? RevokeReason { get; private set; }
@@ -139,7 +147,11 @@ namespace Restaurant.Devices.Entities
             DateTime? catalogLastAttemptAt,
             long? catalogAgeSeconds,
             bool isCatalogStale,
-            int catalogConsecutiveFailureCount)
+            int catalogConsecutiveFailureCount,
+            int pendingSyncCommandCount = 0,
+            long? oldestPendingSyncCommandAgeSeconds = null,
+            int deadLetteredSyncCommandCount = 0,
+            DateTime? lastCommandSyncSuccessAt = null)
         {
             EnsureActive();
 
@@ -155,6 +167,10 @@ namespace Restaurant.Devices.Entities
             CatalogAgeSeconds = catalogAgeSeconds;
             IsCatalogStale = isCatalogStale;
             CatalogConsecutiveFailureCount = catalogConsecutiveFailureCount;
+            PendingSyncCommandCount = pendingSyncCommandCount;
+            OldestPendingSyncCommandAgeSeconds = oldestPendingSyncCommandAgeSeconds;
+            DeadLetteredSyncCommandCount = deadLetteredSyncCommandCount;
+            LastCommandSyncSuccessAt = lastCommandSyncSuccessAt;
         }
 
         /// <summary>

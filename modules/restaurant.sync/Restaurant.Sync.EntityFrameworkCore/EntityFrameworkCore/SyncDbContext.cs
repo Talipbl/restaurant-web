@@ -17,6 +17,8 @@ public class SyncDbContext : OrganizationUnitFilteredDbContext<SyncDbContext>, I
 
     public DbSet<IdentitySyncState> IdentitySyncStates { get; set; }
 
+    public DbSet<SyncCommand> SyncCommands { get; set; }
+
     public SyncDbContext(DbContextOptions<SyncDbContext> options)
         : base(options)
     {

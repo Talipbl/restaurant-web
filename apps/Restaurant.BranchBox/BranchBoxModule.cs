@@ -15,6 +15,7 @@ using Restaurant.Devices.Adapters.Simulation;
 using Restaurant.Devices.Runtime;
 using Restaurant.Sync;
 using Restaurant.Sync.Runtime;
+using Restaurant.Sync.Outbox;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.EntityFrameworkCore;
@@ -178,6 +179,7 @@ public class BranchBoxModule : AbpModule
         ConfigureLocalAuthentication(context);
         ConfigureDeviceRuntime(context, options);
         ConfigureCatalogSync(context, options, cloudOptions);
+        ConfigureCommandSync(context, options, cloudOptions);
 
         // bkz. REST-307 - sertifika sağlayıcısı. Program.cs onu Kestrel'e bağlarken zaten
         // kaydeder; TryAdd, o örneğin KORUNMASINI sağlar (aynı dosyayı iki ayrı önbellekle okuyan
@@ -275,6 +277,29 @@ public class BranchBoxModule : AbpModule
 
         context.Services.AddHttpClient(HttpIdentitySyncClient.HttpClientName);
         context.Services.AddHostedService<IdentitySyncWorker>();
+    }
+
+    /// <summary>
+    /// REST-298 komut outbox göndericisi. Replay endpoint'i REST-299'da açılacağı için özellik
+    /// yapılandırmada varsayılan kapalıdır; outbox kaydı çevrimdışıyken her durumda devam eder.
+    /// </summary>
+    private void ConfigureCommandSync(
+        ServiceConfigurationContext context,
+        BranchBoxOptions boxOptions,
+        BranchBoxCloudAgentOptions cloudOptions)
+    {
+        var configuration = context.Services.GetConfiguration();
+
+        context.Services.Configure<SyncCommandOptions>(syncOptions =>
+        {
+            configuration.GetSection(SyncCommandOptions.SectionName).Bind(syncOptions);
+            syncOptions.TenantId = boxOptions.TenantId;
+            syncOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
+            syncOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
+        });
+
+        context.Services.AddHttpClient(HttpSyncCommandClient.HttpClientName);
+        context.Services.AddHostedService<SyncCommandWorker>();
     }
 
     /// <summary>

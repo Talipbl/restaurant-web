@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Devices.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
@@ -26,6 +27,8 @@ using Volo.Abp.Modularity;
 using Volo.Abp.PermissionManagement;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.Uow;
+using Restaurant.Sync.Outbox;
+using Restaurant.Sync.Tests.Outbox;
 
 namespace Restaurant.Sync.Tests;
 
@@ -124,6 +127,22 @@ public class SyncTestsModule : AbpModule
             options.TenantId = null;
             options.OrganizationUnitId = SyncTestData.BranchId;
         });
+
+        Configure<SyncCommandOptions>(options =>
+        {
+            options.Enabled = true;
+            options.TenantId = null;
+            options.OrganizationUnitId = SyncTestData.BranchId;
+            options.CloudBaseUrl = "https://sync.test";
+            options.BaseRetryDelay = TimeSpan.Zero;
+            options.LeaseDuration = TimeSpan.FromSeconds(1);
+            options.MaxAttempts = 3;
+            options.MaxCommandsPerRun = 100;
+        });
+
+        context.Services.AddSingleton<FakeSyncCommandClient>();
+        context.Services.Replace(ServiceDescriptor.Singleton<ISyncCommandClient>(serviceProvider =>
+            serviceProvider.GetRequiredService<FakeSyncCommandClient>()));
 
         // Şube filtresi varsayılan KAPALI; izolasyonu doğrulayan testler kendi içinde açar.
         // Senkron servisinin kendisi zaten şube daraltmasını açık Where ile yapıyor.

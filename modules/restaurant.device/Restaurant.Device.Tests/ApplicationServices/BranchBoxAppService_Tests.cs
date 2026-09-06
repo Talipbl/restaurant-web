@@ -68,7 +68,11 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 CatalogLastAttemptAt = new DateTime(2026, 9, 5, 8, 2, 0, DateTimeKind.Utc),
                 CatalogAgeSeconds = 60,
                 IsCatalogStale = false,
-                CatalogConsecutiveFailureCount = 0
+                CatalogConsecutiveFailureCount = 0,
+                PendingSyncCommandCount = 8,
+                OldestPendingSyncCommandAgeSeconds = 75,
+                DeadLetteredSyncCommandCount = 1,
+                LastCommandSyncSuccessAt = new DateTime(2026, 9, 5, 8, 3, 0, DateTimeKind.Utc)
             });
 
             result.Accepted.ShouldBeTrue();
@@ -81,6 +85,10 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             reloaded.ReportedVersion.ShouldBe("1.0.0");
             reloaded.CatalogAgeSeconds.ShouldBe(60);
             reloaded.CatalogVersion.ShouldBe(new DateTime(2026, 9, 5, 8, 0, 0, DateTimeKind.Utc));
+            reloaded.PendingSyncCommandCount.ShouldBe(8);
+            reloaded.OldestPendingSyncCommandAgeSeconds.ShouldBe(75);
+            reloaded.DeadLetteredSyncCommandCount.ShouldBe(1);
+            reloaded.LastCommandSyncSuccessAt.ShouldBe(new DateTime(2026, 9, 5, 8, 3, 0, DateTimeKind.Utc));
         });
     }
 

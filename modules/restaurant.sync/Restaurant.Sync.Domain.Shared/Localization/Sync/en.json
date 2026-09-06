@@ -1,6 +1,10 @@
 {
   "Culture": "en",
   "Texts": {
+    "Sync:Command:NotClaimable": "The sync command cannot currently be claimed for delivery",
+    "Sync:Command:LeaseLost": "The delivery lease for the sync command was lost",
+    "Sync:Command:ContextMissing": "The tenant or branch context for the sync command is missing",
+    "Sync:Command:AggregateIdMissing": "The aggregate identifier for the sync command could not be resolved",
     "Sync:Catalog:BoxHasNoOrganizationUnit": "The branch of the box could not be resolved; the catalog snapshot cannot be built",
     "Sync:Catalog:SinceIsInFuture": "The requested catalog version is ahead of server time; check the box clock",
     "Sync:Catalog:VersionWentBackwards": "The catalog version from the cloud is older than the box's; check the server clock",

@@ -77,6 +77,10 @@ public sealed class BranchBoxCloudAgent
                 CatalogAgeSeconds = telemetry.CatalogAgeSeconds,
                 IsCatalogStale = telemetry.IsCatalogStale,
                 CatalogConsecutiveFailureCount = telemetry.CatalogConsecutiveFailureCount,
+                PendingSyncCommandCount = telemetry.PendingSyncCommandCount,
+                OldestPendingSyncCommandAgeSeconds = telemetry.OldestPendingSyncCommandAgeSeconds,
+                DeadLetteredSyncCommandCount = telemetry.DeadLetteredSyncCommandCount,
+                LastCommandSyncSuccessAt = telemetry.LastCommandSyncSuccessAt,
                 LastErrorSummary = telemetry.LastErrorSummary
             }, cancellationToken);
 

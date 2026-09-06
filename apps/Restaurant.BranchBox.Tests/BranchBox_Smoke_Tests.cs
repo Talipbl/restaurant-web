@@ -16,6 +16,8 @@ using Restaurant.Devices.Services;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
+using Restaurant.Sync;
+using Restaurant.Sync.Entities;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
@@ -223,6 +225,20 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
                 var closed = await orderAppService.CloseAsync(order.Id);
 
                 closed.Status.ShouldBe((int)OrderStatus.Closed);
+
+                // Gerçek BranchBox kompozisyonundaki ABP proxy, her başarılı satış mutasyonunu
+                // aynı UoW içindeki Sync outbox'a eklemelidir.
+                var syncRepository = scope.ServiceProvider.GetRequiredService<IRepository<SyncCommand, Guid>>();
+                var commands = await syncRepository.GetListAsync(x => x.AggregateId == order.Id);
+                commands.OrderBy(x => x.Seq).Select(x => x.CommandName).ShouldBe(new[]
+                {
+                    "CreateOrder",
+                    "AddLine",
+                    "DeliverLinesDirectly",
+                    "AddPayment",
+                    "CloseOrder"
+                });
+                commands.ShouldAllBe(command => command.Status == SyncCommandStatus.Pending);
             }
         });
     }

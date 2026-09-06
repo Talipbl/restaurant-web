@@ -37,6 +37,10 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         fixture.Client.HeartbeatRequest.QueueDepth.ShouldBe(7);
         fixture.Client.HeartbeatRequest.CatalogAgeSeconds.ShouldBe(90);
         fixture.Client.HeartbeatRequest.IsCatalogStale.ShouldBeTrue();
+        fixture.Client.HeartbeatRequest.PendingSyncCommandCount.ShouldBe(11);
+        fixture.Client.HeartbeatRequest.OldestPendingSyncCommandAgeSeconds.ShouldBe(120);
+        fixture.Client.HeartbeatRequest.DeadLetteredSyncCommandCount.ShouldBe(2);
+        fixture.Client.HeartbeatRequest.LastCommandSyncSuccessAt.ShouldNotBeNull();
         fixture.Store.Identity!.Credential.ShouldBe(credential);
         File.Exists(fixture.Paths.EnrollmentTokenPath).ShouldBeFalse();
     }
@@ -228,7 +232,11 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
                 TerminalCount = 2,
                 CatalogAgeSeconds = 90,
                 IsCatalogStale = true,
-                CatalogConsecutiveFailureCount = 3
+                CatalogConsecutiveFailureCount = 3,
+                PendingSyncCommandCount = 11,
+                OldestPendingSyncCommandAgeSeconds = 120,
+                DeadLetteredSyncCommandCount = 2,
+                LastCommandSyncSuccessAt = DateTime.UtcNow
             });
     }
 

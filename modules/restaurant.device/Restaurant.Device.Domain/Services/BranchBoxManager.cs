@@ -182,7 +182,11 @@ namespace Restaurant.Devices.Services
             DateTime? catalogLastAttemptAt = null,
             long? catalogAgeSeconds = null,
             bool isCatalogStale = false,
-            int catalogConsecutiveFailureCount = 0)
+            int catalogConsecutiveFailureCount = 0,
+            int pendingSyncCommandCount = 0,
+            long? oldestPendingSyncCommandAgeSeconds = null,
+            int deadLetteredSyncCommandCount = 0,
+            DateTime? lastCommandSyncSuccessAt = null)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -198,7 +202,11 @@ namespace Restaurant.Devices.Services
                 catalogLastAttemptAt,
                 catalogAgeSeconds,
                 isCatalogStale,
-                catalogConsecutiveFailureCount);
+                catalogConsecutiveFailureCount,
+                pendingSyncCommandCount,
+                oldestPendingSyncCommandAgeSeconds,
+                deadLetteredSyncCommandCount,
+                lastCommandSyncSuccessAt);
 
             return await _boxRepository.UpdateAsync(box, autoSave: true);
         }

@@ -4,6 +4,7 @@ using Restaurant.Devices.Entities;
 using Restaurant.Devices.Runtime;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Runtime;
+using Restaurant.Sync.Outbox;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Uow;
@@ -22,6 +23,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
 {
     private readonly IQueueDepthProvider _queueDepthProvider;
     private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
+    private readonly ISyncCommandMetricsProvider _syncCommandMetricsProvider;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly BranchBoxOptions _boxOptions;
     private readonly ILogger<BranchBoxHeartbeatCollector> _logger;
@@ -29,12 +31,14 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     public BranchBoxHeartbeatCollector(
         IQueueDepthProvider queueDepthProvider,
         ICatalogFreshnessProvider catalogFreshnessProvider,
+        ISyncCommandMetricsProvider syncCommandMetricsProvider,
         IServiceScopeFactory scopeFactory,
         Microsoft.Extensions.Options.IOptions<BranchBoxOptions> boxOptions,
         ILogger<BranchBoxHeartbeatCollector> logger)
     {
         _queueDepthProvider = queueDepthProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
+        _syncCommandMetricsProvider = syncCommandMetricsProvider;
         _scopeFactory = scopeFactory;
         _boxOptions = boxOptions.Value;
         _logger = logger;
@@ -49,6 +53,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         var queueDepth = 0;
         var terminalCount = 0;
         CatalogFreshnessDto? catalog = null;
+        SyncCommandMetrics? commandMetrics = null;
 
         try
         {
@@ -80,7 +85,18 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
             _logger.LogWarning("Heartbeat için katalog sağlığı okunamadı: {ExceptionType}", exception.GetType().Name);
         }
 
+        try
+        {
+            commandMetrics = await _syncCommandMetricsProvider.GetAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errors.Add("Senkron komut kuyruğu okunamadı");
+            _logger.LogWarning("Heartbeat için senkron komut kuyruğu okunamadı: {ExceptionType}", exception.GetType().Name);
+        }
+
         AddSanitized(errors, catalog?.LastError, credential);
+        AddSanitized(errors, commandMetrics?.LastError, credential);
         AddSanitized(errors, lastCloudError, credential);
 
         return new BranchBoxHeartbeatSnapshot
@@ -95,6 +111,10 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
                 : null,
             IsCatalogStale = catalog?.IsStale ?? true,
             CatalogConsecutiveFailureCount = Math.Max(0, catalog?.ConsecutiveFailureCount ?? 0),
+            PendingSyncCommandCount = Math.Max(0, commandMetrics?.PendingCount ?? 0),
+            OldestPendingSyncCommandAgeSeconds = commandMetrics?.OldestPendingAgeSeconds,
+            DeadLetteredSyncCommandCount = Math.Max(0, commandMetrics?.DeadLetteredCount ?? 0),
+            LastCommandSyncSuccessAt = commandMetrics?.LastSuccessAt,
             LastErrorSummary = errors.Count == 0 ? null : Truncate(string.Join("; ", errors), 1024)
         };
     }
@@ -144,5 +164,9 @@ public sealed class BranchBoxHeartbeatSnapshot
     public long? CatalogAgeSeconds { get; init; }
     public bool IsCatalogStale { get; init; }
     public int CatalogConsecutiveFailureCount { get; init; }
+    public int PendingSyncCommandCount { get; init; }
+    public long? OldestPendingSyncCommandAgeSeconds { get; init; }
+    public int DeadLetteredSyncCommandCount { get; init; }
+    public DateTime? LastCommandSyncSuccessAt { get; init; }
     public string? LastErrorSummary { get; init; }
 }

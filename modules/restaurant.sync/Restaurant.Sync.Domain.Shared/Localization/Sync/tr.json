@@ -1,6 +1,10 @@
 {
   "Culture": "tr",
   "Texts": {
+    "Sync:Command:NotClaimable": "Senkron komutu şu anda gönderim için alınamaz",
+    "Sync:Command:LeaseLost": "Senkron komutunun gönderim kirası kaybedildi",
+    "Sync:Command:ContextMissing": "Senkron komutu için kiracı veya şube bağlamı bulunamadı",
+    "Sync:Command:AggregateIdMissing": "Senkron komutunun aggregate kimliği çözülemedi",
     "Sync:Catalog:BoxHasNoOrganizationUnit": "Kutunun şubesi çözülemedi; katalog anlık görüntüsü hazırlanamaz",
     "Sync:Catalog:SinceIsInFuture": "İstenen katalog sürümü sunucu saatinin ilerisinde; kutunun saati kontrol edilmeli",
     "Sync:Catalog:VersionWentBackwards": "Buluttan gelen katalog sürümü kutudakinden eski; sunucu saati kontrol edilmeli",

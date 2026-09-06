@@ -48,6 +48,14 @@ namespace Restaurant.Devices.Dtos
 
         public int CatalogConsecutiveFailureCount { get; set; }
 
+        public int PendingSyncCommandCount { get; set; }
+
+        public long? OldestPendingSyncCommandAgeSeconds { get; set; }
+
+        public int DeadLetteredSyncCommandCount { get; set; }
+
+        public DateTime? LastCommandSyncSuccessAt { get; set; }
+
         public DateTime? RevokedAt { get; set; }
 
         public string? RevokeReason { get; set; }
@@ -161,6 +169,17 @@ namespace Restaurant.Devices.Dtos
 
         [Range(0, int.MaxValue)]
         public int CatalogConsecutiveFailureCount { get; set; }
+
+        [Range(0, int.MaxValue)]
+        public int PendingSyncCommandCount { get; set; }
+
+        [Range(0, long.MaxValue)]
+        public long? OldestPendingSyncCommandAgeSeconds { get; set; }
+
+        [Range(0, int.MaxValue)]
+        public int DeadLetteredSyncCommandCount { get; set; }
+
+        public DateTime? LastCommandSyncSuccessAt { get; set; }
 
         [StringLength(1024)]
         public string? LastErrorSummary { get; set; }

@@ -42,5 +42,31 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Sync_IdentitySyncStates_TenantId_OrganizationUnitId");
         });
+
+        builder.Entity<SyncCommand>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "Commands", SyncDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.AggregateType)
+                .IsRequired()
+                .HasMaxLength(SyncCommandConsts.MaxAggregateTypeLength);
+            b.Property(x => x.CommandName)
+                .IsRequired()
+                .HasMaxLength(SyncCommandConsts.MaxCommandNameLength);
+            b.Property(x => x.PayloadJson).IsRequired();
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.LeaseOwner).HasMaxLength(SyncCommandConsts.MaxLeaseOwnerLength);
+            b.Property(x => x.LastError).HasMaxLength(SyncCommandConsts.MaxLastErrorLength);
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Seq })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Seq");
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.Seq })
+                .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Status_Seq");
+        });
     }
 }

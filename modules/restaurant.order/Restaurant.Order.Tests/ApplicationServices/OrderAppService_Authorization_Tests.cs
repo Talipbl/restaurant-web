@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Services;
+using Restaurant.Shared.Sync;
 using Shouldly;
 using Xunit;
 
@@ -26,6 +27,22 @@ public class OrderAppService_Authorization_Tests
 
         unguardedMethods.ShouldBeEmpty(
             "Yeni Order mutasyonları sahiplik guard'ını açıkça bildirmelidir.");
+    }
+
+    [Fact]
+    public void Every_Offline_Order_Mutation_Should_Declare_Sync_Command()
+    {
+        var missingMethods = typeof(OrderAppService)
+            .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(method => !method.Name.StartsWith("Get"))
+            // Sahiplik devri bulut yönetim işlemidir; BranchBox satış yüzeyinden yayınlanmaz.
+            .Where(method => method.Name != nameof(OrderAppService.TransferOwnershipAsync))
+            .Where(method => method.GetCustomAttribute<SyncCommandAttribute>() == null)
+            .Select(method => method.Name)
+            .ToArray();
+
+        missingMethods.ShouldBeEmpty(
+            "Yeni offline sipariş mutasyonları sürümlü SyncCommand sözleşmesini açıkça bildirmelidir.");
     }
 
     [Theory]

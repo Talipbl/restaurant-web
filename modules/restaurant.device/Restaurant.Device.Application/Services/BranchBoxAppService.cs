@@ -199,7 +199,11 @@ namespace Restaurant.Devices.Services
                     input.CatalogLastAttemptAt,
                     input.CatalogAgeSeconds,
                     input.IsCatalogStale,
-                    input.CatalogConsecutiveFailureCount);
+                    input.CatalogConsecutiveFailureCount,
+                    input.PendingSyncCommandCount,
+                    input.OldestPendingSyncCommandAgeSeconds,
+                    input.DeadLetteredSyncCommandCount,
+                    input.LastCommandSyncSuccessAt);
 
                 return new BranchBoxHeartbeatResultDto
                 {

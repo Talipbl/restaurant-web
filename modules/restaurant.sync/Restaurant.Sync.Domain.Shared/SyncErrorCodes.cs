@@ -10,6 +10,14 @@ namespace Restaurant.Sync;
 /// </summary>
 public static class SyncErrorCodes
 {
+    public const string CommandNotClaimable = "Sync:Command:NotClaimable";
+
+    public const string CommandLeaseLost = "Sync:Command:LeaseLost";
+
+    public const string CommandContextMissing = "Sync:Command:ContextMissing";
+
+    public const string CommandAggregateIdMissing = "Sync:Command:AggregateIdMissing";
+
     /// <summary>Kutunun bağlı olduğu şube çözülemedi; snapshot şube daraltması yapılamaz.</summary>
     public const string BranchBoxHasNoOrganizationUnit = "Sync:Catalog:BoxHasNoOrganizationUnit";
 

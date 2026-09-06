@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp.Domain;
 using Volo.Abp.Modularity;
+using Restaurant.Sync.Outbox;
 
 namespace Restaurant.Sync;
 
@@ -35,6 +36,11 @@ namespace Restaurant.Sync;
 )]
 public class SyncBranchBoxModule : AbpModule
 {
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.OnRegistered(SyncCommandInterceptorRegistrar.RegisterIfNeeded);
+    }
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         // Kutu host'u bunu şifreli dosya deposuyla değiştirir. Saf modül/test host'larında ise

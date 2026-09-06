@@ -3,6 +3,7 @@ using Restaurant.Order.Dtos;
 using Restaurant.Order.Services;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Sync;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Permissions;
@@ -92,6 +93,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.Open)]
+        [SyncCommand("OpenCashSession", "CashSession", AggregateIdFromResult = true)]
         public async Task<CashSessionDto> OpenAsync(OpenCashSessionDto input)
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
@@ -104,6 +106,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.Close)]
+        [SyncCommand("CloseCashSession", "CashSession")]
         public async Task<CashSessionDto> CloseAsync(Guid id, CloseCashSessionDto input)
         {
             var session = await _cashSessionManager.GetSessionAsync(id);
@@ -126,6 +129,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.RecordMovement)]
+        [SyncCommand("AddCashMovement", "CashSession", AggregateIdArgumentName = "cashSessionId")]
         public async Task<CashMovementDto> AddMovementAsync(Guid cashSessionId, AddCashMovementDto input)
         {
             var movement = await _cashSessionManager.AddMovementAsync(
