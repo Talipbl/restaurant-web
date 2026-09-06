@@ -1,7 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Dtos.StockTransactionDtos
 {
     public class CreateStockTransactionDto
     {

@@ -1,5 +1,5 @@
 using Mapster;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.IngredientDtos;
 using Restaurant.Inventory.Dtos.PurchaseOrderDtos;
 using Restaurant.Inventory.Dtos.StockCountDtos;
 using Restaurant.Inventory.Dtos.StockTransferDtos;

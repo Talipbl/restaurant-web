@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Dtos.StockTransactionDtos
 {
     public class StockTransactionDto
     {

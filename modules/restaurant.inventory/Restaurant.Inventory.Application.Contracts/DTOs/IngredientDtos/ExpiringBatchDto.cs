@@ -1,6 +1,6 @@
 using System;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Dtos.IngredientDtos
 {
     /// <summary>SKT'si yaklaşan veya geçen parti satırı.</summary>
     public class ExpiringBatchDto

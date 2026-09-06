@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Dtos.IngredientDtos
 {
     /// <summary>
     /// Tenant geneli ingredient tanımı için lookup - şube stok/aktiflik durumundan bağımsız,

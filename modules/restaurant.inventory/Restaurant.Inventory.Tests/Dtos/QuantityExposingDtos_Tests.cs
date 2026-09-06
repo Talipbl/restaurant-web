@@ -1,4 +1,4 @@
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.IngredientDtos;
 using Restaurant.Inventory.Dtos.OrderSuggestionDtos;
 using Restaurant.Inventory.Dtos.ProductionOrderDtos;
 using Restaurant.Inventory.Dtos.StockCountDtos;

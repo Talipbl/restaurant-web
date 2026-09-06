@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Restaurant.Inventory.Dtos.StockTransactionDtos;
 using Restaurant.Inventory.Services;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -7,7 +8,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.AspNetCore.Mvc;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
     /// Stok hareketlerinin (giriş, çıkış, zayi, düzeltme vb.) listelenmesi ve kaydedilmesini sağlayan HTTP uç noktaları.

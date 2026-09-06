@@ -1,7 +1,7 @@
 using System;
 using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Dtos.StockTransactionDtos
 {
     public class GetStockTransactionListDto : PagedAndSortedResultRequestDto
     {

@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Volo.Abp.Application.Dtos;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Dtos.IngredientDtos
 {
     public class IngredientDto : EntityDto<Guid>
     {

@@ -1,4 +1,4 @@
-﻿using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.SampleDtos;
 using System.Text;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Services;

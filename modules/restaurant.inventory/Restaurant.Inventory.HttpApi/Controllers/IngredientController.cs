@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.IngredientDtos;
 using Restaurant.Inventory.Services;
 using System;
 using System.Collections.Generic;

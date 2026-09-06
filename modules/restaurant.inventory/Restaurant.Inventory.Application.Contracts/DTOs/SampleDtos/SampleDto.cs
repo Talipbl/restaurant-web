@@ -1,6 +1,6 @@
-﻿using System.Text;
+using System.Text;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Dtos.SampleDtos
 {
     public class SampleDto
     {

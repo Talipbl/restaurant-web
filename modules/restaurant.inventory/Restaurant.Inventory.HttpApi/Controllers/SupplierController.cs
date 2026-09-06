@@ -9,7 +9,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.AspNetCore.Mvc;
 
-namespace Restaurant.Inventory.Dtos
+namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
     /// Malzeme tedarikçilerinin tanımlanması ve yönetimini sağlayan HTTP uç noktaları.

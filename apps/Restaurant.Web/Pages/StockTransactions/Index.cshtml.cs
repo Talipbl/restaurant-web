@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.IngredientDtos;
+using Restaurant.Inventory.Dtos.StockTransactionDtos;
 using Restaurant.Inventory.Services;
 using System.Collections.Generic;
 using System.Threading.Tasks;

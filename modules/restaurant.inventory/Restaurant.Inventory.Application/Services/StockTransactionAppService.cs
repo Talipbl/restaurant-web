@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.StockTransactionDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;

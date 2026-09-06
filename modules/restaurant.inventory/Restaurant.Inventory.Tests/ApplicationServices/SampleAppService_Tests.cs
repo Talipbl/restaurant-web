@@ -1,4 +1,4 @@
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.SampleDtos;
 using Restaurant.Inventory.Services;
 using Shouldly;
 using System.Threading.Tasks;
