@@ -70,6 +70,13 @@ public static class SharedDbContextModelCreatingExtensions
             b.Property(x => x.CountedCash).HasPrecision(18, 4);
             b.Property(x => x.ExpectedCash).HasPrecision(18, 4);
             b.Property(x => x.Difference).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCardAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingMealCardAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingOtherAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashTipTotal).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashInMovementsTotal).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashOutMovementsTotal).HasPrecision(18, 4);
 
             // Aynı kasiyer için aynı anda tek açık oturum olabilir.
             b.HasIndex(x => new { x.CashierUserId, x.Status })

@@ -43,21 +43,24 @@ public class Program
         await builder.AddApplicationAsync<BranchBoxModule>();
 
         var app = builder.Build();
+        var schemaMigrator = app.Services.GetRequiredService<IDatabaseSchemaMigrator>();
+
+        if (HasArgument(args, "--migrate-database"))
+        {
+            var expectedSchema = GetArgumentValue(args, "--expected-schema");
+            await schemaMigrator.MigrateAsync(expectedSchema);
+            await app.DisposeAsync();
+            return 0;
+        }
+
+        // ABP initialization background worker'ları başlatabilir. Şema kontrolü bundan önce
+        // yapılmazsa ilk kurulumda worker'lar henüz oluşmamış tablolara erişebilir.
+        await schemaMigrator.EnsureReadyForStartupAsync();
         await app.InitializeApplicationAsync();
         var runtimeVersion = typeof(Program).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
             .InformationalVersion ?? "unknown";
         app.Logger.LogInformation("Restaurant BranchBox sürümü başlatıldı: {Version}", runtimeVersion);
-
-        if (HasArgument(args, "--migrate-database"))
-        {
-            var expectedSchema = GetArgumentValue(args, "--expected-schema");
-            await app.Services
-                .GetRequiredService<IDatabaseSchemaMigrator>()
-                .MigrateAsync(expectedSchema);
-            await app.DisposeAsync();
-            return 0;
-        }
 
         var shutdownPipeName = Environment.GetEnvironmentVariable("RESTAURANT_BRANCHBOX_SHUTDOWN_PIPE");
         if (string.IsNullOrWhiteSpace(shutdownPipeName))

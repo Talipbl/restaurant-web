@@ -46,6 +46,20 @@ namespace Restaurant.Shared.Entities
         /// <summary>CountedCash - ExpectedCash (kasa açığı negatif, fazlası pozitif).</summary>
         public decimal? Difference { get; private set; }
 
+        /// <summary>
+        /// Kapanış anındaki ödeme ve hareket toplamları. Bu alanlar sonradan değişebilen ödeme
+        /// kayıtlarından yeniden hesaplanmaz; kutu ile bulut replay sonucunun aynı girdilerle
+        /// doğrulanabilmesini sağlayan değişmez kapanış fotoğrafıdır.
+        /// </summary>
+        public decimal? ClosingCashAmount { get; private set; }
+        public decimal? ClosingCardAmount { get; private set; }
+        public decimal? ClosingMealCardAmount { get; private set; }
+        public decimal? ClosingOtherAmount { get; private set; }
+        public decimal? ClosingCashTipTotal { get; private set; }
+        public decimal? ClosingCashInMovementsTotal { get; private set; }
+        public decimal? ClosingCashOutMovementsTotal { get; private set; }
+        public bool? ClosingTipsCountTowardCash { get; private set; }
+
         /// <summary>Sahiplik ancak oturum kapatıldıktan sonra buluta bırakılabilir.</summary>
         protected override bool IsOwnershipReleasable => Status == CashSessionStatus.Closed;
 
@@ -84,6 +98,65 @@ namespace Restaurant.Shared.Entities
             Difference = countedCash - expectedCash;
             ClosedAt = closedAt;
             ClosedByUserId = closedByUserId;
+        }
+
+        public void Close(
+            decimal countedCash,
+            CashSessionClosingCalculation calculation,
+            DateTime closedAt,
+            Guid closedByUserId)
+        {
+            Close(countedCash, calculation.CalculateExpectedCash(OpeningFloat), closedAt, closedByUserId);
+
+            ClosingCashAmount = calculation.CashAmount;
+            ClosingCardAmount = calculation.CardAmount;
+            ClosingMealCardAmount = calculation.MealCardAmount;
+            ClosingOtherAmount = calculation.OtherAmount;
+            ClosingCashTipTotal = calculation.CashTipTotal;
+            ClosingCashInMovementsTotal = calculation.CashInMovementsTotal;
+            ClosingCashOutMovementsTotal = calculation.CashOutMovementsTotal;
+            ClosingTipsCountTowardCash = calculation.TipsCountTowardCash;
+        }
+
+        public CashSessionClosingCalculation? GetClosingCalculation()
+        {
+            if (!ClosingCashAmount.HasValue || !ClosingCardAmount.HasValue ||
+                !ClosingMealCardAmount.HasValue || !ClosingOtherAmount.HasValue ||
+                !ClosingCashTipTotal.HasValue || !ClosingCashInMovementsTotal.HasValue ||
+                !ClosingCashOutMovementsTotal.HasValue || !ClosingTipsCountTowardCash.HasValue)
+            {
+                return null;
+            }
+
+            return new CashSessionClosingCalculation(
+                ClosingCashAmount.Value,
+                ClosingCardAmount.Value,
+                ClosingMealCardAmount.Value,
+                ClosingOtherAmount.Value,
+                ClosingCashTipTotal.Value,
+                ClosingCashInMovementsTotal.Value,
+                ClosingCashOutMovementsTotal.Value,
+                ClosingTipsCountTowardCash.Value);
+        }
+    }
+
+    public sealed record CashSessionClosingCalculation(
+        decimal CashAmount,
+        decimal CardAmount,
+        decimal MealCardAmount,
+        decimal OtherAmount,
+        decimal CashTipTotal,
+        decimal CashInMovementsTotal,
+        decimal CashOutMovementsTotal,
+        bool TipsCountTowardCash)
+    {
+        public decimal CalculateExpectedCash(decimal openingFloat)
+        {
+            return openingFloat
+                + CashAmount
+                + (TipsCountTowardCash ? CashTipTotal : 0m)
+                + CashInMovementsTotal
+                - CashOutMovementsTotal;
         }
     }
 }

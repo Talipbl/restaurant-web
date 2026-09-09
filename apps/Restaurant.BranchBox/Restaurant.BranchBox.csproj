@@ -59,4 +59,8 @@
         <ProjectReference Include="..\..\modules\restaurant.shared\Restaurant.Shared.AspNetCore\Restaurant.Shared.AspNetCore.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="wwwroot\app\" />
+    </ItemGroup>
+
 </Project>

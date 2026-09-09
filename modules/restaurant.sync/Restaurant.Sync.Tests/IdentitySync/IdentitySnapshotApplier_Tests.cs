@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.PermissionManagement;
 using Xunit;
 
@@ -71,6 +72,54 @@ public class IdentitySnapshotApplier_Tests : SyncIntegrationTestBase
             // Parola materyali kutuya HİÇ inmez; kutuda parolayla giriş çalışmaz.
             user.PasswordHash.ShouldBeNull();
         });
+    }
+
+    /// <summary>
+    /// Eski kutu sürümü kimlik satırlarını TenantId=null yazmış olabilir. Aynı snapshot tenant
+    /// bağlamında tekrar geldiğinde satırlar görünmez sayılıp aynı PK ile eklenmemeli; mevcut
+    /// satırlar kutunun yapılandırılmış tenant'ına geçirilmelidir.
+    /// </summary>
+    [Fact]
+    public async Task Should_Adopt_Preexisting_Host_Scoped_Identity_Rows_For_Configured_Tenant()
+    {
+        var tenantId = Guid.NewGuid();
+        var branchId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var snapshot = new IdentitySnapshotDto
+        {
+            Accepted = true,
+            ContainsAuthorizationSet = true,
+            OrganizationUnits = { NewBranch(branchId) },
+            Users = { NewUser(userId, "tenantli-admin",
+                organizationUnitIds: new List<Guid> { branchId }) }
+        };
+
+        await ApplyAsync(snapshot);
+
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var delta = new IdentitySnapshotDto
+        {
+            Accepted = true,
+            ContainsAuthorizationSet = true,
+            OrganizationUnits = { NewBranch(branchId) },
+            AuthorizedUserIds = { userId }
+        };
+
+        using (currentTenant.Change(tenantId))
+        {
+            // Kullanıcı detayı delta'da yeniden gelmese de tam AuthorizedUserIds kümesi,
+            // eski TenantId=null satırının onarılması için yeterli olmalıdır.
+            await ApplyAsync(delta);
+
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var user = await _userRepository.FindAsync(userId);
+
+                user.ShouldNotBeNull();
+                user.TenantId.ShouldBe(tenantId);
+                user.IsInOrganizationUnit(branchId).ShouldBeTrue();
+            });
+        }
     }
 
     /// <summary>

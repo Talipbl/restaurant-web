@@ -264,7 +264,14 @@ namespace Restaurant.Sync.Application.Services
                     ShouldChangePasswordOnNextLogin = user.ShouldChangePasswordOnNextLogin,
                     SecurityStamp = user.SecurityStamp,
                     RoleIds = user.Roles.Select(r => r.RoleId).ToList(),
-                    OrganizationUnitIds = user.OrganizationUnits.Select(o => o.OrganizationUnitId).ToList(),
+                    // Kullanıcı hedef şubeye ek olarak başka şubelere de atanmış olabilir.
+                    // Snapshot yalnız hedef şube ve atalarını taşıdığı için kapsam dışı bir OU
+                    // kimliğini göndermek kutuda AbpUserOrganizationUnits FK ihlali üretir;
+                    // ayrıca kutuya ilgisiz organizasyon kapsamını sızdırır.
+                    OrganizationUnitIds = user.OrganizationUnits
+                        .Where(o => scopeIds.Contains(o.OrganizationUnitId))
+                        .Select(o => o.OrganizationUnitId)
+                        .ToList(),
                     PinHash = pin?.PinHash,
                     PinSetAt = pin?.PinSetAt
                 };

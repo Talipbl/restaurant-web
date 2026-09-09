@@ -86,6 +86,9 @@ namespace Restaurant.BranchBox
             // Yerel giriş (bkz. REST-297). Kutu kendi çerezini verir; bulut oturumu kullanılmaz.
             "/api/branchbox/account",
 
+            // Kutu bağlantı ve senkron durumu (bkz. FED-180 & REST-312)
+            "/api/branchbox/status",
+
             // Satış
             "/api/order/orders",
             "/api/order/tables",

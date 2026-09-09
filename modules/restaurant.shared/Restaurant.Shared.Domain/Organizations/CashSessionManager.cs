@@ -107,6 +107,22 @@ namespace Restaurant.Shared.Organizations
             return session;
         }
 
+        public virtual async Task<CashSession> CloseSessionAsync(
+            Guid cashSessionId,
+            decimal countedCash,
+            CashSessionClosingCalculation calculation,
+            Guid closedByUserId,
+            DateTime now)
+        {
+            var session = await _cashSessionRepository.GetAsync(cashSessionId);
+
+            _writeGuard.EnsureCanWrite(session, session.Id);
+
+            session.Close(countedCash, calculation, now, closedByUserId);
+            await _cashSessionRepository.UpdateAsync(session, autoSave: true);
+            return session;
+        }
+
         /// <summary>
         /// bkz. REST-295 - kapanmış oturumun sahipliğini buluta geri bırakır. HTTP yüzeyine
         /// açılmaz: senkron uygulayıcısı, kapanış replay'iyle AYNI Unit of Work içinde çağırır.

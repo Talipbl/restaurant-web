@@ -122,6 +122,34 @@ public class IdentitySyncAppService_Tests : SyncIntegrationTestBase
         snapshot.Users.Select(u => u.Id).ShouldContain(regionManager);
     }
 
+    /// <summary>
+    /// Bir kullanıcı hedef şubenin yanında ilgisiz başka bir şubeye de atanmış olabilir.
+    /// Kullanıcı hedef kutuya inmeli, fakat ilgisiz atama inmemelidir; aksi hâlde snapshot'ta
+    /// karşılığı bulunmayan OrganizationUnitId kutuda kullanıcı-şube FK ihlali üretir.
+    /// </summary>
+    [Fact]
+    public async Task Should_Filter_User_Organization_Unit_Assignments_To_Box_Scope()
+    {
+        var branchId = await CreateBranchAsync("Şube A");
+        var otherBranchId = await CreateBranchAsync("Şube B");
+        var userId = await CreateUserAsync("coklu-subeli", branchId);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var user = await _userRepository.GetAsync(userId);
+            user.AddOrganizationUnit(otherBranchId);
+            await _userRepository.UpdateAsync(user);
+        });
+
+        var snapshot = await FetchAsync(branchId);
+        var userSnapshot = snapshot.Users.Single(u => u.Id == userId);
+
+        snapshot.OrganizationUnits.Select(o => o.Id).ShouldContain(branchId);
+        snapshot.OrganizationUnits.Select(o => o.Id).ShouldNotContain(otherBranchId);
+        userSnapshot.OrganizationUnitIds.ShouldContain(branchId);
+        userSnapshot.OrganizationUnitIds.ShouldNotContain(otherBranchId);
+    }
+
     /* ========================================
      * İÇERİK
      * ======================================== */

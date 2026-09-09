@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 using Restaurant.Order.Dtos;
@@ -11,6 +12,7 @@ using Restaurant.Shared.Tests.Fakes;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
+using Volo.Abp.Security.Claims;
 using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
@@ -22,6 +24,7 @@ public class CashSessionAppService_Report_Tests : SharedIntegrationTestBase
     private readonly CashSessionManager _cashSessionManager;
     private readonly IRepository<IdentityUser, Guid> _userRepository;
     private readonly FakeOrderAppService _fakeOrderAppService;
+    private readonly ICurrentPrincipalAccessor _principalAccessor;
 
     public CashSessionAppService_Report_Tests()
     {
@@ -29,6 +32,7 @@ public class CashSessionAppService_Report_Tests : SharedIntegrationTestBase
         _cashSessionManager = GetRequiredService<CashSessionManager>();
         _userRepository = GetRequiredService<IRepository<IdentityUser, Guid>>();
         _fakeOrderAppService = (FakeOrderAppService)GetRequiredService<IOrderAppService>();
+        _principalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
     }
 
     [Fact]
@@ -185,9 +189,104 @@ public class CashSessionAppService_Report_Tests : SharedIntegrationTestBase
         });
     }
 
+    [Fact]
+    public async Task GetSessionReportAsync_Should_Use_Frozen_Close_Snapshot()
+    {
+        var ouId = Guid.NewGuid();
+        var cashierId = Guid.NewGuid();
+        CashSession session = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            session = await _cashSessionManager.OpenSessionAsync(
+                ouId, cashierId, 100m, cashierId,
+                new DateTime(2026, 8, 20, 10, 0, 0, DateTimeKind.Utc));
+            await _cashSessionManager.CloseSessionAsync(
+                session.Id,
+                countedCash: 140m,
+                new CashSessionClosingCalculation(40m, 60m, 20m, 10m, 5m, 10m, 15m, true),
+                cashierId,
+                new DateTime(2026, 8, 20, 18, 0, 0, DateTimeKind.Utc));
+
+            // Kapanıştan sonra kaynak ödemeler değişse bile mutabakat fotoğrafı değişmemeli.
+            _fakeOrderAppService.SetCashSessionPaymentSummary(session.Id, new CashSessionPaymentSummaryDto
+            {
+                CashAmount = 999m,
+                CardAmount = 999m,
+                CashTipTotal = 999m
+            });
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var result = await _cashSessionAppService.GetSessionReportAsync(new GetCashSessionReportInput
+            {
+                OrganizationUnitId = ouId,
+                FromBusinessDate = new DateOnly(2026, 8, 19),
+                ToBusinessDate = new DateOnly(2026, 8, 22)
+            });
+
+            var item = result.Items.Single();
+            item.ExpectedCash.ShouldBe(140m);
+            item.Difference.ShouldBe(0m);
+            item.PaymentBreakdown.CashAmount.ShouldBe(40m);
+            item.PaymentBreakdown.CardAmount.ShouldBe(60m);
+            item.PaymentBreakdown.CashTipTotal.ShouldBe(5m);
+            item.PaymentBreakdown.TipsCountTowardCash.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public async Task CloseAsync_Should_Calculate_And_Return_The_Offline_Close_Snapshot()
+    {
+        var ouId = Guid.NewGuid();
+        var cashierId = Guid.NewGuid();
+        CashSession session = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            session = await _cashSessionManager.OpenSessionAsync(
+                ouId, cashierId, 100m, cashierId, DateTime.UtcNow);
+            await _cashSessionManager.AddMovementAsync(
+                session.Id, Restaurant.Shared.Enums.CashMovementType.CashTopUp, 20m, "Kasa takviyesi");
+            await _cashSessionManager.AddMovementAsync(
+                session.Id, Restaurant.Shared.Enums.CashMovementType.CashWithdrawal, 5m, "Kasadan çıkış");
+            _fakeOrderAppService.SetCashSessionPaymentSummary(session.Id, new CashSessionPaymentSummaryDto
+            {
+                CashAmount = 40m,
+                CardAmount = 60m,
+                CashTipTotal = 10m
+            });
+        });
+
+        using (_principalAccessor.Change(CreatePrincipal(cashierId)))
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var result = await _cashSessionAppService.CloseAsync(
+                    session.Id, new CloseCashSessionDto { CountedCash = 165m });
+
+                result.ExpectedCash.ShouldBe(165m);
+                result.Difference.ShouldBe(0m);
+                result.PaymentBreakdown.ShouldNotBeNull();
+                result.PaymentBreakdown.CashAmount.ShouldBe(40m);
+                result.PaymentBreakdown.CashInMovementsTotal.ShouldBe(20m);
+                result.PaymentBreakdown.CashOutMovementsTotal.ShouldBe(5m);
+                result.PaymentBreakdown.TipsCountTowardCash.ShouldBeTrue();
+            });
+        }
+    }
+
     private async Task<IdentityUser> CreateTestUserAsync(string userName)
     {
         var user = new IdentityUser(Guid.NewGuid(), userName, $"{userName}@test.local");
         return await _userRepository.InsertAsync(user, autoSave: true);
+    }
+
+    private static ClaimsPrincipal CreatePrincipal(Guid userId)
+    {
+        var identity = new ClaimsIdentity("Test");
+        identity.AddClaim(new Claim(AbpClaimTypes.UserId, userId.ToString()));
+        return new ClaimsPrincipal(identity);
     }
 }

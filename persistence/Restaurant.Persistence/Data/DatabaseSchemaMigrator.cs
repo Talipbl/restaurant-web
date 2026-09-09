@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
@@ -49,6 +50,38 @@ public sealed class DatabaseSchemaMigrator : IDatabaseSchemaMigrator, ITransient
         {
             var applied = await database.GetAppliedMigrationsAsync(cancellationToken);
             return applied.LastOrDefault();
+        });
+    }
+
+    public Task EnsureReadyForStartupAsync(CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(async database =>
+        {
+            var databaseCreator = database.GetService<IRelationalDatabaseCreator>();
+            var databaseExists = await databaseCreator.ExistsAsync(cancellationToken);
+            var applied = databaseExists
+                ? (await database.GetAppliedMigrationsAsync(cancellationToken)).ToArray()
+                : [];
+
+            // İlk kurulumda korunacak eski şema/veri yoktur. Veritabanını burada oluşturmak,
+            // kurulumdan sonra servisin ayrıca elle migration komutu beklemesini önler.
+            if (!databaseExists || applied.Length == 0)
+            {
+                await database.MigrateAsync(cancellationToken);
+                return;
+            }
+
+            var pending = (await database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
+            if (pending.Length == 0)
+            {
+                return;
+            }
+
+            throw new InvalidOperationException(
+                $"BranchBox veritabanında {pending.Length} bekleyen migration var. " +
+                $"Mevcut şema: {applied[^1]}; sıradaki migration: {pending[0]}. " +
+                "Mevcut bir veritabanını servis başlangıcında otomatik güncellemek yedek ve rollback " +
+                "garantilerini atlar. İmzalı paket updater'ını veya --migrate-database komutunu kullanın.");
         });
     }
 

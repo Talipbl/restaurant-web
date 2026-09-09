@@ -26,4 +26,21 @@ public class ApiAllowListMiddleware_Tests
         nextCalled.ShouldBeFalse();
         context.Response.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
     }
+
+    [Fact]
+    public async Task Status_Endpoint_Should_Be_Allowed_On_BranchBox()
+    {
+        var middleware = new ApiAllowListMiddleware(Options.Create(new BranchBoxOptions()));
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/api/branchbox/status";
+        var nextCalled = false;
+
+        await middleware.InvokeAsync(context, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+
+        nextCalled.ShouldBeTrue();
+    }
 }

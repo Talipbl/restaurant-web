@@ -193,6 +193,12 @@ This produces `localhost-dev.pem` / `localhost-dev-key.pem` in `etc/dev-cert/` (
 BranchBox packages are signed release artifacts. The private RSA key must exist only in the
 release environment; a BranchBox installation receives only its public key.
 
+On normal startup BranchBox checks its schema before ABP starts background workers. A missing or
+empty database is migrated automatically as a first installation. If an existing database has
+pending migrations, startup fails deliberately: run the signed-package updater so it can stop
+writes, back up the database and roll back on failure. For a local development database, the
+explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migrate-database`.
+
 ```powershell
 # Example one-time release-key creation (store private.pem outside the repository)
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out private.pem

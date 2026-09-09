@@ -64,6 +64,18 @@ public class ReplayContractTests
     }
 
     [Fact]
+    public void Kasa_kapanis_girdileri_bulutta_farkli_hesaplanirsa_sessizce_kabul_edilmemeli()
+    {
+        var box = Json("""{"expectedCash":155,"difference":-5,"paymentBreakdown":{"cashAmount":40,"cardAmount":60,"mealCardAmount":0,"otherAmount":0,"cashTipTotal":5,"cashInMovementsTotal":10,"cashOutMovementsTotal":0,"tipsCountTowardCash":true}}""");
+        var cloud = Json("""{"expectedCash":150,"difference":0,"paymentBreakdown":{"cashAmount":40,"cardAmount":60,"mealCardAmount":0,"otherAmount":0,"cashTipTotal":5,"cashInMovementsTotal":10,"cashOutMovementsTotal":0,"tipsCountTowardCash":false}}""");
+
+        var exception = Should.Throw<BusinessException>(() =>
+            SyncReplayRegistry.ValidateResult(box, cloud, new()));
+
+        exception.Code.ShouldBe(SyncErrorCodes.ReplayResultMismatch);
+    }
+
+    [Fact]
     public void Ayni_zaman_veritabani_kind_bilgisini_kaybetse_de_eslesmeli()
     {
         var source = Json("""{"creationTime":"2026-09-06T01:02:03.1234567Z"}""");

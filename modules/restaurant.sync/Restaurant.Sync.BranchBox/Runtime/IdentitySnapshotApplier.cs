@@ -6,11 +6,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.EntityFrameworkCore;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.PermissionManagement;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.Timing;
@@ -40,17 +42,23 @@ namespace Restaurant.Sync.Runtime
         private readonly IDbContextProvider<IPermissionManagementDbContext> _permissionDbContextProvider;
         private readonly IRepository<UserPin, Guid> _userPinRepository;
         private readonly IClock _clock;
+        private readonly IDataFilter<IMultiTenant> _multiTenantFilter;
+        private readonly ICurrentTenant _currentTenant;
 
         public IdentitySnapshotApplier(
             IDbContextProvider<IIdentityDbContext> identityDbContextProvider,
             IDbContextProvider<IPermissionManagementDbContext> permissionDbContextProvider,
             IRepository<UserPin, Guid> userPinRepository,
-            IClock clock)
+            IClock clock,
+            IDataFilter<IMultiTenant> multiTenantFilter,
+            ICurrentTenant currentTenant)
         {
             _identityDbContextProvider = identityDbContextProvider;
             _permissionDbContextProvider = permissionDbContextProvider;
             _userPinRepository = userPinRepository;
             _clock = clock;
+            _multiTenantFilter = multiTenantFilter;
+            _currentTenant = currentTenant;
         }
 
         public async Task<int> ApplyAsync(
@@ -59,6 +67,13 @@ namespace Restaurant.Sync.Runtime
         {
             var identityDbContext = await _identityDbContextProvider.GetDbContextAsync();
             var applied = 0;
+            var tenantId = _currentTenant.Id;
+
+            // Eski kutu sürümleri mirror satırlarını TenantId=null yazmış olabilir. Normal
+            // tenant filtresi bu satırları gizler ve aynı PK ile yeniden INSERT denenmesine yol
+            // açar. Mirror kendi kapsamını kimliklerden açıkça kurduğu için burada filtresiz
+            // okuyup null satırları yapılandırılmış tenant'a geçirmek güvenli ve idempotenttir.
+            using var filterScope = _multiTenantFilter.Disable();
 
             // SIRA ÖNEMLİ: şubeler ve roller kullanıcılardan ÖNCE yazılır. Kullanıcı-rol ve
             // kullanıcı-şube atamaları bu satırlara yabancı anahtarla bağlı; ters sırada ilk
@@ -66,23 +81,25 @@ namespace Restaurant.Sync.Runtime
             if (snapshot.ContainsAuthorizationSet)
             {
                 applied += await MirrorOrganizationUnitsAsync(
-                    identityDbContext, snapshot.OrganizationUnits, cancellationToken);
-                applied += await MirrorRolesAsync(identityDbContext, snapshot.Roles, cancellationToken);
+                    identityDbContext, snapshot.OrganizationUnits, tenantId, cancellationToken);
+                applied += await MirrorRolesAsync(identityDbContext, snapshot.Roles, tenantId, cancellationToken);
+                applied += await AdoptAuthorizedUserTenantsAsync(
+                    identityDbContext, snapshot.AuthorizedUserIds, tenantId, cancellationToken);
             }
 
             foreach (var user in snapshot.Users)
             {
-                applied += await UpsertUserAsync(identityDbContext, user, cancellationToken);
-                applied += await UpsertPinAsync(user, cancellationToken);
+                applied += await UpsertUserAsync(identityDbContext, user, tenantId, cancellationToken);
+                applied += await UpsertPinAsync(user, tenantId, cancellationToken);
             }
 
             // İzinler ve pasifleştirme kullanıcılardan SONRA: izin kaydının anahtarı kullanıcı
             // kimliğidir ve pasifleştirme yerel kullanıcı satırlarını okur.
             if (snapshot.ContainsAuthorizationSet)
             {
-                applied += await MirrorPermissionGrantsAsync(snapshot.PermissionGrants, cancellationToken);
+                applied += await MirrorPermissionGrantsAsync(snapshot.PermissionGrants, tenantId, cancellationToken);
                 applied += await DeactivateUnauthorizedUsersAsync(
-                    identityDbContext, snapshot.AuthorizedUserIds, cancellationToken);
+                    identityDbContext, snapshot.AuthorizedUserIds, tenantId, cancellationToken);
             }
 
             return applied;
@@ -95,6 +112,7 @@ namespace Restaurant.Sync.Runtime
         private static async Task<int> UpsertUserAsync(
             IIdentityDbContext dbContext,
             IdentityUserSnapshotDto dto,
+            Guid? tenantId,
             CancellationToken cancellationToken)
         {
             var user = await dbContext.Users
@@ -126,8 +144,71 @@ namespace Restaurant.Sync.Runtime
 
             SyncRoleAssignments(user, dto.RoleIds);
             SyncOrganizationUnitAssignments(user, dto.OrganizationUnitIds);
+            AssignUserGraphToTenant(dbContext, user, tenantId);
 
             return 1;
+        }
+
+        /// <summary>
+        /// Kullanıcılar delta gelir, AuthorizedUserIds ise her tur tam gelir. Eski sürümün
+        /// TenantId=null yazdığı kullanıcı artık deltaya düşmese bile bu liste sayesinde
+        /// bulunur ve yerel tenant'a geçirilir.
+        /// </summary>
+        private async Task<int> AdoptAuthorizedUserTenantsAsync(
+            IIdentityDbContext dbContext,
+            List<Guid> authorizedUserIds,
+            Guid? tenantId,
+            CancellationToken cancellationToken)
+        {
+            if (tenantId == null || authorizedUserIds.Count == 0)
+            {
+                return 0;
+            }
+
+            var legacyUsers = await dbContext.Users
+                .Include(user => user.Roles)
+                .Include(user => user.OrganizationUnits)
+                .Where(user => user.TenantId == null && authorizedUserIds.Contains(user.Id))
+                .ToListAsync(cancellationToken);
+
+            foreach (var user in legacyUsers)
+            {
+                AssignUserGraphToTenant(dbContext, user, tenantId);
+                await AdoptPinTenantAsync(user.Id, tenantId, cancellationToken);
+            }
+
+            return legacyUsers.Count;
+        }
+
+        private static void AssignUserGraphToTenant(
+            IIdentityDbContext dbContext,
+            IdentityUser user,
+            Guid? tenantId)
+        {
+            EnsureTenantCanBeAdopted(user.TenantId, tenantId, nameof(IdentityUser), user.Id);
+            dbContext.Entry(user).Property(nameof(IdentityUser.TenantId)).CurrentValue = tenantId;
+
+            // ABP'nin bağlantı tabloları da IMultiTenant'tır. Eski mirror sürümünün null
+            // bıraktığı bağlantılar tenant filtresinde kaybolur; kullanıcı satırı görünse bile
+            // rol/şube koleksiyonları boş gelir.
+            foreach (var roleAssignment in user.Roles)
+            {
+                EnsureTenantCanBeAdopted(
+                    roleAssignment.TenantId, tenantId, nameof(IdentityUserRole), user.Id);
+                dbContext.Entry(roleAssignment)
+                    .Property(nameof(IdentityUserRole.TenantId)).CurrentValue = tenantId;
+            }
+
+            foreach (var organizationUnitAssignment in user.OrganizationUnits)
+            {
+                EnsureTenantCanBeAdopted(
+                    organizationUnitAssignment.TenantId,
+                    tenantId,
+                    nameof(IdentityUserOrganizationUnit),
+                    user.Id);
+                dbContext.Entry(organizationUnitAssignment)
+                    .Property(nameof(IdentityUserOrganizationUnit.TenantId)).CurrentValue = tenantId;
+            }
         }
 
         private static void SyncRoleAssignments(IdentityUser user, List<Guid> roleIds)
@@ -173,6 +254,7 @@ namespace Restaurant.Sync.Runtime
         /// </summary>
         private async Task<int> UpsertPinAsync(
             IdentityUserSnapshotDto dto,
+            Guid? tenantId,
             CancellationToken cancellationToken)
         {
             var existing = await _userPinRepository.FindAsync(dto.Id, cancellationToken: cancellationToken);
@@ -192,12 +274,20 @@ namespace Restaurant.Sync.Runtime
 
             if (existing == null)
             {
+                var created = new UserPin(dto.Id, dto.PinHash!, dto.PinSetAt ?? _clock.Now);
+                var pinDbContext = await _userPinRepository.GetDbContextAsync();
+                pinDbContext.Entry(created).Property(nameof(UserPin.TenantId)).CurrentValue = tenantId;
+
                 await _userPinRepository.InsertAsync(
-                    new UserPin(dto.Id, dto.PinHash!, dto.PinSetAt ?? _clock.Now),
+                    created,
                     autoSave: false,
                     cancellationToken);
                 return 1;
             }
+
+            EnsureTenantCanBeAdopted(existing.TenantId, tenantId, nameof(UserPin), existing.Id);
+            var existingPinDbContext = await _userPinRepository.GetDbContextAsync();
+            existingPinDbContext.Entry(existing).Property(nameof(UserPin.TenantId)).CurrentValue = tenantId;
 
             if (existing.PinHash == dto.PinHash)
             {
@@ -208,6 +298,22 @@ namespace Restaurant.Sync.Runtime
             await _userPinRepository.UpdateAsync(existing, autoSave: false, cancellationToken);
 
             return 1;
+        }
+
+        private async Task AdoptPinTenantAsync(
+            Guid userId,
+            Guid? tenantId,
+            CancellationToken cancellationToken)
+        {
+            var pin = await _userPinRepository.FindAsync(userId, cancellationToken: cancellationToken);
+            if (pin == null)
+            {
+                return;
+            }
+
+            EnsureTenantCanBeAdopted(pin.TenantId, tenantId, nameof(UserPin), pin.Id);
+            var pinDbContext = await _userPinRepository.GetDbContextAsync();
+            pinDbContext.Entry(pin).Property(nameof(UserPin.TenantId)).CurrentValue = tenantId;
         }
 
         /* ========================================
@@ -226,6 +332,7 @@ namespace Restaurant.Sync.Runtime
         private static async Task<int> MirrorOrganizationUnitsAsync(
             IIdentityDbContext dbContext,
             List<OrganizationUnitSnapshotDto> units,
+            Guid? tenantId,
             CancellationToken cancellationToken)
         {
             var applied = 0;
@@ -250,6 +357,10 @@ namespace Restaurant.Sync.Runtime
                     dbContext.Entry(existing).CurrentValues.SetValues(dto);
                 }
 
+                EnsureTenantCanBeAdopted(existing?.TenantId, tenantId, nameof(OrganizationUnit), dto.Id);
+                var tracked = existing ?? dbContext.OrganizationUnits.Local.Single(x => x.Id == dto.Id);
+                dbContext.Entry(tracked).Property(nameof(OrganizationUnit.TenantId)).CurrentValue = tenantId;
+
                 applied++;
             }
 
@@ -259,12 +370,15 @@ namespace Restaurant.Sync.Runtime
         private static async Task<int> MirrorRolesAsync(
             IIdentityDbContext dbContext,
             List<IdentityRoleSnapshotDto> roles,
+            Guid? tenantId,
             CancellationToken cancellationToken)
         {
             var applied = 0;
             var incomingIds = roles.Select(r => r.Id).ToList();
 
-            var local = await dbContext.Roles.ToListAsync(cancellationToken);
+            var local = await dbContext.Roles
+                .Where(role => role.TenantId == tenantId || (tenantId != null && role.TenantId == null))
+                .ToListAsync(cancellationToken);
 
             // Merkezde silinen rol FİZİKSEL olarak silinir: IdentityRole soft delete değildir,
             // "silindi" işaretlenecek bir alanı yoktur.
@@ -292,6 +406,10 @@ namespace Restaurant.Sync.Runtime
                     dbContext.Entry(existing).CurrentValues.SetValues(dto);
                 }
 
+                EnsureTenantCanBeAdopted(existing?.TenantId, tenantId, nameof(IdentityRole), dto.Id);
+                var tracked = existing ?? dbContext.Roles.Local.Single(x => x.Id == dto.Id);
+                dbContext.Entry(tracked).Property(nameof(IdentityRole.TenantId)).CurrentValue = tenantId;
+
                 applied++;
             }
 
@@ -304,6 +422,7 @@ namespace Restaurant.Sync.Runtime
         /// </summary>
         private async Task<int> MirrorPermissionGrantsAsync(
             List<PermissionGrantSnapshotDto> grants,
+            Guid? tenantId,
             CancellationToken cancellationToken)
         {
             var dbContext = await _permissionDbContextProvider.GetDbContextAsync();
@@ -313,11 +432,9 @@ namespace Restaurant.Sync.Runtime
                 .Select(g => (g.ProviderName, g.ProviderKey, g.Name))
                 .ToHashSet();
 
-            var local = await dbContext.PermissionGrants.ToListAsync(cancellationToken);
-            var localKeys = local
-                .Select(g => (g.ProviderName, g.ProviderKey, g.Name))
-                .ToHashSet();
-
+            var local = await dbContext.PermissionGrants
+                .Where(grant => grant.TenantId == tenantId || (tenantId != null && grant.TenantId == null))
+                .ToListAsync(cancellationToken);
             foreach (var stale in local.Where(g =>
                          !incoming.Contains((g.ProviderName, g.ProviderKey, g.Name))))
             {
@@ -325,13 +442,23 @@ namespace Restaurant.Sync.Runtime
                 applied++;
             }
 
-            foreach (var dto in grants.Where(g =>
-                         !localKeys.Contains((g.ProviderName, g.ProviderKey, g.Name))))
+            foreach (var dto in grants)
             {
-                await dbContext.PermissionGrants.AddAsync(
-                    new PermissionGrant(Guid.NewGuid(), dto.Name, dto.ProviderName, dto.ProviderKey),
-                    cancellationToken);
-                applied++;
+                var key = (dto.ProviderName, dto.ProviderKey, dto.Name);
+                var existing = local.FirstOrDefault(g =>
+                    (g.ProviderName, g.ProviderKey, g.Name) == key);
+
+                if (existing == null)
+                {
+                    var created = new PermissionGrant(Guid.NewGuid(), dto.Name, dto.ProviderName, dto.ProviderKey);
+                    dbContext.Entry(created).Property(nameof(PermissionGrant.TenantId)).CurrentValue = tenantId;
+                    await dbContext.PermissionGrants.AddAsync(created, cancellationToken);
+                    applied++;
+                }
+                else
+                {
+                    dbContext.Entry(existing).Property(nameof(PermissionGrant.TenantId)).CurrentValue = tenantId;
+                }
             }
 
             return applied;
@@ -347,10 +474,13 @@ namespace Restaurant.Sync.Runtime
         private static async Task<int> DeactivateUnauthorizedUsersAsync(
             IIdentityDbContext dbContext,
             List<Guid> authorizedUserIds,
+            Guid? tenantId,
             CancellationToken cancellationToken)
         {
             var stale = await dbContext.Users
-                .Where(u => u.IsActive && !authorizedUserIds.Contains(u.Id))
+                .Where(u => (u.TenantId == tenantId || (tenantId != null && u.TenantId == null))
+                            && u.IsActive
+                            && !authorizedUserIds.Contains(u.Id))
                 .ToListAsync(cancellationToken);
 
             foreach (var user in stale)
@@ -359,6 +489,19 @@ namespace Restaurant.Sync.Runtime
             }
 
             return stale.Count;
+        }
+
+        private static void EnsureTenantCanBeAdopted(
+            Guid? existingTenantId,
+            Guid? targetTenantId,
+            string entityName,
+            Guid entityId)
+        {
+            if (existingTenantId != null && existingTenantId != targetTenantId)
+            {
+                throw new InvalidOperationException(
+                    $"{entityName} '{entityId}' başka bir tenant'a ait; BranchBox kimlik mirror'u satırı devralamaz.");
+            }
         }
     }
 }

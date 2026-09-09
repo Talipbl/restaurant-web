@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp;
-using Volo.Abp.Application.Dtos;
 using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
@@ -36,13 +35,13 @@ namespace Restaurant.Shared.Controllers
             return await _cashSessionAppService.GetOpenForCurrentOrganizationUnitAsync();
         }
 
-        [HttpGet("{id}")]
+        [HttpGet("{id:guid}")]
         public async Task<CashSessionDto> GetAsync(Guid id)
         {
             return await _cashSessionAppService.GetAsync(id);
         }
 
-        [HttpGet("{cashSessionId}/movements")]
+        [HttpGet("{cashSessionId:guid}/movements")]
         public async Task<List<CashMovementDto>> GetMovementsAsync(Guid cashSessionId)
         {
             return await _cashSessionAppService.GetMovementsAsync(cashSessionId);
@@ -56,39 +55,18 @@ namespace Restaurant.Shared.Controllers
         }
 
         /// <summary>Oturumu kapatır; beklenen nakit sayılan nakitle karşılaştırılır.</summary>
-        [HttpPost("{id}/close")]
+        [HttpPost("{id:guid}/close")]
         public async Task<CashSessionDto> CloseAsync(Guid id, [FromBody] CloseCashSessionDto input)
         {
             return await _cashSessionAppService.CloseAsync(id, input);
         }
 
         /// <summary>Açık bir oturuma açıklaması zorunlu nakit giriş/çıkış hareketi ekler.</summary>
-        [HttpPost("{cashSessionId}/movements")]
+        [HttpPost("{cashSessionId:guid}/movements")]
         public async Task<CashMovementDto> AddMovementAsync(Guid cashSessionId, [FromBody] AddCashMovementDto input)
         {
             return await _cashSessionAppService.AddMovementAsync(cashSessionId, input);
         }
 
-        /// <summary>İş günü aralığındaki kapanmış oturumların mutabakat satırları.</summary>
-        [HttpGet("report")]
-        public async Task<PagedResultDto<CashSessionReportItemDto>> GetSessionReportAsync([FromQuery] GetCashSessionReportInput input)
-        {
-            return await _cashSessionAppService.GetSessionReportAsync(input);
-        }
-
-        /// <summary>Kasiyer ve vardiya bazında karşılaştırma.</summary>
-        [HttpGet("report/cashier-comparison")]
-        public async Task<List<CashierComparisonDto>> GetCashierComparisonAsync([FromQuery] GetCashSessionReportInput input)
-        {
-            return await _cashSessionAppService.GetCashierComparisonAsync(input);
-        }
-
-        /// <summary>Raporu tam liste olarak UTF-8 CSV'ye aktarır.</summary>
-        [HttpGet("report/export")]
-        public async Task<FileContentResult> ExportSessionReportAsync([FromQuery] GetCashSessionReportInput input)
-        {
-            var bytes = await _cashSessionAppService.ExportSessionReportAsync(input);
-            return File(bytes, "text/csv; charset=utf-8", $"kasa-mutabakat-{input.FromBusinessDate:yyyy-MM-dd}-{input.ToBusinessDate:yyyy-MM-dd}.csv");
-        }
     }
 }
