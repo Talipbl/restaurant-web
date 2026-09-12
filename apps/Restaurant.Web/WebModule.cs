@@ -158,8 +158,6 @@ namespace Restaurant.Web;
     typeof(AbpEntityFrameworkCoreSqlServerModule)
 )]
 [DependsOn(
-    // WebDbContext ve migration seti bu modülde; ABP DbContext'leri modül assembly'lerini
-    // tarayarak kaydettiği için bu bağımlılık ZORUNLUDUR (bkz. PersistenceModule).
     typeof(PersistenceModule),
     typeof(RecipeEntityFrameworkCoreModule),
     typeof(RecipeHttpApiModule),
@@ -183,13 +181,11 @@ namespace Restaurant.Web;
     typeof(SharedDomainModule),
     typeof(SharedApplicationContractsModule),
     typeof(SharedApplicationModule),
-    // bkz. REST-297 - PIN kurulumu ve oturum kilidi zorlamaları; kutu host'uyla AYNI sınıflar.
     typeof(SharedAspNetCoreModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(SharedHttpApiModule),
     typeof(DevicesApplicationModule),
     typeof(DevicesHttpApiModule),
-    // bkz. REST-296 - katalog senkronu bulut tarafında sunulur; kutu istemcidir.
     typeof(SyncApplicationModule),
     typeof(SyncHttpApiModule)
 )]

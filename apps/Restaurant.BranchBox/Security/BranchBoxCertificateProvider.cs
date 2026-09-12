@@ -3,18 +3,11 @@ using System.Security.Cryptography.X509Certificates;
 namespace Restaurant.BranchBox.Security;
 
 /// <summary>
-/// bkz. REST-307 - kutunun LAN sertifikasını diskten okur ve TLS el sıkışması sırasında verir.
-///
-/// <b>Neden her handshake'te dosyaya bakılıyor:</b> sertifika kutuda ÜRETİLMEZ; bulut yeniler ve
-/// senkron kanalından dosya olarak iner (kutuda ACME istemcisi, DNS API anahtarı veya cron
-/// yoktur — çalınan bir kutu bir sır daha az taşır). Dosya sessizce değiştiği için, sertifika
-/// başlangıçta bir kez okunsaydı yenileme ancak servis yeniden başlatılınca etkili olurdu; şube
-/// gece yarısı yeniden başlatılmaz ve sertifika bir gün sessizce eskir.
-///
-/// <b>Sertifika yoksa süreç AYAKTA kalır.</b> Açılışta patlamak cazip görünür ama kilitlenme
+/// LAN sertifikasını yöneten servis. Sertifika <see cref="BranchBoxOptions.CertificatePath"/>
+/// <para><b>Sertifika yoksa süreç ayakta kalır.</b> Açılışta patlamak cazip görünür ama kilitlenme
 /// üretir: sertifikayı indirecek olan senkron, ancak kutu çalışıyorken çalışır. Sertifikasız kutu
 /// TLS veremez (terminaller bağlanamaz) ama buluta ulaşıp sertifikasını alabilir ve kendi kendini
-/// onarır. Bu durum <see cref="GetStatus"/> üzerinden health'e yansır.
+/// onarır. Bu durum <see cref="GetStatus"/> üzerinden health'e yansır.</para>
 /// </summary>
 public sealed class BranchBoxCertificateProvider : IDisposable
 {
@@ -89,7 +82,6 @@ public sealed class BranchBoxCertificateProvider : IDisposable
         }
     }
 
-    /// <summary>Health ucunun ve REST-292 alarmlarının okuduğu sertifika durumu.</summary>
     public BranchBoxCertificateStatus GetStatus(DateTime utcNow)
     {
         if (!_options.HasCertificateConfiguration)

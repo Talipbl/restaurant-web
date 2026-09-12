@@ -12,33 +12,7 @@ using Volo.Abp.Users;
 namespace Restaurant.BranchBox.Middlewares;
 
 /// <summary>
-/// bkz. REST-297 - çevrimdışı oturum ömrü ve iptal edilmiş kullanıcı.
-///
-/// <para>
-/// İki soruyu her istekte sorar ve ikisi de yalnızca KUTUDA anlamlıdır:
-/// </para>
-///
-/// <list type="number">
-/// <item>
-/// <b>Bu kullanıcı hâlâ geçerli mi?</b> İptal, kimlik senkronuyla kullanıcıyı pasifleştirerek
-/// iniyor; ama pasifleşme AÇIK oturumu kendiliğinden düşürmez. ASP.NET'in güvenlik damgası
-/// doğrulaması varsayılan olarak 30 dakikada bir çalışır ve zaten damga değişmediği için
-/// pasifleşmeyi görmez. Bu yüzden kontrol burada, her istekte yapılıyor: aksi hâlde iptal
-/// edilen kasiyer vardiyayı sonuna kadar sürdürürdü.
-/// </item>
-/// <item>
-/// <b>Kullanıcı listesi ne kadar eski?</b> Kutu buluta
-/// <see cref="BranchBoxOptions.OfflineSessionLifetime"/> süresinden uzun süre ulaşamadıysa, o
-/// listeye güvenilmez: iptal haberinin gelmemiş olma ihtimali kabul edilemez hâle gelir.
-/// </item>
-/// </list>
-///
-/// <para>
-/// <b>Giriş/çıkış ucu ve auth bootstrap dışarıda.</b> Kullanıcının hatayı okuyup oturumunu
-/// kapatabilmesi gerekir; bootstrap ucu kapatılırsa istemci hiçbir şey render edemez ve mesaj
-/// da gösterilemez (FED-160'ta yaşanan sonsuz döngü). Yeni giriş ayrıca engellenir —
-/// o kontrol <c>BranchBoxSignInManager</c>'da, çünkü giriş ucu buradan muaf.
-/// </para>
+/// Kullanıcının geçerli bir kimliği olup olmadığını ve kutunun çevrimdışı oturum süresini aşmadığını denetler.
 /// </summary>
 public class BranchBoxSessionPolicyMiddleware : IMiddleware, ITransientDependency
 {

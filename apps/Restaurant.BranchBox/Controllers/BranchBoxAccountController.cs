@@ -8,18 +8,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.BranchBox.Controllers;
 
 /// <summary>
-/// bkz. REST-297 - kutunun kendi giriş uç noktası.
-///
-/// <para>
-/// Bulut host'undaki <c>/Account/Login</c> Razor akışının kutudaki karşılığı DEĞİL: kutuda
-/// Account modülü ve tema bilerek yok, arayüz <c>/app</c> altındaki React. Bu yüzden uç nokta
-/// JSON döner ve yönlendirme yapmaz.
-/// </para>
-///
-/// <para>
-/// Uç nokta <c>ApiAllowListMiddleware</c>'in listesinde olmak zorunda; listede olmayan yol
-/// kutuda 404'tür. Yani bu controller'ı yazmak tek başına onu erişilebilir yapmaz.
-/// </para>
+/// Kutu LAN'ında çalışan SPA'nın kullanıcı adı + PIN ile giriş yaptığı uç nokta.
 /// </summary>
 [Route("api/branchbox/account")]
 public class BranchBoxAccountController : AbpControllerBase
@@ -33,10 +22,6 @@ public class BranchBoxAccountController : AbpControllerBase
 
     /// <summary>
     /// Kullanıcı adı + PIN ile giriş. Başarılıysa kutunun çerezi set edilir.
-    ///
-    /// Denetim kaydı KAPALI: gövde PIN taşıyor ve ABP denetim kaydı istek gövdesini saklıyor.
-    /// Giriş denemelerinin ayrı bir denetim izi olacak (bkz. REST-297 → P5); o iz PIN'i değil
-    /// sonucu taşır.
     /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]

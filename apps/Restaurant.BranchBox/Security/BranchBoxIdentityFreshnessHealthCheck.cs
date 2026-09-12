@@ -5,20 +5,7 @@ using Restaurant.Sync.Runtime;
 namespace Restaurant.BranchBox.Security;
 
 /// <summary>
-/// bkz. REST-297 - kullanıcı listesinin tazeliğini health ucuna taşır.
-///
-/// <para>
-/// Story "bağlantısızken son bilinen durum geçerlidir ve bu durum yönetici ekranında görünür"
-/// diyor. Görünürlüğün kutu tarafındaki karşılığı burasıdır: yöneticinin sorabileceği tek
-/// nokta, kutu buluta ulaşamazken de cevap veren <c>/health</c>'tir.
-/// </para>
-///
-/// <para>
-/// <b>Bayatlık degraded, ömrün dolması unhealthy.</b> Ayrım sertifika kontrolündekiyle aynı
-/// mantıkta: bayat listeyle kutu hâlâ satıyor ve kendini onarabilir, onu "ölü" ilan etmek
-/// yanlış prosedürü tetikler. Çevrimdışı oturum ömrü dolduğunda ise kimse giriş yapamaz —
-/// şube fiilen durur, bu gerçekten unhealthy'dir.
-/// </para>
+/// Kullanıcı listesi tazeliğini kontrol eden sağlık denetimi. Bu denetim, BranchBox'ın çevrimdışı oturum açma yeteneğini etkileyen kullanıcı listesi senkronizasyon durumunu değerlendirir.
 /// </summary>
 public sealed class BranchBoxIdentityFreshnessHealthCheck : IHealthCheck
 {

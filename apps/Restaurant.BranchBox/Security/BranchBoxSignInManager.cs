@@ -2,36 +2,22 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Restaurant.Shared;
 using Restaurant.Shared.Entities;
-using Restaurant.Sync.Runtime;
-using Volo.Abp.Guids;
-using Volo.Abp.Uow;
 using Restaurant.Shared.Security;
 using Restaurant.Shared.Settings;
+using Restaurant.Sync.Runtime;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.Identity;
+using Volo.Abp.Guids;
 using Volo.Abp.Settings;
+using Volo.Abp.Uow;
 using IdentityUser = Volo.Abp.Identity.IdentityUser;
 
 namespace Restaurant.BranchBox.Security;
 
 /// <summary>
-/// bkz. REST-297 - kutuda yerel giriş.
-///
-/// <para>
-/// <b>Giriş PIN iledir, parola ile değil.</b> ADR kararı: <c>UserPin.PinHash</c> kutuya replike
-/// edilir, parola hash'i EDİLMEZ — çalınan bir kutu parola doğrulama materyali taşımamalıdır.
-/// Kutuda <c>PasswordSignInAsync</c> çağrılsaydı zaten her zaman başarısız olurdu, çünkü yerel
-/// kullanıcı satırında <c>PasswordHash</c> boştur.
-/// </para>
-///
-/// <para>
-/// <b>Deneme sınırı için ayrı bir ayar açılmadı</b>; oturum kilidinin
-/// <see cref="SharedSettings.MaxPinUnlockAttempts"/> ayarı kullanılıyor. Aynı sır, aynı tehdit
-/// ve aynı kullanıcı: ikisini ayrı eşiklerle yönetmek, yöneticinin birini sıkarken diğerini
-/// açık bıraktığını fark etmemesine yol açardı.
-/// </para>
+/// Kullanıcıyı PIN ile doğrulayan ve kutunun kendi çerezini veren servis. Başarısızlıkta istisna
+/// atar; çağıran uç nokta bunu hata koduna çevirir.
 /// </summary>
 public class BranchBoxSignInManager : ITransientDependency
 {
@@ -73,11 +59,6 @@ public class BranchBoxSignInManager : ITransientDependency
     /// <summary>
     /// Kullanıcıyı PIN ile doğrular ve kutunun kendi çerezini verir. Başarısızlıkta istisna
     /// atar; çağıran uç nokta bunu hata koduna çevirir.
-    /// </summary>
-    /// <summary>
-    /// Kullanıcıyı PIN ile doğrular ve kutunun kendi çerezini verir. Başarısızlıkta istisna
-    /// atar; çağıran uç nokta bunu hata koduna çevirir. Her deneme — başarılı ya da değil —
-    /// denetim izine yazılır.
     /// </summary>
     public virtual async Task<IdentityUser> SignInWithPinAsync(
         string userName,
@@ -158,22 +139,8 @@ public class BranchBoxSignInManager : ITransientDependency
     }
 
     /// <summary>
-    /// PIN doğrulamasını KENDİ iş biriminde koşturur.
-    ///
-    /// <para>
-    /// Sebep bir üretim hatasıydı: <c>VerifyPinAsync</c> başarısız deneme sayacını artırıp
-    /// <c>autoSave</c> ile yazıyor, ama hemen ardından atılan <c>BusinessException</c> isteğin
-    /// iş birimini geri alıyor ve <b>sayaç artışı da geri alınıyordu</b>. Yani deneme sınırı
-    /// üretimde hiç dolmuyor, PIN sınırsız denenebiliyordu. Testlerde görünmedi çünkü kutu test
-    /// host'u iş birimi işlemlerini kapatıyor (<c>AddAlwaysDisableUnitOfWorkTransaction</c>) —
-    /// yeşil test yanlış sebeple yeşildi.
-    /// </para>
-    ///
-    /// <para>
-    /// İşlemsiz ve ayrı bir iş birimi, sayacın dış iş biriminin kaderinden bağımsız kalıcı
-    /// olmasını sağlar. Aynı hata <c>UserSessionLockManager.UnlockWithPinAsync</c>'te de duruyor
-    /// (oturum kilidi açma yolu); orası bu story'nin kapsamı dışında ve ayrıca ele alınmalı.
-    /// </para>
+    /// Kendi iş biriminde PIN doğrulaması yapar. Başarısız denemelerin izi, isteğin iş birimi geri
+    /// alındığında da kalmalıdır. Aksi hâlde denetim izi yalnız başarılı girişleri gösterirdi.
     /// </summary>
     private async Task<bool> VerifyPinInOwnUnitOfWorkAsync(Guid userId, string pin)
     {
@@ -236,10 +203,7 @@ public class BranchBoxSignInManager : ITransientDependency
     }
 
     /// <summary>
-    /// Kullanıcıyı normalleştirilmiş adıyla arar. Normalleştirmeyi elle yapmak yerine ABP'nin
-    /// kullandığı <see cref="ILookupNormalizer"/> çağrılıyor: <c>NormalizedUserName</c> değerini
-    /// bulutta üreten de odur. Elle <c>ToUpperInvariant</c> yazmak Türkçe'de 'i' harfinde
-    /// ayrışma riski taşır (bkz. CLAUDE.md → Türkçe collation).
+    /// Kullanıcıyı kullanıcı adıyla bulur. Yoksa null döner. Normalleştirilmiş kullanıcı adıyla sorgular.
     /// </summary>
     private async Task<IdentityUser?> FindUserAsync(string userName)
     {

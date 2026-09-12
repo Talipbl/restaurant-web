@@ -3,13 +3,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace Restaurant.BranchBox.Security;
 
 /// <summary>
-/// bkz. REST-307 - LAN sertifikasının durumunu health ucuna taşır.
-///
-/// <b>Sertifikasızlık kutuyu "unhealthy" YAPMAZ, "degraded" yapar.</b> Ayrım kasıtlı: health ucu
-/// izlemenin kutuyu ayırt etme aracıdır (bkz. ADR → "internet yok" ile "kutuya ulaşılamıyor"
-/// farklı prosedür tetikler). Sertifikasız kutu hâlâ çalışıyor, buluta ulaşıyor ve sertifikasını
-/// indirip kendini onarabiliyor; onu "ölü" ilan etmek yanlış prosedürü tetiklerdi. Süresi dolmuş
-/// sertifika ise şubeyi fiilen durdurur — o da degraded değil, unhealthy'dir.
+/// LAN sertifikasının geçerliliğini denetleyen sağlık denetimi.
 /// </summary>
 public sealed class BranchBoxCertificateHealthCheck : IHealthCheck
 {

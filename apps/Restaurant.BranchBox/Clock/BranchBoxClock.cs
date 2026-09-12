@@ -8,7 +8,7 @@ using Restaurant.Sync.Outbox;
 namespace Restaurant.BranchBox.Clock;
 
 /// <summary>
-/// Bulut saatini monoton sayaçla ilerletir. Duvar saati geri alınsa bile satış zamanı geri gitmez.
+/// Bulut saatini monoton sayaçla ilerletir. Sistem saati geri alınsa bile satış zamanı geri gitmez.
 /// </summary>
 public sealed class BranchBoxClock : IBranchBoxClock
 {

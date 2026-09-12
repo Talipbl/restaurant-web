@@ -1,12 +1,11 @@
 namespace Restaurant.BranchBox.Security;
 
 /// <summary>
-/// bkz. REST-307 - kutunun LAN sertifikasının o anki durumu.
-///
+/// LAN sertifikasının o anki durumu.
 /// Sertifika kutuda üretilmediği ve bulut tarafından yenilendiği için, uzun süre çevrimdışı
 /// kalan bir kutunun sertifikası sessizce eskir. Sessizce eskiyen sertifika, bir sabah şubenin
-/// hiçbir terminalinin bağlanamaması demektir — bu yüzden kalan gün sayısı health'te görünür ve
-/// eşiğin altına düştüğünde uyarıya döner (alarm tarafı REST-292'ye ait).
+/// hiçbir terminalinin bağlanamaması demektir. Bu yüzden kalan gün sayısı health'te görünür ve
+/// eşiğin altına düştüğünde uyarıya döner.
 /// </summary>
 public sealed record BranchBoxCertificateStatus
 {
