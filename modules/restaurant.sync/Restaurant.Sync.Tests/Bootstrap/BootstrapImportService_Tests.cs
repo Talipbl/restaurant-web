@@ -70,6 +70,26 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// bkz. REST-320 - koşu, paketin kapsadığı son anı saklar. Manifest diskteki chunk'larla
+    /// birlikte silinebildiği için bu bilgi başka hiçbir yerde kalıcı değil; bulut da kutunun
+    /// "hangi ana kadar olan veriye sahip" olduğunu heartbeat'te buradan öğrenir.
+    /// </summary>
+    [Fact]
+    public async Task Import_should_persist_the_final_watermark_on_the_run()
+    {
+        await SeedSequencesAsync(NewSequence());
+
+        var watermark = new DateTime(2026, 9, 10, 5, 55, 0, DateTimeKind.Utc);
+        _client.Manifest.FinalWatermark = watermark;
+
+        BootstrapRun run = null!;
+        await WithUnitOfWorkAsync(async () => run = await _service.RunAsync(_boxId, null, _ouId));
+
+        await WithUnitOfWorkAsync(async () =>
+            (await _runRepository.GetAsync(run.Id)).FinalWatermark.ShouldBe(watermark));
+    }
+
     [Fact]
     public async Task Import_should_preserve_primary_keys()
     {

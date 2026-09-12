@@ -247,8 +247,16 @@ public static class InventoryDbContextModelCreatingExtensions
              * ======================================== */
 
             // StockTransaction -> Ingredient (many-to-one)
+            //
+            // bkz. REST-320 - ters navigasyon AÇIKÇA veriliyor. Parametresiz WithMany() "ters
+            // navigasyon yok" demek; Ingredient.StockTransactions koleksiyonu o zaman İKİNCİ bir
+            // ilişki olarak keşfediliyor ve EF modele gölge bir IngredientId1 yabancı anahtarı
+            // ekliyordu. Kolonu hiçbir migration üretmediği için model ile şema ayrışıyor:
+            // migration'larla kurulan TEMİZ bir veritabanında her StockTransaction sorgusu
+            // "Invalid column name 'IngredientId1'" ile düşüyor. Mevcut veritabanlarında kolon
+            // elle oluştuğu için hata yıllardır görünmedi.
             b.HasOne(x => x.Ingredient)
-                .WithMany()
+                .WithMany(x => x.StockTransactions)
                 .HasForeignKey(x => x.IngredientId)
                 .OnDelete(DeleteBehavior.Restrict); // Ingredient silinirse transaction silinmesin
 

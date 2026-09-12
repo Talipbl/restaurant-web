@@ -198,6 +198,40 @@ public class BootstrapCatalogAndStockExport_Tests : SyncIntegrationTestBase
      * YARDIMCILAR
      * ======================================== */
 
+    /// <summary>
+    /// bkz. REST-320 - <b>regresyon.</b> Bölümdeki tipler pakete kapsam tanımındaki sırayla
+    /// giriyor; yazma sırası ise yabancı anahtara uymak ZORUNDA. Katalogda <c>Department</c>
+    /// tanımın sonundaydı, oysa <c>ProductVariant</c> ona FK veriyor: gerçek SQL Server'da
+    /// aktarım FK ihlaliyle düşüyordu.
+    ///
+    /// <para>
+    /// Test sıralamayı doğrudan ölçüyor, içe aktarmayı değil — çünkü test host'unun SQLite'ı
+    /// yabancı anahtarları zorlamıyor ve davranışsal bir test tam da bu hatayı GÖREMEZ.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Catalog_types_should_be_written_in_foreign_key_order()
+    {
+        var targets = new List<(Type Type, List<BootstrapRow> Rows)>
+        {
+            (typeof(ProductVariant), new List<BootstrapRow>()),
+            (typeof(Department), new List<BootstrapRow>()),
+            (typeof(Product), new List<BootstrapRow>()),
+            (typeof(ProductCategory), new List<BootstrapRow>())
+        };
+
+        List<(Type Type, List<BootstrapRow> Rows)> ordered = null!;
+
+        await WithUnitOfWorkAsync(async () =>
+            ordered = await GetRequiredService<RowSectionImporter>().SortByDependencyAsync(targets));
+
+        var order = ordered.Select(x => x.Type).ToList();
+
+        order.IndexOf(typeof(Department)).ShouldBeLessThan(order.IndexOf(typeof(ProductVariant)));
+        order.IndexOf(typeof(Product)).ShouldBeLessThan(order.IndexOf(typeof(ProductVariant)));
+        order.IndexOf(typeof(ProductCategory)).ShouldBeLessThan(order.IndexOf(typeof(Product)));
+    }
+
     private async Task<BootstrapSectionPayload> ExportAsync(string section, DateTime? cutoff = null)
     {
         BootstrapSectionPayload payload = null!;

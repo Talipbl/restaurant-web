@@ -95,6 +95,7 @@ public sealed class BranchBoxCloudAgent
                 ClockBackwardJumpCount = telemetry.ClockBackwardJumpCount,
                 ClockLastBackwardJumpAt = telemetry.ClockLastBackwardJumpAt,
                 TerminalClockWarningCount = telemetry.TerminalClockWarningCount,
+                Bootstrap = telemetry.Bootstrap,
                 LastErrorSummary = telemetry.LastErrorSummary
             }, cancellationToken);
             var roundTrip = _timeProvider.GetElapsedTime(heartbeatStartedAt, _timeProvider.GetTimestamp());

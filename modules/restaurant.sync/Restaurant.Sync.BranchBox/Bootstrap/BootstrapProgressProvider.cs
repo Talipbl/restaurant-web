@@ -58,7 +58,14 @@ public class BootstrapProgressProvider : IBootstrapProgressProvider, ITransientD
             CurrentSectionName = run.Checkpoints
                 .Where(x => !x.IsApplied && x.DownloadedChunkCount > 0)
                 .Select(x => x.SectionName)
-                .FirstOrDefault()
+                .FirstOrDefault(),
+            FinalWatermark = run.FinalWatermark,
+
+            // Ayrı bir kolon tutulmuyor: "son ilerleme" checkpoint'lerin kendisinde zaten var ve
+            // ikinci bir sayaç iki kaynağın ayrışması demek olurdu.
+            LastAppliedAt = run.Checkpoints
+                .Where(x => x.AppliedAt.HasValue)
+                .Max(x => x.AppliedAt)
         };
     }
 }
@@ -89,4 +96,17 @@ public class BootstrapProgressDto
 
     /// <summary>İndirmesi başlamış ama henüz uygulanmamış bölüm; yoksa <c>null</c>.</summary>
     public string? CurrentSectionName { get; set; }
+
+    /// <summary>
+    /// bkz. REST-320 - paketin kapsadığı son an. Kutunun hangi ana kadar olan veriye sahip
+    /// olduğunu söyler; REST-320 öncesi açılmış koşularda <c>null</c>.
+    /// </summary>
+    public DateTime? FinalWatermark { get; set; }
+
+    /// <summary>
+    /// bkz. REST-320 - en son bölümün uygulandığı an. "Aktarım ilerliyor mu, takıldı mı"
+    /// sorusunu bu cevaplar: <see cref="StartedAt"/> eski ve bu değer de ilerlemiyorsa koşu
+    /// duruyordur.
+    /// </summary>
+    public DateTime? LastAppliedAt { get; set; }
 }

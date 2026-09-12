@@ -90,7 +90,14 @@ public static class BootstrapRowSerializer
     /// </summary>
     public static object Insert(DbContext dbContext, IEntityType entityType, BootstrapRow row)
     {
-        var entity = Activator.CreateInstance(entityType.ClrType, nonPublic: true)!;
+        // bkz. REST-320 - anahtar, nesne İZLEMEYE ALINMADAN önce yazılır. Sonradan yazmak
+        // (Add → ApplyValues) owned çocukların yabancı anahtarını kökün o anki GEÇİCİ anahtarına
+        // bağlıyor; anahtar sonradan değişince çocuklar başka bir sahibi gösterir hâle geliyor.
+        // Sahibiyle aynı satıra yazılan owned tekil referansta (table splitting, ör.
+        // TenantProfile.BillingAddress) bunun sonucu, aynı tabloya hem INSERT hem UPDATE
+        // planlanması ve UPDATE'in sıfır satır etkilemesiydi — hata "eşzamanlılık" kılığında
+        // geliyordu. Aynı kural owned koleksiyonlarda zaten uygulanıyor (bkz. CreateWithKey).
+        var entity = CreateWithKey(entityType, row);
         var entry = dbContext.Add(entity);
 
         ApplyValues(entry, row);
@@ -231,6 +238,19 @@ public static class BootstrapRowSerializer
                 var ownedEntry = dbContext.Entry(owned);
 
                 ApplyValues(ownedEntry, children[0]);
+
+                // bkz. REST-320 - owned tekil referans sahibiyle AYNI satıra yazılır (table
+                // splitting, ör. TenantProfile.BillingAddress → BillingAddress_* sütunları).
+                // Sahibi yeni ekleniyorsa çocuk da "eklenen" olmalıdır: değer yazmak onu
+                // Modified'a düşürüyor ve EF aynı tabloya hem UPDATE hem INSERT planlıyor.
+                // UPDATE önce gidince henüz var olmayan satırı 0 kez etkiliyor ve grup
+                // transaction'ı AbpDbConcurrencyException ile geri alınıyordu — belirti
+                // "eşzamanlılık" gibi görünüyor, oysa sıralama hatası.
+                if (entry.State == EntityState.Added && ownedEntry.State != EntityState.Added)
+                {
+                    ownedEntry.State = EntityState.Added;
+                }
+
                 ReplaceOwned(dbContext, ownedEntry, children[0]);
             }
         }

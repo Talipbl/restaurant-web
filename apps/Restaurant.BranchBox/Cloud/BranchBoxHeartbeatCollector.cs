@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Entities;
+using Restaurant.Devices.Enums;
 using Restaurant.Devices.Runtime;
 using Restaurant.Shared.Data;
+using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Runtime;
 using Restaurant.Sync.Outbox;
 using Volo.Abp.Domain.Repositories;
@@ -58,6 +61,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         var terminalClockWarningCount = 0;
         CatalogFreshnessDto? catalog = null;
         SyncCommandMetrics? commandMetrics = null;
+        BranchBoxBootstrapTelemetry? bootstrap = null;
 
         try
         {
@@ -99,6 +103,16 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
             _logger.LogWarning("Heartbeat için senkron komut kuyruğu okunamadı: {ExceptionType}", exception.GetType().Name);
         }
 
+        try
+        {
+            bootstrap = await GetBootstrapTelemetryAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errors.Add("Başlangıç aktarımı ilerlemesi okunamadı");
+            _logger.LogWarning("Heartbeat için aktarım ilerlemesi okunamadı: {ExceptionType}", exception.GetType().Name);
+        }
+
         AddSanitized(errors, catalog?.LastError, credential);
         AddSanitized(errors, commandMetrics?.LastError, credential);
         AddSanitized(errors, lastCloudError, credential);
@@ -128,9 +142,80 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
             ClockBackwardJumpCount = clock.BackwardJumpCount,
             ClockLastBackwardJumpAt = clock.LastBackwardJumpAt,
             TerminalClockWarningCount = Math.Max(0, terminalClockWarningCount),
+            Bootstrap = bootstrap,
             LastErrorSummary = errors.Count == 0 ? null : Truncate(string.Join("; ", errors), 1024)
         };
     }
+
+    /// <summary>
+    /// bkz. REST-320 - aktarım ilerlemesi buluta bildirilir: bulut bugün yalnız kutunun
+    /// <c>Ready</c> raporunu ve hata kodunu görüyor, aktarım SÜRERKEN hiçbir ilerleme göremiyor.
+    ///
+    /// <para>
+    /// <b>Kendi scope'unda okunuyor:</b> <c>BootstrapProgressProvider</c> repository'ye dokunuyor
+    /// ve koşu kaydı <c>IMultiOrganizationUnit</c> filtresine tabi. Heartbeat bir arka plan
+    /// worker'ından çağrılıyor, yani ortamda ne kiracı ne şube var — değiştirilmezse sorgu
+    /// filtreye takılıp koşuyu HİÇ bulamaz ve ilerleme sessizce sıfır görünürdü
+    /// (<c>GetTerminalMetricsAsync</c> ve <c>SyncCommandMetricsProvider</c> ile aynı desen).
+    /// </para>
+    /// </summary>
+    private async Task<BranchBoxBootstrapTelemetry?> GetBootstrapTelemetryAsync(
+        CancellationToken cancellationToken)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var provider = scope.ServiceProvider;
+        var currentTenant = provider.GetRequiredService<ICurrentTenant>();
+        var currentOu = provider.GetRequiredService<ICurrentOrganizationUnit>();
+        var uowManager = provider.GetRequiredService<IUnitOfWorkManager>();
+
+        BootstrapProgressDto progress;
+
+        using (currentTenant.Change(_boxOptions.TenantId))
+        {
+            currentOu.Change(_boxOptions.OrganizationUnitId);
+            using var uow = uowManager.Begin(requiresNew: true);
+            progress = await provider
+                .GetRequiredService<IBootstrapProgressProvider>()
+                .GetAsync(cancellationToken);
+            await uow.CompleteAsync();
+        }
+
+        // Kutuda hiç koşu yoksa alan HİÇ GÖNDERİLMEZ: "koşu yok" ile "sıfır ilerleme" farklı
+        // şeyler ve bulutta en son bilinen ilerlemenin üzerine sıfır yazmak yanıltıcı olurdu.
+        if (!progress.HasRun)
+        {
+            return null;
+        }
+
+        return new BranchBoxBootstrapTelemetry
+        {
+            PackageId = progress.PackageId,
+            RunStatus = MapRunStatus(progress.Status),
+            AppliedSectionCount = Math.Max(0, progress.AppliedSectionCount),
+            AppliedRecordCount = Math.Max(0, progress.AppliedRecordCount),
+            CurrentSectionName = progress.CurrentSectionName,
+            StartedAt = progress.StartedAt,
+            LastAppliedAt = progress.LastAppliedAt,
+            FinalWatermark = progress.FinalWatermark,
+            FailureCode = progress.FailureCode
+        };
+    }
+
+    /// <summary>
+    /// Sync modülünün koşu durumu, Devices modülünün karşılığına çevrilir: Devices, Sync'i
+    /// bilmez. Tanınmayan bir değer sessizce <c>null</c>'a düşmez — bulut "durum bilinmiyor"
+    /// ile "koşu yok"u ayırt edemezdi; bu yüzden bilinmeyen değer istisnayla yakalanır ve
+    /// çağıran onu hata özetine yazar.
+    /// </summary>
+    private static BranchBoxBootstrapRunStatus? MapRunStatus(BootstrapRunStatus? status) =>
+        status switch
+        {
+            null => null,
+            BootstrapRunStatus.Running => BranchBoxBootstrapRunStatus.Running,
+            BootstrapRunStatus.Completed => BranchBoxBootstrapRunStatus.Completed,
+            BootstrapRunStatus.Failed => BranchBoxBootstrapRunStatus.Failed,
+            _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Bilinmeyen aktarım koşu durumu.")
+        };
 
     private async Task<(int Count, int ClockWarningCount)> GetTerminalMetricsAsync()
     {
@@ -191,5 +276,9 @@ public sealed class BranchBoxHeartbeatSnapshot
     public int ClockBackwardJumpCount { get; init; }
     public DateTime? ClockLastBackwardJumpAt { get; init; }
     public int TerminalClockWarningCount { get; init; }
+
+    /// <summary>bkz. REST-320 - kutuda hiç aktarım koşusu yoksa <c>null</c>.</summary>
+    public BranchBoxBootstrapTelemetry? Bootstrap { get; init; }
+
     public string? LastErrorSummary { get; init; }
 }

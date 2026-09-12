@@ -106,6 +106,34 @@ namespace Restaurant.Devices.Enums
         }
     }
 
+    /// <summary>
+    /// bkz. REST-320 - kutunun bildirdiği başlangıç aktarımı KOŞUSUNUN durumu.
+    ///
+    /// <para>
+    /// <see cref="BranchBoxStatus"/> ile karıştırılmamalı: kutu durumu bulutun kendi durum
+    /// makinesidir, bu ise kutudaki koşunun o anki hâli. İkisi bilerek ayrı: koşu
+    /// <see cref="Failed"/> iken kutu hâlâ <c>Syncing</c> olabilir (kutu yeniden deneyecektir) —
+    /// "aktarım takıldı mı" sorusunu ancak bu alan cevaplar.
+    /// </para>
+    ///
+    /// <para>
+    /// Değerler <c>Restaurant.Sync</c> modülündeki <c>BootstrapRunStatus</c> ile aynı; tip
+    /// kopyalandı çünkü Devices modülü Sync'i bilmez ve bilmemelidir. Eşleme kutu tarafında,
+    /// heartbeat doldurulurken yapılır.
+    /// </para>
+    /// </summary>
+    public enum BranchBoxBootstrapRunStatus
+    {
+        /// <summary>İndiriliyor veya uygulanıyor.</summary>
+        Running = 1,
+
+        /// <summary>Bütün zorunlu bölümler uygulandı ve doğrulandı.</summary>
+        Completed = 2,
+
+        /// <summary>Başarısız; son doğrulanmış checkpoint'ten devam edilebilir.</summary>
+        Failed = 3
+    }
+
     /// <summary>BranchBox saat otoritesinin buluta bildirdiği sağlık durumu.</summary>
     public enum BranchBoxClockStatus
     {

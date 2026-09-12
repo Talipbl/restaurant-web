@@ -1,3 +1,4 @@
+using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Enums;
 using System;
 using System.ComponentModel.DataAnnotations;
@@ -25,6 +26,33 @@ namespace Restaurant.Devices.Dtos
 
         /// <summary>bkz. REST-319 - durumun en son değiştiği an ("ne zamandır bu durumda").</summary>
         public DateTime? BootstrapStateChangedAt { get; set; }
+
+        /* ----------------------------------------
+         * bkz. REST-320 - kutunun heartbeat ile bildirdiği aktarım ilerlemesi.
+         * Kutu bu alanları hiç göndermediyse (eski sürüm) hepsi boş/sıfırdır.
+         * ---------------------------------------- */
+
+        public Guid? BootstrapRunPackageId { get; set; }
+
+        public BranchBoxBootstrapRunStatus? BootstrapRunStatus { get; set; }
+
+        public int BootstrapRunAppliedSectionCount { get; set; }
+
+        public long BootstrapRunAppliedRecordCount { get; set; }
+
+        /// <summary>O an işlenen bölümün adı; bölüm İÇERİĞİ taşınmaz.</summary>
+        public string? BootstrapRunCurrentSectionName { get; set; }
+
+        public DateTime? BootstrapRunStartedAt { get; set; }
+
+        /// <summary>En son bölümün uygulandığı an; aktarımın takılıp takılmadığı buradan görülür.</summary>
+        public DateTime? BootstrapRunLastAppliedAt { get; set; }
+
+        /// <summary>Paketin kapsadığı son an.</summary>
+        public DateTime? BootstrapRunWatermark { get; set; }
+
+        /// <summary>Koşunun maskelenmiş hata kodu; <see cref="BootstrapFailureCode"/> ile aynı değildir.</summary>
+        public string? BootstrapRunFailureCode { get; set; }
 
         /// <summary>
         /// Kutunun son heartbeat'i eşiği aştıysa false. **Çevrimdışı olmak bozuk olmak değildir** —
@@ -232,6 +260,12 @@ namespace Restaurant.Devices.Dtos
 
         [StringLength(1024)]
         public string? LastErrorSummary { get; set; }
+
+        /// <summary>
+        /// bkz. REST-320 - başlangıç aktarımı ilerlemesi. <b>Eski sürüm kutu bunu göndermez</b>;
+        /// null gelmesi geçerli bir durumdur ve bulut bunu hataya çevirmez.
+        /// </summary>
+        public BranchBoxBootstrapTelemetry? Bootstrap { get; set; }
     }
 
     /// <summary>

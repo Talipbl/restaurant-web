@@ -1,4 +1,5 @@
 using Restaurant.Order.Entities;
+using Restaurant.Shared.Onboarding;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Entities;
 using Shouldly;
@@ -7,6 +8,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.MultiTenancy;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.Bootstrap;
@@ -123,6 +125,54 @@ public class BootstrapSerializationProbe_Tests : SyncIntegrationTestBase
 
             stored.Checkpoints.Select(x => x.SectionName).ShouldBe(new[] { "C" });
         });
+    }
+
+    /// <summary>
+    /// bkz. REST-320 - <b>owned TEKİL referans</b> (table splitting): <c>TenantProfile</c>'ın iki
+    /// adresi sahibiyle AYNI satıra, önekli sütunlara yazılır.
+    ///
+    /// <para>
+    /// Gerçek SQL Server koşusunda aktarım tam burada duruyordu: kök satırın INSERT'i adres
+    /// sütunlarını hiç içermiyor, owned entry ayrı bir <c>Added</c> komuta düşüyor ve
+    /// <c>AbpDbConcurrencyException</c> ("expected 1 row, actually 0") ile grup transaction'ı
+    /// geri alınıyordu. Belirti yanıltıcıydı: hata eşzamanlılık gibi görünüyor, oysa aynı satıra
+    /// iki kez yazma denemesi.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Owned_reference_sharing_the_owner_table_should_survive_the_row_round_trip()
+    {
+        var profileId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+
+        var profile = new TenantProfile(profileId, tenantId);
+        profile.SetBilling(
+            "fatura@ornek.test",
+            new Address("TR", "İstanbul", "Kadıköy", "Bağdat Cad. 1", "34710"),
+            isEInvoiceTaxpayer: true);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, typeof(TenantProfile));
+            var wire = OverTheWire(BootstrapRowSerializer.ToRow(dbContext.Entry(profile)));
+
+            BootstrapRowSerializer.Insert(dbContext, dbContext.Model.FindEntityType(typeof(TenantProfile))!, wire);
+            await dbContext.SaveChangesAsync();
+        });
+
+        // Profil kiracıya ait: okuma da kiracı bağlamında yapılır, yoksa satırı kiracı filtresi
+        // gizler (kutuda bu bağlamı bootstrap orkestratörü kuruyor).
+        using (GetRequiredService<ICurrentTenant>().Change(tenantId))
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var stored = await GetRequiredService<IRepository<TenantProfile, Guid>>().GetAsync(profileId);
+
+                stored.BillingAddress.City.ShouldBe("İstanbul");
+                stored.BillingAddress.PostalCode.ShouldBe("34710");
+                stored.IsEInvoiceTaxpayer.ShouldBeTrue();
+            });
+        }
     }
 
     private static BootstrapRun NewRun(Guid id) =>

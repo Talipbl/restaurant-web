@@ -1,3 +1,4 @@
+using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
@@ -258,6 +259,131 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
 
             (await _manager.IsOnlineAsync(box.Id)).ShouldBeTrue();
             (await _boxRepository.CountAsync(x => x.Id == box.Id)).ShouldBe(1);
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-320 - aktarım ilerlemesi buluta yazılır: yönetici ekranı "Syncing" rozetinin
+    /// ötesinde bölüm/kayıt ilerlemesini buradan görür.
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_Should_Record_Bootstrap_Progress()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            await _manager.EnrollAsync(box.Id, token);
+
+            var packageId = Guid.NewGuid();
+            var startedAt = DateTime.UtcNow.AddMinutes(-20);
+            var lastAppliedAt = DateTime.UtcNow.AddMinutes(-1);
+            var watermark = DateTime.UtcNow.AddMinutes(-25);
+
+            await _manager.RecordHeartbeatAsync(
+                box.Id,
+                "1.2.4",
+                "Windows 11",
+                queueDepth: 0,
+                terminalCount: 1,
+                null,
+                bootstrap: new BranchBoxBootstrapTelemetry
+                {
+                    PackageId = packageId,
+                    RunStatus = BranchBoxBootstrapRunStatus.Running,
+                    AppliedSectionCount = 7,
+                    AppliedRecordCount = 154_320,
+                    CurrentSectionName = "Orders",
+                    StartedAt = startedAt,
+                    LastAppliedAt = lastAppliedAt,
+                    FinalWatermark = watermark,
+                    FailureCode = null
+                });
+
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.BootstrapRunPackageId.ShouldBe(packageId);
+            stored.BootstrapRunStatus.ShouldBe(BranchBoxBootstrapRunStatus.Running);
+            stored.BootstrapRunAppliedSectionCount.ShouldBe(7);
+            stored.BootstrapRunAppliedRecordCount.ShouldBe(154_320);
+            stored.BootstrapRunCurrentSectionName.ShouldBe("Orders");
+            stored.BootstrapRunStartedAt.ShouldBe(startedAt);
+            stored.BootstrapRunLastAppliedAt.ShouldBe(lastAppliedAt);
+            stored.BootstrapRunWatermark.ShouldBe(watermark);
+            stored.BootstrapRunFailureCode.ShouldBeNull();
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-320 kabul kriteri 2 - REST-320 öncesi sürüm çalıştıran kutu telemetri
+    /// göndermez. Bu, bilinen ilerlemeyi SİLMEZ: null "ilerleme yok" değil "bilgi yok"tur ve
+    /// sıfırlamak ekranda aktarımı başa dönmüş gibi gösterirdi.
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_Without_Bootstrap_Should_Keep_Last_Known_Progress()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            await _manager.EnrollAsync(box.Id, token);
+
+            await _manager.RecordHeartbeatAsync(
+                box.Id,
+                "1.2.4",
+                "Windows 11",
+                queueDepth: 0,
+                terminalCount: 1,
+                null,
+                bootstrap: new BranchBoxBootstrapTelemetry
+                {
+                    RunStatus = BranchBoxBootstrapRunStatus.Running,
+                    AppliedSectionCount = 3,
+                    AppliedRecordCount = 40
+                });
+
+            // Eski sürüm kutunun gönderdiği heartbeat: bootstrap bölümü hiç yok.
+            await _manager.RecordHeartbeatAsync(
+                box.Id, "1.2.4", "Windows 11", queueDepth: 0, terminalCount: 1, null);
+
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.LastSeenAt.ShouldNotBeNull();
+            stored.BootstrapRunStatus.ShouldBe(BranchBoxBootstrapRunStatus.Running);
+            stored.BootstrapRunAppliedSectionCount.ShouldBe(3);
+            stored.BootstrapRunAppliedRecordCount.ShouldBe(40);
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-320 - kutunun bildirdiği metin kolon sınırını aşarsa KESİLİR, heartbeat
+    /// reddedilmez: uzun bir bölüm adı yüzünden bildirimi düşürmek kutuyu bulutun gözünde
+    /// sessizce çevrimdışı yapardı.
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_Should_Truncate_Oversized_Bootstrap_Text()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            await _manager.EnrollAsync(box.Id, token);
+
+            await _manager.RecordHeartbeatAsync(
+                box.Id,
+                "1.2.4",
+                "Windows 11",
+                queueDepth: 0,
+                terminalCount: 1,
+                null,
+                bootstrap: new BranchBoxBootstrapTelemetry
+                {
+                    RunStatus = BranchBoxBootstrapRunStatus.Failed,
+                    CurrentSectionName = new string('B', BranchBoxConsts.MaxSectionNameLength + 50),
+                    FailureCode = new string('K', BranchBoxConsts.MaxFailureCodeLength + 50)
+                });
+
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.BootstrapRunCurrentSectionName!.Length.ShouldBe(BranchBoxConsts.MaxSectionNameLength);
+            stored.BootstrapRunFailureCode!.Length.ShouldBe(BranchBoxConsts.MaxFailureCodeLength);
         });
     }
 

@@ -204,7 +204,14 @@ namespace Restaurant.Devices.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                if (!await _boxManager.ValidateCredentialAsync(input.BoxId, input.Credential))
+                // bkz. REST-320 - seviye AÇIKÇA Connectable. Varsayılan (Active) bırakılırsa
+                // bootstrap bekleyen kutu (Enrolled/Syncing/Failed) hiç heartbeat gönderemez:
+                // entity RecordHeartbeat'te bilerek yalnız EnsureConnectable() istiyor, ama istek
+                // entity'ye ulaşmadan burada reddediliyordu. Sonucu iki katmanlı ve sessizdi —
+                // aktarım ilerlemesi buluta hiç akmıyor, üstelik kutu aktivasyonu da öğrenemiyordu
+                // (aktivasyon kutuya heartbeat CEVABINDAKİ Status ile dönüyor).
+                if (!await _boxManager.ValidateCredentialAsync(
+                        input.BoxId, input.Credential, BranchBoxAccessLevel.Connectable))
                 {
                     return NotAccepted(isRevoked: false);
                 }
@@ -232,7 +239,11 @@ namespace Restaurant.Devices.Services
                     input.ClockRoundTripMilliseconds,
                     input.ClockBackwardJumpCount,
                     input.ClockLastBackwardJumpAt,
-                    input.TerminalClockWarningCount);
+                    input.TerminalClockWarningCount,
+
+                    // bkz. REST-320 - eski sürüm kutu bu bölümü göndermez; null geçmek geçerli
+                    // bir durumdur ve heartbeat yine kabul edilir (kabul kriteri 2).
+                    input.Bootstrap);
 
                 return new BranchBoxHeartbeatResultDto
                 {

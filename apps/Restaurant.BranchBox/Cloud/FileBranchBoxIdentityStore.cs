@@ -109,7 +109,8 @@ public sealed class FileBranchBoxIdentityStore : IBranchBoxIdentityStore
                 OrganizationUnitId = persisted.OrganizationUnitId,
                 Credential = _protector.Unprotect(persisted.ProtectedCredential),
                 ProvisionedAt = persisted.ProvisionedAt,
-                RevokedAt = persisted.RevokedAt
+                RevokedAt = persisted.RevokedAt,
+                ActivationPending = persisted.ActivationPending
             };
             Validate(identity);
             return identity;
@@ -134,7 +135,8 @@ public sealed class FileBranchBoxIdentityStore : IBranchBoxIdentityStore
             OrganizationUnitId = identity.OrganizationUnitId,
             ProtectedCredential = _protector.Protect(identity.Credential),
             ProvisionedAt = identity.ProvisionedAt,
-            RevokedAt = identity.RevokedAt
+            RevokedAt = identity.RevokedAt,
+            ActivationPending = identity.ActivationPending
         };
 
         try
@@ -190,5 +192,14 @@ public sealed class FileBranchBoxIdentityStore : IBranchBoxIdentityStore
         public string ProtectedCredential { get; init; } = string.Empty;
         public DateTime ProvisionedAt { get; init; }
         public DateTime? RevokedAt { get; init; }
+
+        /// <summary>
+        /// bkz. REST-320 - kutunun yazma otoritesini BEKLEDİĞİ bilgisi. Alan dosyada tutulmazsa
+        /// her okuma <c>false</c> döner: kurulum ekranı hiç açılmaz (satış ekranı aktarım
+        /// bitmeden gelir) ve <c>BootstrapOrchestrator</c> aktarımı hiç başlatmaz. Eski
+        /// dosyalarda alan yoktur ve <c>false</c> okunur — aktif kutular için doğru değer;
+        /// bekleyen kutu ilk heartbeat cevabıyla kendini düzeltir.
+        /// </summary>
+        public bool ActivationPending { get; init; }
     }
 }

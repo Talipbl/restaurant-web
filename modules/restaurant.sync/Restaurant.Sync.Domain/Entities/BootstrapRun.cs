@@ -50,6 +50,15 @@ namespace Restaurant.Sync.Entities
         public string? FailureCode { get; private set; }
 
         /// <summary>
+        /// bkz. REST-320 - paketin kapsadığı son an (<c>manifest.FinalWatermark</c>). Kutu delta
+        /// kanallarının <c>Since</c> damgasını buradan kurar; buluta da heartbeat ile bildirilir,
+        /// çünkü "kutu hangi ana kadar olan veriye sahip" sorusunun tek cevabı budur. Manifestin
+        /// kendisi diskteki chunk'larla birlikte silinebildiği için koşuda saklanıyor.
+        /// Eski koşularda (REST-320 öncesi) <c>null</c>.
+        /// </summary>
+        public DateTime? FinalWatermark { get; private set; }
+
+        /// <summary>
         /// Bölüm bazında ilerleme. Owned koleksiyon: checkpoint'in koşudan ayrı bir yaşamı yoktur.
         /// </summary>
         public ICollection<BootstrapCheckpoint> Checkpoints { get; private set; }
@@ -64,7 +73,8 @@ namespace Restaurant.Sync.Entities
             Guid organizationUnitId,
             int protocolVersion,
             string schemaVersion,
-            DateTime startedAt) : base(id)
+            DateTime startedAt,
+            DateTime? finalWatermark = null) : base(id)
         {
             PackageId = packageId;
             BranchBoxId = branchBoxId;
@@ -72,6 +82,7 @@ namespace Restaurant.Sync.Entities
             ProtocolVersion = protocolVersion;
             SchemaVersion = Check.NotNullOrWhiteSpace(schemaVersion, nameof(schemaVersion), BootstrapRunConsts.MaxSchemaVersionLength);
             StartedAt = startedAt;
+            FinalWatermark = finalWatermark;
             Status = BootstrapRunStatus.Running;
         }
 
@@ -112,6 +123,16 @@ namespace Restaurant.Sync.Entities
             FailureCode = null;
             Status = BootstrapRunStatus.Running;
             StartedAt = now;
+        }
+
+        /// <summary>
+        /// bkz. REST-320 - koşu REST-320 öncesinde açılmışsa watermark boştur; paket aynı olduğu
+        /// için manifestteki değer sonradan doldurulabilir. Dolu bir değer <b>değiştirilmez</b>:
+        /// koşunun kapsadığı an, koşuyu açan manifeste aittir.
+        /// </summary>
+        public void EnsureFinalWatermark(DateTime finalWatermark)
+        {
+            FinalWatermark ??= finalWatermark;
         }
 
         public void MarkCompleted(DateTime now)

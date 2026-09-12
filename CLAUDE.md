@@ -163,6 +163,37 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   değerlerini taşır. Identity'ye dokunan her migration'dan sonra
   `dotnet ef migrations script <önceki> <bu>` ile SQL'i üret ve oku; gerekirse elle yaz (yeni sütun →
   doldur → eskiyi düşür). Emsal: `REST319_ModifierSelection_ValueObject`.
+- **Migration betiği sütunu ekleyip AYNI batch'te dolduramaz.** `AddColumn` + ardından `Sql("UPDATE …
+  SET [YeniSütun] …")` yazan bir migration `database update` ile sorunsuz geçer (EF her komutu ayrı
+  gönderir), ama `dotnet ef migrations script` çıktısı tek batch olduğu için SQL Server betiği
+  derlerken *"Invalid column name"* verir — yani **uygulamayla deploy eden görmez, betikle deploy
+  eden çuvallar**. Backfill'i `EXEC(N'…')` içine al (emsal: `REST319_ModifierSelection_ValueObject`
+  doğru, `REST319_BranchBox_Activation_State` yanlış). Kolon ekleyen + dolduran her migration'dan
+  sonra betiği üretip çalıştırarak dene.
+- **Modelde olup hiçbir migration'ın üretmediği sütun, ancak TEMİZ veritabanında patlar.** EF,
+  `HasOne(x => x.Y).WithMany()` (parametresiz) yazıldığında karşı taraftaki koleksiyonu
+  (`Y.Xs`) İKİNCİ bir ilişki sanıp gölge `YId1` yabancı anahtarı ekler. Sütun mevcut
+  veritabanlarında elle oluşmuşsa yıllarca fark edilmez; migration'larla kurulan yeni bir
+  veritabanında (kutu!) o tabloya yapılan HER sorgu *"Invalid column name 'YId1'"* ile düşer.
+  Ters navigasyon varsa `WithMany(x => x.Xs)` ile açıkça bağla. Emsal:
+  `StockTransaction.Ingredient` (REST-320).
+- **Kök entity'nin anahtarını `dbContext.Add`'den ÖNCE yaz.** Sonradan yazmak (Add → değer atama)
+  owned çocukların yabancı anahtarını kökün o anki GEÇİCİ anahtarına bağlar; anahtar değişince
+  çocuklar başka sahibi gösterir. Sahibiyle aynı satıra yazılan owned tekil referansta (table
+  splitting, ör. `TenantProfile.BillingAddress` → `BillingAddress_*`) sonuç, aynı tabloya hem INSERT
+  hem UPDATE planlanması ve UPDATE'in sıfır satır etkilemesidir — hata `AbpDbConcurrencyException`
+  kılığında gelir, oysa eşzamanlılıkla ilgisi yoktur (bkz. `BootstrapRowSerializer.Insert`).
+- **Tip başına ayrı `SaveChanges` yapıyorsan yabancı anahtar sırasını SEN kurmalısın.** Tek
+  `SaveChanges` içinde EF komutları FK'ye göre sıralar; her tipi ayrı kaydeden bir yazım yolunda
+  (bootstrap: `IDENTITY_INSERT` oturumda tek tabloda açık kalabildiği için mecburen böyle) bu
+  güvence yoktur ve bağımlı tip önce yazılırsa FK ihlaliyle düşer. **Testler göstermez:** test
+  host'unun SQLite'ı yabancı anahtarları zorlamıyor. Emsal: `RowSectionImporter.SortByDependencyAsync`.
+- **Arka plan worker'ında repository okuması kiracı/şube bağlamı İSTER.** `CreateScope` +
+  `ICurrentTenant.Change` + `ICurrentOrganizationUnit.Change` + UoW kurulmazsa `IMultiOrganizationUnit`
+  filtresi satırı gizler ve sorgu "yok" der. Belirti yazma tarafında patlar: "aynı paket için ikinci
+  koşu açılmaz" gibi bir kural sessizce çalışmaz, her tur yeni satır eklemeye çalışıp unique index'e
+  çarpar; üstelik hata yolunda durumu yazan kod da aynı sebeple kaydı bulamayıp **asıl istisnayı
+  örter**. Desen: `SyncCommandMetricsProvider`, `BootstrapOrchestrator.RunOnceAsync`.
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
 - **Tenant resolver:** `AddDomainTenantResolver` kendini `Insert(1)` ile araya sokar;

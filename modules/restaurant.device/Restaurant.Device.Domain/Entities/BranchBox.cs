@@ -1,3 +1,4 @@
+using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Enums;
 using Restaurant.Shared.Organizations;
 using System;
@@ -106,6 +107,37 @@ namespace Restaurant.Devices.Entities
 
         /// <summary>Durumun en son değiştiği an; yönetim ekranı "ne zamandır bu durumda" sorusunu buradan cevaplar.</summary>
         public DateTime? BootstrapStateChangedAt { get; private set; }
+
+        /* ----------------------------------------
+         * KUTUNUN BİLDİRDİĞİ AKTARIM İLERLEMESİ (bkz. REST-320)
+         *
+         * Yukarıdaki BootstrapFailureCode/BootstrapStateChangedAt bulutun KENDİ durum
+         * makinesinden yazılır; buradakiler kutunun heartbeat'iyle gelir. Ayrı tutulmalarının
+         * sebebi: kutu koşusu Failed olup yeniden denerken bulut durumu hâlâ Syncing'dir ve
+         * ikisini aynı alana yazmak durum makinesini bozardı.
+         * ---------------------------------------- */
+
+        public Guid? BootstrapRunPackageId { get; private set; }
+
+        public BranchBoxBootstrapRunStatus? BootstrapRunStatus { get; private set; }
+
+        public int BootstrapRunAppliedSectionCount { get; private set; }
+
+        public long BootstrapRunAppliedRecordCount { get; private set; }
+
+        /// <summary>O an işlenen bölümün ADI; bölüm içeriği veya kişisel veri taşımaz.</summary>
+        public string? BootstrapRunCurrentSectionName { get; private set; }
+
+        public DateTime? BootstrapRunStartedAt { get; private set; }
+
+        /// <summary>En son bölümün uygulandığı an; ilerleme durduysa bu değer de durur.</summary>
+        public DateTime? BootstrapRunLastAppliedAt { get; private set; }
+
+        /// <summary>Kutudaki paketin kapsadığı son an.</summary>
+        public DateTime? BootstrapRunWatermark { get; private set; }
+
+        /// <summary>Kutunun bildirdiği koşu hatasının maskelenmiş kodu.</summary>
+        public string? BootstrapRunFailureCode { get; private set; }
 
         protected BranchBox() { }
 
@@ -261,7 +293,8 @@ namespace Restaurant.Devices.Entities
             long? clockRoundTripMilliseconds = null,
             int clockBackwardJumpCount = 0,
             DateTime? clockLastBackwardJumpAt = null,
-            int terminalClockWarningCount = 0)
+            int terminalClockWarningCount = 0,
+            BranchBoxBootstrapTelemetry? bootstrap = null)
         {
             // bkz. REST-319 - heartbeat Active'e bağlı DEĞİLDİR: bootstrap sırasındaki kutu da
             // sağlığını ve ilerlemesini bildirmek zorundadır, yoksa yönetim ekranı Syncing/Failed
@@ -291,6 +324,41 @@ namespace Restaurant.Devices.Entities
             ClockBackwardJumpCount = clockBackwardJumpCount;
             ClockLastBackwardJumpAt = clockLastBackwardJumpAt;
             TerminalClockWarningCount = terminalClockWarningCount;
+
+            // bkz. REST-320 - eski sürüm kutu bu bölümü hiç göndermez. Null gelmesi "ilerleme
+            // yok" DEĞİL "bilgi yok" demektir; en son bilinen ilerlemeyi silmiyoruz, çünkü
+            // silmek ekranda aktarımı başa dönmüş gibi gösterirdi.
+            if (bootstrap == null)
+            {
+                return;
+            }
+
+            BootstrapRunPackageId = bootstrap.PackageId;
+            BootstrapRunStatus = bootstrap.RunStatus;
+            BootstrapRunAppliedSectionCount = bootstrap.AppliedSectionCount;
+            BootstrapRunAppliedRecordCount = bootstrap.AppliedRecordCount;
+            BootstrapRunCurrentSectionName = Truncate(
+                bootstrap.CurrentSectionName, BranchBoxConsts.MaxSectionNameLength);
+            BootstrapRunStartedAt = bootstrap.StartedAt;
+            BootstrapRunLastAppliedAt = bootstrap.LastAppliedAt;
+            BootstrapRunWatermark = bootstrap.FinalWatermark;
+            BootstrapRunFailureCode = Truncate(
+                bootstrap.FailureCode, BranchBoxConsts.MaxFailureCodeLength);
+        }
+
+        /// <summary>
+        /// Kutunun bildirdiği metin alanları kolon sınırını aşarsa kesilir. Heartbeat bir
+        /// doğrulama noktası değil: uzun bir bölüm adı yüzünden bildirimi reddetmek, kutuyu
+        /// bulutun gözünde sessizce çevrimdışı yapardı.
+        /// </summary>
+        private static string? Truncate(string? value, int maximumLength)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            return value.Length <= maximumLength ? value : value[..maximumLength];
         }
 
         /// <summary>
@@ -397,6 +465,13 @@ namespace Restaurant.Devices.Entities
 
         /// <summary>Maskelenmiş bootstrap hata kodu; serbest metin için değil (bkz. REST-319).</summary>
         public const int MaxFailureCodeLength = 128;
+
+        /// <summary>
+        /// bkz. REST-320 - kutunun bildirdiği bölüm adı. Sync tarafındaki
+        /// <c>BootstrapRunConsts.MaxSectionNameLength</c> ile aynı; iki modül birbirini bilmediği
+        /// için sabit burada da tanımlı.
+        /// </summary>
+        public const int MaxSectionNameLength = 128;
 
         public const int MaxDriverKeyLength = 64;
 

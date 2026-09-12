@@ -4,6 +4,7 @@ using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap.Payloads;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -68,6 +69,14 @@ public class RowSectionImporter : ITransientDependency
             targets.Add((ResolveAllowedType(sectionName, typeName), rows));
         }
 
+        // bkz. REST-320 - tipler paketteki sırayla DEĞİL, yabancı anahtar bağımlılığına göre
+        // yazılır. Her tip kendi SaveChanges'inde yazıldığı için (IDENTITY_INSERT bir oturumda
+        // tek tabloda açık kalabiliyor) EF'in kendi komut sıralaması devreye giremiyor: kapsam
+        // tanımında Department listenin sonundaydı ve ona FK veren ProductVariant önce yazılıp
+        // gerçek SQL Server'da FK ihlaliyle düşüyordu. Test host'unda görünmedi çünkü SQLite
+        // yabancı anahtarları varsayılan olarak zorlamıyor.
+        targets = await SortByDependencyAsync(targets);
+
         var applied = 0L;
 
         // Soft-delete filtresi kapalı: silinmiş bir satır mevcutken Find onu göremez, importer
@@ -106,6 +115,83 @@ public class RowSectionImporter : ITransientDependency
         }
 
         return applied;
+    }
+
+    /// <summary>
+    /// bkz. REST-320 - bölümdeki tipleri yabancı anahtar bağımlılığına göre sıralar: bir tipin
+    /// FK verdiği tip ondan ÖNCE yazılır. Owned çocukların yabancı anahtarları da köke sayılır
+    /// (ör. <c>OrderLine</c> → <c>ProductVariant</c>).
+    ///
+    /// <para>
+    /// Bölümün dışında kalan tipler bağımlılık sayılmaz: onlar ya daha önceki bir bölümde
+    /// yazılmıştır ya da kutuda zaten vardır. Çözülemeyen bir döngü kalırsa (karşılıklı FK)
+    /// kalan tipler paketteki sırasıyla yazılır — sıralama bir iyileştirmedir, kapı değil.
+    /// </para>
+    /// </summary>
+    public async Task<List<(Type Type, List<BootstrapRow> Rows)>> SortByDependencyAsync(
+        List<(Type Type, List<BootstrapRow> Rows)> targets)
+    {
+        var dependencies = new Dictionary<Type, HashSet<Type>>();
+
+        foreach (var (type, _) in targets)
+        {
+            var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(_serviceProvider, type);
+            dependencies[type] = CollectPrincipals(dbContext.Model.FindEntityType(type)!, type);
+        }
+
+        var remaining = new List<(Type Type, List<BootstrapRow> Rows)>(targets);
+        var ordered = new List<(Type Type, List<BootstrapRow> Rows)>(targets.Count);
+        var written = new HashSet<Type>();
+
+        while (remaining.Count > 0)
+        {
+            var ready = remaining
+                .Where(x => dependencies[x.Type].All(d => written.Contains(d) || !dependencies.ContainsKey(d)))
+                .ToList();
+
+            if (ready.Count == 0)
+            {
+                ordered.AddRange(remaining);
+                break;
+            }
+
+            foreach (var target in ready)
+            {
+                ordered.Add(target);
+                written.Add(target.Type);
+                remaining.Remove(target);
+            }
+        }
+
+        return ordered;
+    }
+
+    /// <summary>Tipin (owned çocukları dâhil) FK verdiği kök tipler; kendine referans sayılmaz.</summary>
+    private static HashSet<Type> CollectPrincipals(IEntityType entityType, Type root)
+    {
+        var principals = new HashSet<Type>();
+
+        Collect(entityType);
+
+        return principals;
+
+        void Collect(IEntityType current)
+        {
+            foreach (var foreignKey in current.GetForeignKeys())
+            {
+                var principal = foreignKey.PrincipalEntityType;
+
+                if (!principal.IsOwned() && principal.ClrType != root)
+                {
+                    principals.Add(principal.ClrType);
+                }
+            }
+
+            foreach (var navigation in current.GetNavigations().Where(n => n.TargetEntityType.IsOwned()))
+            {
+                Collect(navigation.TargetEntityType);
+            }
+        }
     }
 
     private Type ResolveAllowedType(string sectionName, string typeName)

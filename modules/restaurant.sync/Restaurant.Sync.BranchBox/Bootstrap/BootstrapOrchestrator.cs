@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.Identity;
+using Restaurant.Shared.Data;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
 using Restaurant.Sync.Runtime;
@@ -10,6 +11,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Sync.Bootstrap;
 
@@ -36,6 +38,8 @@ public class BootstrapOrchestrator : ITransientDependency
     private readonly BootstrapImportService _importService;
     private readonly IBootstrapClient _client;
     private readonly BootstrapSyncOptions _options;
+    private readonly ICurrentTenant _currentTenant;
+    private readonly ICurrentOrganizationUnit _currentOrganizationUnit;
 
     public ILogger<BootstrapOrchestrator> Logger { get; set; }
 
@@ -44,13 +48,17 @@ public class BootstrapOrchestrator : ITransientDependency
         IdentitySyncService identitySyncService,
         BootstrapImportService importService,
         IBootstrapClient client,
-        IOptions<BootstrapSyncOptions> options)
+        IOptions<BootstrapSyncOptions> options,
+        ICurrentTenant currentTenant,
+        ICurrentOrganizationUnit currentOrganizationUnit)
     {
         _identityStore = identityStore;
         _identitySyncService = identitySyncService;
         _importService = importService;
         _client = client;
         _options = options.Value;
+        _currentTenant = currentTenant;
+        _currentOrganizationUnit = currentOrganizationUnit;
 
         Logger = NullLogger<BootstrapOrchestrator>.Instance;
     }
@@ -81,6 +89,25 @@ public class BootstrapOrchestrator : ITransientDependency
             return BootstrapOrchestrationResult.NotNeeded();
         }
 
+        // bkz. REST-320 - tur, kutunun kiracı ve şube bağlamında koşmak ZORUNDA. Arka plan
+        // worker'ında ortamda ne kiracı ne şube var; bağlam kurulmazsa koşu kaydının kendisi
+        // IMultiOrganizationUnit filtresine takılıp GÖRÜNMEZ oluyor. Belirti yanıltıcıydı:
+        // "aynı paket için ikinci koşu açılmaz" kuralı sessizce çalışmıyor, her tur yeni koşu
+        // eklemeye çalışıyor ve unique index'e (TenantId, PackageId) çarpıyordu; hata yolunda
+        // durumu yazan MarkRunFailedAsync de aynı sebeple koşuyu bulamayıp ASIL istisnayı
+        // örtüyordu. Kiracı ayrıca koşu satırına da yazılır — kutuda TenantId null kalmamalı.
+        using (_currentTenant.Change(NormalizeTenantId(identity.TenantId)))
+        {
+            _currentOrganizationUnit.Change(identity.OrganizationUnitId);
+
+            return await RunChannelsAsync(identity, cancellationToken);
+        }
+    }
+
+    private async Task<BootstrapOrchestrationResult> RunChannelsAsync(
+        BranchBoxIdentity identity,
+        CancellationToken cancellationToken)
+    {
         var isIdentityComplete = await RunIdentityChannelToCompletionAsync(cancellationToken);
 
         var run = await _importService.RunAsync(

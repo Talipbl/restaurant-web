@@ -36,6 +36,35 @@ namespace Restaurant.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<long>("BootstrapRunAppliedRecordCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("BootstrapRunAppliedSectionCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BootstrapRunCurrentSectionName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("BootstrapRunFailureCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("BootstrapRunLastAppliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("BootstrapRunPackageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("BootstrapRunStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("BootstrapRunStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("BootstrapRunWatermark")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("BootstrapStateChangedAt")
                         .HasColumnType("datetime2");
 
@@ -1390,9 +1419,6 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid>("IngredientId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("IngredientId1")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1432,8 +1458,6 @@ namespace Restaurant.Persistence.Migrations
 
                     b.HasIndex("IngredientId")
                         .HasDatabaseName("IX_StockTransactions_IngredientId");
-
-                    b.HasIndex("IngredientId1");
 
                     b.HasIndex("OrderLineId")
                         .HasDatabaseName("IX_StockTransactions_OrderLineId");
@@ -5079,6 +5103,9 @@ namespace Restaurant.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<DateTime?>("FinalWatermark")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -7961,14 +7988,10 @@ namespace Restaurant.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Restaurant.Inventory.Entities.Ingredient", "Ingredient")
-                        .WithMany()
+                        .WithMany("StockTransactions")
                         .HasForeignKey("IngredientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Restaurant.Inventory.Entities.Ingredient", null)
-                        .WithMany("StockTransactions")
-                        .HasForeignKey("IngredientId1");
 
                     b.Navigation("Ingredient");
                 });

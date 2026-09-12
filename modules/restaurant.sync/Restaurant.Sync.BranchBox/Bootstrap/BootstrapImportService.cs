@@ -146,7 +146,21 @@ public class BootstrapImportService : ITransientDependency
 
     private async Task EnsureSchemaMatchesAsync(BranchBootstrapManifestDto manifest)
     {
-        var localSchema = await _schemaVersionProvider.GetAsync();
+        // bkz. REST-320 - şema sürümü EF migration geçmişinden, yani bir DbContext üzerinden
+        // okunuyor; ABP DbContext'i iş birimi DIŞINDA kurmayı reddediyor. Import, arka plan
+        // worker'ının turundan çağrıldığı için ortamda iş birimi YOKTUR: kontrol
+        // "A DbContext can only be created inside a unit of work!" ile düşüyor ve aktarım daha
+        // ilk adımda hiç başlayamıyordu. Testlerde görünmedi çünkü onlar RunAsync'i kendi
+        // WithUnitOfWorkAsync sarmalayıcılarının içinden çağırıyor.
+        //
+        // Salt okuma: transaction açılmıyor.
+        string localSchema;
+
+        using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        {
+            localSchema = await _schemaVersionProvider.GetAsync();
+            await uow.CompleteAsync();
+        }
 
         // İki taraf da "bilinmiyor" diyorsa (test/geliştirme veritabanı) kontrol geçer; aksi
         // hâlde sürümler birebir aynı olmalıdır - tek migration seti kararının karşılığı.
@@ -335,6 +349,10 @@ public class BootstrapImportService : ITransientDependency
             if (existing.Status != BootstrapRunStatus.Completed)
             {
                 existing.Resume(_clock.Now);
+
+                // bkz. REST-320 - koşu bu alan eklenmeden önce açılmış olabilir; paket aynı
+                // olduğu için manifestteki watermark burada doldurulur.
+                existing.EnsureFinalWatermark(manifest.FinalWatermark);
                 await _runRepository.UpdateAsync(existing, autoSave: true);
             }
 
@@ -350,7 +368,8 @@ public class BootstrapImportService : ITransientDependency
             organizationUnitId,
             manifest.ProtocolVersion,
             manifest.SchemaVersion,
-            _clock.Now);
+            _clock.Now,
+            manifest.FinalWatermark);
 
         await _runRepository.InsertAsync(run, autoSave: true);
         await uow.CompleteAsync();

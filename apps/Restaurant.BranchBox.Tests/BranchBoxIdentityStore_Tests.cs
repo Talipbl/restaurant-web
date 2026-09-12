@@ -54,6 +54,31 @@ public sealed class BranchBoxIdentityStore_Tests : IDisposable
         restored.RevokedAt.ShouldBe(revokedAt);
     }
 
+    /// <summary>
+    /// bkz. REST-320 - <b>regresyon.</b> Aktivasyon bekleme bayrağı dosyada saklanmıyordu; her
+    /// okuma <c>false</c> dönüyordu. Görünür iki sonucu vardı: kurulum ekranı hiç açılmıyor
+    /// (satış ekranı aktarım bitmeden geliyor) ve <c>BootstrapOrchestrator</c> aktarımı hiç
+    /// başlatmıyordu — kutu sonsuza dek "aktivasyon bekliyorum ama indirmiyorum" hâlinde
+    /// kalıyordu. Hata sessizdi: yazma başarıyla dönüyor, değer sessizce düşüyordu.
+    /// </summary>
+    [Fact]
+    public async Task Activation_Pending_Should_Survive_Reopen()
+    {
+        var paths = CreatePaths();
+        var provider = DataProtectionProvider.Create(new DirectoryInfo(paths.DataProtectionKeysPath));
+        var store = new FileBranchBoxIdentityStore(paths, provider);
+
+        await store.SaveAsync(CreateIdentity("credential", activationPending: true));
+
+        var restored = await new FileBranchBoxIdentityStore(paths, provider).ReadAsync();
+        restored!.ActivationPending.ShouldBeTrue();
+
+        // Aktivasyon geldiğinde bayrak kapanır ve bu da kalıcıdır.
+        await store.SaveAsync(CreateIdentity("credential", activationPending: false));
+        (await new FileBranchBoxIdentityStore(paths, provider).ReadAsync())!
+            .ActivationPending.ShouldBeFalse();
+    }
+
     [Fact]
     public async Task Corrupt_Identity_Should_Return_Explicit_Identity_Error()
     {
@@ -82,12 +107,15 @@ public sealed class BranchBoxIdentityStore_Tests : IDisposable
         }));
     }
 
-    private static BranchBoxIdentity CreateIdentity(string credential) => new()
+    private static BranchBoxIdentity CreateIdentity(
+        string credential,
+        bool activationPending = false) => new()
     {
         BoxId = Guid.NewGuid(),
         TenantId = Guid.NewGuid(),
         OrganizationUnitId = Guid.NewGuid(),
         Credential = credential,
-        ProvisionedAt = new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc)
+        ProvisionedAt = new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc),
+        ActivationPending = activationPending
     };
 }

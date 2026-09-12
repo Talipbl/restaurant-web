@@ -1,5 +1,7 @@
+using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Enums;
+using Volo.Abp.SettingManagement;
 using Restaurant.Devices.Services;
 using Shouldly;
 using System;
@@ -17,10 +19,12 @@ namespace Restaurant.Devices.Tests.ApplicationServices;
 public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
 {
     private readonly IBranchBoxAppService _appService;
+    private readonly ISettingManager _settingManager;
 
     public BranchBoxAppService_Tests()
     {
         _appService = GetRequiredService<IBranchBoxAppService>();
+        _settingManager = GetRequiredService<ISettingManager>();
     }
 
     [Fact]
@@ -102,6 +106,152 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             reloaded.ClockRoundTripMilliseconds.ShouldBe(70);
             reloaded.ClockBackwardJumpCount.ShouldBe(1);
             reloaded.TerminalClockWarningCount.ShouldBe(2);
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-320 - aktarım ilerlemesi heartbeat ile gelir ve kutu detayında dışarı verilir;
+    /// FED-182'nin bölüm bazlı ilerleme göstergesi bu alanları okur.
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_Should_Expose_Bootstrap_Progress_On_Box_Detail()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await CreateBoxAsync();
+            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
+            {
+                BoxId = box.Id,
+                EnrollmentToken = token.Secret
+            });
+
+            var packageId = Guid.NewGuid();
+            var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
+            {
+                BoxId = box.Id,
+                Credential = enrolled.Credential,
+                Version = "1.0.0",
+                Bootstrap = new BranchBoxBootstrapTelemetry
+                {
+                    PackageId = packageId,
+                    RunStatus = BranchBoxBootstrapRunStatus.Running,
+                    AppliedSectionCount = 12,
+                    AppliedRecordCount = 98_765,
+                    CurrentSectionName = "StockTransactions",
+                    StartedAt = new DateTime(2026, 9, 5, 7, 0, 0, DateTimeKind.Utc),
+                    LastAppliedAt = new DateTime(2026, 9, 5, 7, 40, 0, DateTimeKind.Utc),
+                    FinalWatermark = new DateTime(2026, 9, 5, 6, 55, 0, DateTimeKind.Utc)
+                }
+            });
+
+            result.Accepted.ShouldBeTrue();
+
+            var reloaded = await _appService.GetAsync(box.Id);
+            reloaded.BootstrapRunPackageId.ShouldBe(packageId);
+            reloaded.BootstrapRunStatus.ShouldBe(BranchBoxBootstrapRunStatus.Running);
+            reloaded.BootstrapRunAppliedSectionCount.ShouldBe(12);
+            reloaded.BootstrapRunAppliedRecordCount.ShouldBe(98_765);
+            reloaded.BootstrapRunCurrentSectionName.ShouldBe("StockTransactions");
+            reloaded.BootstrapRunStartedAt.ShouldBe(new DateTime(2026, 9, 5, 7, 0, 0, DateTimeKind.Utc));
+            reloaded.BootstrapRunLastAppliedAt.ShouldBe(new DateTime(2026, 9, 5, 7, 40, 0, DateTimeKind.Utc));
+            reloaded.BootstrapRunWatermark.ShouldBe(new DateTime(2026, 9, 5, 6, 55, 0, DateTimeKind.Utc));
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-320 kabul kriteri 2 - REST-320 öncesi sürüm çalıştıran kutunun heartbeat'inde
+    /// bootstrap bölümü hiç yoktur; bulut bunu hataya çevirmez, kutuyu çevrimiçi saymaya
+    /// devam eder.
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_From_Older_Box_Without_Bootstrap_Should_Be_Accepted()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await CreateBoxAsync();
+            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
+            {
+                BoxId = box.Id,
+                EnrollmentToken = token.Secret
+            });
+
+            var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
+            {
+                BoxId = box.Id,
+                Credential = enrolled.Credential,
+                Version = "1.0.0",
+                QueueDepth = 1,
+                TerminalCount = 1
+            });
+
+            result.Accepted.ShouldBeTrue();
+            result.IsRevoked.ShouldBeFalse();
+
+            var reloaded = await _appService.GetAsync(box.Id);
+            reloaded.IsOnline.ShouldBeTrue();
+            reloaded.BootstrapRunStatus.ShouldBeNull();
+            reloaded.BootstrapRunPackageId.ShouldBeNull();
+            reloaded.BootstrapRunAppliedSectionCount.ShouldBe(0);
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-320 - <b>regresyon.</b> Bootstrap bekleyen kutu (<c>Enrolled</c>) heartbeat
+    /// gönderebilmeli. Uç nokta kimliği varsayılan <c>Active</c> seviyesiyle doğruladığı için
+    /// bu istek reddediliyordu: aktarım ilerlemesi buluta hiç akmıyor, üstelik kutu aktivasyonu
+    /// da öğrenemiyordu (aktivasyon heartbeat CEVABINDAKİ <c>Status</c> ile dönüyor).
+    ///
+    /// <para>
+    /// Aynı soruyu soran domain testi (<c>Heartbeat_Should_Be_Accepted_While_Bootstrapping</c>)
+    /// yeşildi ve yeşil kalmaya devam ediyordu: manager'ı doğrudan çağırdığı için uç noktadaki
+    /// kimlik kapısını hiç geçmiyor. Bu yüzden test <b>uygulama katmanında</b>.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_Should_Be_Accepted_While_Box_Is_Awaiting_Bootstrap()
+    {
+        await _settingManager.SetForCurrentTenantAsync(
+            DevicesSettings.RequireBootstrapBeforeActivation, "true");
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await CreateBoxAsync();
+            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
+            {
+                BoxId = box.Id,
+                EnrollmentToken = token.Secret
+            });
+
+            // Yazma otoritesi HENÜZ kutuda değil; kimlik ise geçerli.
+            enrolled.Status.ShouldBe(BranchBoxStatus.Enrolled);
+
+            var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
+            {
+                BoxId = box.Id,
+                Credential = enrolled.Credential,
+                Version = "1.0.0",
+                Bootstrap = new BranchBoxBootstrapTelemetry
+                {
+                    RunStatus = BranchBoxBootstrapRunStatus.Running,
+                    AppliedSectionCount = 2,
+                    AppliedRecordCount = 30,
+                    CurrentSectionName = "Catalog"
+                }
+            });
+
+            result.Accepted.ShouldBeTrue();
+            result.IsRevoked.ShouldBeFalse();
+
+            // Kutunun aktivasyonu öğrendiği tek düzenli kanal bu alan.
+            result.Status.ShouldBe(BranchBoxStatus.Enrolled);
+
+            var reloaded = await _appService.GetAsync(box.Id);
+            reloaded.IsOnline.ShouldBeTrue();
+            reloaded.BootstrapRunAppliedSectionCount.ShouldBe(2);
+            reloaded.BootstrapRunCurrentSectionName.ShouldBe("Catalog");
         });
     }
 

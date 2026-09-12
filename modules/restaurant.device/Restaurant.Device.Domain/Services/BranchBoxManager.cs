@@ -1,3 +1,4 @@
+using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using System;
@@ -309,7 +310,8 @@ namespace Restaurant.Devices.Services
             long? clockRoundTripMilliseconds = null,
             int clockBackwardJumpCount = 0,
             DateTime? clockLastBackwardJumpAt = null,
-            int terminalClockWarningCount = 0)
+            int terminalClockWarningCount = 0,
+            BranchBoxBootstrapTelemetry? bootstrap = null)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -336,7 +338,8 @@ namespace Restaurant.Devices.Services
                 clockRoundTripMilliseconds,
                 clockBackwardJumpCount,
                 clockLastBackwardJumpAt,
-                terminalClockWarningCount);
+                terminalClockWarningCount,
+                bootstrap);
 
             return await _boxRepository.UpdateAsync(box, autoSave: true);
         }
