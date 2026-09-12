@@ -23,6 +23,9 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.Property(x => x.FrozenReason).HasConversion<int?>();
 
+            b.Property(x => x.RecoveryReason)
+                .HasMaxLength(BranchOperationStateConsts.MaxRecoveryReasonLength);
+
             // Donmuş şube sorguları bu indeks üzerinden çalışır.
             b.HasIndex(x => x.IsStockFrozen)
                 .HasDatabaseName("IX_BranchOperationStates_IsStockFrozen");

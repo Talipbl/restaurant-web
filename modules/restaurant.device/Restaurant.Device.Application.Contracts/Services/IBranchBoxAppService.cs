@@ -44,6 +44,25 @@ namespace Restaurant.Devices.Services
         /// </summary>
         Task<BranchBoxDto> ActivateAsync(Guid id);
 
+        /// <summary>
+        /// bkz. REST-321 - AKTİF kutunun kimliğini acil yoldan iptal eder ve şubeyi kurtarma
+        /// bekler hâle getirir. Bu tek başına şubeyi DURDURMAZ: kutu açık iş gününü kapatana
+        /// kadar satmaya devam edebilir ve askıdaki satışları buluta kabul edilir.
+        /// </summary>
+        Task<BranchBoxDto> EmergencyRevokeAsync(Guid id, RevokeBranchBoxDto input);
+
+        /// <summary>
+        /// bkz. REST-321 - kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır ve yeni bir
+        /// kutu aktive edilebilir hâle gelir. Gerekçe zorunludur.
+        /// </summary>
+        Task<BranchBoxDto> CompleteRecoveryAsync(Guid id, RevokeBranchBoxDto input);
+
+        /// <summary>
+        /// bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi;
+        /// <b>reddedilen denemeler dâhil</b>. Yeniden eskiye sıralı.
+        /// </summary>
+        Task<List<BranchBoxLifecycleAuditLogDto>> GetLifecycleAuditLogsAsync(Guid id);
+
         /* ========================================
          * KUTUNUN ÇAĞIRDIĞI UÇ NOKTALAR
          * ======================================== */

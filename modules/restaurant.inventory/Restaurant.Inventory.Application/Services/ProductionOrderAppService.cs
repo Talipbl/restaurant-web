@@ -42,6 +42,7 @@ namespace Restaurant.Inventory.Services
         private readonly ILogger<ProductionOrderAppService> _logger;
         private readonly IBackgroundJobManager _backgroundJobManager;
         private readonly IStockVisibilityGuard _stockVisibilityGuard;
+        private readonly IBranchOperationGuard _branchOperationGuard;
 
         public ProductionOrderAppService(
             IProductionOrderRepository productionOrderRepository,
@@ -54,8 +55,10 @@ namespace Restaurant.Inventory.Services
             ICurrentOrganizationUnit currentOu,
             ILogger<ProductionOrderAppService> logger,
             IBackgroundJobManager backgroundJobManager,
-            IStockVisibilityGuard stockVisibilityGuard)
+            IStockVisibilityGuard stockVisibilityGuard,
+            IBranchOperationGuard branchOperationGuard)
         {
+            _branchOperationGuard = branchOperationGuard;
             _productionOrderRepository = productionOrderRepository;
             _recipeRepository = recipeRepository;
             _recipeManager = recipeManager;
@@ -145,6 +148,9 @@ namespace Restaurant.Inventory.Services
             {
                 throw new BusinessException(RecipeErrorCodes.NoItems);
             }
+
+            // bkz. REST-321 - üretim emri şubeye yazılan bir belgedir; stok hareketinden ÖNCE sor.
+            await _branchOperationGuard.EnsureBranchWritesAllowedAsync(organizationUnitId);
 
             await EnsureStockAvailableAsync(accumulator);
 

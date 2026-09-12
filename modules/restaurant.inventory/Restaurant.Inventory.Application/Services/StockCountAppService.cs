@@ -117,6 +117,10 @@ namespace Restaurant.Inventory.Services
                     .WithData("Header", "X-OrganizationUnitId");
             }
 
+            // bkz. REST-321 - sayım belgesi açmak da şubeye yazmaktır: cutover kilidi ve şubenin
+            // sahipliği burada sorulmazsa stok hareketi hiç oluşmadan başlık yazılırdı.
+            await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(_currentOu.Id.Value);
+
             if (await _stockCountRepository.HasOpenSessionAsync())
             {
                 throw new BusinessException(InventoryErrorCodes.StockCountSessionAlreadyOpen);
@@ -149,6 +153,10 @@ namespace Restaurant.Inventory.Services
         public async Task<StockCountDto> StartAsync(Guid id)
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
+
+            // bkz. REST-321 - sayımı başlatmak şubeyi DONDURUR; cutover kilitli ya da sahibi kutu
+            // olan bir şubede bu, ikinci bir kilit sahibi yaratırdı.
+            await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(stockCount.OrganizationUnitId);
 
             // Order feature kapalıysa kontrol sessizce atlanır.
             // Hata fırlatmak sayımı gereksiz yere Order durumuna bağlardı.
@@ -192,6 +200,9 @@ namespace Restaurant.Inventory.Services
         public async Task<StockCountDto> SetLineActualQuantityAsync(Guid id, Guid ingredientId, SetStockCountLineActualQuantityDto input)
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
+
+            // bkz. REST-321 - sayım satırı yazmak da şube yazmasıdır.
+            await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(stockCount.OrganizationUnitId);
 
             decimal? baseQuantity = null;
             decimal? theoreticalQuantityAtCountTime = null;

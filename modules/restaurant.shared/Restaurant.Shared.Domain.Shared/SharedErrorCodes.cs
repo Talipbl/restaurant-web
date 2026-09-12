@@ -30,6 +30,21 @@ public static class SharedErrorCodes
     /// <summary>bkz. REST-319 - geçiş kilidi başka bir kutunun geçişine ait; kilidi o çözebilir.</summary>
     public const string BranchCutoverLockedByAnotherBox = "Shared:BranchOperation:CutoverLockedByAnotherBox";
 
+    /// <summary>
+    /// bkz. REST-321 - şubenin yazma otoritesi kutuda; buluttan yazma reddedildi. Aynı şubeye
+    /// iki yerden yazmak kasa, stok ve sipariş numarasında tutarsızlık üretir.
+    /// </summary>
+    public const string BranchAuthorityHeldByBox = "Shared:BranchOperation:AuthorityHeldByBox";
+
+    /// <summary>
+    /// bkz. REST-321 - şube acil iptalden sonra kurtarma bekliyor. Kurtarma tamamlanana kadar
+    /// bulut yazması KENDİLİĞİNDEN açılmaz: kutu bir süre daha satmaya devam ediyor olabilir.
+    /// </summary>
+    public const string BranchRecoveryRequired = "Shared:BranchOperation:RecoveryRequired";
+
+    /// <summary>bkz. REST-321 - kurtarma bekleyen şubede tamamlanmadan yeni kutu aktive edilemez.</summary>
+    public const string BranchRecoveryNotRequired = "Shared:BranchOperation:RecoveryNotRequired";
+
     /* ========================================
      * YAZMA OTORİTESİ (bkz. REST-295)
      * ======================================== */

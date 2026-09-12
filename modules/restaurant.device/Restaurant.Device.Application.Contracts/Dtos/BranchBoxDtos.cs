@@ -110,6 +110,52 @@ namespace Restaurant.Devices.Dtos
         public DateTime? RevokedAt { get; set; }
 
         public string? RevokeReason { get; set; }
+
+        /// <summary>bkz. REST-321 - iptal acil yoldan mı yapıldı (aktif kutu kapatıldı mı).</summary>
+        public bool IsEmergencyRevoked { get; set; }
+
+        /* ----------------------------------------
+         * bkz. REST-321 - ŞUBENİN durumu; kutu kaydından DEĞİL BranchOperationState'ten gelir.
+         * Ayrı okunmalarının sebebi: "kutu Active" ile "şubenin sahibi bu kutu" iki ayrı
+         * kayıttır ve yönetim ekranı ikisinin ayrıştığı anı (kurtarma bekleyen şube) görmelidir.
+         * ---------------------------------------- */
+
+        /// <summary>Şubenin yazma otoritesi şu an bu kutuda mı.</summary>
+        public bool IsBranchAuthorityHeld { get; set; }
+
+        /// <summary>Şube kutu geçişi için kilitli mi; kilitliyse şube satış yapamaz.</summary>
+        public bool IsCutoverLocked { get; set; }
+
+        /// <summary>Şube acil iptalden sonra kurtarma bekliyor mu; bekliyorsa yeni kutu aktive edilemez.</summary>
+        public bool IsRecoveryRequired { get; set; }
+
+        public DateTime? RecoveryRequiredAt { get; set; }
+
+        public string? RecoveryReason { get; set; }
+    }
+
+    /// <summary>
+    /// bkz. REST-321 - şubenin sahipliğini değiştiren bir operasyonun izi. Sır taşımaz:
+    /// ne enrollment token'ı ne kimlik sırrı ne de hash'leri.
+    /// </summary>
+    public class BranchBoxLifecycleAuditLogDto : EntityDto<Guid>
+    {
+        public Guid BranchBoxId { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        public BranchBoxLifecycleOperation Operation { get; set; }
+
+        public bool IsSuccessful { get; set; }
+
+        /// <summary>Reddedilme sebebinin hata kodu; başarılı denemede null.</summary>
+        public string? FailureCode { get; set; }
+
+        public string? Reason { get; set; }
+
+        public DateTime CreationTime { get; set; }
+
+        public Guid? CreatorId { get; set; }
     }
 
     public class CreateBranchBoxDto

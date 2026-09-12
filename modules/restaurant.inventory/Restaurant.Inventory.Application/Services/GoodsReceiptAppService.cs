@@ -5,6 +5,7 @@ using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
 using Restaurant.Recipes.BackgroundJobs;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,6 +25,7 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientDefinitionRepository _definitionRepository;
         private readonly InventoryManager _inventoryManager;
         private readonly IBackgroundJobManager _backgroundJobManager;
+        private readonly IBranchOperationGuard _branchOperationGuard;
 
         public GoodsReceiptAppService(
             IGoodsReceiptRepository goodsReceiptRepository,
@@ -31,8 +33,10 @@ namespace Restaurant.Inventory.Services
             ISupplierRepository supplierRepository,
             IIngredientDefinitionRepository definitionRepository,
             InventoryManager inventoryManager,
-            IBackgroundJobManager backgroundJobManager)
+            IBackgroundJobManager backgroundJobManager,
+            IBranchOperationGuard branchOperationGuard)
         {
+            _branchOperationGuard = branchOperationGuard;
             _goodsReceiptRepository = goodsReceiptRepository;
             _purchaseOrderRepository = purchaseOrderRepository;
             _supplierRepository = supplierRepository;
@@ -111,6 +115,11 @@ namespace Restaurant.Inventory.Services
             }
 
             var purchaseOrder = await _purchaseOrderRepository.GetAsync(input.PurchaseOrderId);
+
+            // bkz. REST-321 - mal kabul şubeye yazılan bir BELGEdir. Stok hareketi guard'ı
+            // InventoryManager'da zaten var, ama belge başlığı ve satın alma siparişinin
+            // güncellenmesi ondan önce oluyor; guard'ı burada, yazmadan ÖNCE soruyoruz.
+            await _branchOperationGuard.EnsureBranchWritesAllowedAsync(purchaseOrder.OrganizationUnitId);
 
             if (purchaseOrder.Status != PurchaseOrderStatus.Sent)
             {

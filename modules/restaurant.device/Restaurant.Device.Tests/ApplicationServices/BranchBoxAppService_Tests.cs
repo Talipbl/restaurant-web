@@ -302,7 +302,9 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 EnrollmentToken = token.Secret
             });
 
-            await _appService.RevokeAsync(box.Id, new RevokeBranchBoxDto { Reason = "kutu çalındı" });
+            // bkz. REST-321 - enrollment kutuyu doğrudan Active yaptığı için (bayrak kapalı)
+            // normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
+            await _appService.EmergencyRevokeAsync(box.Id, new RevokeBranchBoxDto { Reason = "kutu çalındı" });
 
             var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
             {

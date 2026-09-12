@@ -252,6 +252,19 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   yazdıktan sonra AYNI dış iş biriminde okumak **eski değeri** verir — dış `DbContext`'in change
   tracker'ı güncellenmez. Üretimde görünmez (çağıran zaten istisna atar), ama testi doğrudan
   kırar; testi gerçek kullanım gibi böl: yaz → UoW'u bitir → yeni UoW'da oku.
+- **Guard'ı atlayan bayrak, guard'ın İÇİNDEKİ her kuralı atlar.** `overrideBranchFreeze` adı
+  "stok dondurmayı atla" diyordu ama `EnsureStockOperationsAllowedAsync` çağrısının tamamını
+  atlıyordu — yani cutover kilidini ve şubenin sahipliğini de. Sayım onayı bu bayrakla çağrıldığı
+  için guard'sız bir yazma yolu vardı ve **testler yeşildi** (bayrağın var olan testleri tam da
+  atlamayı doğruluyordu). Bir bypass bayrağı eklerken/okurken sor: atlanan METOT mu, o metottaki
+  TEK kural mı? Atlanan yol, guard'ın geri kalanını ayrıca çağırmalı.
+- **Bir durum satırı bootstrap paketine giriyorsa, paketin ÜRETİLDİĞİ ANDAKİ hâliyle girer.**
+  `BranchOperationState` cutover kilidi konduktan sonra export edildiği için kutuya giden kopyada
+  `CutoverLockedAt` dolu geliyor; kutu tarafında kilidi kaldıran hiçbir akış yok, dolayısıyla
+  aktive edilen kutu kendi veritabanında satış yapamaz hâle gelirdi. Belirti sahada çıkar: bulut
+  tarafı tamamen doğru görünür. Pakete giren her "canlı durum" satırı için sor: bu alanın kutudaki
+  karşılığı ne, kim sıfırlıyor? Çözüm REST-321'de kuralı **yazma otoritesine** bağlamak oldu
+  (bkz. ADR.md) — kilit ve sahiplik bulut tarafının kurallarıdır.
 - **Kiracıya sızıntı = P0.** Kiracı/şube sınırını delen her bulgu özellik işinden önce gelir.
 
 ## İş bitiminde öğrenme turu

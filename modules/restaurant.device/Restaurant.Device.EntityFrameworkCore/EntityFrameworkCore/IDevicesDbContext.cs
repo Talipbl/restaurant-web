@@ -12,6 +12,8 @@ public interface IDevicesDbContext : IEfCoreDbContext
 
     DbSet<BranchBoxEnrollmentToken> BranchBoxEnrollmentTokens { get; }
 
+    DbSet<BranchBoxLifecycleAuditLog> BranchBoxLifecycleAuditLogs { get; }
+
     DbSet<HardwareTerminal> HardwareTerminals { get; }
 
     DbSet<Device> Devices { get; }

@@ -182,7 +182,9 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
             var (_, credential) = await _manager.EnrollAsync(box.Id, token);
 
-            await _manager.RevokeAsync(box.Id, "kutu çalındı");
+            // bkz. REST-321 - kutu enrollment ile doğrudan Active olduğu için (bayrak kapalı)
+            // normal iptal artık reddedilir; aktif kutunun yolu acil iptaldir.
+            await _manager.EmergencyRevokeAsync(box.Id, "kutu çalındı");
 
             (await _manager.ValidateCredentialAsync(box.Id, credential)).ShouldBeFalse();
 
@@ -408,7 +410,8 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
             var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
             await _manager.EnrollAsync(box.Id, token);
-            await _manager.RevokeAsync(box.Id, "şube kapandı");
+            // bkz. REST-321 - aktif kutunun iptal yolu acil iptaldir.
+            await _manager.EmergencyRevokeAsync(box.Id, "şube kapandı");
 
             var exception = await Assert.ThrowsAsync<BusinessException>(
                 async () => await _manager.RecordHeartbeatAsync(box.Id, "1.0.0", "Windows", 0, 0, null));

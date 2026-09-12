@@ -31,6 +31,13 @@ namespace Restaurant.Sync.Services
         /// </summary>
         Task<BranchBootstrapManifestDto> PrepareAsync(PrepareBootstrapPackageDto input);
 
+        /// <summary>
+        /// bkz. REST-321 - hazırlanmış ama tamamlanmamış geçişten tek işlemle çıkar: cutover
+        /// kilidini kaldırır, paketi iptal eder ve şube yeniden satış yapabilir hâle gelir.
+        /// Gerekçe zorunludur; host da kiracı da çağırabilir.
+        /// </summary>
+        Task AbortCutoverAsync(AbortCutoverDto input);
+
         /// <summary>Kutunun indirebileceği güncel paketin manifesti.</summary>
         Task<BranchBootstrapManifestDto> GetManifestAsync(BootstrapPackageRequestDto input);
 

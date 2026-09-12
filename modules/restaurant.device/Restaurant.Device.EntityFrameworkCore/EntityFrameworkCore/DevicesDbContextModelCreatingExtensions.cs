@@ -24,6 +24,7 @@ public static class DevicesDbContextModelCreatingExtensions
             b.Property(x => x.OperatingSystem).HasMaxLength(BranchBoxConsts.MaxOperatingSystemLength);
             b.Property(x => x.LastErrorSummary).HasMaxLength(BranchBoxConsts.MaxErrorSummaryLength);
             b.Property(x => x.RevokeReason).HasMaxLength(BranchBoxConsts.MaxReasonLength);
+            b.Property(x => x.IsEmergencyRevoked).IsRequired();
 
             // bkz. REST-319 - maskelenmiş hata kodu; serbest metin için değil.
             b.Property(x => x.BootstrapFailureCode).HasMaxLength(BranchBoxConsts.MaxFailureCodeLength);
@@ -53,6 +54,26 @@ public static class DevicesDbContextModelCreatingExtensions
 
             b.HasIndex(x => x.BranchBoxId)
                 .HasDatabaseName("IX_Devices_BranchBoxEnrollmentTokens_BoxId");
+        });
+
+        // bkz. REST-321 - şubenin sahipliğini değiştiren (ya da değiştirmeye çalışan)
+        // operasyonların izi. Reddedilen denemeler de burada.
+        builder.Entity<BranchBoxLifecycleAuditLog>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxLifecycleAuditLogs", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Operation).HasConversion<int>().IsRequired();
+            b.Property(x => x.FailureCode).HasMaxLength(BranchBoxLifecycleAuditLogConsts.MaxFailureCodeLength);
+            b.Property(x => x.Reason).HasMaxLength(BranchBoxLifecycleAuditLogConsts.MaxReasonLength);
+
+            // "Bu şubede ne oldu" en sık sorulan soru; zaman sırasıyla okunur.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.CreationTime })
+                .HasDatabaseName("IX_Devices_BranchBoxLifecycleAuditLogs_OrganizationUnitId_CreationTime");
+
+            b.HasIndex(x => new { x.BranchBoxId, x.CreationTime })
+                .HasDatabaseName("IX_Devices_BranchBoxLifecycleAuditLogs_BranchBoxId_CreationTime");
         });
 
         builder.Entity<HardwareTerminal>(b =>

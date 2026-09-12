@@ -183,6 +183,14 @@ namespace Restaurant.Inventory.Services
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
                 await _businessDayGuard.EnsureDayOpenAsync(ingredient.OrganizationUnitId);
             }
+            else
+            {
+                // bkz. REST-321 - atlanabilen şey YALNIZCA stok dondurmadır. Geçiş kilidi ve
+                // şubenin sahipliği atlanamaz: sayım onayı da bir yazmadır ve cutover sırasında
+                // paketin kapsamadığı bir stok hareketi üretir, aktif kutulu şubede ise stoğu
+                // kutuyla ayrıştırırdı. Eskiden tek bayrak üçünü birden kapatıyordu.
+                await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(ingredient.OrganizationUnitId);
+            }
 
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
@@ -362,6 +370,12 @@ namespace Restaurant.Inventory.Services
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
                 await _businessDayGuard.EnsureDayOpenAsync(ingredient.OrganizationUnitId);
             }
+            else
+            {
+                // bkz. REST-321 - bayrak yalnız stok dondurmayı atlar; geçiş kilidi ve şubenin
+                // sahipliği her hâlükârda sorulur (ConsumeStockOnceAsync ile aynı gerekçe).
+                await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(ingredient.OrganizationUnitId);
+            }
 
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
@@ -486,6 +500,11 @@ namespace Restaurant.Inventory.Services
             {
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
                 await _businessDayGuard.EnsureDayOpenAsync(ingredient.OrganizationUnitId);
+            }
+            else
+            {
+                // bkz. REST-321 - bayrak yalnız stok dondurmayı atlar (aynı gerekçe).
+                await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(ingredient.OrganizationUnitId);
             }
 
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);

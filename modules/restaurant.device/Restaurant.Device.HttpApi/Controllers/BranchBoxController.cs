@@ -89,6 +89,30 @@ namespace Restaurant.Devices.Controllers
             return _branchBoxBoxAppService.ActivateAsync(id);
         }
 
+        /// <summary>
+        /// bkz. REST-321 - AKTİF kutunun acil iptali. Ayrı izin ve zorunlu gerekçe ister;
+        /// şubeyi kurtarma bekler hâle getirir ama <b>tek başına şubeyi durdurmaz</b>.
+        /// </summary>
+        [HttpPost("{id}/emergency-revoke")]
+        public Task<BranchBoxDto> EmergencyRevokeAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
+        {
+            return _branchBoxBoxAppService.EmergencyRevokeAsync(id, input);
+        }
+
+        /// <summary>bkz. REST-321 - kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır.</summary>
+        [HttpPost("{id}/complete-recovery")]
+        public Task<BranchBoxDto> CompleteRecoveryAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
+        {
+            return _branchBoxBoxAppService.CompleteRecoveryAsync(id, input);
+        }
+
+        /// <summary>bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi (reddedilenler dâhil).</summary>
+        [HttpGet("{id}/lifecycle-audit-logs")]
+        public Task<List<BranchBoxLifecycleAuditLogDto>> GetLifecycleAuditLogsAsync(Guid id)
+        {
+            return _branchBoxBoxAppService.GetLifecycleAuditLogsAsync(id);
+        }
+
         /* ========================================
          * KUTUNUN ÇAĞIRDIĞI UÇ NOKTALAR
          * ======================================== */

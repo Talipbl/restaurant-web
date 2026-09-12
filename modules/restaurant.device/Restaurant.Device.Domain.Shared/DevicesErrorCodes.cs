@@ -53,6 +53,18 @@ public static class DevicesErrorCodes
     /// uygulanıp doğrulanmadan şubenin yazma otoritesi devredilmez.
     /// </summary>
     public const string BranchBoxNotReadyForActivation = "Devices:BranchBox:NotReadyForActivation";
+
+    /// <summary>
+    /// bkz. REST-321 - aktif kutu normal iptal yoluyla kapatılamaz; acil iptal ayrı izin ve
+    /// kurtarma prosedürü ister.
+    /// </summary>
+    public const string BranchBoxActiveRequiresEmergencyRevoke = "Devices:BranchBox:ActiveRequiresEmergencyRevoke";
+
+    /// <summary>bkz. REST-321 - iptal/geçiş iptali gerekçesizdir; gerekçe zorunludur.</summary>
+    public const string BranchBoxReasonRequired = "Devices:BranchBox:ReasonRequired";
+
+    /// <summary>bkz. REST-321 - şubede iptal edilecek hazırlanmış bir geçiş yok.</summary>
+    public const string BranchBoxNoCutoverInProgress = "Devices:BranchBox:NoCutoverInProgress";
     public const string BranchBoxAlreadyExistsForBranch = "Devices:BranchBox:AlreadyExistsForBranch";
     public const string EnrollmentTokenAlreadyUsed = "Devices:EnrollmentToken:AlreadyUsed";
     public const string EnrollmentTokenExpired = "Devices:EnrollmentToken:Expired";

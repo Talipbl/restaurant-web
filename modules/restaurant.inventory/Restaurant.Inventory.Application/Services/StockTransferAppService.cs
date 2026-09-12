@@ -37,6 +37,7 @@ namespace Restaurant.Inventory.Services
         private readonly ICurrentOrganizationUnit _currentOu;
         private readonly IDataFilter _dataFilter;
         private readonly IBackgroundJobManager _backgroundJobManager;
+        private readonly IBranchOperationGuard _branchOperationGuard;
 
         public StockTransferAppService(
             IStockTransferRepository stockTransferRepository,
@@ -47,8 +48,10 @@ namespace Restaurant.Inventory.Services
             InventoryManager inventoryManager,
             ICurrentOrganizationUnit currentOu,
             IDataFilter dataFilter,
-            IBackgroundJobManager backgroundJobManager)
+            IBackgroundJobManager backgroundJobManager,
+            IBranchOperationGuard branchOperationGuard)
         {
+            _branchOperationGuard = branchOperationGuard;
             _stockTransferRepository = stockTransferRepository;
             _ingredientRepository = ingredientRepository;
             _definitionRepository = definitionRepository;
@@ -116,6 +119,9 @@ namespace Restaurant.Inventory.Services
 
             var sourceOuId = _currentOu.Id.Value;
 
+            // bkz. REST-321 - transfer belgesi kaynak şubeye yazılır.
+            await _branchOperationGuard.EnsureBranchWritesAllowedAsync(sourceOuId);
+
             // Hedef şubenin var olduğunu doğrula - yoksa GetAsync EntityNotFoundException fırlatır.
             await _organizationUnitRepository.GetAsync(input.DestinationOrganizationUnitId);
 
@@ -154,6 +160,10 @@ namespace Restaurant.Inventory.Services
             // Gönderimi yalnızca kaynak şube yapabilir - belge Gönderildi'ye geçtikten sonra kaynak
             // şubenin üzerinde artık hiçbir kontrolü kalmaz (bkz. ReceiveAsync/CancelAsync).
             EnsureCurrentBranchIs(stockTransfer.SourceOrganizationUnitId, InventoryErrorCodes.StockTransferOnlySourceBranchCanSend);
+
+            // bkz. REST-321 - satırsız bir transferde stok hareketi hiç oluşmaz ve guard
+            // InventoryManager'a HİÇ uğramazdı; belgenin durumu yine de değişirdi.
+            await _branchOperationGuard.EnsureBranchWritesAllowedAsync(stockTransfer.SourceOrganizationUnitId);
 
             // Kaynak şube ambient current OU'dan farklı olabilir; tüm okumalar ve yazmalar
             // burada açık OU ile, filtre kapalı yapılır.

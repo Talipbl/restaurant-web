@@ -79,7 +79,9 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            await _boxManager.RevokeAsync(boxId, "Kutu değiştirildi");
+            // bkz. REST-321 - provizyon kutuyu doğrudan Active yaptığı için (bootstrap bayrağı
+            // kapalı) normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
+            await _boxManager.EmergencyRevokeAsync(boxId, "Kutu değiştirildi");
         });
 
         var result = await _sync.GetCatalogAsync(new CatalogSyncRequestDto

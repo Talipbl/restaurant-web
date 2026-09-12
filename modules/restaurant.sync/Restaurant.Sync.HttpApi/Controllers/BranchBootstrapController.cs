@@ -51,6 +51,16 @@ namespace Restaurant.Sync.Controllers
             return _bootstrapAppService.PrepareAsync(input);
         }
 
+        /// <summary>
+        /// bkz. REST-321 - hazırlanmış ama tamamlanmamış geçişten tek işlemle çıkar; şube yeniden
+        /// satış yapabilir hâle gelir. Gerekçe zorunludur.
+        /// </summary>
+        [HttpPost("abort-cutover")]
+        public Task AbortCutoverAsync([FromBody] AbortCutoverDto input)
+        {
+            return _bootstrapAppService.AbortCutoverAsync(input);
+        }
+
         /* ========================================
          * KUTUNUN ÇAĞIRDIĞI UÇ NOKTALAR
          * ======================================== */

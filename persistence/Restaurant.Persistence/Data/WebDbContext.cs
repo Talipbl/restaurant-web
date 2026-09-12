@@ -107,6 +107,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<DeviceCommand> DeviceCommands { get; set; }
     public DbSet<BranchBox> BranchBoxes { get; set; }
     public DbSet<BranchBoxEnrollmentToken> BranchBoxEnrollmentTokens { get; set; }
+    public DbSet<BranchBoxLifecycleAuditLog> BranchBoxLifecycleAuditLogs { get; set; }
     public DbSet<HardwareTerminal> HardwareTerminals { get; set; }
     public DbSet<Device> Devices { get; set; }
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }

@@ -41,6 +41,24 @@ public class DevicesPermissionDefinitionProvider : PermissionDefinitionProvider
             DevicesPermissions.BranchBoxes.Activate,
             L("Permission:BranchBoxes.Activate"),
             MultiTenancySides.Tenant);
+
+        // bkz. REST-321 - geçişi iptal etmek host'a da kiracıya da AÇIK (karar): host teknik
+        // arızada, kiracı fikir değişikliğinde iptal eder. Host/kiracı yetki ayrımının tamamı
+        // REST-322'de; burada yalnız iptal yolunun iki tarafa da kapanmaması gözetiliyor.
+        branchBoxes.AddChild(
+            DevicesPermissions.BranchBoxes.AbortCutover,
+            L("Permission:BranchBoxes.AbortCutover"),
+            MultiTenancySides.Both);
+
+        branchBoxes.AddChild(
+            DevicesPermissions.BranchBoxes.EmergencyRevoke,
+            L("Permission:BranchBoxes.EmergencyRevoke"),
+            MultiTenancySides.Both);
+
+        branchBoxes.AddChild(
+            DevicesPermissions.BranchBoxes.CompleteRecovery,
+            L("Permission:BranchBoxes.CompleteRecovery"),
+            MultiTenancySides.Both);
     }
 
     private static LocalizableString L(string name)

@@ -37,19 +37,22 @@ namespace Restaurant.Devices.Services
         private readonly ISettingProvider _settingProvider;
         private readonly IUnitOfWorkManager _unitOfWorkManager;
         private readonly BranchOperationStateManager _branchOperationStateManager;
+        private readonly BranchBoxLifecycleAuditor _lifecycleAuditor;
 
         public BranchBoxManager(
             IRepository<BranchBox, Guid> boxRepository,
             IRepository<BranchBoxEnrollmentToken, Guid> tokenRepository,
             ISettingProvider settingProvider,
             IUnitOfWorkManager unitOfWorkManager,
-            BranchOperationStateManager branchOperationStateManager)
+            BranchOperationStateManager branchOperationStateManager,
+            BranchBoxLifecycleAuditor lifecycleAuditor)
         {
             _boxRepository = boxRepository;
             _tokenRepository = tokenRepository;
             _settingProvider = settingProvider;
             _unitOfWorkManager = unitOfWorkManager;
             _branchOperationStateManager = branchOperationStateManager;
+            _lifecycleAuditor = lifecycleAuditor;
         }
 
         /// <summary>
@@ -228,8 +231,8 @@ namespace Restaurant.Devices.Services
         ///
         /// <para>
         /// Reddediliş durumu DEĞİŞTİRMEZ — kutu <c>Ready</c> ise orada, değilse olduğu yerde
-        /// kalır; başarısız aktivasyon denetim izi ABP'nin istek denetim kaydından okunur
-        /// (uygulama servisi ucu audit'e açıktır).
+        /// kalır; bkz. REST-321 - reddedilen deneme de <see cref="BranchBoxLifecycleAuditor"/>
+        /// ile kendi iş biriminde ize yazılır.
         /// </para>
         /// </summary>
         public async Task<BranchBox> ActivateAsync(Guid boxId)
@@ -240,9 +243,13 @@ namespace Restaurant.Devices.Services
             {
                 // Genel geçiş hatasından AYRI bir kod: yönetim ekranı "neden aktive edemiyorum"
                 // sorusuna "önce bootstrap" diye cevap verebilmeli.
-                throw new BusinessException(DevicesErrorCodes.BranchBoxNotReadyForActivation)
-                    .WithData("BoxId", boxId)
-                    .WithData("Status", box.Status.ToString());
+                throw await RejectAsync(
+                    box,
+                    BranchBoxLifecycleOperation.Activate,
+                    new BusinessException(DevicesErrorCodes.BranchBoxNotReadyForActivation)
+                        .WithData("BoxId", boxId)
+                        .WithData("Status", box.Status.ToString()),
+                    reason: null);
             }
 
             box.Activate(Clock.Now);
@@ -253,7 +260,52 @@ namespace Restaurant.Devices.Services
             // yazarlı bir ara duruma düşerdi. Kilit başka bir kutuya aitse aktivasyon reddedilir.
             await _branchOperationStateManager.ReleaseCutoverLockAsync(box.OrganizationUnitId, box.Id);
 
-            return await _boxRepository.UpdateAsync(box, autoSave: true);
+            // bkz. REST-321 - "şubenin sahibi kim" AYNI iş biriminde yazılır. Kurtarma bekleyen
+            // şubede burası reddeder (kabul kriteri 6): önceki kutu hâlâ satıyor olabilir.
+            try
+            {
+                await _branchOperationStateManager.AssignBranchAuthorityAsync(box.OrganizationUnitId, box.Id);
+            }
+            catch (BusinessException exception)
+            {
+                throw await RejectAsync(box, BranchBoxLifecycleOperation.Activate, exception, reason: null);
+            }
+
+            var activated = await _boxRepository.UpdateAsync(box, autoSave: true);
+
+            await _lifecycleAuditor.RecordSuccessAsync(
+                box.TenantId, box.OrganizationUnitId, box.Id, BranchBoxLifecycleOperation.Activate, reason: null);
+
+            return activated;
+        }
+
+        /// <summary>
+        /// bkz. REST-321 - kurtarmayı tamamlar: şubenin bulut yazması yeniden açılır ve yeni bir
+        /// kutu aktive edilebilir hâle gelir.
+        ///
+        /// <para>
+        /// Acil iptalden AYRI ve denetlenen bir işlem olması bilinçli: "kutu gerçekten durdu mu,
+        /// askıdaki satışları geldi mi" sorusunu yalnız insan cevaplayabilir. Otomatik açmak,
+        /// hâlâ satan bir kutunun yanına ikinci yazarı koymak olurdu.
+        /// </para>
+        /// </summary>
+        public async Task CompleteRecoveryAsync(Guid boxId, string reason)
+        {
+            EnsureReasonProvided(reason);
+
+            var box = await _boxRepository.GetAsync(boxId);
+
+            try
+            {
+                await _branchOperationStateManager.CompleteRecoveryAsync(box.OrganizationUnitId);
+            }
+            catch (BusinessException exception)
+            {
+                throw await RejectAsync(box, BranchBoxLifecycleOperation.CompleteRecovery, exception, reason);
+            }
+
+            await _lifecycleAuditor.RecordSuccessAsync(
+                box.TenantId, box.OrganizationUnitId, box.Id, BranchBoxLifecycleOperation.CompleteRecovery, reason);
         }
 
         /// <summary>Sır rotasyonu; yeni düz metin bir kez döner, eski sır anında geçersizleşir.</summary>
@@ -276,11 +328,92 @@ namespace Restaurant.Devices.Services
         /// </summary>
         public async Task<BranchBox> RevokeAsync(Guid boxId, string reason)
         {
+            EnsureReasonProvided(reason);
+
             var box = await _boxRepository.GetAsync(boxId);
 
-            box.Revoke(reason, Clock.Now);
+            try
+            {
+                // bkz. REST-321 - Active kutu bu yoldan geçemez; acil iptal ayrı izin ister.
+                box.Revoke(reason, Clock.Now);
+            }
+            catch (BusinessException exception)
+            {
+                throw await RejectAsync(box, BranchBoxLifecycleOperation.Revoke, exception, reason);
+            }
 
-            return await _boxRepository.UpdateAsync(box, autoSave: true);
+            var revoked = await _boxRepository.UpdateAsync(box, autoSave: true);
+
+            await _lifecycleAuditor.RecordSuccessAsync(
+                box.TenantId, box.OrganizationUnitId, box.Id, BranchBoxLifecycleOperation.Revoke, reason);
+
+            return revoked;
+        }
+
+        /// <summary>
+        /// bkz. REST-321 - acil iptal: aktif kutunun kimliğini kapatır ve şubeyi
+        /// <c>RecoveryRequired</c> yapar.
+        ///
+        /// <para>
+        /// <b>Şubenin bulut yazması AÇILMAZ.</b> Kutu açık iş gününü kapatana kadar satmaya devam
+        /// edebilir ve askıdaki satışlarını buluta gönderir; bunlar kabul edilir (kabul kriteri 7 —
+        /// satış fiilen yapıldı, reddetmek kasayı ve stoku tutarsız bırakır). Şubenin yeniden
+        /// buluttan yönetilebilmesi <see cref="CompleteRecoveryAsync"/> ile, insan onayıyla olur.
+        /// </para>
+        /// </summary>
+        public async Task<BranchBox> EmergencyRevokeAsync(Guid boxId, string reason)
+        {
+            EnsureReasonProvided(reason);
+
+            var box = await _boxRepository.GetAsync(boxId);
+
+            box.EmergencyRevoke(reason, Clock.Now);
+
+            // Kutu iptal edilirken şube kurtarma bekler hâle gelir; ikisi AYNI iş biriminde.
+            // Ayrı yapılsaydı kimliği iptal edilmiş ama buluta açılmış bir şube kalabilirdi.
+            await _branchOperationStateManager.RequireRecoveryAsync(box.OrganizationUnitId, reason);
+
+            var revoked = await _boxRepository.UpdateAsync(box, autoSave: true);
+
+            await _lifecycleAuditor.RecordSuccessAsync(
+                box.TenantId, box.OrganizationUnitId, box.Id, BranchBoxLifecycleOperation.EmergencyRevoke, reason);
+
+            return revoked;
+        }
+
+        /// <summary>
+        /// Gerekçe zorunludur (kabul kriteri 2). Boş gerekçe entity'de de reddedilirdi, ama hata
+        /// <c>ArgumentException</c> olurdu; burada iş hatasına çeviriyoruz ki istemci
+        /// lokalize bir mesaj görsün.
+        /// </summary>
+        private static void EnsureReasonProvided(string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxReasonRequired);
+            }
+        }
+
+        /// <summary>
+        /// Reddedilen denemeyi ize yazar ve istisnayı geri döner (çağıran <c>throw</c> eder).
+        /// Denetim satırı <see cref="BranchBoxLifecycleAuditor"/> içinde KENDİ iş biriminde
+        /// yazıldığı için istisnanın geri alması onu yutmaz.
+        /// </summary>
+        private async Task<BusinessException> RejectAsync(
+            BranchBox box,
+            BranchBoxLifecycleOperation operation,
+            BusinessException exception,
+            string? reason)
+        {
+            await _lifecycleAuditor.RecordRejectionAsync(
+                box.TenantId,
+                box.OrganizationUnitId,
+                box.Id,
+                operation,
+                exception.Code ?? string.Empty,
+                reason);
+
+            return exception;
         }
 
         /// <summary>

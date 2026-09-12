@@ -24,18 +24,24 @@ namespace Restaurant.Devices.Services
     {
         private readonly BranchBoxManager _boxManager;
         private readonly IRepository<BranchBox, Guid> _boxRepository;
+        private readonly IRepository<BranchBoxLifecycleAuditLog, Guid> _lifecycleAuditRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
+        private readonly BranchOperationStateManager _branchOperationStateManager;
         private readonly IDataFilter _dataFilter;
 
         public BranchBoxAppService(
             BranchBoxManager boxManager,
             IRepository<BranchBox, Guid> boxRepository,
+            IRepository<BranchBoxLifecycleAuditLog, Guid> lifecycleAuditRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
+            BranchOperationStateManager branchOperationStateManager,
             IDataFilter dataFilter)
         {
             _boxManager = boxManager;
             _boxRepository = boxRepository;
+            _lifecycleAuditRepository = lifecycleAuditRepository;
             _organizationUnitRepository = organizationUnitRepository;
+            _branchOperationStateManager = branchOperationStateManager;
             _dataFilter = dataFilter;
         }
 
@@ -148,6 +154,47 @@ namespace Restaurant.Devices.Services
                 var box = await _boxManager.ActivateAsync(id);
                 return await MapToDtoAsync(box);
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-321 - acil iptal. Ayrı izin ister: normal <see cref="RevokeAsync"/> aktif
+        /// kutuyu artık kapatamaz.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.BranchBoxes.EmergencyRevoke)]
+        public async Task<BranchBoxDto> EmergencyRevokeAsync(Guid id, RevokeBranchBoxDto input)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var box = await _boxManager.EmergencyRevokeAsync(id, input.Reason);
+                return await MapToDtoAsync(box);
+            }
+        }
+
+        /// <summary>bkz. REST-321 - kurtarmayı tamamlar; şubenin bulut yazması ancak burada açılır.</summary>
+        [Authorize(Policy = DevicesPermissions.BranchBoxes.CompleteRecovery)]
+        public async Task<BranchBoxDto> CompleteRecoveryAsync(Guid id, RevokeBranchBoxDto input)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                await _boxManager.CompleteRecoveryAsync(id, input.Reason);
+                return await MapToDtoAsync(await _boxRepository.GetAsync(id));
+            }
+        }
+
+        /// <summary>
+        /// bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi. Okuma için
+        /// <see cref="DevicesPermissions.BranchBoxes.Default"/> yeterli: iz görünür olmazsa
+        /// denetim izi olmanın anlamı kalmaz.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.BranchBoxes.Default)]
+        public async Task<List<BranchBoxLifecycleAuditLogDto>> GetLifecycleAuditLogsAsync(Guid id)
+        {
+            var logs = await _lifecycleAuditRepository.GetListAsync(x => x.BranchBoxId == id);
+
+            return logs
+                .OrderByDescending(x => x.CreationTime)
+                .Select(ObjectMapper.Map<BranchBoxLifecycleAuditLog, BranchBoxLifecycleAuditLogDto>)
+                .ToList();
         }
 
         /* ========================================
@@ -276,6 +323,16 @@ namespace Restaurant.Devices.Services
 
             var organizationUnit = await _organizationUnitRepository.FindAsync(box.OrganizationUnitId);
             dto.OrganizationUnitName = organizationUnit?.DisplayName;
+
+            // bkz. REST-321 - şubenin durumu kutu kaydında DEĞİL BranchOperationState'te. İkisi
+            // ayrışabilir (kurtarma bekleyen şube, sahipsiz aktif kutu) ve yönetim ekranı tam da
+            // o ayrışmayı görmek zorunda.
+            var state = await _branchOperationStateManager.FindAsync(box.OrganizationUnitId);
+            dto.IsBranchAuthorityHeld = state?.ActiveBranchBoxId == box.Id;
+            dto.IsCutoverLocked = state?.IsCutoverLocked ?? false;
+            dto.IsRecoveryRequired = state?.IsRecoveryRequired ?? false;
+            dto.RecoveryRequiredAt = state?.RecoveryRequiredAt;
+            dto.RecoveryReason = state?.RecoveryReason;
 
             return dto;
         }

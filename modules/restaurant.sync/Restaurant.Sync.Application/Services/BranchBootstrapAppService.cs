@@ -28,6 +28,7 @@ namespace Restaurant.Sync.Application.Services
     public class BranchBootstrapAppService : AppService, IBranchBootstrapAppService
     {
         private readonly BranchBootstrapPackageBuilder _packageBuilder;
+        private readonly BranchCutoverAbortService _cutoverAbortService;
         private readonly BootstrapCutoverPreconditionChecker _preconditionChecker;
         private readonly IRepository<BranchBootstrapPackage, Guid> _packageRepository;
         private readonly IRepository<BranchBox, Guid> _boxRepository;
@@ -39,6 +40,7 @@ namespace Restaurant.Sync.Application.Services
 
         public BranchBootstrapAppService(
             BranchBootstrapPackageBuilder packageBuilder,
+            BranchCutoverAbortService cutoverAbortService,
             BootstrapCutoverPreconditionChecker preconditionChecker,
             IRepository<BranchBootstrapPackage, Guid> packageRepository,
             IRepository<BranchBox, Guid> boxRepository,
@@ -49,6 +51,7 @@ namespace Restaurant.Sync.Application.Services
             ICurrentTenant currentTenant)
         {
             _packageBuilder = packageBuilder;
+            _cutoverAbortService = cutoverAbortService;
             _preconditionChecker = preconditionChecker;
             _packageRepository = packageRepository;
             _boxRepository = boxRepository;
@@ -92,6 +95,18 @@ namespace Restaurant.Sync.Application.Services
             var package = await _packageBuilder.BuildAsync(input.BoxId);
 
             return MapToManifest(package);
+        }
+
+        /// <summary>
+        /// bkz. REST-321 - yarıda kalan geçişten çıkış. <see cref="DevicesPermissions.BranchBoxes.AbortCutover"/>
+        /// ile korunuyor ve bu izin bilinçli olarak <c>Activate</c>'ten AYRI: geçişi başlatamayan
+        /// bir kiracı bile kendi dükkânını yeniden açabilmelidir, aksi hâlde kilitli kalma süresi
+        /// host'un müsaitliğine bağlanırdı.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.BranchBoxes.AbortCutover)]
+        public async Task AbortCutoverAsync(AbortCutoverDto input)
+        {
+            await _cutoverAbortService.AbortAsync(input.BoxId, input.Reason);
         }
 
         /* ========================================

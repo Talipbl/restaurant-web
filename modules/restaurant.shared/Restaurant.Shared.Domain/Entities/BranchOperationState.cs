@@ -149,5 +149,102 @@ namespace Restaurant.Shared.Entities
             CutoverBranchBoxId = null;
             CutoverLockedByUserId = null;
         }
+
+        /* ========================================
+         * ŞUBENİN SAHİBİ ve KURTARMA (bkz. REST-321)
+         * ======================================== */
+
+        /// <summary>
+        /// Şubenin yazma otoritesini elinde tutan kutu. Null ise otorite buluttadır.
+        ///
+        /// <para>
+        /// <b>Kutu kaydındaki <c>Status == Active</c> bunun yerine geçmez:</b> "şubenin sahibi kim"
+        /// sorusu şube tarafında, guard'ın tek sorguyla cevaplayabileceği yerde durmalıdır. Aksi
+        /// hâlde her yazma yolu Devices modülüne bağımlı olurdu ve Shared, Devices'i bilmez.
+        /// </para>
+        /// </summary>
+        public Guid? ActiveBranchBoxId { get; private set; }
+
+        public DateTime? BranchAuthorityActivatedAt { get; private set; }
+
+        /// <summary>
+        /// Acil iptalden sonra şubenin kurtarma beklediği an. Dolu olduğu sürece bulut yazması
+        /// açılmaz ve yeni kutu aktive edilemez.
+        /// </summary>
+        public DateTime? RecoveryRequiredAt { get; private set; }
+
+        /// <summary>Kurtarma gerekçesi; zorunludur ve sır taşımaz.</summary>
+        public string? RecoveryReason { get; private set; }
+
+        public bool IsAuthorityHeldByBox => ActiveBranchBoxId.HasValue;
+
+        public bool IsRecoveryRequired => RecoveryRequiredAt.HasValue;
+
+        /// <summary>
+        /// Yazma otoritesini kutuya devreder. Aktivasyonla <b>aynı iş biriminde</b> çağrılır:
+        /// kutu <c>Active</c> olup satır yazılmazsa şube iki yazarlı bir ara duruma düşerdi.
+        ///
+        /// <para>
+        /// Kurtarma bekleyen şubede reddedilir (kabul kriteri 6) — önceki kutu hâlâ satıyor
+        /// olabilir ve ikinci bir kutuyu aktive etmek tam da kaçındığımız durumu üretir.
+        /// </para>
+        /// </summary>
+        public void AssignBranchAuthority(Guid branchBoxId, DateTime now)
+        {
+            if (IsRecoveryRequired)
+            {
+                throw new BusinessException(SharedErrorCodes.BranchRecoveryRequired)
+                    .WithData("OrganizationUnitId", OrganizationUnitId)
+                    .WithData("RecoveryRequiredAt", RecoveryRequiredAt);
+            }
+
+            if (IsAuthorityHeldByBox && ActiveBranchBoxId != branchBoxId)
+            {
+                throw new BusinessException(SharedErrorCodes.BranchAuthorityHeldByBox)
+                    .WithData("OrganizationUnitId", OrganizationUnitId)
+                    .WithData("ActiveBranchBoxId", ActiveBranchBoxId)
+                    .WithData("RequestedBranchBoxId", branchBoxId);
+            }
+
+            ActiveBranchBoxId = branchBoxId;
+            BranchAuthorityActivatedAt = now;
+        }
+
+        /// <summary>
+        /// Acil iptal: kutunun otoritesi kayda alınmaz olur, ama <b>bulut yazması açılmaz</b> —
+        /// şube kurtarma bekler. Buluttaki düğme tek başına şubeyi durdurmaz: kutu açık iş
+        /// gününü kapatana kadar satmaya devam edebilir (bkz. ADR.md, REST-321 kararı).
+        /// </summary>
+        public void RequireRecovery(string reason, DateTime now)
+        {
+            ActiveBranchBoxId = null;
+            BranchAuthorityActivatedAt = null;
+
+            RecoveryRequiredAt = now;
+            RecoveryReason = Check.NotNullOrWhiteSpace(
+                reason, nameof(reason), BranchOperationStateConsts.MaxRecoveryReasonLength);
+        }
+
+        /// <summary>
+        /// Kurtarmanın tamamlandığını kaydeder; bulut yazması ancak burada açılır. Ayrı ve
+        /// denetlenen bir işlemdir: "kutu gerçekten durdu mu" sorusunu yalnız insan cevaplayabilir.
+        /// </summary>
+        public void CompleteRecovery()
+        {
+            if (!IsRecoveryRequired)
+            {
+                throw new BusinessException(SharedErrorCodes.BranchRecoveryNotRequired)
+                    .WithData("OrganizationUnitId", OrganizationUnitId);
+            }
+
+            RecoveryRequiredAt = null;
+            RecoveryReason = null;
+        }
+    }
+
+    public static class BranchOperationStateConsts
+    {
+        /// <summary>Kurtarma gerekçesi; serbest metin ama sır taşımaz.</summary>
+        public const int MaxRecoveryReasonLength = 512;
     }
 }

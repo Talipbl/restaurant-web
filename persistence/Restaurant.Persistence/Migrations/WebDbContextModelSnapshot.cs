@@ -147,6 +147,9 @@ namespace Restaurant.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("IsDeleted");
 
+                    b.Property<bool>("IsEmergencyRevoked")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("LastCommandSyncSuccessAt")
                         .HasColumnType("datetime2");
 
@@ -290,6 +293,54 @@ namespace Restaurant.Persistence.Migrations
                         .HasDatabaseName("IX_Devices_BranchBoxEnrollmentTokens_BoxId");
 
                     b.ToTable("Devices_BranchBoxEnrollmentTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Devices.Entities.BranchBoxLifecycleAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("IsSuccessful")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Operation")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchBoxId", "CreationTime")
+                        .HasDatabaseName("IX_Devices_BranchBoxLifecycleAuditLogs_BranchBoxId_CreationTime");
+
+                    b.HasIndex("OrganizationUnitId", "CreationTime")
+                        .HasDatabaseName("IX_Devices_BranchBoxLifecycleAuditLogs_OrganizationUnitId_CreationTime");
+
+                    b.ToTable("Devices_BranchBoxLifecycleAuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("Restaurant.Devices.Entities.Device", b =>
@@ -4037,6 +4088,12 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ActiveBranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("BranchAuthorityActivatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -4102,6 +4159,13 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid?>("LastModifierId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("LastModifierId");
+
+                    b.Property<string>("RecoveryReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime?>("RecoveryRequiredAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier")

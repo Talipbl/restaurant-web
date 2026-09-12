@@ -91,6 +91,13 @@ namespace Restaurant.Devices.Entities
 
         public string? RevokeReason { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-321 - iptal ACİL yoldan mı yapıldı. Normal iptal yalnızca aktive edilmemiş
+        /// kutuyu kapatır; acil iptal aktif bir kutuyu kapatır ve şubeyi kurtarma bekler hâle
+        /// getirir. Yönetim ekranının "şube neden kurtarma bekliyor" sorusu buradan cevaplanır.
+        /// </summary>
+        public bool IsEmergencyRevoked { get; private set; }
+
         /* ========================================
          * BAŞLANGIÇ AKTARIMI ve AKTİVASYON (bkz. REST-319)
          * ======================================== */
@@ -255,8 +262,43 @@ namespace Restaurant.Devices.Entities
         /// <summary>
         /// Kimliği iptal eder. Sır de silinir: iptal edilmiş bir kaydın hâlâ doğrulanabilir bir
         /// sırrı tutması, iptalin yarım kalması demektir.
+        ///
+        /// <para>
+        /// bkz. REST-321 - <b><c>Active</c> kutu bu yoldan iptal EDİLEMEZ.</b> Eskiden edilebiliyordu
+        /// ve sonucu sinsiydi: bulut kaydı iptal olurken kutu satmaya devam ediyordu (kutu tarafında
+        /// iptal yalnız yeni iş günü açılmasını engelliyor), yani "acil müdahale" tam da müdahale
+        /// anında iki yazarlı duruma yol açıyordu. Aktif kutu <see cref="EmergencyRevoke"/> ile,
+        /// ayrı izin ve kurtarma prosedürüyle kapatılır.
+        /// </para>
         /// </summary>
         public void Revoke(string reason, DateTime now)
+        {
+            if (Status == BranchBoxStatus.Active)
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxActiveRequiresEmergencyRevoke)
+                    .WithData("BoxId", Id);
+            }
+
+            RevokeCore(reason, now, isEmergency: false);
+        }
+
+        /// <summary>
+        /// bkz. REST-321 - acil iptal: <c>Active</c> kutu dâhil her durumdan çağrılabilir.
+        ///
+        /// <para>
+        /// <b>Bu tek başına şubeyi durdurmaz.</b> Kutu açık iş gününü kapatana kadar satmaya
+        /// devam edebilir ve askıdaki satışlarını buluta gönderir; bunlar kabul edilir (karar:
+        /// satış fiilen yapıldı, reddetmek kasayı ve stoku tutarsız bırakır). Şubenin bulut
+        /// yazması da kendiliğinden AÇILMAZ — çağıran, şubeyi kurtarma bekler hâle getirmelidir
+        /// (bkz. <c>BranchOperationState.RequireRecovery</c>).
+        /// </para>
+        /// </summary>
+        public void EmergencyRevoke(string reason, DateTime now)
+        {
+            RevokeCore(reason, now, isEmergency: true);
+        }
+
+        private void RevokeCore(string reason, DateTime now, bool isEmergency)
         {
             if (Status == BranchBoxStatus.Revoked)
             {
@@ -266,6 +308,7 @@ namespace Restaurant.Devices.Entities
             Status = BranchBoxStatus.Revoked;
             RevokedAt = now;
             RevokeReason = Check.NotNullOrWhiteSpace(reason, nameof(reason), BranchBoxConsts.MaxReasonLength);
+            IsEmergencyRevoked = isEmergency;
             CredentialHash = null;
             CredentialSetAt = null;
         }
