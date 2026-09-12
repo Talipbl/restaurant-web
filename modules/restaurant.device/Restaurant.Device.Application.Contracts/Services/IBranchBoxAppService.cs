@@ -37,6 +37,13 @@ namespace Restaurant.Devices.Services
         /// <summary>Kutunun kimliğini iptal eder. Kutu tarafındaki karşılığı: açık vardiyayı tamamla, sonra kilitlen.</summary>
         Task<BranchBoxDto> RevokeAsync(Guid id, RevokeBranchBoxDto input);
 
+        /// <summary>
+        /// bkz. REST-319 - şubenin yazma otoritesini kutuya devreder. Yalnız başlangıç aktarımı
+        /// tamamlanıp doğrulanmış (<c>Ready</c>) bir kutu aktive edilebilir; enrollment tek
+        /// başına yetmez.
+        /// </summary>
+        Task<BranchBoxDto> ActivateAsync(Guid id);
+
         /* ========================================
          * KUTUNUN ÇAĞIRDIĞI UÇ NOKTALAR
          * ======================================== */

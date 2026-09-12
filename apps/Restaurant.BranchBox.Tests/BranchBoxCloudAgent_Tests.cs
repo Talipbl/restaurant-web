@@ -48,6 +48,30 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         fixture.Clock.SynchronizedAt.ShouldBe(fixture.Client.HeartbeatResult.ServerTime);
         fixture.Store.Identity!.Credential.ShouldBe(credential);
         File.Exists(fixture.Paths.EnrollmentTokenPath).ShouldBeFalse();
+
+        // bkz. REST-319 - bulut Active döndüyse yazma otoritesi kutuya geçmiştir.
+        fixture.Store.Identity.ActivationPending.ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// bkz. REST-319 - bulut <c>Enrolled</c> döndüğünde kutu kimliğini SAKLAR ama kendini satışa
+    /// hazır saymaz. Enrollment cevabını "artık satabilirim" diye okumak, başlangıç aktarımı
+    /// bitmeden şubeyi açardı.
+    /// </summary>
+    [Fact]
+    public async Task Enrollment_Without_Activation_Should_Persist_Identity_As_Pending()
+    {
+        var fixture = CreateFixture("credential", enrollmentStatus: BranchBoxStatus.Enrolled);
+        Directory.CreateDirectory(fixture.Paths.IdentityDirectory);
+        await File.WriteAllTextAsync(fixture.Paths.EnrollmentTokenPath, "token");
+
+        var result = await fixture.Agent.RunOnceAsync();
+
+        result.Status.ShouldBe(BranchBoxCloudRunStatus.Success);
+
+        // Kimlik kalıcıdır: kutu buluta bağlanabilmeli ki paketini indirebilsin.
+        fixture.Store.Identity!.Credential.ShouldBe("credential");
+        fixture.Store.Identity.ActivationPending.ShouldBeTrue();
     }
 
     /// <summary>
@@ -110,6 +134,50 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         fixture.Store.Identity!.IsRevoked.ShouldBeTrue();
     }
 
+    /// <summary>
+    /// bkz. REST-319 Faz 6 - aktivasyon bulutta yapılır; kutu onu heartbeat'ten öğrenir ve
+    /// kalıcı kimlik dosyasına YAZAR. Yalnız bellekte tutulsaydı kutu her yeniden başlatmada
+    /// kendini "aktarım bekliyor" sayar ve satış bir sonraki heartbeat'e kadar kapalı kalırdı.
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_Reporting_Active_Should_Clear_Pending_Activation()
+    {
+        var fixture = CreateFixture("credential");
+        fixture.Store.Identity = CreatePendingIdentity(fixture);
+        fixture.Client.HeartbeatResult = new BranchBoxHeartbeatResultDto
+        {
+            Accepted = true,
+            ServerTime = DateTime.UtcNow,
+            Status = BranchBoxStatus.Active
+        };
+
+        var result = await fixture.Agent.RunOnceAsync();
+
+        result.Status.ShouldBe(BranchBoxCloudRunStatus.Success);
+        fixture.Store.Identity!.ActivationPending.ShouldBeFalse();
+        fixture.Store.Identity.Credential.ShouldBe("credential");
+    }
+
+    /// <summary>
+    /// Kutu henüz aktive edilmediyse bayrak KORUNUR: aktarım bitmeden satış açılmamalı.
+    /// </summary>
+    [Fact]
+    public async Task Heartbeat_Reporting_Enrolled_Should_Keep_Pending_Activation()
+    {
+        var fixture = CreateFixture("credential");
+        fixture.Store.Identity = CreatePendingIdentity(fixture);
+        fixture.Client.HeartbeatResult = new BranchBoxHeartbeatResultDto
+        {
+            Accepted = true,
+            ServerTime = DateTime.UtcNow,
+            Status = BranchBoxStatus.Enrolled
+        };
+
+        await fixture.Agent.RunOnceAsync();
+
+        fixture.Store.Identity!.ActivationPending.ShouldBeTrue();
+    }
+
     [Fact]
     public async Task Network_Failure_Should_Be_Transient_And_Must_Not_Revoke()
     {
@@ -149,7 +217,10 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         }
     }
 
-    private Fixture CreateFixture(string credential, Guid? organizationUnitId = null)
+    private Fixture CreateFixture(
+        string credential,
+        Guid? organizationUnitId = null,
+        BranchBoxStatus enrollmentStatus = BranchBoxStatus.Active)
     {
         var boxId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -164,7 +235,8 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
                 BoxId = boxId,
                 TenantId = tenantId,
                 OrganizationUnitId = responseOrganizationUnitId,
-                Credential = credential
+                Credential = credential,
+                Status = enrollmentStatus
             }
         };
         var store = new MemoryIdentityStore();
@@ -194,6 +266,17 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         OrganizationUnitId = fixture.OrganizationUnitId,
         Credential = "credential",
         ProvisionedAt = DateTime.UtcNow
+    };
+
+    /// <summary>bkz. REST-319 - provizyonlanmış ama henüz aktive edilmemiş kutu.</summary>
+    private static BranchBoxIdentity CreatePendingIdentity(Fixture fixture) => new()
+    {
+        BoxId = fixture.BoxId,
+        TenantId = fixture.TenantId,
+        OrganizationUnitId = fixture.OrganizationUnitId,
+        Credential = "credential",
+        ProvisionedAt = DateTime.UtcNow,
+        ActivationPending = true
     };
 
     private sealed record Fixture(

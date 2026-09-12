@@ -19,6 +19,20 @@
     "Sync:Catalog:BoxHasNoOrganizationUnit": "The branch of the box could not be resolved; the catalog snapshot cannot be built",
     "Sync:Catalog:SinceIsInFuture": "The requested catalog version is ahead of server time; check the box clock",
     "Sync:Catalog:VersionWentBackwards": "The catalog version from the cloud is older than the box's; check the server clock",
-    "Sync:Catalog:Rejected": "The cloud did not recognize the box; catalog sync failed"
+    "Sync:Catalog:Rejected": "The cloud did not recognize the box; catalog sync failed",
+    "Sync:Bootstrap:SectionNotClassified": "The entity is not classified for the bootstrap package scope: {EntityType}",
+    "Sync:Bootstrap:ProtocolMismatch": "The bootstrap package protocol version is not supported (package: {PackageVersion}, box: {SupportedVersion})",
+    "Sync:Bootstrap:SchemaMismatch": "The bootstrap package database schema does not match the box's schema",
+    "Sync:Bootstrap:PackageScopeMismatch": "The bootstrap package does not belong to this box; it was not applied",
+    "Sync:Bootstrap:HashMismatch": "The bootstrap package section digest could not be verified; the content may be corrupted",
+    "Sync:Bootstrap:RecordCountMismatch": "The bootstrap package section record count does not match the local count ({Section})",
+    "Sync:Bootstrap:PackageExpired": "The bootstrap package has expired; a new package must be produced",
+    "Sync:Bootstrap:PackageHasNoSections": "No sections were produced for the bootstrap package; it cannot be made downloadable",
+    "Sync:Bootstrap:PackageNotPreparing": "The bootstrap package is no longer being prepared (status: {Status})",
+    "Sync:Bootstrap:PackageNotAvailable": "The requested bootstrap package was not found or is not downloadable",
+    "Sync:Bootstrap:CutoverPreconditionsFailed": "The box cutover cannot proceed: open orders {OpenOrderCount}, open cash sessions {OpenCashSessionCount}, business day open: {IsBusinessDayOpen}. Close these first",
+    "Sync:Bootstrap:RunAlreadyCompleted": "The bootstrap import run has already completed",
+    "Sync:Bootstrap:RequiredSectionMissing": "A required section is missing from the bootstrap package; the box cannot be marked ready",
+    "Sync:Bootstrap:IdentityIncomplete": "User and permission sync has not completed; the box cannot be marked ready"
   }
 }

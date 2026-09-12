@@ -8,7 +8,7 @@
 > reddedildi, bir tuzak yüzünden yön değişti) önce bu dosyaya yazılır, sonra
 > grafiğe yansıtılır. Nasıl-çalıştırılır bilgisi buraya değil `README.md`'ye gider.
 
-Son güncelleme: 2026-09-05 · Branch: REST-318 · HEAD: `458d946`
+Son güncelleme: 2026-09-09 · Branch: REST-305 · HEAD: `064c45c`
 
 ---
 
@@ -223,11 +223,29 @@ konuştuğu ikinci bir host çalışır: `Restaurant.BranchBox`. Akış:
 **terminal tarayıcısı → LAN → kutu (SPA + API + yerel DB + cihaz adaptörleri) →
 cihaz**. Kutu ayrıca buluta senkronlanır (REST-293).
 
-### Offline kapsamı: yalnızca satış
+### Offline kapsamı: satış + salt okunur geçmiş
 
-Çevrimdışı çalışan tek akış satıştır. Raporlama, gün sonu raporları ve yönetim
-ekranları bağlantı ister. Kutuda yalnızca son N gün verisi durur; donanım
-(mini PC sınıfı) buna göre boyutlandırılır.
+**REST-319 ile revize edildi.** Önceki karar (2026-09-03) "offline kapsamı yalnızca
+satış" diyordu; kutuda yalnızca son N günün verisi duracaktı. Bu, kutunun buluttan
+bağımsız şube çalışma noktası olması hedefini karşılamıyordu: şube geçmiş bir adisyonu
+ya da kasa hareketini görmek için buluta gitmek zorunda kalıyordu.
+
+Çevrimdışı **yazan** tek akış hâlâ satıştır. Buna ek olarak şubenin kendi geçmişi —
+sipariş, ödeme, kasa oturumu, iş günü, stok hareketi, reçete — kutuda **salt okunur**
+bulunur ve bulut kapalıyken açılabilir. Geçmiş kayıtlar kutuda değiştirilemez; geçişten
+sonraki yeni operasyonların tek yazarı kutudur.
+
+Sınırlar:
+
+- **Cross-branch yoktur.** Başka şubenin verisi kutuda bulunmaz; konsolide raporlama
+  bulut portalının sorumluluğunda kalır.
+- **Yönetim ekranları hâlâ bağlantı ister.** Kutuya inen geçmiş, okuma yüzeyidir.
+- Geçmiş penceresi bölüm bazında yapılandırılır: katalog, reçete ve tanım verisi tam;
+  operasyonel geçmiş varsayılan **12 ay**. Donanım (mini PC sınıfı) buna göre
+  boyutlandırılır.
+
+Kapsamın entity bazındaki kanonik sınıflandırması `modules/restaurant.sync/BOOTSTRAP-SCOPE.md`
+ve (Faz 2'den sonra) `BootstrapSectionRegistry`'dedir.
 
 ### Kutu ayrı bir uygulama değildir
 
@@ -483,7 +501,7 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | — | Onboarding: davranış değiştiren → Setting, kiracı olgusu → `TenantProfile` entity (REST-266) | Kabul |
 | — | Şube kutusu: Site Controller seçildi, Electron **reddedildi** (REST-276, REST-293) | Kabul |
 | 2026-08-30 | Mimari kararların kanonik kaydı bu dosya; codebase-memory ADR'si yalnızca ayna | Kabul |
-| 2026-09-03 | Offline kapsamı **yalnızca satış**; raporlama/gün sonu/yönetim bağlantı ister (REST-280) | Kabul |
+| 2026-09-03 | Offline kapsamı **yalnızca satış**; raporlama/gün sonu/yönetim bağlantı ister (REST-280) | **Revize → 2026-09-09 (REST-319)** |
 | 2026-09-03 | Kesintide giriş: **PIN kutuda yerel doğrulanır**, parola hash'i replike **edilmez** (REST-277) | Kabul |
 | 2026-09-03 | LAN HTTPS: public DNS + Let's Encrypt, sertifikayı bulut yeniler kutuya iner; iç CA ve hosts **reddedildi** (REST-307) | Kabul |
 | 2026-09-03 | Kesintide kart ödemesi cihazda **manuel tutar girişiyle** alınır; offline vaadi ÖKC entegrasyonuna bağlı değil (REST-280) | Kabul |
@@ -526,6 +544,22 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-06 | Bulut replay yalnız sunucudaki kapalı `CommandName + PayloadVersion` kayıt listesini çalıştırır; payload'daki CLR servis/metot adı yürütülmez. Kutu kimliği kayıttan çözülür, aktörün şube kapsamı ve komutun açık yetki politikası yeniden doğrulanır. `SyncCommandInbox` sıra ve komut kimliğini kalıcı tekilleştirir; domain değişikliği, stok/muhasebe olayları ve başarılı inbox aynı transaction'da, hata/istisna kaydı rollback sonrasında ayrı transaction'dadır. Fiziksel etkiler replay bağlamında bastırılır, olgusal etkiler korunur; her yerel event handler `ReplayBehavior` ile sınıflandırılmadan host açılamaz. Sipariş satırlarının veritabanı üretimli `int` kimlikleri kutu-bulut eşlemesinde saklanır, GUID aggregate/ödeme/hareket kimlikleri ve `OccurredAt` korunur. Özellik bulutta varsayılan kapalıdır (REST-299/300) | Kabul |
 | 2026-09-06 | Kutu satış zamanı, HTTPS heartbeat'ten alınan bulut saati + monoton sayaçla üretilir; OS saatinin geriye sıçraması zamanı geri almaz, health/log alarmı üretir. Terminal sapması istek başlıklarından ölçülür ve satış engellenmeden merkeze taşınır. Offline `BusinessDate` replay'de yeniden hesaplanmaz; inbox kutu zamanı ile bulut varışını ayrı saklar. Saat otoritesi kontrollü dağıtım için varsayılan kapalıdır (REST-301) | Kabul |
 | 2026-09-07 | BranchBox normal başlangıçta şemayı ABP worker'ları başlamadan önce kontrol eder. Veritabanı yoksa veya migration geçmişi boşsa ilk kurulumu otomatik tamamlar; veri taşıyan mevcut bir şemada bekleyen migration varsa başlangıcı durdurur. Mevcut şemayı servis içinde sessizce yükseltmek reddedildi: imzalı paket updater'ının açık kasa kontrolü, yedek ve rollback zincirini atlar. Geliştirmede açık `--migrate-database` komutu kullanılabilir. | Kabul |
+| 2026-09-09 | Offline kapsamı **satış + salt okunur geçmiş** olarak genişletildi; 2026-09-03'teki "yalnızca satış / son N gün" kararı revize edildi. Şubenin kendi sipariş, kasa, iş günü, stok ve reçete geçmişi kutuda yerelden açılır ve bulut kapalıyken hiçbir istek bulut URL'sine gitmez. Geçmiş kutuda **salt okunur**dur; cross-branch görünüm ve konsolide raporlama bulut portalında kalır (REST-319) | Kabul |
+| 2026-09-09 | İlk kurulum aktarımı bulut veritabanının fiziksel backup/restore'u **değildir**: yalnız ilgili kiracı ve şubeye ait, bağımlılık kapanışı alınmış bir **BranchBootstrapPackage** üretilir. Katalog/kimlik delta kanalı (REST-296/297) korunur; bootstrap **ayrı bir sözleşmedir**, delta kanalı tarihsel aktarım için genişletilmedi. Aktarım kimlikleri, audit alanlarını, soft-delete durumunu ve tarihsel ilişkileri korur; yeniden seed veya yeni kimlik üretmez. Tek fiziksel şema ve migration seti kullanılmaya devam eder (REST-319) | Kabul |
+| 2026-09-09 | Kapsam **default-deny** bir kayıt defterinden (`BootstrapSectionRegistry`) okunur; sınıflandırılmamış entity pakete giremez ve mimari test kırılır. Kalıp `SyncReplayRegistry`/`ReplayBehavior`'dan (REST-299) alındı — orada da sınıflandırılmamış handler host'u açtırmıyor. Gerekçe kaydı `modules/restaurant.sync/BOOTSTRAP-SCOPE.md`; ayrışırlarsa **kod haklıdır**. Global query filtresi kapsamı vermeyen entity'lerde (`OrderSequence`, `StockTransfer`, `Payment`, `BranchOperationState`) filtre elle yazılır ve negatif izolasyon testi zorunludur (REST-319) | Kabul |
+| 2026-09-09 | Enrollment ile aktivasyon **ayrıldı**: `Pending → Enrolled → Syncing → Ready → Active` (+ `Failed`). Yeni durumlar mevcut `BranchBoxStatus`'e eklenir, `Active=2` sayısal değeri korunur (mevcut satırlar bozulmaz, pilot kutular backfill ile Active kalır). Ayrı bir `BootstrapState` alanı **reddedildi** — iki durumu senkron tutma yükü getiriyordu. `EnsureActive()` ikiye ayrılır: `EnsureConnectable()` (Enrolled/Syncing/Ready/Active → heartbeat, katalog, paket indirme) ve `EnsureActive()` (yalnız satış ve komut gönderimi). `Active`'e geçiş tek, atomik ve audit edilen bir bulut operasyonudur; enrollment cevabı tek başına kutuyu Active yapmaz (REST-319/317) | Kabul |
+| 2026-09-09 | Paket **materyalize edilir**, canlı sorgudan üretilmez: aynı chunk yeniden istendiğinde aynı byte'lar dönmeli ki SHA-256 doğrulaması anlam taşısın. Chunk'lar ABP `BlobStoring` container'ında (her iki host'ta zaten kayıtlı), manifest `Restaurant.Sync.Domain`'de `BranchBootstrapPackage` entity'sinde durur; ek altyapı kurulmadı. Katalog delta'sının `HasMore` + sayfa modeli bootstrap için yetersizdir çünkü içerik turlar arasında değişir (REST-319) | Kabul |
+| 2026-09-09 | Sipariş satırlarının veritabanı üretimli `int` kimlikleri bootstrap'ta **korunur**: `OrderLines`/`OrderLineModifierSelections` identity kolonu import sırasında `IDENTITY_INSERT` ile yazılır, bölüm sonunda `DBCC CHECKIDENT` ile reseed edilir ve reseed doğrulama adımına dâhildir. Korumamak REST-299'un kutu↔bulut satır eşlemesiyle çelişirdi; reseed etmemek kutuda açılan ilk siparişte PK çakışması üretir (REST-319) | Kabul |
+| 2026-09-09 | Cutover kilidi `BranchOperationState` üzerinden verilir — entity bilinçli olarak `IMultiOrganizationUnit` taşımadığı için guard fail-open olmaz. `IsStockFrozen`'dan **ayrı** bir bayraktır: stok dondurma yalnız stok etkili işlemleri kapatır, cutover **tüm** şube yazmalarını kapatmalıdır. Order ve CashSession bu guard'ı bugün çağırmıyor; çağrılar eklenmeden kilit tutmaz. Kilit API seviyesinde açık iş hatası döndürür, sessiz veya kısmi yazma yapılmaz (REST-319) | Kabul |
+| 2026-09-09 | Geçmiş penceresi bölüm bazında yapılandırılır ve manifestte açıkça taşınır: katalog, reçete, tanım ve `RecipeVersion` aileleri **tam** (pencerelenirse eski sipariş çözülemez), operasyonel geçmiş varsayılan **12 ay**. Kabul kriteri "en az bir yıl" ile ADR'nin "son N gün" ifadesi arasındaki çelişki bu şekilde kapatıldı (REST-319) | Kabul |
+| 2026-09-11 | Bootstrap satırları **EF model metadata'sı üzerinden** taşınır (`BootstrapRowSerializer`: sütun adı → değer, owned çocuklar iç içe, shadow sahiplik FK'ları atlanır); entity'lerin CLR property'leriyle System.Text.Json serileştirmesi **reddedildi** — `private set` alanları sessizce varsayılana döndürüyordu (`OrderSequence.LastNumber` 3 → 0, kutu numarayı sıfırdan üretip çakışacaktı). Mevcut satır güncellenirken eşzamanlılık belirteçleri yazılmaz (ABP güncel damgayı beklenen orijinal sayar). Bölümler tip başına açık `where` taşıyan kümelerden genel bir exporter ile üretilir; üretim sırasında soft-delete ve şube global filtreleri kapalıdır. Kutuda tek bir genel importer vardır ve kapsam kayıt defteri (`Sync.Domain`'e taşındı) orada **izin listesidir**: sınıflandırılmamış, `Excluded` ya da başka bölüme ait tip yazılmaz; satırda `TenantId`/`OrganizationUnitId` sütunu varsa kutunun kapsamıyla eşleşmek zorundadır (REST-319) | Kabul |
+| 2026-09-11 | Kullanıcı, rol, izin, şube ağacı ve PIN başlangıç paketine **girmez**; mevcut kimlik kanalı (REST-297) tam snapshot olarak taşır. Registry'de bu tipler yeni `ExternalChannel` sınıfındadır: pakette görülürlerse kutu reddeder. Genel satır importer'ıyla taşımak **reddedildi** — kimlik kanalı `IdentityUser`'ın korumalı ctor'u ve yetki verisinde damga olmaması tuzaklarını zaten çözmüş ve test edilmişti. Kanalın sayfa sınırına takılıp takılmadığı sonuca eklendi (`IdentitySyncResult.HasMore`): başarılı bir tur bitmiş bir snapshot değildir. `Tenant`, `Settings`, `Features` paket bölümü olarak kalır; `Settings` yalnız bu kiracının (`T`) ve bizim modüllerin (`Devices.`, `Inventory.`, `Order.`, `Product.`, `Recipe.`, `Shared.`) anahtarlarını taşır — kiracı ayarlarında sır olabilir, global (`G`) ayarlar host verisidir (REST-319) | Kabul |
+| 2026-09-11 | **Ready kapısı** bulutta, kutunun raporuyla çalışır; kutunun "hazırım" demesi tek başına bir şey ifade etmez. Kurallar sırayla: kimlik kanalı tamam → her zorunlu bölümün uygulanan sayısı manifestle aynı → registry'nin zorunlu saydığı her bölüm pakette. Tanımı henüz yazılmamış zorunlu bölüm de kapıyı geçemez; yarım tanımlı bölüm ise mimari testle imkânsızdır (tanım, registry'deki bütün kök tipleri kapsamak zorunda). Red istisna değil karar olarak döner ve kutuyu `Failed`'a düşürür. Kutu manifesti ilk istediğinde durum `Enrolled/Failed → Syncing` olur (REST-319) | Kabul |
+| 2026-09-11 | Aktivasyon cutover kilidini **aynı iş biriminde** kaldırır. Ayrı yapılsaydı ya kutu `Active` iken şube kilitli kalır (bulut replay'i dâhil hiçbir yazım geçmez) ya da kilit kalkar ama aktivasyon geri alınır. Kilit başka bir kutuya aitse aktivasyon reddedilir. Bilinen boşluk: kilit kalktıktan sonra bulut portalı şubeye yeniden yazabilir; aktif kutuya yönelik bulut mutasyonlarının yönlendirilmesi story'de açıkça kapsam dışı (REST-319) | Kabul |
+| 2026-09-11 | `OrderLineModifierSelection` **value object** oldu (ABP `ValueObject`): kimliği ve yaşam döngüsü yoktu, satır oluşturulurken bir kez yaratılıp hiç değişmiyordu, kimliğine hiçbir yer başvurmuyordu. Veritabanının ürettiği `int Id` kaldırıldı; anahtar `(OrderLineId, Position)`, sırayı `OrderLine` ctor'u atar. Sebep K2: sipariş satırı kimliklerini korumak `IDENTITY_INSERT` gerektiriyor ve SQL Server bir oturumda yalnız **bir** tabloda açık tutabiliyor; ikinci identity tablosu bunu imkânsız kılıyordu. `OrderLine` value object **yapılmadı** — durum geçişleri (`MarkFired`→`MarkDelivered`, `Void`, `Comp`, `MarkWaste`) ve kimlikle çağrılan komutları (`VoidLineAsync(lineId)` vb., REST-299 `lineMap`) var. Doğal anahtar `(OrderLineId, ModifierOptionId)` **reddedildi**: aynı seçenek bir satırda iki kez seçilebiliyor, geçmiş veride kopya varsa birincil anahtar kurulamazdı. `Position` eşitliğe dâhil (kopyalar değer olarak birleşmesin). Ayrı tablo korundu (JSON sütunu reddedildi: SQL'den sorgulanabilirlik ve FK bütünlüğü kalsın). Migration elle yazıldı — EF'in ürettiği identity kaldırma SQL Server'da çalışmıyor (REST-319) | Kabul |
+| 2026-09-11 | Bootstrap katalog ve reçete bölümleri **katalog kanalıyla aynı uygulanabilirlik kuralını** izler: şube listesi boşsa tüm şubeler, doluysa bu şube listede olmalı. Owned şube listesi pakete **yalnız bu şubeyle** girer (komşu şubelerin kimlikleri sızmasın); kutu aynı kontrolü owned çocuklara inerek tekrarlar. Bölüm sırası ve `DependencyOnly` kapanışı entity alanlarından değil **EF FK kısıtlarından** çıkarılır: `GoodsReceipt → PurchaseOrder` yüzünden satın alma siparişi `Required`/445'e alındı (pencere içi mal kabulün gösterdiği eski sipariş de girer), `Ingredient.PreferredSupplierId` tedarikçi kapanışına eklendi. Bilinen risk: `ProductVariant.DepartmentId` başka şubenin departmanını gösterirse iki kanalda da FK ihlaliyle yüksek sesle düşer — sessizce null'a çevrilmez (REST-319) | Kabul |
+| 2026-09-12 | **Kutu tarafı aktarım akışı (Faz 6).** Sıra zorunlu: önce kimlik kanalı snapshot'ın SONUNA kadar koşar (`HasMore` bitene dek), sonra paket uygulanır, en sonunda rapor verilir. Ters sırada kutu "veri tamam" görünürken kimse giriş yapamazdı. Kutu kendini hazır ilan ETMEZ; ne uyguladığını bildirir, `Ready` kararını bulut verir. **Aktivasyon kutuya heartbeat ile döner:** yanıt kutunun buluttaki durumunu taşır ve kutu bunu kalıcı kimlik dosyasına yazar — yalnız bellekte tutulsaydı her yeniden başlatma kutuyu bir sonraki heartbeat'e kadar satışa kapatırdı; alan boş gelirse (eski bulut sürümü) kutunun elindeki bayrağa DOKUNULMAZ. **Aktarılan geçmiş salt okunur:** ilgili controller'lar okuma ve yazmayı aynı yol önekinde topladığı için beyaz liste fiil ayrımı yapar (`GET`/`HEAD` geçer, yazma 404). Aksi hâlde şube kutuda yeni belge üretir ve bulut onu hiç görmezdi (REST-319) | Kabul |
+| 2026-09-12 | **Siparişler (K2).** Sipariş + owned satırlar/seçili modifiyeler kökle, ödeme ve sahiplik geçmişi ayrı kümelerle ama **aynı pencerenin siparişlerine bağlı** taşınır (ikisi de Order'a gerçek FK). Satırın int identity kimliği korunur; bunun için özel bir Orders importer'ı YAZILMADI — kural genel yazım yolunda, identity tablosu EF metadata'sından bulunuyor (`BootstrapIdentityInsert`): `SET IDENTITY_INSERT` + `DBCC CHECKIDENT … RESEED`, SQL Server dışında devre dışı. Sebep: kutuya giden yedi owned tablo daha int identity taşıyor (PurchaseOrderLines, GoodsReceiptLines, SupplierReturnLines, StockCountLines, StockTransferLines, ProductionOrderLines, IngredientUnitConversions) — özel importer yalnız siparişi kurtarır, diğerleri SQL Server'da sessizce patlardı. Kök başına birden fazla identity tablosu mimari testle yasak (SQL Server oturumda tek tabloya izin veriyor). Owned koleksiyonlar artık **anahtarla eşleştirilerek** yenileniyor (sonuç aynı, ama aynı anahtarlı çocuğu yeni örnekle değiştirmek EF'te kimlik çakışması veriyor). `Payment`'ın yazılabilir repository'si bilerek kayıtlı olmadığı için DbContext salt-okunur repository üzerinden çözülüyor; domain'e yazma yolu açılmıyor (REST-319) | Kabul |
 
 ## Bilinen tutarsızlıklar
 
@@ -539,6 +573,9 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
   Sahibi belirlenmemiş; yeşil bir taban olmadan regresyon tespiti zorlaşıyor.
   2026-09-04'teki yeniden yapılandırmadan sonra da AYNI 16 test başarısız — sayı ve dağılım
   değişmedi, yani yapı değişikliği regresyon üretmedi.
-- `OrderSequence` entity'si ve tablosu var ama hiçbir yerden çağrılmıyor; sipariş
-  numarası `OrderManager.GenerateOrderNumberAsync` içinde rastgele son ekle üretiliyor
-  ve bu, gün içinde çakışma üretebiliyor (REST-308). Entity bilinçli olarak bırakıldı.
+- ~~`OrderSequence` entity'si ve tablosu var ama hiçbir yerden çağrılmıyor~~ —
+  **kapandı.** REST-308 ile `OrderManager.GenerateOrderNumberAsync` sayacı fiilen
+  kullanıyor (`IOrderSequenceRepository.GetOrCreateAsync`); rastgele son ek kaldırıldı.
+  Not: entity `IMultiTenant`/`IMultiOrganizationUnit` taşımaz, `OrganizationUnitId` düz
+  alandır — global query filtresi yoktur ve kapsam daraltan her sorgu filtreyi elle
+  yazmak zorundadır (REST-319 kapsam matrisinde `Manual`).

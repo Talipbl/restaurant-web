@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Order.Domain;
 using Restaurant.Order.Entities;
 using Restaurant.Products.Constants;
@@ -212,8 +212,12 @@ public static class OrderDbContextModelCreatingExtensions
 
                     sel.WithOwner().HasForeignKey("OrderLineId");
 
-                    sel.HasKey(x => x.Id);
-                    sel.Property(x => x.Id).ValueGeneratedOnAdd();
+                    // bkz. REST-319 - value object: veritabanının ürettiği identity YOK. Anahtar
+                    // satır + satırdaki sıra; sırayı OrderLine atar. İkinci bir identity tablosu,
+                    // kutuya geçmişi aktarırken satır kimliklerini korumayı imkânsız kılıyordu
+                    // (SQL Server bir oturumda yalnız BİR tabloda IDENTITY_INSERT açık tutar).
+                    sel.Property(x => x.Position).ValueGeneratedNever();
+                    sel.HasKey("OrderLineId", nameof(OrderLineModifierSelection.Position));
 
                     sel.Property(x => x.ModifierGroupId)
                         .IsRequired();
@@ -229,8 +233,7 @@ public static class OrderDbContextModelCreatingExtensions
                         .HasPrecision(18, 4)
                         .IsRequired();
 
-                    sel.HasIndex("OrderLineId")
-                        .HasDatabaseName("IX_OrderLineModifierSelections_OrderLineId");
+                    // OrderLineId için ayrı indeks yok: birincil anahtarın ilk sütunu onu karşılıyor.
                 });
             });
 

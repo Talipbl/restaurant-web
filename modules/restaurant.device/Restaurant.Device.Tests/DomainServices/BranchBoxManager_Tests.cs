@@ -287,7 +287,10 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var exception = await Assert.ThrowsAsync<BusinessException>(
                 async () => await _manager.RecordHeartbeatAsync(box.Id, "1.0.0", "Windows", 0, 0, null));
 
-            exception.Code.ShouldBe(DevicesErrorCodes.BranchBoxNotActive);
+            // bkz. REST-319 - heartbeat artık Active DEĞİL "bağlanabilir" ister (bootstrap yapan
+            // kutu da ilerlemesini bildirmeli), o yüzden reddediliş kodu NotConnectable'dır.
+            // Davranış aynı: iptal edilmiş kutunun heartbeat'i kabul edilmiyor.
+            exception.Code.ShouldBe(DevicesErrorCodes.BranchBoxNotConnectable);
         });
     }
 }

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <Import Project="..\common.props" />
 
@@ -27,6 +27,8 @@
     <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
     <!-- Masa Order modülünde; snapshot onu da taşıyor. -->
     <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.EntityFrameworkCore\Restaurant.Order.EntityFrameworkCore.csproj" />
+    <!-- bkz. REST-319 - terminal/cihaz bölümü kutuda Devices şemasına yazılıyor. -->
+    <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.EntityFrameworkCore\Restaurant.Device.EntityFrameworkCore.csproj" />
   </ItemGroup>
 
 </Project>

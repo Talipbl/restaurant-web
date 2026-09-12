@@ -29,9 +29,21 @@ namespace Restaurant.Shared.Organizations
             return state?.IsStockFrozen ?? false;
         }
 
+        public virtual async Task EnsureBranchWritesAllowedAsync(Guid organizationUnitId)
+        {
+            var state = await _repository.FindAsync(organizationUnitId);
+
+            EnsureNotCutoverLocked(state);
+        }
+
         public virtual async Task EnsureStockOperationsAllowedAsync(Guid organizationUnitId)
         {
             var state = await _repository.FindAsync(organizationUnitId);
+
+            // Cutover ŞUBEYE AİT HER yazmayı kapatır; stok işlemi de buna dâhildir. Kontrolü
+            // stok dondurmadan önce yapıyoruz ki "neden yazamıyorum" sorusunun cevabı en kapsayıcı
+            // sebebi göstersin.
+            EnsureNotCutoverLocked(state);
 
             if (state is { IsStockFrozen: true })
             {
@@ -88,6 +100,67 @@ namespace Restaurant.Shared.Organizations
         public virtual async Task<List<BranchOperationState>> GetFrozenBranchesAsync()
         {
             return await _repository.GetListAsync(x => x.IsStockFrozen);
+        }
+
+        /* ========================================
+         * KUTU GEÇİŞ KİLİDİ (bkz. REST-319)
+         * ======================================== */
+
+        /// <summary>
+        /// Geçiş kilidini koyar; satır yoksa oluşturur. Aynı kutu için idempotenttir — paket
+        /// üretimi yeniden denenebilir bir işlemdir.
+        /// </summary>
+        public virtual async Task LockForCutoverAsync(
+            Guid organizationUnitId,
+            Guid branchBoxId,
+            Guid lockedByUserId)
+        {
+            var state = await _repository.FindAsync(organizationUnitId);
+
+            if (state == null)
+            {
+                state = new BranchOperationState(organizationUnitId);
+                state.LockForCutover(branchBoxId, lockedByUserId, Clock.Now);
+
+                await _repository.InsertAsync(state, autoSave: true);
+                return;
+            }
+
+            state.LockForCutover(branchBoxId, lockedByUserId, Clock.Now);
+            await _repository.UpdateAsync(state, autoSave: true);
+        }
+
+        /// <summary>Geçiş kilidini kaldırır; kilidi koyan kutu dışında kimse çözemez.</summary>
+        public virtual async Task ReleaseCutoverLockAsync(Guid organizationUnitId, Guid branchBoxId)
+        {
+            var state = await _repository.FindAsync(organizationUnitId);
+
+            if (state == null)
+            {
+                return;
+            }
+
+            state.ReleaseCutoverLock(branchBoxId);
+            await _repository.UpdateAsync(state, autoSave: true);
+        }
+
+        public virtual async Task<bool> IsCutoverLockedAsync(Guid organizationUnitId)
+        {
+            var state = await _repository.FindAsync(organizationUnitId);
+            return state?.IsCutoverLocked ?? false;
+        }
+
+        private static void EnsureNotCutoverLocked(BranchOperationState? state)
+        {
+            if (state is not { IsCutoverLocked: true })
+            {
+                return;
+            }
+
+            throw new BusinessException(SharedErrorCodes.BranchCutoverLocked)
+                .WithData("OrganizationUnitId", state.OrganizationUnitId)
+                .WithData("CutoverBranchBoxId", state.CutoverBranchBoxId)
+                .WithData("CutoverLockedAt", state.CutoverLockedAt);
         }
     }
 }

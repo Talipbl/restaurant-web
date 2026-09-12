@@ -3,6 +3,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Restaurant.BranchBox.Controllers;
 using Restaurant.Devices.Enums;
+using Restaurant.Devices.Identity;
+using Restaurant.Sync.Bootstrap;
+using Restaurant.Sync.Entities;
 using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Runtime;
 using Shouldly;
@@ -29,6 +32,39 @@ public class BranchBoxStatusController_Tests
         public Task<CatalogFreshnessDto> GetAsync()
         {
             return Task.FromResult(Result);
+        }
+    }
+
+    /// <summary>
+    /// bkz. REST-319 - varsayılan olarak aktive edilmiş bir kutuyu taklit eder; aktivasyon
+    /// bekleyen hâli <see cref="Identity"/> değiştirilerek kurulur, provizyonlanmamış kutu için
+    /// <c>null</c> bırakılır.
+    /// </summary>
+    private class FakeBranchBoxIdentityStore : IBranchBoxIdentityStore
+    {
+        public BranchBoxIdentity? Identity { get; set; } = new()
+        {
+            BoxId = Guid.NewGuid(),
+            TenantId = Guid.NewGuid(),
+            OrganizationUnitId = Guid.NewGuid(),
+            Credential = "credential",
+            ProvisionedAt = DateTime.UtcNow
+        };
+
+        public Task<BranchBoxIdentity?> ReadAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Identity);
+        }
+
+        public Task SaveAsync(BranchBoxIdentity identity, CancellationToken cancellationToken = default)
+        {
+            Identity = identity;
+            return Task.CompletedTask;
+        }
+
+        public Task MarkRevokedAsync(DateTime revokedAt, CancellationToken cancellationToken = default)
+        {
+            return Task.CompletedTask;
         }
     }
 
@@ -93,7 +129,9 @@ public class BranchBoxStatusController_Tests
         var controller = new BranchBoxStatusController(
             commandMetricsProvider,
             catalogFreshnessProvider,
-            clock);
+            clock,
+            new FakeBranchBoxIdentityStore(),
+            new FakeBootstrapProgressProvider());
 
         var result = await controller.GetStatusAsync();
 
@@ -149,7 +187,9 @@ public class BranchBoxStatusController_Tests
         var controller = new BranchBoxStatusController(
             commandMetricsProvider,
             catalogFreshnessProvider,
-            clock);
+            clock,
+            new FakeBranchBoxIdentityStore(),
+            new FakeBootstrapProgressProvider());
 
         var result = await controller.GetStatusAsync();
 
@@ -159,5 +199,85 @@ public class BranchBoxStatusController_Tests
         result.OldestPendingCommandAgeSeconds.ShouldBe(300);
         result.LastError.ShouldNotBeNull();
         result.LastError.ShouldContain("Connection refused");
+    }
+
+    /// <summary>
+    /// bkz. REST-319 - SPA satış ekranını açmadan önce kutunun yazma otoritesini devralıp
+    /// almadığını bilmeli. Provizyonlanmamış kutu da "hazır değil" sayılır: kimlik dosyası
+    /// yokken satış ekranı göstermek, kurulumu yarım kalmış bir kutuyu çalışıyormuş gibi
+    /// gösterirdi.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false, true)]   // provizyonlu, aktivasyon bekliyor
+    [InlineData(true, true, false)]   // provizyonlu ve aktif
+    [InlineData(false, false, true)]  // hiç provizyonlanmamış
+    public async Task Status_Should_Report_Activation_Pending(
+        bool hasIdentity, bool activated, bool expectedPending)
+    {
+        var identityStore = new FakeBranchBoxIdentityStore();
+
+        identityStore.Identity = hasIdentity
+            ? new BranchBoxIdentity
+            {
+                BoxId = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                OrganizationUnitId = Guid.NewGuid(),
+                Credential = "credential",
+                ProvisionedAt = DateTime.UtcNow,
+                ActivationPending = !activated
+            }
+            : null;
+
+        var controller = new BranchBoxStatusController(
+            new FakeSyncCommandMetricsProvider(),
+            new FakeCatalogFreshnessProvider(),
+            new FakeBranchBoxClock(),
+            identityStore,
+            new FakeBootstrapProgressProvider());
+
+        var result = await controller.GetStatusAsync();
+
+        result.ActivationPending.ShouldBe(expectedPending);
+    }
+
+    /// <summary>
+    /// bkz. REST-319 Faz 6 - kurulum ekranı aktarımın ilerlemesini de okuyor. İlerleme koşu
+    /// kaydından geliyor; controller testinde veritabanı yok, bu yüzden ikizle veriliyor.
+    /// </summary>
+    [Fact]
+    public async Task Status_Should_Report_Bootstrap_Progress()
+    {
+        var progress = new FakeBootstrapProgressProvider
+        {
+            Result = new BootstrapProgressDto
+            {
+                HasRun = true,
+                Status = BootstrapRunStatus.Running,
+                AppliedSectionCount = 3,
+                AppliedRecordCount = 1200,
+                CurrentSectionName = "Orders"
+            }
+        };
+
+        var controller = new BranchBoxStatusController(
+            new FakeSyncCommandMetricsProvider(),
+            new FakeCatalogFreshnessProvider(),
+            new FakeBranchBoxClock(),
+            new FakeBranchBoxIdentityStore(),
+            progress);
+
+        var result = await controller.GetStatusAsync();
+
+        result.Bootstrap.HasRun.ShouldBeTrue();
+        result.Bootstrap.AppliedSectionCount.ShouldBe(3);
+        result.Bootstrap.CurrentSectionName.ShouldBe("Orders");
+    }
+
+    private sealed class FakeBootstrapProgressProvider : IBootstrapProgressProvider
+    {
+        public BootstrapProgressDto Result { get; set; } = new();
+
+        public Task<BootstrapProgressDto> GetAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result);
     }
 }

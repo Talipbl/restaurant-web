@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -67,6 +67,7 @@ namespace Restaurant.Sync.Runtime
 
             var pages = 0;
             var totalApplied = 0;
+            var hasMore = false;
 
             while (pages < _options.MaxPagesPerRun && !cancellationToken.IsCancellationRequested)
             {
@@ -108,6 +109,7 @@ namespace Restaurant.Sync.Runtime
 
                 totalApplied += applied;
                 pages++;
+                hasMore = page.HasMore;
 
                 if (!page.HasMore)
                 {
@@ -115,7 +117,7 @@ namespace Restaurant.Sync.Runtime
                 }
             }
 
-            return IdentitySyncResult.Succeeded(totalApplied, pages);
+            return IdentitySyncResult.Succeeded(totalApplied, pages, hasMore);
         }
 
         private async Task<Dtos.IdentitySnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken)
@@ -239,10 +241,18 @@ namespace Restaurant.Sync.Runtime
 
         public string? Error { get; private init; }
 
+        /// <summary>
+        /// bkz. REST-319 - tur sayfa sınırına (<c>MaxPagesPerRun</c>) takıldı ve bulutta hâlâ
+        /// kayıt var. Periyodik senkron için önemsiz (bir sonraki tur devam eder), ama bootstrap
+        /// "kimlik tamam mı" sorusunu buna bakarak cevaplar: başarılı bir tur, BİTMİŞ bir snapshot
+        /// demek değildir.
+        /// </summary>
+        public bool HasMore { get; private init; }
+
         public static IdentitySyncResult NotConfigured() => new() { IsConfigured = false };
 
-        public static IdentitySyncResult Succeeded(int applied, int pages) =>
-            new() { IsSuccess = true, AppliedRecordCount = applied, PageCount = pages };
+        public static IdentitySyncResult Succeeded(int applied, int pages, bool hasMore = false) =>
+            new() { IsSuccess = true, AppliedRecordCount = applied, PageCount = pages, HasMore = hasMore };
 
         public static IdentitySyncResult Failed(string error) => new() { Error = error };
 

@@ -90,6 +90,11 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   konteynere girmez; birden çok arayüz verildiğinde ABP **ilkini** implementasyona bağlar,
   kalanları ona yönlendirir (yani singleton örnek paylaşılır). Testte somut tipi çözmeye
   çalışmak `ComponentNotRegisteredException` verir — arayüz üzerinden çöz.
+  **Tersi de doğru:** `[ExposeServices]` YAZMAMAK özel arayüzü kaydetmez — ABP'nin convention'ı
+  `I{SınıfAdı}` desenine bakar, `XExporter : IBootstrapSectionExporter` uymaz. Belirti sessizdir:
+  somut tip çözülür ama `IEnumerable<IArayüz>` **boş gelir**, istisna ve log olmaz. Bir arayüz
+  üzerinden çoklu kayıt (exporter/plugin/handler) yazıyorsan
+  `[ExposeServices(typeof(IArayüz), IncludeSelf = true)]` şart.
 - **`[ReplaceDbContext]` yalnızca ARAYÜZÜ yönlendirir, somut tipi değil.** `EfCoreRepository<XDbContext, …>`
   somut context'i kullandığı için `WebDbContext`'e düşmez; üretimde bağlantı dizesi aynı olduğu
   için fark edilmez, ama SQLite kullanan test host'unda o repository gerçek SQL Server'a bağlanmaya
@@ -117,6 +122,47 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   Çözüm: `LoadPkcs12(cert.Export(X509ContentType.Pfx), null, MachineKeySet | PersistKeySet)` ile
   export/import. Aynı tuzak testte sunucu tarafı sertifika kurarken de çıkar.
 - **EF, nullable kolonlu unique index'e sessizce `IS NOT NULL` filtresi ekler.** `HasIndex(x => new { x.A, x.NullableB })`.`IsUnique()` yazınca üretilen migration `filter: "[NullableB] IS NOT NULL"` içerir; yani **B'nin null olduğu satırlar benzersizlik korumasının dışında kalır** ve istediğin tekillik garantisi tam da en çok güvendiğin yerde yoktur. Build ve testler bunu göstermez, ancak migration'ı okuyunca fark edilir. SQL Server unique index'te NULL'ları birbirine eşit sayar; `.HasFilter(null)` ile filtreyi kaldırmak doğru davranışı verir. Nullable ayrımlı unique index yazdıysan **migration'daki `filter:` satırını gözle doğrula**.
+- **Owned tip `[Owned]` yazılmadan tek bir DbContext'te patlar.** EF Core'un convention keşfi bir
+  tipi non-deterministik biçimde "owned olmayan" sayabiliyor; `OwnsMany` o zaman *"already
+  configured as non-owned"* ile düşer. Sinsi yanı: aynı model bir context'te (ör. `WebDbContext`)
+  sorunsuz kurulup migration bile üretirken, başka bir context'te (ör. `SyncDbContext`) patlar —
+  yani **build ve migration yeşil, hata yalnızca o context'i kuran testler çalışınca çıkar**.
+  Yeni bir owned koleksiyon eklerken tipe `[Owned]` yaz (bkz. `OrderLine`,
+  `BranchBootstrapPackageSection`). Öznitelik ayrıca **"bu tip köküyle taşınır" bilgisinin tek
+  okunabilir kaynağı**: replikasyon/bootstrap kodu "owned mı" sorusunu EF modeli olmadan yanıtlamak
+  zorunda kalıyor ve öznitelik yoksa tipi bağımsız sanıyor (`ModifierIngredientDelta` böyle çıktı).
+- **Owned çocuğun anahtarını, onu izlemeye ALMADAN önce doldur.** `OwnsMany` koleksiyonuna eklenen
+  nesne eklendiği anda anahtarıyla izleyiciye girer; anahtar `ValueGeneratedNever` ise (ör.
+  `OrderLineModifierSelection.Position`) o an hepsi varsayılan değerdedir ve ikinci çocuk
+  *"another instance with the same key value is already being tracked"* ile düşer. Değerleri EF
+  entry'si üzerinden sonradan yazmak geç kalır — anahtarı CLR nesnesine (backing field'a) önce yaz,
+  sonra koleksiyona ekle. **İkinci yüzü:** mevcut bir owned çocuğu aynı anahtarlı YENİ bir örnekle
+  değiştirmek de aynı istisnayı verir; "koleksiyonu bütün olarak yenile" deseni ancak anahtarlar her
+  seferinde yeniden üretiliyorsa çalışır. Anahtar korunuyorsa (kopya/replikasyon) çocukları anahtarla
+  eşleştir: eşleşeni yerinde güncelle, olmayanı ekle, artığı sil (bkz. `BootstrapRowSerializer`).
+- **Entity'yi System.Text.Json ile taşımak `private set` alanları SESSİZCE düşürür.** STJ tek
+  public ctor'u parametre adlarıyla eşleyip çağırır; ctor'da olmayan ve setter'ı private/protected
+  olan her alan (sayaç, denetim alanları, `IsDeleted`, `ConcurrencyStamp`) varsayılan değerle
+  gelir — istisna yok. REST-319'da `OrderSequence.LastNumber` 3 gidip 0 geldi: kutu sipariş
+  numarasını baştan üretip buluttakilerle çakışacaktı; testler yakalamadı çünkü sayaçlar hep 0'dı.
+  Entity kopyalıyorsan EF metadata'sı üzerinden oku/yaz (`entry.Property(..).CurrentValue`,
+  backing field'a erişir — bkz. `BootstrapRowSerializer`). Round-trip testini **varsayılan olmayan,
+  private setter'lı** bir değerle yaz.
+- **Mevcut satıra dışarıdan gelen `ConcurrencyStamp` yazmak UPDATE'i sıfır satıra düşürür.** ABP
+  kaydederken belirtecin *güncel* değerini "beklenen orijinal" olarak kullanır (istemcinin gönderdiği
+  damga deseni). Kopyalanan satırın damgası yereldekiyle tutmadığı için `AbpDbConcurrencyException`
+  gelir — aynı paketin ikinci uygulaması ya da herhangi bir replikasyon güncellemesi patlar.
+  Kopya/replikasyon yazımında mevcut satır güncellenirken `property.IsConcurrencyToken` olan
+  sütunları atla (eklemede kopyalamak doğru).
+- **EF identity'yi kaldıran migration'ı SESSİZCE üretir, patlaması deploy'da olur.** Bir `int`
+  identity anahtarı kaldırınca (ör. owned tipi value object'e çevirip anahtarı değiştirmek) EF
+  `RenameColumn` + `AlterColumn(...).OldAnnotation("SqlServer:Identity", ...)` üretir; `migrations add`
+  ve build yeşildir. SQL Server identity'yi `ALTER` ile kaldıramadığı için hata ancak betik
+  üretilirken / veritabanına uygulanırken gelir: *"To change the IDENTITY property of a column, the
+  column needs to be dropped and recreated"*. Üstelik yeniden adlandırılan sütun eski identity
+  değerlerini taşır. Identity'ye dokunan her migration'dan sonra
+  `dotnet ef migrations script <önceki> <bu>` ile SQL'i üret ve oku; gerekirse elle yaz (yeni sütun →
+  doldur → eskiyi düşür). Emsal: `REST319_ModifierSelection_ValueObject`.
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
 - **Tenant resolver:** `AddDomainTenantResolver` kendini `Insert(1)` ile araya sokar;
@@ -171,7 +217,10 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   `_unitOfWorkManager.Begin(requiresNew: true, isTransactional: false)` + `CompleteAsync()`.
   **Testler bunu göstermez:** test host'ları `AddAlwaysDisableUnitOfWorkTransaction()` kullanıyor,
   yani yeşil test yanlış sebeple yeşil olur. Sayaç/audit yazan bir yol yazdıysan geri alma
-  davranışını kod okuyarak doğrula.
+  davranışını kod okuyarak doğrula. **Çözümün hemen ardından gelen ikinci tuzak:** ayrı UoW'da
+  yazdıktan sonra AYNI dış iş biriminde okumak **eski değeri** verir — dış `DbContext`'in change
+  tracker'ı güncellenmez. Üretimde görünmez (çağıran zaten istisna atar), ama testi doğrudan
+  kırar; testi gerçek kullanım gibi böl: yaz → UoW'u bitir → yeni UoW'da oku.
 - **Kiracıya sızıntı = P0.** Kiracı/şube sınırını delen her bulgu özellik işinden önce gelir.
 
 ## İş bitiminde öğrenme turu

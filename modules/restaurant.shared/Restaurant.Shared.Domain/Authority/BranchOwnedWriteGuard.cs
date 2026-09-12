@@ -1,4 +1,6 @@
+using Restaurant.Shared.Organizations;
 using System;
+using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 
@@ -19,12 +21,40 @@ namespace Restaurant.Shared.Authority;
 public class BranchOwnedWriteGuard : ITransientDependency
 {
     private readonly IWriteAuthorityContext _writeAuthorityContext;
+    private readonly IBranchOperationGuard _branchOperationGuard;
 
-    public BranchOwnedWriteGuard(IWriteAuthorityContext writeAuthorityContext)
+    public BranchOwnedWriteGuard(
+        IWriteAuthorityContext writeAuthorityContext,
+        IBranchOperationGuard branchOperationGuard)
     {
         _writeAuthorityContext = writeAuthorityContext;
+        _branchOperationGuard = branchOperationGuard;
     }
 
+    /// <summary>
+    /// bkz. REST-319 - yazma kontrolünün TAM hâli: önce şube geçiş kilidi, sonra sahiplik ve
+    /// fencing. Mutasyonlar bunu çağırmalıdır.
+    ///
+    /// <para>
+    /// <see cref="EnsureCanWrite"/> yalnız sahiplik/fencing bakar ve cutover kilidini
+    /// <b>görmez</b>; ayrı durmasının tek sebebi sahiplik davranışının senkron olarak test
+    /// edilebilmesidir. Yeni bir mutasyon yazarken bu async sürümü çağır.
+    /// </para>
+    /// </summary>
+    public virtual async Task EnsureCanWriteAsync(
+        IBranchOwnedAggregate aggregate,
+        object aggregateId,
+        Guid organizationUnitId)
+    {
+        await _branchOperationGuard.EnsureBranchWritesAllowedAsync(organizationUnitId);
+
+        EnsureCanWrite(aggregate, aggregateId);
+    }
+
+    /// <summary>
+    /// Sahiplik ve fencing kontrolü. <b>Cutover kilidini kontrol ETMEZ</b> — mutasyonlar
+    /// <see cref="EnsureCanWriteAsync"/> çağırmalıdır.
+    /// </summary>
     public virtual void EnsureCanWrite(IBranchOwnedAggregate aggregate, object aggregateId)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
@@ -69,6 +99,26 @@ public class BranchOwnedWriteGuard : ITransientDependency
     /// <summary>
     /// Yeni bir aggregate şube adına açılıyorsa sahipliği alır; bulut adına açılıyorsa
     /// dokunmaz (sahipsiz = bulut). Şube, BAŞKA bir şubenin adına aggregate açamaz.
+    ///
+    /// <para>
+    /// bkz. REST-319 - yeni aggregate AÇMAK da bir yazmadır: geçiş kilidi buradan da sorulur,
+    /// yoksa cutover sırasında yeni bir iş günü veya kasa oturumu açılabilir ve paketin
+    /// kapsamadığı bir kayıt doğardı.
+    /// </para>
+    /// </summary>
+    public virtual async Task AcquireIfBranchAuthorityAsync<TKey>(
+        BranchOwnedAggregateRoot<TKey> aggregate,
+        Guid organizationUnitId,
+        DateTime now)
+    {
+        await _branchOperationGuard.EnsureBranchWritesAllowedAsync(organizationUnitId);
+
+        AcquireIfBranchAuthority(aggregate, organizationUnitId, now);
+    }
+
+    /// <summary>
+    /// Sahiplik atamasının senkron çekirdeği; geçiş kilidini kontrol ETMEZ.
+    /// Çağıranlar <see cref="AcquireIfBranchAuthorityAsync{TKey}"/> kullanmalıdır.
     /// </summary>
     public virtual void AcquireIfBranchAuthority<TKey>(
         BranchOwnedAggregateRoot<TKey> aggregate,

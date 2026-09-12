@@ -1,4 +1,4 @@
-using Restaurant.Shared.Authority;
+﻿using Restaurant.Shared.Authority;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using System;
@@ -80,7 +80,7 @@ namespace Restaurant.Shared.Organizations
             if (Sync.ReplayContext.Operation != null) session.CreationTime = now;
 
             // bkz. REST-295 - oturumu açan otorite sahibi olur; kutuda açılan kasa buluttan kapatılamaz.
-            _writeGuard.AcquireIfBranchAuthority(session, organizationUnitId, now);
+            await _writeGuard.AcquireIfBranchAuthorityAsync(session, organizationUnitId, now);
 
             await _cashSessionRepository.InsertAsync(session, autoSave: true);
             return session;
@@ -100,7 +100,7 @@ namespace Restaurant.Shared.Organizations
         {
             var session = await _cashSessionRepository.GetAsync(cashSessionId);
 
-            _writeGuard.EnsureCanWrite(session, session.Id);
+            await _writeGuard.EnsureCanWriteAsync(session, session.Id, session.OrganizationUnitId);
 
             session.Close(countedCash, expectedCash, now, closedByUserId);
             await _cashSessionRepository.UpdateAsync(session, autoSave: true);
@@ -116,7 +116,7 @@ namespace Restaurant.Shared.Organizations
         {
             var session = await _cashSessionRepository.GetAsync(cashSessionId);
 
-            _writeGuard.EnsureCanWrite(session, session.Id);
+            await _writeGuard.EnsureCanWriteAsync(session, session.Id, session.OrganizationUnitId);
 
             session.Close(countedCash, calculation, now, closedByUserId);
             await _cashSessionRepository.UpdateAsync(session, autoSave: true);
@@ -149,7 +149,7 @@ namespace Restaurant.Shared.Organizations
 
             // Hareket ayrı bir aggregate gibi görünse de kasa oturumunun bakiyesini değiştirir;
             // sahiplik kontrolü oturum üzerinden yapılır.
-            _writeGuard.EnsureCanWrite(session, session.Id);
+            await _writeGuard.EnsureCanWriteAsync(session, session.Id, session.OrganizationUnitId);
 
             if (session.Status != CashSessionStatus.Open)
             {

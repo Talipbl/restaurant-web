@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.Dtos;
+using Restaurant.Devices.Enums;
 using Restaurant.Devices.Identity;
 using Restaurant.Sync.Outbox;
 
@@ -114,6 +115,7 @@ public sealed class BranchBoxCloudAgent
             }
 
             _clock.Synchronize(result.ServerTime, roundTrip);
+            await SyncActivationStateAsync(identity, result.Status, cancellationToken);
             _lastCloudError = null;
             return BranchBoxCloudRunResult.Success();
         }
@@ -132,6 +134,49 @@ public sealed class BranchBoxCloudAgent
             _lastCloudError = SafeError(exception);
             return BranchBoxCloudRunResult.TransientFailure(_lastCloudError);
         }
+    }
+
+    /// <summary>
+    /// bkz. REST-319 - aktivasyon bulutta yapılır, kutu onu heartbeat'ten öğrenir ve kalıcı
+    /// kimlik dosyasına yazar.
+    ///
+    /// <para>
+    /// Dosyaya yazmak şart: bayrak yalnız bellekte tutulsaydı kutu her yeniden başlatmada
+    /// kendini "aktarım bekliyor" sayar ve bir sonraki heartbeat'e kadar satış kapalı kalırdı.
+    /// Ters yön de korunuyor — bulut kutuyu geri alırsa (ör. yeniden aktarım) bayrak geri gelir.
+    /// </para>
+    /// </summary>
+    private async Task SyncActivationStateAsync(
+        BranchBoxIdentity identity,
+        BranchBoxStatus status,
+        CancellationToken cancellationToken)
+    {
+        // Eski bulut sürümü bu alanı doldurmaz (varsayılan Pending); o durumda kutunun elindeki
+        // bayrağa dokunulmaz, aksi hâlde aktif bir kutu sessizce satışa kapanırdı.
+        if (status == default)
+        {
+            return;
+        }
+
+        var activationPending = status != BranchBoxStatus.Active;
+
+        if (activationPending == identity.ActivationPending)
+        {
+            return;
+        }
+
+        await _identityStore.SaveAsync(
+            new BranchBoxIdentity
+            {
+                BoxId = identity.BoxId,
+                TenantId = identity.TenantId,
+                OrganizationUnitId = identity.OrganizationUnitId,
+                Credential = identity.Credential,
+                ProvisionedAt = identity.ProvisionedAt,
+                RevokedAt = identity.RevokedAt,
+                ActivationPending = activationPending
+            },
+            cancellationToken);
     }
 
     private async Task<BranchBoxIdentity?> EnrollAsync(CancellationToken cancellationToken)
@@ -188,7 +233,8 @@ public sealed class BranchBoxCloudAgent
             TenantId = _boxOptions.TenantId,
             OrganizationUnitId = _boxOptions.OrganizationUnitId,
             Credential = result.Credential,
-            ProvisionedAt = _timeProvider.GetUtcNow().UtcDateTime
+            ProvisionedAt = _timeProvider.GetUtcNow().UtcDateTime,
+            ActivationPending = result.Status != BranchBoxStatus.Active
         };
         await _identityStore.SaveAsync(identity, cancellationToken);
         TryDeleteEnrollmentToken();

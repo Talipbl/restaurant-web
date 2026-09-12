@@ -1,4 +1,4 @@
-using Restaurant.Shared.Authority;
+﻿using Restaurant.Shared.Authority;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using System;
@@ -115,7 +115,7 @@ namespace Restaurant.Shared.Organizations
             if (Sync.ReplayContext.Operation != null) businessDay.CreationTime = now;
 
             // bkz. REST-295 - günü açan otorite sahibi olur; kutuda açılan gün buluttan kapatılamaz.
-            _writeGuard.AcquireIfBranchAuthority(businessDay, organizationUnitId, now);
+            await _writeGuard.AcquireIfBranchAuthorityAsync(businessDay, organizationUnitId, now);
 
             await _businessDayRepository.InsertAsync(businessDay, autoSave: true);
             return businessDay;
@@ -152,7 +152,7 @@ namespace Restaurant.Shared.Organizations
 
             if (Sync.ReplayContext.Operation is { } replay && replay.AggregateId != openDay.Id)
                 throw new InvalidOperationException("Replay iş günü kimliği uyuşmuyor.");
-            _writeGuard.EnsureCanWrite(openDay, openDay.Id);
+            await _writeGuard.EnsureCanWriteAsync(openDay, openDay.Id, openDay.OrganizationUnitId);
 
             openDay.Close(now, closedByUserId);
             await _businessDayRepository.UpdateAsync(openDay, autoSave: true);

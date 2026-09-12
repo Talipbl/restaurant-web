@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
@@ -144,7 +144,11 @@ namespace Restaurant.Order.Entities
             SetUnitPriceCore(unitPrice);
             SetTaxRateCore(taxRate);
             UnitCost = unitCost;
-            SelectedModifiers = selectedModifiers?.ToList() ?? new List<OrderLineModifierSelection>();
+            // bkz. REST-319 - seçimin satırdaki yeri depolama anahtarının parçası (OrderLineId +
+            // Position); sırayı seçimlerin YARATILDIĞI tek yer olan burası atar.
+            SelectedModifiers = (selectedModifiers ?? Enumerable.Empty<OrderLineModifierSelection>())
+                .Select((selection, index) => selection.AtPosition(index))
+                .ToList();
             ModifierChargeAmount = SelectedModifiers.Sum(m => m.ExtraCharge);
             Status = OrderLineStatus.New;
             RecalculateLineTotal();

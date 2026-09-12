@@ -9,6 +9,9 @@ using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
+using Restaurant.Shared.Organizations;
+using Volo.Abp.Settings;
+using Volo.Abp.Uow;
 
 namespace Restaurant.Devices.Services
 {
@@ -30,13 +33,22 @@ namespace Restaurant.Devices.Services
 
         private readonly IRepository<BranchBox, Guid> _boxRepository;
         private readonly IRepository<BranchBoxEnrollmentToken, Guid> _tokenRepository;
+        private readonly ISettingProvider _settingProvider;
+        private readonly IUnitOfWorkManager _unitOfWorkManager;
+        private readonly BranchOperationStateManager _branchOperationStateManager;
 
         public BranchBoxManager(
             IRepository<BranchBox, Guid> boxRepository,
-            IRepository<BranchBoxEnrollmentToken, Guid> tokenRepository)
+            IRepository<BranchBoxEnrollmentToken, Guid> tokenRepository,
+            ISettingProvider settingProvider,
+            IUnitOfWorkManager unitOfWorkManager,
+            BranchOperationStateManager branchOperationStateManager)
         {
             _boxRepository = boxRepository;
             _tokenRepository = tokenRepository;
+            _settingProvider = settingProvider;
+            _unitOfWorkManager = unitOfWorkManager;
+            _branchOperationStateManager = branchOperationStateManager;
         }
 
         /// <summary>
@@ -119,24 +131,128 @@ namespace Restaurant.Devices.Services
             matched.MarkUsed(now);
             await _tokenRepository.UpdateAsync(matched, autoSave: true);
 
+            // bkz. REST-319 - bayrak AÇIKSA kutu Enrolled'da kalır ve yazma otoritesini ancak
+            // doğrulanmış bir bootstrap'tan sonra devralır. Ayar enrollment anında okunur:
+            // sonradan açılan bayrak, hâlihazırda Active olan sahadaki kutuları etkilemez.
+            var requireBootstrap = await _settingProvider.IsTrueAsync(
+                DevicesSettings.RequireBootstrapBeforeActivation);
+
             var credential = GenerateSecret();
-            box.CompleteEnrollment(ComputeHash(credential), now);
+            box.CompleteEnrollment(ComputeHash(credential), now, requireBootstrap);
             await _boxRepository.UpdateAsync(box, autoSave: true);
 
             return (box, credential);
         }
 
-        /// <summary>Kutunun kimlik sırrını doğrular. Aktif olmayan kutu asla doğrulanmaz.</summary>
-        public async Task<bool> ValidateCredentialAsync(Guid boxId, string credential)
+        /// <summary>
+        /// Kutunun kimlik sırrını doğrular.
+        ///
+        /// <para>
+        /// bkz. REST-319 - <paramref name="access"/> varsayılan olarak
+        /// <see cref="BranchBoxAccessLevel.Active"/>'dir; yani mevcut çağıranların davranışı
+        /// değişmez ve yeni bir uç nokta kazara gevşek seviyeye düşmez. Bootstrap paketini
+        /// indiren uçlar <see cref="BranchBoxAccessLevel.Connectable"/> ister — kutu o sırada
+        /// tanım gereği henüz <c>Active</c> değildir.
+        /// </para>
+        /// </summary>
+        public async Task<bool> ValidateCredentialAsync(
+            Guid boxId,
+            string credential,
+            BranchBoxAccessLevel access = BranchBoxAccessLevel.Active)
         {
             var box = await _boxRepository.FindAsync(boxId);
 
-            if (box is not { Status: BranchBoxStatus.Active } || box.CredentialHash == null)
+            if (box?.CredentialHash == null || !box.Status.Satisfies(access))
             {
                 return false;
             }
 
             return MatchesHash(credential, box.CredentialHash);
+        }
+
+        /* ========================================
+         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON (bkz. REST-319)
+         * ======================================== */
+
+        /// <summary>Başlangıç paketinin indirilmesi/uygulanması başladı veya kesintiden sonra devam ediyor.</summary>
+        public async Task<BranchBox> BeginBootstrapAsync(Guid boxId)
+        {
+            var box = await _boxRepository.GetAsync(boxId);
+
+            box.BeginBootstrap(Clock.Now);
+
+            return await _boxRepository.UpdateAsync(box, autoSave: true);
+        }
+
+        /// <summary>
+        /// Zorunlu bölümler uygulandı ve doğrulamalar geçti. Yazma otoritesi HÂLÂ buluttadır;
+        /// devir <see cref="ActivateAsync"/> ile ayrıca yapılır.
+        /// </summary>
+        public async Task<BranchBox> MarkBootstrapReadyAsync(Guid boxId)
+        {
+            var box = await _boxRepository.GetAsync(boxId);
+
+            box.MarkBootstrapReady(Clock.Now);
+
+            return await _boxRepository.UpdateAsync(box, autoSave: true);
+        }
+
+        /// <summary>
+        /// Başlangıç aktarımı başarısız oldu.
+        ///
+        /// <para>
+        /// <b>Kendi iş biriminde yazar.</b> Bu metot tanım gereği bir hata yolundan çağrılır ve
+        /// çağıran neredeyse her zaman ardından istisna fırlatır; çağıranın iş birimine yazsaydı
+        /// kayıt geri alınır, kutu sonsuza dek <c>Syncing</c> görünür ve hata hiçbir yerde
+        /// görünmezdi (bkz. CLAUDE.md → "İstisna atan yolda yazılan sayaç/denetim kaydı geri
+        /// alınır"). Testler bunu göstermez: test host'ları transaction'ı kapatır.
+        /// </para>
+        /// </summary>
+        public async Task MarkBootstrapFailedAsync(Guid boxId, string failureCode)
+        {
+            using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+
+            var box = await _boxRepository.GetAsync(boxId);
+
+            box.MarkBootstrapFailed(failureCode, Clock.Now);
+            await _boxRepository.UpdateAsync(box, autoSave: true);
+
+            await uow.CompleteAsync();
+        }
+
+        /// <summary>
+        /// bkz. REST-319 - şubenin yazma otoritesini kutuya geçirir. Bu, enrollment'ın devamı
+        /// değil AYRI ve atomik bir operasyondur: yalnız <c>Ready</c> durumundaki, yani başlangıç
+        /// paketi uygulanıp doğrulanmış bir kutu aktive edilebilir.
+        ///
+        /// <para>
+        /// Reddediliş durumu DEĞİŞTİRMEZ — kutu <c>Ready</c> ise orada, değilse olduğu yerde
+        /// kalır; başarısız aktivasyon denetim izi ABP'nin istek denetim kaydından okunur
+        /// (uygulama servisi ucu audit'e açıktır).
+        /// </para>
+        /// </summary>
+        public async Task<BranchBox> ActivateAsync(Guid boxId)
+        {
+            var box = await _boxRepository.GetAsync(boxId);
+
+            if (box.Status != BranchBoxStatus.Ready)
+            {
+                // Genel geçiş hatasından AYRI bir kod: yönetim ekranı "neden aktive edemiyorum"
+                // sorusuna "önce bootstrap" diye cevap verebilmeli.
+                throw new BusinessException(DevicesErrorCodes.BranchBoxNotReadyForActivation)
+                    .WithData("BoxId", boxId)
+                    .WithData("Status", box.Status.ToString());
+            }
+
+            box.Activate(Clock.Now);
+
+            // bkz. REST-319 - yazma otoritesi kutuya geçtiği anda cutover kilidi kalkar; ikisi aynı
+            // iş biriminde. Ayrı yapılsaydı ya kutu Active iken şube kilitli kalır (bulut replay'i
+            // dâhil hiçbir yazım geçmez) ya da kilit kalkar ama aktivasyon geri alınır ve şube iki
+            // yazarlı bir ara duruma düşerdi. Kilit başka bir kutuya aitse aktivasyon reddedilir.
+            await _branchOperationStateManager.ReleaseCutoverLockAsync(box.OrganizationUnitId, box.Id);
+
+            return await _boxRepository.UpdateAsync(box, autoSave: true);
         }
 
         /// <summary>Sır rotasyonu; yeni düz metin bir kez döner, eski sır anında geçersizleşir.</summary>

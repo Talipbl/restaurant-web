@@ -16,5 +16,12 @@ public static class DevicesPermissions
 
         /// <summary>Kutunun kimliğini iptal etme; ayrı tutuluyor çünkü şubeyi çevrimdışı bırakır.</summary>
         public const string Revoke = Default + ".Revoke";
+
+        /// <summary>
+        /// bkz. REST-319 - şubenin yazma otoritesini kutuya devretme. <see cref="Revoke"/> ile
+        /// aynı ağırlıkta ve ondan ayrı: kutu kaydını düzenleyebilen herkes şubenin nerede
+        /// yazdığını değiştirebilmemeli.
+        /// </summary>
+        public const string Activate = Default + ".Activate";
     }
 }

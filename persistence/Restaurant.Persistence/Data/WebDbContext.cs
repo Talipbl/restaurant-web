@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
@@ -138,6 +138,12 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<SyncCommand> SyncCommands { get; set; }
     public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
     public DbSet<SyncException> SyncExceptions { get; set; }
+
+    /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>
+    public DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; set; }
+
+    /// <summary>bkz. REST-319 - kutunun paket uygulama koşuları; bulut veritabanında boş kalır.</summary>
+    public DbSet<BootstrapRun> BootstrapRuns { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)
         : base(options)

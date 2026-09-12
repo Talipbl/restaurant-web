@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Dtos;
 using Restaurant.Order.Entities;
 using Restaurant.Order.Etos;
@@ -414,7 +414,7 @@ namespace Restaurant.Order.Services
         private async Task<OrderEntity> GetForMutationAsync(Guid id)
         {
             var order = await _orderRepository.GetAsync(id);
-            _writeAuthorityGuard.EnsureCanWrite(order);
+            await _writeAuthorityGuard.EnsureCanWriteAsync(order);
             return order;
         }
 

@@ -1,4 +1,4 @@
-{
+﻿{
   "Culture": "ru",
   "Texts": {
     "Shared:OrganizationUnit:HasChildren": "Невозможно удалить организационную единицу '{DisplayName}', так как у неё есть дочерние подразделения",
@@ -8,6 +8,8 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Пользователь '{UserName}' уже является членом организационной единицы '{OrganizationUnitName}'",
     "Shared:BranchOperation:AlreadyFrozen": "Организационная единица '{OrganizationUnitId}' уже заморожена",
     "Shared:BranchOperation:StockFrozen": "Организационная единица '{OrganizationUnitId}' заморожена с {FrozenAt} из-за инвентаризации, эта операция невозможна",
+    "Shared:BranchOperation:CutoverLocked": "Филиал '{OrganizationUnitId}' заблокирован для перехода на контроллер (с {CutoverLockedAt}); запись невозможна до завершения перехода",
+    "Shared:BranchOperation:CutoverLockedByAnotherBox": "Блокировка перехода принадлежит другому контроллеру; снять её может только он",
     "Shared:BranchOperation:FreezeOwnerMismatch": "Заморозка организационной единицы '{OrganizationUnitId}' принадлежит другой операции ({FrozenReason}/{FrozenReferenceId}); снять её может только та операция, которая её установила",
     "Shared:WriteAuthority:Mismatch": "Эта запись ({AggregateType}) принадлежит другому источнику записи. Филиал-владелец: {OwnerOrganizationUnitId}; текущий источник: {CurrentAuthority}.",
     "Shared:Ownership:VersionMismatch": "Владелец записи изменился. Ожидаемая версия: {ExpectedOwnershipVersion}; текущая версия: {ActualOwnershipVersion}.",

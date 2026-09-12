@@ -22,4 +22,18 @@ public sealed class BranchBoxIdentity
     public DateTime? RevokedAt { get; init; }
 
     public bool IsRevoked => RevokedAt.HasValue;
+
+    /// <summary>
+    /// bkz. REST-319 - kutu provizyonlandı ama şubenin yazma otoritesi HENÜZ kutuda değil:
+    /// başlangıç paketi uygulanıp doğrulanmadan satış açılmaz.
+    ///
+    /// <para>
+    /// Alan bilinçli olarak <b>olumsuz</b> adlandırıldı ("aktivasyon bekliyor mu"), çünkü
+    /// <c>bool</c>'un varsayılanı <c>false</c>'tur: bu alanı hiç tanımayan ESKİ bir kimlik
+    /// dosyası okunduğunda <c>false</c> gelir ve doğru anlamı verir — eski davranışla
+    /// provizyonlanmış kutu zaten aktifti. <c>IsActivated</c> denseydi aynı dosya kutuyu
+    /// sessizce "aktive edilmemiş" sayardı.
+    /// </para>
+    /// </summary>
+    public bool ActivationPending { get; init; }
 }

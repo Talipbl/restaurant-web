@@ -37,6 +37,22 @@ public static class DevicesErrorCodes
 
     public const string BranchBoxNotActive = "Devices:BranchBox:NotActive";
     public const string BranchBoxRevoked = "Devices:BranchBox:Revoked";
+
+    /// <summary>
+    /// bkz. REST-319 - kutu buluta bağlanabilir durumda değil (henüz provizyonlanmamış veya
+    /// iptal edilmiş). <see cref="BranchBoxNotActive"/>'den AYRI: o "yazma otoritesi kutuda
+    /// değil" der, bu "kimlik geçerli değil" der.
+    /// </summary>
+    public const string BranchBoxNotConnectable = "Devices:BranchBox:NotConnectable";
+
+    /// <summary>bkz. REST-319 - istenen durum geçişi yaşam döngüsünde geçerli değil.</summary>
+    public const string BranchBoxInvalidStateTransition = "Devices:BranchBox:InvalidStateTransition";
+
+    /// <summary>
+    /// bkz. REST-319 - aktivasyon istendi ama kutu <c>Ready</c> değil; başlangıç paketi
+    /// uygulanıp doğrulanmadan şubenin yazma otoritesi devredilmez.
+    /// </summary>
+    public const string BranchBoxNotReadyForActivation = "Devices:BranchBox:NotReadyForActivation";
     public const string BranchBoxAlreadyExistsForBranch = "Devices:BranchBox:AlreadyExistsForBranch";
     public const string EnrollmentTokenAlreadyUsed = "Devices:EnrollmentToken:AlreadyUsed";
     public const string EnrollmentTokenExpired = "Devices:EnrollmentToken:Expired";

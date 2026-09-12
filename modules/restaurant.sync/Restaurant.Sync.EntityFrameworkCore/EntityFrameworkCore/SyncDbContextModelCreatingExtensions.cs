@@ -32,6 +32,57 @@ public static class SyncDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.AggregateId, x.Seq });
         });
 
+        // bkz. REST-319 - başlangıç paketinin manifesti. Payload BURADA DEĞİL, BlobStoring'de;
+        // satır yalnızca içerik hakkındaki iddiaları ve özetleri taşır.
+        builder.Entity<BranchBootstrapPackage>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "BootstrapPackages", SyncDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.SchemaVersion).HasMaxLength(BranchBootstrapPackageConsts.MaxSchemaVersionLength).IsRequired();
+            b.Property(x => x.Compression).HasMaxLength(BranchBootstrapPackageConsts.MaxCompressionLength).IsRequired();
+            b.Property(x => x.FailureCode).HasMaxLength(BranchBootstrapPackageConsts.MaxFailureCodeLength);
+
+            // "Bu kutunun indirebileceği paket hangisi" sorgusu bu indeks üzerinden çalışır.
+            b.HasIndex(x => new { x.BranchBoxId, x.Status });
+
+            b.OwnsMany(x => x.Sections, s =>
+            {
+                s.ToTable(SyncDbProperties.DbTablePrefix + "BootstrapPackageSections", SyncDbProperties.DbSchema);
+                s.WithOwner().HasForeignKey("BranchBootstrapPackageId");
+                s.Property(x => x.Name).HasMaxLength(BranchBootstrapPackageConsts.MaxSectionNameLength).IsRequired();
+                s.Property(x => x.Sha256).HasMaxLength(BranchBootstrapPackageConsts.MaxHashLength).IsRequired();
+                s.HasKey("BranchBootstrapPackageId", nameof(BranchBootstrapPackageSection.Name));
+            });
+        });
+
+        // bkz. REST-319 - kutunun paket uygulama koşusu. Bulut veritabanında boş kalır.
+        builder.Entity<BootstrapRun>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "BootstrapRuns", SyncDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.SchemaVersion).HasMaxLength(BootstrapRunConsts.MaxSchemaVersionLength).IsRequired();
+            b.Property(x => x.FailureCode).HasMaxLength(BootstrapRunConsts.MaxFailureCodeLength);
+
+            // Aynı paket için ikinci bir koşu açılmaz; kesintiden sonra MEVCUT koşu devam eder.
+            // Filtre kaldırılıyor: SQL Server unique index'te NULL'ları birbirine eşit sayar ve
+            // TenantId null olan (host) satırlar da tekilliğe dâhil olmalı (bkz. CLAUDE.md).
+            b.HasIndex(x => new { x.TenantId, x.PackageId }).IsUnique().HasFilter(null);
+
+            b.OwnsMany(x => x.Checkpoints, c =>
+            {
+                c.ToTable(SyncDbProperties.DbTablePrefix + "BootstrapCheckpoints", SyncDbProperties.DbSchema);
+                c.WithOwner().HasForeignKey("BootstrapRunId");
+                c.Property(x => x.SectionName).HasMaxLength(BootstrapRunConsts.MaxSectionNameLength).IsRequired();
+                c.HasKey("BootstrapRunId", nameof(BootstrapCheckpoint.SectionName));
+            });
+        });
+
         builder.Entity<CatalogSyncState>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "CatalogSyncStates", SyncDbProperties.DbSchema);

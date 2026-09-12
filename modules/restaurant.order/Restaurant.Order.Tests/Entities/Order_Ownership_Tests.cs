@@ -1,6 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using Restaurant.Order.Services;
 using Restaurant.Shared.Authority;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Xunit;
@@ -54,7 +56,11 @@ public class Order_Ownership_Tests
         var order = CreateOrder();
         order.AcquireOwnership(owner, DateTime.UtcNow, expectedVersion: 0);
         var context = new WriteAuthorityContext();
-        var guard = new OrderWriteAuthorityGuard(context);
+
+        // bkz. REST-319 - guard artık şube geçiş kilidini de soruyor. Bu test sahiplik/fencing
+        // davranışını izole ölçtüğü için kilitsiz bir şube taklit ediliyor; kilidin kendisi
+        // Shared.Tests/BranchCutoverLock_Tests'te sınanır.
+        var guard = new OrderWriteAuthorityGuard(context, new UnlockedBranchOperationGuard());
 
         using (context.Change(WriteAuthority.Branch(owner, expectedOwnershipVersion: 1)))
         {
@@ -88,4 +94,17 @@ public class Order_Ownership_Tests
 
     private static OrderEntity CreateOrder() =>
         new(Guid.NewGuid(), Guid.NewGuid(), "00001-20260904-0001");
+
+    /// <summary>
+    /// bkz. REST-319 - hiçbir şubesi kilitli olmayan bir dünya. Sahiplik testleri geçiş
+    /// kilidinden bağımsız çalışmalı; kilidin davranışı Shared tarafında sınanır.
+    /// </summary>
+    private sealed class UnlockedBranchOperationGuard : IBranchOperationGuard
+    {
+        public Task<bool> IsStockFrozenAsync(Guid organizationUnitId) => Task.FromResult(false);
+
+        public Task EnsureStockOperationsAllowedAsync(Guid organizationUnitId) => Task.CompletedTask;
+
+        public Task EnsureBranchWritesAllowedAsync(Guid organizationUnitId) => Task.CompletedTask;
+    }
 }

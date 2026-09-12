@@ -90,6 +90,23 @@ namespace Restaurant.Devices.Entities
 
         public string? RevokeReason { get; private set; }
 
+        /* ========================================
+         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON (bkz. REST-319)
+         * ======================================== */
+
+        /// <summary>Şubenin yazma otoritesinin kutuya geçtiği an. Aktivasyon yapılmadıysa null.</summary>
+        public DateTime? ActivatedAt { get; private set; }
+
+        /// <summary>
+        /// Son başlangıç aktarımı denemesinin başarısızlık sebebi — <b>maskelenmiş hata kodu</b>,
+        /// serbest metin veya payload değil (loglarda kişisel veri ve gövde bulunmaz, bkz. REST-319).
+        /// Yeni bir deneme başladığında temizlenir.
+        /// </summary>
+        public string? BootstrapFailureCode { get; private set; }
+
+        /// <summary>Durumun en son değiştiği an; yönetim ekranı "ne zamandır bu durumda" sorusunu buradan cevaplar.</summary>
+        public DateTime? BootstrapStateChangedAt { get; private set; }
+
         protected BranchBox() { }
 
         public BranchBox(Guid id, Guid organizationUnitId, string name) : base(id)
@@ -105,11 +122,19 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// Enrollment tamamlandığında çağrılır: kutu kimlik sırrını alır ve bağlanabilir hâle gelir.
-        /// İptal edilmiş bir kutu yeniden provizyonlanamaz — yeni kutu yeni kayıt açar; aksi hâlde
-        /// çalınmış bir kutunun kaydı sessizce diriltilebilirdi.
+        /// Enrollment tamamlandığında çağrılır: kutu kimlik sırrını alır ve buluta bağlanabilir
+        /// hâle gelir. İptal edilmiş bir kutu yeniden provizyonlanamaz — yeni kutu yeni kayıt
+        /// açar; aksi hâlde çalınmış bir kutunun kaydı sessizce diriltilebilirdi.
+        ///
+        /// <para>
+        /// bkz. REST-319 - <paramref name="requireBootstrap"/> true ise kutu <c>Enrolled</c>'da
+        /// kalır: kimliği vardır, ama şubenin yazma otoritesi henüz kutuda değildir ve başlangıç
+        /// paketi uygulanıp doğrulanmadan <c>Active</c> olamaz. False ise eski davranış korunur
+        /// (doğrudan <c>Active</c>) — bayrak kapalıyken sahadaki kurulum akışı değişmesin diye.
+        /// Kararı çağıran verir, entity ayarı okumaz.
+        /// </para>
         /// </summary>
-        public void CompleteEnrollment(string credentialHash, DateTime now)
+        public void CompleteEnrollment(string credentialHash, DateTime now, bool requireBootstrap = false)
         {
             if (Status == BranchBoxStatus.Revoked)
             {
@@ -119,13 +144,77 @@ namespace Restaurant.Devices.Entities
 
             CredentialHash = Check.NotNullOrWhiteSpace(credentialHash, nameof(credentialHash));
             CredentialSetAt = now;
-            Status = BranchBoxStatus.Active;
+
+            if (requireBootstrap)
+            {
+                TransitionTo(BranchBoxStatus.Enrolled, now);
+            }
+            else
+            {
+                TransitionTo(BranchBoxStatus.Active, now);
+                ActivatedAt = now;
+            }
+        }
+
+        /// <summary>
+        /// Başlangıç paketinin indirilmesi/uygulanması başladı. <c>Failed</c>'dan da çağrılabilir —
+        /// yeniden deneme idempotenttir ve önceki hata kodu temizlenir. Zaten <c>Syncing</c> ise
+        /// çağrı sessizce yutulmaz, geçiş yine kaydedilir (kesintiden sonra devam eden koşu da
+        /// bir durum değişikliğidir).
+        /// </summary>
+        public void BeginBootstrap(DateTime now)
+        {
+            EnsureTransitionAllowed(BranchBoxStatus.Syncing);
+
+            BootstrapFailureCode = null;
+            TransitionTo(BranchBoxStatus.Syncing, now);
+        }
+
+        /// <summary>
+        /// Zorunlu bölümler uygulandı ve doğrulamalar geçti. Bu, aktivasyon DEĞİLDİR: yazma
+        /// otoritesi hâlâ buluttadır.
+        /// </summary>
+        public void MarkBootstrapReady(DateTime now)
+        {
+            EnsureTransitionAllowed(BranchBoxStatus.Ready);
+
+            BootstrapFailureCode = null;
+            TransitionTo(BranchBoxStatus.Ready, now);
+        }
+
+        /// <summary>
+        /// Başlangıç aktarımı başarısız. <paramref name="failureCode"/> maskelenmiş bir hata
+        /// kodudur; serbest metin, payload veya kişisel veri taşımaz.
+        /// </summary>
+        public void MarkBootstrapFailed(string failureCode, DateTime now)
+        {
+            EnsureTransitionAllowed(BranchBoxStatus.Failed);
+
+            BootstrapFailureCode = Check.NotNullOrWhiteSpace(
+                failureCode, nameof(failureCode), BranchBoxConsts.MaxFailureCodeLength);
+            TransitionTo(BranchBoxStatus.Failed, now);
+        }
+
+        /// <summary>
+        /// Şubenin yazma otoritesini kutuya geçirir. bkz. REST-319 - yalnızca <c>Ready</c>'den
+        /// gelinir; enrollment cevabı, heartbeat veya paketin inmiş olması tek başına yetmez.
+        /// Çağıran tarafın bunu tek ve atomik bir işlemde, audit ile yapması gerekir.
+        /// </summary>
+        public void Activate(DateTime now)
+        {
+            EnsureTransitionAllowed(BranchBoxStatus.Active);
+
+            BootstrapFailureCode = null;
+            TransitionTo(BranchBoxStatus.Active, now);
+            ActivatedAt = now;
         }
 
         /// <summary>Sır rotasyonu. Eski sır anında geçersizleşir.</summary>
         public void RotateCredential(string credentialHash, DateTime now)
         {
-            EnsureActive();
+            // Aktivasyon beklerken sırrın süresi dolabilir veya sızabilir; rotasyonu Active'e
+            // bağlamak, bootstrap ortasındaki bir kutuyu kurtarılamaz hâle getirirdi.
+            EnsureConnectable();
 
             CredentialHash = Check.NotNullOrWhiteSpace(credentialHash, nameof(credentialHash));
             CredentialSetAt = now;
@@ -174,7 +263,10 @@ namespace Restaurant.Devices.Entities
             DateTime? clockLastBackwardJumpAt = null,
             int terminalClockWarningCount = 0)
         {
-            EnsureActive();
+            // bkz. REST-319 - heartbeat Active'e bağlı DEĞİLDİR: bootstrap sırasındaki kutu da
+            // sağlığını ve ilerlemesini bildirmek zorundadır, yoksa yönetim ekranı Syncing/Failed
+            // durumundaki bir kutuyu hiç göremez.
+            EnsureConnectable();
 
             LastSeenAt = now;
             ReportedVersion = version;
@@ -211,6 +303,9 @@ namespace Restaurant.Devices.Entities
             return LastSeenAt.HasValue && now - LastSeenAt.Value <= threshold;
         }
 
+        /// <summary>
+        /// bkz. REST-319 - şubenin yazma otoritesi kutuda mı. Satış ve komut gönderimi bunu ister.
+        /// </summary>
         private void EnsureActive()
         {
             if (Status != BranchBoxStatus.Active)
@@ -219,6 +314,72 @@ namespace Restaurant.Devices.Entities
                     .WithData("BoxId", Id)
                     .WithData("Status", Status.ToString());
             }
+        }
+
+        /// <summary>
+        /// bkz. REST-319 - kutu kimliği geçerli ve buluta bağlanabilir mi. Heartbeat, bootstrap
+        /// paketi ve sır rotasyonu bunu ister; yazma otoritesi ARANMAZ.
+        /// </summary>
+        private void EnsureConnectable()
+        {
+            if (!Status.IsConnectable())
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxNotConnectable)
+                    .WithData("BoxId", Id)
+                    .WithData("Status", Status.ToString());
+            }
+        }
+
+        /// <summary>
+        /// Geçerli durum geçişleri. Tablo bilinçli olarak TEK yerdedir: her geçişi kendi
+        /// metodunda ayrı ayrı kontrol etmek, zamanla birbirini tutmayan kurallar üretir.
+        ///
+        /// <para>
+        /// <c>Revoked</c> hiçbir geçişin hedefi veya kaynağı değildir — iptal kalıcıdır ve
+        /// <see cref="Revoke"/> üzerinden, bu tablodan bağımsız yapılır (çalınan bir kutu
+        /// hangi durumda olursa olsun iptal edilebilmelidir).
+        /// </para>
+        /// </summary>
+        private void EnsureTransitionAllowed(BranchBoxStatus target)
+        {
+            if (Status == BranchBoxStatus.Revoked)
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxRevoked)
+                    .WithData("BoxId", Id);
+            }
+
+            var allowed = target switch
+            {
+                // Bootstrap'a Enrolled'dan girilir, Failed'dan yeniden denenir, Syncing'den
+                // kesinti sonrası devam edilir.
+                BranchBoxStatus.Syncing => Status.IsBootstrapping(),
+
+                // Ready'ye yalnız fiilen aktarım yapılmış bir koşudan gelinir.
+                BranchBoxStatus.Ready => Status == BranchBoxStatus.Syncing,
+
+                // Failed yalnız devam eden bir koşunun sonucudur; Ready'ye ulaşmış bir kutu
+                // yeniden denemeye Syncing üzerinden döner.
+                BranchBoxStatus.Failed => Status == BranchBoxStatus.Syncing,
+
+                // Yazma otoritesi YALNIZ doğrulanmış bir Ready'den devralınır.
+                BranchBoxStatus.Active => Status == BranchBoxStatus.Ready,
+
+                _ => false
+            };
+
+            if (!allowed)
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxInvalidStateTransition)
+                    .WithData("BoxId", Id)
+                    .WithData("Status", Status.ToString())
+                    .WithData("Target", target.ToString());
+            }
+        }
+
+        private void TransitionTo(BranchBoxStatus target, DateTime now)
+        {
+            Status = target;
+            BootstrapStateChangedAt = now;
         }
     }
 
@@ -233,6 +394,9 @@ namespace Restaurant.Devices.Entities
         public const int MaxOperatingSystemLength = 128;
 
         public const int MaxErrorSummaryLength = 1024;
+
+        /// <summary>Maskelenmiş bootstrap hata kodu; serbest metin için değil (bkz. REST-319).</summary>
+        public const int MaxFailureCodeLength = 128;
 
         public const int MaxDriverKeyLength = 64;
 

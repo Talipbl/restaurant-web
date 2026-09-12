@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Sync.Entities;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -15,4 +15,10 @@ public interface ISyncDbContext : IEfCoreDbContext
     DbSet<SyncCommand> SyncCommands { get; }
     DbSet<SyncCommandInbox> SyncCommandInboxes { get; }
     DbSet<SyncException> SyncExceptions { get; }
+
+    /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>
+    DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; }
+
+    /// <summary>bkz. REST-319 - kutunun paket uygulama koşuları; bulutta boş kalır.</summary>
+    DbSet<BootstrapRun> BootstrapRuns { get; }
 }

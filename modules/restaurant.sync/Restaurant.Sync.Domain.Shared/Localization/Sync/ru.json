@@ -19,6 +19,20 @@
     "Sync:Catalog:BoxHasNoOrganizationUnit": "Не удалось определить филиал контроллера; снимок каталога не может быть создан",
     "Sync:Catalog:SinceIsInFuture": "Запрошенная версия каталога опережает время сервера; проверьте часы контроллера",
     "Sync:Catalog:VersionWentBackwards": "Версия каталога из облака старше локальной; проверьте часы сервера",
-    "Sync:Catalog:Rejected": "Облако не распознало контроллер; синхронизация каталога не выполнена"
+    "Sync:Catalog:Rejected": "Облако не распознало контроллер; синхронизация каталога не выполнена",
+    "Sync:Bootstrap:SectionNotClassified": "Сущность не классифицирована для начального пакета: {EntityType}",
+    "Sync:Bootstrap:ProtocolMismatch": "Версия протокола начального пакета не поддерживается (пакет: {PackageVersion}, контроллер: {SupportedVersion})",
+    "Sync:Bootstrap:SchemaMismatch": "Схема базы данных начального пакета не совпадает со схемой контроллера",
+    "Sync:Bootstrap:PackageScopeMismatch": "Начальный пакет не принадлежит этому контроллеру; он не был применён",
+    "Sync:Bootstrap:HashMismatch": "Не удалось проверить контрольную сумму раздела начального пакета; содержимое может быть повреждено",
+    "Sync:Bootstrap:RecordCountMismatch": "Количество записей раздела начального пакета не совпадает с локальным ({Section})",
+    "Sync:Bootstrap:PackageExpired": "Срок действия начального пакета истёк; требуется новый пакет",
+    "Sync:Bootstrap:PackageHasNoSections": "В начальном пакете не создано ни одного раздела; пакет нельзя сделать доступным",
+    "Sync:Bootstrap:PackageNotPreparing": "Начальный пакет больше не находится на этапе подготовки (статус: {Status})",
+    "Sync:Bootstrap:PackageNotAvailable": "Запрошенный начальный пакет не найден или недоступен для загрузки",
+    "Sync:Bootstrap:CutoverPreconditionsFailed": "Переход на контроллер невозможен: открытых заказов {OpenOrderCount}, открытых кассовых смен {OpenCashSessionCount}, рабочий день открыт: {IsBusinessDayOpen}. Сначала закройте их",
+    "Sync:Bootstrap:RunAlreadyCompleted": "Прогон начальной загрузки уже завершён",
+    "Sync:Bootstrap:RequiredSectionMissing": "В начальном пакете отсутствует обязательный раздел; контроллер нельзя считать готовым",
+    "Sync:Bootstrap:IdentityIncomplete": "Синхронизация пользователей и прав не завершена; контроллер нельзя считать готовым"
   }
 }

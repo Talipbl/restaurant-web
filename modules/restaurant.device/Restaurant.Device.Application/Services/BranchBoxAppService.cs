@@ -130,6 +130,26 @@ namespace Restaurant.Devices.Services
             }
         }
 
+        /// <summary>
+        /// bkz. REST-319 - şubenin yazma otoritesini kutuya devreder.
+        ///
+        /// <para>
+        /// Denetim kaydı BİLİNÇLİ olarak açıktır (<c>[DisableAuditing]</c> yok): hem başarılı hem
+        /// reddedilmiş aktivasyon denemesi, kimin ne zaman denediğiyle birlikte iz bırakmalıdır.
+        /// Reddedilen deneme kutunun durumunu değiştirmez, dolayısıyla iz yalnızca ABP'nin istek
+        /// denetim kaydında kalır.
+        /// </para>
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.BranchBoxes.Activate)]
+        public async Task<BranchBoxDto> ActivateAsync(Guid id)
+        {
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var box = await _boxManager.ActivateAsync(id);
+                return await MapToDtoAsync(box);
+            }
+        }
+
         /* ========================================
          * KUTUNUN ÇAĞIRDIĞI UÇ NOKTALAR
          * ======================================== */
@@ -152,7 +172,9 @@ namespace Restaurant.Devices.Services
                     BoxId = box.Id,
                     TenantId = box.TenantId,
                     OrganizationUnitId = box.OrganizationUnitId,
-                    Credential = credential
+                    Credential = credential,
+                    // bkz. REST-319 - kutu "provizyonlandım" ile "satabilirim"i ayırt edebilmeli.
+                    Status = box.Status
                 };
             }
         }
@@ -216,7 +238,11 @@ namespace Restaurant.Devices.Services
                 {
                     Accepted = true,
                     IsRevoked = false,
-                    ServerTime = Clock.Now
+                    ServerTime = Clock.Now,
+
+                    // bkz. REST-319 - aktivasyon bulutta yapılır; kutunun bunu öğrendiği düzenli
+                    // kanal budur. Heartbeat durumu DEĞİŞTİRMEZ, yalnız bildirir.
+                    Status = box.Status
                 };
             }
         }

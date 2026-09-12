@@ -1,0 +1,217 @@
+using Restaurant.Order.Entities;
+using Restaurant.Sync.Bootstrap;
+using Restaurant.Sync.Bootstrap.Payloads;
+using Restaurant.Sync.Dtos;
+using Shouldly;
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Volo.Abp.Domain.Repositories;
+using Xunit;
+
+namespace Restaurant.Sync.Tests.Bootstrap;
+
+/// <summary>
+/// bkz. REST-319 Faz 6 - kutunun aktarımı baştan sona yürütmesi.
+///
+/// <para>
+/// Sınanan şey sıralama ve raporlama: kimlik kanalı SONUNA kadar koşuyor mu, paket uygulanıyor
+/// mu, kutu ne uyguladığını doğru bildiriyor mu ve bulutun kararına uyuyor mu. "Hazır" kararının
+/// kendisi burada değil, Ready kapısında sınanıyor (<c>BootstrapReadyGate_Tests</c>).
+/// </para>
+/// </summary>
+public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
+{
+    private readonly FakeBootstrapClient _client;
+    private readonly FakeBranchBoxIdentityStore _identityStore;
+    private readonly FakeIdentitySyncClient _identityClient;
+    private readonly BootstrapOrchestrator _orchestrator;
+    private readonly IRepository<OrderSequence, Guid> _sequenceRepository;
+
+    private readonly Guid _boxId = Guid.NewGuid();
+    private readonly Guid _ouId = SyncTestData.BranchId;
+
+    public BootstrapOrchestrator_Tests()
+    {
+        _client = GetRequiredService<FakeBootstrapClient>();
+        _identityStore = GetRequiredService<FakeBranchBoxIdentityStore>();
+        _identityClient = GetRequiredService<FakeIdentitySyncClient>();
+        _orchestrator = GetRequiredService<BootstrapOrchestrator>();
+        _sequenceRepository = GetRequiredService<IRepository<OrderSequence, Guid>>();
+
+        _client.Reset();
+        _identityStore.Reset();
+        _identityClient.Reset();
+        _identityStore.Provision(_boxId, _ouId);
+    }
+
+    /* ========================================
+     * MUTLU YOL
+     * ======================================== */
+
+    [Fact]
+    public async Task Orchestrator_should_apply_the_package_and_report_what_it_applied()
+    {
+        await SeedPackageAsync(NewSequence(), NewSequence());
+
+        var result = await RunAsync();
+
+        result.Status.ShouldBe(BootstrapOrchestrationStatus.Ready);
+
+        var completion = _client.LastCompletion.ShouldNotBeNull();
+        completion.PackageId.ShouldBe(_client.Manifest.PackageId);
+        completion.IsIdentityComplete.ShouldBeTrue();
+        completion.Sections.Single().Name.ShouldBe("OrderSequences");
+        completion.Sections.Single().AppliedRecordCount.ShouldBe(2);
+
+        await WithUnitOfWorkAsync(async () =>
+            (await _sequenceRepository.GetListAsync(x => x.OrganizationUnitId == _ouId)).Count.ShouldBe(2));
+    }
+
+    /* ========================================
+     * KİMLİK KANALI ÖNCE BİTER
+     * ======================================== */
+
+    /// <summary>
+    /// Kimlik pakete girmez (karar b). Başarılı bir kimlik turu BİTMİŞ bir snapshot demek
+    /// değildir: tur sayfa sınırına takılmış olabilir. Orkestratör snapshot'ın sonuna gelene
+    /// kadar koşturmalı, yoksa kutu "veri tamam" görünürken kimse giriş yapamaz.
+    /// </summary>
+    [Fact]
+    public async Task Identity_channel_should_run_until_the_snapshot_ends()
+    {
+        await SeedPackageAsync(NewSequence());
+        _identityClient.EnqueuePage(hasMore: true);
+        _identityClient.EnqueuePage(hasMore: true);
+        _identityClient.EnqueuePage(hasMore: false);
+
+        var result = await RunAsync();
+
+        result.Status.ShouldBe(BootstrapOrchestrationStatus.Ready);
+        _identityClient.FetchCount.ShouldBe(3);
+        _client.LastCompletion!.IsIdentityComplete.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// Kimlik kanalı bitmediyse kutu bunu SAKLAMAZ: paketi yine uygular ve raporunda eksikliği
+    /// bildirir. Kararı bulut verir — kutu kendini hazır ilan edemez.
+    /// </summary>
+    [Fact]
+    public async Task Unfinished_identity_channel_should_be_reported_as_incomplete()
+    {
+        await SeedPackageAsync(NewSequence());
+        _identityClient.FailNextFetch = true;
+
+        await RunAsync();
+
+        _client.LastCompletion!.IsIdentityComplete.ShouldBeFalse();
+        _client.LastCompletion.Sections.Single().AppliedRecordCount.ShouldBe(1);
+    }
+
+    /* ========================================
+     * ÇALIŞMAMASI GEREKEN DURUMLAR
+     * ======================================== */
+
+    [Fact]
+    public async Task Activated_box_should_not_run_the_transfer_again()
+    {
+        await SeedPackageAsync(NewSequence());
+        _identityStore.Provision(_boxId, _ouId, activationPending: false);
+
+        var result = await RunAsync();
+
+        result.Status.ShouldBe(BootstrapOrchestrationStatus.NotNeeded);
+        _client.LastCompletion.ShouldBeNull();
+        _client.ChunkRequestCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Unprovisioned_box_should_wait_instead_of_failing()
+    {
+        _identityStore.Identity = null;
+
+        (await RunAsync()).Status.ShouldBe(BootstrapOrchestrationStatus.NotProvisioned);
+        _client.LastCompletion.ShouldBeNull();
+    }
+
+    /* ========================================
+     * BULUTUN KARARI BAĞLAYICI
+     * ======================================== */
+
+    [Fact]
+    public async Task Cloud_rejection_should_surface_with_its_failure_code()
+    {
+        await SeedPackageAsync(NewSequence());
+        _client.CompletionResult = new BootstrapCompletionResultDto
+        {
+            IsReady = false,
+            FailureCode = SyncErrorCodes.BootstrapRequiredSectionMissing,
+            MissingSections = { "Orders" }
+        };
+
+        var result = await RunAsync();
+
+        result.Status.ShouldBe(BootstrapOrchestrationStatus.Rejected);
+        result.FailureCode.ShouldBe(SyncErrorCodes.BootstrapRequiredSectionMissing);
+    }
+
+    /* ========================================
+     * YARDIMCILAR
+     * ======================================== */
+
+    private async Task<BootstrapOrchestrationResult> RunAsync()
+    {
+        BootstrapOrchestrationResult result = null!;
+
+        await WithUnitOfWorkAsync(async () => result = await _orchestrator.RunOnceAsync());
+
+        return result;
+    }
+
+    private OrderSequence NewSequence() =>
+        new(Guid.NewGuid(), _ouId, Guid.NewGuid(), DateTime.UtcNow.Date);
+
+    /// <summary>
+    /// Paketi gerçek satır serileştirmesiyle kurar; entity'ler veritabanına YAZILMAZ, yalnız
+    /// EF entry'si üzerinden satıra çevrilir (import testleriyle aynı desen).
+    /// </summary>
+    private async Task SeedPackageAsync(params OrderSequence[] sequences)
+    {
+        var content = new BootstrapSectionContent();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, typeof(OrderSequence));
+
+            content.Entities[typeof(OrderSequence).FullName!] = sequences
+                .Select(x => BootstrapRowSerializer.ToRow(dbContext.Entry(x)))
+                .ToList();
+        });
+
+        _client.SetSection(
+            "OrderSequences",
+            Compress(JsonSerializer.SerializeToUtf8Bytes(content, BootstrapJson.Options)),
+            sequences.Length);
+
+        _client.Manifest.PackageId = Guid.NewGuid();
+        _client.Manifest.BranchBoxId = _boxId;
+        _client.Manifest.OrganizationUnitId = _ouId;
+        _client.Manifest.TenantId = null;
+        _client.Manifest.ProtocolVersion = BootstrapProtocol.Version;
+        _client.Manifest.SchemaVersion = BootstrapSchemaVersion.Unknown;
+    }
+
+    private static byte[] Compress(byte[] content)
+    {
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            gzip.Write(content, 0, content.Length);
+        }
+
+        return output.ToArray();
+    }
+}

@@ -25,6 +25,9 @@ public static class DevicesDbContextModelCreatingExtensions
             b.Property(x => x.LastErrorSummary).HasMaxLength(BranchBoxConsts.MaxErrorSummaryLength);
             b.Property(x => x.RevokeReason).HasMaxLength(BranchBoxConsts.MaxReasonLength);
 
+            // bkz. REST-319 - maskelenmiş hata kodu; serbest metin için değil.
+            b.Property(x => x.BootstrapFailureCode).HasMaxLength(BranchBoxConsts.MaxFailureCodeLength);
+
             // Bir şubede aynı anda tek AKTİF kutu olabilir: kutu o şubenin tek yazma otoritesidir.
             // Filtre Status'ü içerir, böylece arızalı kutu iptal edilip yenisi kurulabilir.
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Sync.Entities;
 using Volo.Abp.Data;
@@ -20,6 +20,10 @@ public class SyncDbContext : OrganizationUnitFilteredDbContext<SyncDbContext>, I
     public DbSet<SyncCommand> SyncCommands { get; set; }
     public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
     public DbSet<SyncException> SyncExceptions { get; set; }
+
+    public DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; set; }
+
+    public DbSet<BootstrapRun> BootstrapRuns { get; set; }
 
     public SyncDbContext(DbContextOptions<SyncDbContext> options)
         : base(options)

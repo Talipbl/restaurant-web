@@ -86,5 +86,68 @@ namespace Restaurant.Shared.Entities
             FrozenAt = null;
             FrozenByUserId = null;
         }
+
+        /* ========================================
+         * KUTU GEÇİŞ KİLİDİ (bkz. REST-319)
+         * ======================================== */
+
+        /// <summary>
+        /// Şubenin yazma otoritesi kutuya devredilirken bulut yazmalarını kapatan kilit.
+        ///
+        /// <para>
+        /// <see cref="IsStockFrozen"/>'dan <b>AYRI</b>dır ve bu bilinçlidir: stok dondurma yalnız
+        /// stok etkili işlemleri kapatır (sayım sürerken satış devam eder), cutover ise şubeye ait
+        /// <b>her</b> yazmayı kapatmak zorundadır — paket hazırlanırken düşen bir sipariş, baseline
+        /// ile final delta arasında kaybolurdu. Aynı alanı iki amaç için kullanmak, sayımın
+        /// cutover'ı ya da cutover'ın sayımı sessizce çözmesine yol açardı.
+        /// </para>
+        /// </summary>
+        public DateTime? CutoverLockedAt { get; private set; }
+
+        /// <summary>Kilidi hangi kutu geçişi için koyduğumuz; yanlış kutunun çözmesini engeller.</summary>
+        public Guid? CutoverBranchBoxId { get; private set; }
+
+        public Guid? CutoverLockedByUserId { get; private set; }
+
+        public bool IsCutoverLocked => CutoverLockedAt.HasValue;
+
+        /// <summary>
+        /// Geçiş kilidini koyar. Aynı kutu için tekrar çağrılması <b>zararsızdır</b> (idempotent):
+        /// paket üretimi yeniden denenebilir bir işlemdir ve her denemede kilidi reddetmek,
+        /// yarıda kalmış bir geçişi kurtarılamaz hâle getirirdi.
+        /// </summary>
+        public void LockForCutover(Guid branchBoxId, Guid lockedByUserId, DateTime now)
+        {
+            if (IsCutoverLocked && CutoverBranchBoxId != branchBoxId)
+            {
+                throw new BusinessException(SharedErrorCodes.BranchCutoverLockedByAnotherBox)
+                    .WithData("OrganizationUnitId", OrganizationUnitId)
+                    .WithData("CutoverBranchBoxId", CutoverBranchBoxId)
+                    .WithData("RequestedBranchBoxId", branchBoxId);
+            }
+
+            CutoverLockedAt = now;
+            CutoverBranchBoxId = branchBoxId;
+            CutoverLockedByUserId = lockedByUserId;
+        }
+
+        /// <summary>
+        /// Geçiş kilidini kaldırır. Kilidi KOYAN kutu dışında kimse çözemez — geçiş iptal
+        /// edildiğinde ya da aktivasyon tamamlandığında çağrılır.
+        /// </summary>
+        public void ReleaseCutoverLock(Guid branchBoxId)
+        {
+            if (IsCutoverLocked && CutoverBranchBoxId != branchBoxId)
+            {
+                throw new BusinessException(SharedErrorCodes.BranchCutoverLockedByAnotherBox)
+                    .WithData("OrganizationUnitId", OrganizationUnitId)
+                    .WithData("CutoverBranchBoxId", CutoverBranchBoxId)
+                    .WithData("RequestedBranchBoxId", branchBoxId);
+            }
+
+            CutoverLockedAt = null;
+            CutoverBranchBoxId = null;
+            CutoverLockedByUserId = null;
+        }
     }
 }

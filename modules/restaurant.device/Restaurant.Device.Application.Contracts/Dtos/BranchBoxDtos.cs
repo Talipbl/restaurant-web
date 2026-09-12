@@ -17,6 +17,15 @@ namespace Restaurant.Devices.Dtos
 
         public BranchBoxStatus Status { get; set; }
 
+        /// <summary>bkz. REST-319 - şubenin yazma otoritesinin kutuya geçtiği an; aktive edilmediyse null.</summary>
+        public DateTime? ActivatedAt { get; set; }
+
+        /// <summary>bkz. REST-319 - son başlangıç aktarımı denemesinin maskelenmiş hata kodu.</summary>
+        public string? BootstrapFailureCode { get; set; }
+
+        /// <summary>bkz. REST-319 - durumun en son değiştiği an ("ne zamandır bu durumda").</summary>
+        public DateTime? BootstrapStateChangedAt { get; set; }
+
         /// <summary>
         /// Kutunun son heartbeat'i eşiği aştıysa false. **Çevrimdışı olmak bozuk olmak değildir** —
         /// internet kesikken kutu satışa devam eder (bkz. ADR.md).
@@ -142,6 +151,14 @@ namespace Restaurant.Devices.Dtos
 
         [DisableAuditing]
         public string Credential { get; set; }
+
+        /// <summary>
+        /// bkz. REST-319 - enrollment SONRASI kutunun durumu. <c>Active</c> ise yazma otoritesi
+        /// kutuya geçmiştir; <c>Enrolled</c> ise kutu yalnızca bağlanabilir durumdadır ve satışa
+        /// açılmadan önce başlangıç aktarımını tamamlamalıdır. Kutu bu ayrımı bilmek zorunda:
+        /// enrollment cevabını "artık satabilirim" diye okumak, aktarım bitmeden şubeyi açardı.
+        /// </summary>
+        public BranchBoxStatus Status { get; set; }
     }
 
     /// <summary>
@@ -229,5 +246,12 @@ namespace Restaurant.Devices.Dtos
         public bool IsRevoked { get; set; }
 
         public DateTime ServerTime { get; set; }
+
+        /// <summary>
+        /// bkz. REST-319 - kutunun buluttaki güncel durumu. Aktivasyonu yönetici bulutta yapar;
+        /// kutunun bunu öğrenebileceği tek düzenli kanal heartbeat'tir. Alan olmasaydı kutu,
+        /// aktive edildikten sonra da kendini "aktarım bekliyor" sayıp satışı kapalı tutardı.
+        /// </summary>
+        public BranchBoxStatus Status { get; set; }
     }
 }

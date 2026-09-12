@@ -54,4 +54,64 @@ public static class SyncErrorCodes
 
     /// <summary>Bulut kutuyu kimlik kanalında tanımadı ya da kimliğini iptal etti.</summary>
     public const string IdentitySyncRejected = "Sync:Identity:Rejected";
-}
+
+    /* ========================================
+     * BAŞLANGIÇ PAKETİ (bkz. REST-319)
+     * ======================================== */
+
+    /// <summary>
+    /// Entity bootstrap kapsam kayıt defterinde sınıflandırılmamış. Kapsam default-deny'dir:
+    /// sınıflandırılmamış bir entity pakete giremez.
+    /// </summary>
+    public const string BootstrapSectionNotClassified = "Sync:Bootstrap:SectionNotClassified";
+
+    /// <summary>Paketin sözleşme sürümü kutunun desteklediğinden farklı; import başlamadan durur.</summary>
+    public const string BootstrapProtocolMismatch = "Sync:Bootstrap:ProtocolMismatch";
+
+    /// <summary>Paketi üreten bulutun veritabanı şeması kutunun şemasıyla aynı değil.</summary>
+    public const string BootstrapSchemaMismatch = "Sync:Bootstrap:SchemaMismatch";
+
+    /// <summary>
+    /// Paket başka bir kutuya, kiracıya veya şubeye ait. Bu geçici bir hata DEĞİLDİR; yeniden
+    /// denenmez, kalıcı güvenlik hatası olarak kaydedilir.
+    /// </summary>
+    public const string BootstrapPackageScopeMismatch = "Sync:Bootstrap:PackageScopeMismatch";
+
+    /// <summary>İndirilen bölümün veya chunk'ın özeti manifestteki değerle uyuşmuyor.</summary>
+    public const string BootstrapHashMismatch = "Sync:Bootstrap:HashMismatch";
+
+    /// <summary>Manifestteki kayıt sayısı ile yerel sayım uyuşmuyor; Ready verilemez.</summary>
+    public const string BootstrapRecordCountMismatch = "Sync:Bootstrap:RecordCountMismatch";
+
+    /// <summary>Paketin son kullanma tarihi geçmiş; yeni paket üretilmeli.</summary>
+    public const string BootstrapPackageExpired = "Sync:Bootstrap:PackageExpired";
+
+    /// <summary>Hiç bölüm üretilmemiş bir paket indirilebilir yapılamaz.</summary>
+    public const string BootstrapPackageHasNoSections = "Sync:Bootstrap:PackageHasNoSections";
+
+    /// <summary>Paket artık hazırlanma aşamasında değil; bölüm eklenemez veya yeniden tamamlanamaz.</summary>
+    public const string BootstrapPackageNotPreparing = "Sync:Bootstrap:PackageNotPreparing";
+
+    /// <summary>İstenen paket bulunamadı veya indirilebilir durumda değil.</summary>
+    public const string BootstrapPackageNotAvailable = "Sync:Bootstrap:PackageNotAvailable";
+
+    /// <summary>
+    /// Geçiş önkoşulu sağlanmadı: şubede açık sipariş, açık kasa oturumu veya açık iş günü var.
+    /// Hangi kayıtların engel olduğu güvenli biçimde raporlanır (kabul kriteri 5).
+    /// </summary>
+    public const string BootstrapCutoverPreconditionsFailed = "Sync:Bootstrap:CutoverPreconditionsFailed";
+
+    /// <summary>Tamamlanmış bir koşu yeniden başlatılamaz; yeni paket için yeni koşu açılır.</summary>
+    public const string BootstrapRunAlreadyCompleted = "Sync:Bootstrap:RunAlreadyCompleted";
+
+    /// <summary>
+    /// Ready kapısı: registry'nin zorunlu saydığı bir bölüm pakette yok. Kutu eksik veriyle
+    /// <c>Ready</c> olamaz — bölümün tanımı henüz yazılmamışsa da bu kod döner.
+    /// </summary>
+    public const string BootstrapRequiredSectionMissing = "Sync:Bootstrap:RequiredSectionMissing";
+
+    /// <summary>
+    /// Ready kapısı: kimlik kanalı (kullanıcı, rol, izin, şube ağacı, PIN) tam snapshot'ı
+    /// bitirmedi. Bu bölümler pakete girmez, ama kutuya ulaşmaları zorunludur (karar b).
+    /// </summary>
+    public const string BootstrapIdentityIncomplete = "Sync:Bootstrap:IdentityIncomplete";}

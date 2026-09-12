@@ -19,7 +19,7 @@ namespace Restaurant.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("_Abp_DatabaseProvider", EfCoreDatabaseProvider.SqlServer)
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -28,6 +28,16 @@ namespace Restaurant.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ActivatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("BootstrapFailureCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("BootstrapStateChangedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<long?>("CatalogAgeSeconds")
                         .HasColumnType("bigint");
@@ -4018,6 +4028,15 @@ namespace Restaurant.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("CreatorId");
 
+                    b.Property<Guid?>("CutoverBranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CutoverLockedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CutoverLockedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("DeleterId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("DeleterId");
@@ -5015,6 +5034,188 @@ namespace Restaurant.Persistence.Migrations
                         .HasFilter("[TenantId] IS NOT NULL");
 
                     b.ToTable("Shared_TenantProfiles", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Sync.Entities.BootstrapRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PackageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ProtocolVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SchemaVersion")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "PackageId")
+                        .IsUnique();
+
+                    b.ToTable("Sync_BootstrapRuns", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Sync.Entities.BranchBootstrapPackage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("BaselineWatermark")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("BranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Compression")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("FinalWatermark")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ProtocolVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SchemaVersion")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchBoxId", "Status");
+
+                    b.ToTable("Sync_BootstrapPackages", (string)null);
                 });
 
             modelBuilder.Entity("Restaurant.Sync.Entities.CatalogSyncState", b =>
@@ -8028,11 +8229,11 @@ namespace Restaurant.Persistence.Migrations
 
                             b1.OwnsMany("Restaurant.Order.Entities.OrderLineModifierSelection", "SelectedModifiers", b2 =>
                                 {
-                                    b2.Property<int>("Id")
-                                        .ValueGeneratedOnAdd()
+                                    b2.Property<int>("OrderLineId")
                                         .HasColumnType("int");
 
-                                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b2.Property<int>("Id"));
+                                    b2.Property<int>("Position")
+                                        .HasColumnType("int");
 
                                     b2.Property<decimal>("ExtraCharge")
                                         .HasPrecision(18, 4)
@@ -8049,13 +8250,7 @@ namespace Restaurant.Persistence.Migrations
                                         .HasMaxLength(100)
                                         .HasColumnType("nvarchar(100)");
 
-                                    b2.Property<int>("OrderLineId")
-                                        .HasColumnType("int");
-
-                                    b2.HasKey("Id");
-
-                                    b2.HasIndex("OrderLineId")
-                                        .HasDatabaseName("IX_OrderLineModifierSelections_OrderLineId");
+                                    b2.HasKey("OrderLineId", "Position");
 
                                     b2.ToTable("Order_OrderLineModifierSelections", (string)null);
 
@@ -8648,6 +8843,88 @@ namespace Restaurant.Persistence.Migrations
 
                     b.Navigation("BusinessAddress")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Restaurant.Sync.Entities.BootstrapRun", b =>
+                {
+                    b.OwnsMany("Restaurant.Sync.Entities.BootstrapCheckpoint", "Checkpoints", b1 =>
+                        {
+                            b1.Property<Guid>("BootstrapRunId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("SectionName")
+                                .HasMaxLength(128)
+                                .HasColumnType("nvarchar(128)");
+
+                            b1.Property<DateTime?>("AppliedAt")
+                                .HasColumnType("datetime2");
+
+                            b1.Property<long>("AppliedRecordCount")
+                                .HasColumnType("bigint");
+
+                            b1.Property<int>("DownloadedChunkCount")
+                                .HasColumnType("int");
+
+                            b1.Property<bool>("IsApplied")
+                                .HasColumnType("bit");
+
+                            b1.HasKey("BootstrapRunId", "SectionName");
+
+                            b1.ToTable("Sync_BootstrapCheckpoints", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("BootstrapRunId");
+                        });
+
+                    b.Navigation("Checkpoints");
+                });
+
+            modelBuilder.Entity("Restaurant.Sync.Entities.BranchBootstrapPackage", b =>
+                {
+                    b.OwnsMany("Restaurant.Sync.Entities.BranchBootstrapPackageSection", "Sections", b1 =>
+                        {
+                            b1.Property<Guid>("BranchBootstrapPackageId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Name")
+                                .HasMaxLength(128)
+                                .HasColumnType("nvarchar(128)");
+
+                            b1.Property<int>("AtomicGroup")
+                                .HasColumnType("int");
+
+                            b1.Property<long>("ByteSize")
+                                .HasColumnType("bigint");
+
+                            b1.Property<int>("ChunkCount")
+                                .HasColumnType("int");
+
+                            b1.Property<DateTime?>("HistoryCutoffUtc")
+                                .HasColumnType("datetime2");
+
+                            b1.Property<bool>("IsRequired")
+                                .HasColumnType("bit");
+
+                            b1.Property<long>("RecordCount")
+                                .HasColumnType("bigint");
+
+                            b1.Property<int>("Sequence")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("Sha256")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("nvarchar(64)");
+
+                            b1.HasKey("BranchBootstrapPackageId", "Name");
+
+                            b1.ToTable("Sync_BootstrapPackageSections", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("BranchBootstrapPackageId");
+                        });
+
+                    b.Navigation("Sections");
                 });
 
             modelBuilder.Entity("Restaurant.Sync.Entities.SyncException", b =>

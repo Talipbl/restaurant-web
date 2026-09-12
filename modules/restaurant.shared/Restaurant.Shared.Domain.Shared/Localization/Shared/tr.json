@@ -1,4 +1,4 @@
-{
+﻿{
   "Culture": "tr",
   "Texts": {
     "Menu:Shared": "Paylaşılan",
@@ -104,6 +104,8 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'",
     "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
     "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez",
+    "Shared:BranchOperation:CutoverLocked": "'{OrganizationUnitId}' şubesi kutu geçişi için kilitli ({CutoverLockedAt}); geçiş tamamlanana kadar bu şubeye yazılamaz",
+    "Shared:BranchOperation:CutoverLockedByAnotherBox": "Şubenin geçiş kilidi başka bir kutuya ait; kilidi yalnızca onu koyan kutu çözebilir",
     "Shared:BranchOperation:FreezeOwnerMismatch": "'{OrganizationUnitId}' şubesindeki dondurma başka bir işleme ait ({FrozenReason}/{FrozenReferenceId}); yalnızca onu başlatan işlem kaldırabilir",
     "Shared:WriteAuthority:Mismatch": "Bu kayıt ({AggregateType}) başka bir yazma otoritesine ait. Sahip şube: {OwnerOrganizationUnitId}; mevcut otorite: {CurrentAuthority}.",
     "Shared:Ownership:VersionMismatch": "Kaydın sahipliği değişmiş. Beklenen sürüm: {ExpectedOwnershipVersion}; güncel sürüm: {ActualOwnershipVersion}.",

@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.IO;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,8 @@ using Restaurant.Sync.EntityFrameworkCore;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.BlobStoring.FileSystem;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
@@ -29,6 +32,11 @@ using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.Modularity;
 using Volo.Abp.PermissionManagement;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
+using Volo.Abp.FeatureManagement;
+using Volo.Abp.FeatureManagement.EntityFrameworkCore;
+using Volo.Abp.SettingManagement;
+using Volo.Abp.SettingManagement.EntityFrameworkCore;
+using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using Volo.Abp.Uow;
 using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Tests.Outbox;
@@ -59,12 +67,17 @@ namespace Restaurant.Sync.Tests;
     // bunların şeması ABP'nin kendi modüllerinde.
     typeof(AbpIdentityEntityFrameworkCoreModule),
     typeof(AbpPermissionManagementEntityFrameworkCoreModule),
+    // bkz. REST-319 - Tenant/Settings/Features bölümleri ABP tablolarından üretiliyor.
+    typeof(AbpSettingManagementEntityFrameworkCoreModule),
+    typeof(AbpFeatureManagementEntityFrameworkCoreModule),
+    typeof(AbpTenantManagementEntityFrameworkCoreModule),
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
     typeof(AbpCachingModule),
-    typeof(AbpDistributedLockingAbstractionsModule)
+    typeof(AbpDistributedLockingAbstractionsModule),
+    typeof(AbpBlobStoringFileSystemModule)
 )]
 public class SyncTestsModule : AbpModule
 {
@@ -78,6 +91,7 @@ public class SyncTestsModule : AbpModule
         $"Data Source=RestaurantSyncTestsDb_{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
 
     private SqliteConnection? _keepAliveConnection;
+    private string? _blobDirectory;
 
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
@@ -88,6 +102,32 @@ public class SyncTestsModule : AbpModule
     {
         context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
+
+        // bkz. REST-319 - bootstrap chunk'ları blob olarak yazılıyor. Üretimde veritabanı blob'u
+        // kullanılıyor; testte dosya sistemi yeterli ve hızlı. Klasör her koşuda benzersiz:
+        // paralel çalışan test sınıfları birbirinin chunk'ını okumamalı.
+        _blobDirectory = Path.Combine(Path.GetTempPath(), "restaurant-sync-tests", Guid.NewGuid().ToString("N"));
+
+        // ABP statik setting/feature tanımlarını başlangıçta arka planda veritabanına yazar; test
+        // host'unda bu iş testlerin verisiyle yarışır ve bootstrap testlerinin sınadığı bir şey değil.
+        Configure<SettingManagementOptions>(options =>
+        {
+            options.IsDynamicSettingStoreEnabled = false;
+            options.SaveStaticSettingsToDatabase = false;
+        });
+        Configure<FeatureManagementOptions>(options =>
+        {
+            options.IsDynamicFeatureStoreEnabled = false;
+            options.SaveStaticFeaturesToDatabase = false;
+        });
+
+        Configure<AbpBlobStoringOptions>(options =>
+        {
+            options.Containers.ConfigureAll((_, container) =>
+            {
+                container.UseFileSystem(fileSystem => fileSystem.BasePath = _blobDirectory);
+            });
+        });
 
         _keepAliveConnection = CreateDatabaseAndGetKeepAliveConnection();
 
@@ -100,6 +140,9 @@ public class SyncTestsModule : AbpModule
         context.Services.AddAbpDbContext<SyncDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<IdentityDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
         context.Services.AddAbpDbContext<PermissionManagementDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<SettingManagementDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<FeatureManagementDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
+        context.Services.AddAbpDbContext<TenantManagementDbContext>(o => o.AddDefaultRepositories(includeAllEntities: true));
 
         Configure<AbpDbContextOptions>(options =>
         {
@@ -121,6 +164,12 @@ public class SyncTestsModule : AbpModule
             options.Configure<IdentityDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.PreConfigure<PermissionManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
             options.Configure<PermissionManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<SettingManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<SettingManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<FeatureManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<FeatureManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.PreConfigure<TenantManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
+            options.Configure<TenantManagementDbContext>(o => o.DbContextOptions.UseSqlite(_connectionString));
 
             options.Configure(o => o.DbContextOptions.UseSqlite(_connectionString));
         });
@@ -139,7 +188,30 @@ public class SyncTestsModule : AbpModule
         {
             options.TenantId = null;
             options.OrganizationUnitId = SyncTestData.BranchId;
+
+            // bkz. REST-319 Faz 6 - orkestratör kimlik kanalını SONUNA kadar koşturuyor; kanal
+            // yapılandırılmamış sayılırsa tur hiç çalışmaz ve test yanlış sebeple yeşil olur.
+            options.CloudBaseUrl = "https://sync.test";
         });
+
+        // Tam ad: test projesinin kendi "Bootstrap" klasör namespace'i aynı adı taşıyor ve
+        // kısa yazım onu seçiyor.
+        Configure<Restaurant.Sync.Bootstrap.BootstrapSyncOptions>(options =>
+        {
+            options.TenantId = null;
+            options.OrganizationUnitId = SyncTestData.BranchId;
+            options.CloudBaseUrl = "https://sync.test";
+        });
+
+        // Kutunun kalıcı kimliği ve kimlik kanalının bulut ucu: ikisi de test ikiziyle
+        // değiştiriliyor (gerçekleri dosya sistemi ve HTTP ister).
+        context.Services.AddSingleton<Bootstrap.FakeBranchBoxIdentityStore>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Devices.Identity.IBranchBoxIdentityStore>(
+            serviceProvider => serviceProvider.GetRequiredService<Bootstrap.FakeBranchBoxIdentityStore>()));
+
+        context.Services.AddSingleton<Bootstrap.FakeIdentitySyncClient>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IIdentitySyncClient>(
+            serviceProvider => serviceProvider.GetRequiredService<Bootstrap.FakeIdentitySyncClient>()));
 
         Configure<SyncCommandOptions>(options =>
         {
@@ -179,6 +251,27 @@ public class SyncTestsModule : AbpModule
     public override void OnApplicationShutdown(ApplicationShutdownContext context)
     {
         _keepAliveConnection?.Dispose();
+
+        // Geçici chunk klasörünü bırakma: her koşu benzersiz bir klasör açtığı için temizlenmezse
+        // temp dizini koşu başına birikir.
+        TryDeleteBlobDirectory();
+    }
+
+    private void TryDeleteBlobDirectory()
+    {
+        if (_blobDirectory == null || !Directory.Exists(_blobDirectory))
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.Delete(_blobDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Dosya kilidi kapanışı engellemesin; temp klasörü işletim sistemi temizler.
+        }
     }
 
     private SqliteConnection CreateDatabaseAndGetKeepAliveConnection()
@@ -220,6 +313,19 @@ public class SyncTestsModule : AbpModule
 
             new SyncDbContext(
                 new DbContextOptionsBuilder<SyncDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            // SettingManagementDbContext için CreateTables BİLEREK yok: SharedDbContext
+            // ConfigureSettingManagement() çağırıyor ve Setting tablolarını yukarıda aynı bağlantıda
+            // üretiyor. CreateTables modelin TAMAMI için betik ürettiğinden ikinci çağrı
+            // "table already exists" ile patlar (Identity için aşağıdaki aynı gerekçe).
+
+            new FeatureManagementDbContext(
+                new DbContextOptionsBuilder<FeatureManagementDbContext>().UseSqlite(schemaConnection).Options
+            ).GetService<IRelationalDatabaseCreator>().CreateTables();
+
+            new TenantManagementDbContext(
+                new DbContextOptionsBuilder<TenantManagementDbContext>().UseSqlite(schemaConnection).Options
             ).GetService<IRelationalDatabaseCreator>().CreateTables();
 
             // IdentityDbContext'in tabloları BURADA kurulmaz: SharedDbContext zaten

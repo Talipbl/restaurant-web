@@ -36,6 +36,11 @@ public class DevicesPermissionDefinitionProvider : PermissionDefinitionProvider
             DevicesPermissions.BranchBoxes.Revoke,
             L("Permission:BranchBoxes.Revoke"),
             MultiTenancySides.Tenant);
+
+        branchBoxes.AddChild(
+            DevicesPermissions.BranchBoxes.Activate,
+            L("Permission:BranchBoxes.Activate"),
+            MultiTenancySides.Tenant);
     }
 
     private static LocalizableString L(string name)

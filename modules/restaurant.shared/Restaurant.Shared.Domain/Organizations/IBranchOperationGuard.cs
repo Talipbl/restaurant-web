@@ -24,5 +24,19 @@ namespace Restaurant.Shared.Organizations
         /// <param name="organizationUnitId">Şube kimliği.</param>
         /// <exception cref="Volo.Abp.BusinessException">Şube donmuşsa fırlatılır.</exception>
         Task EnsureStockOperationsAllowedAsync(Guid organizationUnitId);
+
+        /// <summary>
+        /// bkz. REST-319 - şube kutu geçişi için kilitliyse <see cref="Volo.Abp.BusinessException"/>
+        /// fırlatır.
+        ///
+        /// <para>
+        /// <see cref="EnsureStockOperationsAllowedAsync"/>'den AYRI bir sorudur: o "stok işlemi
+        /// yapabilir miyim", bu "bu şubeye HERHANGİ bir şey yazabilir miyim" diye sorar. Cutover
+        /// sırasında sipariş, kasa ve iş günü de dâhil hiçbir yazma kabul edilmez — paket
+        /// hazırlanırken düşen bir kayıt, baseline ile final delta arasında kaybolurdu.
+        /// </para>
+        /// </summary>
+        /// <param name="organizationUnitId">Şube kimliği.</param>
+        Task EnsureBranchWritesAllowedAsync(Guid organizationUnitId);
     }
 }

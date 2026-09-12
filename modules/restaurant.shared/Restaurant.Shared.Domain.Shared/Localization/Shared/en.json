@@ -1,4 +1,4 @@
-{
+﻿{
   "Culture": "en",
   "Texts": {
     "Menu:Shared": "Shared",
@@ -104,6 +104,8 @@
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "User '{UserName}' is already a member of the organization unit '{OrganizationUnitName}'",
     "Shared:BranchOperation:AlreadyFrozen": "Organization unit '{OrganizationUnitId}' is already frozen",
     "Shared:BranchOperation:StockFrozen": "Organization unit '{OrganizationUnitId}' has been frozen since {FrozenAt} due to a stock count, this operation cannot be performed",
+    "Shared:BranchOperation:CutoverLocked": "Organization unit '{OrganizationUnitId}' is locked for box cutover (since {CutoverLockedAt}); no writes are accepted until the cutover completes",
+    "Shared:BranchOperation:CutoverLockedByAnotherBox": "The branch cutover lock belongs to another box; only the box that placed it can release it",
     "Shared:BranchOperation:FreezeOwnerMismatch": "The freeze on organization unit '{OrganizationUnitId}' belongs to another operation ({FrozenReason}/{FrozenReferenceId}); only the operation that started it can lift it",
     "Shared:WriteAuthority:Mismatch": "This record ({AggregateType}) is owned by another write authority. Owner branch: {OwnerOrganizationUnitId}; current authority: {CurrentAuthority}.",
     "Shared:Ownership:VersionMismatch": "The record ownership changed. Expected version: {ExpectedOwnershipVersion}; current version: {ActualOwnershipVersion}.",

@@ -79,6 +79,16 @@ namespace Restaurant.Devices.Controllers
             return _branchBoxBoxAppService.RevokeAsync(id, input);
         }
 
+        /// <summary>
+        /// bkz. REST-319 - şubenin yazma otoritesini kutuya devreder. Yalnız başlangıç aktarımı
+        /// tamamlanıp doğrulanmış bir kutu aktive edilebilir.
+        /// </summary>
+        [HttpPost("{id}/activate")]
+        public Task<BranchBoxDto> ActivateAsync(Guid id)
+        {
+            return _branchBoxBoxAppService.ActivateAsync(id);
+        }
+
         /* ========================================
          * KUTUNUN ÇAĞIRDIĞI UÇ NOKTALAR
          * ======================================== */

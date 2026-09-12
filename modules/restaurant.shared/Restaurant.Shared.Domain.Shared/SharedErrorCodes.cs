@@ -20,6 +20,16 @@ public static class SharedErrorCodes
     /// <summary>Dondurmayı koymayan bir akış çözmeye çalıştı.</summary>
     public const string BranchFreezeOwnerMismatch = "Shared:BranchOperation:FreezeOwnerMismatch";
 
+    /// <summary>
+    /// bkz. REST-319 - şube kutu geçişi (cutover) için kilitli; yazma otoritesi devredilirken
+    /// bulut yazmaları kapalıdır. <see cref="BranchStockFrozen"/>'dan AYRI: o yalnız stok
+    /// işlemlerini kapatır, bu şubeye ait HER yazmayı kapatır.
+    /// </summary>
+    public const string BranchCutoverLocked = "Shared:BranchOperation:CutoverLocked";
+
+    /// <summary>bkz. REST-319 - geçiş kilidi başka bir kutunun geçişine ait; kilidi o çözebilir.</summary>
+    public const string BranchCutoverLockedByAnotherBox = "Shared:BranchOperation:CutoverLockedByAnotherBox";
+
     /* ========================================
      * YAZMA OTORİTESİ (bkz. REST-295)
      * ======================================== */

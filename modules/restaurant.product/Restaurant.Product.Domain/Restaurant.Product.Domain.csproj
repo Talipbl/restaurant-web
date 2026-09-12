@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.Ddd.Domain" Version="10.0.3" />
+    <!-- bkz. REST-319 - owned tiplerdeki [Owned] özniteliği için; transitive referansa dayanmaz. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="10.0.3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Product.Domain.Shared\Restaurant.Product.Domain.Shared.csproj" />

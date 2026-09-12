@@ -108,6 +108,50 @@ namespace Restaurant.BranchBox
             "/api/shared/user-pin"
         };
 
+        /// <summary>
+        /// bkz. REST-319 - kutuya AKTARILAN geçmişin yerel ekranlarda okunabildiği uç ekler.
+        /// Bunlar için yalnız <c>GET</c> (ve <c>HEAD</c>) geçer; aynı controller'ların yazma
+        /// fiilleri 404 döner.
+        ///
+        /// <para>
+        /// Ayrı bir liste olmasının sebebi somut: bu controller'lar okuma ve yazmayı aynı yol
+        /// önekinde topluyor (ör. <c>/api/inventory/stock-counts</c> hem listeliyor hem sayım
+        /// açıyor). Önekleri <see cref="AllowedApiPrefixes"/>'a koymak, şubenin kutuda YENİ
+        /// belge üretmesine izin vermek olurdu — kapsam kararı ise "satış + salt okunur geçmiş"
+        /// (bkz. ADR.md). Fiil ayrımı yapılmasaydı, kutuda üretilen bir mal kabulü bulut hiç
+        /// görmeyecekti.
+        /// </para>
+        /// </summary>
+        public List<string> ReadOnlyApiPrefixes { get; set; } = new()
+        {
+            // Stok geçmişi ve belgeler
+            "/api/inventory/stock-transactions",
+            "/api/inventory/goods-receipts",
+            "/api/inventory/purchase-orders",
+            "/api/inventory/stock-counts",
+            "/api/inventory/stock-transfers",
+            "/api/inventory/supplier-returns",
+            "/api/inventory/production-orders",
+            "/api/inventory/ingredients",
+            "/api/inventory/suppliers",
+
+            // Reçeteler ve maliyet
+            "/api/recipes",
+            "/api/inventory/cost-reports",
+
+            // Gün sonu ve satış raporları
+            "/api/shared/day-end-reports",
+            "/api/order/reports"
+        };
+
+        /// <summary>
+        /// Kutu açılırken TenantId ve OrganizationUnitId boşsa patlar. 
+        /// <para>
+        /// Bu kutu tek kiracı ve tek
+        /// şube çalıştığı için istekten çözülmez, provizyonda sabitlenir. Bu yüzden açılışta doğrulanır.
+        /// </para>
+        /// </summary>
+        /// <exception cref="InvalidOperationException"></exception>
         public void Validate()
         {
             if (TenantId == Guid.Empty)

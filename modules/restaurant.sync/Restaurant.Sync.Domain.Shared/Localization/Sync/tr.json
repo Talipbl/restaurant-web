@@ -19,6 +19,20 @@
     "Sync:Catalog:BoxHasNoOrganizationUnit": "Kutunun şubesi çözülemedi; katalog anlık görüntüsü hazırlanamaz",
     "Sync:Catalog:SinceIsInFuture": "İstenen katalog sürümü sunucu saatinin ilerisinde; kutunun saati kontrol edilmeli",
     "Sync:Catalog:VersionWentBackwards": "Buluttan gelen katalog sürümü kutudakinden eski; sunucu saati kontrol edilmeli",
-    "Sync:Catalog:Rejected": "Bulut kutuyu tanımadı; katalog senkronu yapılamadı"
+    "Sync:Catalog:Rejected": "Bulut kutuyu tanımadı; katalog senkronu yapılamadı",
+    "Sync:Bootstrap:SectionNotClassified": "Entity başlangıç paketi kapsamında sınıflandırılmamış: {EntityType}",
+    "Sync:Bootstrap:ProtocolMismatch": "Başlangıç paketinin sözleşme sürümü desteklenmiyor (paket: {PackageVersion}, kutu: {SupportedVersion})",
+    "Sync:Bootstrap:SchemaMismatch": "Başlangıç paketinin veritabanı şeması kutunun şemasıyla aynı değil",
+    "Sync:Bootstrap:PackageScopeMismatch": "Başlangıç paketi bu kutuya ait değil; uygulanmadı",
+    "Sync:Bootstrap:HashMismatch": "Başlangıç paketi bölümünün özeti doğrulanamadı; içerik bozulmuş olabilir",
+    "Sync:Bootstrap:RecordCountMismatch": "Başlangıç paketi bölümünün kayıt sayısı yerel sayımla eşleşmiyor ({Section})",
+    "Sync:Bootstrap:PackageExpired": "Başlangıç paketinin süresi dolmuş; yeni paket üretilmeli",
+    "Sync:Bootstrap:PackageHasNoSections": "Başlangıç paketinde hiç bölüm üretilmedi; paket indirilebilir yapılamaz",
+    "Sync:Bootstrap:PackageNotPreparing": "Başlangıç paketi artık hazırlanma aşamasında değil (durum: {Status})",
+    "Sync:Bootstrap:PackageNotAvailable": "İstenen başlangıç paketi bulunamadı veya indirilebilir durumda değil",
+    "Sync:Bootstrap:CutoverPreconditionsFailed": "Kutu geçişi yapılamaz: açık sipariş {OpenOrderCount}, açık kasa oturumu {OpenCashSessionCount}, iş günü açık: {IsBusinessDayOpen}. Önce bunlar kapatılmalı",
+    "Sync:Bootstrap:RunAlreadyCompleted": "Başlangıç aktarım koşusu zaten tamamlanmış",
+    "Sync:Bootstrap:RequiredSectionMissing": "Başlangıç paketinde zorunlu bir bölüm eksik; kutu hazır sayılamaz",
+    "Sync:Bootstrap:IdentityIncomplete": "Kullanıcı ve yetki senkronu tamamlanmadı; kutu hazır sayılamaz"
   }
 }

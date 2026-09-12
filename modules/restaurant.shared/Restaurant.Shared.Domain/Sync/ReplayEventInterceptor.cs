@@ -13,7 +13,14 @@ public class ReplayEventInterceptor : AbpInterceptor, ITransientDependency
         if (implementationType.Namespace == "Castle.Proxies" && implementationType.BaseType != null)
             implementationType = implementationType.BaseType;
         var behavior = implementationType.GetCustomAttribute<ReplayBehaviorAttribute>();
-        return ReplayContext.Operation != null && invocation.Method.Name == "HandleEventAsync"
+
+        // bkz. REST-319 - başlangıç paketi uygulanırken de fiziksel etkiler bastırılır: geçmiş
+        // bir siparişi yazmak mutfağa fiş bastırmamalı, stok tüketmemeli, buluta komut
+        // göndermemelidir. Sınıflandırma AYNI (ReplayBehavior); yalnızca onu tetikleyen bağlam
+        // iki tane - ikinci bir attribute, aynı handler için iki cevabın zamanla ayrışması olurdu.
+        var isReconstructing = ReplayContext.Operation != null || BootstrapImportScope.IsImporting;
+
+        return isReconstructing && invocation.Method.Name == "HandleEventAsync"
             && behavior?.Behavior == ReplayBehavior.SuppressExternalEffect
             ? Task.CompletedTask : invocation.ProceedAsync();
     }

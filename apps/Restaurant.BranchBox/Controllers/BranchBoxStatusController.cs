@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Restaurant.BranchBox.Clock;
+using Restaurant.Devices.Identity;
+using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Runtime;
 using Volo.Abp.AspNetCore.Mvc;
@@ -11,12 +13,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.BranchBox.Controllers;
 
 /// <summary>
-/// bkz. FED-180 &amp; REST-312 - Kutu LAN'ında çalışan SPA'nın bağlantı ve senkron durumunu sorguladığı uç nokta.
-///
-/// <para>
-/// Anonim erişime açıktır: kasiyer giriş yapmadan önce de kutunun bağlantı durumunu
-/// görebilmelidir (örn. internet kesikken PIN ile giriş yapılabilir).
-/// </para>
+/// Kutu LAN'ında çalışan SPA'nın bağlantı ve senkron durumunu sorguladığı uç nokta.
 /// </summary>
 [Route("api/branchbox/status")]
 public class BranchBoxStatusController : AbpControllerBase
@@ -24,15 +21,21 @@ public class BranchBoxStatusController : AbpControllerBase
     private readonly ISyncCommandMetricsProvider _syncCommandMetricsProvider;
     private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
     private readonly IBranchBoxClock _clock;
+    private readonly IBranchBoxIdentityStore _identityStore;
+    private readonly IBootstrapProgressProvider _bootstrapProgressProvider;
 
     public BranchBoxStatusController(
         ISyncCommandMetricsProvider syncCommandMetricsProvider,
         ICatalogFreshnessProvider catalogFreshnessProvider,
-        IBranchBoxClock clock)
+        IBranchBoxClock clock,
+        IBranchBoxIdentityStore identityStore,
+        IBootstrapProgressProvider bootstrapProgressProvider)
     {
         _syncCommandMetricsProvider = syncCommandMetricsProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
         _clock = clock;
+        _identityStore = identityStore;
+        _bootstrapProgressProvider = bootstrapProgressProvider;
     }
 
     /// <summary>
@@ -45,6 +48,7 @@ public class BranchBoxStatusController : AbpControllerBase
         var commandMetrics = await _syncCommandMetricsProvider.GetAsync(cancellationToken);
         var catalog = await _catalogFreshnessProvider.GetAsync();
         var clockSnapshot = _clock.GetSnapshot();
+        var identity = await _identityStore.ReadAsync(cancellationToken);
 
         var hasSyncError = !string.IsNullOrWhiteSpace(commandMetrics.LastError)
             || catalog.ConsecutiveFailureCount > 0
@@ -68,7 +72,9 @@ public class BranchBoxStatusController : AbpControllerBase
             IsCatalogStale = catalog.IsStale,
             CatalogLastSuccessAt = catalog.LastSuccessAt,
             BoxTime = clockSnapshot.BoxTime,
-            LastError = commandMetrics.LastError ?? catalog.LastError
+            LastError = commandMetrics.LastError ?? catalog.LastError,
+            ActivationPending = identity == null || identity.ActivationPending,
+            Bootstrap = await _bootstrapProgressProvider.GetAsync(cancellationToken)
         };
     }
 }
@@ -107,4 +113,17 @@ public class BranchBoxStatusDto
 
     /// <summary>Varsa son hata detayı.</summary>
     public string? LastError { get; set; }
+
+    /// <summary>
+    /// Kutu provizyonlandı ama şubenin yazma otoritesi henüz kutuda değil.
+    /// True iken SPA satış ekranı yerine kurulum/aktarım durumunu göstermelidir; satış ve
+    /// mutasyon uç noktalarının fiilen kapatılması ayrıca yapılır.
+    /// </summary>
+    public bool ActivationPending { get; set; }
+
+    /// <summary>
+    /// bkz. REST-319 - başlangıç aktarımının ilerlemesi. Kurulum ekranı "ne kadar kaldı"
+    /// sorusunu buradan cevaplar; aktarım bitmişse alanlar tamamlanmış koşuyu gösterir.
+    /// </summary>
+    public BootstrapProgressDto Bootstrap { get; set; } = new();
 }
