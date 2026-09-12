@@ -161,15 +161,19 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
             .SetForCurrentTenantAsync(DevicesSettings.RequireBootstrapBeforeActivation, "true"));
 
         Guid boxId = default;
+        var organizationUnitId = Guid.NewGuid();
         string credential = null!;
 
         await WithUnitOfWorkAsync(async () =>
         {
-            var box = await _boxManager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var box = await _boxManager.CreateAsync(organizationUnitId, "Kutu");
             var token = await _boxManager.IssueEnrollmentTokenAsync(box.Id);
             (_, credential) = await _boxManager.EnrollAsync(box.Id, token);
             boxId = box.Id;
         });
+
+        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz.
+        await ApproveCutoverAsync(organizationUnitId, boxId);
 
         await WithUnitOfWorkAsync(() => _builder.BuildAsync(boxId));
 

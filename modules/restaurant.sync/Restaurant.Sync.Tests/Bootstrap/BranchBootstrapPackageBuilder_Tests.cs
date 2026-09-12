@@ -194,6 +194,9 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
+        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz (kabul kriteri 4).
+        await ApproveCutoverAsync(organizationUnitId, boxId);
+
         return boxId;
     }
 }

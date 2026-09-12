@@ -33,6 +33,15 @@
     "Sync:Bootstrap:CutoverPreconditionsFailed": "The box cutover cannot proceed: open orders {OpenOrderCount}, open cash sessions {OpenCashSessionCount}, business day open: {IsBusinessDayOpen}. Close these first",
     "Sync:Bootstrap:RunAlreadyCompleted": "The bootstrap import run has already completed",
     "Sync:Bootstrap:RequiredSectionMissing": "A required section is missing from the bootstrap package; the box cannot be marked ready",
-    "Sync:Bootstrap:IdentityIncomplete": "User and permission sync has not completed; the box cannot be marked ready"
+    "Sync:Bootstrap:IdentityIncomplete": "User and permission sync has not completed; the box cannot be marked ready",
+    "Sync:CutoverAuthorization:Missing": "There is no valid cutover authorization for this branch and box; the tenant must approve first",
+    "Sync:CutoverAuthorization:Expired": "The cutover authorization has expired; a new approval is required",
+    "Sync:CutoverAuthorization:Revoked": "The cutover authorization has been revoked",
+    "Sync:CutoverAuthorization:AlreadyConsumed": "The cutover authorization has already been used",
+    "Sync:CutoverAuthorization:ScopeMismatch": "The cutover authorization was granted for another branch or box",
+    "Sync:CutoverAuthorization:PackageMismatch": "The cutover authorization is not bound to this bootstrap package",
+    "Sync:CutoverAuthorization:AlreadyOpen": "This box already has an open cutover authorization",
+    "Sync:CutoverAuthorization:BranchNotAccessible": "You are not allowed to approve a cutover for this branch",
+    "Setting:CutoverAuthorizationLifetimeInHours": "Cutover authorization lifetime (hours)"
   }
 }

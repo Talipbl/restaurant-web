@@ -307,6 +307,10 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<BranchBoxLoginAuditLog>(
             "Bulut denetim geçmişi; kutu kendi izini üretir.");
 
+        Excluded<BranchBoxCutoverAuthorization>(
+            "bkz. REST-322 - kiracının host'a verdiği geçiş izni. Tamamen BULUT tarafı bir " +
+            "yetki kaydıdır; kutunun ne okuyacağı ne de dayanarak karar vereceği bir şey var.");
+
         Excluded<BranchBoxLifecycleAuditLog>(
             "bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların BULUT tarafındaki izi. " +
             "Kutuya taşınması anlamsız olurdu: kayıtların tamamı bulutta doğar ve kutunun bunlara " +

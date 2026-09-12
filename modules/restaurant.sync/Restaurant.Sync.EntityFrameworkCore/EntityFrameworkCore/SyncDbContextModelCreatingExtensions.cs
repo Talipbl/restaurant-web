@@ -58,6 +58,30 @@ public static class SyncDbContextModelCreatingExtensions
             });
         });
 
+        // bkz. REST-322 - kiracının verdiği cutover onayı.
+        builder.Entity<BranchBoxCutoverAuthorization>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "BranchBoxCutoverAuthorizations", SyncDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.RevokeReason)
+                .HasMaxLength(BranchBoxCutoverAuthorizationConsts.MaxReasonLength);
+
+            // Bir kutu için tek AÇIK onay. Filtre `ConsumedAt`/`RevokedAt` null olan satırları
+            // seçiyor; nullable kolonlu unique index'te EF kendiliğinden `IS NOT NULL` filtresi
+            // eklerdi ve tam da korumak istediğimiz satırlar (ikisi de null) kapsam dışı kalırdı
+            // (bkz. CLAUDE.md). Bu yüzden filtreyi AÇIKÇA yazıyoruz.
+            b.HasIndex(x => new { x.TenantId, x.BranchBoxId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0 AND [ConsumedAt] IS NULL AND [RevokedAt] IS NULL")
+                .HasDatabaseName("IX_Sync_BranchBoxCutoverAuthorizations_TenantId_BranchBoxId_Open");
+
+            // "Bu şubede hangi onaylar verilmiş" yönetim sorgusu.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.ApprovedAt })
+                .HasDatabaseName("IX_Sync_BranchBoxCutoverAuthorizations_OrganizationUnitId_ApprovedAt");
+        });
+
         // bkz. REST-319 - kutunun paket uygulama koşusu. Bulut veritabanında boş kalır.
         builder.Entity<BootstrapRun>(b =>
         {

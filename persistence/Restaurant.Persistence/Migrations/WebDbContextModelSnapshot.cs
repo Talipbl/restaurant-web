@@ -300,6 +300,12 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("ActorSide")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("BootstrapPackageId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("BranchBoxId")
                         .HasColumnType("uniqueidentifier");
 
@@ -310,6 +316,9 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid?>("CreatorId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("CutoverAuthorizationId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("FailureCode")
                         .HasMaxLength(128)
@@ -5307,6 +5316,101 @@ namespace Restaurant.Persistence.Migrations
                     b.HasIndex("BranchBoxId", "Status");
 
                     b.ToTable("Sync_BootstrapPackages", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Sync.Entities.BranchBoxCutoverAuthorization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ApprovedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("BoundAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("BoundPackageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RevokeReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationUnitId", "ApprovedAt")
+                        .HasDatabaseName("IX_Sync_BranchBoxCutoverAuthorizations_OrganizationUnitId_ApprovedAt");
+
+                    b.HasIndex("TenantId", "BranchBoxId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Sync_BranchBoxCutoverAuthorizations_TenantId_BranchBoxId_Open")
+                        .HasFilter("[IsDeleted] = 0 AND [ConsumedAt] IS NULL AND [RevokedAt] IS NULL");
+
+                    b.ToTable("Sync_BranchBoxCutoverAuthorizations", (string)null);
                 });
 
             modelBuilder.Entity("Restaurant.Sync.Entities.CatalogSyncState", b =>

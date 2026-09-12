@@ -85,9 +85,11 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
         typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.HeartbeatAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
-        typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.IssueEnrollmentTokenAsync))!
+        // bkz. REST-322 - sır üreten iki uç host yüzeyine taşındı; koruma onlarla birlikte
+        // taşınmalıydı, yoksa kimlik sırrı yeni yüzeyde sessizce denetim kaydına girerdi.
+        typeof(HostBranchBoxAppService).GetMethod(nameof(HostBranchBoxAppService.IssueEnrollmentTokenAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
-        typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.RotateCredentialAsync))!
+        typeof(HostBranchBoxAppService).GetMethod(nameof(HostBranchBoxAppService.RotateCredentialAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
     }
 

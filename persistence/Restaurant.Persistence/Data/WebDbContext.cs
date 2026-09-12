@@ -142,6 +142,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
 
     /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>
     public DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; set; }
+    public DbSet<BranchBoxCutoverAuthorization> BranchBoxCutoverAuthorizations { get; set; }
 
     /// <summary>bkz. REST-319 - kutunun paket uygulama koşuları; bulut veritabanında boş kalır.</summary>
     public DbSet<BootstrapRun> BootstrapRuns { get; set; }

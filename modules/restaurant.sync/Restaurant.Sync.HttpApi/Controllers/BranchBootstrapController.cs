@@ -31,25 +31,12 @@ namespace Restaurant.Sync.Controllers
         }
 
         /* ========================================
-         * YÖNETİCİ UÇLARI
+         * KİRACI UÇLARI
+         *
+         * bkz. REST-322 - hazırlık sorgusu, paket üretimi ve aktivasyon host tarafına taşındı
+         * (api/host/sync/bootstrap). Kiracıda kalan tek yazma yolu geçişi İPTAL etmektir; onay
+         * verme ayrı bir yüzeydedir (api/sync/cutover-authorizations).
          * ======================================== */
-
-        /// <summary>Geçiş önkoşullarının durumu; yalnızca okur, kilit koymaz.</summary>
-        [HttpGet("readiness/{boxId}")]
-        public Task<BootstrapCutoverReadinessDto> GetCutoverReadinessAsync(Guid boxId)
-        {
-            return _bootstrapAppService.GetCutoverReadinessAsync(boxId);
-        }
-
-        /// <summary>
-        /// Paketi üretir. Şube yazmalarını cutover kilidiyle KAPATIR; önkoşullar sağlanmıyorsa
-        /// kilit konmadan açık bir iş hatasıyla durur.
-        /// </summary>
-        [HttpPost("prepare")]
-        public Task<BranchBootstrapManifestDto> PrepareAsync([FromBody] PrepareBootstrapPackageDto input)
-        {
-            return _bootstrapAppService.PrepareAsync(input);
-        }
 
         /// <summary>
         /// bkz. REST-321 - hazırlanmış ama tamamlanmamış geçişten tek işlemle çıkar; şube yeniden

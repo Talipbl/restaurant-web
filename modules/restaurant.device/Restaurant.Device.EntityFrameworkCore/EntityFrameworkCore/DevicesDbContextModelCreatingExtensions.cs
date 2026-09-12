@@ -65,6 +65,7 @@ public static class DevicesDbContextModelCreatingExtensions
             b.ConfigureByConvention();
 
             b.Property(x => x.Operation).HasConversion<int>().IsRequired();
+            b.Property(x => x.ActorSide).HasConversion<int>().IsRequired();
             b.Property(x => x.FailureCode).HasMaxLength(BranchBoxLifecycleAuditLogConsts.MaxFailureCodeLength);
             b.Property(x => x.Reason).HasMaxLength(BranchBoxLifecycleAuditLogConsts.MaxReasonLength);
 

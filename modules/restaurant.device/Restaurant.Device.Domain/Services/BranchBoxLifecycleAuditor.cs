@@ -6,6 +6,7 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Users;
 using Volo.Abp.Uow;
 
 namespace Restaurant.Devices.Services
@@ -33,15 +34,41 @@ namespace Restaurant.Devices.Services
         private readonly IRepository<BranchBoxLifecycleAuditLog, Guid> _repository;
         private readonly IUnitOfWorkManager _unitOfWorkManager;
         private readonly ICurrentTenant _currentTenant;
+        private readonly ICurrentUser _currentUser;
 
         public BranchBoxLifecycleAuditor(
             IRepository<BranchBoxLifecycleAuditLog, Guid> repository,
             IUnitOfWorkManager unitOfWorkManager,
-            ICurrentTenant currentTenant)
+            ICurrentTenant currentTenant,
+            ICurrentUser currentUser)
         {
             _repository = repository;
             _unitOfWorkManager = unitOfWorkManager;
             _currentTenant = currentTenant;
+            _currentUser = currentUser;
+        }
+
+        /// <summary>
+        /// bkz. REST-322 - eylemi yapan taraf.
+        ///
+        /// <para>
+        /// Kaynak <see cref="ICurrentUser"/>'ın KENDİ kiracı talebidir, <see cref="ICurrentTenant"/>
+        /// değil: host uçları işi yapmadan önce <c>CurrentTenant.Change(box.TenantId)</c> bloğuna
+        /// girdiği için ambient kiracıya bakan bir kural host eylemlerini "kiracı" diye
+        /// kaydederdi — üstelik yanlışlık tam da denetimin en çok sorulan sorusunda ("dükkânı
+        /// kim kapattı") ortaya çıkardı.
+        /// </para>
+        /// </summary>
+        protected virtual BranchBoxActorSide ResolveActorSide()
+        {
+            if (!_currentUser.IsAuthenticated)
+            {
+                return BranchBoxActorSide.Machine;
+            }
+
+            return _currentUser.TenantId.HasValue
+                ? BranchBoxActorSide.Tenant
+                : BranchBoxActorSide.Host;
         }
 
         public virtual Task RecordSuccessAsync(
@@ -49,9 +76,13 @@ namespace Restaurant.Devices.Services
             Guid organizationUnitId,
             Guid branchBoxId,
             BranchBoxLifecycleOperation operation,
-            string? reason)
+            string? reason,
+            Guid? cutoverAuthorizationId = null,
+            Guid? bootstrapPackageId = null)
         {
-            return WriteAsync(tenantId, organizationUnitId, branchBoxId, operation, true, null, reason);
+            return WriteAsync(
+                tenantId, organizationUnitId, branchBoxId, operation, true, null, reason,
+                cutoverAuthorizationId, bootstrapPackageId);
         }
 
         public virtual Task RecordRejectionAsync(
@@ -60,9 +91,13 @@ namespace Restaurant.Devices.Services
             Guid branchBoxId,
             BranchBoxLifecycleOperation operation,
             string failureCode,
-            string? reason)
+            string? reason,
+            Guid? cutoverAuthorizationId = null,
+            Guid? bootstrapPackageId = null)
         {
-            return WriteAsync(tenantId, organizationUnitId, branchBoxId, operation, false, failureCode, reason);
+            return WriteAsync(
+                tenantId, organizationUnitId, branchBoxId, operation, false, failureCode, reason,
+                cutoverAuthorizationId, bootstrapPackageId);
         }
 
         private async Task WriteAsync(
@@ -72,7 +107,9 @@ namespace Restaurant.Devices.Services
             BranchBoxLifecycleOperation operation,
             bool isSuccessful,
             string? failureCode,
-            string? reason)
+            string? reason,
+            Guid? cutoverAuthorizationId,
+            Guid? bootstrapPackageId)
         {
             using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
             using (_currentTenant.Change(tenantId))
@@ -86,7 +123,10 @@ namespace Restaurant.Devices.Services
                         operation,
                         isSuccessful,
                         failureCode,
-                        reason),
+                        reason,
+                        ResolveActorSide(),
+                        cutoverAuthorizationId,
+                        bootstrapPackageId),
                     autoSave: true);
             }
 

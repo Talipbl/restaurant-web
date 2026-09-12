@@ -33,6 +33,15 @@
     "Sync:Bootstrap:CutoverPreconditionsFailed": "Переход на контроллер невозможен: открытых заказов {OpenOrderCount}, открытых кассовых смен {OpenCashSessionCount}, рабочий день открыт: {IsBusinessDayOpen}. Сначала закройте их",
     "Sync:Bootstrap:RunAlreadyCompleted": "Прогон начальной загрузки уже завершён",
     "Sync:Bootstrap:RequiredSectionMissing": "В начальном пакете отсутствует обязательный раздел; контроллер нельзя считать готовым",
-    "Sync:Bootstrap:IdentityIncomplete": "Синхронизация пользователей и прав не завершена; контроллер нельзя считать готовым"
+    "Sync:Bootstrap:IdentityIncomplete": "Синхронизация пользователей и прав не завершена; контроллер нельзя считать готовым",
+    "Sync:CutoverAuthorization:Missing": "Нет действующего разрешения на переход для этого филиала и контроллера; сначала требуется согласие арендатора",
+    "Sync:CutoverAuthorization:Expired": "Срок действия разрешения на переход истёк; требуется новое согласие",
+    "Sync:CutoverAuthorization:Revoked": "Разрешение на переход отозвано",
+    "Sync:CutoverAuthorization:AlreadyConsumed": "Разрешение на переход уже использовано",
+    "Sync:CutoverAuthorization:ScopeMismatch": "Разрешение на переход выдано для другого филиала или контроллера",
+    "Sync:CutoverAuthorization:PackageMismatch": "Разрешение на переход не привязано к этому начальному пакету",
+    "Sync:CutoverAuthorization:AlreadyOpen": "Для этого контроллера уже есть открытое разрешение на переход",
+    "Sync:CutoverAuthorization:BranchNotAccessible": "У вас нет прав выдавать разрешение на переход для этого филиала",
+    "Setting:CutoverAuthorizationLifetimeInHours": "Срок действия разрешения на переход (часы)"
   }
 }

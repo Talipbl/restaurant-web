@@ -265,6 +265,18 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   tarafı tamamen doğru görünür. Pakete giren her "canlı durum" satırı için sor: bu alanın kutudaki
   karşılığı ne, kim sıfırlıyor? Çözüm REST-321'de kuralı **yazma otoritesine** bağlamak oldu
   (bkz. ADR.md) — kilit ve sahiplik bulut tarafının kurallarıdır.
+- **Bir uç noktayı taşırken ona bağlı KORUMALARI da taşı.** `IssueEnrollmentToken`/`RotateCredential`
+  host yüzeyine taşındığında `[DisableAuditing]` metotla birlikte gitti ama bunu doğrulayan smoke
+  testi eski tipe bakmaya devam ediyordu — derleme hatası verdiği için fark edildi; vermeseydi
+  kimlik sırrı yeni yüzeyde sessizce denetim kaydına girerdi. Uç taşırken şu üçlüyü tara:
+  `[DisableAuditing]`/`[AllowAnonymous]` gibi öznitelikler, izin politikası, ve o korumayı
+  doğrulayan test. (Aynı ailenin başka bir yüzü: [ara katman + claim kaydı](#) — zorlamayı taşırken
+  onu besleyen kaydı da taşı.)
+- **`IObjectMapper` ile `IObjectMapper<TModule>` aynı şey değil.** `AppService.ObjectMapper`
+  modüle özel olanı çözer; bir eşlemeyi AppService dışına (yardımcı sınıfa) çıkarıp düz
+  `IObjectMapper` enjekte edersen ABP *"No object mapping was found"* der. Build yeşildir, hata
+  ancak o yol çalıştırılınca çıkar. Eşlemeyi AppService dışına taşıyorsan
+  `IObjectMapper<XApplicationModule>` enjekte et.
 - **Kiracıya sızıntı = P0.** Kiracı/şube sınırını delen her bulgu özellik işinden önce gelir.
 
 ## İş bitiminde öğrenme turu

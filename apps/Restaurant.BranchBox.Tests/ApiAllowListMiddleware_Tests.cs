@@ -72,6 +72,44 @@ public class ApiAllowListMiddleware_Tests
         context.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
     }
 
+    /// <summary>
+    /// bkz. REST-322 kabul kriteri 9 - <b>host uçları kutu beyaz listesinde bulunmaz.</b>
+    ///
+    /// <para>
+    /// Host yürütmesi (kutu envanteri, provizyon, paket üretimi, aktivasyon, acil iptal) şube
+    /// LAN'ına açılacak bir yüzey değildir. Koruma önek düzeyinde: bütün host uçları
+    /// <c>/api/host/...</c> altındadır, yani beyaz listeye bir gün eklenen tek bir kiracı öneki
+    /// onları kazara açamaz. Bu test o öneki bir sözleşme hâline getiriyor.
+    /// </para>
+    /// </summary>
+    [Theory]
+    [InlineData("/api/host/devices/branch-boxes", "GET")]
+    [InlineData("/api/host/devices/branch-boxes", "POST")]
+    [InlineData("/api/host/sync/bootstrap/prepare", "POST")]
+    [InlineData("/api/host/sync/bootstrap/activate", "POST")]
+    [InlineData("/api/host/sync/bootstrap/abort-cutover", "POST")]
+    public async Task Host_Endpoints_Should_Not_Be_Exposed_On_BranchBox(string path, string method)
+    {
+        var context = await InvokeAsync(path, method);
+
+        context.NextCalled.ShouldBeFalse();
+        context.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+    }
+
+    /// <summary>
+    /// bkz. REST-322 - geçiş ONAYI da kutudan verilemez. Kiracı önekinde olması onu beyaz
+    /// listeye sokmaz; onay bulut portalından verilir. Kutunun kendi ekranından şubenin yazmaya
+    /// kapanmasına izin verilebilmesi, onaylayan ile yürüten tarafın ayrımını anlamsız kılardı.
+    /// </summary>
+    [Fact]
+    public async Task Cutover_Approval_Should_Not_Be_Exposed_On_BranchBox()
+    {
+        var context = await InvokeAsync("/api/sync/cutover-authorizations", HttpMethods.Post);
+
+        context.NextCalled.ShouldBeFalse();
+        context.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+    }
+
     /// <summary>Satış uç noktaları hem okur hem yazar; salt-okunur ayrımı onları etkilemez.</summary>
     [Fact]
     public async Task Sales_Endpoints_Should_Still_Accept_Writes()

@@ -235,7 +235,10 @@ namespace Restaurant.Devices.Services
         /// ile kendi iş biriminde ize yazılır.
         /// </para>
         /// </summary>
-        public async Task<BranchBox> ActivateAsync(Guid boxId)
+        public async Task<BranchBox> ActivateAsync(
+            Guid boxId,
+            Guid? cutoverAuthorizationId = null,
+            Guid? bootstrapPackageId = null)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -273,8 +276,16 @@ namespace Restaurant.Devices.Services
 
             var activated = await _boxRepository.UpdateAsync(box, autoSave: true);
 
+            // bkz. REST-322 - iz, eylemin DAYANDIĞI onayı ve paketi de taşır: "bu geçişe kim,
+            // hangi izinle karar verdi" sorusu tek satırdan cevaplanabilmeli.
             await _lifecycleAuditor.RecordSuccessAsync(
-                box.TenantId, box.OrganizationUnitId, box.Id, BranchBoxLifecycleOperation.Activate, reason: null);
+                box.TenantId,
+                box.OrganizationUnitId,
+                box.Id,
+                BranchBoxLifecycleOperation.Activate,
+                reason: null,
+                cutoverAuthorizationId,
+                bootstrapPackageId);
 
             return activated;
         }

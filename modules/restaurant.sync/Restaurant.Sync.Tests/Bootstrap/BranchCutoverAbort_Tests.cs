@@ -161,6 +161,9 @@ public class BranchCutoverAbort_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
+        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz.
+        await ApproveCutoverAsync(organizationUnitId, boxId);
+
         return boxId;
     }
 }

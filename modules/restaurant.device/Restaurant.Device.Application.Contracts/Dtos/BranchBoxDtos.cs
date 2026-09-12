@@ -153,6 +153,18 @@ namespace Restaurant.Devices.Dtos
 
         public string? Reason { get; set; }
 
+        /// <summary>
+        /// bkz. REST-322 - eylemi host mu kiracı mı yaptı. <see cref="CreatorId"/>'den
+        /// çıkarılamaz: iki taraf da aynı kullanıcı tablosunda yaşar.
+        /// </summary>
+        public BranchBoxActorSide ActorSide { get; set; }
+
+        /// <summary>Eylemin dayandığı kiracı onayı; onaysız yollarda null.</summary>
+        public Guid? CutoverAuthorizationId { get; set; }
+
+        /// <summary>Eylemin dayandığı başlangıç paketi; ilgisiz yollarda null.</summary>
+        public Guid? BootstrapPackageId { get; set; }
+
         public DateTime CreationTime { get; set; }
 
         public Guid? CreatorId { get; set; }
@@ -166,6 +178,21 @@ namespace Restaurant.Devices.Dtos
         [Required]
         [StringLength(128)]
         public string Name { get; set; }
+    }
+
+    /// <summary>
+    /// bkz. REST-322 - host kutu kaydını açarken kiracıyı AÇIKÇA belirtir. Host kullanıcısının
+    /// <c>TenantId</c>'si null olduğu için ambient kiracıdan çözülemez; belirtilmezse kayıt
+    /// host'a ait doğar ve hiçbir kiracı onu göremez.
+    /// </summary>
+    public class HostCreateBranchBoxDto : CreateBranchBoxDto
+    {
+        /// <summary>
+        /// Kaydın açılacağı kiracı. <c>null</c> host bağlamı demektir ve <b>çok kiracılı bir
+        /// kurulumda kullanılmamalıdır</b>: kayıt kiracısız doğar ve hiçbir kiracı onu göremez.
+        /// Tek kiracılı kurulumlar ve testler için açık bırakıldı.
+        /// </summary>
+        public Guid? TenantId { get; set; }
     }
 
     public class UpdateBranchBoxDto

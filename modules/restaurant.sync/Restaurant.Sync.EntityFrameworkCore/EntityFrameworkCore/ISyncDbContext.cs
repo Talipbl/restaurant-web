@@ -19,6 +19,9 @@ public interface ISyncDbContext : IEfCoreDbContext
     /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>
     DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; }
 
+    /// <summary>bkz. REST-322 - kiracının verdiği cutover onayı.</summary>
+    DbSet<BranchBoxCutoverAuthorization> BranchBoxCutoverAuthorizations { get; }
+
     /// <summary>bkz. REST-319 - kutunun paket uygulama koşuları; bulutta boş kalır.</summary>
     DbSet<BootstrapRun> BootstrapRuns { get; }
 }

@@ -51,6 +51,7 @@ public class BranchBootstrapPackageBuilder : DomainService
     private readonly IRepository<BranchBox, Guid> _boxRepository;
     private readonly BootstrapSectionRegistry _registry;
     private readonly BootstrapCutoverPreconditionChecker _preconditionChecker;
+    private readonly CutoverAuthorizationManager _authorizationManager;
     private readonly BranchOperationStateManager _branchOperationStateManager;
     private readonly IEnumerable<IBootstrapSectionExporter> _exporters;
     private readonly BootstrapExportDefinitions _definitions;
@@ -67,6 +68,7 @@ public class BranchBootstrapPackageBuilder : DomainService
         IRepository<BranchBox, Guid> boxRepository,
         BootstrapSectionRegistry registry,
         BootstrapCutoverPreconditionChecker preconditionChecker,
+        CutoverAuthorizationManager authorizationManager,
         BranchOperationStateManager branchOperationStateManager,
         IEnumerable<IBootstrapSectionExporter> exporters,
         BootstrapExportDefinitions definitions,
@@ -82,6 +84,7 @@ public class BranchBootstrapPackageBuilder : DomainService
         _boxRepository = boxRepository;
         _registry = registry;
         _preconditionChecker = preconditionChecker;
+        _authorizationManager = authorizationManager;
         _branchOperationStateManager = branchOperationStateManager;
         _exporters = exporters;
         _definitions = definitions;
@@ -118,11 +121,23 @@ public class BranchBootstrapPackageBuilder : DomainService
 
     private async Task<BranchBootstrapPackage> BuildForBoxAsync(BranchBox box)
     {
-        // 1) Geçiş kapalı dönem sınırında yapılır. Kilitten ÖNCE kontrol ediyoruz: kilidi koyup
+        // 1) bkz. REST-322 - kiracının geçiş onayı OLMADAN host paket üretemez (kabul kriteri 4).
+        //    Kontrol kilitten ÖNCE, çünkü onaysız bir denemede şubeyi kapatmak anlamsızdır.
+        //    Önkoşul (açık sipariş/kasa/gün) onay ANINDA değil BURADA sorulur: gerçek akış
+        //    "müdür öğleden sonra onaylar, gece geçiş yapılır" ve önkoşulu onaya bağlamak
+        //    pencereyi gereksiz daraltırdı.
+        var authorization = await _authorizationManager.FindOpenAsync(box.Id)
+            ?? throw new BusinessException(SyncErrorCodes.CutoverAuthorizationMissing)
+                .WithData("BoxId", box.Id)
+                .WithData("OrganizationUnitId", box.OrganizationUnitId);
+
+        authorization.EnsureBelongsTo(box.OrganizationUnitId, box.Id);
+
+        // 2) Geçiş kapalı dönem sınırında yapılır. Kilitten ÖNCE kontrol ediyoruz: kilidi koyup
         //    sonra reddetmek, şubeyi gereksiz yere kapatıp bırakırdı.
         await _preconditionChecker.EnsureSatisfiedAsync(box.OrganizationUnitId);
 
-        // 2) Şube yazmalarını kapat. Bundan sonrası tutarlı bir kesit.
+        // 3) Şube yazmalarını kapat. Bundan sonrası tutarlı bir kesit.
         await _branchOperationStateManager.LockForCutoverAsync(
             box.OrganizationUnitId, box.Id, _currentUser.Id ?? Guid.Empty);
 
@@ -144,10 +159,15 @@ public class BranchBootstrapPackageBuilder : DomainService
         {
             await ExportSectionsAsync(package, box, baselineWatermark);
 
-            // 3) Final watermark: baseline'dan sonra üretim boyunca geçen süre de kapsanır.
+            // 4) Final watermark: baseline'dan sonra üretim boyunca geçen süre de kapsanır.
             //    Kutu delta kanallarının Since damgasını buradan kurar.
             package.MarkReady(Clock.Now);
             await _packageRepository.UpdateAsync(package, autoSave: true);
+
+            // 5) bkz. REST-322 - onay ÜRETİLEN pakete bağlanır. Teknik nedenle paket yeniden
+            //    üretilirse AYNI onay yeniden bağlanır (kabul kriteri 7); kiracıyı her denemede
+            //    yeniden onaya çağırmak, ağ arızası olan bir kurulumda geçişi imkânsız kılardı.
+            await _authorizationManager.BindToPackageAsync(box.OrganizationUnitId, box.Id, package.Id);
 
             await ExpirePreviousPackagesAsync(box.Id, package.Id);
 

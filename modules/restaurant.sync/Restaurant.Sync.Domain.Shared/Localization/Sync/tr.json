@@ -33,6 +33,15 @@
     "Sync:Bootstrap:CutoverPreconditionsFailed": "Kutu geçişi yapılamaz: açık sipariş {OpenOrderCount}, açık kasa oturumu {OpenCashSessionCount}, iş günü açık: {IsBusinessDayOpen}. Önce bunlar kapatılmalı",
     "Sync:Bootstrap:RunAlreadyCompleted": "Başlangıç aktarım koşusu zaten tamamlanmış",
     "Sync:Bootstrap:RequiredSectionMissing": "Başlangıç paketinde zorunlu bir bölüm eksik; kutu hazır sayılamaz",
-    "Sync:Bootstrap:IdentityIncomplete": "Kullanıcı ve yetki senkronu tamamlanmadı; kutu hazır sayılamaz"
+    "Sync:Bootstrap:IdentityIncomplete": "Kullanıcı ve yetki senkronu tamamlanmadı; kutu hazır sayılamaz",
+    "Sync:CutoverAuthorization:Missing": "Bu şube ve kutu için geçerli bir geçiş onayı yok; önce kiracı onayı gerekir",
+    "Sync:CutoverAuthorization:Expired": "Geçiş onayının süresi dolmuş; yeni bir onay alınmalı",
+    "Sync:CutoverAuthorization:Revoked": "Geçiş onayı geri alınmış",
+    "Sync:CutoverAuthorization:AlreadyConsumed": "Geçiş onayı zaten kullanılmış",
+    "Sync:CutoverAuthorization:ScopeMismatch": "Geçiş onayı başka bir şube veya kutu için verilmiş",
+    "Sync:CutoverAuthorization:PackageMismatch": "Geçiş onayı bu başlangıç paketine bağlı değil",
+    "Sync:CutoverAuthorization:AlreadyOpen": "Bu kutu için zaten açık bir geçiş onayı var",
+    "Sync:CutoverAuthorization:BranchNotAccessible": "Bu şube için geçiş onayı verme yetkiniz yok",
+    "Setting:CutoverAuthorizationLifetimeInHours": "Geçiş onayının geçerlilik süresi (saat)"
   }
 }

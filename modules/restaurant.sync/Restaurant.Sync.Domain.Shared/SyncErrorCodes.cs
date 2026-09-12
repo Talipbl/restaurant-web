@@ -114,4 +114,34 @@ public static class SyncErrorCodes
     /// Ready kapısı: kimlik kanalı (kullanıcı, rol, izin, şube ağacı, PIN) tam snapshot'ı
     /// bitirmedi. Bu bölümler pakete girmez, ama kutuya ulaşmaları zorunludur (karar b).
     /// </summary>
-    public const string BootstrapIdentityIncomplete = "Sync:Bootstrap:IdentityIncomplete";}
+    public const string BootstrapIdentityIncomplete = "Sync:Bootstrap:IdentityIncomplete";
+
+    /* ========================================
+     * CUTOVER ONAYI (bkz. REST-322)
+     * ======================================== */
+
+    /// <summary>Şube/kutu için geçerli bir kiracı onayı yok; host geçişi başlatamaz.</summary>
+    public const string CutoverAuthorizationMissing = "Sync:CutoverAuthorization:Missing";
+
+    /// <summary>
+    /// Onayın YENİ geçiş başlatma süresi dolmuş. Pakete bağlanmış onay süre dolsa da
+    /// tüketilebilir; bu kod yalnız yeni bir <c>prepare</c> yolunda çıkar.
+    /// </summary>
+    public const string CutoverAuthorizationExpired = "Sync:CutoverAuthorization:Expired";
+
+    public const string CutoverAuthorizationRevoked = "Sync:CutoverAuthorization:Revoked";
+
+    public const string CutoverAuthorizationAlreadyConsumed = "Sync:CutoverAuthorization:AlreadyConsumed";
+
+    /// <summary>Onay başka bir şube veya kutu için verilmiş.</summary>
+    public const string CutoverAuthorizationScopeMismatch = "Sync:CutoverAuthorization:ScopeMismatch";
+
+    /// <summary>Aktive edilmek istenen paket, onayın bağlandığı paket değil.</summary>
+    public const string CutoverAuthorizationPackageMismatch = "Sync:CutoverAuthorization:PackageMismatch";
+
+    /// <summary>Aynı kutu için zaten açık bir onay var; ikinci onay açılmaz.</summary>
+    public const string CutoverAuthorizationAlreadyOpen = "Sync:CutoverAuthorization:AlreadyOpen";
+
+    /// <summary>Onayı veren kişinin o şubeye erişimi yok (şube müdürü başka şubeye onay veremez).</summary>
+    public const string CutoverAuthorizationBranchNotAccessible = "Sync:CutoverAuthorization:BranchNotAccessible";
+}

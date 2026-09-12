@@ -53,6 +53,24 @@ namespace Restaurant.Devices.Entities
         /// </summary>
         public string? Reason { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-322 - eylemi HANGİ TARAFIN yaptığı: host mu, kiracı mı.
+        ///
+        /// <para>
+        /// <c>CreatorId</c>'den çıkarılamaz: host ve kiracı kullanıcıları aynı kullanıcı
+        /// tablosunda yaşar ve kaydı okurken "bu kullanıcı o an host muydu" sorusunu cevaplayacak
+        /// bir şey kalmaz. Denetimin en çok sorulan sorusu ise tam da budur — "dükkânı kim
+        /// kapattı, biz mi platform mu".
+        /// </para>
+        /// </summary>
+        public BranchBoxActorSide ActorSide { get; private set; }
+
+        /// <summary>bkz. REST-322 - eylemin dayandığı kiracı onayı; onaysız yollarda null.</summary>
+        public Guid? CutoverAuthorizationId { get; private set; }
+
+        /// <summary>bkz. REST-322 - eylemin dayandığı başlangıç paketi; ilgisiz yollarda null.</summary>
+        public Guid? BootstrapPackageId { get; private set; }
+
         protected BranchBoxLifecycleAuditLog()
         {
         }
@@ -65,7 +83,10 @@ namespace Restaurant.Devices.Entities
             BranchBoxLifecycleOperation operation,
             bool isSuccessful,
             string? failureCode,
-            string? reason) : base(id)
+            string? reason,
+            BranchBoxActorSide actorSide = BranchBoxActorSide.Tenant,
+            Guid? cutoverAuthorizationId = null,
+            Guid? bootstrapPackageId = null) : base(id)
         {
             TenantId = tenantId;
             OrganizationUnitId = organizationUnitId;
@@ -74,6 +95,9 @@ namespace Restaurant.Devices.Entities
             IsSuccessful = isSuccessful;
             FailureCode = Truncate(failureCode, BranchBoxLifecycleAuditLogConsts.MaxFailureCodeLength);
             Reason = Truncate(reason, BranchBoxLifecycleAuditLogConsts.MaxReasonLength);
+            ActorSide = actorSide;
+            CutoverAuthorizationId = cutoverAuthorizationId;
+            BootstrapPackageId = bootstrapPackageId;
         }
 
         private static string? Truncate(string? value, int maximumLength)

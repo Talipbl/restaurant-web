@@ -66,37 +66,6 @@ namespace Restaurant.Sync.Application.Services
          * YÖNETİCİ UÇLARI
          * ======================================== */
 
-        [Authorize(Policy = DevicesPermissions.BranchBoxes.Activate)]
-        public async Task<BootstrapCutoverReadinessDto> GetCutoverReadinessAsync(Guid boxId)
-        {
-            var box = await GetBoxAsync(boxId);
-
-            using (_currentTenant.Change(box.TenantId))
-            {
-                var result = await _preconditionChecker.CheckAsync(box.OrganizationUnitId);
-
-                return new BootstrapCutoverReadinessDto
-                {
-                    OpenOrderCount = result.OpenOrderCount,
-                    OpenCashSessionCount = result.OpenCashSessionCount,
-                    IsBusinessDayOpen = result.IsBusinessDayOpen,
-                    IsSatisfied = result.IsSatisfied
-                };
-            }
-        }
-
-        /// <summary>
-        /// Paket üretimi. <see cref="DevicesPermissions.BranchBoxes.Activate"/> ile korunuyor:
-        /// üretim şube yazmalarını KAPATIR, yani aktivasyonla aynı ağırlıkta bir operasyondur.
-        /// </summary>
-        [Authorize(Policy = DevicesPermissions.BranchBoxes.Activate)]
-        public async Task<BranchBootstrapManifestDto> PrepareAsync(PrepareBootstrapPackageDto input)
-        {
-            var package = await _packageBuilder.BuildAsync(input.BoxId);
-
-            return MapToManifest(package);
-        }
-
         /// <summary>
         /// bkz. REST-321 - yarıda kalan geçişten çıkış. <see cref="DevicesPermissions.BranchBoxes.AbortCutover"/>
         /// ile korunuyor ve bu izin bilinçli olarak <c>Activate</c>'ten AYRI: geçişi başlatamayan
@@ -335,36 +304,7 @@ namespace Restaurant.Sync.Application.Services
 
         private static BranchBootstrapManifestDto MapToManifest(BranchBootstrapPackage package)
         {
-            return new BranchBootstrapManifestDto
-            {
-                PackageId = package.Id,
-                BranchBoxId = package.BranchBoxId,
-                TenantId = package.TenantId,
-                OrganizationUnitId = package.OrganizationUnitId,
-                ProtocolVersion = package.ProtocolVersion,
-                SchemaVersion = package.SchemaVersion,
-                BaselineWatermark = package.BaselineWatermark,
-                FinalWatermark = package.FinalWatermark ?? package.BaselineWatermark,
-                CreatedAt = package.CreationTime,
-                ExpiresAt = package.ExpiresAt,
-                Compression = package.Compression,
-                Status = package.Status,
-                Sections = package.Sections
-                    .OrderBy(x => x.Sequence)
-                    .Select(x => new BranchBootstrapSectionManifestDto
-                    {
-                        Name = x.Name,
-                        Sequence = x.Sequence,
-                        AtomicGroup = x.AtomicGroup,
-                        IsRequired = x.IsRequired,
-                        RecordCount = x.RecordCount,
-                        ByteSize = x.ByteSize,
-                        Sha256 = x.Sha256,
-                        ChunkCount = x.ChunkCount,
-                        HistoryCutoffUtc = x.HistoryCutoffUtc
-                    })
-                    .ToList()
-            };
+            return BootstrapManifestMapper.Map(package);
         }
     }
 }

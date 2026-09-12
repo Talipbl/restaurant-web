@@ -23,6 +23,8 @@ public class SyncDbContext : OrganizationUnitFilteredDbContext<SyncDbContext>, I
 
     public DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; set; }
 
+    public DbSet<BranchBoxCutoverAuthorization> BranchBoxCutoverAuthorizations { get; set; }
+
     public DbSet<BootstrapRun> BootstrapRuns { get; set; }
 
     public SyncDbContext(DbContextOptions<SyncDbContext> options)

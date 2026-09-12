@@ -10,8 +10,11 @@ namespace Restaurant.Sync.Services
     ///
     /// İki farklı çağıran vardır ve yetkilendirmeleri farklıdır:
     /// <list type="bullet">
-    /// <item><b>Yönetici</b> (bulut kullanıcısı): geçiş hazırlığını sorgular ve paket üretimini
-    /// başlatır. ABP izniyle korunur.</item>
+    /// <item><b>Kiracı yöneticisi:</b> yalnız yarıda kalan geçişi iptal eder. bkz. REST-322 -
+    /// hazırlık sorgusu, paket üretimi ve aktivasyon host tarafına taşındı
+    /// (<see cref="IHostBranchBootstrapAppService"/>): kurulumu yapan ve arızayı çözen taraf
+    /// host'tur. Kiracının geçişe katkısı ONAY vermektir
+    /// (<see cref="ICutoverAuthorizationAppService"/>).</item>
     /// <item><b>Kutunun kendisi</b> (makine): manifesti ve chunk'ları indirir. Kullanıcı oturumu
     /// yoktur; kutu kendini kimlik sırrıyla tanıtır ve <c>Connectable</c> seviyesi yeter —
     /// paketi indirdiği sırada tanım gereği henüz <c>Active</c> DEĞİLDİR.</item>
@@ -19,18 +22,6 @@ namespace Restaurant.Sync.Services
     /// </summary>
     public interface IBranchBootstrapAppService : IApplicationService
     {
-        /// <summary>
-        /// Geçiş önkoşullarının durumu: açık sipariş, açık kasa oturumu, açık iş günü.
-        /// Yalnızca okur, kilit koymaz.
-        /// </summary>
-        Task<BootstrapCutoverReadinessDto> GetCutoverReadinessAsync(Guid boxId);
-
-        /// <summary>
-        /// Paketi üretir. Şube yazmalarını cutover kilidiyle kapatır; önkoşullar sağlanmıyorsa
-        /// kilit KONMADAN açık bir iş hatasıyla durur.
-        /// </summary>
-        Task<BranchBootstrapManifestDto> PrepareAsync(PrepareBootstrapPackageDto input);
-
         /// <summary>
         /// bkz. REST-321 - hazırlanmış ama tamamlanmamış geçişten tek işlemle çıkar: cutover
         /// kilidini kaldırır, paketi iptal eder ve şube yeniden satış yapabilir hâle gelir.

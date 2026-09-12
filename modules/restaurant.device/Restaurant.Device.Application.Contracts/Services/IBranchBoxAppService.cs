@@ -7,12 +7,12 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-281 - şube kutusu kayıt defteri.
+    /// bkz. REST-281, REST-322 - şube kutusunun <b>kiracı</b> yüzeyi.
     ///
     /// İki farklı çağıran vardır ve yetkilendirmeleri de farklıdır:
     /// <list type="bullet">
-    /// <item><b>Yönetici</b> (bulut kullanıcısı): kutu oluşturur, provizyon token'ı üretir,
-    /// sır döndürür, iptal eder. ABP izinleriyle korunur.</item>
+    /// <item><b>Kiracı yöneticisi:</b> kendi kutularını görür. Kurulum, provizyon ve geçişin
+    /// yürütülmesi burada YOKTUR — onlar <see cref="IHostBranchBoxAppService"/>'tedir.</item>
     /// <item><b>Kutunun kendisi</b> (makine): <see cref="EnrollAsync"/> ve
     /// <see cref="HeartbeatAsync"/> çağırır. Kullanıcı oturumu yoktur; kutu kendini kimlik
     /// sırrıyla tanıtır, bu yüzden bu iki uç nokta izinle DEĞİL sırla korunur.</item>
@@ -20,48 +20,10 @@ namespace Restaurant.Devices.Services
     /// </summary>
     public interface IBranchBoxAppService : IApplicationService
     {
+        /// <summary>Kiracının kutuları; kiracı filtresi açıktır.</summary>
         Task<List<BranchBoxDto>> GetListAsync();
 
         Task<BranchBoxDto> GetAsync(Guid id);
-
-        Task<BranchBoxDto> CreateAsync(CreateBranchBoxDto input);
-
-        Task<BranchBoxDto> UpdateAsync(Guid id, UpdateBranchBoxDto input);
-
-        /// <summary>Tek kullanımlık provizyon token'ı üretir. Düz metin yalnızca burada döner.</summary>
-        Task<BranchBoxSecretDto> IssueEnrollmentTokenAsync(Guid id);
-
-        /// <summary>Kimlik sırrını döndürür; eski sır anında geçersizleşir.</summary>
-        Task<BranchBoxSecretDto> RotateCredentialAsync(Guid id);
-
-        /// <summary>Kutunun kimliğini iptal eder. Kutu tarafındaki karşılığı: açık vardiyayı tamamla, sonra kilitlen.</summary>
-        Task<BranchBoxDto> RevokeAsync(Guid id, RevokeBranchBoxDto input);
-
-        /// <summary>
-        /// bkz. REST-319 - şubenin yazma otoritesini kutuya devreder. Yalnız başlangıç aktarımı
-        /// tamamlanıp doğrulanmış (<c>Ready</c>) bir kutu aktive edilebilir; enrollment tek
-        /// başına yetmez.
-        /// </summary>
-        Task<BranchBoxDto> ActivateAsync(Guid id);
-
-        /// <summary>
-        /// bkz. REST-321 - AKTİF kutunun kimliğini acil yoldan iptal eder ve şubeyi kurtarma
-        /// bekler hâle getirir. Bu tek başına şubeyi DURDURMAZ: kutu açık iş gününü kapatana
-        /// kadar satmaya devam edebilir ve askıdaki satışları buluta kabul edilir.
-        /// </summary>
-        Task<BranchBoxDto> EmergencyRevokeAsync(Guid id, RevokeBranchBoxDto input);
-
-        /// <summary>
-        /// bkz. REST-321 - kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır ve yeni bir
-        /// kutu aktive edilebilir hâle gelir. Gerekçe zorunludur.
-        /// </summary>
-        Task<BranchBoxDto> CompleteRecoveryAsync(Guid id, RevokeBranchBoxDto input);
-
-        /// <summary>
-        /// bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi;
-        /// <b>reddedilen denemeler dâhil</b>. Yeniden eskiye sıralı.
-        /// </summary>
-        Task<List<BranchBoxLifecycleAuditLogDto>> GetLifecycleAuditLogsAsync(Guid id);
 
         /* ========================================
          * KUTUNUN ÇAĞIRDIĞI UÇ NOKTALAR

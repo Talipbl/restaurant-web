@@ -19,11 +19,19 @@ namespace Restaurant.Devices.Tests.ApplicationServices;
 public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
 {
     private readonly IBranchBoxAppService _appService;
+
+    /// <summary>
+    /// bkz. REST-322 - kurulum, provizyon ve geçişin yürütülmesi host yüzeyine taşındı; kiracı
+    /// yüzeyinde görme ve kutunun kendi çağırdığı uçlar kaldı.
+    /// </summary>
+    private readonly IHostBranchBoxAppService _hostAppService;
+
     private readonly ISettingManager _settingManager;
 
     public BranchBoxAppService_Tests()
     {
         _appService = GetRequiredService<IBranchBoxAppService>();
+        _hostAppService = GetRequiredService<IHostBranchBoxAppService>();
         _settingManager = GetRequiredService<ISettingManager>();
     }
 
@@ -47,7 +55,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
-            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var token = await _hostAppService.IssueEnrollmentTokenAsync(box.Id);
 
             var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
             {
@@ -119,7 +127,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
-            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var token = await _hostAppService.IssueEnrollmentTokenAsync(box.Id);
             var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
             {
                 BoxId = box.Id,
@@ -170,7 +178,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
-            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var token = await _hostAppService.IssueEnrollmentTokenAsync(box.Id);
             var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
             {
                 BoxId = box.Id,
@@ -218,7 +226,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
-            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var token = await _hostAppService.IssueEnrollmentTokenAsync(box.Id);
             var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
             {
                 BoxId = box.Id,
@@ -262,7 +270,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
-            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var token = await _hostAppService.IssueEnrollmentTokenAsync(box.Id);
             await _appService.EnrollAsync(new EnrollBranchBoxDto
             {
                 BoxId = box.Id,
@@ -295,7 +303,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
-            var token = await _appService.IssueEnrollmentTokenAsync(box.Id);
+            var token = await _hostAppService.IssueEnrollmentTokenAsync(box.Id);
             var enrolled = await _appService.EnrollAsync(new EnrollBranchBoxDto
             {
                 BoxId = box.Id,
@@ -304,7 +312,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
 
             // bkz. REST-321 - enrollment kutuyu doğrudan Active yaptığı için (bayrak kapalı)
             // normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
-            await _appService.EmergencyRevokeAsync(box.Id, new RevokeBranchBoxDto { Reason = "kutu çalındı" });
+            await _hostAppService.EmergencyRevokeAsync(box.Id, new RevokeBranchBoxDto { Reason = "kutu çalındı" });
 
             var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto
             {
@@ -349,7 +357,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             {
                 var box = await CreateBoxAsync("Kiracı A Kutusu");
                 boxId = box.Id;
-                token = (await _appService.IssueEnrollmentTokenAsync(box.Id)).Secret;
+                token = (await _hostAppService.IssueEnrollmentTokenAsync(box.Id)).Secret;
             });
         }
 
@@ -387,7 +395,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
 
     private Task<BranchBoxDto> CreateBoxAsync(string name = "Test Kutusu")
     {
-        return _appService.CreateAsync(new CreateBranchBoxDto
+        return _hostAppService.CreateAsync(new HostCreateBranchBoxDto
         {
             OrganizationUnitId = Guid.NewGuid(),
             Name = name
