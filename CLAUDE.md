@@ -252,6 +252,19 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   yazdıktan sonra AYNI dış iş biriminde okumak **eski değeri** verir — dış `DbContext`'in change
   tracker'ı güncellenmez. Üretimde görünmez (çağıran zaten istisna atar), ama testi doğrudan
   kırar; testi gerçek kullanım gibi böl: yaz → UoW'u bitir → yeni UoW'da oku.
+- **Replay sonuç karşılaştırması KOD SÜRÜMÜ farkını görmez.** `SyncReplayRegistry.ValidateResult`
+  kutunun sonucuyla bulutun yeniden hesapladığı sonucu (`totalAmount`, satır alanları,
+  `selectedModifiers`) karşılaştırıyor; `ReplayCatalogGuard` ise yalnız **katalog verisini**
+  doğruluyor. Tutarı etkileyen bir domain düzeltmesi yapıldığında kutu ile bulut farklı sürümdeyse
+  o satış `ReplayResultMismatch` ile **kalıcı** reddedilir (`Reject(permanent: true)`) — çevrimdışı
+  satış buluta hiç giremez. Testler göstermez, iki taraf da aynı derlemeyi kullanır. Hesabı
+  değiştiren düzeltmeden önce "bu davranışı tetikleyen veri sahada var mı?" diye sor; varsa
+  `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle.
+- **Aynı girdi iki alt sistemde farklı yorumlanıyorsa bu bir hatadır, özellik değil.** Modifier
+  seçim listesi buna emsal: fiyat tarafı ham listeyi dolaşıp ek ücreti kopya sayısınca topluyordu,
+  stok tarafı (`ProductConsumptionResolver`) `Contains` sorgusuyla küme kullandığı için bir kez
+  düşüyordu. "Bilinçli özellik mi?" sorusunun en hızlı cevabı: aynı girdiyi tüketen DİĞER alt
+  sistemi oku.
 - **Guard'ı atlayan bayrak, guard'ın İÇİNDEKİ her kuralı atlar.** `overrideBranchFreeze` adı
   "stok dondurmayı atla" diyordu ama `EnsureStockOperationsAllowedAsync` çağrısının tamamını
   atlıyordu — yani cutover kilidini ve şubenin sahipliğini de. Sayım onayı bu bayrakla çağrıldığı

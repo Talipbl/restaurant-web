@@ -14,6 +14,7 @@ using Volo.Abp;
 using Volo.Abp.BlobStoring;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
+using Volo.Abp.MultiTenancy;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.Bootstrap;
@@ -32,6 +33,7 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
     private readonly IRepository<OrderSequence, Guid> _sequenceRepository;
     private readonly IBlobContainer<BootstrapPackageContainer> _blobContainer;
     private readonly IGuidGenerator _guidGenerator;
+    private readonly ICurrentTenant _currentTenant;
 
     public BranchBootstrapPackageBuilder_Tests()
     {
@@ -43,6 +45,7 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
         _sequenceRepository = GetRequiredService<IRepository<OrderSequence, Guid>>();
         _blobContainer = GetRequiredService<IBlobContainer<BootstrapPackageContainer>>();
         _guidGenerator = GetRequiredService<IGuidGenerator>();
+        _currentTenant = GetRequiredService<ICurrentTenant>();
     }
 
     [Fact]
@@ -179,6 +182,29 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
 
             // Komşu şubenin tek sayacı vardı; bizim bölümümüz BOŞ olmalı.
             section.RecordCount.ShouldBe(0);
+        });
+    }
+
+    [Fact]
+    public async Task Build_should_work_when_box_belongs_to_tenant_and_caller_is_host()
+    {
+        var tenantId = Guid.NewGuid();
+        var ouId = Guid.NewGuid();
+        Guid boxId = default;
+
+        using (_currentTenant.Change(tenantId))
+        {
+            boxId = await CreateEnrolledBoxAsync(ouId);
+        }
+
+        // Host bağlamında (CurrentTenant.Id == null) iken BuildAsync çağrılır
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentTenant.Id.ShouldBeNull();
+            var package = await _builder.BuildAsync(boxId);
+            package.Status.ShouldBe(BootstrapPackageStatus.Ready);
+            package.BranchBoxId.ShouldBe(boxId);
+            package.TenantId.ShouldBe(tenantId);
         });
     }
 

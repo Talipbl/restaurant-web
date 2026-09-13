@@ -113,57 +113,23 @@ public class BootstrapSectionRegistry : ISingletonDependency
          * 3 - KATALOG
          * ======================================== */
 
-        Required<ProductCategory>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 110, atomicGroup: 4,
-            "Soft-delete edilmişler DAHİL: geçmiş sipariş satırı silinmiş kategoriye bağlı olabilir.");
-
-        Required<Product>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 120, atomicGroup: 4,
-            "Soft-delete dahil (kabul kriteri 9).");
-
-        Required<ProductVariant>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 130, atomicGroup: 4,
-            "Satılan gerçek birim; sipariş satırı buna bağlıdır.");
-
-        Required<ProductVariantPrice>("Catalog", BootstrapScopeFilter.TenantAndOu, sequence: 140, atomicGroup: 4,
-            "Şube fiyatı.");
-
-        Required<ProductBarcode>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 150, atomicGroup: 4,
-            "Barkod okuma offline çalışmak zorunda.");
-
-        Required<ProductOrganizationUnit>("Catalog", BootstrapScopeFilter.TenantAndOu, sequence: 160, atomicGroup: 4,
-            "Şube uygunluğu ve donmuş maliyet.");
-
-        Required<ProductComponent>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 170, atomicGroup: 4,
-            "Kombo/bileşen çözümü.");
-
-        Required<ModifierGroup>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 180, atomicGroup: 4,
-            "Modifiye grupları.");
-
-        Required<ModifierOption>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 190, atomicGroup: 4,
-            "Modifiye seçenekleri.");
-
-        Required<ModifierOptionOrganizationUnit>("Catalog", BootstrapScopeFilter.TenantAndOu, sequence: 200, atomicGroup: 4,
-            "Seçeneğin şube uygunluğu.");
-
-        Required<ModifierIngredientDelta>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 210, atomicGroup: 4,
-            "Modifiye→hammadde etkisi; tarihsel siparişin stok çözümü buna bağlı.");
-
-        Required<ProductModifierGroupAssignment>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 220, atomicGroup: 4,
-            "Ürün-modifiye bağı.");
-
-        Required<Menu>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 230, atomicGroup: 4,
-            "Owned çocukları (kanal, şube listesi) kökle bütün olarak taşınır; şube listesi " +
-            "kutunun kendi şubesine daraltılır - boş bırakmak 'tüm şubelerde geçerli' demek olurdu.");
-
-        Required<MenuItem>("Catalog", BootstrapScopeFilter.TenantOnly, sequence: 240, atomicGroup: 4,
-            "Menü kalemleri.");
-
-        Required<Campaign>("Catalog", BootstrapScopeFilter.Manual, sequence: 250, atomicGroup: 4,
-            "Owned çocukları bütün olarak taşınır; CampaignOrganizationUnit kutunun şubesine daraltılır.");
-
-        Required<Department>("Catalog", BootstrapScopeFilter.TenantAndOu, sequence: 260, atomicGroup: 4,
-            "Yazıcı yönlendirmesi departmana bağlı.");
-
-        Required<Table>("Catalog", BootstrapScopeFilter.TenantAndOu, sequence: 270, atomicGroup: 4,
-            "Masa düzeni.");
+        ExternalChannel<ProductCategory>("Catalog", "Katalog snapshot kanalıyla gelir.");
+        ExternalChannel<Product>("Catalog", "Katalog snapshot kanalıyla soft-delete dâhil gelir.");
+        ExternalChannel<ProductVariant>("Catalog", "Katalog snapshot kanalıyla ürün kökü içinde gelir.");
+        ExternalChannel<ProductVariantPrice>("Catalog", "Katalog snapshot kanalı şube fiyatını taşır.");
+        ExternalChannel<ProductBarcode>("Catalog", "Katalog snapshot kanalı barkodları taşır.");
+        ExternalChannel<ProductOrganizationUnit>("Catalog", "Katalog snapshot kanalı şube uygunluğunu taşır.");
+        ExternalChannel<ProductComponent>("Catalog", "Katalog snapshot kanalı kombo bileşenlerini taşır.");
+        ExternalChannel<ModifierGroup>("Catalog", "Katalog snapshot kanalıyla gelir.");
+        ExternalChannel<ModifierOption>("Catalog", "Katalog snapshot kanalıyla grup kökü içinde gelir.");
+        ExternalChannel<ModifierOptionOrganizationUnit>("Catalog", "Katalog snapshot kanalı şube uygunluğunu taşır.");
+        ExternalChannel<ModifierIngredientDelta>("Catalog", "Katalog snapshot kanalıyla seçenek kökü içinde gelir.");
+        ExternalChannel<ProductModifierGroupAssignment>("Catalog", "Katalog snapshot kanalı ürün kökü içinde bağı taşır.");
+        ExternalChannel<Menu>("Catalog", "Katalog snapshot kanalıyla owned çocuklarıyla birlikte gelir.");
+        ExternalChannel<MenuItem>("Catalog", "Katalog snapshot kanalıyla menü kökü içinde gelir.");
+        ExternalChannel<Campaign>("Catalog", "Katalog snapshot kanalıyla owned çocuklarıyla birlikte gelir.");
+        ExternalChannel<Department>("Catalog", "Katalog snapshot kanalı şubeye daraltarak taşır.");
+        ExternalChannel<Table>("Catalog", "Katalog snapshot kanalı şubeye daraltarak taşır.");
 
         Optional<ProductCostSnapshot>("CostSnapshots", BootstrapScopeFilter.TenantAndOu, sequence: 280, atomicGroup: 4,
             "Satır maliyeti OrderLine.UnitCost'ta zaten donmuş; yalnız maliyet ekranı için.");

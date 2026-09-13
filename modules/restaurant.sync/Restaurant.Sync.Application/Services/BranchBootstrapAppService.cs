@@ -218,10 +218,16 @@ namespace Restaurant.Sync.Application.Services
                 .Where(name => package.Sections.All(x => x.Name != name))
                 .ToList();
 
-            // 1) Pakete girmeyen ama zorunlu olan tipler kimlik kanalıyla gelir (karar b).
+            // 1) Pakete girmeyen ama zorunlu olan tipler dış kanallarla gelir.
             if (!input.IsIdentityComplete)
             {
                 result.FailureCode = SyncErrorCodes.BootstrapIdentityIncomplete;
+                return result;
+            }
+
+            if (!input.IsCatalogComplete)
+            {
+                result.FailureCode = SyncErrorCodes.BootstrapCatalogIncomplete;
                 return result;
             }
 

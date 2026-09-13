@@ -182,6 +182,7 @@ public class SyncTestsModule : AbpModule
         {
             options.TenantId = null;
             options.OrganizationUnitId = SyncTestData.BranchId;
+            options.CloudBaseUrl = "https://sync.test";
         });
 
         Configure<Runtime.IdentitySyncOptions>(options =>
@@ -212,6 +213,10 @@ public class SyncTestsModule : AbpModule
         context.Services.AddSingleton<Bootstrap.FakeIdentitySyncClient>();
         context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IIdentitySyncClient>(
             serviceProvider => serviceProvider.GetRequiredService<Bootstrap.FakeIdentitySyncClient>()));
+
+        context.Services.AddSingleton<Bootstrap.FakeCatalogSyncClient>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Runtime.ICatalogSyncClient>(
+            serviceProvider => serviceProvider.GetRequiredService<Bootstrap.FakeCatalogSyncClient>()));
 
         Configure<SyncCommandOptions>(options =>
         {

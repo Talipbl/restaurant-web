@@ -34,6 +34,7 @@
     "Sync:Bootstrap:RunAlreadyCompleted": "The bootstrap import run has already completed",
     "Sync:Bootstrap:RequiredSectionMissing": "A required section is missing from the bootstrap package; the box cannot be marked ready",
     "Sync:Bootstrap:IdentityIncomplete": "User and permission sync has not completed; the box cannot be marked ready",
+    "Sync:Bootstrap:CatalogIncomplete": "Catalog sync has not completed; the box cannot be marked ready",
     "Sync:CutoverAuthorization:Missing": "There is no valid cutover authorization for this branch and box; the tenant must approve first",
     "Sync:CutoverAuthorization:Expired": "The cutover authorization has expired; a new approval is required",
     "Sync:CutoverAuthorization:Revoked": "The cutover authorization has been revoked",

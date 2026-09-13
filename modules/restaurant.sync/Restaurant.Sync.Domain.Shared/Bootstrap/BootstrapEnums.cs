@@ -31,10 +31,9 @@ public enum BootstrapSectionKind
 
     /// <summary>
     /// bkz. REST-319 karar (b) - kutuya ulaşması ZORUNLU ama pakete GİRMEZ: başka bir senkron
-    /// kanalı taşır. Kullanıcı, rol, izin, şube ağacı ve PIN kimlik kanalıyla (REST-297) tam
-    /// snapshot olarak gelir; o kanal <c>IdentityUser</c>'ın korumalı ctor'u ve yetki verisinde
-    /// damga olmaması gibi tuzakları zaten çözdü ve test edildi. Kutu bu tipi pakette görürse
-    /// reddeder; <c>Ready</c> kapısı kanalın tamamlandığını ister.
+    /// kanalı taşır. Kimlik ailesi kimlik kanalıyla, katalog ailesi katalog kanalıyla tam
+    /// snapshot olarak gelir. Kutu bu tipi pakette görürse reddeder; <c>Ready</c> kapısı ilgili
+    /// kanalın tamamlandığını ister.
     /// </summary>
     ExternalChannel = 4
 }

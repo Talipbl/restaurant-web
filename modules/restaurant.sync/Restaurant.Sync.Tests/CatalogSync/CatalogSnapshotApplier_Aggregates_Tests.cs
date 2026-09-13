@@ -144,6 +144,7 @@ public class CatalogSnapshotApplier_Aggregates_Tests : SyncIntegrationTestBase
     {
         var groupId = Guid.NewGuid();
         var optionId = Guid.NewGuid();
+        var ingredientDefinitionId = Guid.NewGuid();
 
         var snapshot = Empty();
         snapshot.ModifierGroups.Add(new CatalogModifierGroupDto
@@ -160,7 +161,16 @@ public class CatalogSnapshotApplier_Aggregates_Tests : SyncIntegrationTestBase
                     Id = optionId,
                     Name = "Peynir",
                     IsAvailableForSale = true,
-                    ExtraCharge = 15m
+                    ExtraCharge = 15m,
+                    IngredientDeltas =
+                    {
+                        new CatalogModifierIngredientDeltaDto
+                        {
+                            IngredientDefinitionId = ingredientDefinitionId,
+                            DeltaQuantity = 0.25m,
+                            UnitCode = "kg"
+                        }
+                    }
                 }
             }
         });
@@ -170,7 +180,11 @@ public class CatalogSnapshotApplier_Aggregates_Tests : SyncIntegrationTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var options = GetRequiredService<IRepository<ModifierOption, Guid>>();
-            (await options.FindAsync(optionId)).ShouldNotBeNull();
+            var option = await options.FindAsync(optionId);
+            option.ShouldNotBeNull();
+            option!.IngredientDeltas.ShouldHaveSingleItem();
+            option.IngredientDeltas.Single().IngredientDefinitionId.ShouldBe(ingredientDefinitionId);
+            option.IngredientDeltas.Single().DeltaQuantity.ShouldBe(0.25m);
 
             var availability = GetRequiredService<IRepository<ModifierOptionOrganizationUnit, Guid>>();
             var query = await availability.GetQueryableAsync();

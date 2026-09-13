@@ -18,7 +18,7 @@ registry testi kırmızıya döner.
 | `Optional` | Yerel ekranı zenginleştirir; eksikliği `Ready`'yi engellemez. |
 | `DependencyOnly` | Kendi başına bölüm değil; yalnız başka bir bölümün bağımlılık kapanışı kadar taşınır. |
 | `Excluded` | Pakete hiçbir koşulda girmez. |
-| `ExternalChannel` | Kutuya ulaşması zorunlu ama pakete girmez: kimlik kanalı (REST-297) tam snapshot olarak taşır (karar b, 2026-09-11). Pakette görülürse kutu reddeder; Ready kapısı kanalın tamamlandığını ister. |
+| `ExternalChannel` | Kutuya ulaşması zorunlu ama pakete girmez: kimlik veya katalog kanalı tam snapshot olarak taşır. Pakette görülürse kutu reddeder; Ready kapısı ilgili kanalın tamamlandığını ister. |
 
 Filtre sütunu paketin **hangi satırları seçtiğini** söyler. `TenantAndOu` global query
 filtresine güvenebilir; `Manual` yazan yerlerde entity'nin global filtresi **yoktur** veya
@@ -52,27 +52,28 @@ yapılandırılabilir pencereyle (varsayılan 12 ay) taşınır.
 
 ## 2. Katalog
 
-Mevcut katalog delta kanalının kapsamı bootstrap'ta **aynen** geçerlidir; bootstrap onu
-tam ve pencereleme yapmadan taşır.
+Katalog verisi bootstrap paketine girmez; mevcut katalog kanalı ilk kurulumda tam snapshot
+olarak son sayfaya kadar çalıştırılır. `ProductCostSnapshot` katalog tanımı değil, tarihsel
+maliyet verisi olduğu için paket içinde ayrı ve opsiyonel kalır.
 
 | Entity | Sınıf | Filtre | Pencere | Not |
 | --- | --- | --- | --- | --- |
-| `ProductCategory` | `Required` | `TenantOnly` | Tam | Soft-delete edilmişler **dahil**. |
-| `Product` | `Required` | `TenantOnly` | Tam | Soft-delete dahil (geçmiş sipariş okunabilsin). |
-| `ProductVariant` | `Required` | `TenantOnly` | Tam | |
-| `ProductVariantPrice` | `Required` | `TenantAndOu` | Tam | |
-| `ProductBarcode` | `Required` | `TenantOnly` | Tam | |
-| `ProductOrganizationUnit` | `Required` | `TenantAndOu` | Tam | Şube uygunluğu ve maliyet. |
-| `ProductModifierGroupAssignment` | `Required` | `TenantOnly` | Tam | |
-| `ProductComponent` | `Required` | `TenantOnly` | Tam | Kombo/bileşen çözümü. |
-| `ModifierGroup`, `ModifierOption` | `Required` | `TenantOnly` | Tam | |
-| `ModifierOptionOrganizationUnit` | `Required` | `TenantAndOu` | Tam | |
-| `ModifierIngredientDelta` | `Required` | `TenantOnly` | Tam | Modifiye→hammadde etkisi; stok çözümü buna bağlı. |
-| `Menu`, `MenuItem` | `Required` | `TenantOnly` | Tam | Owned çocukları kökle bütün olarak taşınır. |
-| `MenuOrganizationUnit`, `MenuSalesChannel` | `Required` | `Manual` | Tam | Owned; şube listesi kutunun kendi şubesine daraltılır. |
-| `Campaign` + owned çocukları | `Required` | `Manual` | Tam | `CampaignOrganizationUnit` kendi şubesine daraltılır. |
-| `Department` | `Required` | `TenantAndOu` | Tam | Yalnız bu şubeninkiler (katalog kanalıyla aynı). ⚠️ `ProductVariant.DepartmentId` gerçek FK: varyant başka şubenin departmanını gösterirse kutu **iki kanalda da** FK ihlaliyle düşer — bootstrap sessizce null'a çevirmez. |
-| `Table` | `Required` | `TenantAndOu` | Tam | |
+| `ProductCategory` | `ExternalChannel` | — | Tam | Soft-delete edilmişler **dahil**. |
+| `Product` | `ExternalChannel` | — | Tam | Soft-delete dahil (geçmiş sipariş okunabilsin). |
+| `ProductVariant` | `ExternalChannel` | — | Tam | Ürün aggregate'i içinde. |
+| `ProductVariantPrice` | `ExternalChannel` | — | Tam | Şubeye daraltılmış fiyat. |
+| `ProductBarcode` | `ExternalChannel` | — | Tam | |
+| `ProductOrganizationUnit` | `ExternalChannel` | — | Tam | Şube uygunluğu; maliyet alanları taşınmaz. |
+| `ProductModifierGroupAssignment` | `ExternalChannel` | — | Tam | Ürün aggregate'i içinde. |
+| `ProductComponent` | `ExternalChannel` | — | Tam | Kombo/bileşen çözümü; varyant içinde taşınır. |
+| `ModifierGroup`, `ModifierOption` | `ExternalChannel` | — | Tam | |
+| `ModifierOptionOrganizationUnit` | `ExternalChannel` | — | Tam | Şubeye daraltılmış uygunluk ve ek ücret. |
+| `ModifierIngredientDelta` | `ExternalChannel` | — | Tam | Seçenek içinde taşınır; stok çözümü buna bağlı. |
+| `Menu`, `MenuItem` | `ExternalChannel` | — | Tam | Owned çocukları kökle bütün olarak taşınır. |
+| `MenuOrganizationUnit`, `MenuSalesChannel` | `ExternalChannel` | — | Tam | Katalog kanalı şubeye uygulanabilirliği çözer. |
+| `Campaign` + owned çocukları | `ExternalChannel` | — | Tam | Katalog kanalı şubeye uygulanabilirliği çözer. |
+| `Department` | `ExternalChannel` | — | Tam | Yalnız bu şubeninkiler. |
+| `Table` | `ExternalChannel` | — | Tam | Yalnız bu şubeninkiler. |
 | `ProductCostSnapshot` | `Optional` | `TenantAndOu` | 12 ay | Satır maliyeti `OrderLine.UnitCost`'ta zaten donmuş; yalnız maliyet ekranı için. |
 
 ## 3. Reçete

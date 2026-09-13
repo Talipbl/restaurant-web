@@ -80,6 +80,12 @@ namespace Restaurant.Sync.Dtos
         /// izin, şube ağacı ve PIN pakete girmez, bu kanalla gelir (karar b).
         /// </summary>
         public bool IsIdentityComplete { get; set; }
+
+        /// <summary>
+        /// Katalog kanalı tam snapshot'ı bitirdi mi. Katalog pakete girmez; ürün, menü,
+        /// kampanya, kombo ve modifiye tanımları bu kanalla gelir.
+        /// </summary>
+        public bool IsCatalogComplete { get; set; }
     }
 
     public class BootstrapSectionReportDto

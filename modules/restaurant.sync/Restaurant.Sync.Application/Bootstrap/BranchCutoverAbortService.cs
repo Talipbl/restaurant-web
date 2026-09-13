@@ -65,6 +65,7 @@ namespace Restaurant.Sync.Bootstrap
             }
 
             BranchBox box;
+            using (_dataFilter.Disable<IMultiTenant>())
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 box = await _boxRepository.GetAsync(branchBoxId);

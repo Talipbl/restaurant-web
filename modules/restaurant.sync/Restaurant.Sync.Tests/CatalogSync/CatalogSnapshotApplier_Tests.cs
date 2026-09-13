@@ -174,6 +174,69 @@ public class CatalogSnapshotApplier_Tests : SyncIntegrationTestBase
         });
     }
 
+    [Fact]
+    public async Task Should_Write_Product_Components_And_Modifier_Group_Assignments()
+    {
+        var snapshot = SnapshotWithProduct(
+            out var productId, out var compositeVariantId, name: "Kombo", price: 100m);
+        var componentVariantId = Guid.NewGuid();
+        var componentId = Guid.NewGuid();
+        var groupId = Guid.NewGuid();
+        var assignmentId = Guid.NewGuid();
+
+        snapshot.ModifierGroups.Add(new CatalogModifierGroupDto
+        {
+            Id = groupId,
+            Name = "Seçimler",
+            Code = "SECIM",
+            IsActive = true
+        });
+        snapshot.Products[0].ModifierGroups.Add(new CatalogProductModifierGroupDto
+        {
+            Id = assignmentId,
+            ModifierGroupId = groupId,
+            DisplayOrder = 2
+        });
+        snapshot.Products[0].Variants.Add(new CatalogProductVariantDto
+        {
+            Id = componentVariantId,
+            Code = "BILESEN",
+            Price = 10m,
+            Currency = "TRY",
+            Unit = "Adet",
+            IsActive = true
+        });
+        snapshot.Products[0].Variants[0].Components.Add(new CatalogProductComponentDto
+        {
+            Id = componentId,
+            ComponentProductVariantId = componentVariantId,
+            Quantity = 2m
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(_branchId);
+            await _applier.ApplyAsync(snapshot);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var component = await GetRequiredService<IRepository<ProductComponent, Guid>>()
+                .FindAsync(componentId);
+            component.ShouldNotBeNull();
+            component!.ProductVariantId.ShouldBe(compositeVariantId);
+            component.ComponentProductVariantId.ShouldBe(componentVariantId);
+            component.Quantity.ShouldBe(2m);
+
+            var assignment = await GetRequiredService<IRepository<ProductModifierGroupAssignment, Guid>>()
+                .FindAsync(assignmentId);
+            assignment.ShouldNotBeNull();
+            assignment!.ProductId.ShouldBe(productId);
+            assignment.ModifierGroupId.ShouldBe(groupId);
+            assignment.DisplayOrder.ShouldBe(2);
+        });
+    }
+
     /* ========================================
      * YARDIMCILAR
      * ======================================== */

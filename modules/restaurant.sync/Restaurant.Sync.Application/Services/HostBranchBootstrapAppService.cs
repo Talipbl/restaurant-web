@@ -75,6 +75,7 @@ namespace Restaurant.Sync.Application.Services
             var box = await FindAcrossTenantsAsync(boxId);
 
             using (_currentTenant.Change(box.TenantId))
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var result = await _preconditionChecker.CheckAsync(box.OrganizationUnitId);
 

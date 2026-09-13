@@ -24,8 +24,9 @@ namespace Restaurant.Sync.Runtime
     /// yalnızca uygulama başarıyla commit edildikten sonra ilerler; yarım uygulanmış katalogla
     /// ilerletilseydi aradaki değişiklikler sessizce kaybolur ve şube yanlış fiyatla satardı.
     /// </summary>
-    public class CatalogSyncService : ITransientDependency
+    public class CatalogSyncService : ISingletonDependency
     {
+        private readonly SemaphoreSlim _executionLock = new(1, 1);
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly CatalogSyncOptions _options;
         private readonly IBranchBoxIdentityStore _identityStore;
@@ -53,6 +54,24 @@ namespace Restaurant.Sync.Runtime
         /// </summary>
         public async Task<CatalogSyncResult> RunOnceAsync(CancellationToken cancellationToken = default)
         {
+            await _executionLock.WaitAsync(cancellationToken);
+
+            try
+            {
+                return await RunExclusiveAsync(cancellationToken);
+            }
+            finally
+            {
+                _executionLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// Normal worker ile başlangıç orkestratörünün aynı katalog durumunu eşzamanlı
+        /// ilerletmesini engelleyen kilidin içindeki gerçek tur.
+        /// </summary>
+        private async Task<CatalogSyncResult> RunExclusiveAsync(CancellationToken cancellationToken)
+        {
             if (!_options.IsConfigured)
             {
                 // Provizyonlanmamış kutu bir hata durumu değil: kurulum sırası budur.
@@ -72,6 +91,7 @@ namespace Restaurant.Sync.Runtime
 
             var pages = 0;
             var totalApplied = 0;
+            var hasMore = false;
 
             while (pages < _options.MaxPagesPerRun && !cancellationToken.IsCancellationRequested)
             {
@@ -113,14 +133,15 @@ namespace Restaurant.Sync.Runtime
 
                 totalApplied += applied;
                 pages++;
+                hasMore = page.HasMore;
 
-                if (!page.HasMore)
+                if (!hasMore)
                 {
                     break;
                 }
             }
 
-            return CatalogSyncResult.Succeeded(totalApplied, pages);
+            return CatalogSyncResult.Succeeded(totalApplied, pages, hasMore);
         }
 
         private async Task<Dtos.CatalogSnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken)
@@ -240,12 +261,15 @@ namespace Restaurant.Sync.Runtime
 
         public int PageCount { get; private init; }
 
+        /// <summary>Tur sayfa sınırına ulaştığında bulutta hâlâ uygulanmamış katalog var mı.</summary>
+        public bool HasMore { get; private init; }
+
         public string? Error { get; private init; }
 
         public static CatalogSyncResult NotConfigured() => new() { IsConfigured = false };
 
-        public static CatalogSyncResult Succeeded(int applied, int pages) =>
-            new() { IsSuccess = true, AppliedRecordCount = applied, PageCount = pages };
+        public static CatalogSyncResult Succeeded(int applied, int pages, bool hasMore = false) =>
+            new() { IsSuccess = true, AppliedRecordCount = applied, PageCount = pages, HasMore = hasMore };
 
         public static CatalogSyncResult Failed(string error) => new() { Error = error };
 

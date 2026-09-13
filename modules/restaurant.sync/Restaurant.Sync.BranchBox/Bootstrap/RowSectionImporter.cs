@@ -200,8 +200,8 @@ public class RowSectionImporter : ITransientDependency
 
         if (type == null
             || !_registry.IsClassified(type)
-            // Dışlanan tip de, başka kanalın taşıdığı tip de (kimlik) pakette KABUL EDİLMEZ:
-            // kullanıcıyı ikinci bir yoldan yazmak, kimlik kanalının çözdüğü tuzaklara geri dönmek olurdu.
+            // Dışlanan tip de, başka kanalın taşıdığı tip de pakette KABUL EDİLMEZ:
+            // aynı veriyi ikinci bir yoldan yazmak kanalların kapsam ve sıra kararlarını bozar.
             || _registry.Resolve(type) is not { Kind: not (BootstrapSectionKind.Excluded or BootstrapSectionKind.ExternalChannel) } registration
             || !string.Equals(registration.SectionName, sectionName, StringComparison.Ordinal))
         {

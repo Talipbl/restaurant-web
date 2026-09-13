@@ -71,4 +71,15 @@ public class BootstrapExportDefinitions_Tests : SyncIntegrationTestBase
         registry.Resolve(type).Kind.ShouldBe(BootstrapSectionKind.ExternalChannel);
         registry.Transferable.ShouldNotContain(x => x.EntityType == type);
     }
+
+    [Fact]
+    public void Catalog_definition_must_be_removed_but_cost_snapshots_must_remain()
+    {
+        var definitions = GetRequiredService<BootstrapExportDefinitions>();
+
+        definitions.Find("Catalog").ShouldBeNull();
+        definitions.Find("CostSnapshots").ShouldNotBeNull();
+        definitions.TypesOf("CostSnapshots")
+            .ShouldContain(typeof(Restaurant.Products.Entities.ProductCostSnapshot));
+    }
 }

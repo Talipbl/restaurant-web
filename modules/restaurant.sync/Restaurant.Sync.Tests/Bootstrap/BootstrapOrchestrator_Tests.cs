@@ -28,6 +28,7 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
     private readonly FakeBootstrapClient _client;
     private readonly FakeBranchBoxIdentityStore _identityStore;
     private readonly FakeIdentitySyncClient _identityClient;
+    private readonly FakeCatalogSyncClient _catalogClient;
     private readonly BootstrapOrchestrator _orchestrator;
     private readonly IRepository<OrderSequence, Guid> _sequenceRepository;
 
@@ -39,12 +40,14 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
         _client = GetRequiredService<FakeBootstrapClient>();
         _identityStore = GetRequiredService<FakeBranchBoxIdentityStore>();
         _identityClient = GetRequiredService<FakeIdentitySyncClient>();
+        _catalogClient = GetRequiredService<FakeCatalogSyncClient>();
         _orchestrator = GetRequiredService<BootstrapOrchestrator>();
         _sequenceRepository = GetRequiredService<IRepository<OrderSequence, Guid>>();
 
         _client.Reset();
         _identityStore.Reset();
         _identityClient.Reset();
+        _catalogClient.Reset();
         _identityStore.Provision(_boxId, _ouId);
     }
 
@@ -64,6 +67,7 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
         var completion = _client.LastCompletion.ShouldNotBeNull();
         completion.PackageId.ShouldBe(_client.Manifest.PackageId);
         completion.IsIdentityComplete.ShouldBeTrue();
+        completion.IsCatalogComplete.ShouldBeTrue();
         completion.Sections.Single().Name.ShouldBe("OrderSequences");
         completion.Sections.Single().AppliedRecordCount.ShouldBe(2);
 
@@ -108,6 +112,32 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
         await RunAsync();
 
         _client.LastCompletion!.IsIdentityComplete.ShouldBeFalse();
+        _client.LastCompletion.Sections.Single().AppliedRecordCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Catalog_channel_should_run_until_the_snapshot_ends()
+    {
+        await SeedPackageAsync(NewSequence());
+        _catalogClient.EnqueuePage(hasMore: true);
+        _catalogClient.EnqueuePage(hasMore: false);
+
+        var result = await RunAsync();
+
+        result.Status.ShouldBe(BootstrapOrchestrationStatus.Ready);
+        _catalogClient.FetchCount.ShouldBe(2);
+        _client.LastCompletion!.IsCatalogComplete.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Unfinished_catalog_channel_should_be_reported_as_incomplete()
+    {
+        await SeedPackageAsync(NewSequence());
+        _catalogClient.FailNextFetch = true;
+
+        await RunAsync();
+
+        _client.LastCompletion!.IsCatalogComplete.ShouldBeFalse();
         _client.LastCompletion.Sections.Single().AppliedRecordCount.ShouldBe(1);
     }
 

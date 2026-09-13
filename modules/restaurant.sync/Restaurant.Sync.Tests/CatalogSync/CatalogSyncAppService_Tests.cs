@@ -1,5 +1,6 @@
 using Restaurant.Devices.Services;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Sync.Application.Services;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Services;
@@ -24,6 +25,9 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
     private readonly IRepository<ProductVariant, Guid> _variantRepository;
     private readonly IRepository<ProductCategory, Guid> _categoryRepository;
     private readonly IRepository<ProductOrganizationUnit, Guid> _productOuRepository;
+    private readonly IRepository<ProductComponent, Guid> _componentRepository;
+    private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
+    private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
 
     public CatalogSyncAppService_Tests()
     {
@@ -33,6 +37,9 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
         _variantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
         _categoryRepository = GetRequiredService<IRepository<ProductCategory, Guid>>();
         _productOuRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
+        _componentRepository = GetRequiredService<IRepository<ProductComponent, Guid>>();
+        _modifierGroupRepository = GetRequiredService<IRepository<ModifierGroup, Guid>>();
+        _modifierOptionRepository = GetRequiredService<IRepository<ModifierOption, Guid>>();
     }
 
     /* ========================================
@@ -261,6 +268,63 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
 
         var product = result.Products.First(p => p.Id == productId);
         product.Variants.ShouldContain(v => v.IsAvailableForSale);
+    }
+
+    [Fact]
+    public async Task Component_change_should_return_the_parent_product_in_the_delta()
+    {
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        var compositeProductId = await CreateProductAsync(branchId, "Kombo");
+        var componentProductId = await CreateProductAsync(branchId, "Bileşen");
+        Guid compositeVariantId = default;
+        Guid componentVariantId = default;
+
+        var first = await _sync.GetCatalogAsync(Request(boxId, credential));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var variants = await _variantRepository.GetListAsync();
+            compositeVariantId = variants.Single(x => x.ProductId == compositeProductId).Id;
+            componentVariantId = variants.Single(x => x.ProductId == componentProductId).Id;
+            await _componentRepository.InsertAsync(new ProductComponent(
+                Guid.NewGuid(), compositeVariantId, componentVariantId, 2m), autoSave: true);
+        });
+
+        var delta = await _sync.GetCatalogAsync(Request(boxId, credential, first.Version));
+
+        var product = delta.Products.Single(x => x.Id == compositeProductId);
+        var component = product.Variants.Single(x => x.Id == compositeVariantId).Components.Single();
+        component.ComponentProductVariantId.ShouldBe(componentVariantId);
+        component.Quantity.ShouldBe(2m);
+    }
+
+    [Fact]
+    public async Task Modifier_ingredient_deltas_should_travel_with_the_option()
+    {
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        var ingredientDefinitionId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var group = new ModifierGroup(
+                Guid.NewGuid(), "Ekstralar", "EKSTRA", false, ModifierSelectionType.Multi);
+            await _modifierGroupRepository.InsertAsync(group, autoSave: true);
+            await _modifierOptionRepository.InsertAsync(new ModifierOption(
+                Guid.NewGuid(), group.Id, "Peynir", ingredientDeltas: new[]
+                {
+                    new ModifierIngredientDelta(ingredientDefinitionId, 0.25m, "kg")
+                }), autoSave: true);
+        });
+
+        var result = await _sync.GetCatalogAsync(Request(boxId, credential));
+
+        var delta = result.ModifierGroups.Single(x => x.Code == "EKSTRA")
+            .Options.Single().IngredientDeltas.Single();
+        delta.IngredientDefinitionId.ShouldBe(ingredientDefinitionId);
+        delta.DeltaQuantity.ShouldBe(0.25m);
+        delta.UnitCode.ShouldBe("kg");
     }
 
     /* ========================================

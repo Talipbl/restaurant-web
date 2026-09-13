@@ -64,6 +64,20 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
         await StatusShouldBeAsync(boxId, BranchBoxStatus.Failed);
     }
 
+    [Fact]
+    public async Task Incomplete_catalog_channel_should_fail_the_box()
+    {
+        var (boxId, credential) = await PrepareSyncingBoxAsync();
+        var manifest = await GetManifestAsync(boxId, credential);
+
+        var result = await CompleteAsync(
+            boxId, credential, manifest, identityComplete: true, catalogComplete: false);
+
+        result.IsReady.ShouldBeFalse();
+        result.FailureCode.ShouldBe(SyncErrorCodes.BootstrapCatalogIncomplete);
+        await StatusShouldBeAsync(boxId, BranchBoxStatus.Failed);
+    }
+
     /// <summary>Kabul kriteri 10: sayılar tutmadan Ready verilmez.</summary>
     [Fact]
     public async Task Record_count_mismatch_should_fail_the_box()
@@ -197,18 +211,28 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
     }
 
     private Task<BootstrapCompletionResultDto> CompleteAsync(
-        Guid boxId, string credential, BranchBootstrapManifestDto manifest, bool identityComplete) =>
-        WithResultAsync(() => _appService.CompleteAsync(Completion(boxId, credential, manifest, identityComplete)));
+        Guid boxId,
+        string credential,
+        BranchBootstrapManifestDto manifest,
+        bool identityComplete,
+        bool catalogComplete = true) =>
+        WithResultAsync(() => _appService.CompleteAsync(
+            Completion(boxId, credential, manifest, identityComplete, catalogComplete)));
 
     /// <summary>Kutunun manifesti eksiksiz uyguladığını söyleyen dürüst bir rapor.</summary>
     private static BootstrapCompletionDto Completion(
-        Guid boxId, string credential, BranchBootstrapManifestDto manifest, bool identityComplete) =>
+        Guid boxId,
+        string credential,
+        BranchBootstrapManifestDto manifest,
+        bool identityComplete,
+        bool catalogComplete = true) =>
         new()
         {
             BoxId = boxId,
             Credential = credential,
             PackageId = manifest.PackageId,
             IsIdentityComplete = identityComplete,
+            IsCatalogComplete = catalogComplete,
             Sections = manifest.Sections
                 .Select(s => new BootstrapSectionReportDto { Name = s.Name, AppliedRecordCount = s.RecordCount })
                 .ToList()

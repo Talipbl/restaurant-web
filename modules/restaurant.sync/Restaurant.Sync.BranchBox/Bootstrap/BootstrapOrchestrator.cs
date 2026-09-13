@@ -19,10 +19,10 @@ namespace Restaurant.Sync.Bootstrap;
 /// bkz. REST-319 Faz 6 - kutunun başlangıç aktarımını baştan sona yürüten orkestratör.
 ///
 /// <para>
-/// Sıra <b>zorunlu</b> ve gerekçesi kararlarda: kimlik (kullanıcı, rol, izin, şube ağacı, PIN)
-/// pakete girmez, kendi kanalıyla gelir (karar b). Paket önce uygulanıp sonra kimlik beklenseydi,
-/// kutu "veri tamam" görünürken kimse giriş yapamayacaktı. Bu yüzden önce kimlik snapshot'ı
-/// SONUNA kadar koşturulur, sonra paket uygulanır, en sonunda rapor verilir.
+/// Sıra <b>zorunlu</b> ve gerekçesi kararlarda: kimlik ile katalog pakete girmez, kendi
+/// kanallarıyla gelir. Paket önce uygulanıp sonra bu kanallar beklenseydi kutu eksik kullanıcı
+/// veya katalogla "veri tamam" görünebilirdi. Bu yüzden önce iki snapshot SONUNA kadar
+/// koşturulur, sonra paket uygulanır, en sonunda rapor verilir.
 /// </para>
 ///
 /// <para>
@@ -35,6 +35,7 @@ public class BootstrapOrchestrator : ITransientDependency
 {
     private readonly IBranchBoxIdentityStore _identityStore;
     private readonly IdentitySyncService _identitySyncService;
+    private readonly CatalogSyncService _catalogSyncService;
     private readonly BootstrapImportService _importService;
     private readonly IBootstrapClient _client;
     private readonly BootstrapSyncOptions _options;
@@ -46,6 +47,7 @@ public class BootstrapOrchestrator : ITransientDependency
     public BootstrapOrchestrator(
         IBranchBoxIdentityStore identityStore,
         IdentitySyncService identitySyncService,
+        CatalogSyncService catalogSyncService,
         BootstrapImportService importService,
         IBootstrapClient client,
         IOptions<BootstrapSyncOptions> options,
@@ -54,6 +56,7 @@ public class BootstrapOrchestrator : ITransientDependency
     {
         _identityStore = identityStore;
         _identitySyncService = identitySyncService;
+        _catalogSyncService = catalogSyncService;
         _importService = importService;
         _client = client;
         _options = options.Value;
@@ -109,6 +112,7 @@ public class BootstrapOrchestrator : ITransientDependency
         CancellationToken cancellationToken)
     {
         var isIdentityComplete = await RunIdentityChannelToCompletionAsync(cancellationToken);
+        var isCatalogComplete = await RunCatalogChannelToCompletionAsync(cancellationToken);
 
         var run = await _importService.RunAsync(
             identity.BoxId,
@@ -117,7 +121,7 @@ public class BootstrapOrchestrator : ITransientDependency
             cancellationToken);
 
         var result = await _client.ReportCompletionAsync(
-            BuildCompletion(run, isIdentityComplete), cancellationToken);
+            BuildCompletion(run, isIdentityComplete, isCatalogComplete), cancellationToken);
 
         if (result.IsReady)
         {
@@ -166,13 +170,47 @@ public class BootstrapOrchestrator : ITransientDependency
         return false;
     }
 
-    private static BootstrapCompletionDto BuildCompletion(BootstrapRun run, bool isIdentityComplete)
+    /// <summary>
+    /// Katalog pakete girmediği için ilk tam snapshot'ın sonuna gelmek Ready önkoşuludur.
+    /// </summary>
+    private async Task<bool> RunCatalogChannelToCompletionAsync(CancellationToken cancellationToken)
+    {
+        for (var round = 0; round < _options.MaxCatalogRounds; round++)
+        {
+            var result = await _catalogSyncService.RunOnceAsync(cancellationToken);
+
+            if (!result.IsSuccess)
+            {
+                Logger.LogWarning(
+                    "Başlangıç aktarımı sırasında katalog kanalı tamamlanamadı: {Error}", result.Error);
+
+                return false;
+            }
+
+            if (!result.HasMore)
+            {
+                return true;
+            }
+        }
+
+        Logger.LogWarning(
+            "Katalog kanalı {Rounds} turda bitmedi; aktarım eksik katalogla raporlanacak.",
+            _options.MaxCatalogRounds);
+
+        return false;
+    }
+
+    private static BootstrapCompletionDto BuildCompletion(
+        BootstrapRun run,
+        bool isIdentityComplete,
+        bool isCatalogComplete)
     {
         return new BootstrapCompletionDto
         {
             // BoxId ve Credential'ı istemci çağrı anında yazar; rapor üretimi sırrı hiç görmez.
             PackageId = run.PackageId,
             IsIdentityComplete = isIdentityComplete,
+            IsCatalogComplete = isCatalogComplete,
             Sections = run.Checkpoints
                 .Where(x => x.IsApplied)
                 .Select(x => new BootstrapSectionReportDto

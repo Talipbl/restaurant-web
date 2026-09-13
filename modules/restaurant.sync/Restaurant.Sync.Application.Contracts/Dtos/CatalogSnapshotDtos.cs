@@ -181,6 +181,9 @@ namespace Restaurant.Sync.Dtos
 
         public List<CatalogBarcodeDto> Barcodes { get; set; } = new();
 
+        /// <summary>Kombo/set varyantının alt bileşenleri.</summary>
+        public List<CatalogProductComponentDto> Components { get; set; } = new();
+
         /// <summary>Bu varyantın kutunun şubesinde satışa uygun olup olmadığı.</summary>
         public bool IsAvailableForSale { get; set; }
     }
@@ -207,11 +210,18 @@ namespace Restaurant.Sync.Dtos
         public bool IsActive { get; set; }
     }
 
-    public class CatalogProductModifierGroupDto
+    public class CatalogProductModifierGroupDto : CatalogRecordDto
     {
         public Guid ModifierGroupId { get; set; }
 
         public int DisplayOrder { get; set; }
+    }
+
+    public class CatalogProductComponentDto : CatalogRecordDto
+    {
+        public Guid ComponentProductVariantId { get; set; }
+
+        public decimal Quantity { get; set; }
     }
 
     public class CatalogModifierGroupDto : CatalogRecordDto
@@ -231,11 +241,7 @@ namespace Restaurant.Sync.Dtos
         public List<CatalogModifierOptionDto> Options { get; set; } = new();
     }
 
-    /// <summary>
-    /// Modifiye seçeneği. <c>IngredientDeltas</c> (hammadde etkisi) BİLEREK taşınmaz: stok
-    /// tüketimi bulutta replay ile hesaplanır ve şubede stok yeterliliği kontrol edilmez
-    /// (bkz. REST-296 kapsam sınırı).
-    /// </summary>
+    /// <summary>Modifiye seçeneği ve stok tüketiminde kullanılan hammadde etkileri.</summary>
     public class CatalogModifierOptionDto : CatalogRecordDto
     {
         public string Name { get; set; } = string.Empty;
@@ -246,6 +252,17 @@ namespace Restaurant.Sync.Dtos
         public bool IsAvailableForSale { get; set; }
 
         public decimal ExtraCharge { get; set; }
+
+        public List<CatalogModifierIngredientDeltaDto> IngredientDeltas { get; set; } = new();
+    }
+
+    public class CatalogModifierIngredientDeltaDto
+    {
+        public Guid IngredientDefinitionId { get; set; }
+
+        public decimal DeltaQuantity { get; set; }
+
+        public string UnitCode { get; set; } = string.Empty;
     }
 
     public class CatalogMenuDto : CatalogRecordDto

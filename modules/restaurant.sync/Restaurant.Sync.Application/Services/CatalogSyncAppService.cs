@@ -62,6 +62,7 @@ namespace Restaurant.Sync.Application.Services
         private readonly IRepository<ProductVariantPrice, Guid> _priceRepository;
         private readonly IRepository<ProductBarcode, Guid> _barcodeRepository;
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOuRepository;
+        private readonly IRepository<ProductComponent, Guid> _componentRepository;
         private readonly IRepository<ProductModifierGroupAssignment, Guid> _assignmentRepository;
         private readonly IRepository<ProductCategory, Guid> _categoryRepository;
         private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
@@ -83,6 +84,7 @@ namespace Restaurant.Sync.Application.Services
             IRepository<ProductVariantPrice, Guid> priceRepository,
             IRepository<ProductBarcode, Guid> barcodeRepository,
             IRepository<ProductOrganizationUnit, Guid> productOuRepository,
+            IRepository<ProductComponent, Guid> componentRepository,
             IRepository<ProductModifierGroupAssignment, Guid> assignmentRepository,
             IRepository<ProductCategory, Guid> categoryRepository,
             IRepository<ModifierGroup, Guid> modifierGroupRepository,
@@ -103,6 +105,7 @@ namespace Restaurant.Sync.Application.Services
             _priceRepository = priceRepository;
             _barcodeRepository = barcodeRepository;
             _productOuRepository = productOuRepository;
+            _componentRepository = componentRepository;
             _assignmentRepository = assignmentRepository;
             _categoryRepository = categoryRepository;
             _modifierGroupRepository = modifierGroupRepository;
@@ -316,7 +319,15 @@ namespace Restaurant.Sync.Application.Services
                             DisplayOrder = o.DisplayOrder,
                             // Şube kaydı yoksa seçenek o şubede satılmıyor demektir.
                             IsAvailableForSale = ou?.IsAvailableForSale ?? false,
-                            ExtraCharge = ou?.ExtraCharge ?? 0m
+                            ExtraCharge = ou?.ExtraCharge ?? 0m,
+                            IngredientDeltas = o.IngredientDeltas
+                                .Select(delta => new CatalogModifierIngredientDeltaDto
+                                {
+                                    IngredientDefinitionId = delta.IngredientDefinitionId,
+                                    DeltaQuantity = delta.DeltaQuantity,
+                                    UnitCode = delta.UnitCode
+                                })
+                                .ToList()
                         };
                     })
                     .ToList()
@@ -327,7 +338,27 @@ namespace Restaurant.Sync.Application.Services
             Guid organizationUnitId, DateTime? since, List<DateTime> stamps)
         {
             var productQuery = await _productRepository.GetQueryableAsync();
-            var products = await TakeChangedAsync(productQuery, since);
+            var variantQuery = await _variantRepository.GetQueryableAsync();
+            var componentQuery = await _componentRepository.GetQueryableAsync();
+
+            if (since.HasValue)
+            {
+                var sinceValue = since.Value;
+                var changedProductIds =
+                    from component in componentQuery
+                    join variant in variantQuery on component.ProductVariantId equals variant.Id
+                    where (component.LastModificationTime ?? component.CreationTime) > sinceValue
+                    select variant.ProductId;
+
+                productQuery = productQuery.Where(product =>
+                    (product.LastModificationTime ?? product.CreationTime) > sinceValue
+                    || changedProductIds.Contains(product.Id));
+            }
+
+            var products = await AsyncExecuter.ToListAsync(
+                productQuery
+                    .OrderBy(product => product.LastModificationTime ?? product.CreationTime)
+                    .Take(MaxRecordsPerAggregate));
 
             Collect(products, stamps);
 
@@ -338,11 +369,15 @@ namespace Restaurant.Sync.Application.Services
 
             var productIds = products.Select(p => p.Id).ToList();
 
-            var variantQuery = await _variantRepository.GetQueryableAsync();
             var variants = await AsyncExecuter.ToListAsync(
                 variantQuery.Where(v => productIds.Contains(v.ProductId)));
 
             var variantIds = variants.Select(v => v.Id).ToList();
+
+            var components = await AsyncExecuter.ToListAsync(
+                componentQuery.Where(component => variantIds.Contains(component.ProductVariantId)));
+
+            Collect(components, stamps);
 
             var priceQuery = await _priceRepository.GetQueryableAsync();
             var prices = await AsyncExecuter.ToListAsync(
@@ -379,6 +414,8 @@ namespace Restaurant.Sync.Application.Services
                     .Where(a => a.ProductId == p.Id)
                     .Select(a => new CatalogProductModifierGroupDto
                     {
+                        Id = a.Id,
+                        IsDeleted = a.IsDeleted,
                         ModifierGroupId = a.ModifierGroupId,
                         DisplayOrder = a.DisplayOrder
                     })
@@ -429,6 +466,16 @@ namespace Restaurant.Sync.Application.Services
                                     UnitMultiplier = x.UnitMultiplier,
                                     IsPrimary = x.IsPrimary,
                                     IsActive = x.IsActive
+                                })
+                                .ToList(),
+                            Components = components
+                                .Where(component => component.ProductVariantId == v.Id)
+                                .Select(component => new CatalogProductComponentDto
+                                {
+                                    Id = component.Id,
+                                    IsDeleted = component.IsDeleted,
+                                    ComponentProductVariantId = component.ComponentProductVariantId,
+                                    Quantity = component.Quantity
                                 })
                                 .ToList()
                         };

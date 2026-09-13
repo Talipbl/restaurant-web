@@ -4,7 +4,6 @@ using Restaurant.Devices.Permissions;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Dtos;
-using Restaurant.Sync.Entities;
 using Restaurant.Sync.Services;
 using System;
 using System.Collections.Generic;
@@ -69,7 +68,7 @@ namespace Restaurant.Sync.Application.Services
             var authorization = await _authorizationManager.ApproveAsync(
                 box.OrganizationUnitId, box.Id, _currentUser.GetId());
 
-            return MapToDto(authorization);
+            return CutoverAuthorizationDtoMapper.Map(authorization);
         }
 
         /// <summary>
@@ -79,7 +78,8 @@ namespace Restaurant.Sync.Application.Services
         [Authorize(Policy = DevicesPermissions.BranchBoxes.RevokeCutoverApproval)]
         public async Task<CutoverAuthorizationDto> RevokeAsync(Guid id, RevokeCutoverApprovalDto input)
         {
-            return MapToDto(await _authorizationManager.RevokeAsync(id, input.Reason));
+            return CutoverAuthorizationDtoMapper.Map(
+                await _authorizationManager.RevokeAsync(id, input.Reason));
         }
 
         /// <summary>Kutunun onay geçmişi; yeniden eskiye sıralı.</summary>
@@ -88,7 +88,7 @@ namespace Restaurant.Sync.Application.Services
         {
             var list = await _authorizationManager.GetListForBoxAsync(boxId);
 
-            return list.Select(MapToDto).ToList();
+            return list.Select(CutoverAuthorizationDtoMapper.Map).ToList();
         }
 
         /// <summary>Kutunun açık onayı; yoksa null. Yönetim ekranı "onay verildi mi" sorusunu buradan cevaplar.</summary>
@@ -97,26 +97,7 @@ namespace Restaurant.Sync.Application.Services
         {
             var authorization = await _authorizationManager.FindOpenAsync(boxId);
 
-            return authorization == null ? null : MapToDto(authorization);
-        }
-
-        private static CutoverAuthorizationDto MapToDto(BranchBoxCutoverAuthorization authorization)
-        {
-            return new CutoverAuthorizationDto
-            {
-                Id = authorization.Id,
-                OrganizationUnitId = authorization.OrganizationUnitId,
-                BranchBoxId = authorization.BranchBoxId,
-                ApprovedByUserId = authorization.ApprovedByUserId,
-                ApprovedAt = authorization.ApprovedAt,
-                ExpiresAt = authorization.ExpiresAt,
-                BoundPackageId = authorization.BoundPackageId,
-                BoundAt = authorization.BoundAt,
-                ConsumedAt = authorization.ConsumedAt,
-                RevokedAt = authorization.RevokedAt,
-                RevokeReason = authorization.RevokeReason,
-                IsOpen = authorization.IsOpen
-            };
+            return authorization == null ? null : CutoverAuthorizationDtoMapper.Map(authorization);
         }
     }
 }

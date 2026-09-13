@@ -34,6 +34,7 @@
     "Sync:Bootstrap:RunAlreadyCompleted": "Прогон начальной загрузки уже завершён",
     "Sync:Bootstrap:RequiredSectionMissing": "В начальном пакете отсутствует обязательный раздел; контроллер нельзя считать готовым",
     "Sync:Bootstrap:IdentityIncomplete": "Синхронизация пользователей и прав не завершена; контроллер нельзя считать готовым",
+    "Sync:Bootstrap:CatalogIncomplete": "Синхронизация каталога не завершена; контроллер нельзя считать готовым",
     "Sync:CutoverAuthorization:Missing": "Нет действующего разрешения на переход для этого филиала и контроллера; сначала требуется согласие арендатора",
     "Sync:CutoverAuthorization:Expired": "Срок действия разрешения на переход истёк; требуется новое согласие",
     "Sync:CutoverAuthorization:Revoked": "Разрешение на переход отозвано",

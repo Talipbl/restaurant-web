@@ -56,5 +56,11 @@ public class BootstrapSyncOptions
     /// </summary>
     public int MaxIdentityRounds { get; set; } = 50;
 
+    /// <summary>
+    /// Katalog kanalının tam snapshot'ı bitirmesi için azami tur. Bir katalog turu kendi sayfa
+    /// sınırına ulaşırsa orkestratör kalan sayfalar için yeni tur açar.
+    /// </summary>
+    public int MaxCatalogRounds { get; set; } = 50;
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(CloudBaseUrl);
 }

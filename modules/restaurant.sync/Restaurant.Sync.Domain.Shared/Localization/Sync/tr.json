@@ -34,6 +34,7 @@
     "Sync:Bootstrap:RunAlreadyCompleted": "Başlangıç aktarım koşusu zaten tamamlanmış",
     "Sync:Bootstrap:RequiredSectionMissing": "Başlangıç paketinde zorunlu bir bölüm eksik; kutu hazır sayılamaz",
     "Sync:Bootstrap:IdentityIncomplete": "Kullanıcı ve yetki senkronu tamamlanmadı; kutu hazır sayılamaz",
+    "Sync:Bootstrap:CatalogIncomplete": "Katalog senkronu tamamlanmadı; kutu hazır sayılamaz",
     "Sync:CutoverAuthorization:Missing": "Bu şube ve kutu için geçerli bir geçiş onayı yok; önce kiracı onayı gerekir",
     "Sync:CutoverAuthorization:Expired": "Geçiş onayının süresi dolmuş; yeni bir onay alınmalı",
     "Sync:CutoverAuthorization:Revoked": "Geçiş onayı geri alınmış",

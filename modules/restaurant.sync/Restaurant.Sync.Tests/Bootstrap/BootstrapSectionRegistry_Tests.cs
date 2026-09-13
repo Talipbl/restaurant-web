@@ -133,18 +133,37 @@ public class BootstrapSectionRegistry_Tests
     }
 
     /// <summary>
-    /// Reçete sürümleri ve katalog TAM taşınır: pencerelenirse eski siparişin hangi reçeteyle
-    /// üretildiği çözülemez ve kabul kriteri 9 (soft-delete edilmiş ürünlü eski sipariş) düşer.
+    /// Reçete sürümleri pakette tam taşınır; katalog ise kendi tam snapshot kanalında gelir.
     /// </summary>
     [Theory]
     [InlineData(typeof(Restaurant.Recipes.RecipeVersion))]
-    [InlineData(typeof(Restaurant.Products.Entities.Product))]
-    [InlineData(typeof(Restaurant.Products.Entities.ProductVariant))]
-    public void Catalog_and_recipe_history_must_be_required(Type entityType)
+    public void Recipe_history_must_be_required(Type entityType)
     {
         var registry = new BootstrapSectionRegistry();
 
         registry.Resolve(entityType).Kind.ShouldBe(BootstrapSectionKind.Required);
+    }
+
+    [Theory]
+    [InlineData(typeof(Restaurant.Products.Entities.Product))]
+    [InlineData(typeof(Restaurant.Products.Entities.ProductVariant))]
+    [InlineData(typeof(Restaurant.Products.Entities.ProductComponent))]
+    [InlineData(typeof(Restaurant.Products.Entities.ModifierIngredientDelta))]
+    public void Catalog_must_use_the_external_snapshot_channel(Type entityType)
+    {
+        var registry = new BootstrapSectionRegistry();
+
+        registry.Resolve(entityType).Kind.ShouldBe(BootstrapSectionKind.ExternalChannel);
+    }
+
+    [Fact]
+    public void Product_cost_snapshots_must_remain_in_the_bootstrap_package()
+    {
+        var registration = new BootstrapSectionRegistry()
+            .Resolve(typeof(Restaurant.Products.Entities.ProductCostSnapshot));
+
+        registration.Kind.ShouldBe(BootstrapSectionKind.Optional);
+        registration.SectionName.ShouldBe("CostSnapshots");
     }
 
     /// <summary>Sınıflandırılmamış tip sorulduğunda açık bir iş hatası döner, null değil.</summary>
@@ -170,10 +189,7 @@ public class BootstrapSectionRegistry_Tests
         sections.Select(x => x.Sequence).ShouldBe(sections.Select(x => x.Sequence).OrderBy(x => x));
         sections.Select(x => x.AtomicGroup).ShouldBe(sections.Select(x => x.AtomicGroup).OrderBy(x => x));
 
-        // Katalog, ona bağlı sipariş geçmişinden ÖNCE gelmeli.
-        var catalog = sections.Single(x => x.Name == "Catalog");
         var orders = sections.Single(x => x.Name == "Orders");
-        catalog.Sequence.ShouldBeLessThan(orders.Sequence);
 
         // Sipariş numarası sayacı siparişlerden önce: numara çakışmasını önleyen tek şey bu.
         sections.Single(x => x.Name == "OrderSequences").Sequence.ShouldBeLessThan(orders.Sequence);

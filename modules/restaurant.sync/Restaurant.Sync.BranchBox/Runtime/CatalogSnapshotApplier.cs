@@ -63,6 +63,12 @@ namespace Restaurant.Sync.Runtime
             {
                 applied += await UpsertOneAsync<Product>(dbContext, product.Id, product, cancellationToken);
 
+                applied += await UpsertAsync<ProductModifierGroupAssignment, CatalogProductModifierGroupDto>(
+                    dbContext, product.ModifierGroups, cancellationToken, extra: _ => new Dictionary<string, object?>
+                    {
+                        ["ProductId"] = product.Id
+                    });
+
                 foreach (var variant in product.Variants)
                 {
                     applied += await UpsertOneAsync<ProductVariant>(
@@ -79,6 +85,12 @@ namespace Restaurant.Sync.Runtime
 
                     applied += await UpsertAsync<ProductBarcode, CatalogBarcodeDto>(
                         dbContext, variant.Barcodes, cancellationToken, extra: _ => new Dictionary<string, object?>
+                        {
+                            ["ProductVariantId"] = variant.Id
+                        });
+
+                    applied += await UpsertAsync<ProductComponent, CatalogProductComponentDto>(
+                        dbContext, variant.Components, cancellationToken, extra: _ => new Dictionary<string, object?>
                         {
                             ["ProductVariantId"] = variant.Id
                         });
@@ -118,11 +130,20 @@ namespace Restaurant.Sync.Runtime
 
                 foreach (var option in group.Options)
                 {
-                    applied += await UpsertOneAsync<ModifierOption>(
+                    var entry = await UpsertAndGetEntryAsync<ModifierOption>(
                         dbContext, option.Id, option, cancellationToken, extra: new Dictionary<string, object?>
                         {
                             ["ModifierGroupId"] = group.Id
                         });
+                    applied++;
+
+                    SetOwnedCollection(entry, nameof(ModifierOption.IngredientDeltas),
+                        option.IngredientDeltas
+                            .Select(delta => new ModifierIngredientDelta(
+                                delta.IngredientDefinitionId,
+                                delta.DeltaQuantity,
+                                delta.UnitCode))
+                            .ToList());
 
                     applied += await UpsertOptionAvailabilityAsync(
                         dbContext, option, organizationUnitId, cancellationToken);

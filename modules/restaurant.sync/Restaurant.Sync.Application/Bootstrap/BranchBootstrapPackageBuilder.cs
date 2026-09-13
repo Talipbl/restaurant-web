@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Restaurant.Devices;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
@@ -99,9 +99,10 @@ public class BranchBootstrapPackageBuilder : DomainService
 
     public virtual async Task<BranchBootstrapPackage> BuildAsync(Guid branchBoxId)
     {
-        // Kutu kaydı şube filtresi kapalıyken bulunur; kapsam SONRA, kutunun KENDİ şubesiyle
-        // yeniden kurulur (CatalogSyncAppService ile aynı desen).
+        // Kutu kaydı şube ve kiracı filtresi kapalıyken bulunur; kapsam SONRA, kutunun KENDİ
+        // kiracısı ve şubesiyle yeniden kurulur (HostBranchBoxAppService ile aynı desen).
         BranchBox box;
+        using (_dataFilter.Disable<IMultiTenant>())
         using (_dataFilter.Disable<IMultiOrganizationUnit>())
         {
             box = await _boxRepository.GetAsync(branchBoxId);
@@ -114,6 +115,7 @@ public class BranchBootstrapPackageBuilder : DomainService
         }
 
         using (_currentTenant.Change(box.TenantId))
+        using (_dataFilter.Disable<IMultiOrganizationUnit>())
         {
             return await BuildForBoxAsync(box);
         }
@@ -297,16 +299,18 @@ public class BranchBootstrapPackageBuilder : DomainService
     private async Task MarkPackageFailedAsync(Guid packageId, Exception exception)
     {
         using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+        using (_dataFilter.Disable<IMultiOrganizationUnit>())
+        {
+            var package = await _packageRepository.GetAsync(packageId);
 
-        var package = await _packageRepository.GetAsync(packageId);
+            // Maskelenmiş kod: istisna mesajı payload veya kişisel veri taşıyabilir, kayda girmez.
+            package.MarkFailed(exception is BusinessException business
+                ? business.Code ?? "Sync:Bootstrap:Unknown"
+                : "Sync:Bootstrap:ExportFailed");
 
-        // Maskelenmiş kod: istisna mesajı payload veya kişisel veri taşıyabilir, kayda girmez.
-        package.MarkFailed(exception is BusinessException business
-            ? business.Code ?? "Sync:Bootstrap:Unknown"
-            : "Sync:Bootstrap:ExportFailed");
-
-        await _packageRepository.UpdateAsync(package, autoSave: true);
-        await uow.CompleteAsync();
+            await _packageRepository.UpdateAsync(package, autoSave: true);
+            await uow.CompleteAsync();
+        }
     }
 
     private static byte[] Compress(byte[] content)

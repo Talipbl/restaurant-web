@@ -116,6 +116,12 @@ public static class SyncErrorCodes
     /// </summary>
     public const string BootstrapIdentityIncomplete = "Sync:Bootstrap:IdentityIncomplete";
 
+    /// <summary>
+    /// Ready kapısı: katalog snapshot kanalı tam snapshot'ı bitirmedi. Katalog pakete girmez,
+    /// fakat kutunun satışa açılması için eksiksiz uygulanmış olmalıdır.
+    /// </summary>
+    public const string BootstrapCatalogIncomplete = "Sync:Bootstrap:CatalogIncomplete";
+
     /* ========================================
      * CUTOVER ONAYI (bkz. REST-322)
      * ======================================== */

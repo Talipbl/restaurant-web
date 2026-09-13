@@ -90,45 +90,6 @@ public class BootstrapExportDefinitions : ITransientDependency
                 new BootstrapEntitySet<HardwareTerminal>((q, c) => Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c)),
                 new BootstrapEntitySet<Device>((q, c) => Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c))),
 
-            /* ========================================
-             * KATALOG
-             * ======================================== */
-
-            // Kurallar katalog delta kanalıyla (CatalogSyncAppService) BİREBİR aynı. İki kanal farklı
-            // karar verseydi delta turu bootstrap'ın getirdiğini bozar ya da tersi olurdu.
-            //
-            // Bilinen risk, iki kanalda da aynı: ProductVariant.DepartmentId -> Department gerçek FK ve
-            // departmanlar yalnız bu şubeninkiler taşınıyor. Varyant başka şubenin departmanını
-            // gösteriyorsa kutu FK ihlaliyle YÜKSEK SESLE düşer; sessizce null'a çevrilmez.
-            ["Catalog"] = Sets(
-                new BootstrapEntitySet<ProductCategory>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-                new BootstrapEntitySet<Product>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-                new BootstrapEntitySet<ProductVariant>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-                new BootstrapEntitySet<ProductVariantPrice>((q, c) => Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c)),
-                new BootstrapEntitySet<ProductBarcode>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-                new BootstrapEntitySet<ProductOrganizationUnit>((q, c) => Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c)),
-                new BootstrapEntitySet<ProductComponent>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-                new BootstrapEntitySet<ModifierGroup>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-
-                // Owned IngredientDeltas (modifiye -> hammadde etkisi) seçenekle birlikte gider.
-                new BootstrapEntitySet<ModifierOption>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-                new BootstrapEntitySet<ModifierOptionOrganizationUnit>((q, c) => Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c)),
-                new BootstrapEntitySet<ProductModifierGroupAssignment>((q, c) => q.Where(x => x.TenantId == c.TenantId)),
-
-                // Uygulanabilirlik: şube listesi boşsa tüm şubeler, doluysa bu şube listede olmalı.
-                new BootstrapEntitySet<Menu>((q, c) => ApplicableMenus(q, c)).WithRowTransform(NarrowOrganizationUnits),
-                new BootstrapEntitySet<MenuItem>((db, q, c) =>
-                {
-                    var menuIds = ApplicableMenus(db.Set<Menu>(), c).Select(m => m.Id);
-                    return q.Where(i => i.TenantId == c.TenantId && menuIds.Contains(i.MenuId));
-                }),
-                new BootstrapEntitySet<Campaign>((q, c) => q.Where(x => x.TenantId == c.TenantId
-                        && (x.OrganizationUnits.Count == 0 || x.OrganizationUnits.Any(o => o.OrganizationUnitId == c.OrganizationUnitId))))
-                    .WithRowTransform(NarrowOrganizationUnits),
-
-                new BootstrapEntitySet<Department>((q, c) => Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c)),
-                new BootstrapEntitySet<Table>((q, c) => Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c))),
-
             ["CostSnapshots"] = Sets(new BootstrapEntitySet<ProductCostSnapshot>((q, c) =>
                 Since(Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c), c))),
 
@@ -352,11 +313,6 @@ public class BootstrapExportDefinitions : ITransientDependency
 
         return fromOrders.Union(fromReturns).Union(fromIngredients);
     }
-
-    private static IQueryable<Menu> ApplicableMenus(IQueryable<Menu> query, BootstrapExportContext context)
-        => query.Where(m => m.TenantId == context.TenantId
-                            && (m.OrganizationUnits.Count == 0
-                                || m.OrganizationUnits.Any(o => o.OrganizationUnitId == context.OrganizationUnitId)));
 
     private static IQueryable<Restaurant.Recipes.Recipe> ApplicableRecipes(
         IQueryable<Restaurant.Recipes.Recipe> query, BootstrapExportContext context)
