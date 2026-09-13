@@ -20,6 +20,16 @@ namespace Restaurant.Sync
                         .ToString(CultureInfo.InvariantCulture),
                     displayName: L("Setting:CutoverAuthorizationLifetimeInHours"),
                     isVisibleToClients: false));
+
+            // bkz. REST-326 - sürekli yapılandırma kanalı. Varsayılan KAPALI: davranış
+            // değiştiren bir geçiş, önce sahada gözlenip sonra açılır. Bayrak kiracı bazında
+            // değerlendirilir ve BULUTTA okunur (bkz. SyncSettings.ConfigurationSyncEnabled).
+            context.Add(
+                new SettingDefinition(
+                    SyncSettings.ConfigurationSyncEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:ConfigurationSyncEnabled"),
+                    isVisibleToClients: false));
         }
 
         private static LocalizableString L(string name)

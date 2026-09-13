@@ -218,6 +218,18 @@ public class SyncTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<Runtime.ICatalogSyncClient>(
             serviceProvider => serviceProvider.GetRequiredService<Bootstrap.FakeCatalogSyncClient>()));
 
+        // bkz. REST-326 - yapılandırma kanalı; kutu tarafı ayna davranışı burada doğrulanıyor.
+        Configure<Runtime.ConfigurationSyncOptions>(options =>
+        {
+            options.TenantId = null;
+            options.OrganizationUnitId = SyncTestData.BranchId;
+            options.CloudBaseUrl = "https://sync.test";
+        });
+
+        context.Services.AddSingleton<ConfigurationSync.FakeConfigurationSyncClient>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IConfigurationSyncClient>(
+            serviceProvider => serviceProvider.GetRequiredService<ConfigurationSync.FakeConfigurationSyncClient>()));
+
         Configure<SyncCommandOptions>(options =>
         {
             options.Enabled = true;

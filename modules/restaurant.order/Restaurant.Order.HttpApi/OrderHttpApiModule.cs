@@ -11,6 +11,7 @@ namespace Restaurant.Order;
 
 [DependsOn(
     typeof(OrderApplicationContractsModule),
+    typeof(OrderBranchBoxHttpApiModule),
     typeof(AbpAspNetCoreMvcModule)
 )]
 public class OrderHttpApiModule : AbpModule

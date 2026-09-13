@@ -43,6 +43,7 @@
     "Sync:CutoverAuthorization:PackageMismatch": "The cutover authorization is not bound to this bootstrap package",
     "Sync:CutoverAuthorization:AlreadyOpen": "This box already has an open cutover authorization",
     "Sync:CutoverAuthorization:BranchNotAccessible": "You are not allowed to approve a cutover for this branch",
-    "Setting:CutoverAuthorizationLifetimeInHours": "Cutover authorization lifetime (hours)"
+    "Setting:CutoverAuthorizationLifetimeInHours": "Cutover authorization lifetime (hours)",
+    "Setting:ConfigurationSyncEnabled": "Continuous configuration sync enabled"
   }
 }

@@ -9,6 +9,7 @@ namespace Restaurant.Inventory;
 
 [DependsOn(
      typeof(InventoryApplicationContractsModule),
+    typeof(InventoryBranchBoxHttpApiModule),
     typeof(AbpAspNetCoreMvcModule)
 )]
 public class InventoryHttpApiModule : AbpModule

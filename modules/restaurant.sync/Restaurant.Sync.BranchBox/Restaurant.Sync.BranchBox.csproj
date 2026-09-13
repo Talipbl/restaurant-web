@@ -15,6 +15,10 @@
     <!-- bkz. REST-297 - kimlik snapshot'ı EF seviyesinde yazılıyor (kutuda salt kopya). -->
     <PackageReference Include="Volo.Abp.Identity.EntityFrameworkCore" Version="10.0.3" />
     <PackageReference Include="Volo.Abp.PermissionManagement.EntityFrameworkCore" Version="10.0.2" />
+    <!-- bkz. REST-326 - yapılandırma aynası ayarları ISettingManager/IFeatureManager ile yazar
+         (önbellek düşsün diye), satırları ise repository ile okur. -->
+    <PackageReference Include="Volo.Abp.SettingManagement.Domain" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.FeatureManagement.Domain" Version="10.0.3" />
   </ItemGroup>
 
   <ItemGroup>

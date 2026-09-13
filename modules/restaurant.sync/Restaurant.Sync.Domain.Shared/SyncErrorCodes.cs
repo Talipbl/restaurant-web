@@ -56,6 +56,28 @@ public static class SyncErrorCodes
     public const string IdentitySyncRejected = "Sync:Identity:Rejected";
 
     /* ========================================
+     * YAPILANDIRMA KANALI (bkz. REST-326)
+     * ======================================== */
+
+    /// <summary>Buluttan gelen sürüm kutunun elindekinden eski; saat sıçraması işareti.</summary>
+    public const string ConfigurationVersionWentBackwards = "Sync:Configuration:VersionWentBackwards";
+
+    /// <summary>Bulut kutuyu yapılandırma kanalında tanımadı ya da kimliğini iptal etti.</summary>
+    public const string ConfigurationSyncRejected = "Sync:Configuration:Rejected";
+
+    /// <summary>
+    /// Kutunun sözleşme sürümü bulutun desteklediğinden farklı. Snapshot ÜRETİLMEZ: yarım
+    /// anlaşılan bir yapılandırma, hiç uygulanmamış yapılandırmadan tehlikelidir.
+    /// </summary>
+    public const string ConfigurationProtocolMismatch = "Sync:Configuration:ProtocolMismatch";
+
+    /// <summary>
+    /// Uygulanan snapshot'ın yerel olarak yeniden hesaplanan özeti bulutun bildirdiğiyle
+    /// uyuşmuyor; aktarım bozulmuş olabilir. Watermark İLERLEMEZ.
+    /// </summary>
+    public const string ConfigurationHashMismatch = "Sync:Configuration:HashMismatch";
+
+    /* ========================================
      * BAŞLANGIÇ PAKETİ (bkz. REST-319)
      * ======================================== */
 

@@ -84,16 +84,16 @@ namespace Restaurant.BranchBox;
 [DependsOn(
     typeof(PersistenceModule),
     typeof(RecipeEntityFrameworkCoreModule),
-    typeof(RecipeHttpApiModule),
+    typeof(RecipeBranchBoxHttpApiModule),
     typeof(RecipeApplicationModule),
     typeof(InventoryEntityFrameworkCoreModule),
-    typeof(InventoryHttpApiModule),
+    typeof(InventoryBranchBoxHttpApiModule),
     typeof(InventoryApplicationModule),
     typeof(ProductEntityFrameworkCoreModule),
-    typeof(ProductHttpApiModule),
+    typeof(ProductBranchBoxHttpApiModule),
     typeof(ProductApplicationModule),
     typeof(OrderEntityFrameworkCoreModule),
-    typeof(OrderHttpApiModule),
+    typeof(OrderBranchBoxHttpApiModule),
     typeof(OrderApplicationModule),
     typeof(SharedEntityFrameworkCoreModule),
     typeof(SharedBranchBoxHttpApiModule),
@@ -233,6 +233,21 @@ public class BranchBoxModule : AbpModule
 
         context.Services.AddHttpClient(HttpIdentitySyncClient.HttpClientName);
         context.Services.AddHostedService<IdentitySyncWorker>();
+
+        // bkz. REST-326 - sürekli yapılandırma kanalı. Katalog/kimlikle aynı kalıp; kanalın
+        // AÇIK olup olmadığına bulut karar verir (SyncSettings.ConfigurationSyncEnabled),
+        // kutu her hâlükârda yoklar.
+        context.Services.Configure<ConfigurationSyncOptions>(configurationOptions =>
+        {
+            configuration.GetSection(ConfigurationSyncOptions.SectionName).Bind(configurationOptions);
+
+            configurationOptions.TenantId = boxOptions.TenantId;
+            configurationOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
+            configurationOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
+        });
+
+        context.Services.AddHttpClient(HttpConfigurationSyncClient.HttpClientName);
+        context.Services.AddHostedService<ConfigurationSyncWorker>();
 
         ConfigureBootstrap(context, boxOptions, cloudOptions);
     }

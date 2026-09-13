@@ -43,6 +43,7 @@
     "Sync:CutoverAuthorization:PackageMismatch": "Разрешение на переход не привязано к этому начальному пакету",
     "Sync:CutoverAuthorization:AlreadyOpen": "Для этого контроллера уже есть открытое разрешение на переход",
     "Sync:CutoverAuthorization:BranchNotAccessible": "У вас нет прав выдавать разрешение на переход для этого филиала",
-    "Setting:CutoverAuthorizationLifetimeInHours": "Срок действия разрешения на переход (часы)"
+    "Setting:CutoverAuthorizationLifetimeInHours": "Срок действия разрешения на переход (часы)",
+    "Setting:ConfigurationSyncEnabled": "Непрерывная синхронизация конфигурации включена"
   }
 }

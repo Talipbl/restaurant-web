@@ -12,6 +12,9 @@ public interface ISyncDbContext : IEfCoreDbContext
 
     DbSet<IdentitySyncState> IdentitySyncStates { get; }
 
+    /// <summary>bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
+    DbSet<ConfigurationSyncState> ConfigurationSyncStates { get; }
+
     DbSet<SyncCommand> SyncCommands { get; }
     DbSet<SyncCommandInbox> SyncCommandInboxes { get; }
     DbSet<SyncException> SyncExceptions { get; }

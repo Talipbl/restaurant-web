@@ -37,13 +37,13 @@
     <ItemGroup>
         <ProjectReference Include="..\..\persistence\Restaurant.Persistence\Restaurant.Persistence.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.inventory\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />
-        <ProjectReference Include="..\..\modules\restaurant.inventory\Restaurant.Inventory.HttpApi\Restaurant.Inventory.HttpApi.csproj" />
+        <ProjectReference Include="..\..\modules\restaurant.inventory\Restaurant.Inventory.BranchBox.HttpApi\Restaurant.Inventory.BranchBox.HttpApi.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.order\Restaurant.Order.Application\Restaurant.Order.Application.csproj" />
-        <ProjectReference Include="..\..\modules\restaurant.order\Restaurant.Order.HttpApi\Restaurant.Order.HttpApi.csproj" />
+        <ProjectReference Include="..\..\modules\restaurant.order\Restaurant.Order.BranchBox.HttpApi\Restaurant.Order.BranchBox.HttpApi.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.product\Restaurant.Product.Application\Restaurant.Product.Application.csproj" />
-        <ProjectReference Include="..\..\modules\restaurant.product\Restaurant.Product.HttpApi\Restaurant.Product.HttpApi.csproj" />
+        <ProjectReference Include="..\..\modules\restaurant.product\Restaurant.Product.BranchBox.HttpApi\Restaurant.Product.BranchBox.HttpApi.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.recipe\Restaurant.Recipe.Application\Restaurant.Recipe.Application.csproj" />
-        <ProjectReference Include="..\..\modules\restaurant.recipe\Restaurant.Recipe.HttpApi\Restaurant.Recipe.HttpApi.csproj" />
+        <ProjectReference Include="..\..\modules\restaurant.recipe\Restaurant.Recipe.BranchBox.HttpApi\Restaurant.Recipe.BranchBox.HttpApi.csproj" />
         <ProjectReference Include="..\..\modules\restaurant.device\Restaurant.Device.Application\Restaurant.Device.Application.csproj" />
         <!-- Cihaz çalışma zamanı (worker, adaptörler) YALNIZCA kutuda anlamlı; bulut host'u bunu
              referanslamaz — bkz. DevicesBranchBoxModule. -->

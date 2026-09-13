@@ -43,6 +43,7 @@
     "Sync:CutoverAuthorization:PackageMismatch": "Geçiş onayı bu başlangıç paketine bağlı değil",
     "Sync:CutoverAuthorization:AlreadyOpen": "Bu kutu için zaten açık bir geçiş onayı var",
     "Sync:CutoverAuthorization:BranchNotAccessible": "Bu şube için geçiş onayı verme yetkiniz yok",
-    "Setting:CutoverAuthorizationLifetimeInHours": "Geçiş onayının geçerlilik süresi (saat)"
+    "Setting:CutoverAuthorizationLifetimeInHours": "Geçiş onayının geçerlilik süresi (saat)",
+    "Setting:ConfigurationSyncEnabled": "Sürekli yapılandırma senkronu açık"
   }
 }

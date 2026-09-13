@@ -45,6 +45,7 @@
         <Project Path="modules/restaurant.product/Restaurant.Product.Domain.Shared/Restaurant.Product.Domain.Shared.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Domain/Restaurant.Product.Domain.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.BranchBox.HttpApi/Restaurant.Product.BranchBox.HttpApi.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Tests/Restaurant.Product.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
@@ -56,7 +57,8 @@
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Domain.Shared/Restaurant.Recipe.Domain.Shared.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Domain/Restaurant.Recipe.Domain.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.csproj" />
-        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.BranchBox.HttpApi/Restaurant.Recipe.BranchBox.HttpApi.csproj" />
+	    <Project Path="modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Tests/Restaurant.Recipe.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>
@@ -67,6 +69,7 @@
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Domain.Shared/Restaurant.Inventory.Domain.Shared.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.csproj" />
+	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.BranchBox.HttpApi/Restaurant.Inventory.BranchBox.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.HttpApi/Restaurant.Inventory.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Tests/Restaurant.Inventory.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
@@ -78,6 +81,7 @@
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Domain.Shared/Restaurant.Order.Domain.Shared.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.EntityFrameworkCore/Restaurant.Order.EntityFrameworkCore.csproj" />
+	    <Project Path="modules/restaurant.order/Restaurant.Order.BranchBox.HttpApi/Restaurant.Order.BranchBox.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.HttpApi/Restaurant.Order.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Tests/Restaurant.Order.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />

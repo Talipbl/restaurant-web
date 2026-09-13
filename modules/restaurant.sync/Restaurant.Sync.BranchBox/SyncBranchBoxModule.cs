@@ -8,6 +8,8 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp.Domain;
+using Volo.Abp.FeatureManagement;
+using Volo.Abp.SettingManagement;
 using Volo.Abp.Modularity;
 using Restaurant.Sync.Outbox;
 
@@ -32,6 +34,12 @@ namespace Restaurant.Sync;
     // Masalar Order'da; ayrıca kutu, Order'ın katalog sürümü dikişini kendi sağlayıcısıyla
     // değiştiriyor (bkz. BranchBoxCatalogVersionProvider).
     typeof(OrderEntityFrameworkCoreModule),
+    // bkz. REST-326 - yapılandırma aynası ayar ve feature değerlerini ISettingManager /
+    // IFeatureManager üzerinden yazar (önbellek düşsün diye). Bağımlılık burada AÇIKÇA
+    // yazılıyor: kutu host'u bu modülleri zaten alıyor, ama ayna bu projede yaşadığı için
+    // sözleşmeyi burada ilan etmek gerek — aksi hâlde başka bir host'ta sessizce çözülemezdi.
+    typeof(AbpSettingManagementDomainModule),
+    typeof(AbpFeatureManagementDomainModule),
     typeof(AbpDddDomainModule)
 )]
 public class SyncBranchBoxModule : AbpModule

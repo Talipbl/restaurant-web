@@ -8,7 +8,11 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
 {
-    /// <summary>Seçili şube için iş günü açma, kapama ve başlangıç saati ayarı.</summary>
+    /// <summary>
+    /// Seçili şube için iş günü açma, kapama ve başlangıç saati ayarının OKUNMASI. Ayarın
+    /// güncellenmesi <c>BusinessDayAdminController</c>'dadır ve yalnız bulut host'unda
+    /// yayınlanır (bkz. REST-325).
+    /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/business-days")]
@@ -55,10 +59,11 @@ namespace Restaurant.Shared.Controllers
             return await _businessDayAppService.GetSettingsAsync();
         }
 
-        [HttpPut("settings")]
-        public async Task<BranchDaySettingsDto> UpdateSettingsAsync([FromBody] UpdateBranchDaySettingsDto input)
-        {
-            return await _businessDayAppService.UpdateSettingsAsync(input);
-        }
+        // bkz. REST-325 - iş günü AYARININ güncellenmesi kutuda yayınlanmaz. Ayar bulutta
+        // yönetilen bir davranış tanımıdır; kutuda yazılsaydı buluta hiç gitmez (bu ucun
+        // [SyncCommand]'i yok), üstelik ayarı kutuya indiren sürekli bir kanal da bulunmadığı
+        // için (bkz. REST-326) iki taraf kalıcı olarak ayrışırdı. Fiil
+        // BusinessDayAdminController'a taşındı; GET burada kalır çünkü kutu gün başlangıç
+        // saatini bilmek zorundadır.
     }
 }

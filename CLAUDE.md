@@ -86,6 +86,15 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
 
 - **ABP ayar satırını siler:** varsayılana eşit değer yazınca satır silinir. "Yazıldı mı"
   sinyali gerekiyorsa `forceToSet` şart.
+- **ABP ayarları üzerine DELTA kanalı kurulamaz; `ISettingManager.DeleteAsync` sandığın şeyi
+  yapmaz.** Ayar varsayılana döndürülünce satır silindiği için "silindi" sinyali üretecek kayıt
+  geride kalmaz; `Setting`/`FeatureValue` ayrıca güvenilir bir değişiklik damgası taşımaz. Doğru
+  model tam snapshot + içerik özeti üzerinden **ayna** (bkz. REST-326, `CONFIGURATION-SYNC.md`).
+  Uygularken iki tuzak daha: (1) satırları repository ile yazmak veritabanını doğru ama davranışı
+  ESKİ bırakır — ABP ayarları dağıtık önbellekten okur, yazma `ISettingManager`/`IFeatureManager`
+  üzerinden yapılmalı; (2) tek bir ayarı silmenin yolu `SetAsync(name, null, ...)`'dır —
+  `DeleteAsync(providerName, providerKey)` adına rağmen **sağlayıcının tamamını** siler ve kapsam
+  dışı ayarları da götürür.
 - **`[ExposeServices]` somut tipi kaydetmez.** `IncludeSelf = true` yazılmadıkça sınıfın kendisi
   konteynere girmez; birden çok arayüz verildiğinde ABP **ilkini** implementasyona bağlar,
   kalanları ona yönlendirir (yani singleton örnek paylaşılır). Testte somut tipi çözmeye
@@ -194,6 +203,25 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   koşu açılmaz" gibi bir kural sessizce çalışmaz, her tur yeni satır eklemeye çalışıp unique index'e
   çarpar; üstelik hata yolunda durumu yazan kod da aynı sebeple kaydı bulamayıp **asıl istisnayı
   örter**. Desen: `SyncCommandMetricsProvider`, `BootstrapOrchestrator.RunOnceAsync`.
+- **Önek bazlı beyaz liste bir yüzey sınırı DEĞİLDİR — ve komşu controller'ları da yutar.**
+  `ApiAllowListMiddleware` yolu `StartsWithSegments` ile eşliyor; `/api/products` listeye
+  girdiğinde yalnız `ProductController`'ın 19 yazma fiili değil, aynı öneki paylaşan
+  `api/products/categories`, `api/products/departments`, `api/products/settings` ve
+  `api/products/{id}/organization-units` controller'larının yazmaları da açılıyor. Envanteri
+  "beyaz listede kaç önek var" diye çıkarmak yanıltıcıdır; **fiilî route tablosunu okumak**
+  gerekir (`IActionDescriptorCollectionProvider`, bkz. `BranchBoxRouteContract_Tests`). Gerçek
+  sınır derleme zamanıdır: modülü bütün olarak referanslamak onun TÜM controller'larını map'ler,
+  o yüzden yüzey `*.BranchBox.HttpApi` diliminde tutulur (REST-325).
+- **Yüzey ayrımının ekseni fiil değil, "şube LAN'ında yayınlanabilir mi"dir.** Katalogda ikisi
+  örtüşüyor ama `OrderController` baştan sona yazma olduğu hâlde kutu dilimindedir,
+  `OrderReportController` baştan sona okuma olduğu hâlde aynı dilimdedir. Ayrımı "okuma/yazma"
+  diye adlandırmak (`*QueryController`) ekseni yanlış etiketler; bulut dilimindeki sınıf
+  `*AdminController` ekini alır — yetki seviyesi değil, **yüzey işareti**. Route önekleri iki
+  tarafta aynı kalır, istemci sözleşmesi değişmez.
+- **Bir test projesine HttpApi referansı eklemek NU1605 ile düşer.** Paket sürümleri projeler
+  arasında elle pinlenmiş ve hizasız (ör. `Volo.Abp.AspNetCore.Mvc` kimi projede 10.0.2, kimi
+  projede 10.0.3); `common.props` bunu merkezîleştirmiyor. Yeni bir proje referansı eklerken
+  hata "downgrade algılandı" der ve çözümü çağıran projedeki pini yükseltmektir.
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
 - **Tenant resolver:** `AddDomainTenantResolver` kendini `Insert(1)` ile araya sokar;

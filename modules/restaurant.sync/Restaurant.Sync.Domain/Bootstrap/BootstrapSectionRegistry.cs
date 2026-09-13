@@ -270,6 +270,14 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<IdentitySyncState>(
             "CatalogSyncState ile aynı gerekçe.");
 
+        // bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu. Pakete girmemesinin ayrıca
+        // KENDİNE ÖZGÜ bir gerekçesi var: satır UYGULANMIŞ ÖZETİ taşıyor ve paketle gelen ayar
+        // kümesi ile sürekli kanalın ürettiği küme bire bir aynı olmayabilir (paket üretildiği
+        // andaki hâli taşır). Kopyalanan bir özet, kutunun aslında uygulamadığı bir yapılandırmayı
+        // "uyguladım" saymasına yol açardı; kanal ilk turunda zaten tam snapshot çeker.
+        Excluded<ConfigurationSyncState>(
+            "Kutu kendi durumunu tutar; uygulanmış özet kopyalanırsa kutu uygulamadığı yapılandırmayı güncel sanır.");
+
         Excluded<BranchBoxLoginAuditLog>(
             "Bulut denetim geçmişi; kutu kendi izini üretir.");
 

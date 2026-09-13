@@ -12,6 +12,7 @@ using Volo.Abp.Auditing;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.FeatureManagement;
+using Restaurant.Sync.Configuration;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.TenantManagement;
 
@@ -42,17 +43,16 @@ namespace Restaurant.Sync.Bootstrap;
 public class BootstrapExportDefinitions : ITransientDependency
 {
     /// <summary>
-    /// <c>Settings</c> bölümüne girebilen setting grupları: yalnız bizim modüllerin davranış
-    /// anahtarları. Kiracı ayarları arasında sır olabilir (ör. e-posta parolası) — çalınan bir
-    /// kutu onları taşımamalı. Yeni bir modül setting grubu eklerse buraya bilinçli olarak eklenir.
+    /// <c>Settings</c> bölümüne girebilen setting grupları. Liste artık BURADA TANIMLI DEĞİL:
+    /// aynı küme sürekli yapılandırma kanalında da kullanılıyor (bkz. REST-326) ve iki yerde
+    /// ayrı yazılsaydı ayrışırlardı — aktivasyondan sonraki ilk senkron, paketle gelmiş bir
+    /// ayarı "fazlalık" sayıp silerdi. Kanonik tanım
+    /// <see cref="ConfigurationSyncConsts.SettingNamePrefixes"/>.
     /// </summary>
-    public static readonly IReadOnlyList<string> SettingNamePrefixes = new[]
-    {
-        "Devices.", "Inventory.", "Order.", "Product.", "Recipe.", "Shared."
-    };
+    public static IReadOnlyList<string> SettingNamePrefixes => ConfigurationSyncConsts.SettingNamePrefixes;
 
     /// <summary>ABP'nin kiracı düzeyi setting/feature sağlayıcı adı.</summary>
-    private const string TenantProviderName = "T";
+    private const string TenantProviderName = ConfigurationSyncConsts.TenantProviderName;
 
     private static readonly IReadOnlyDictionary<string, IBootstrapEntitySet[]> Definitions =
         new Dictionary<string, IBootstrapEntitySet[]>(StringComparer.Ordinal)

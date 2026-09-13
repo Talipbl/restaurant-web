@@ -69,11 +69,11 @@ namespace Restaurant.BranchBox
         /// Kutunun LAN'a açtığı API ön ekleri. Beyaz listedir: burada olmayan `/api/...` yolu 404
         /// döner (bkz. ApiAllowListMiddleware).
         ///
-        /// Bu liste artık BİRİNCİ savunma hattı değil, ikincisidir. Shared modülünün yönetim
-        /// controller'ları ayrı bir projeye alındığı için (bkz. SharedBranchBoxHttpApiModule) kutunun
-        /// sürecine hiç girmiyorlar. Ama Product/Order/Inventory/Recipe modülleri hâlâ bütün olarak
-        /// referanslanıyor ve bir modülü referanslamak onun TÜM controller'larını map'ler; liste bu
-        /// yüzden duruyor.
+        /// Bu liste artık BİRİNCİ savunma hattı değil, ikincisidir. REST-325 ile BEŞ modülün de
+        /// (Shared, Product, Order, Inventory, Recipe) yönetim controller'ları ayrı projelere
+        /// alındı; kutunun sürecine hiç girmiyorlar. Liste yine de duruyor, çünkü tek bir
+        /// `[HttpPost]`'un yanlış projeye yazılması yüzeyi sessizce açar — ara katman o hatayı
+        /// 404'e düşürür.
         ///
         /// Arıza yönü şudur: liste default-deny olduğu için yeni bir YÖNETİM uç noktası kazara
         /// açılmaz — tersine, yeni bir SATIŞ uç noktası buraya eklenmezse kutuda sessizce 404 döner.
@@ -91,11 +91,6 @@ namespace Restaurant.BranchBox
 
             // Satış
             "/api/order/orders",
-            "/api/order/tables",
-            "/api/products",
-            "/api/menus",
-            "/api/campaigns",
-            "/api/modifier-groups",
 
             // Vardiya ve kasa
             "/api/shared/business-days",
@@ -104,8 +99,7 @@ namespace Restaurant.BranchBox
             "/api/shared/organization-unit-contexts",
 
             // Oturum güvenliği (kesintide de geçerli)
-            "/api/shared/session-lock",
-            "/api/shared/user-pin"
+            "/api/shared/session-lock"
         };
 
         /// <summary>
@@ -124,6 +118,22 @@ namespace Restaurant.BranchBox
         /// </summary>
         public List<string> ReadOnlyApiPrefixes { get; set; } = new()
         {
+            // bkz. REST-325 - katalog. Bunlar ARTIK yalnız okumadır: yönetim controller'ları
+            // Product/Order modüllerinin BranchBox dilimine ayrıldığı için kutunun sürecine hiç
+            // girmiyor (bkz. ProductBranchBoxHttpApiModule, OrderBranchBoxHttpApiModule).
+            // Buradaki fiil kısıtı üçüncü kez aynı şeyi söylüyor ve bilinçli: ileride bu
+            // projelere kazara bir yazma ucu eklenirse ara katman onu yine de 404'e düşürür.
+            // Aynısı stok ve reçete için de geçerli (InventoryBranchBoxHttpApiModule,
+            // RecipeBranchBoxHttpApiModule).
+            "/api/products",
+            "/api/menus",
+            "/api/campaigns",
+            "/api/modifier-groups",
+            "/api/order/tables",
+
+            // PIN: kutuda yalnız DURUM sorgusu yayınlanır; mutasyon bulut otoritesindedir.
+            "/api/shared/user-pin",
+
             // Stok geçmişi ve belgeler
             "/api/inventory/stock-transactions",
             "/api/inventory/goods-receipts",

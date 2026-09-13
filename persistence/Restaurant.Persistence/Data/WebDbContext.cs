@@ -135,6 +135,9 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     /// </summary>
     public DbSet<IdentitySyncState> IdentitySyncStates { get; set; }
 
+    /// <summary>bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
+    public DbSet<ConfigurationSyncState> ConfigurationSyncStates { get; set; }
+
     /// <summary>Şube satış mutasyonlarının atomik komut outbox'ı; bulut veritabanında boş kalır.</summary>
     public DbSet<SyncCommand> SyncCommands { get; set; }
     public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }

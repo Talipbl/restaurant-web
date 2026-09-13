@@ -16,6 +16,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Restaurant.Order.Application.Contracts\Restaurant.Order.Application.Contracts.csproj" />
+      <ProjectReference Include="..\Restaurant.Order.BranchBox.HttpApi\Restaurant.Order.BranchBox.HttpApi.csproj" />
       <ProjectReference Include="..\Restaurant.Order.Domain.Shared\Restaurant.Order.Domain.Shared.csproj" />
     </ItemGroup>
 

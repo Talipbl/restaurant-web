@@ -139,6 +139,24 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Sync_IdentitySyncStates_TenantId_OrganizationUnitId");
         });
 
+        // bkz. REST-326 - yapılandırma kanalının durumu; katalog/kimlikle aynı şekil, ayrı satır.
+        // Tek farkı AppliedHash: bu kanal delta değil AYNA taşıdığı için "elimde ne var"
+        // sorusunun cevabı bir damga değil, içeriğin özetidir.
+        builder.Entity<ConfigurationSyncState>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "ConfigurationSyncStates", SyncDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.LastError).HasMaxLength(ConfigurationSyncStateConsts.MaxErrorLength);
+            b.Property(x => x.AppliedHash).HasMaxLength(ConfigurationSyncStateConsts.MaxHashLength);
+
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Sync_ConfigurationSyncStates_TenantId_OrganizationUnitId");
+        });
+
         builder.Entity<SyncCommand>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "Commands", SyncDbProperties.DbSchema);

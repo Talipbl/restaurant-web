@@ -35,6 +35,17 @@ public class BranchBoxStatusController_Tests
         }
     }
 
+    /// <summary>bkz. REST-326 - yapılandırma kanalının tazelik/sürüm bilgisi.</summary>
+    private class FakeConfigurationFreshnessProvider : IConfigurationFreshnessProvider
+    {
+        public ConfigurationFreshnessDto Result { get; set; } = new();
+
+        public Task<ConfigurationFreshnessDto> GetAsync()
+        {
+            return Task.FromResult(Result);
+        }
+    }
+
     /// <summary>
     /// bkz. REST-319 - varsayılan olarak aktive edilmiş bir kutuyu taklit eder; aktivasyon
     /// bekleyen hâli <see cref="Identity"/> değiştirilerek kurulur, provizyonlanmamış kutu için
@@ -126,9 +137,26 @@ public class BranchBoxStatusController_Tests
                 LastBackwardJumpAt: null)
         };
 
+        // bkz. REST-326 - yapılandırma kanalı da durum ucunda raporlanıyor.
+        var configurationFreshnessProvider = new FakeConfigurationFreshnessProvider
+        {
+            Result = new ConfigurationFreshnessDto
+            {
+                HasEverSynced = true,
+                LastSuccessAt = now.AddMinutes(-2),
+                LastAttemptAt = now.AddMinutes(-2),
+                Age = TimeSpan.FromMinutes(2),
+                IsStale = false,
+                ConsecutiveFailureCount = 0,
+                AppliedHash = "abc123",
+                ConfigurationVersion = now.AddMinutes(-2)
+            }
+        };
+
         var controller = new BranchBoxStatusController(
             commandMetricsProvider,
             catalogFreshnessProvider,
+            configurationFreshnessProvider,
             clock,
             new FakeBranchBoxIdentityStore(),
             new FakeBootstrapProgressProvider());
@@ -137,6 +165,11 @@ public class BranchBoxStatusController_Tests
 
         result.ShouldNotBeNull();
         result.IsCloudConnected.ShouldBeTrue();
+
+        // bkz. REST-326 - yapılandırma sürümü ve özeti durum ucunda görünür (kabul kriteri 7).
+        result.ConfigurationHash.ShouldBe("abc123");
+        result.ConfigurationVersion.ShouldBe(now.AddMinutes(-2));
+        result.IsConfigurationStale.ShouldBeFalse();
         result.PendingCommandCount.ShouldBe(0);
         result.OldestPendingCommandAgeSeconds.ShouldBeNull();
         result.IsCatalogStale.ShouldBeFalse();
@@ -184,9 +217,26 @@ public class BranchBoxStatusController_Tests
                 LastBackwardJumpAt: null)
         };
 
+        // bkz. REST-326 - yapılandırma kanalı da durum ucunda raporlanıyor.
+        var configurationFreshnessProvider = new FakeConfigurationFreshnessProvider
+        {
+            Result = new ConfigurationFreshnessDto
+            {
+                HasEverSynced = true,
+                LastSuccessAt = now.AddMinutes(-2),
+                LastAttemptAt = now.AddMinutes(-2),
+                Age = TimeSpan.FromMinutes(2),
+                IsStale = false,
+                ConsecutiveFailureCount = 0,
+                AppliedHash = "abc123",
+                ConfigurationVersion = now.AddMinutes(-2)
+            }
+        };
+
         var controller = new BranchBoxStatusController(
             commandMetricsProvider,
             catalogFreshnessProvider,
+            configurationFreshnessProvider,
             clock,
             new FakeBranchBoxIdentityStore(),
             new FakeBootstrapProgressProvider());
@@ -231,6 +281,7 @@ public class BranchBoxStatusController_Tests
         var controller = new BranchBoxStatusController(
             new FakeSyncCommandMetricsProvider(),
             new FakeCatalogFreshnessProvider(),
+            new FakeConfigurationFreshnessProvider(),
             new FakeBranchBoxClock(),
             identityStore,
             new FakeBootstrapProgressProvider());
@@ -262,6 +313,7 @@ public class BranchBoxStatusController_Tests
         var controller = new BranchBoxStatusController(
             new FakeSyncCommandMetricsProvider(),
             new FakeCatalogFreshnessProvider(),
+            new FakeConfigurationFreshnessProvider(),
             new FakeBranchBoxClock(),
             new FakeBranchBoxIdentityStore(),
             progress);

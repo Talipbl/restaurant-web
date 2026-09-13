@@ -33,6 +33,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Recipe.Application\Restaurant.Recipe.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Recipe.HttpApi\Restaurant.Recipe.HttpApi.csproj" />
     <ProjectReference Include="..\Restaurant.Recipe.EntityFrameworkCore\Restaurant.Recipe.EntityFrameworkCore.csproj" />
     <!-- RecipeAppService, Product ve Ingredient repository'lerine (cross-module) bağımlı;
          AppService testlerinin gerçek anlamda çalışabilmesi için bu modüllerin EF Core

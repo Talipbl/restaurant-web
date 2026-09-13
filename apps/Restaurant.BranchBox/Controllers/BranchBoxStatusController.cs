@@ -20,6 +20,7 @@ public class BranchBoxStatusController : AbpControllerBase
 {
     private readonly ISyncCommandMetricsProvider _syncCommandMetricsProvider;
     private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
+    private readonly IConfigurationFreshnessProvider _configurationFreshnessProvider;
     private readonly IBranchBoxClock _clock;
     private readonly IBranchBoxIdentityStore _identityStore;
     private readonly IBootstrapProgressProvider _bootstrapProgressProvider;
@@ -27,12 +28,14 @@ public class BranchBoxStatusController : AbpControllerBase
     public BranchBoxStatusController(
         ISyncCommandMetricsProvider syncCommandMetricsProvider,
         ICatalogFreshnessProvider catalogFreshnessProvider,
+        IConfigurationFreshnessProvider configurationFreshnessProvider,
         IBranchBoxClock clock,
         IBranchBoxIdentityStore identityStore,
         IBootstrapProgressProvider bootstrapProgressProvider)
     {
         _syncCommandMetricsProvider = syncCommandMetricsProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
+        _configurationFreshnessProvider = configurationFreshnessProvider;
         _clock = clock;
         _identityStore = identityStore;
         _bootstrapProgressProvider = bootstrapProgressProvider;
@@ -47,6 +50,7 @@ public class BranchBoxStatusController : AbpControllerBase
     {
         var commandMetrics = await _syncCommandMetricsProvider.GetAsync(cancellationToken);
         var catalog = await _catalogFreshnessProvider.GetAsync();
+        var configuration = await _configurationFreshnessProvider.GetAsync();
         var clockSnapshot = _clock.GetSnapshot();
         var identity = await _identityStore.ReadAsync(cancellationToken);
 
@@ -71,6 +75,10 @@ public class BranchBoxStatusController : AbpControllerBase
             CatalogAgeSeconds = catalogAgeSeconds,
             IsCatalogStale = catalog.IsStale,
             CatalogLastSuccessAt = catalog.LastSuccessAt,
+            ConfigurationVersion = configuration.ConfigurationVersion,
+            ConfigurationHash = configuration.AppliedHash,
+            ConfigurationLastSuccessAt = configuration.LastSuccessAt,
+            IsConfigurationStale = configuration.IsStale,
             BoxTime = clockSnapshot.BoxTime,
             LastError = commandMetrics.LastError ?? catalog.LastError,
             ActivationPending = identity == null || identity.ActivationPending,
@@ -107,6 +115,20 @@ public class BranchBoxStatusDto
 
     /// <summary>Kataloğun son başarılı senkron zamanı.</summary>
     public DateTime? CatalogLastSuccessAt { get; set; }
+
+    /// <summary>bkz. REST-326 - uygulanmış yapılandırma snapshot'ının üretim anı.</summary>
+    public DateTime? ConfigurationVersion { get; set; }
+
+    /// <summary>
+    /// Uygulanmış yapılandırmanın ÖZETİ. Kanal delta değil ayna taşıdığı için "elimde hangi
+    /// sürüm var" sorusunun tek anlamlı cevabı budur; buluttakiyle doğrudan karşılaştırılır.
+    /// </summary>
+    public string? ConfigurationHash { get; set; }
+
+    public DateTime? ConfigurationLastSuccessAt { get; set; }
+
+    /// <summary>Yapılandırma eşiği aştı. UYARI üretir, satışı durdurmaz.</summary>
+    public bool IsConfigurationStale { get; set; }
 
     /// <summary>Kutunun yerel güvenilir saati.</summary>
     public DateTime BoxTime { get; set; }

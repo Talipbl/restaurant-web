@@ -287,10 +287,51 @@ Bulut host'u tek referansla ikisini de alır (`Shared.HttpApi` diğerine `Depend
 yalnızca kendi dilimini referanslar. Yönetim controller'ları artık kutunun **sürecine hiç
 girmiyor**.
 
-`ApiAllowListMiddleware` kaldırılmadı, ikinci savunma hattı olarak duruyor: Product, Order,
-Inventory ve Recipe modülleri hâlâ bütün olarak referanslanıyor. Liste **default-deny**'dir,
-yani arıza yönü "yeni yönetim uç noktası sızar" değil, "yeni satış uç noktası sessizce 404
-döner". İkincisi daha az tehlikeli ama daha sinsidir.
+**REST-325 ile aynı ayrım Product ve Order'a genişletildi.** Beyaz liste önek bazlıydı ve
+`/api/products` listede olduğu için altındaki 19 yazma fiili (ürün, varyant, fiyat, barkod,
+şube uygunluğu) LAN'a açıktı; aynısı `/api/menus`, `/api/campaigns`, `/api/modifier-groups`,
+`/api/order/tables`, `/api/shared/business-days/settings` ve `/api/shared/user-pin` için
+geçerliydi. Bu uçların **hiçbiri `[SyncCommand]` taşımıyor**, yani kutuda yapılan yazma buluta
+hiç gitmiyor ve iki veritabanı kalıcı olarak ayrışıyordu.
+
+| Proje | İçerik | Kimde |
+| --- | --- | --- |
+| `Restaurant.Product.BranchBox.HttpApi` | Katalog OKUMA (ürün, kategori, departman, menü, kampanya, modifiye, ayar) | Kutu **ve** bulut |
+| `Restaurant.Product.HttpApi` | Katalog yönetimi (`*AdminController`) | Yalnızca bulut |
+| `Restaurant.Order.BranchBox.HttpApi` | Offline satış, masa okuma, aktarılan geçmişin raporları | Kutu **ve** bulut |
+| `Restaurant.Order.HttpApi` | Masa tanımlama, sahiplik yönetimi | Yalnızca bulut |
+| `Restaurant.Inventory.BranchBox.HttpApi` | Stok geçmişi, hammadde/tedarikçi tanımı ve maliyet raporu OKUMA | Kutu **ve** bulut |
+| `Restaurant.Inventory.HttpApi` | Mal kabul, sayım, transfer, üretim, satınalma, alerjen, ayar, sipariş önerisi | Yalnızca bulut |
+| `Restaurant.Recipe.BranchBox.HttpApi` | Reçete, sürüm ve maliyet OKUMA | Kutu **ve** bulut |
+| `Restaurant.Recipe.HttpApi` | Reçete yönetimi, sürüm karşılaştırma | Yalnızca bulut |
+
+Böylece **beş modülün de** yönetim yüzeyi kutunun sürecine hiç girmiyor. Inventory ve Recipe'te
+daraltmanın değeri farklıdır: o uçlar zaten `ReadOnlyApiPrefixes` fiil kısıtıyla 404 dönüyordu,
+yani davranış değişmedi — değişen, **korumanın çalışma zamanından derleme zamanına taşınması**.
+Perdelemek kaldırmak değildir: bir önek yanlışlıkla `AllowedApiPrefixes`'e yazılsa ya da ara
+katman kaldırılsa yüzey anında açılırdı. Ayrıca `AllergenController`,
+`InventorySettingsController`, `OrderSuggestionController` ve `SupplierIngredientController`
+hiçbir listede olmadığı için tek korumaları "map'lenmiş ama 404" idi; artık hiç map'lenmiyorlar.
+
+**Ayrımın ekseni fiil değil, yüzeydir:** soru "okuma mı yazma mı" değil, *"bu uç şube LAN'ında
+yayınlanabilir mi"*. Katalogda ikisi örtüşüyor (katalog bulut otoritesindedir, kutuda yalnız
+okunur), ama `OrderController` baştan sona yazma olduğu hâlde kutu dilimindedir ve
+`OrderReportController` baştan sona okuma olduğu hâlde aynı dilimdedir. Bulut dilimindeki sınıflar
+`*AdminController` ekiyle işaretlenir (emsal: `OrderOwnershipAdminController`); ek bir yetki
+seviyesi değil, **yüzey işaretidir** — route önekleri iki tarafta da aynıdır, istemci sözleşmesi
+değişmez.
+
+`ApiAllowListMiddleware` kaldırılmadı, ikinci savunma hattı olarak duruyor: tek bir `[HttpPost]`'un
+yanlış projeye yazılması yüzeyi sessizce açar, ara katman o hatayı 404'e düşürür. Liste
+**default-deny**'dir, yani arıza yönü "yeni yönetim uç noktası sızar" değil, "yeni satış uç
+noktası sessizce 404 döner". İkincisi daha az tehlikeli ama daha sinsidir. Yeni savunma:
+`BranchBoxRouteContract_Tests` kutunun **fiilî route tablosunu** okuyup yasaklı yazma ucu arar;
+biri geri eklenirse CI kırılır.
+
+**Kabul edilen bedel:** PIN mutasyonu kutuda yayınlanmıyor. PIN merkezde silinirse kimlik senkronu
+yerel kaydı kaldırır, `RequirePinSetupMiddleware` 428 döner ve kullanıcı bağlantı dönene kadar
+kutuda PIN belirleyemez. Alternatif, iki veritabanında farklı PIN'dir. Kutuda güvenli bir PIN
+outbox komut akışı tasarlandığında (REST-328) yeniden değerlendirilecek.
 
 ### Kimlik
 
@@ -324,6 +365,34 @@ giriş" (kesinti vardiya başlamadan önce başlarsa şube hiç açılamaz).
 PIN'in başarısız deneme sayacı ve kilidi kutuda yerel işler; senkron sonrası
 buluta taşınır. Kullanıcı iptali (işten çıkarma) senkronla iner — kesinti
 süresince iptal gecikmesi kabul edilmiştir, bu sürenin sınırı senkron aralığıdır.
+
+### Yapılandırma kutuya AYNA olarak iner (REST-326)
+
+Ayarlar, feature değerleri ve şube politikaları yalnız başlangıç paketinde taşınıyordu;
+`BootstrapOrchestrator` aktivasyondan sonra hiç koşmadığı için **aktif bir kutuya merkezî
+ayar değişikliğinin ulaşmasının hiçbir yolu yoktu**. Sürekli bir kanal eklendi
+(`/api/sync/configuration`, kutu çeker).
+
+Kanal **delta değil ayna** taşır ve bu bilinçli bir karardır: ABP bir ayarı varsayılan
+değerine döndürdüğünde **satırı siler**, yani "değişti" sinyali üretecek kayıt geride
+kalmaz; ayrıca `Setting`/`FeatureValue` güvenilir bir değişiklik damgası taşımaz. Zaman
+damgasına dayalı bir delta tam da "ayar sıfırlandı" durumunu kaçırırdı. Yapılandırma kümesi
+küçük olduğu için tamamını taşımanın bedeli yok — karşılığında tombstone, sıra numarası,
+boşluk algılama ve full-resync mekanizmalarının **hiçbiri gerekmiyor: her snapshot zaten tam
+kurtarmadır.** Sürüm kimliği bir damga değil, içeriğin SHA-256 **özetidir**; kutu özeti
+gönderir, bulut aynısını hesaplarsa gövde hiç taşınmaz.
+
+Kapsam listesi başlangıç paketiyle **ortak tek bir sabittir**
+(`ConfigurationSyncConsts.SettingNamePrefixes`); ayrışsalardı aktivasyondan sonraki ilk
+senkron, paketle gelmiş bir ayarı "fazlalık" sayıp silerdi.
+
+Özellik bayrağı (`SyncSettings.ConfigurationSyncEnabled`, varsayılan **kapalı**) **bulutta**
+değerlendirilir. Kutuda değerlendirilseydi kilitlenirdi: bayrağın kendisi de bir kiracı
+ayarıdır, yani kanalı açmak için kanalın çalışıyor olması gerekirdi.
+
+Uygulama `ISettingManager`/`IFeatureManager` üzerinden yapılır, repository ile değil: ABP
+ayarları dağıtık önbellekten okuyor ve satırı doğrudan yazmak veritabanını doğru, kutunun
+**davranışını** eski bırakırdı. Ayrıntı: `modules/restaurant.sync/CONFIGURATION-SYNC.md`.
 
 ### Kutu kimliği iptali (revoke)
 

@@ -12,7 +12,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Shouldly" Version="4.3.0" />
-    <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.extensibility.execution" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Shared.Application.Contracts\Restaurant.Shared.Application.Contracts.csproj" />
     <ProjectReference Include="..\Restaurant.Shared.Application\Restaurant.Shared.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Shared.HttpApi\Restaurant.Shared.HttpApi.csproj" />
     <ProjectReference Include="..\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />
   </ItemGroup>
 </Project>

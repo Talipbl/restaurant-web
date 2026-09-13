@@ -26,6 +26,7 @@
     <ProjectReference Include="..\Restaurant.Order.Domain\Restaurant.Order.Domain.csproj" />
     <ProjectReference Include="..\Restaurant.Order.EntityFrameworkCore\Restaurant.Order.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\Restaurant.Order.Application\Restaurant.Order.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Order.HttpApi\Restaurant.Order.HttpApi.csproj" />
     <ProjectReference Include="..\Restaurant.Order.Application.Contracts\Restaurant.Order.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
