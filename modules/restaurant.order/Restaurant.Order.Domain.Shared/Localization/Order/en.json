@@ -182,6 +182,7 @@
     "Order:ModifierOptionInactive": "The selected modifier option is not available for sale at this branch.",
     "Order:RequiredModifierGroupNotSelected": "A selection is required from a required modifier group.",
     "Order:MultipleOptionsSelectedForSingleSelectGroup": "Only one option can be selected from a single-select group.",
+    "Order:DuplicateModifierOptionSelected": "The same modifier option cannot be selected more than once on a line.",
     "Order:ProductNotAvailableOnActiveMenu": "This product is not available on any active menu right now.",
 
     "Modifiers": "Modifiers",

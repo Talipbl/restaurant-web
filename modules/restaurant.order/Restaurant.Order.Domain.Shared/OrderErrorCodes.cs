@@ -87,6 +87,7 @@
         public const string ModifierOptionInactive = "Order:ModifierOptionInactive";
         public const string RequiredModifierGroupNotSelected = "Order:RequiredModifierGroupNotSelected";
         public const string MultipleOptionsSelectedForSingleSelectGroup = "Order:MultipleOptionsSelectedForSingleSelectGroup";
+        public const string DuplicateModifierOptionSelected = "Order:DuplicateModifierOptionSelected";
 
         /* ========================================
          * MENU (REST-184)

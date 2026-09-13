@@ -22,10 +22,13 @@ namespace Restaurant.Order.Entities
     ///
     /// <para>
     /// <see cref="Position"/> satır içindeki sıradır ve depolama anahtarının parçasıdır
-    /// (<c>OrderLineId + Position</c>). <b>Eşitliğe dâhildir</b>, bilerek: aynı seçenek bir satırda
-    /// iki kez seçilebiliyor (OrderManager ham listeyi dolaşıyor) ve iki kopya değer olarak eşit
-    /// sayılsaydı EF, sorgudan koleksiyonu doldururken ikincisini "zaten var" diye listeye
-    /// eklemeyebilir, seçim yüklemede sessizce kaybolurdu.
+    /// (<c>OrderLineId + Position</c>). <b>Eşitliğe dâhildir</b>, bilerek: iki kopya değer olarak
+    /// eşit sayılsaydı EF, sorgudan koleksiyonu doldururken ikincisini "zaten var" diye listeye
+    /// eklemeyebilir, seçim yüklemede sessizce kaybolurdu. Kopya seçim ARTIK ÜRETİLMİYOR
+    /// (OrderManager.ResolveModifierSelectionsAsync reddediyor) ve mevcut veride de kopya
+    /// olmadığı sorguyla doğrulandı; yine de anahtar doğal anahtara (OrderLineId, ModifierOptionId)
+    /// ÇEVRİLMİYOR: Position satır içindeki SIRA bilgisini taşıyor (fiş/mutfak yazdırmada seçimlerin
+    /// girildiği sırayla görünmesi buna bağlı) ve doğal anahtar bu bilgiyi yok ederdi.
     /// </para>
     /// </summary>
     [Owned]

@@ -407,7 +407,7 @@ namespace Restaurant.Order.Services
 
         /// <summary>
         /// bkz. REST-183 - seçili modifier opsiyonlarını ürüne atanmış AKTİF gruplara/opsiyonlara
-        /// göre doğrular (zorunlu grup atlanmışsa/single-select grupta birden fazla seçim varsa/
+        /// göre doğrular (listede KOPYA varsa/zorunlu grup atlanmışsa/single-select grupta birden fazla seçim varsa/
         /// opsiyon bu ürüne ait değilse ya da BU ŞUBEDE satışa açık değilse hata) ve Name+ExtraCharge'ı
         /// O ANDAKİ değerlerinden DONDURUP OrderLineModifierSelection listesi olarak döner (UnitPrice/
         /// UnitCost/TaxRate ile AYNI freeze-at-add-time deseni).
@@ -419,6 +419,22 @@ namespace Restaurant.Order.Services
         private async Task<List<OrderLineModifierSelection>> ResolveModifierSelectionsAsync(
             Guid productId, Guid organizationUnitId, List<Guid> selectedOptionIds)
         {
+            // Aynı opsiyonun iki kez gönderilmesi bilinçli bir "x2" DEĞİL: modelde adet kavramı yok
+            // (ModifierGroup yalnız IsRequired + SelectionType taşır), ek ücret iki kez toplanırken
+            // (bkz. OrderLine.ModifierChargeAmount) stok tarafı kümeyle çalıştığı için bir kez düşer
+            // (bkz. ProductConsumptionResolver.ApplyModifierIngredientDeltasAsync) ve aşağıdaki grup
+            // doğrulaması TEKİL opsiyon saydığı için Single grup koruması da delinirdi. Sessizce
+            // tekilleştirmek yerine reddediliyor - istemci hatası görünür kalsın.
+            var duplicateOptionId = selectedOptionIds
+                .GroupBy(id => id)
+                .FirstOrDefault(g => g.Count() > 1)?.Key;
+
+            if (duplicateOptionId.HasValue)
+            {
+                throw new BusinessException(OrderErrorCodes.DuplicateModifierOptionSelected)
+                    .WithData("ModifierOptionId", duplicateOptionId.Value);
+            }
+
             var assignedGroupIds = (await _productModifierGroupAssignmentRepository.GetListAsync(
                 a => a.ProductId == productId)).Select(a => a.ModifierGroupId).ToList();
 

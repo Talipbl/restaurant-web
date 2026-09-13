@@ -182,6 +182,7 @@
     "Order:ModifierOptionInactive": "Seçilen modifier opsiyonu bu şubede satışa açık değil.",
     "Order:RequiredModifierGroupNotSelected": "Zorunlu bir modifier grubundan seçim yapılmadı.",
     "Order:MultipleOptionsSelectedForSingleSelectGroup": "Tekli seçim grubundan birden fazla opsiyon seçilemez.",
+    "Order:DuplicateModifierOptionSelected": "Aynı modifier opsiyonu bir satırda birden fazla kez seçilemez.",
     "Order:ProductNotAvailableOnActiveMenu": "Bu ürün şu anda hiçbir aktif menüde satışa açık değil.",
 
     "Modifiers": "Modifierlar",

@@ -857,6 +857,53 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// Aynı opsiyonun listede iki kez gelmesi "x2" DEĞİL: ek ücret iki kez toplanırken stok
+    /// tarafı (ProductConsumptionResolver) kümeyle çalıştığı için bir kez düşerdi. Multi grupta
+    /// bile reddedilir - adet istenirse ayrı bir alanla modellenmeli.
+    /// </summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Same_Option_Selected_Twice_In_Multi_Group()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            var (_, option) = await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: false, ModifierSelectionType.Multi, extraCharge: 10m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1, new List<Guid> { option.Id, option.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.DuplicateModifierOptionSelected);
+        });
+    }
+
+    /// <summary>
+    /// Kopya, grup doğrulamasından ÖNCE elenmeli: selectedInGroup TEKİL opsiyon saydığı için
+    /// Single bir grupta [A, A] eskiden doğrulamayı geçiyor ve ek ücreti ikiye katlıyordu.
+    /// </summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Same_Option_Selected_Twice_In_SingleSelect_Group()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            var (_, option) = await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: false, ModifierSelectionType.Single, extraCharge: 10m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1, new List<Guid> { option.Id, option.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.DuplicateModifierOptionSelected);
+        });
+    }
+
     /// <summary>bkz. REST-183b - fiyat/satış uygunluğu şubeye özel: AYNI opsiyon iki farklı şubede farklı davranmalı.</summary>
     [Fact]
     public async Task AddLineAsync_Should_Use_Selected_Branch_Price_And_Reject_When_Not_Available_In_Other_Branch()
