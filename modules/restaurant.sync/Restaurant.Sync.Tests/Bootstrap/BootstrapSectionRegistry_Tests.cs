@@ -124,6 +124,10 @@ public class BootstrapSectionRegistry_Tests
     [InlineData(typeof(Restaurant.Devices.Entities.BranchBoxEnrollmentToken))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncCommandInbox))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncCommand))]
+    [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeOutbox))]
+    [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeFeedEntry))]
+    [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeFeedCheckpoint))]
+    [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeFeedInbox))]
     [InlineData(typeof(Restaurant.Shared.Entities.UserSessionLock))]
     public void Secrets_and_cloud_infrastructure_must_stay_excluded(Type entityType)
     {

@@ -30,6 +30,25 @@ namespace Restaurant.Sync
                     defaultValue: "false",
                     displayName: L("Setting:ConfigurationSyncEnabled"),
                     isVisibleToClients: false));
+
+            context.Add(
+                new SettingDefinition(
+                    SyncSettings.DefinitionSyncEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:DefinitionSyncEnabled"),
+                    isVisibleToClients: false));
+
+            context.Add(
+                new SettingDefinition(
+                    SyncSettings.CatalogChangeFeedEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:CatalogChangeFeedEnabled"),
+                    isVisibleToClients: false),
+                new SettingDefinition(
+                    SyncSettings.IdentityChangeFeedEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:IdentityChangeFeedEnabled"),
+                    isVisibleToClients: false));
         }
 
         private static LocalizableString L(string name)

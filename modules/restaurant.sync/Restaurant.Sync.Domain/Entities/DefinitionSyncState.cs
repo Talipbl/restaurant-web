@@ -1,0 +1,73 @@
+using Restaurant.Shared.Organizations;
+using System;
+using Volo.Abp;
+using Volo.Abp.Domain.Entities.Auditing;
+using Volo.Abp.MultiTenancy;
+
+namespace Restaurant.Sync.Entities;
+
+/// <summary>REST-327 tam tanım aynasının kutu tarafındaki atomik watermark'ı.</summary>
+public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
+{
+    public Guid? TenantId { get; set; }
+    public Guid OrganizationUnitId { get; set; }
+    public string? AppliedHash { get; private set; }
+    public DateTime? LastSyncedVersion { get; private set; }
+    public DateTime? LastAttemptAt { get; private set; }
+    public DateTime? LastSuccessAt { get; private set; }
+    public string? LastError { get; private set; }
+    public int ConsecutiveFailureCount { get; private set; }
+
+    protected DefinitionSyncState() { }
+
+    public DefinitionSyncState(Guid id, Guid organizationUnitId) : base(id)
+    {
+        OrganizationUnitId = organizationUnitId;
+    }
+
+    public void RecordSuccess(DateTime now, DateTime version, string hash)
+    {
+        if (LastSyncedVersion.HasValue && version < LastSyncedVersion.Value)
+        {
+            throw new BusinessException(SyncErrorCodes.DefinitionVersionWentBackwards)
+                .WithData("Current", LastSyncedVersion.Value)
+                .WithData("Incoming", version);
+        }
+
+        AppliedHash = hash;
+        LastSyncedVersion = version;
+        LastAttemptAt = now;
+        LastSuccessAt = now;
+        LastError = null;
+        ConsecutiveFailureCount = 0;
+    }
+
+    public void RecordUnchanged(DateTime now)
+    {
+        LastAttemptAt = now;
+        LastSuccessAt = now;
+        LastError = null;
+        ConsecutiveFailureCount = 0;
+    }
+
+    public void RecordFailure(DateTime now, string? error)
+    {
+        LastAttemptAt = now;
+        LastError = error.IsNullOrWhiteSpace()
+            ? null
+            : error!.Substring(0, Math.Min(error.Length, DefinitionSyncStateConsts.MaxErrorLength));
+        ConsecutiveFailureCount++;
+    }
+
+    public bool IsStale(DateTime now, TimeSpan threshold) =>
+        !LastSuccessAt.HasValue || now - LastSuccessAt.Value > threshold;
+
+    public TimeSpan? GetAge(DateTime now) =>
+        LastSuccessAt.HasValue ? now - LastSuccessAt.Value : null;
+}
+
+public static class DefinitionSyncStateConsts
+{
+    public const int MaxErrorLength = 1024;
+    public const int MaxHashLength = 64;
+}

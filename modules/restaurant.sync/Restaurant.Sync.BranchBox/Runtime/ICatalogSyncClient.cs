@@ -19,5 +19,9 @@ namespace Restaurant.Sync.Runtime
         /// ise istisna DEĞİLDİR, <c>Accepted=false</c> taşıyan bir yanıttır.
         /// </summary>
         Task<CatalogSnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken = default);
+
+        Task<CatalogSnapshotDto> FetchAsync(DateTime? since, Guid? feedGeneration,
+            long? afterSequence, CancellationToken cancellationToken = default)
+            => FetchAsync(since, cancellationToken);
     }
 }

@@ -15,6 +15,10 @@ namespace Restaurant.Sync.Runtime
     public interface IIdentitySyncClient
     {
         Task<IdentitySnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken = default);
+
+        Task<IdentitySnapshotDto> FetchAsync(DateTime? since, Guid? feedGeneration,
+            long? afterSequence, CancellationToken cancellationToken = default)
+            => FetchAsync(since, cancellationToken);
     }
 
     /// <summary>
@@ -43,6 +47,13 @@ namespace Restaurant.Sync.Runtime
         public async Task<IdentitySnapshotDto> FetchAsync(
             DateTime? since,
             CancellationToken cancellationToken = default)
+            => await FetchAsync(since, null, null, cancellationToken);
+
+        public async Task<IdentitySnapshotDto> FetchAsync(
+            DateTime? since,
+            Guid? feedGeneration,
+            long? afterSequence,
+            CancellationToken cancellationToken = default)
         {
             if (!_options.IsConfigured)
             {
@@ -64,7 +75,9 @@ namespace Restaurant.Sync.Runtime
             {
                 BoxId = identity.BoxId,
                 Credential = identity.Credential,
-                Since = since
+                Since = since,
+                FeedGeneration = feedGeneration,
+                AfterSequence = afterSequence
             };
 
             var response = await client.PostAsJsonAsync(BuildUri(), request, cancellationToken);

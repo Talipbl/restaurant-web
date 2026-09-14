@@ -45,6 +45,10 @@ public static class SyncErrorCodes
     /// <summary>Bulut kutuyu tanımadı ya da kimliğini iptal etti.</summary>
     public const string CatalogSyncRejected = "Sync:Catalog:Rejected";
 
+    public const string CatalogSequenceWentBackwards = "Sync:Catalog:SequenceWentBackwards";
+
+    public const string CatalogFeedGap = "Sync:Catalog:FeedGap";
+
     /* ========================================
      * KİMLİK KANALI (bkz. REST-297)
      * ======================================== */
@@ -54,6 +58,10 @@ public static class SyncErrorCodes
 
     /// <summary>Bulut kutuyu kimlik kanalında tanımadı ya da kimliğini iptal etti.</summary>
     public const string IdentitySyncRejected = "Sync:Identity:Rejected";
+
+    public const string IdentitySequenceWentBackwards = "Sync:Identity:SequenceWentBackwards";
+
+    public const string IdentityFeedGap = "Sync:Identity:FeedGap";
 
     /* ========================================
      * YAPILANDIRMA KANALI (bkz. REST-326)
@@ -76,6 +84,16 @@ public static class SyncErrorCodes
     /// uyuşmuyor; aktarım bozulmuş olabilir. Watermark İLERLEMEZ.
     /// </summary>
     public const string ConfigurationHashMismatch = "Sync:Configuration:HashMismatch";
+
+    /* ========================================
+     * REÇETE ve SATIŞ TANIMLARI (bkz. REST-327)
+     * ======================================== */
+
+    public const string DefinitionSyncRejected = "Sync:Definition:Rejected";
+    public const string DefinitionHashMismatch = "Sync:Definition:HashMismatch";
+    public const string DefinitionSnapshotChanged = "Sync:Definition:SnapshotChanged";
+    public const string DefinitionVersionWentBackwards = "Sync:Definition:VersionWentBackwards";
+    public const string DefinitionSectionMissing = "Sync:Definition:SectionMissing";
 
     /* ========================================
      * BAŞLANGIÇ PAKETİ (bkz. REST-319)

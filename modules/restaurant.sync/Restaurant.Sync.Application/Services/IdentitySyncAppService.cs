@@ -7,6 +7,8 @@ using Restaurant.Shared.Entities;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Services;
+using Restaurant.Sync.Application.ChangeFeed;
+using Restaurant.Sync.ChangeFeed;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,6 +21,7 @@ using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.PermissionManagement;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Sync.Application.Services
 {
@@ -56,6 +59,8 @@ namespace Restaurant.Sync.Application.Services
         private readonly IRepository<UserPin, Guid> _userPinRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
+        private readonly SyncChangeFeedReader _changeFeed;
+        private readonly ISettingProvider _settings;
 
         public IdentitySyncAppService(
             IRepository<BranchBox, Guid> boxRepository,
@@ -66,7 +71,9 @@ namespace Restaurant.Sync.Application.Services
             IRepository<PermissionGrant, Guid> permissionGrantRepository,
             IRepository<UserPin, Guid> userPinRepository,
             IDataFilter dataFilter,
-            ICurrentTenant currentTenant)
+            ICurrentTenant currentTenant,
+            SyncChangeFeedReader changeFeed,
+            ISettingProvider settings)
         {
             _boxRepository = boxRepository;
             _boxManager = boxManager;
@@ -77,6 +84,8 @@ namespace Restaurant.Sync.Application.Services
             _userPinRepository = userPinRepository;
             _dataFilter = dataFilter;
             _currentTenant = currentTenant;
+            _changeFeed = changeFeed;
+            _settings = settings;
         }
 
         /// <summary>
@@ -117,12 +126,90 @@ namespace Restaurant.Sync.Application.Services
                 // kiracının kullanıcı listesini açardı.
                 using (_currentTenant.Change(box.TenantId))
                 {
+                    if (await _settings.GetAsync<bool>(SyncSettings.IdentityChangeFeedEnabled))
+                    {
+                        return await BuildFeedSnapshotAsync(box, input);
+                    }
                     return await BuildSnapshotAsync(box.OrganizationUnitId, input.Since);
                 }
             }
         }
 
-        private async Task<IdentitySnapshotDto> BuildSnapshotAsync(Guid organizationUnitId, DateTime? since)
+        private async Task<IdentitySnapshotDto> BuildFeedSnapshotAsync(
+            BranchBox box, IdentitySyncRequestDto input)
+        {
+            var page = await _changeFeed.ReadAsync(box.TenantId, box.OrganizationUnitId, box.Id,
+                SyncChangeFeedChannel.Identity, input.FeedGeneration, input.AfterSequence);
+
+            var authorizationChanged = page.Entries.Any(x =>
+                x.ProjectionKind is SyncChangeFeedProjectionKinds.Role or
+                    SyncChangeFeedProjectionKinds.Permission or
+                    SyncChangeFeedProjectionKinds.OrganizationUnit);
+
+            IdentitySnapshotDto snapshot;
+            if (page.IsFullSnapshot || authorizationChanged)
+            {
+                snapshot = await BuildSnapshotAsync(box.OrganizationUnitId, since: null, unbounded: true);
+                snapshot.IsFullSnapshot = true;
+            }
+            else
+            {
+                var userIds = page.Entries
+                    .Where(x => x.ProjectionKind is SyncChangeFeedProjectionKinds.User or SyncChangeFeedProjectionKinds.Pin)
+                    .Select(x => x.ProjectionId)
+                    .ToHashSet();
+                snapshot = await BuildIdentityDeltaAsync(box.OrganizationUnitId, userIds);
+            }
+
+            ApplyFeedMetadata(snapshot, page);
+            return snapshot;
+        }
+
+        private async Task<IdentitySnapshotDto> BuildIdentityDeltaAsync(
+            Guid organizationUnitId, IReadOnlyCollection<Guid> userIds)
+        {
+            var snapshot = new IdentitySnapshotDto
+            {
+                Accepted = true,
+                ServerTime = Clock.Now,
+                Version = Clock.Now,
+                IsFullSnapshot = false,
+                ContainsAuthorizationSet = true
+            };
+            var scopeIds = await ResolveScopeAsync(organizationUnitId);
+            using (_dataFilter.Disable<ISoftDelete>())
+            {
+                snapshot.Users = await LoadUsersAsync(scopeIds, null, new List<DateTime>(), userIds, unbounded: true);
+                snapshot.OrganizationUnits = await LoadOrganizationUnitsAsync(scopeIds);
+                snapshot.AuthorizedUserIds = await LoadAuthorizedUserIdsAsync(scopeIds);
+                snapshot.Roles = await LoadRolesAsync();
+                snapshot.PermissionGrants = await LoadPermissionGrantsAsync(snapshot.Roles, snapshot.AuthorizedUserIds);
+            }
+            return snapshot;
+        }
+
+        private static void ApplyFeedMetadata(IdentitySnapshotDto snapshot, SyncChangeFeedPage page)
+        {
+            snapshot.UsesChangeFeed = true;
+            snapshot.FeedGeneration = page.Generation;
+            snapshot.FromSequence = page.Entries.Count == 0 ? page.ToSequence : page.Entries[0].Sequence;
+            snapshot.ToSequence = page.ToSequence;
+            snapshot.MinAvailableSequence = page.MinAvailableSequence;
+            snapshot.ResetRequired = page.ResetRequired;
+            snapshot.HasMore = page.HasMore;
+            snapshot.Changes = page.Entries.Select(x => new SyncChangeFeedEnvelopeDto
+            {
+                Id = x.Id,
+                Sequence = x.Sequence,
+                ProjectionKind = x.ProjectionKind,
+                ProjectionId = x.ProjectionId,
+                Operation = x.Operation,
+                OccurredAt = x.OccurredAt
+            }).ToList();
+        }
+
+        private async Task<IdentitySnapshotDto> BuildSnapshotAsync(
+            Guid organizationUnitId, DateTime? since, bool unbounded = false)
         {
             var snapshot = new IdentitySnapshotDto
             {
@@ -139,10 +226,10 @@ namespace Restaurant.Sync.Application.Services
             using (_dataFilter.Disable<ISoftDelete>())
             {
                 var stamps = new List<DateTime>();
-                var users = await LoadUsersAsync(scopeIds, since, stamps);
+                var users = await LoadUsersAsync(scopeIds, since, stamps, ids: null, unbounded);
 
                 snapshot.Users = users;
-                snapshot.HasMore = users.Count >= MaxUsersPerRun;
+                snapshot.HasMore = !unbounded && users.Count >= MaxUsersPerRun;
 
                 // Sürüm, DÖNEN kayıtların en büyük damgasıdır; hiç kayıt yoksa sunucu saati.
                 snapshot.Version = stamps.Count > 0 ? stamps.Max() : snapshot.ServerTime;
@@ -206,7 +293,8 @@ namespace Restaurant.Sync.Application.Services
          * ======================================== */
 
         private async Task<List<IdentityUserSnapshotDto>> LoadUsersAsync(
-            List<Guid> scopeIds, DateTime? since, List<DateTime> stamps)
+            List<Guid> scopeIds, DateTime? since, List<DateTime> stamps,
+            IReadOnlyCollection<Guid>? ids = null, bool unbounded = false)
         {
             var effectiveSince = since?.Subtract(OverlapWindow);
 
@@ -220,6 +308,11 @@ namespace Restaurant.Sync.Application.Services
                 .Include(u => u.OrganizationUnits)
                 .Where(u => u.OrganizationUnits.Any(ou => scopeIds.Contains(ou.OrganizationUnitId)));
 
+            if (ids != null)
+            {
+                query = query.Where(u => ids.Contains(u.Id));
+            }
+
             if (effectiveSince.HasValue)
             {
                 var sinceValue = effectiveSince.Value;
@@ -227,10 +320,9 @@ namespace Restaurant.Sync.Application.Services
                 query = query.Where(u => (u.LastModificationTime ?? u.CreationTime) > sinceValue);
             }
 
+            var ordered = query.OrderBy(u => u.LastModificationTime ?? u.CreationTime);
             var users = await AsyncExecuter.ToListAsync(
-                query
-                    .OrderBy(u => u.LastModificationTime ?? u.CreationTime)
-                    .Take(MaxUsersPerRun));
+                unbounded ? ordered : ordered.Take(MaxUsersPerRun));
 
             if (users.Count == 0)
             {

@@ -31,6 +31,7 @@ namespace Restaurant.Inventory.Tests.EventHandlers;
 public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 {
     private readonly OrderLineFiredEventHandler _handler;
+    private readonly OrderLineAddedEventHandler _addedHandler;
     private readonly IRepository<Recipe, Guid> _recipeRepository;
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
@@ -40,12 +41,14 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
     private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
     private readonly IRepository<ProductComponent, Guid> _productComponentRepository;
+    private readonly IRepository<OrderLineConsumptionPlan, Guid> _consumptionPlanRepository;
     private readonly ISettingManager _settingManager;
     private readonly FakeFeatureChecker _featureChecker;
 
     public OrderLineFiredEventHandler_Tests()
     {
         _handler = GetRequiredService<OrderLineFiredEventHandler>();
+        _addedHandler = GetRequiredService<OrderLineAddedEventHandler>();
         _recipeRepository = GetRequiredService<IRepository<Recipe, Guid>>();
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
@@ -55,6 +58,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         _modifierGroupRepository = GetRequiredService<IRepository<ModifierGroup, Guid>>();
         _modifierOptionRepository = GetRequiredService<IRepository<ModifierOption, Guid>>();
         _productComponentRepository = GetRequiredService<IRepository<ProductComponent, Guid>>();
+        _consumptionPlanRepository = GetRequiredService<IRepository<OrderLineConsumptionPlan, Guid>>();
         _settingManager = GetRequiredService<ISettingManager>();
         _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
@@ -322,6 +326,133 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
             transactions.ShouldContain(t => t.OrderLineId == 11 && t.Quantity == -2m);
             transactions.ShouldContain(t => t.OrderLineId == 22 && t.Quantity == -6m);
         });
+    }
+
+    #endregion
+
+    #region REST-327 - açık sipariş reçete sürümünü dondurma
+
+    [Fact]
+    public async Task Line_Added_Should_Record_Recipe_Version_And_Resolved_Requirements_Idempotently()
+    {
+        await WithUnitOfWorkAsync(async () =>
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.CaptureFrozenConsumptionPlans, "true"));
+
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var branchId = Guid.NewGuid();
+                var orderId = Guid.NewGuid();
+                var productVariantId = await CreateProductAsync();
+                var definition = await CreateDefinitionAsync();
+                var recipe = await CreateRecipeAsync(productVariantId, definition.Id, quantityPerPortion: 2m);
+                var eventData = new OrderLineAddedEto
+                {
+                    OrderId = orderId,
+                    OrganizationUnitId = branchId,
+                    OrderLineId = 17,
+                    ProductVariantId = productVariantId
+                };
+
+                await _addedHandler.HandleEventAsync(eventData);
+                await _addedHandler.HandleEventAsync(eventData);
+
+                var plans = await _consumptionPlanRepository.GetListAsync(
+                    x => x.OrderId == orderId && x.OrderLineId == 17,
+                    includeDetails: true);
+                plans.Count.ShouldBe(1);
+                plans[0].RecipeBindings.ShouldContain(x =>
+                    x.RecipeId == recipe.Id && x.VersionNumber == recipe.CurrentVersionNumber);
+                plans[0].Requirements.Single().IngredientDefinitionId.ShouldBe(definition.Id);
+                plans[0].Requirements.Single().Quantity.ShouldBe(2m);
+            });
+        }
+        finally
+        {
+            await WithUnitOfWorkAsync(async () =>
+                await _settingManager.SetForCurrentTenantAsync(
+                    InventorySettings.CaptureFrozenConsumptionPlans, "false"));
+        }
+    }
+
+    [Fact]
+    public async Task Line_Added_Should_Not_Record_A_Plan_When_Capture_Is_Disabled()
+    {
+        var orderId = Guid.NewGuid();
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.CaptureFrozenConsumptionPlans, "false");
+
+            await _addedHandler.HandleEventAsync(new OrderLineAddedEto
+            {
+                OrderId = orderId,
+                OrganizationUnitId = Guid.NewGuid(),
+                OrderLineId = 18,
+                ProductVariantId = Guid.NewGuid()
+            });
+
+            (await _consumptionPlanRepository.GetListAsync(x => x.OrderId == orderId)).ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task Frozen_Plan_Should_Win_Over_A_Later_Recipe_Change()
+    {
+        await WithUnitOfWorkAsync(async () =>
+            await _settingManager.SetForCurrentTenantAsync(
+                InventorySettings.UseFrozenConsumptionPlans, "true"));
+
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var branchId = Guid.NewGuid();
+                var orderId = Guid.NewGuid();
+                var productVariantId = await CreateProductAsync();
+                var definition = await CreateDefinitionAsync();
+                await CreateStockAsync(definition.Id, branchId, initialStock: 100m);
+                var recipe = await CreateRecipeAsync(
+                    productVariantId, definition.Id, quantityPerPortion: 2m);
+
+                await _consumptionPlanRepository.InsertAsync(
+                    new OrderLineConsumptionPlan(
+                        Guid.NewGuid(), branchId, orderId, 23, productVariantId,
+                        new[] { (recipe.Id, recipe.CurrentVersionNumber) },
+                        new[] { (definition.Id, 2m, "kg") }),
+                    autoSave: true);
+
+                // Satır açıldıktan sonra canlı reçete 2 kg'dan 7 kg'a değişiyor.
+                recipe.UpdateItem(definition.Id, 7m);
+                await _recipeRepository.UpdateAsync(recipe, autoSave: true);
+
+                await _handler.HandleEventAsync(CreateEventData(
+                    orderId,
+                    branchId,
+                    new List<FiredOrderLineEto>
+                    {
+                        new()
+                        {
+                            OrderLineId = 23,
+                            ProductVariantId = productVariantId,
+                            Quantity = 3m
+                        }
+                    }));
+
+                var stock = (await _ingredientRepository.GetListAsync(x =>
+                    x.IngredientDefinitionId == definition.Id
+                    && x.OrganizationUnitId == branchId)).Single();
+                stock.CurrentStock.ShouldBe(94m); // 3 x donmuş 2 kg; güncel 7 kg değil.
+            });
+        }
+        finally
+        {
+            await WithUnitOfWorkAsync(async () =>
+                await _settingManager.SetForCurrentTenantAsync(
+                    InventorySettings.UseFrozenConsumptionPlans, "false"));
+        }
     }
 
     #endregion

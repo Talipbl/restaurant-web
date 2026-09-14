@@ -21,6 +21,7 @@ public class BranchBoxStatusController : AbpControllerBase
     private readonly ISyncCommandMetricsProvider _syncCommandMetricsProvider;
     private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
     private readonly IConfigurationFreshnessProvider _configurationFreshnessProvider;
+    private readonly IDefinitionFreshnessProvider _definitionFreshnessProvider;
     private readonly IBranchBoxClock _clock;
     private readonly IBranchBoxIdentityStore _identityStore;
     private readonly IBootstrapProgressProvider _bootstrapProgressProvider;
@@ -29,6 +30,7 @@ public class BranchBoxStatusController : AbpControllerBase
         ISyncCommandMetricsProvider syncCommandMetricsProvider,
         ICatalogFreshnessProvider catalogFreshnessProvider,
         IConfigurationFreshnessProvider configurationFreshnessProvider,
+        IDefinitionFreshnessProvider definitionFreshnessProvider,
         IBranchBoxClock clock,
         IBranchBoxIdentityStore identityStore,
         IBootstrapProgressProvider bootstrapProgressProvider)
@@ -36,6 +38,7 @@ public class BranchBoxStatusController : AbpControllerBase
         _syncCommandMetricsProvider = syncCommandMetricsProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
         _configurationFreshnessProvider = configurationFreshnessProvider;
+        _definitionFreshnessProvider = definitionFreshnessProvider;
         _clock = clock;
         _identityStore = identityStore;
         _bootstrapProgressProvider = bootstrapProgressProvider;
@@ -51,12 +54,17 @@ public class BranchBoxStatusController : AbpControllerBase
         var commandMetrics = await _syncCommandMetricsProvider.GetAsync(cancellationToken);
         var catalog = await _catalogFreshnessProvider.GetAsync();
         var configuration = await _configurationFreshnessProvider.GetAsync();
+        var definition = await _definitionFreshnessProvider.GetAsync();
         var clockSnapshot = _clock.GetSnapshot();
         var identity = await _identityStore.ReadAsync(cancellationToken);
 
         var hasSyncError = !string.IsNullOrWhiteSpace(commandMetrics.LastError)
             || catalog.ConsecutiveFailureCount > 0
-            || !string.IsNullOrWhiteSpace(catalog.LastError);
+            || !string.IsNullOrWhiteSpace(catalog.LastError)
+            || configuration.ConsecutiveFailureCount > 0
+            || !string.IsNullOrWhiteSpace(configuration.LastError)
+            || definition.ConsecutiveFailureCount > 0
+            || !string.IsNullOrWhiteSpace(definition.LastError);
 
         var isCloudConnected = !hasSyncError;
 
@@ -79,8 +87,15 @@ public class BranchBoxStatusController : AbpControllerBase
             ConfigurationHash = configuration.AppliedHash,
             ConfigurationLastSuccessAt = configuration.LastSuccessAt,
             IsConfigurationStale = configuration.IsStale,
+            DefinitionVersion = definition.DefinitionVersion,
+            DefinitionHash = definition.AppliedHash,
+            DefinitionLastSuccessAt = definition.LastSuccessAt,
+            IsDefinitionStale = definition.IsStale,
             BoxTime = clockSnapshot.BoxTime,
-            LastError = commandMetrics.LastError ?? catalog.LastError,
+            LastError = commandMetrics.LastError
+                ?? catalog.LastError
+                ?? configuration.LastError
+                ?? definition.LastError,
             ActivationPending = identity == null || identity.ActivationPending,
             Bootstrap = await _bootstrapProgressProvider.GetAsync(cancellationToken)
         };
@@ -129,6 +144,17 @@ public class BranchBoxStatusDto
 
     /// <summary>Yapılandırma eşiği aştı. UYARI üretir, satışı durdurmaz.</summary>
     public bool IsConfigurationStale { get; set; }
+
+    /// <summary>REST-327 uygulanmış reçete/tanım snapshot'ının üretim anı.</summary>
+    public DateTime? DefinitionVersion { get; set; }
+
+    /// <summary>Uygulanmış reçete/tanım snapshot'ının SHA-256 özeti.</summary>
+    public string? DefinitionHash { get; set; }
+
+    public DateTime? DefinitionLastSuccessAt { get; set; }
+
+    /// <summary>Tanım aynası eşiği aştı; uyarıdır, çevrimdışı satışı durdurmaz.</summary>
+    public bool IsDefinitionStale { get; set; }
 
     /// <summary>Kutunun yerel güvenilir saati.</summary>
     public DateTime BoxTime { get; set; }

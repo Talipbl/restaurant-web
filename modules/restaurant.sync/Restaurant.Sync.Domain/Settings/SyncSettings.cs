@@ -37,5 +37,12 @@ namespace Restaurant.Sync
         /// </para>
         /// </summary>
         public const string ConfigurationSyncEnabled = GroupName + ".ConfigurationSyncEnabled";
+
+        /// <summary>REST-327 reçete ve satış tanımı kanalının kiracı bazlı rollout anahtarı.</summary>
+        public const string DefinitionSyncEnabled = GroupName + ".DefinitionSyncEnabled";
+
+        public const string CatalogChangeFeedEnabled = GroupName + ".CatalogChangeFeedEnabled";
+
+        public const string IdentityChangeFeedEnabled = GroupName + ".IdentityChangeFeedEnabled";
     }
 }

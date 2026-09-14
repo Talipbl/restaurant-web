@@ -1,0 +1,161 @@
+using Microsoft.AspNetCore.Authorization;
+using Restaurant.Devices.Entities;
+using Restaurant.Devices.Enums;
+using Restaurant.Devices.Services;
+using Restaurant.Shared.Organizations;
+using Restaurant.Sync.Bootstrap;
+using Restaurant.Sync.Definition;
+using Restaurant.Sync.Dtos;
+using Restaurant.Sync.Services;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Volo.Abp.Data;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
+
+namespace Restaurant.Sync.Application.Services;
+
+/// <summary>
+/// REST-327 reçete ve satışa etki eden tanımları, başlangıç paketinin denenmiş kapsam ve EF
+/// satır serileştirme kurallarını kullanarak aktif kutuya tam ayna olarak verir.
+/// </summary>
+public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
+{
+    private readonly IRepository<BranchBox, Guid> _boxRepository;
+    private readonly BranchBoxManager _boxManager;
+    private readonly BootstrapExportDefinitions _definitions;
+    private readonly IDataFilter _dataFilter;
+    private readonly ICurrentTenant _currentTenant;
+
+    public DefinitionSyncAppService(
+        IRepository<BranchBox, Guid> boxRepository,
+        BranchBoxManager boxManager,
+        BootstrapExportDefinitions definitions,
+        IDataFilter dataFilter,
+        ICurrentTenant currentTenant)
+    {
+        _boxRepository = boxRepository;
+        _boxManager = boxManager;
+        _definitions = definitions;
+        _dataFilter = dataFilter;
+        _currentTenant = currentTenant;
+    }
+
+    [AllowAnonymous]
+    public async Task<DefinitionSyncBatchDto> GetDefinitionsAsync(DefinitionSyncRequestDto input)
+    {
+        if (input.ProtocolVersion != DefinitionSyncConsts.ProtocolVersion)
+        {
+            return NotAccepted(false);
+        }
+
+        using (_dataFilter.Disable<IMultiOrganizationUnit>())
+        {
+            var box = await _boxRepository.FindAsync(input.BoxId);
+
+            if (box == null)
+            {
+                return NotAccepted(false);
+            }
+
+            if (box.Status == BranchBoxStatus.Revoked)
+            {
+                return NotAccepted(true);
+            }
+
+            if (!await _boxManager.ValidateCredentialAsync(input.BoxId, input.Credential))
+            {
+                return NotAccepted(false);
+            }
+
+            using (_currentTenant.Change(box.TenantId))
+            {
+                return await BuildBatchAsync(box, input);
+            }
+        }
+    }
+
+    private async Task<DefinitionSyncBatchDto> BuildBatchAsync(
+        BranchBox box, DefinitionSyncRequestDto input)
+    {
+        var now = Clock.Now;
+        var enabled = await SettingProvider.IsTrueAsync(SyncSettings.DefinitionSyncEnabled);
+        var response = new DefinitionSyncBatchDto
+        {
+            Accepted = true,
+            IsEnabled = enabled,
+            ServerTime = now,
+            Version = now,
+            BatchIndex = input.BatchIndex
+        };
+
+        if (!enabled)
+        {
+            return response;
+        }
+
+        var context = new BootstrapExportContext(
+            GuidGenerator.Create(), box.Id, box.TenantId, box.OrganizationUnitId, now, null);
+        var content = new DefinitionSnapshotContentDto();
+
+        foreach (var sectionName in new[]
+                 {
+                     DefinitionSyncConsts.IngredientsSection,
+                     DefinitionSyncConsts.RecipesSection
+                 })
+        {
+            var exporter = _definitions.Find(sectionName)
+                ?? throw new InvalidOperationException($"{sectionName} başlangıç bölümü tanımlı değil.");
+            var section = await exporter.ExportAsync(context);
+            content.Sections.Add(new DefinitionSnapshotSectionDto
+            {
+                Name = sectionName,
+                RecordCount = section.RecordCount,
+                Content = section.Content
+            });
+        }
+
+        var bytes = DefinitionSnapshotSerializer.Serialize(content);
+        response.Hash = DefinitionSnapshotSerializer.ComputeHash(bytes);
+
+        if (input.BatchIndex == 0
+            && string.Equals(input.KnownHash, response.Hash, StringComparison.Ordinal))
+        {
+            response.IsUnchanged = true;
+            return response;
+        }
+
+        if (input.BatchIndex > 0
+            && !string.Equals(input.ExpectedHash, response.Hash, StringComparison.Ordinal))
+        {
+            response.ResetRequired = true;
+            response.BatchIndex = 0;
+        }
+
+        response.BatchCount = Math.Max(1,
+            (int)Math.Ceiling(bytes.Length / (double)DefinitionSyncConsts.MaxBatchBytes));
+
+        if (response.BatchIndex >= response.BatchCount)
+        {
+            response.ResetRequired = true;
+            response.BatchIndex = 0;
+        }
+
+        var offset = response.BatchIndex * DefinitionSyncConsts.MaxBatchBytes;
+        var length = Math.Min(DefinitionSyncConsts.MaxBatchBytes, bytes.Length - offset);
+        response.Content = bytes.Skip(offset).Take(length).ToArray();
+
+        return response;
+    }
+
+    private DefinitionSyncBatchDto NotAccepted(bool isRevoked) => new()
+    {
+        Accepted = false,
+        IsRevoked = isRevoked,
+        ProtocolVersion = DefinitionSyncConsts.ProtocolVersion,
+        ServerTime = Clock.Now
+    };
+}

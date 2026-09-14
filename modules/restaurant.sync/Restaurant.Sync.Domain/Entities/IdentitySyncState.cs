@@ -34,6 +34,10 @@ namespace Restaurant.Sync.Entities
         /// </summary>
         public DateTime? LastSyncedVersion { get; private set; }
 
+        public Guid? FeedGeneration { get; private set; }
+
+        public long? LastAppliedSequence { get; private set; }
+
         public DateTime? LastAttemptAt { get; private set; }
 
         /// <summary>Son BAŞARILI senkron. İptal gecikmesi bundan ölçülür.</summary>
@@ -64,6 +68,24 @@ namespace Restaurant.Sync.Entities
             }
 
             LastSyncedVersion = version;
+            LastAttemptAt = now;
+            LastSuccessAt = now;
+            LastError = null;
+            ConsecutiveFailureCount = 0;
+        }
+
+        public void RecordFeedSuccess(DateTime now, Guid generation, long sequence)
+        {
+            if (FeedGeneration.HasValue && FeedGeneration.Value == generation &&
+                LastAppliedSequence.HasValue && sequence < LastAppliedSequence.Value)
+            {
+                throw new BusinessException(SyncErrorCodes.IdentitySequenceWentBackwards)
+                    .WithData("Current", LastAppliedSequence.Value)
+                    .WithData("Incoming", sequence);
+            }
+
+            FeedGeneration = generation;
+            LastAppliedSequence = sequence;
             LastAttemptAt = now;
             LastSuccessAt = now;
             LastError = null;

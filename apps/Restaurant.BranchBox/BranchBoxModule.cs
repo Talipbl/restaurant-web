@@ -249,6 +249,18 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHttpClient(HttpConfigurationSyncClient.HttpClientName);
         context.Services.AddHostedService<ConfigurationSyncWorker>();
 
+        // bkz. REST-327 - hammadde tanımı ve reçete ailelerinin sürekli tam aynası.
+        context.Services.Configure<DefinitionSyncOptions>(definitionOptions =>
+        {
+            configuration.GetSection(DefinitionSyncOptions.SectionName).Bind(definitionOptions);
+            definitionOptions.TenantId = boxOptions.TenantId;
+            definitionOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
+            definitionOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
+        });
+
+        context.Services.AddHttpClient(HttpDefinitionSyncClient.HttpClientName);
+        context.Services.AddHostedService<DefinitionSyncWorker>();
+
         ConfigureBootstrap(context, boxOptions, cloudOptions);
     }
 

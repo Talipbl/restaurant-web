@@ -37,6 +37,24 @@ public class InventorySettingDefinitionProvider : SettingDefinitionProvider
 
         context.Add(
             new SettingDefinition(
+                InventorySettings.CaptureFrozenConsumptionPlans,
+                defaultValue: "false",
+                displayName: L("Setting:CaptureFrozenConsumptionPlans"),
+                isVisibleToClients: false
+            )
+        );
+
+        context.Add(
+            new SettingDefinition(
+                InventorySettings.UseFrozenConsumptionPlans,
+                defaultValue: "false",
+                displayName: L("Setting:UseFrozenConsumptionPlans"),
+                isVisibleToClients: false
+            )
+        );
+
+        context.Add(
+            new SettingDefinition(
                 InventorySettings.PriceDeviationWarningThreshold,
                 defaultValue: "10",
                 displayName: L("Setting:PriceDeviationWarningThreshold"),

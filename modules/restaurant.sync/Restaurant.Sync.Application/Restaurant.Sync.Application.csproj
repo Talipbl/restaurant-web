@@ -46,4 +46,8 @@
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Restaurant.Sync.Tests" />
+  </ItemGroup>
+
 </Project>

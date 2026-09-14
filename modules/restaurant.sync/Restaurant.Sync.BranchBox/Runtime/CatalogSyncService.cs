@@ -5,10 +5,12 @@ using Microsoft.Extensions.Options;
 using Restaurant.Shared.Data;
 using Restaurant.Devices.Identity;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.ChangeFeed;
 using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
@@ -95,13 +97,13 @@ namespace Restaurant.Sync.Runtime
 
             while (pages < _options.MaxPagesPerRun && !cancellationToken.IsCancellationRequested)
             {
-                var since = await ReadLastVersionAsync();
+                var cursor = await ReadCursorAsync();
 
                 Dtos.CatalogSnapshotDto page;
 
                 try
                 {
-                    page = await FetchAsync(since, cancellationToken);
+                    page = await FetchAsync(cursor.Version, cursor.Generation, cursor.Sequence, cancellationToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -144,12 +146,13 @@ namespace Restaurant.Sync.Runtime
             return CatalogSyncResult.Succeeded(totalApplied, pages, hasMore);
         }
 
-        private async Task<Dtos.CatalogSnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken)
+        private async Task<Dtos.CatalogSnapshotDto> FetchAsync(DateTime? since, Guid? generation,
+            long? sequence, CancellationToken cancellationToken)
         {
             using var scope = _scopeFactory.CreateScope();
             var client = scope.ServiceProvider.GetRequiredService<ICatalogSyncClient>();
 
-            return await client.FetchAsync(since, cancellationToken);
+            return await client.FetchAsync(since, generation, sequence, cancellationToken);
         }
 
         private async Task<int> ApplyAndAdvanceAsync(Dtos.CatalogSnapshotDto snapshot, CancellationToken cancellationToken)
@@ -160,9 +163,31 @@ namespace Restaurant.Sync.Runtime
                 var clock = provider.GetRequiredService<IClock>();
                 var state = await GetOrCreateStateAsync(provider);
 
+                if (snapshot.UsesChangeFeed && IsAlreadyAppliedOrValidateFeedPage(state, snapshot))
+                {
+                    return 0;
+                }
+
                 var applied = await applier.ApplyAsync(snapshot, cancellationToken);
 
-                state.RecordSuccess(clock.Now, snapshot.Version);
+                if (snapshot.UsesChangeFeed)
+                {
+                    var inbox = provider.GetRequiredService<IRepository<SyncChangeFeedInbox, Guid>>();
+                    foreach (var change in snapshot.Changes)
+                    {
+                        if (!await inbox.AnyAsync(x => x.FeedEntryId == change.Id, cancellationToken: cancellationToken))
+                        {
+                            await inbox.InsertAsync(new SyncChangeFeedInbox(Guid.NewGuid(), state.TenantId,
+                                state.OrganizationUnitId, SyncChangeFeedChannel.Catalog, change.Id,
+                                change.Sequence, clock.Now), autoSave: false, cancellationToken);
+                        }
+                    }
+                    state.RecordFeedSuccess(clock.Now, snapshot.FeedGeneration!.Value, snapshot.ToSequence!.Value);
+                }
+                else
+                {
+                    state.RecordSuccess(clock.Now, snapshot.Version);
+                }
 
                 var repository = provider.GetRequiredService<IRepository<CatalogSyncState, Guid>>();
                 await repository.UpdateAsync(state, autoSave: true);
@@ -171,14 +196,52 @@ namespace Restaurant.Sync.Runtime
             });
         }
 
-        private async Task<DateTime?> ReadLastVersionAsync()
+        private async Task<SyncCursor> ReadCursorAsync()
         {
             return await InScopeAsync(async provider =>
             {
                 var state = await FindStateAsync(provider);
-
-                return state?.LastSyncedVersion;
+                return new SyncCursor(state?.LastSyncedVersion, state?.FeedGeneration, state?.LastAppliedSequence);
             });
+        }
+
+        private static bool IsAlreadyAppliedOrValidateFeedPage(
+            CatalogSyncState state, Dtos.CatalogSnapshotDto snapshot)
+        {
+            if (!snapshot.FeedGeneration.HasValue || !snapshot.ToSequence.HasValue)
+            {
+                throw new BusinessException(SyncErrorCodes.CatalogFeedGap);
+            }
+
+            var current = state.LastAppliedSequence ?? 0;
+            if (state.FeedGeneration == snapshot.FeedGeneration && snapshot.ToSequence.Value <= current)
+            {
+                return true;
+            }
+
+            if (snapshot.IsFullSnapshot)
+            {
+                return false;
+            }
+
+            if (!state.FeedGeneration.HasValue || state.FeedGeneration != snapshot.FeedGeneration)
+            {
+                throw new BusinessException(SyncErrorCodes.CatalogFeedGap);
+            }
+
+            var sequences = snapshot.Changes
+                .Where(x => x.Sequence > current)
+                .Select(x => x.Sequence)
+                .OrderBy(x => x)
+                .ToList();
+            if (sequences.Count == 0 || sequences[0] != current + 1 ||
+                sequences[^1] != snapshot.ToSequence.Value ||
+                sequences.Where((sequence, index) => index > 0 && sequence != sequences[index - 1] + 1).Any())
+            {
+                throw new BusinessException(SyncErrorCodes.CatalogFeedGap);
+            }
+
+            return false;
         }
 
         private async Task RecordFailureAsync(string error)
@@ -247,6 +310,8 @@ namespace Restaurant.Sync.Runtime
             }
         }
     }
+
+    internal sealed record SyncCursor(DateTime? Version, Guid? Generation, long? Sequence);
 
     /// <summary>Bir senkron turunun sonucu; döngü beklemesini buna göre ayarlar.</summary>
     public class CatalogSyncResult

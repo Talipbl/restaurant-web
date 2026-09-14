@@ -34,6 +34,12 @@ namespace Restaurant.Sync.Entities
         /// </summary>
         public DateTime? LastSyncedVersion { get; private set; }
 
+        /// <summary>REST-328 sequence feed nesli. Null ise kutu hâlâ legacy timestamp yolundadır.</summary>
+        public Guid? FeedGeneration { get; private set; }
+
+        /// <summary>Projection ve inbox ile aynı transaction'da uygulanan son feed sırası.</summary>
+        public long? LastAppliedSequence { get; private set; }
+
         /// <summary>Son deneme (başarılı ya da değil). "Bulutla en son ne zaman konuştuk" sorusu.</summary>
         public DateTime? LastAttemptAt { get; private set; }
 
@@ -70,6 +76,24 @@ namespace Restaurant.Sync.Entities
             }
 
             LastSyncedVersion = version;
+            LastAttemptAt = now;
+            LastSuccessAt = now;
+            LastError = null;
+            ConsecutiveFailureCount = 0;
+        }
+
+        public void RecordFeedSuccess(DateTime now, Guid generation, long sequence)
+        {
+            if (FeedGeneration.HasValue && FeedGeneration.Value == generation &&
+                LastAppliedSequence.HasValue && sequence < LastAppliedSequence.Value)
+            {
+                throw new BusinessException(SyncErrorCodes.CatalogSequenceWentBackwards)
+                    .WithData("Current", LastAppliedSequence.Value)
+                    .WithData("Incoming", sequence);
+            }
+
+            FeedGeneration = generation;
+            LastAppliedSequence = sequence;
             LastAttemptAt = now;
             LastSuccessAt = now;
             LastError = null;

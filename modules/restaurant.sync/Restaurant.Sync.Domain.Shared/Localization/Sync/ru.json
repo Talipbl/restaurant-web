@@ -44,6 +44,18 @@
     "Sync:CutoverAuthorization:AlreadyOpen": "Для этого контроллера уже есть открытое разрешение на переход",
     "Sync:CutoverAuthorization:BranchNotAccessible": "У вас нет прав выдавать разрешение на переход для этого филиала",
     "Setting:CutoverAuthorizationLifetimeInHours": "Срок действия разрешения на переход (часы)",
-    "Setting:ConfigurationSyncEnabled": "Непрерывная синхронизация конфигурации включена"
+    "Setting:ConfigurationSyncEnabled": "Непрерывная синхронизация конфигурации включена",
+    "Setting:DefinitionSyncEnabled": "Непрерывная синхронизация рецептов и торговых определений включена",
+    "Sync:Definition:Rejected": "Синхронизация рецептов и определений отклонена",
+    "Sync:Definition:HashMismatch": "Хэш снимка рецептов и определений не совпадает",
+    "Sync:Definition:SnapshotChanged": "Снимок изменился во время загрузки; загрузку нужно начать заново",
+    "Sync:Definition:VersionWentBackwards": "Версия снимка рецептов и определений уменьшилась",
+    "Sync:Definition:SectionMissing": "В снимке рецептов и определений отсутствует раздел '{Section}'",
+    "Setting:CatalogChangeFeedEnabled": "Синхронизация каталога через change-feed включена",
+    "Setting:IdentityChangeFeedEnabled": "Синхронизация идентификации через change-feed включена",
+    "Sync:Catalog:SequenceWentBackwards": "Последовательность каталога уменьшилась",
+    "Sync:Catalog:FeedGap": "В потоке изменений каталога возник разрыв хранения; требуется полная синхронизация",
+    "Sync:Identity:SequenceWentBackwards": "Последовательность идентификации уменьшилась",
+    "Sync:Identity:FeedGap": "В потоке изменений идентификации возник разрыв хранения; требуется полная синхронизация"
   }
 }

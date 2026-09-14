@@ -44,6 +44,18 @@
     "Sync:CutoverAuthorization:AlreadyOpen": "This box already has an open cutover authorization",
     "Sync:CutoverAuthorization:BranchNotAccessible": "You are not allowed to approve a cutover for this branch",
     "Setting:CutoverAuthorizationLifetimeInHours": "Cutover authorization lifetime (hours)",
-    "Setting:ConfigurationSyncEnabled": "Continuous configuration sync enabled"
+    "Setting:ConfigurationSyncEnabled": "Continuous configuration sync enabled",
+    "Setting:DefinitionSyncEnabled": "Continuous recipe and sales definition sync enabled",
+    "Sync:Definition:Rejected": "Recipe and definition sync was rejected",
+    "Sync:Definition:HashMismatch": "Recipe and definition snapshot hash does not match",
+    "Sync:Definition:SnapshotChanged": "The snapshot changed while downloading and must be restarted",
+    "Sync:Definition:VersionWentBackwards": "Recipe and definition snapshot version moved backwards",
+    "Sync:Definition:SectionMissing": "Recipe and definition snapshot section '{Section}' is missing",
+    "Setting:CatalogChangeFeedEnabled": "Catalog change-feed sync enabled",
+    "Setting:IdentityChangeFeedEnabled": "Identity change-feed sync enabled",
+    "Sync:Catalog:SequenceWentBackwards": "Catalog feed sequence moved backwards",
+    "Sync:Catalog:FeedGap": "The catalog change feed has a retention gap; a full sync is required",
+    "Sync:Identity:SequenceWentBackwards": "Identity feed sequence moved backwards",
+    "Sync:Identity:FeedGap": "The identity change feed has a retention gap; a full sync is required"
   }
 }

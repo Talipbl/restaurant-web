@@ -230,6 +230,18 @@ public class SyncTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IConfigurationSyncClient>(
             serviceProvider => serviceProvider.GetRequiredService<ConfigurationSync.FakeConfigurationSyncClient>()));
 
+        // bkz. REST-327 - reçete/tanım kanalı; HTTP yerine kontrollü parça cevapları kullanılır.
+        Configure<Runtime.DefinitionSyncOptions>(options =>
+        {
+            options.TenantId = null;
+            options.OrganizationUnitId = SyncTestData.BranchId;
+            options.CloudBaseUrl = "https://sync.test";
+        });
+
+        context.Services.AddSingleton<DefinitionSync.FakeDefinitionSyncClient>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IDefinitionSyncClient>(
+            serviceProvider => serviceProvider.GetRequiredService<DefinitionSync.FakeDefinitionSyncClient>()));
+
         Configure<SyncCommandOptions>(options =>
         {
             options.Enabled = true;

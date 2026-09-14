@@ -3,6 +3,7 @@ using Restaurant.Shared.Enums;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using Volo.Abp.Auditing;
 
 namespace Restaurant.Sync.Dtos
 {
@@ -13,13 +14,14 @@ namespace Restaurant.Sync.Dtos
     /// Kiracı ve şube istekte TAŞINMAZ: kutunun bulut kaydından okunur. İstemcinin söylediğine
     /// güvenmek, çalınmış bir kutu sırrıyla başka şubenin kataloğunu çekmeye kapı açardı.
     /// </summary>
-    public class CatalogSyncRequestDto
+    public class CatalogSyncRequestDto : ISyncChangeFeedRequest
     {
         [Required]
         public Guid BoxId { get; set; }
 
         /// <summary>Kutunun kimlik sırrı; provizyonda bir kez verilir, bulutta yalnızca hash'i durur.</summary>
         [Required]
+        [DisableAuditing]
         public string Credential { get; set; } = string.Empty;
 
         /// <summary>
@@ -28,6 +30,10 @@ namespace Restaurant.Sync.Dtos
         /// kadar geriye alır - bkz. <see cref="CatalogSnapshotDto.Version"/>.
         /// </summary>
         public DateTime? Since { get; set; }
+
+        public Guid? FeedGeneration { get; set; }
+
+        public long? AfterSequence { get; set; }
     }
 
     /// <summary>
@@ -42,7 +48,7 @@ namespace Restaurant.Sync.Dtos
     /// bir kampanya şubede sonsuza dek uygulanmaya devam ederdi.
     /// </para>
     /// </summary>
-    public class CatalogSnapshotDto
+    public class CatalogSnapshotDto : ISyncChangeFeedResponse
     {
         /// <summary>Kutu tanındı mı. False ise diğer alanlar anlamsızdır ve listeler boştur.</summary>
         public bool Accepted { get; set; }
@@ -72,6 +78,14 @@ namespace Restaurant.Sync.Dtos
         /// hemen tekrar çağırmalıdır. Sürüm her turda ilerlediği için döngü sonludur.
         /// </summary>
         public bool HasMore { get; set; }
+
+        public bool UsesChangeFeed { get; set; }
+        public Guid? FeedGeneration { get; set; }
+        public long? FromSequence { get; set; }
+        public long? ToSequence { get; set; }
+        public long? MinAvailableSequence { get; set; }
+        public bool ResetRequired { get; set; }
+        public List<SyncChangeFeedEnvelopeDto> Changes { get; set; } = new();
 
         public List<CatalogCategoryDto> Categories { get; set; } = new();
 

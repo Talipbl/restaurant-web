@@ -85,6 +85,50 @@ namespace Restaurant.Sync.Runtime
             return applied;
         }
 
+        public async Task<ConfigurationSnapshotDto> ReadPersistedAsync(
+            CancellationToken cancellationToken = default)
+        {
+            var key = _options.TenantId?.ToString();
+            var settingQuery = await _settingRepository.GetQueryableAsync();
+            var featureQuery = await _featureRepository.GetQueryableAsync();
+
+            var settings = await _asyncExecuter.ToListAsync(
+                settingQuery
+                    .Where(x => x.ProviderName == ConfigurationSyncConsts.TenantProviderName
+                                && x.ProviderKey == key)
+                    .Select(x => new ConfigurationSettingDto { Name = x.Name, Value = x.Value }),
+                cancellationToken);
+
+            var features = await _asyncExecuter.ToListAsync(
+                featureQuery
+                    .Where(x => x.ProviderName == ConfigurationSyncConsts.TenantProviderName
+                                && x.ProviderKey == key)
+                    .Select(x => new ConfigurationFeatureDto { Name = x.Name, Value = x.Value }),
+                cancellationToken);
+
+            var branchSecurity = await _branchSecurityRepository.FindAsync(
+                _options.OrganizationUnitId, includeDetails: false, cancellationToken);
+            var branchDay = await _branchDayRepository.FindAsync(
+                _options.OrganizationUnitId, includeDetails: false, cancellationToken);
+
+            return new ConfigurationSnapshotDto
+            {
+                Settings = settings
+                    .Where(x => ConfigurationSyncConsts.IsInScope(x.Name))
+                    .ToList(),
+                Features = features,
+                BranchSecurity = branchSecurity == null
+                    ? null
+                    : new ConfigurationBranchSecurityDto
+                    {
+                        InactivityLockTimeoutMinutes = branchSecurity.InactivityLockTimeoutMinutes
+                    },
+                BranchDay = branchDay == null
+                    ? null
+                    : new ConfigurationBranchDayDto { DayStartHour = branchDay.DayStartHour }
+            };
+        }
+
         /// <summary>
         /// Kiracı düzeyi ayarların aynası.
         ///

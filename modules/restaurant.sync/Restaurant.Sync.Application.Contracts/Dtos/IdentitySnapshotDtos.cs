@@ -13,7 +13,7 @@ namespace Restaurant.Sync.Dtos
     /// güvenmek, çalınmış bir kutu sırrıyla başka şubenin KULLANICI listesini indirmeye kapı
     /// açardı — kataloğa göre çok daha ağır bir sızıntı.
     /// </summary>
-    public class IdentitySyncRequestDto
+    public class IdentitySyncRequestDto : ISyncChangeFeedRequest
     {
         [Required]
         public Guid BoxId { get; set; }
@@ -29,6 +29,10 @@ namespace Restaurant.Sync.Dtos
         /// (bkz. <see cref="IdentitySnapshotDto.Roles"/>).
         /// </summary>
         public DateTime? Since { get; set; }
+
+        public Guid? FeedGeneration { get; set; }
+
+        public long? AfterSequence { get; set; }
     }
 
     /// <summary>
@@ -49,7 +53,7 @@ namespace Restaurant.Sync.Dtos
     /// İkisi de küçük olduğu için her turda bütün gönderilir ve kutu yereli AYNALAR.
     /// </para>
     /// </summary>
-    public class IdentitySnapshotDto
+    public class IdentitySnapshotDto : ISyncChangeFeedResponse
     {
         /// <summary>Kutu tanındı mı. False ise diğer alanlar anlamsızdır ve listeler boştur.</summary>
         public bool Accepted { get; set; }
@@ -73,6 +77,14 @@ namespace Restaurant.Sync.Dtos
         /// çağırır.
         /// </summary>
         public bool HasMore { get; set; }
+
+        public bool UsesChangeFeed { get; set; }
+        public Guid? FeedGeneration { get; set; }
+        public long? FromSequence { get; set; }
+        public long? ToSequence { get; set; }
+        public long? MinAvailableSequence { get; set; }
+        public bool ResetRequired { get; set; }
+        public List<SyncChangeFeedEnvelopeDto> Changes { get; set; } = new();
 
         public List<IdentityUserSnapshotDto> Users { get; set; } = new();
 

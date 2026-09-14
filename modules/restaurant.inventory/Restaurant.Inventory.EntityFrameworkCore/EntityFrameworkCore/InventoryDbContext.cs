@@ -34,6 +34,8 @@ public class InventoryDbContext : OrganizationUnitFilteredDbContext<InventoryDbC
 
     public DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
 
+    public DbSet<OrderLineConsumptionPlan> OrderLineConsumptionPlans { get; set; }
+
     public InventoryDbContext(DbContextOptions<InventoryDbContext> options)
         : base(options)
     {

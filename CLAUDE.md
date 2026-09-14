@@ -293,6 +293,16 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   stok tarafı (`ProductConsumptionResolver`) `Contains` sorgusuyla küme kullandığı için bir kez
   düşüyordu. "Bilinçli özellik mi?" sorusunun en hızlı cevabı: aynı girdiyi tüketen DİĞER alt
   sistemi oku.
+- **Açık siparişin reçetesini fire anında yeniden çözme.** Merkez reçeteyi satır eklendikten
+  sonra değiştirirse aynı sipariş farklı stok sonucu üretir. Satır ekleme anında reçete
+  sürümlerini ve modifier uygulanmış nihai tüketimi `OrderLineConsumptionPlan` içinde dondur;
+  önce üretim bayrağını aç, kullanım bayrağını eski açık satırlar boşalmadan açma
+  (REST-327, `DEFINITION-SYNC.md`).
+- **`SaveChangesInterceptor`, EF bulk/ham SQL yazımlarını görmez.** REST-328 katalog/kimlik
+  outbox'ı tracked entity yazımlarını aynı transaction'da yakalar; `ExecuteUpdate`,
+  `ExecuteDelete` veya ham SQL ile yeni bir üretim yolu açarsan değişiklik sessizce feed dışı
+  kalır. Böyle bir yol ya tracked yazıma dönmeli ya aynı transaction'a açık outbox sinyali
+  eklemelidir (`modules/restaurant.sync/CHANGE-FEED.md`).
 - **Guard'ı atlayan bayrak, guard'ın İÇİNDEKİ her kuralı atlar.** `overrideBranchFreeze` adı
   "stok dondurmayı atla" diyordu ama `EnsureStockOperationsAllowedAsync` çağrısının tamamını
   atlıyordu — yani cutover kilidini ve şubenin sahipliğini de. Sayım onayı bu bayrakla çağrıldığı

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Sync.ChangeFeed;
 using Restaurant.Sync.Entities;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -157,6 +158,18 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Sync_ConfigurationSyncStates_TenantId_OrganizationUnitId");
         });
 
+        builder.Entity<DefinitionSyncState>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "DefinitionSyncStates", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.LastError).HasMaxLength(DefinitionSyncStateConsts.MaxErrorLength);
+            b.Property(x => x.AppliedHash).HasMaxLength(DefinitionSyncStateConsts.MaxHashLength);
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_Sync_DefinitionSyncStates_TenantId_OrganizationUnitId");
+        });
+
         builder.Entity<SyncCommand>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "Commands", SyncDbProperties.DbSchema);
@@ -181,6 +194,66 @@ public static class SyncDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.Seq })
                 .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Status_Seq");
+        });
+
+        builder.Entity<SyncChangeOutbox>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "ChangeOutboxes", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Channel).HasConversion<int>().IsRequired();
+            b.Property(x => x.Operation).HasConversion<int>().IsRequired();
+            b.Property(x => x.ProjectionKind).HasMaxLength(SyncChangeFeedConsts.MaxProjectionKindLength).IsRequired();
+            b.Property(x => x.LeaseOwner).HasMaxLength(SyncChangeFeedConsts.MaxLeaseOwnerLength);
+            b.HasIndex(x => new { x.ProcessedAt, x.LeaseExpiresAt, x.OccurredAt })
+                .HasDatabaseName("IX_Sync_ChangeOutboxes_Pending");
+            b.HasIndex(x => new { x.TenantId, x.Channel, x.ProjectionKind, x.ProjectionId });
+        });
+
+        builder.Entity<SyncChangeFeedStream>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "ChangeFeedStreams", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Channel).HasConversion<int>().IsRequired();
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Channel })
+                .IsUnique().HasFilter(null)
+                .HasDatabaseName("IX_Sync_ChangeFeedStreams_TenantId_OU_Channel");
+        });
+
+        builder.Entity<SyncChangeFeedEntry>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "ChangeFeedEntries", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Channel).HasConversion<int>().IsRequired();
+            b.Property(x => x.Operation).HasConversion<int>().IsRequired();
+            b.Property(x => x.ProjectionKind).HasMaxLength(SyncChangeFeedConsts.MaxProjectionKindLength).IsRequired();
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Channel, x.Sequence })
+                .IsUnique().HasFilter(null)
+                .HasDatabaseName("IX_Sync_ChangeFeedEntries_Stream_Sequence");
+            b.HasIndex(x => new { x.OutboxId, x.OrganizationUnitId })
+                .IsUnique().HasFilter(null)
+                .HasDatabaseName("IX_Sync_ChangeFeedEntries_Outbox_OU");
+        });
+
+        builder.Entity<SyncChangeFeedCheckpoint>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "ChangeFeedCheckpoints", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Channel).HasConversion<int>().IsRequired();
+            b.HasIndex(x => new { x.BoxId, x.Channel })
+                .IsUnique().HasFilter(null)
+                .HasDatabaseName("IX_Sync_ChangeFeedCheckpoints_Box_Channel");
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Channel, x.LastAcknowledgedSequence });
+        });
+
+        builder.Entity<SyncChangeFeedInbox>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "ChangeFeedInboxes", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Channel).HasConversion<int>().IsRequired();
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Channel, x.FeedEntryId })
+                .IsUnique().HasFilter(null)
+                .HasDatabaseName("IX_Sync_ChangeFeedInboxes_Entry");
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Channel, x.Sequence });
         });
     }
 }

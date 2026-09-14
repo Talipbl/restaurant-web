@@ -102,6 +102,9 @@
     "ReceivedAt": "Дата приёмки",
     "WithinDays": "Порог (дней)",
     "Inventory:BatchNumberRequiredWhenExpirationDateSet": "При указании срока годности номер партии обязателен.",
-    "Setting:ExpirationWarningDays": "Порог предупреждения о сроке годности (дней)"
+    "Setting:ExpirationWarningDays": "Порог предупреждения о сроке годности (дней)",
+    "Setting:CaptureFrozenConsumptionPlans": "Фиксировать планы расхода для новых строк заказа",
+    "Setting:UseFrozenConsumptionPlans": "Использовать зафиксированные планы расхода для строк заказа",
+    "Inventory:OrderLineConsumptionPlanMissing": "Для строки '{OrderLineId}' заказа '{OrderId}' отсутствует план расхода"
   }
 }

@@ -90,6 +90,9 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<StockBatch> StockBatches { get; set; }
     public DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
 
+    /// <summary>REST-327 açık sipariş satırlarının dondurulmuş tüketim planları.</summary>
+    public DbSet<OrderLineConsumptionPlan> OrderLineConsumptionPlans { get; set; }
+
     public DbSet<OrderEntity> Orders { get; set; }
     public DbSet<OrderOwnershipTransfer> OrderOwnershipTransfers { get; set; }
     public DbSet<OrderSequenceEntity> OrderSequences { get; set; }
@@ -138,9 +141,17 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     /// <summary>bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
     public DbSet<ConfigurationSyncState> ConfigurationSyncStates { get; set; }
 
+    /// <summary>bkz. REST-327 - reçete/tanım kanalının kutu tarafı durumu.</summary>
+    public DbSet<DefinitionSyncState> DefinitionSyncStates { get; set; }
+
     /// <summary>Şube satış mutasyonlarının atomik komut outbox'ı; bulut veritabanında boş kalır.</summary>
     public DbSet<SyncCommand> SyncCommands { get; set; }
     public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
+    public DbSet<SyncChangeOutbox> SyncChangeOutboxes { get; set; }
+    public DbSet<SyncChangeFeedStream> SyncChangeFeedStreams { get; set; }
+    public DbSet<SyncChangeFeedEntry> SyncChangeFeedEntries { get; set; }
+    public DbSet<SyncChangeFeedCheckpoint> SyncChangeFeedCheckpoints { get; set; }
+    public DbSet<SyncChangeFeedInbox> SyncChangeFeedInboxes { get; set; }
     public DbSet<SyncException> SyncExceptions { get; set; }
 
     /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>

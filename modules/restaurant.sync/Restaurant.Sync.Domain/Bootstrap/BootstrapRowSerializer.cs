@@ -213,6 +213,10 @@ public static class BootstrapRowSerializer
                     dbContext.ChangeTracker.DetectChanges();
                     var ownedEntry = dbContext.Entry(owned);
 
+                    // Mevcut bir köke, paketten açık kimlikle gelen yeni owned çocuk EF
+                    // tarafından Modified algılanabilir. Satır veritabanında yoksa UPDATE
+                    // sıfır satır etkiler ve sahte bir eşzamanlılık hatası üretir.
+                    ownedEntry.State = EntityState.Added;
                     ApplyValues(ownedEntry, child);
                     ReplaceOwned(dbContext, ownedEntry, child);
                 }

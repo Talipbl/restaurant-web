@@ -16,5 +16,12 @@ namespace Restaurant.Sync.Runtime
     {
         /// <returns>Uygulanan (yazılan + silinen) satır sayısı; log ve ölçüm için.</returns>
         Task<int> ApplyAsync(ConfigurationSnapshotDto snapshot, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Uygulama sonrasında kalıcı depodaki gerçek yapılandırmayı yeniden okur. Hash doğrulaması
+        /// gelen DTO üzerinde yapılırsa applier'ın atladığı veya yanlış yazdığı bir alan tespit
+        /// edilemez; bu görünüm doğrulamanın bağımsız tarafıdır.
+        /// </summary>
+        Task<ConfigurationSnapshotDto> ReadPersistedAsync(CancellationToken cancellationToken = default);
     }
 }

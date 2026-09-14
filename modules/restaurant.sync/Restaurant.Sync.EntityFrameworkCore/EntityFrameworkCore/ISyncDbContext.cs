@@ -15,8 +15,16 @@ public interface ISyncDbContext : IEfCoreDbContext
     /// <summary>bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
     DbSet<ConfigurationSyncState> ConfigurationSyncStates { get; }
 
+    /// <summary>bkz. REST-327 - reçete/tanım kanalının kutu tarafı durumu.</summary>
+    DbSet<DefinitionSyncState> DefinitionSyncStates { get; }
+
     DbSet<SyncCommand> SyncCommands { get; }
     DbSet<SyncCommandInbox> SyncCommandInboxes { get; }
+    DbSet<SyncChangeOutbox> SyncChangeOutboxes { get; }
+    DbSet<SyncChangeFeedStream> SyncChangeFeedStreams { get; }
+    DbSet<SyncChangeFeedEntry> SyncChangeFeedEntries { get; }
+    DbSet<SyncChangeFeedCheckpoint> SyncChangeFeedCheckpoints { get; }
+    DbSet<SyncChangeFeedInbox> SyncChangeFeedInboxes { get; }
     DbSet<SyncException> SyncExceptions { get; }
 
     /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>

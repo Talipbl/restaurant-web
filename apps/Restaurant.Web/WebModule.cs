@@ -22,6 +22,8 @@ using Restaurant.Recipes.Permissions;
 using Restaurant.Recipes.Web.Menus;
 using Restaurant.Devices;
 using Restaurant.Sync;
+using Restaurant.Sync.EntityFrameworkCore.ChangeFeed;
+using Restaurant.Sync.Application.ChangeFeed;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
@@ -735,6 +737,13 @@ public class WebModule : AbpModule
             {
                 configurationContext.UseSqlServer();
             });
+            // REST-328 producer yalnız bulutta çalışır. Aynı WebDbContext'i kullanan BranchBox'a
+            // eklenmez; aksi hâlde inen snapshot yeniden buluta gidecek bir outbox üretirdi.
+            options.Configure<WebDbContext>(configurationContext =>
+            {
+                configurationContext.DbContextOptions.AddInterceptors(
+                    new SyncChangeOutboxCaptureInterceptor());
+            });
         });
 
         Configure<AbpDataFilterOptions>(options =>
@@ -811,5 +820,7 @@ public class WebModule : AbpModule
 
         // Doğrulanmış özel alan adlarının günlük yeniden kontrolü.
         context.AddBackgroundWorkerAsync<TenantDomainRecheckWorker>().GetAwaiter().GetResult();
+        context.AddBackgroundWorkerAsync<SyncChangeFeedProjectorWorker>().GetAwaiter().GetResult();
+        context.AddBackgroundWorkerAsync<SyncChangeFeedRetentionWorker>().GetAwaiter().GetResult();
     }
 }

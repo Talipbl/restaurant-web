@@ -125,9 +125,21 @@ namespace Restaurant.Order.Services
 
             await EnsureProductAvailableForSaleAsync(input.ProductVariantId, order.OrganizationUnitId);
 
-            await _orderManager.AddLineAsync(order, input.ProductVariantId, input.Quantity, input.SelectedModifierOptionIds);
+            var addedLine = await _orderManager.AddLineAsync(
+                order, input.ProductVariantId, input.Quantity, input.SelectedModifierOptionIds);
             await _orderManager.RecalculateCampaignDiscountsAsync(order);
             await _orderRepository.UpdateAsync(order, autoSave: true);
+
+            // Stok modülü bu olayla satırın reçete/modifier tüketimini aynı UoW içinde dondurur.
+            await _localEventBus.PublishAsync(new OrderLineAddedEto
+            {
+                OrderId = order.Id,
+                OrganizationUnitId = order.OrganizationUnitId,
+                OrderLineId = addedLine.Id,
+                ProductVariantId = addedLine.ProductVariantId,
+                SelectedModifierOptionIds = addedLine.SelectedModifiers
+                    .Select(x => x.ModifierOptionId).ToList()
+            }, onUnitOfWorkComplete: false);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
         }

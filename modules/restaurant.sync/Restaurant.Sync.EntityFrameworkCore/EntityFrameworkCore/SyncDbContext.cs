@@ -19,8 +19,15 @@ public class SyncDbContext : OrganizationUnitFilteredDbContext<SyncDbContext>, I
 
     public DbSet<ConfigurationSyncState> ConfigurationSyncStates { get; set; }
 
+    public DbSet<DefinitionSyncState> DefinitionSyncStates { get; set; }
+
     public DbSet<SyncCommand> SyncCommands { get; set; }
     public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
+    public DbSet<SyncChangeOutbox> SyncChangeOutboxes { get; set; }
+    public DbSet<SyncChangeFeedStream> SyncChangeFeedStreams { get; set; }
+    public DbSet<SyncChangeFeedEntry> SyncChangeFeedEntries { get; set; }
+    public DbSet<SyncChangeFeedCheckpoint> SyncChangeFeedCheckpoints { get; set; }
+    public DbSet<SyncChangeFeedInbox> SyncChangeFeedInboxes { get; set; }
     public DbSet<SyncException> SyncExceptions { get; set; }
 
     public DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; set; }

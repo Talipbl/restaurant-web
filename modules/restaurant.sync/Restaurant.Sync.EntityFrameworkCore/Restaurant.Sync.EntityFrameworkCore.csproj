@@ -19,4 +19,8 @@
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Restaurant.Sync.Tests" />
+  </ItemGroup>
+
 </Project>

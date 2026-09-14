@@ -41,6 +41,11 @@ namespace Restaurant.Sync.Runtime
 
         public async Task<CatalogSnapshotDto> FetchAsync(
             DateTime? since, CancellationToken cancellationToken = default)
+            => await FetchAsync(since, null, null, cancellationToken);
+
+        public async Task<CatalogSnapshotDto> FetchAsync(
+            DateTime? since, Guid? feedGeneration, long? afterSequence,
+            CancellationToken cancellationToken = default)
         {
             if (!_options.IsConfigured)
             {
@@ -62,7 +67,9 @@ namespace Restaurant.Sync.Runtime
             {
                 BoxId = identity.BoxId,
                 Credential = identity.Credential,
-                Since = since
+                Since = since,
+                FeedGeneration = feedGeneration,
+                AfterSequence = afterSequence
             };
 
             var response = await client.PostAsJsonAsync(

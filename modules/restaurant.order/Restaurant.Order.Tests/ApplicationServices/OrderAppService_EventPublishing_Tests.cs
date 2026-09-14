@@ -37,6 +37,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
     private readonly IRepository<OrderEntity, Guid> _orderRepository;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
+    private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
     private readonly ILocalEventBus _localEventBus;
 
     public OrderAppService_EventPublishing_Tests()
@@ -47,6 +48,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         _orderRepository = GetRequiredService<IRepository<OrderEntity, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
         _productVariantRepository = GetRequiredService<IRepository<ProductVariant, Guid>>();
+        _productOrganizationUnitRepository = GetRequiredService<IRepository<ProductOrganizationUnit, Guid>>();
         _localEventBus = GetRequiredService<ILocalEventBus>();
     }
 
@@ -92,6 +94,42 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         order.AddLine(resolvedProductId, quantity: 1, unitPrice: 25m, taxRate: 0);
         await _orderRepository.InsertAsync(order, autoSave: true);
         return order;
+    }
+
+    [Fact]
+    public async Task AddLineAsync_Should_Publish_OrderLineAddedEto_With_Persisted_Line_Id()
+    {
+        OrderLineAddedEto? captured = null;
+        using var subscription = _localEventBus.Subscribe<OrderLineAddedEto>(e =>
+        {
+            captured = e;
+            return Task.CompletedTask;
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var variantId = await CreateProductAsync();
+            var branchProduct = new ProductOrganizationUnit(Guid.NewGuid(), variantId, branch.Id);
+            branchProduct.Enable();
+            await _productOrganizationUnitRepository.InsertAsync(
+                branchProduct, autoSave: true);
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+            await _orderRepository.InsertAsync(order, autoSave: true);
+
+            await _orderAppService.AddLineAsync(order.Id, new AddOrderLineDto
+            {
+                ProductVariantId = variantId,
+                Quantity = 2m
+            });
+
+            captured.ShouldNotBeNull();
+            captured!.OrderId.ShouldBe(order.Id);
+            captured.OrganizationUnitId.ShouldBe(branch.Id);
+            captured.ProductVariantId.ShouldBe(variantId);
+            captured.OrderLineId.ShouldBeGreaterThan(0);
+            captured.SelectedModifierOptionIds.ShouldBeEmpty();
+        });
     }
 
     [Fact]

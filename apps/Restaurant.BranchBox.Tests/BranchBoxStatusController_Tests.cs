@@ -46,6 +46,13 @@ public class BranchBoxStatusController_Tests
         }
     }
 
+    private class FakeDefinitionFreshnessProvider : IDefinitionFreshnessProvider
+    {
+        public DefinitionFreshnessDto Result { get; set; } = new();
+
+        public Task<DefinitionFreshnessDto> GetAsync() => Task.FromResult(Result);
+    }
+
     /// <summary>
     /// bkz. REST-319 - varsayılan olarak aktive edilmiş bir kutuyu taklit eder; aktivasyon
     /// bekleyen hâli <see cref="Identity"/> değiştirilerek kurulur, provizyonlanmamış kutu için
@@ -153,10 +160,25 @@ public class BranchBoxStatusController_Tests
             }
         };
 
+        var definitionFreshnessProvider = new FakeDefinitionFreshnessProvider
+        {
+            Result = new DefinitionFreshnessDto
+            {
+                HasEverSynced = true,
+                LastSuccessAt = now.AddMinutes(-3),
+                LastAttemptAt = now.AddMinutes(-3),
+                Age = TimeSpan.FromMinutes(3),
+                IsStale = false,
+                AppliedHash = "definitions123",
+                DefinitionVersion = now.AddMinutes(-3)
+            }
+        };
+
         var controller = new BranchBoxStatusController(
             commandMetricsProvider,
             catalogFreshnessProvider,
             configurationFreshnessProvider,
+            definitionFreshnessProvider,
             clock,
             new FakeBranchBoxIdentityStore(),
             new FakeBootstrapProgressProvider());
@@ -170,6 +192,9 @@ public class BranchBoxStatusController_Tests
         result.ConfigurationHash.ShouldBe("abc123");
         result.ConfigurationVersion.ShouldBe(now.AddMinutes(-2));
         result.IsConfigurationStale.ShouldBeFalse();
+        result.DefinitionHash.ShouldBe("definitions123");
+        result.DefinitionVersion.ShouldBe(now.AddMinutes(-3));
+        result.IsDefinitionStale.ShouldBeFalse();
         result.PendingCommandCount.ShouldBe(0);
         result.OldestPendingCommandAgeSeconds.ShouldBeNull();
         result.IsCatalogStale.ShouldBeFalse();
@@ -237,6 +262,7 @@ public class BranchBoxStatusController_Tests
             commandMetricsProvider,
             catalogFreshnessProvider,
             configurationFreshnessProvider,
+            new FakeDefinitionFreshnessProvider(),
             clock,
             new FakeBranchBoxIdentityStore(),
             new FakeBootstrapProgressProvider());
@@ -249,6 +275,32 @@ public class BranchBoxStatusController_Tests
         result.OldestPendingCommandAgeSeconds.ShouldBe(300);
         result.LastError.ShouldNotBeNull();
         result.LastError.ShouldContain("Connection refused");
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_WhenConfigurationSyncFailed_Returns_CloudDisconnected()
+    {
+        var configuration = new FakeConfigurationFreshnessProvider
+        {
+            Result = new ConfigurationFreshnessDto
+            {
+                ConsecutiveFailureCount = 1,
+                LastError = "Yapılandırma özeti uyuşmuyor"
+            }
+        };
+        var controller = new BranchBoxStatusController(
+            new FakeSyncCommandMetricsProvider(),
+            new FakeCatalogFreshnessProvider(),
+            configuration,
+            new FakeDefinitionFreshnessProvider(),
+            new FakeBranchBoxClock(),
+            new FakeBranchBoxIdentityStore(),
+            new FakeBootstrapProgressProvider());
+
+        var result = await controller.GetStatusAsync();
+
+        result.IsCloudConnected.ShouldBeFalse();
+        result.LastError.ShouldBe("Yapılandırma özeti uyuşmuyor");
     }
 
     /// <summary>
@@ -282,6 +334,7 @@ public class BranchBoxStatusController_Tests
             new FakeSyncCommandMetricsProvider(),
             new FakeCatalogFreshnessProvider(),
             new FakeConfigurationFreshnessProvider(),
+            new FakeDefinitionFreshnessProvider(),
             new FakeBranchBoxClock(),
             identityStore,
             new FakeBootstrapProgressProvider());
@@ -314,6 +367,7 @@ public class BranchBoxStatusController_Tests
             new FakeSyncCommandMetricsProvider(),
             new FakeCatalogFreshnessProvider(),
             new FakeConfigurationFreshnessProvider(),
+            new FakeDefinitionFreshnessProvider(),
             new FakeBranchBoxClock(),
             new FakeBranchBoxIdentityStore(),
             progress);

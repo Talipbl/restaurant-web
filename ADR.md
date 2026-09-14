@@ -394,6 +394,44 @@ Uygulama `ISettingManager`/`IFeatureManager` üzerinden yapılır, repository il
 ayarları dağıtık önbellekten okuyor ve satırı doğrudan yazmak veritabanını doğru, kutunun
 **davranışını** eski bırakırdı. Ayrıntı: `modules/restaurant.sync/CONFIGURATION-SYNC.md`.
 
+### Reçete ve tanım kutuya sürekli TAM AYNA olarak iner (REST-327)
+
+Aktif kutunun hammadde tanımı, birim/dönüşüm/alerjen bilgisi, uygulanabilir reçete ilişkileri
+ve bütün `RecipeVersion` geçmişi ayrı `/api/sync/definitions` kanalından iner. Kanal,
+bootstrap'ın EF-metadata satır biçimini yeniden kullanır; 512 KiB parçalar, snapshot SHA-256
+özeti ve devam çağrısındaki beklenen özet ile kaynak değişimini algılar. Tüm parçalar ve özet
+doğrulanmadan hiçbir şey uygulanmaz; tanım/reçete aynası ile watermark aynı transaction'dadır.
+Tam ayna her başarılı turu full-resync yaptığı için ayrıca tombstone/change-feed tablosu
+kurulmadı.
+
+Stok bakiyesi ve hareketleri bu kanalın dışında, şubenin tek-yazar alanında kalır. Product'ın
+modifier/bileşen bağları REST-325 katalog snapshot'ındadır; bu tablolara ikinci bir writer
+kurulması reddedildi ve sürekli katalog değişiklik akışı REST-328'e bırakıldı.
+
+Açık siparişin stok sonucu reçete değişiminden etkilenmez: Inventory, satır ekleme yerel
+olayında kullanılan reçete sürümleriyle modifier uygulanmış nihai tüketimi
+`OrderLineConsumptionPlan` olarak dondurur. Üretim ve tüketim ayrı, varsayılan kapalı
+`Inventory.CaptureFrozenConsumptionPlans` / `Inventory.UseFrozenConsumptionPlans`
+ayarlarıyla iki aşamada açılır; eksik planda güncel reçeteye sessiz dönüş yoktur.
+Cross-module backfill yerine rollout öncesi eski açık satırların boşalması beklenir.
+Ayrıntı: `modules/restaurant.sync/DEFINITION-SYNC.md`.
+
+### Katalog ve kimlik deltaları transactional change-feed'dir (REST-328)
+
+Katalog ve kimlikte `LastModificationTime` taraması kalıcı ana yol olmaktan çıkarıldı. Bulut
+`WebDbContext`, ilgili iş yazımıyla aynı transaction'a payload'sız `SyncChangeOutbox` sinyali
+ekler; böylece ABP identity ve doğrudan repository yolları AppService'e manuel çağrı eklemeye
+bağlı kalmaz. Worker sinyali kutu şubelerine fan-out eder ve tenant + OU + kanal başına kalıcı,
+monoton sequence üretir. Kutuda projection uygulaması, kalıcı inbox ve cursor aynı
+transaction'dadır; tekrar no-op, boşluk/retention aşımı/farklı nesil tam snapshot'tır.
+
+Outbox gövde ve sır taşımaz; PIN/PIN hash/credential yalnız doğrulanmış snapshot yanıtında yer
+alır ve auditing dışındadır. Mevcut tenant'lar deterministik bir baseline reset sinyaliyle
+idempotent backfill edilir. Retention yalnız aktif kutuların tamamının onayladığı, en az 30
+günlük satırları siler. Katalog ve kimlik bayrakları ayrı ve varsayılan kapalıdır; legacy
+timestamp yolu rollout/rollback için korunur. Yapılandırma ve reçete/tanım kanalları tam ayna
+olarak kalır. Ayrıntı: `modules/restaurant.sync/CHANGE-FEED.md`.
+
 ### Kutu kimliği iptali (revoke)
 
 Kutu provizyonda buluttan bir kimlik alır. **Revoke**, bu kimliğin bulut tarafında iptal
@@ -635,6 +673,8 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-12 | **Cutover onayının yaşam döngüsü.** Bir kutu için tek açık onay bulunur; onay yalnız erişilebilen şube için verilebilir (`IOrganizationUnitScopeProvider`). Önkoşul (açık sipariş/kasa/gün) onay anında DEĞİL `prepare` anında kontrol edilir: gerçek akış "müdür öğleden sonra onaylar, gece geçiş yapılır" ve önkoşulu onaya bağlamak pencereyi gereksiz daraltırdı. `prepare` onayı ürettiği pakete bağlar; teknik nedenle üretilen yeni paket aynı onayı yeniden bağlar (kiracıyı her denemede yeniden onaya çağırmak geçişi imkânsız kılardı); aktivasyon onayı **tüketir** ve onay bir daha kullanılamaz. Pakete bağlanmış onay, tüketilene veya açıkça geri alınana kadar YAŞAR — süre yalnız yeni bir geçiş BAŞLATMAYI engeller; aksi hâlde kilitli şube + süresi dolmuş onay, yalnız acil müdahaleyle çıkılan bir kilitlenme olurdu. Süre koda gömülmez, ayardır (REST-322) | Kabul |
 | 2026-09-13 | **Katalog başlangıç paketinden çıkarıldı; mevcut katalog snapshot kanalı ilk kurulum kanalı oldu.** `ProductComponent`, `ModifierIngredientDelta` ve ürün-modifiye bağları snapshot sözleşmesine ve kutu uygulayıcısına eklendi; katalog kanalı son sayfaya ulaşmadan Ready verilmez. Aynı veriyi hem materyalize paketten hem canlı snapshot'tan taşımak reddedildi: iki yazma yolu kapsam ve sıra açısından ayrışıyor, kutudaki mevcut katalogla bootstrap satır importu çakışabiliyordu. `ProductCostSnapshot` katalog tanımı değildir; salt okunur maliyet geçmişi için başlangıç paketindeki ayrı, opsiyonel ve 12 aylık `CostSnapshots` bölümü olarak kalır. | Kabul |
 | 2026-09-12 | **Host/kiracı yüzeyleri AYRI uygulama servisleri ve AYRI rota önekleri olur (uygulama kararı).** Host uçları `api/host/...` altında toplandı: kutunun LAN'a açtığı beyaz liste ÖNEK eşlemesiyle çalıştığı için (`ApiAllowListMiddleware`), host yürütmesinin kutuda açılması böylece önek düzeyinde imkânsız olur — aynı controller'ı kiracı önekine koymak, beyaz listeye bir gün eklenen tek bir satırın host yönetimini şube LAN'ına açması demekti. Host uçları kutu kaydını `IMultiTenant` filtresi kapalıyken bulur, sonra işi `CurrentTenant.Change(box.TenantId)` bloğunda yapar; filtreyi kapalı bırakmak ikincil okumaların (şube adı, `BranchOperationState`) yanlış kiracıdan gelmesi olurdu. Denetim izindeki **actor tarafı** `ICurrentUser`'ın kendi kiracı talebinden okunur, `ICurrentTenant`'tan DEĞİL: host uçları işi kiracı bağlamında yaptığı için ambient kiracıya bakan bir kural host eylemlerini "kiracı" diye kaydederdi (REST-322) | Kabul |
+| 2026-09-13 | **Reçete/hammadde tanımları ayrı, parçalı bir tam ayna kanalından iner.** IngredientDefinition ve uygulanabilir Recipe/RecipeVersion ailesi bootstrap'ın EF satır biçimiyle taşınır; snapshot hash'i ile 512 KiB parçalar tamamen doğrulanmadan uygulanmaz, watermark aynı transaction'da ilerler. Stok/lot/hareket şubenin, product modifier/bileşen ilişkileri katalog kanalının yazarlığında kalır. Açık satırın stok sonucu `OrderLineConsumptionPlan` ile satır ekleme anında dondurulur; kullanım bayrağı eski açık satırlar boşaldıktan sonra açılır (REST-327; ayrıntı `modules/restaurant.sync/DEFINITION-SYNC.md`) | Kabul |
+| 2026-09-14 | **Katalog ve kimlik deltaları payload'sız transactional change-feed kullanır.** İş yazımı ve outbox aynı transaction'dadır; tenant + OU + kanal sequence'i bulutta kalıcıdır. Kutu projection + inbox + cursor'ı atomik uygular; tekrar no-op, boşluk/retention aşımı tam snapshot'tır. PIN materyali outbox/feed/audit'e girmez. İki kanal ayrı, varsayılan kapalı tenant bayraklarıyla açılır; timestamp yolu rollback için korunur. Yapılandırma ve tanım/reçete tam ayna kalır (REST-328; ayrıntı `modules/restaurant.sync/CHANGE-FEED.md`) | Kabul |
 
 ## Bilinen tutarsızlıklar
 

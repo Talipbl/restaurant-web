@@ -62,7 +62,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
             "kolayca tüm kiracıyı çeker, filtre elle yazılır.");
 
         Required<Setting>("Settings", BootstrapScopeFilter.Manual, sequence: 30, atomicGroup: 1,
-            "Bugün HİÇBİR senkron kanalında taşınmıyor; yalnız şubede davranış değiştiren anahtarlar seçilir.");
+            "Başlangıçta ve REST-326 sürekli yapılandırma aynasında aynı kapsam sabitiyle taşınır.");
 
         Required<FeatureValue>("Features", BootstrapScopeFilter.Manual, sequence: 40, atomicGroup: 1,
             "Kiracı seviyesi feature değerleri; Settings ile aynı gerekçe.");
@@ -277,6 +277,27 @@ public class BootstrapSectionRegistry : ISingletonDependency
         // "uyguladım" saymasına yol açardı; kanal ilk turunda zaten tam snapshot çeker.
         Excluded<ConfigurationSyncState>(
             "Kutu kendi durumunu tutar; uygulanmış özet kopyalanırsa kutu uygulamadığı yapılandırmayı güncel sanır.");
+
+        Excluded<DefinitionSyncState>(
+            "Kutu reçete/tanım watermark'ını yerelde üretir; buluttan taşınmaz.");
+
+        Excluded<SyncChangeOutbox>(
+            "REST-328 bulut-local transactional outbox altyapısı; payload içermez ama kutuya kopyalanmaz.");
+
+        Excluded<SyncChangeFeedStream>(
+            "REST-328 bulut-local tenant/şube/kanal sayacı; bootstrap verisi değildir.");
+
+        Excluded<SyncChangeFeedEntry>(
+            "REST-328 bulut-local tekrar okunabilir teslim günlüğü; kutuya yalnız HTTP sözleşmesiyle gider.");
+
+        Excluded<SyncChangeFeedCheckpoint>(
+            "REST-328 bulut-local kutu acknowledgement kaydı; başlangıç paketine giremez.");
+
+        Excluded<SyncChangeFeedInbox>(
+            "REST-328 kutu-local idempotency kaydı; başka kutudan veya buluttan taşınamaz.");
+
+        Excluded<OrderLineConsumptionPlan>(
+            "Dondurulmuş tüketim planı sipariş satırıyla yerelde üretilir; geçmiş gerçekleri stok hareketlerinde kalır.");
 
         Excluded<BranchBoxLoginAuditLog>(
             "Bulut denetim geçmişi; kutu kendi izini üretir.");

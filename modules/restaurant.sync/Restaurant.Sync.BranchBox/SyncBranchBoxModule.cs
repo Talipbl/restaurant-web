@@ -12,6 +12,8 @@ using Volo.Abp.FeatureManagement;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.Modularity;
 using Restaurant.Sync.Outbox;
+using Restaurant.Inventory.EntityFrameworkCore;
+using Restaurant.Recipes.EntityFrameworkCore;
 
 namespace Restaurant.Sync;
 
@@ -34,6 +36,8 @@ namespace Restaurant.Sync;
     // Masalar Order'da; ayrıca kutu, Order'ın katalog sürümü dikişini kendi sağlayıcısıyla
     // değiştiriyor (bkz. BranchBoxCatalogVersionProvider).
     typeof(OrderEntityFrameworkCoreModule),
+    typeof(InventoryEntityFrameworkCoreModule),
+    typeof(RecipeEntityFrameworkCoreModule),
     // bkz. REST-326 - yapılandırma aynası ayar ve feature değerlerini ISettingManager /
     // IFeatureManager üzerinden yazar (önbellek düşsün diye). Bağımlılık burada AÇIKÇA
     // yazılıyor: kutu host'u bu modülleri zaten alıyor, ama ayna bu projede yaşadığı için

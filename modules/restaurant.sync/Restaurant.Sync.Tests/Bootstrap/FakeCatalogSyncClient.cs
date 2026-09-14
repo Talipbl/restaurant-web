@@ -28,6 +28,11 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
         _pages.Enqueue(Page(hasMore));
     }
 
+    public void EnqueuePage(CatalogSnapshotDto page)
+    {
+        _pages.Enqueue(page);
+    }
+
     public Task<CatalogSnapshotDto> FetchAsync(
         DateTime? since,
         CancellationToken cancellationToken = default)

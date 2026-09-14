@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
@@ -7,6 +8,8 @@ using Restaurant.Products.Entities;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Services;
+using Restaurant.Sync.Application.ChangeFeed;
+using Restaurant.Sync.ChangeFeed;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +19,7 @@ using Volo.Abp.Auditing;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
 
 namespace Restaurant.Sync.Application.Services
 {
@@ -40,6 +44,7 @@ namespace Restaurant.Sync.Application.Services
     /// <c>LastModificationTime</c>'ı da güncellenmelidir, yoksa değişiklik kutuya hiç gitmez.
     /// </para>
     /// </summary>
+    [DisableAuditing]
     public class CatalogSyncAppService : AppService, ICatalogSyncAppService
     {
         /// <summary>
@@ -75,6 +80,8 @@ namespace Restaurant.Sync.Application.Services
         private readonly IRepository<Table, Guid> _tableRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
+        private readonly SyncChangeFeedReader _changeFeed;
+        private readonly ISettingProvider _settings;
 
         public CatalogSyncAppService(
             IRepository<BranchBox, Guid> boxRepository,
@@ -96,7 +103,9 @@ namespace Restaurant.Sync.Application.Services
             IRepository<Department, Guid> departmentRepository,
             IRepository<Table, Guid> tableRepository,
             IDataFilter dataFilter,
-            ICurrentTenant currentTenant)
+            ICurrentTenant currentTenant,
+            SyncChangeFeedReader changeFeed,
+            ISettingProvider settings)
         {
             _boxRepository = boxRepository;
             _boxManager = boxManager;
@@ -118,6 +127,8 @@ namespace Restaurant.Sync.Application.Services
             _tableRepository = tableRepository;
             _dataFilter = dataFilter;
             _currentTenant = currentTenant;
+            _changeFeed = changeFeed;
+            _settings = settings;
         }
 
         /// <summary>
@@ -152,12 +163,121 @@ namespace Restaurant.Sync.Application.Services
                 // kiracının kataloğunu açardı.
                 using (_currentTenant.Change(box.TenantId))
                 {
+                    if (await _settings.GetAsync<bool>(SyncSettings.CatalogChangeFeedEnabled))
+                    {
+                        return await BuildFeedSnapshotAsync(box, input);
+                    }
                     return await BuildSnapshotAsync(box.OrganizationUnitId, input.Since);
                 }
             }
         }
 
-        private async Task<CatalogSnapshotDto> BuildSnapshotAsync(Guid organizationUnitId, DateTime? since)
+        private async Task<CatalogSnapshotDto> BuildFeedSnapshotAsync(
+            BranchBox box, CatalogSyncRequestDto input)
+        {
+            var page = await _changeFeed.ReadAsync(box.TenantId, box.OrganizationUnitId, box.Id,
+                SyncChangeFeedChannel.Catalog, input.FeedGeneration, input.AfterSequence);
+
+            if (page.IsFullSnapshot)
+            {
+                var full = await BuildSnapshotAsync(box.OrganizationUnitId, since: null, unbounded: true);
+                ApplyFeedMetadata(full, page);
+                return full;
+            }
+
+            var snapshot = new CatalogSnapshotDto
+            {
+                Accepted = true,
+                ServerTime = Clock.Now,
+                Version = Clock.Now,
+                IsFullSnapshot = false
+            };
+
+            using (_dataFilter.Disable<ISoftDelete>())
+            {
+                var categoryIds = Ids(page, SyncChangeFeedProjectionKinds.Category);
+                var departmentIds = Ids(page, SyncChangeFeedProjectionKinds.Department);
+                var tableIds = Ids(page, SyncChangeFeedProjectionKinds.Table);
+                var modifierGroupIds = Ids(page, SyncChangeFeedProjectionKinds.ModifierGroup);
+                var productIds = Ids(page, SyncChangeFeedProjectionKinds.Product);
+                var variantIds = Ids(page, SyncChangeFeedProjectionKinds.ProductVariant);
+                var optionIds = Ids(page, SyncChangeFeedProjectionKinds.ModifierOption);
+                var menuIds = Ids(page, SyncChangeFeedProjectionKinds.Menu);
+                var campaignIds = Ids(page, SyncChangeFeedProjectionKinds.Campaign);
+
+                if (variantIds.Count > 0)
+                {
+                    var variants = await _variantRepository.GetQueryableAsync();
+                    productIds.UnionWith(await variants.Where(x => variantIds.Contains(x.Id))
+                        .Select(x => x.ProductId).ToListAsync());
+                }
+
+                if (optionIds.Count > 0)
+                {
+                    var options = await _modifierOptionRepository.GetQueryableAsync();
+                    modifierGroupIds.UnionWith(await options.Where(x => optionIds.Contains(x.Id))
+                        .Select(x => x.ModifierGroupId).ToListAsync());
+                }
+
+                var stamps = new List<DateTime>();
+                snapshot.Products = await LoadProductsAsync(box.OrganizationUnitId, null, stamps, productIds);
+
+                // Yeni bir ürün kendisinden önce kutuda bulunması gereken bağımlılıkları da taşır.
+                categoryIds.UnionWith(snapshot.Products.Select(x => x.CategoryId));
+                departmentIds.UnionWith(snapshot.Products.SelectMany(x => x.Variants)
+                    .Where(x => x.DepartmentId.HasValue).Select(x => x.DepartmentId!.Value));
+                modifierGroupIds.UnionWith(snapshot.Products.SelectMany(x => x.ModifierGroups)
+                    .Select(x => x.ModifierGroupId));
+
+                snapshot.Categories = await LoadCategoriesAsync(null, stamps, categoryIds);
+                snapshot.Departments = await LoadDepartmentsAsync(box.OrganizationUnitId, null, stamps, departmentIds);
+                snapshot.Tables = await LoadTablesAsync(box.OrganizationUnitId, null, stamps, tableIds);
+                snapshot.ModifierGroups = await LoadModifierGroupsAsync(box.OrganizationUnitId, null, stamps, modifierGroupIds);
+                snapshot.Menus = await LoadMenusAsync(box.OrganizationUnitId, null, stamps, menuIds);
+                snapshot.Campaigns = await LoadCampaignsAsync(box.OrganizationUnitId, null, stamps, campaignIds);
+
+                AddMissingTombstones(menuIds, snapshot.Menus, id => new CatalogMenuDto { Id = id, IsDeleted = true });
+                AddMissingTombstones(campaignIds, snapshot.Campaigns, id => new CatalogCampaignDto { Id = id, IsDeleted = true });
+                AddMissingTombstones(departmentIds, snapshot.Departments, id => new CatalogDepartmentDto { Id = id, IsDeleted = true });
+                AddMissingTombstones(tableIds, snapshot.Tables, id => new CatalogTableDto { Id = id, IsDeleted = true });
+            }
+
+            ApplyFeedMetadata(snapshot, page);
+            return snapshot;
+        }
+
+        private static HashSet<Guid> Ids(SyncChangeFeedPage page, string kind) =>
+            page.Entries.Where(x => x.ProjectionKind == kind).Select(x => x.ProjectionId).ToHashSet();
+
+        private static void AddMissingTombstones<T>(IEnumerable<Guid> expectedIds, List<T> rows,
+            Func<Guid, T> factory) where T : CatalogRecordDto
+        {
+            var existing = rows.Select(x => x.Id).ToHashSet();
+            rows.AddRange(expectedIds.Where(id => !existing.Contains(id)).Select(factory));
+        }
+
+        private static void ApplyFeedMetadata(CatalogSnapshotDto snapshot, SyncChangeFeedPage page)
+        {
+            snapshot.UsesChangeFeed = true;
+            snapshot.FeedGeneration = page.Generation;
+            snapshot.FromSequence = page.Entries.Count == 0 ? page.ToSequence : page.Entries[0].Sequence;
+            snapshot.ToSequence = page.ToSequence;
+            snapshot.MinAvailableSequence = page.MinAvailableSequence;
+            snapshot.ResetRequired = page.ResetRequired;
+            snapshot.HasMore = page.HasMore;
+            snapshot.Changes = page.Entries.Select(x => new SyncChangeFeedEnvelopeDto
+            {
+                Id = x.Id,
+                Sequence = x.Sequence,
+                ProjectionKind = x.ProjectionKind,
+                ProjectionId = x.ProjectionId,
+                Operation = x.Operation,
+                OccurredAt = x.OccurredAt
+            }).ToList();
+        }
+
+        private async Task<CatalogSnapshotDto> BuildSnapshotAsync(
+            Guid organizationUnitId, DateTime? since, bool unbounded = false)
         {
             var effectiveSince = since?.Subtract(OverlapWindow);
 
@@ -176,22 +296,22 @@ namespace Restaurant.Sync.Application.Services
             {
                 var stamps = new List<DateTime>();
 
-                snapshot.Categories = await LoadCategoriesAsync(effectiveSince, stamps);
-                snapshot.Departments = await LoadDepartmentsAsync(organizationUnitId, effectiveSince, stamps);
-                snapshot.Tables = await LoadTablesAsync(organizationUnitId, effectiveSince, stamps);
-                snapshot.ModifierGroups = await LoadModifierGroupsAsync(organizationUnitId, effectiveSince, stamps);
-                snapshot.Products = await LoadProductsAsync(organizationUnitId, effectiveSince, stamps);
-                snapshot.Menus = await LoadMenusAsync(organizationUnitId, effectiveSince, stamps);
-                snapshot.Campaigns = await LoadCampaignsAsync(organizationUnitId, effectiveSince, stamps);
+                snapshot.Categories = await LoadCategoriesAsync(effectiveSince, stamps, unbounded: unbounded);
+                snapshot.Departments = await LoadDepartmentsAsync(organizationUnitId, effectiveSince, stamps, unbounded: unbounded);
+                snapshot.Tables = await LoadTablesAsync(organizationUnitId, effectiveSince, stamps, unbounded: unbounded);
+                snapshot.ModifierGroups = await LoadModifierGroupsAsync(organizationUnitId, effectiveSince, stamps, unbounded: unbounded);
+                snapshot.Products = await LoadProductsAsync(organizationUnitId, effectiveSince, stamps, unbounded: unbounded);
+                snapshot.Menus = await LoadMenusAsync(organizationUnitId, effectiveSince, stamps, unbounded: unbounded);
+                snapshot.Campaigns = await LoadCampaignsAsync(organizationUnitId, effectiveSince, stamps, unbounded: unbounded);
 
-                snapshot.HasMore =
+                snapshot.HasMore = !unbounded && (
                     snapshot.Categories.Count >= MaxRecordsPerAggregate ||
                     snapshot.Departments.Count >= MaxRecordsPerAggregate ||
                     snapshot.Tables.Count >= MaxRecordsPerAggregate ||
                     snapshot.ModifierGroups.Count >= MaxRecordsPerAggregate ||
                     snapshot.Products.Count >= MaxRecordsPerAggregate ||
                     snapshot.Menus.Count >= MaxRecordsPerAggregate ||
-                    snapshot.Campaigns.Count >= MaxRecordsPerAggregate;
+                    snapshot.Campaigns.Count >= MaxRecordsPerAggregate);
 
                 // Sürüm, DÖNEN kayıtların en büyük damgasıdır; hiç kayıt yoksa sunucu saati.
                 // Her turda körlemesine sunucu saatini vermek, bu turda henüz commit edilmemiş
@@ -208,10 +328,12 @@ namespace Restaurant.Sync.Application.Services
          * ======================================== */
 
         private async Task<List<CatalogCategoryDto>> LoadCategoriesAsync(
-            DateTime? since, List<DateTime> stamps)
+            DateTime? since, List<DateTime> stamps, IReadOnlyCollection<Guid>? ids = null,
+            bool unbounded = false)
         {
             var query = await _categoryRepository.GetQueryableAsync();
-            var rows = await TakeChangedAsync(query, since);
+            if (ids != null) query = query.Where(x => ids.Contains(x.Id));
+            var rows = await TakeChangedAsync(query, since, unbounded);
 
             Collect(rows, stamps);
 
@@ -230,11 +352,13 @@ namespace Restaurant.Sync.Application.Services
         }
 
         private async Task<List<CatalogDepartmentDto>> LoadDepartmentsAsync(
-            Guid organizationUnitId, DateTime? since, List<DateTime> stamps)
+            Guid organizationUnitId, DateTime? since, List<DateTime> stamps, IReadOnlyCollection<Guid>? ids = null,
+            bool unbounded = false)
         {
             var query = await _departmentRepository.GetQueryableAsync();
+            if (ids != null) query = query.Where(x => ids.Contains(x.Id));
             var rows = await TakeChangedAsync(
-                query.Where(d => d.OrganizationUnitId == organizationUnitId), since);
+                query.Where(d => d.OrganizationUnitId == organizationUnitId), since, unbounded);
 
             Collect(rows, stamps);
 
@@ -249,11 +373,13 @@ namespace Restaurant.Sync.Application.Services
         }
 
         private async Task<List<CatalogTableDto>> LoadTablesAsync(
-            Guid organizationUnitId, DateTime? since, List<DateTime> stamps)
+            Guid organizationUnitId, DateTime? since, List<DateTime> stamps, IReadOnlyCollection<Guid>? ids = null,
+            bool unbounded = false)
         {
             var query = await _tableRepository.GetQueryableAsync();
+            if (ids != null) query = query.Where(x => ids.Contains(x.Id));
             var rows = await TakeChangedAsync(
-                query.Where(t => t.OrganizationUnitId == organizationUnitId), since);
+                query.Where(t => t.OrganizationUnitId == organizationUnitId), since, unbounded);
 
             Collect(rows, stamps);
 
@@ -270,10 +396,12 @@ namespace Restaurant.Sync.Application.Services
         }
 
         private async Task<List<CatalogModifierGroupDto>> LoadModifierGroupsAsync(
-            Guid organizationUnitId, DateTime? since, List<DateTime> stamps)
+            Guid organizationUnitId, DateTime? since, List<DateTime> stamps, IReadOnlyCollection<Guid>? ids = null,
+            bool unbounded = false)
         {
             var groupQuery = await _modifierGroupRepository.GetQueryableAsync();
-            var groups = await TakeChangedAsync(groupQuery, since);
+            if (ids != null) groupQuery = groupQuery.Where(x => ids.Contains(x.Id));
+            var groups = await TakeChangedAsync(groupQuery, since, unbounded);
 
             Collect(groups, stamps);
 
@@ -335,11 +463,14 @@ namespace Restaurant.Sync.Application.Services
         }
 
         private async Task<List<CatalogProductDto>> LoadProductsAsync(
-            Guid organizationUnitId, DateTime? since, List<DateTime> stamps)
+            Guid organizationUnitId, DateTime? since, List<DateTime> stamps, IReadOnlyCollection<Guid>? ids = null,
+            bool unbounded = false)
         {
             var productQuery = await _productRepository.GetQueryableAsync();
             var variantQuery = await _variantRepository.GetQueryableAsync();
             var componentQuery = await _componentRepository.GetQueryableAsync();
+
+            if (ids != null) productQuery = productQuery.Where(x => ids.Contains(x.Id));
 
             if (since.HasValue)
             {
@@ -355,10 +486,9 @@ namespace Restaurant.Sync.Application.Services
                     || changedProductIds.Contains(product.Id));
             }
 
+            var orderedProducts = productQuery.OrderBy(product => product.LastModificationTime ?? product.CreationTime);
             var products = await AsyncExecuter.ToListAsync(
-                productQuery
-                    .OrderBy(product => product.LastModificationTime ?? product.CreationTime)
-                    .Take(MaxRecordsPerAggregate));
+                unbounded ? orderedProducts : orderedProducts.Take(MaxRecordsPerAggregate));
 
             Collect(products, stamps);
 
@@ -485,12 +615,14 @@ namespace Restaurant.Sync.Application.Services
         }
 
         private async Task<List<CatalogMenuDto>> LoadMenusAsync(
-            Guid organizationUnitId, DateTime? since, List<DateTime> stamps)
+            Guid organizationUnitId, DateTime? since, List<DateTime> stamps, IReadOnlyCollection<Guid>? ids = null,
+            bool unbounded = false)
         {
             // OrganizationUnits ve SalesChannels OwnsMany ile kökün parçası; Include gerekmez,
             // EF onları kökle birlikte getirir.
             var menuQuery = await _menuRepository.GetQueryableAsync();
-            var menus = await TakeChangedAsync(menuQuery, since);
+            if (ids != null) menuQuery = menuQuery.Where(x => ids.Contains(x.Id));
+            var menus = await TakeChangedAsync(menuQuery, since, unbounded);
 
             Collect(menus, stamps);
 
@@ -538,10 +670,12 @@ namespace Restaurant.Sync.Application.Services
         }
 
         private async Task<List<CatalogCampaignDto>> LoadCampaignsAsync(
-            Guid organizationUnitId, DateTime? since, List<DateTime> stamps)
+            Guid organizationUnitId, DateTime? since, List<DateTime> stamps, IReadOnlyCollection<Guid>? ids = null,
+            bool unbounded = false)
         {
             var query = await _campaignRepository.GetQueryableAsync();
-            var campaigns = await TakeChangedAsync(query, since);
+            if (ids != null) query = query.Where(x => ids.Contains(x.Id));
+            var campaigns = await TakeChangedAsync(query, since, unbounded);
 
             Collect(campaigns, stamps);
 
@@ -584,7 +718,7 @@ namespace Restaurant.Sync.Application.Services
         /// kalırsa <see cref="OverlapWindow"/> bir sonraki turda onları geri getirir.
         /// </summary>
         private async Task<List<TEntity>> TakeChangedAsync<TEntity>(
-            IQueryable<TEntity> query, DateTime? since)
+            IQueryable<TEntity> query, DateTime? since, bool unbounded = false)
             where TEntity : class, IHasCreationTime, IHasModificationTime
         {
             if (since.HasValue)
@@ -594,10 +728,9 @@ namespace Restaurant.Sync.Application.Services
                 query = query.Where(e => (e.LastModificationTime ?? e.CreationTime) > sinceValue);
             }
 
+            var ordered = query.OrderBy(e => e.LastModificationTime ?? e.CreationTime);
             return await AsyncExecuter.ToListAsync(
-                query
-                    .OrderBy(e => e.LastModificationTime ?? e.CreationTime)
-                    .Take(MaxRecordsPerAggregate));
+                unbounded ? ordered : ordered.Take(MaxRecordsPerAggregate));
         }
 
         private static void Collect<TEntity>(List<TEntity> rows, List<DateTime> stamps)

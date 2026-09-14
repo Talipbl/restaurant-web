@@ -218,7 +218,11 @@ namespace Restaurant.Sync.Runtime
 
                     var applied = await applier.ApplyAsync(snapshot, cancellationToken);
 
-                    var localHash = ConfigurationSnapshotHasher.Compute(snapshot);
+                    // Gelen DTO'yu yeniden hash'lemek taşıma bütünlüğünü doğrular ama yazma
+                    // sonucunu doğrulamaz. Kalıcı kayıtlar aynı transaction içinde yeniden
+                    // okunur; applier bir alanı atlarsa watermark ilerlemez.
+                    var persisted = await applier.ReadPersistedAsync(cancellationToken);
+                    var localHash = ConfigurationSnapshotHasher.Compute(persisted);
 
                     if (!string.Equals(localHash, snapshot.Hash, StringComparison.Ordinal))
                     {
