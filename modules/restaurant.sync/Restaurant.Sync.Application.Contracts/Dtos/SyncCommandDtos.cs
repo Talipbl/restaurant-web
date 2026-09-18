@@ -46,6 +46,8 @@ public class SubmitSyncCommandDto
     public Guid? ActorUserId { get; set; }
 
     public Guid? TerminalId { get; set; }
+
+    public Guid? CausationCommandId { get; set; }
 }
 
 /// <summary>REST-299 replay uç noktasının tek komut için kabul sonucu.</summary>

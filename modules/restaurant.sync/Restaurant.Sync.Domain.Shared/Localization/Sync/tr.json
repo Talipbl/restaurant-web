@@ -56,6 +56,15 @@
     "Sync:Catalog:SequenceWentBackwards": "Katalog feed sırası geriye gitti",
     "Sync:Catalog:FeedGap": "Katalog değişiklik akışında saklama boşluğu oluştu; tam eşitleme gerekiyor",
     "Sync:Identity:SequenceWentBackwards": "Kimlik feed sırası geriye gitti",
-    "Sync:Identity:FeedGap": "Kimlik değişiklik akışında saklama boşluğu oluştu; tam eşitleme gerekiyor"
+    "Sync:Identity:FeedGap": "Kimlik değişiklik akışında saklama boşluğu oluştu; tam eşitleme gerekiyor",
+    "Setting:InventoryCommandRoutingEnabled": "BranchBox envanter komutu yönlendirmesi açık",
+    "Sync:BranchCommand:NotDeliverable": "BranchBox komutu şu anda teslim edilemez",
+    "Sync:BranchCommand:CannotBeCancelled": "BranchBox komutu bu durumdayken iptal edilemez",
+    "Sync:BranchCommand:ScopeMismatch": "BranchBox komutunun kiracı, şube veya kutu kapsamı uyuşmuyor",
+    "Sync:BranchCommand:EnvelopeConflict": "Aynı idempotency anahtarı farklı bir BranchBox komutuyla kullanılmış",
+    "Sync:BranchCommand:Unsupported": "BranchBox komut türü veya sürümü desteklenmiyor",
+    "Sync:BranchCommand:InvalidPayload": "BranchBox komut yükü geçersiz",
+    "Sync:BranchCommand:TargetUnavailable": "Şube için etkin bir BranchBox bulunamadı",
+    "Sync:BranchCommand:RoutingDisabled": "BranchBox envanter komutu yönlendirmesi bu kiracı için kapalı"
   }
 }

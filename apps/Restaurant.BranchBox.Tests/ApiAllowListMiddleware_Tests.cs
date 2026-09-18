@@ -56,17 +56,39 @@ public class ApiAllowListMiddleware_Tests
     }
 
     /// <summary>
-    /// Aynı yol YAZMAYA kapalıdır: kapsam kararı "satış + salt okunur geçmiş" (bkz. ADR.md).
-    /// Bu controller'lar okuma ve yazmayı aynı önekte topladığı için ayrım fiilden yapılıyor;
-    /// yapılmasaydı kutuda üretilen bir mal kabulünü bulut hiç görmeyecekti.
+    /// REST-329 listesinde bulunmayan yönetim yazmaları kapalı kalır.
     /// </summary>
     [Theory]
-    [InlineData("/api/inventory/stock-counts")]
-    [InlineData("/api/inventory/goods-receipts")]
     [InlineData("/api/recipes")]
-    public async Task Transferred_History_Should_Not_Be_Writable_On_BranchBox(string path)
+    [InlineData("/api/inventory/ingredients")]
+    [InlineData("/api/inventory/purchase-orders")]
+    public async Task Management_Resources_Should_Not_Be_Writable_On_BranchBox(string path)
     {
         var context = await InvokeAsync(path, HttpMethods.Post);
+
+        context.NextCalled.ShouldBeFalse();
+        context.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+    }
+
+    [Theory]
+    [InlineData("/api/inventory/goods-receipts", "POST")]
+    [InlineData("/api/inventory/stock-counts/9a92ff13-3817-47d3-a9e0-ce3bcb6d215d/approve", "POST")]
+    [InlineData("/api/inventory/stock-counts/9a92ff13-3817-47d3-a9e0-ce3bcb6d215d/lines/23f09b8f-4605-428d-b0b6-5fba95dbf442", "PUT")]
+    [InlineData("/api/inventory/stock-transfers/9a92ff13-3817-47d3-a9e0-ce3bcb6d215d/receive", "POST")]
+    public async Task Operational_Inventory_Writes_Should_Be_Allowed(string path, string method)
+    {
+        var context = await InvokeAsync(path, method);
+
+        context.NextCalled.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("/api/inventory/stock-counts/9a92ff13-3817-47d3-a9e0-ce3bcb6d215d/delete", "POST")]
+    [InlineData("/api/inventory/stock-transfers/9a92ff13-3817-47d3-a9e0-ce3bcb6d215d/receive/extra", "POST")]
+    [InlineData("/api/inventory/goods-receipts", "DELETE")]
+    public async Task Unlisted_Inventory_Writes_Should_Remain_Closed(string path, string method)
+    {
+        var context = await InvokeAsync(path, method);
 
         context.NextCalled.ShouldBeFalse();
         context.StatusCode.ShouldBe(StatusCodes.Status404NotFound);

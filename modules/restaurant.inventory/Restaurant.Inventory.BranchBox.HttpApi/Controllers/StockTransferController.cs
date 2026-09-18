@@ -10,15 +10,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Stok transferlerinin OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
-    /// için. Yazma fiilleri <c>StockTransferAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
-    ///
-    /// <para>
-    /// Kutuda stok YAZMASI yoktur: bu uçların hiçbiri <c>[SyncCommand]</c> taşımıyor,
-    /// yani şubede üretilen belge buluta hiç gitmez. Şubede fiilen gerçekleşen stok
-    /// işlemlerinin kutuya taşınması REST-329'un konusudur.
-    /// </para>
+    /// Stok transferi geçmişini ve REST-329 operasyonel create/send/receive/cancel akışlarını
+    /// yayınlar. Yazmalar aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
@@ -49,5 +42,19 @@ namespace Restaurant.Inventory.Controllers
         {
             return await _stockTransferAppService.GetListAsync(input);
         }
+
+        [HttpPost]
+        public Task<StockTransferDto> CreateAsync([FromBody] CreateStockTransferDto input) =>
+            _stockTransferAppService.CreateAsync(input);
+
+        [HttpPost("{id}/send")]
+        public Task<StockTransferDto> SendAsync(Guid id) => _stockTransferAppService.SendAsync(id);
+
+        [HttpPost("{id}/receive")]
+        public Task<StockTransferDto> ReceiveAsync(Guid id, [FromBody] ReceiveStockTransferDto input) =>
+            _stockTransferAppService.ReceiveAsync(id, input);
+
+        [HttpPost("{id}/cancel")]
+        public Task<StockTransferDto> CancelAsync(Guid id) => _stockTransferAppService.CancelAsync(id);
     }
 }

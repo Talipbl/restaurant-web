@@ -88,7 +88,7 @@ public class SyncCommandRecorder : ISyncCommandRecorder, ITransientDependency
                 .MaxAsync(x => (long?)x.Seq, cancellationToken) ?? 0;
         var description = _descriptor.Describe(invocation, attribute, previous);
         uow.Items[key] = seq;
-        var occurredAt = ReplayContext.GetOperationTime(_clock);
+        var occurredAt = BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(_clock);
 
         var command = new SyncCommand(
             _guidGenerator.Create(),
@@ -106,6 +106,11 @@ public class SyncCommandRecorder : ISyncCommandRecorder, ITransientDependency
         {
             TenantId = _currentTenant.Id
         };
+
+        if (BranchCommandExecutionContext.Current is { } branchCommand)
+        {
+            command.SetCausation(branchCommand.CommandId);
+        }
 
         // autoSave bilinçli olarak false: domain değişikliği ve outbox outer ABP UoW'nin aynı
         // commit'inde kalır. Burada ayrı UoW açmak atomiklik garantisini yok ederdi.

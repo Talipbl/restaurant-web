@@ -37,6 +37,9 @@ public class SyncCommand : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiO
 
     public Guid? TerminalId { get; private set; }
 
+    /// <summary>Bu replay kaydını üreten bulut→kutu komutu; yerel işlemlerde null.</summary>
+    public Guid? CausationCommandId { get; private set; }
+
     public SyncCommandStatus Status { get; private set; }
 
     public int RetryCount { get; private set; }
@@ -97,6 +100,13 @@ public class SyncCommand : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiO
     public bool IsClaimable(DateTime now) =>
         Status is SyncCommandStatus.Pending or SyncCommandStatus.Failed ||
         Status == SyncCommandStatus.Sending && LeaseExpiresAt.HasValue && LeaseExpiresAt <= now;
+
+    public void SetCausation(Guid commandId)
+    {
+        if (commandId == Guid.Empty)
+            throw new ArgumentException("Causation command id boş olamaz.", nameof(commandId));
+        CausationCommandId = commandId;
+    }
 
     public void Claim(string leaseOwner, DateTime now, TimeSpan leaseDuration)
     {

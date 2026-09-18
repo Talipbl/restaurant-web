@@ -223,17 +223,24 @@ konuştuğu ikinci bir host çalışır: `Restaurant.BranchBox`. Akış:
 **terminal tarayıcısı → LAN → kutu (SPA + API + yerel DB + cihaz adaptörleri) →
 cihaz**. Kutu ayrıca buluta senkronlanır (REST-293).
 
-### Offline kapsamı: satış + salt okunur geçmiş
+### Offline kapsamı: satış + şube stok operasyonları + geçmiş
 
 **REST-319 ile revize edildi.** Önceki karar (2026-09-03) "offline kapsamı yalnızca
 satış" diyordu; kutuda yalnızca son N günün verisi duracaktı. Bu, kutunun buluttan
 bağımsız şube çalışma noktası olması hedefini karşılamıyordu: şube geçmiş bir adisyonu
 ya da kasa hareketini görmek için buluta gitmek zorunda kalıyordu.
 
-Çevrimdışı **yazan** tek akış hâlâ satıştır. Buna ek olarak şubenin kendi geçmişi —
-sipariş, ödeme, kasa oturumu, iş günü, stok hareketi, reçete — kutuda **salt okunur**
-bulunur ve bulut kapalıyken açılabilir. Geçmiş kayıtlar kutuda değiştirilemez; geçişten
-sonraki yeni operasyonların tek yazarı kutudur.
+REST-329 ile şubede fiziksel olarak gerçekleşen mal kabul, sayım, üretim, manuel stok
+hareketi, tedarikçi iadesi ve transfer yaşam döngüsü de kutuda yazılabilir. Bunlar katalog
+ve reçete yönetimi değildir; kutu yerel transaction ile olgusal kaydı ve sync outbox'ı
+birlikte yazar. Bulut portalından gelen aynı operasyon ise doğrudan bulut DB'ye yazılmaz:
+aktif kutuya kalıcı bir komut bırakılır, kutu aktör/yetki/şube kapsamını yeniden doğrulayarak
+uygular ve oluşan normal sync komutunu buluta replay eder. Komut inbox'ı idempotency sağlar;
+bulut komutu ancak replay aynı transaction'da kabul edilince tamamlanmış sayar.
+
+Şubenin kendi geçmişi — sipariş, ödeme, kasa oturumu, iş günü, stok hareketi, reçete —
+kutuda bulunur ve bulut kapalıyken açılabilir. Geçmiş kayıtlar doğrudan düzenlenemez;
+geçişten sonraki operasyonel olguların tek yazarı kutudur.
 
 Sınırlar:
 
@@ -300,8 +307,8 @@ hiç gitmiyor ve iki veritabanı kalıcı olarak ayrışıyordu.
 | `Restaurant.Product.HttpApi` | Katalog yönetimi (`*AdminController`) | Yalnızca bulut |
 | `Restaurant.Order.BranchBox.HttpApi` | Offline satış, masa okuma, aktarılan geçmişin raporları | Kutu **ve** bulut |
 | `Restaurant.Order.HttpApi` | Masa tanımlama, sahiplik yönetimi | Yalnızca bulut |
-| `Restaurant.Inventory.BranchBox.HttpApi` | Stok geçmişi, hammadde/tedarikçi tanımı ve maliyet raporu OKUMA | Kutu **ve** bulut |
-| `Restaurant.Inventory.HttpApi` | Mal kabul, sayım, transfer, üretim, satınalma, alerjen, ayar, sipariş önerisi | Yalnızca bulut |
+| `Restaurant.Inventory.BranchBox.HttpApi` | Stok geçmişi ve rapor okuma; mal kabul, sayım, transfer, üretim, manuel hareket ve tedarikçi iadesi operasyonları | Kutu **ve** bulut |
+| `Restaurant.Inventory.HttpApi` | Satınalma/tanım yönetimi, alerjen, ayar ve sipariş önerisi | Yalnızca bulut |
 | `Restaurant.Recipe.BranchBox.HttpApi` | Reçete, sürüm ve maliyet OKUMA | Kutu **ve** bulut |
 | `Restaurant.Recipe.HttpApi` | Reçete yönetimi, sürüm karşılaştırma | Yalnızca bulut |
 
@@ -674,6 +681,7 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-13 | **Katalog başlangıç paketinden çıkarıldı; mevcut katalog snapshot kanalı ilk kurulum kanalı oldu.** `ProductComponent`, `ModifierIngredientDelta` ve ürün-modifiye bağları snapshot sözleşmesine ve kutu uygulayıcısına eklendi; katalog kanalı son sayfaya ulaşmadan Ready verilmez. Aynı veriyi hem materyalize paketten hem canlı snapshot'tan taşımak reddedildi: iki yazma yolu kapsam ve sıra açısından ayrışıyor, kutudaki mevcut katalogla bootstrap satır importu çakışabiliyordu. `ProductCostSnapshot` katalog tanımı değildir; salt okunur maliyet geçmişi için başlangıç paketindeki ayrı, opsiyonel ve 12 aylık `CostSnapshots` bölümü olarak kalır. | Kabul |
 | 2026-09-12 | **Host/kiracı yüzeyleri AYRI uygulama servisleri ve AYRI rota önekleri olur (uygulama kararı).** Host uçları `api/host/...` altında toplandı: kutunun LAN'a açtığı beyaz liste ÖNEK eşlemesiyle çalıştığı için (`ApiAllowListMiddleware`), host yürütmesinin kutuda açılması böylece önek düzeyinde imkânsız olur — aynı controller'ı kiracı önekine koymak, beyaz listeye bir gün eklenen tek bir satırın host yönetimini şube LAN'ına açması demekti. Host uçları kutu kaydını `IMultiTenant` filtresi kapalıyken bulur, sonra işi `CurrentTenant.Change(box.TenantId)` bloğunda yapar; filtreyi kapalı bırakmak ikincil okumaların (şube adı, `BranchOperationState`) yanlış kiracıdan gelmesi olurdu. Denetim izindeki **actor tarafı** `ICurrentUser`'ın kendi kiracı talebinden okunur, `ICurrentTenant`'tan DEĞİL: host uçları işi kiracı bağlamında yaptığı için ambient kiracıya bakan bir kural host eylemlerini "kiracı" diye kaydederdi (REST-322) | Kabul |
 | 2026-09-13 | **Reçete/hammadde tanımları ayrı, parçalı bir tam ayna kanalından iner.** IngredientDefinition ve uygulanabilir Recipe/RecipeVersion ailesi bootstrap'ın EF satır biçimiyle taşınır; snapshot hash'i ile 512 KiB parçalar tamamen doğrulanmadan uygulanmaz, watermark aynı transaction'da ilerler. Stok/lot/hareket şubenin, product modifier/bileşen ilişkileri katalog kanalının yazarlığında kalır. Açık satırın stok sonucu `OrderLineConsumptionPlan` ile satır ekleme anında dondurulur; kullanım bayrağı eski açık satırlar boşaldıktan sonra açılır (REST-327; ayrıntı `modules/restaurant.sync/DEFINITION-SYNC.md`) | Kabul |
+| 2026-09-18 | **Aktif kutulu şubenin operasyonel stok yazarı BranchBox'tır.** Bulut portalı yazmayı doğrudan yapmaz; tenant bazlı varsayılan kapalı kanalda kalıcı `BranchCommand` kuyruğuna bırakır. Kutu açık kayıt listesinden çalıştırır, yerel inbox + domain değişikliği + normal sync outbox aynı transaction'dadır; bulut komutu causation kimlikli replay kabul edilince tamamlar. Mal kabul, sayım, üretim, manuel hareket, tedarikçi iadesi ve transfer kapsam içindedir; katalog/reçete/satınalma tanımları bulut otoritesinde kalır (REST-329). | Kabul |
 | 2026-09-14 | **Katalog ve kimlik deltaları payload'sız transactional change-feed kullanır.** İş yazımı ve outbox aynı transaction'dadır; tenant + OU + kanal sequence'i bulutta kalıcıdır. Kutu projection + inbox + cursor'ı atomik uygular; tekrar no-op, boşluk/retention aşımı tam snapshot'tır. PIN materyali outbox/feed/audit'e girmez. İki kanal ayrı, varsayılan kapalı tenant bayraklarıyla açılır; timestamp yolu rollback için korunur. Yapılandırma ve tanım/reçete tam ayna kalır (REST-328; ayrıntı `modules/restaurant.sync/CHANGE-FEED.md`) | Kabul |
 
 ## Bilinen tutarsızlıklar

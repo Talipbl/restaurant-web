@@ -70,7 +70,8 @@ public class HttpSyncCommandClient : ISyncCommandClient, ITransientDependency
             OccurredAt = command.OccurredAt,
             CatalogVersion = command.CatalogVersion,
             ActorUserId = command.ActorUserId,
-            TerminalId = command.TerminalId
+            TerminalId = command.TerminalId,
+            CausationCommandId = command.CausationCommandId
         };
 
         var client = _httpClientFactory.CreateClient(HttpClientName);

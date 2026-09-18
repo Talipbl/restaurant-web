@@ -29,6 +29,15 @@ public static class SyncErrorCodes
 
     public const string CommandAggregateIdMissing = "Sync:Command:AggregateIdMissing";
 
+    public const string BranchCommandNotDeliverable = "Sync:BranchCommand:NotDeliverable";
+    public const string BranchCommandCannotBeCancelled = "Sync:BranchCommand:CannotBeCancelled";
+    public const string BranchCommandScopeMismatch = "Sync:BranchCommand:ScopeMismatch";
+    public const string BranchCommandEnvelopeConflict = "Sync:BranchCommand:EnvelopeConflict";
+    public const string BranchCommandUnsupported = "Sync:BranchCommand:Unsupported";
+    public const string BranchCommandInvalidPayload = "Sync:BranchCommand:InvalidPayload";
+    public const string BranchCommandTargetUnavailable = "Sync:BranchCommand:TargetUnavailable";
+    public const string BranchCommandRoutingDisabled = "Sync:BranchCommand:RoutingDisabled";
+
     /// <summary>Kutunun bağlı olduğu şube çözülemedi; snapshot şube daraltması yapılamaz.</summary>
     public const string BranchBoxHasNoOrganizationUnit = "Sync:Catalog:BoxHasNoOrganizationUnit";
 

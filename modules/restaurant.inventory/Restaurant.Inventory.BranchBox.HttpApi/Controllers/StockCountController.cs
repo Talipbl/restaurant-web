@@ -10,15 +10,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Stok sayımlarının OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
-    /// için. Yazma fiilleri <c>StockCountAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
-    ///
-    /// <para>
-    /// Kutuda stok YAZMASI yoktur: bu uçların hiçbiri <c>[SyncCommand]</c> taşımıyor,
-    /// yani şubede üretilen belge buluta hiç gitmez. Şubede fiilen gerçekleşen stok
-    /// işlemlerinin kutuya taşınması REST-329'un konusudur.
-    /// </para>
+    /// Stok sayımı geçmişini ve REST-329 operasyonel sayım yaşam döngüsünü yayınlar.
+    /// Yazmalar aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
@@ -49,5 +42,22 @@ namespace Restaurant.Inventory.Controllers
         {
             return await _stockCountAppService.GetListAsync(input);
         }
+
+        [HttpPost]
+        public Task<StockCountDto> CreateAsync([FromBody] CreateStockCountDto input) => _stockCountAppService.CreateAsync(input);
+
+        [HttpPost("{id}/start")]
+        public Task<StockCountDto> StartAsync(Guid id) => _stockCountAppService.StartAsync(id);
+
+        [HttpPut("{id}/lines/{ingredientId}")]
+        public Task<StockCountDto> SetLineActualQuantityAsync(Guid id, Guid ingredientId,
+            [FromBody] SetStockCountLineActualQuantityDto input) =>
+            _stockCountAppService.SetLineActualQuantityAsync(id, ingredientId, input);
+
+        [HttpPost("{id}/approve")]
+        public Task<StockCountDto> ApproveAsync(Guid id) => _stockCountAppService.ApproveAsync(id);
+
+        [HttpPost("{id}/cancel")]
+        public Task<StockCountDto> CancelAsync(Guid id) => _stockCountAppService.CancelAsync(id);
     }
 }

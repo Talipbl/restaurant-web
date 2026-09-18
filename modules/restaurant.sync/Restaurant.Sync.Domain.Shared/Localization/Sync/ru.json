@@ -56,6 +56,15 @@
     "Sync:Catalog:SequenceWentBackwards": "Последовательность каталога уменьшилась",
     "Sync:Catalog:FeedGap": "В потоке изменений каталога возник разрыв хранения; требуется полная синхронизация",
     "Sync:Identity:SequenceWentBackwards": "Последовательность идентификации уменьшилась",
-    "Sync:Identity:FeedGap": "В потоке изменений идентификации возник разрыв хранения; требуется полная синхронизация"
+    "Sync:Identity:FeedGap": "В потоке изменений идентификации возник разрыв хранения; требуется полная синхронизация",
+    "Setting:InventoryCommandRoutingEnabled": "Маршрутизация складских команд BranchBox включена",
+    "Sync:BranchCommand:NotDeliverable": "Команда BranchBox сейчас не может быть доставлена",
+    "Sync:BranchCommand:CannotBeCancelled": "Команду BranchBox нельзя отменить в текущем состоянии",
+    "Sync:BranchCommand:ScopeMismatch": "Область арендатора, филиала или устройства команды BranchBox не совпадает",
+    "Sync:BranchCommand:EnvelopeConflict": "Ключ идемпотентности уже используется другой командой BranchBox",
+    "Sync:BranchCommand:Unsupported": "Тип или версия команды BranchBox не поддерживается",
+    "Sync:BranchCommand:InvalidPayload": "Недопустимая полезная нагрузка команды BranchBox",
+    "Sync:BranchCommand:TargetUnavailable": "Для филиала не найден активный BranchBox",
+    "Sync:BranchCommand:RoutingDisabled": "Маршрутизация складских команд BranchBox отключена для этого арендатора"
   }
 }

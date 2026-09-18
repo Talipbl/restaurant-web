@@ -20,6 +20,8 @@ public interface ISyncDbContext : IEfCoreDbContext
 
     DbSet<SyncCommand> SyncCommands { get; }
     DbSet<SyncCommandInbox> SyncCommandInboxes { get; }
+    DbSet<BranchCommand> BranchCommands { get; }
+    DbSet<BranchCommandInbox> BranchCommandInboxes { get; }
     DbSet<SyncChangeOutbox> SyncChangeOutboxes { get; }
     DbSet<SyncChangeFeedStream> SyncChangeFeedStreams { get; }
     DbSet<SyncChangeFeedEntry> SyncChangeFeedEntries { get; }

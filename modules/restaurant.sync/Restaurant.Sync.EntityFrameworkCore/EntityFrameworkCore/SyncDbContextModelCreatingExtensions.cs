@@ -158,6 +158,35 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Sync_ConfigurationSyncStates_TenantId_OrganizationUnitId");
         });
 
+        builder.Entity<BranchCommand>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "BranchCommands", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.CommandName).HasMaxLength(BranchCommands.BranchCommandConsts.MaxCommandNameLength).IsRequired();
+            b.Property(x => x.IdempotencyKey).HasMaxLength(BranchCommands.BranchCommandConsts.MaxIdempotencyKeyLength).IsRequired();
+            b.Property(x => x.PayloadHash).HasMaxLength(BranchCommands.BranchCommandConsts.MaxHashLength).IsRequired();
+            b.Property(x => x.PayloadJson).IsRequired();
+            b.Property(x => x.ExpectedVersion).HasMaxLength(128);
+            b.Property(x => x.LastErrorCode).HasMaxLength(BranchCommands.BranchCommandConsts.MaxErrorCodeLength);
+            b.Property(x => x.LastErrorSummary).HasMaxLength(BranchCommands.BranchCommandConsts.MaxErrorSummaryLength);
+            b.HasIndex(x => new { x.TenantId, x.BoxId, x.Sequence }).IsUnique().HasFilter(null);
+            b.HasIndex(x => new { x.TenantId, x.BoxId, x.IdempotencyKey }).IsUnique().HasFilter(null);
+            b.HasIndex(x => new { x.TenantId, x.BoxId, x.Status, x.AvailableAt });
+        });
+
+        builder.Entity<BranchCommandInbox>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "BranchCommandInboxes", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Outcome).HasConversion<int>().IsRequired();
+            b.Property(x => x.EnvelopeHash).HasMaxLength(BranchCommands.BranchCommandConsts.MaxHashLength).IsRequired();
+            b.Property(x => x.ErrorCode).HasMaxLength(BranchCommands.BranchCommandConsts.MaxErrorCodeLength);
+            b.Property(x => x.ErrorSummary).HasMaxLength(BranchCommands.BranchCommandConsts.MaxErrorSummaryLength);
+            b.HasIndex(x => new { x.TenantId, x.BoxId, x.CommandId }).IsUnique().HasFilter(null);
+            b.HasIndex(x => new { x.TenantId, x.BoxId, x.Sequence }).IsUnique().HasFilter(null);
+        });
+
         builder.Entity<DefinitionSyncState>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "DefinitionSyncStates", SyncDbProperties.DbSchema);
@@ -194,6 +223,7 @@ public static class SyncDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.Seq })
                 .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Status_Seq");
+            b.HasIndex(x => x.CausationCommandId);
         });
 
         builder.Entity<SyncChangeOutbox>(b =>

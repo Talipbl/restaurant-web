@@ -56,6 +56,15 @@
     "Sync:Catalog:SequenceWentBackwards": "Catalog feed sequence moved backwards",
     "Sync:Catalog:FeedGap": "The catalog change feed has a retention gap; a full sync is required",
     "Sync:Identity:SequenceWentBackwards": "Identity feed sequence moved backwards",
-    "Sync:Identity:FeedGap": "The identity change feed has a retention gap; a full sync is required"
+    "Sync:Identity:FeedGap": "The identity change feed has a retention gap; a full sync is required",
+    "Setting:InventoryCommandRoutingEnabled": "BranchBox inventory command routing enabled",
+    "Sync:BranchCommand:NotDeliverable": "The BranchBox command cannot be delivered now",
+    "Sync:BranchCommand:CannotBeCancelled": "The BranchBox command cannot be cancelled in its current state",
+    "Sync:BranchCommand:ScopeMismatch": "The tenant, branch, or box scope of the BranchBox command does not match",
+    "Sync:BranchCommand:EnvelopeConflict": "The idempotency key is already used by a different BranchBox command",
+    "Sync:BranchCommand:Unsupported": "The BranchBox command type or version is not supported",
+    "Sync:BranchCommand:InvalidPayload": "The BranchBox command payload is invalid",
+    "Sync:BranchCommand:TargetUnavailable": "No active BranchBox was found for the branch",
+    "Sync:BranchCommand:RoutingDisabled": "BranchBox inventory command routing is disabled for this tenant"
   }
 }

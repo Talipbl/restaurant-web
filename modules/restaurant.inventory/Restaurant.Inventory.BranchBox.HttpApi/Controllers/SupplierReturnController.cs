@@ -11,15 +11,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Tedarikçi iadelerinin ve iade özetlerinin OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
-    /// için. Yazma fiilleri <c>SupplierReturnAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
-    ///
-    /// <para>
-    /// Kutuda stok YAZMASI yoktur: bu uçların hiçbiri <c>[SyncCommand]</c> taşımıyor,
-    /// yani şubede üretilen belge buluta hiç gitmez. Şubede fiilen gerçekleşen stok
-    /// işlemlerinin kutuya taşınması REST-329'un konusudur.
-    /// </para>
+    /// Tedarikçi iade geçmişini, özetleri ve REST-329 ile kutu otoritesine alınan iade
+    /// oluşturmayı yayınlar. Yazma aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
@@ -59,5 +52,9 @@ namespace Restaurant.Inventory.Controllers
         {
             return await _supplierReturnAppService.GetSummaryBySupplierAsync(input);
         }
+
+        [HttpPost]
+        public Task<SupplierReturnDto> CreateAsync([FromBody] CreateSupplierReturnDto input) =>
+            _supplierReturnAppService.CreateAsync(input);
     }
 }

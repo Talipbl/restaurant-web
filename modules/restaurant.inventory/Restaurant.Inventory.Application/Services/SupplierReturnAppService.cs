@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Restaurant.Shared.Sync;
 using Volo.Abp.BackgroundJobs;
 
 namespace Restaurant.Inventory.Services
@@ -98,6 +99,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.SupplierReturns.Create)]
+        [SyncCommand("CreateSupplierReturn", "SupplierReturn", AggregateIdFromResult = true)]
         public async Task<SupplierReturnDto> CreateAsync(CreateSupplierReturnDto input)
         {
             if (input.Lines.Count == 0)
@@ -145,7 +147,7 @@ namespace Restaurant.Inventory.Services
             var definitions = await LoadDefinitionsAsync(resolvedLines.Select(x => x.ReceiptLine));
 
             var supplierReturn = new SupplierReturn(
-                GuidGenerator.Create(),
+                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 goodsReceipt.Id,
                 purchaseOrder.SupplierId,
                 goodsReceipt.OrganizationUnitId,

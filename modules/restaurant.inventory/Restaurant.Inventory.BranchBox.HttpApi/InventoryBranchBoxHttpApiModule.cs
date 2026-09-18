@@ -8,8 +8,8 @@ using Volo.Abp.Modularity;
 namespace Restaurant.Inventory;
 
 /// <summary>
-/// Inventory modülünün şube kutusunda sunulabilen HTTP yüzeyi: kutuya AKTARILAN stok geçmişinin
-/// ve tanımlarının OKUNMASI (bkz. ADR.md → "Offline kapsamı: satış + salt okunur geçmiş").
+/// Inventory modülünün şube kutusunda sunulabilen HTTP yüzeyi: stok geçmişi/tanım okumaları ve
+/// REST-329 ile açıkça izin verilen operasyonel stok yazmaları.
 ///
 /// <para>
 /// Neden ayrı bir proje (REST-325): kutu <c>InventoryHttpApiModule</c>'ü bütün olarak
@@ -20,10 +20,9 @@ namespace Restaurant.Inventory;
 /// </para>
 ///
 /// <para>
-/// Kutuda stok YAZMASININ neden hiç olmadığı ayrı ve bilinçli bir karardır: bu uçların hiçbiri
-/// <c>[SyncCommand]</c> taşımıyor, yani kutuda üretilen bir mal kabulü buluta hiç gitmez.
-/// Şubede fiilen gerçekleşen stok işlemlerinin kutuya taşınması REST-329'un konusudur; o iş
-/// bitene kadar bu yüzey salt okunur kalır.
+/// Operasyonel yazmalar <c>[SyncCommand]</c> taşır ve yerel değişiklikle aynı transaction'da
+/// outbox'a alınır. Hammadde, tedarikçi, satınalma, alerjen ve ayar yönetimi bu yüzeye girmez;
+/// bunlar bulut otoritesindedir.
 /// </para>
 ///
 /// <para>

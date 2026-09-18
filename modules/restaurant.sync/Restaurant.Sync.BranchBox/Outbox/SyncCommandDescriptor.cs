@@ -1,6 +1,7 @@
 using Restaurant.Shared.Sync;
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading;
@@ -58,7 +59,7 @@ public class SyncCommandDescriptor : ISyncCommandDescriptor, ITransientDependenc
                 : JsonSerializer.SerializeToElement(pair.Value, pair.Value.GetType(), JsonOptions);
         }
 
-        var isCreate = attribute.CommandName is "CreateOrder" or "OpenCashSession" or "OpenBusinessDay";
+        var isCreate = attribute.AggregateIdFromResult;
         var expectedVersion = isCreate ? 0 : ReadProperty(invocation.ReturnValue, "OwnershipVersion") is long version ? version : 1;
         var payload = new Restaurant.Sync.Dtos.SyncInvocationPayload(
             arguments,
@@ -81,6 +82,14 @@ public class SyncCommandDescriptor : ISyncCommandDescriptor, ITransientDependenc
 
     private static Guid? ReadGuidProperty(object? value, string propertyName)
     {
+        if (value is IEnumerable enumerable && value is not string)
+        {
+            foreach (var item in enumerable)
+            {
+                return ReadGuidProperty(item, propertyName);
+            }
+            return null;
+        }
         var propertyValue = ReadProperty(value, propertyName);
         return propertyValue is Guid id ? id : null;
     }

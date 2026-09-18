@@ -22,6 +22,7 @@ using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Settings;
+using Restaurant.Shared.Sync;
 
 namespace Restaurant.Inventory.Services
 {
@@ -134,6 +135,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.ProductionOrders.Create)]
+        [SyncCommand("CreateProductionOrder", "ProductionOrder", AggregateIdFromResult = true)]
         public async Task<ProductionOrderDto> CreateAsync(CreateProductionOrderDto input)
         {
             var organizationUnitId = GetRequiredCurrentOrganizationUnitId();
@@ -155,15 +157,17 @@ namespace Restaurant.Inventory.Services
             await EnsureStockAvailableAsync(accumulator);
 
             var outputIngredient = await _inventoryManager.GetOrCreateIngredientAsync(recipe.OutputIngredientDefinitionId!.Value, organizationUnitId);
-            var productionNumber = await GenerateProductionNumberAsync(organizationUnitId);
+            var productionNumber = ReplayContext.Operation is { } replay
+                ? replay.SourceResult.GetProperty("productionNumber").GetString()!
+                : await GenerateProductionNumberAsync(organizationUnitId);
 
             var productionOrder = new ProductionOrder(
-                GuidGenerator.Create(),
+                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 organizationUnitId,
                 recipe.Id,
                 recipe.OutputIngredientDefinitionId.Value,
                 productionNumber,
-                Clock.Now,
+                BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock),
                 input.TargetQuantity,
                 input.ActualQuantity,
                 recipe.PortionUnit,

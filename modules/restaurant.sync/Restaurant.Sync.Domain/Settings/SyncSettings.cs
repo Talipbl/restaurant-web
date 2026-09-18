@@ -44,5 +44,8 @@ namespace Restaurant.Sync
         public const string CatalogChangeFeedEnabled = GroupName + ".CatalogChangeFeedEnabled";
 
         public const string IdentityChangeFeedEnabled = GroupName + ".IdentityChangeFeedEnabled";
+
+        /// <summary>REST-329 buluttan BranchBox'a envanter komutu yönlendirme anahtarı.</summary>
+        public const string InventoryCommandRoutingEnabled = GroupName + ".InventoryCommandRoutingEnabled";
     }
 }

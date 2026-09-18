@@ -23,6 +23,7 @@ using Restaurant.Shared.Organizations;
 using Restaurant.Sync;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Outbox;
+using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Runtime;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -165,6 +166,7 @@ public class BranchBoxModule : AbpModule
         ConfigureDeviceRuntime(context, options);
         ConfigureCatalogSync(context, options, cloudOptions);
         ConfigureCommandSync(context, options, cloudOptions);
+        ConfigureBranchCommands(context, options, cloudOptions);
 
         context.Services.TryAddSingleton(serviceProvider => new Security.BranchBoxCertificateProvider(
             options,
@@ -307,6 +309,25 @@ public class BranchBoxModule : AbpModule
 
         context.Services.AddHttpClient(HttpSyncCommandClient.HttpClientName);
         context.Services.AddHostedService<SyncCommandWorker>();
+    }
+
+    private void ConfigureBranchCommands(
+        ServiceConfigurationContext context,
+        BranchBoxOptions boxOptions,
+        BranchBoxCloudAgentOptions cloudOptions)
+    {
+        var configuration = context.Services.GetConfiguration();
+        context.Services.Configure<BranchCommandOptions>(commandOptions =>
+        {
+            configuration.GetSection(BranchCommandOptions.SectionName).Bind(commandOptions);
+            commandOptions.TenantId = boxOptions.TenantId;
+            commandOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
+            commandOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
+        });
+        context.Services.AddHttpClient(HttpBranchCommandClient.HttpClientName);
+        context.Services.AddSingleton<InventoryBranchCommandRegistry>();
+        context.Services.AddTransient<BranchCommandExecutionService>();
+        context.Services.AddHostedService<BranchCommandWorker>();
     }
 
     /// <summary>

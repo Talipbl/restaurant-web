@@ -155,6 +155,28 @@ namespace Restaurant.BranchBox
         };
 
         /// <summary>
+        /// REST-329 operasyonel stok yazmaları. Önek bütünü açılmaz; yalnız burada tanımlı
+        /// HTTP yöntemi ve route şablonu ikinci savunma hattından geçer.
+        /// </summary>
+        public List<BranchBoxApiOperation> AllowedApiOperations { get; set; } = new()
+        {
+            new("POST", "/api/inventory/goods-receipts"),
+            new("POST", "/api/inventory/stock-counts"),
+            new("POST", "/api/inventory/stock-counts/{id}/start"),
+            new("PUT", "/api/inventory/stock-counts/{id}/lines/{ingredientId}"),
+            new("POST", "/api/inventory/stock-counts/{id}/approve"),
+            new("POST", "/api/inventory/stock-counts/{id}/cancel"),
+            new("POST", "/api/inventory/production-orders/preview"),
+            new("POST", "/api/inventory/production-orders"),
+            new("POST", "/api/inventory/stock-transactions"),
+            new("POST", "/api/inventory/supplier-returns"),
+            new("POST", "/api/inventory/stock-transfers"),
+            new("POST", "/api/inventory/stock-transfers/{id}/send"),
+            new("POST", "/api/inventory/stock-transfers/{id}/receive"),
+            new("POST", "/api/inventory/stock-transfers/{id}/cancel")
+        };
+
+        /// <summary>
         /// Kutu açılırken TenantId ve OrganizationUnitId boşsa patlar. 
         /// <para>
         /// Bu kutu tek kiracı ve tek
@@ -179,4 +201,6 @@ namespace Restaurant.BranchBox
             }
         }
     }
+
+    public sealed record BranchBoxApiOperation(string Method, string RouteTemplate);
 }

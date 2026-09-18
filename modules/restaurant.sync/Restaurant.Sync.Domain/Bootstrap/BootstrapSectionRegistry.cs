@@ -253,6 +253,12 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<SyncCommandInbox>(
             "Buluta özgü tekilleştirme defteri.");
 
+        Excluded<BranchCommand>(
+            "Buluttan kutuya komut kuyruğu; bootstrap verisi değil, ayrı teslim kanalıdır.");
+
+        Excluded<BranchCommandInbox>(
+            "Kutunun yerel komut tekilleştirme defteri; paketten taşınmaz.");
+
         Excluded<SyncException>(
             "Buluta özgü replay hata kaydı.");
 

@@ -49,6 +49,13 @@ namespace Restaurant.Sync
                     defaultValue: "false",
                     displayName: L("Setting:IdentityChangeFeedEnabled"),
                     isVisibleToClients: false));
+
+            context.Add(
+                new SettingDefinition(
+                    SyncSettings.InventoryCommandRoutingEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:InventoryCommandRoutingEnabled"),
+                    isVisibleToClients: false));
         }
 
         private static LocalizableString L(string name)

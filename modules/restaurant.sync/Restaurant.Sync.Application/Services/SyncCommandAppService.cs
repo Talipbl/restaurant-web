@@ -25,6 +25,7 @@ using Restaurant.Shared.Sync;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
 using Restaurant.Sync.Replay;
+using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Services;
 using Volo.Abp;
 using Volo.Abp.Auditing;
@@ -94,12 +95,22 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             if (!string.Equals(hash, input.PayloadHash, StringComparison.OrdinalIgnoreCase))
                 return Reject(SyncErrorCodes.ReplayInvalidPayload);
             // Credential yenilemesi aynı komutun kimliğini değiştirmez; diğer bütün zarf alanları sabittir.
-            var envelopeHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
-            {
-                input.CommandId, input.BoxId, input.TenantId, input.OrganizationUnitId, input.Seq,
-                input.AggregateId, input.AggregateType, input.CommandName, input.PayloadVersion,
-                input.OccurredAt, input.CatalogVersion, input.ActorUserId, input.TerminalId, Hash = hash
-            })));
+            // Causation alanı olmayan eski kutuların zarf hash'i rollout sırasında değişmemeli.
+            var envelopeBytes = input.CausationCommandId.HasValue
+                ? JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    input.CommandId, input.BoxId, input.TenantId, input.OrganizationUnitId, input.Seq,
+                    input.AggregateId, input.AggregateType, input.CommandName, input.PayloadVersion,
+                    input.OccurredAt, input.CatalogVersion, input.ActorUserId, input.TerminalId,
+                    input.CausationCommandId, Hash = hash
+                })
+                : JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    input.CommandId, input.BoxId, input.TenantId, input.OrganizationUnitId, input.Seq,
+                    input.AggregateId, input.AggregateType, input.CommandName, input.PayloadVersion,
+                    input.OccurredAt, input.CatalogVersion, input.ActorUserId, input.TerminalId, Hash = hash
+                });
+            var envelopeHash = Convert.ToHexString(SHA256.HashData(envelopeBytes));
             try { return await ApplyAsync(input, envelopeHash); }
             catch (BusinessException ex)
             {
@@ -168,6 +179,17 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
         await ReleaseOwnershipAsync(input, payload.ExpectedOwnershipVersion);
         inbox.Complete(result.GetRawText(), JsonSerializer.Serialize(map), Clock.Now);
         await repository.UpdateAsync(inbox, autoSave: true);
+        if (input.CausationCommandId.HasValue)
+        {
+            var branchCommands = _services.GetRequiredService<IRepository<BranchCommand, Guid>>();
+            var branchCommand = await branchCommands.GetAsync(input.CausationCommandId.Value);
+            if (branchCommand.BoxId != input.BoxId ||
+                branchCommand.OrganizationUnitId != input.OrganizationUnitId)
+                throw new BusinessException(SyncErrorCodes.BranchCommandScopeMismatch);
+            branchCommand.ApplyOutcome(BranchCommandOutcome.Completed, Clock.Now,
+                errorCode: null, errorSummary: null, nextAttemptAt: null, replayCommandId: input.CommandId);
+            await branchCommands.UpdateAsync(branchCommand, autoSave: false);
+        }
         await uow.CompleteAsync();
         return new SubmitSyncCommandResultDto { Accepted = true };
     }
@@ -281,13 +303,13 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
         input.Seq, hash, input.PayloadJson, Clock.Now, JsonSerializer.Serialize(new
         {
             input.CommandName, input.AggregateType, input.PayloadVersion, input.OccurredAt,
-            input.CatalogVersion, input.ActorUserId, input.TerminalId
+            input.CatalogVersion, input.ActorUserId, input.TerminalId, input.CausationCommandId
         }));
 
     private static SubmitSyncCommandResultDto Reject(string error, bool permanent = true)
         => new() { Error = error, IsPermanentFailure = permanent };
 
     private static bool IsValidPayload(SyncInvocationPayload payload)
-        => payload.Arguments != null && payload.SourceResult.ValueKind == JsonValueKind.Object &&
+        => payload.Arguments != null && payload.SourceResult.ValueKind is JsonValueKind.Object or JsonValueKind.Array &&
            payload.PreviousCommittedSeq >= 0 && payload.ExpectedOwnershipVersion >= 0;
 }

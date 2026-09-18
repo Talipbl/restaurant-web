@@ -33,6 +33,8 @@
     <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.EntityFrameworkCore\Restaurant.Order.EntityFrameworkCore.csproj" />
     <!-- REST-327 tanım aynası IngredientDefinition ve Recipe ailelerini EF seviyesinde yazar. -->
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />
     <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.EntityFrameworkCore\Restaurant.Recipe.EntityFrameworkCore.csproj" />
     <!-- bkz. REST-319 - terminal/cihaz bölümü kutuda Devices şemasına yazılıyor. -->
     <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.EntityFrameworkCore\Restaurant.Device.EntityFrameworkCore.csproj" />

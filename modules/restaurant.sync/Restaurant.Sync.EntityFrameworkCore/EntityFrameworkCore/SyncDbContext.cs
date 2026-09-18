@@ -23,6 +23,8 @@ public class SyncDbContext : OrganizationUnitFilteredDbContext<SyncDbContext>, I
 
     public DbSet<SyncCommand> SyncCommands { get; set; }
     public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
+    public DbSet<BranchCommand> BranchCommands { get; set; }
+    public DbSet<BranchCommandInbox> BranchCommandInboxes { get; set; }
     public DbSet<SyncChangeOutbox> SyncChangeOutboxes { get; set; }
     public DbSet<SyncChangeFeedStream> SyncChangeFeedStreams { get; set; }
     public DbSet<SyncChangeFeedEntry> SyncChangeFeedEntries { get; set; }

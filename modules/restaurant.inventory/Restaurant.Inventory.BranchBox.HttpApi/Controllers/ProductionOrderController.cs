@@ -11,15 +11,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Üretim emirlerinin ve üretilebilir reçetelerin OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
-    /// için. Yazma fiilleri <c>ProductionOrderAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
-    ///
-    /// <para>
-    /// Kutuda stok YAZMASI yoktur: bu uçların hiçbiri <c>[SyncCommand]</c> taşımıyor,
-    /// yani şubede üretilen belge buluta hiç gitmez. Şubede fiilen gerçekleşen stok
-    /// işlemlerinin kutuya taşınması REST-329'un konusudur.
-    /// </para>
+    /// Üretim geçmişini, önizlemeyi ve REST-329 ile kutu otoritesine alınan üretim emri
+    /// oluşturmayı yayınlar. Yazma aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
@@ -59,5 +52,13 @@ namespace Restaurant.Inventory.Controllers
         {
             return await _productionOrderAppService.GetProducibleRecipesAsync();
         }
+
+        [HttpPost("preview")]
+        public Task<List<ProductionRequirementDto>> PreviewAsync([FromBody] PreviewProductionOrderDto input) =>
+            _productionOrderAppService.PreviewAsync(input);
+
+        [HttpPost]
+        public Task<ProductionOrderDto> CreateAsync([FromBody] CreateProductionOrderDto input) =>
+            _productionOrderAppService.CreateAsync(input);
     }
 }

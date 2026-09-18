@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Services;
+using Restaurant.Inventory.Services;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Sync;
 using Restaurant.Sync.Dtos;
@@ -27,7 +28,13 @@ public class SyncReplayRegistry : ISingletonDependency
 
     public SyncReplayRegistry()
     {
-        foreach (var type in new[] { typeof(OrderAppService), typeof(CashSessionAppService), typeof(BusinessDayAppService) })
+        foreach (var type in new[]
+        {
+            typeof(OrderAppService), typeof(CashSessionAppService), typeof(BusinessDayAppService),
+            typeof(GoodsReceiptAppService), typeof(StockCountAppService),
+            typeof(ProductionOrderAppService), typeof(SupplierReturnAppService), typeof(StockTransferAppService),
+            typeof(StockTransactionAppService)
+        })
         foreach (var method in type.GetMethods())
         {
             var attribute = method.GetCustomAttribute<SyncCommandAttribute>();
@@ -90,10 +97,32 @@ public class SyncReplayRegistry : ISingletonDependency
     public static Dictionary<int, int> ValidateResult(JsonElement source, JsonElement target,
         Dictionary<int, int> previousMap)
     {
+        if (source.ValueKind == JsonValueKind.Array)
+        {
+            if (target.ValueKind != JsonValueKind.Array || source.GetArrayLength() != target.GetArrayLength())
+                throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
+            var targetItems = target.EnumerateArray().ToArray();
+            var index = 0;
+            foreach (var sourceItem in source.EnumerateArray())
+            {
+                var targetItem = targetItems[index++];
+                foreach (var field in new[]
+                {
+                    "ingredientId", "ingredientName", "quantity", "type", "referenceNumber",
+                    "notes", "unitCost", "batchNumber", "expirationDate"
+                })
+                    Compare(sourceItem, targetItem, field);
+            }
+            return new Dictionary<int, int>(previousMap);
+        }
+
         foreach (var field in new[] { "id", "orderNumber", "totalAmount", "totalTaxAmount", "status", "serviceType", "salesChannel",
             "tableId", "organizationUnitId", "ownerOrganizationUnitId", "ownershipAcquiredAt", "ownershipVersion", "catalogVersion", "creationTime",
             "cashierUserId", "openingFloat", "openedAt", "openedByUserId", "closedAt", "closedByUserId", "expectedCash", "countedCash",
-            "difference", "businessDate", "type", "amount", "description", "cashSessionId", "paymentBreakdown" })
+            "difference", "businessDate", "type", "amount", "description", "cashSessionId", "paymentBreakdown",
+            "documentNumber", "receiptDate", "countNumber", "countType", "startDate", "completionDate",
+            "productionNumber", "productionDate", "targetQuantity", "actualQuantity", "transferNumber",
+            "sourceOrganizationUnitId", "destinationOrganizationUnitId", "sentTime", "receivedTime", "returnDate" })
             Compare(source, target, field);
         if (source.TryGetProperty("payments", out var payments))
         {

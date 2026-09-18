@@ -19,6 +19,7 @@ using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Users;
+using Restaurant.Shared.Sync;
 
 namespace Restaurant.Inventory.Services
 {
@@ -109,6 +110,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Create)]
+        [SyncCommand("CreateStockTransfer", "StockTransfer", AggregateIdFromResult = true)]
         public async Task<StockTransferDto> CreateAsync(CreateStockTransferDto input)
         {
             if (!_currentOu.Id.HasValue)
@@ -142,9 +144,13 @@ namespace Restaurant.Inventory.Services
                 }
             }
 
-            var transferNumber = await GenerateTransferNumberAsync(sourceOuId);
+            var transferNumber = ReplayContext.Operation is { } replay
+                ? replay.SourceResult.GetProperty("transferNumber").GetString()!
+                : await GenerateTransferNumberAsync(sourceOuId);
 
-            var stockTransfer = new StockTransfer(GuidGenerator.Create(), sourceOuId, input.DestinationOrganizationUnitId, transferNumber, input.Notes);
+            var stockTransfer = new StockTransfer(
+                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
+                sourceOuId, input.DestinationOrganizationUnitId, transferNumber, input.Notes);
             stockTransfer.AddLines(input.Lines.Select(l => (l.IngredientDefinitionId, l.SentQuantity, l.UnitCode)));
 
             await _stockTransferRepository.InsertAsync(stockTransfer);
@@ -153,6 +159,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Send)]
+        [SyncCommand("SendStockTransfer", "StockTransfer")]
         public async Task<StockTransferDto> SendAsync(Guid id)
         {
             var stockTransfer = await GetVisibleOrThrowAsync(id);
@@ -195,7 +202,9 @@ namespace Restaurant.Inventory.Services
                         .WithData("Ingredients", string.Join(", ", ingredientNames));
                 }
 
-                stockTransfer.Send(CurrentUser.GetId(), Clock.Now, unitCostsAtSendByDefinition);
+                stockTransfer.Send(CurrentUser.GetId(),
+                    BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock),
+                    unitCostsAtSendByDefinition);
                 await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
 
                 // Hangi parti(lerden) ne kadar çekildiği yalnızca ConsumeStockAsync çalıştıktan sonra
@@ -226,6 +235,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Receive)]
+        [SyncCommand("ReceiveStockTransfer", "StockTransfer")]
         public async Task<StockTransferDto> ReceiveAsync(Guid id, ReceiveStockTransferDto input)
         {
             var stockTransfer = await GetVisibleOrThrowAsync(id);
@@ -236,7 +246,9 @@ namespace Restaurant.Inventory.Services
 
             var receivedQuantitiesByLineId = input.Lines.ToDictionary(l => l.LineId, l => l.ReceivedQuantity);
 
-            stockTransfer.Receive(CurrentUser.GetId(), Clock.Now, receivedQuantitiesByLineId);
+            stockTransfer.Receive(CurrentUser.GetId(),
+                BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock),
+                receivedQuantitiesByLineId);
 
             await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
 
@@ -324,6 +336,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Cancel)]
+        [SyncCommand("CancelStockTransfer", "StockTransfer")]
         public async Task<StockTransferDto> CancelAsync(Guid id)
         {
             var stockTransfer = await GetVisibleOrThrowAsync(id);

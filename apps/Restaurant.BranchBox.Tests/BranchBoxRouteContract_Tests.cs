@@ -45,8 +45,8 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
         "api/shared/user-pin",
         "api/shared/business-days/settings",
 
-        // Stok ve reçete: kutuya AKTARILAN geçmiş okunur, yeni belge üretilemez
-        // (bkz. ADR.md → "Offline kapsamı: satış + salt okunur geçmiş").
+        // Stok ve reçete: REST-329 ile açıkça listelenen operasyonlar dışında yönetim
+        // yazmaları hâlâ kapalıdır.
         "api/inventory/stock-transactions",
         "api/inventory/goods-receipts",
         "api/inventory/purchase-orders",
@@ -78,6 +78,24 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
         HttpMethods.Post, HttpMethods.Put, HttpMethods.Patch, HttpMethods.Delete
     };
 
+    private static readonly (string Template, string Method)[] InventoryOperationalWrites =
+    {
+        ("api/inventory/goods-receipts", "POST"),
+        ("api/inventory/stock-counts", "POST"),
+        ("api/inventory/stock-counts/{id}/start", "POST"),
+        ("api/inventory/stock-counts/{id}/lines/{ingredientId}", "PUT"),
+        ("api/inventory/stock-counts/{id}/approve", "POST"),
+        ("api/inventory/stock-counts/{id}/cancel", "POST"),
+        ("api/inventory/production-orders/preview", "POST"),
+        ("api/inventory/production-orders", "POST"),
+        ("api/inventory/stock-transactions", "POST"),
+        ("api/inventory/supplier-returns", "POST"),
+        ("api/inventory/stock-transfers", "POST"),
+        ("api/inventory/stock-transfers/{id}/send", "POST"),
+        ("api/inventory/stock-transfers/{id}/receive", "POST"),
+        ("api/inventory/stock-transfers/{id}/cancel", "POST")
+    };
+
     /// <summary>
     /// Kabul kriteri 1: ürün, varyant, fiyat, barkod, şube uygunluğu, kategori, departman, menü,
     /// kampanya, modifiye, masa, iş günü ayarı ve PIN yönetimine ait hiçbir yazma ucu kutuda
@@ -89,6 +107,9 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
         var offenders = PublishedRoutes()
             .Where(route => route.Methods.Any(m => WriteMethods.Contains(m, StringComparer.OrdinalIgnoreCase)))
             .Where(route => ReadOnlyResourcePrefixes.Any(prefix => IsUnder(route.Template, prefix)))
+            .Where(route => !InventoryOperationalWrites.Any(allowed =>
+                string.Equals(allowed.Template, route.Template, StringComparison.OrdinalIgnoreCase) &&
+                route.Methods.Contains(allowed.Method, StringComparer.OrdinalIgnoreCase)))
             .Select(route => $"{string.Join('/', route.Methods)} /{route.Template}")
             .OrderBy(x => x)
             .ToList();
@@ -99,6 +120,19 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
             "Uç noktayı ilgili modülün BranchBox olmayan HttpApi projesine taşıyın (bkz. REST-325): " +
             string.Join(", ", offenders));
     }
+
+    [Theory]
+    [MemberData(nameof(OperationalInventoryWriteData))]
+    public void BranchBox_Should_Publish_Operational_Inventory_Writes(string template, string method)
+    {
+        PublishedRoutes().Any(route =>
+                string.Equals(route.Template, template, StringComparison.OrdinalIgnoreCase) &&
+                route.Methods.Contains(method, StringComparer.OrdinalIgnoreCase))
+            .ShouldBeTrue($"Operasyonel stok ucu yayınlanmıyor: {method} /{template}");
+    }
+
+    public static IEnumerable<object[]> OperationalInventoryWriteData() =>
+        InventoryOperationalWrites.Select(x => new object[] { x.Template, x.Method });
 
     /// <summary>
     /// Tamamı buluta ait kaynaklar kutuda hiç map'lenmez — okuma dahil. Bunlar için beyaz liste

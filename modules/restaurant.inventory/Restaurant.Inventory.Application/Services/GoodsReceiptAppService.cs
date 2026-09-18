@@ -14,6 +14,7 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Settings;
+using Restaurant.Shared.Sync;
 
 namespace Restaurant.Inventory.Services
 {
@@ -102,6 +103,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.GoodsReceipts.Create)]
+        [SyncCommand("CreateGoodsReceipt", "GoodsReceipt", AggregateIdFromResult = true)]
         public async Task<GoodsReceiptDto> CreateAsync(CreateGoodsReceiptDto input)
         {
             if (input.Lines.Count == 0)
@@ -147,7 +149,7 @@ namespace Restaurant.Inventory.Services
             var threshold = await SettingProvider.GetAsync<decimal>(InventorySettings.PriceDeviationWarningThreshold);
 
             var goodsReceipt = new GoodsReceipt(
-                GuidGenerator.Create(),
+                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 purchaseOrder.Id,
                 purchaseOrder.OrganizationUnitId,
                 input.ReceiptDate,

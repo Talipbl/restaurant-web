@@ -10,15 +10,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Mal kabul kayıtlarının OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
-    /// için. Yazma fiilleri <c>GoodsReceiptAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
-    ///
-    /// <para>
-    /// Kutuda stok YAZMASI yoktur: bu uçların hiçbiri <c>[SyncCommand]</c> taşımıyor,
-    /// yani şubede üretilen belge buluta hiç gitmez. Şubede fiilen gerçekleşen stok
-    /// işlemlerinin kutuya taşınması REST-329'un konusudur.
-    /// </para>
+    /// Mal kabul geçmişini ve REST-329 ile kutu otoritesine alınan oluşturma işlemini yayınlar.
+    /// Uygulama servisi yazmayı aynı transaction'da sync outbox'a kaydeder.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
@@ -49,5 +42,9 @@ namespace Restaurant.Inventory.Controllers
         {
             return await _goodsReceiptAppService.GetListAsync(input);
         }
+
+        [HttpPost]
+        public Task<GoodsReceiptDto> CreateAsync([FromBody] CreateGoodsReceiptDto input) =>
+            _goodsReceiptAppService.CreateAsync(input);
     }
 }

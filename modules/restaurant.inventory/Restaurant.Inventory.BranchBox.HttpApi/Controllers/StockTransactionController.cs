@@ -11,15 +11,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Stok hareketlerinin OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
-    /// için. Yazma fiilleri <c>StockTransactionAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
-    ///
-    /// <para>
-    /// Kutuda stok YAZMASI yoktur: bu uçların hiçbiri <c>[SyncCommand]</c> taşımıyor,
-    /// yani şubede üretilen belge buluta hiç gitmez. Şubede fiilen gerçekleşen stok
-    /// işlemlerinin kutuya taşınması REST-329'un konusudur.
-    /// </para>
+    /// Stok hareketi geçmişini ve REST-329 ile kutu otoritesine alınan manuel hareketi yayınlar.
+    /// Yazma aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
@@ -43,5 +36,9 @@ namespace Restaurant.Inventory.Controllers
         {
             return await _stockTransactionAppService.GetListAsync(input);
         }
+
+        [HttpPost]
+        public Task<List<StockTransactionDto>> CreateAsync([FromBody] CreateStockTransactionDto input) =>
+            _stockTransactionAppService.CreateAsync(input);
     }
 }
