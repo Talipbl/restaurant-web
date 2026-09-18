@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
@@ -48,6 +49,7 @@ namespace Restaurant.Sync.Application.Services
         private readonly IRepository<BranchDaySettings, Guid> _branchDayRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
+        private readonly BranchBoxChannelHealthManager _channelHealthManager;
 
         public ConfigurationSyncAppService(
             IRepository<BranchBox, Guid> boxRepository,
@@ -57,8 +59,10 @@ namespace Restaurant.Sync.Application.Services
             IRepository<BranchSecuritySettings, Guid> branchSecurityRepository,
             IRepository<BranchDaySettings, Guid> branchDayRepository,
             IDataFilter dataFilter,
-            ICurrentTenant currentTenant)
+            ICurrentTenant currentTenant,
+            BranchBoxChannelHealthManager channelHealthManager)
         {
+            _channelHealthManager = channelHealthManager;
             _boxRepository = boxRepository;
             _boxManager = boxManager;
             _settingRepository = settingRepository;
@@ -110,7 +114,18 @@ namespace Restaurant.Sync.Application.Services
                 // kiracının yapılandırmasını açardı.
                 using (_currentTenant.Change(box.TenantId))
                 {
-                    return await BuildSnapshotAsync(box.TenantId, box.OrganizationUnitId, input.KnownHash);
+                    var snapshot = await BuildSnapshotAsync(box.TenantId, box.OrganizationUnitId, input.KnownHash);
+
+                    // bkz. REST-330 - sunulan özet kanalın HEDEFİdir. Kutunun "elimde şu var"
+                    // dediği özet ancak bununla karşılaştırılınca anlam kazanır; hedefi kutudan
+                    // almak, geride kalmış bir kutunun kendini güncel ilan etmesine izin verirdi.
+                    if (snapshot.IsEnabled)
+                    {
+                        await _channelHealthManager.RecordServedTargetAsync(
+                            box, BranchBoxChannel.Configuration, snapshot.Hash);
+                    }
+
+                    return snapshot;
                 }
             }
         }

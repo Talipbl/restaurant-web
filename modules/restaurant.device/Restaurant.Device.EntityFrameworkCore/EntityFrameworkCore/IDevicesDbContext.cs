@@ -14,6 +14,10 @@ public interface IDevicesDbContext : IEfCoreDbContext
 
     DbSet<BranchBoxLifecycleAuditLog> BranchBoxLifecycleAuditLogs { get; }
 
+    DbSet<BranchBoxChannelHealth> BranchBoxChannelHealths { get; }
+
+    DbSet<BranchBoxChannelHealthHistory> BranchBoxChannelHealthHistories { get; }
+
     DbSet<HardwareTerminal> HardwareTerminals { get; }
 
     DbSet<Device> Devices { get; }

@@ -317,6 +317,13 @@ public class BootstrapSectionRegistry : ISingletonDependency
             "Kutuya taşınması anlamsız olurdu: kayıtların tamamı bulutta doğar ve kutunun bunlara " +
             "dayanarak alacağı bir karar yoktur.");
 
+        Excluded<BranchBoxChannelHealth>(
+            "bkz. REST-330 - kutunun heartbeat'le bildirdiği kanal sağlığının BULUT projeksiyonu. " +
+            "Kaynağı kutunun kendisidir; kutuya geri taşımak kutuya kendi eski raporunu vermek olurdu.");
+
+        Excluded<BranchBoxChannelHealthHistory>(
+            "bkz. REST-330 - kanal sağlığı geçmişi; bulutta doğar, kutunun dayanacağı bir karar yoktur.");
+
         Excluded<SessionLockAuditLog>(
             "Bulut denetim geçmişi.");
 

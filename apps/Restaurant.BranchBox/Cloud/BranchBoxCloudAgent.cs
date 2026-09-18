@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Options;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Identity;
@@ -69,8 +70,12 @@ public sealed class BranchBoxCloudAgent
                 identity.Credential,
                 cancellationToken);
             var heartbeatStartedAt = _timeProvider.GetTimestamp();
-            var result = await _client.HeartbeatAsync(new BranchBoxHeartbeatDto
+            // bkz. REST-330 - v2: düz alanlar geçiş süresince AYRICA gönderilir (eski bulut
+            // yalnız onları okur). Gövde bulutun sert sınırına kutu tarafında sığdırılır.
+            var result = await _client.HeartbeatAsync(BranchBoxHeartbeatPayloadGuard.Fit(new BranchBoxHeartbeatDto
             {
+                ProtocolVersion = BranchBoxChannelHealthConsts.HeartbeatProtocolVersion,
+                Channels = telemetry.Channels.ToList(),
                 BoxId = identity.BoxId,
                 Credential = identity.Credential,
                 Version = _runtimeInfo.Version,
@@ -97,7 +102,7 @@ public sealed class BranchBoxCloudAgent
                 TerminalClockWarningCount = telemetry.TerminalClockWarningCount,
                 Bootstrap = telemetry.Bootstrap,
                 LastErrorSummary = telemetry.LastErrorSummary
-            }, cancellationToken);
+            }), cancellationToken);
             var roundTrip = _timeProvider.GetElapsedTime(heartbeatStartedAt, _timeProvider.GetTimestamp());
 
             if (result.IsRevoked)

@@ -303,6 +303,37 @@ public class ConfigurationSyncAppService_Tests : SyncIntegrationTestBase
         result.Features.ShouldContain(x => x.Name == "SettingManagement.Enable" && x.Value == "false");
     }
 
+    /// <summary>
+    /// bkz. REST-330 - sunulan özet kanalın HEDEFİ olarak kaydedilir; kutunun "elimde şu var"
+    /// dediği özet bununla karşılaştırılır. Aynı özet tekrar sunulunca satır çoğalmaz.
+    /// </summary>
+    [Fact]
+    public async Task Served_Hash_Should_Be_Recorded_As_Channel_Health_Target()
+    {
+        var (boxId, credential) = await ProvisionBoxAsync(Guid.NewGuid());
+        await EnableChannelAsync();
+
+        var first = await _sync.GetConfigurationAsync(Request(boxId, credential));
+        await _sync.GetConfigurationAsync(Request(boxId, credential, first.Hash));
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (GetRequiredService<Volo.Abp.Data.IDataFilter>()
+                       .Disable<Restaurant.Shared.Organizations.IMultiOrganizationUnit>())
+            {
+                var rows = await GetRequiredService<IRepository<Restaurant.Devices.Entities.BranchBoxChannelHealth, Guid>>()
+                    .GetListAsync(x => x.BranchBoxId == boxId);
+
+                var row = rows.ShouldHaveSingleItem();
+                row.Channel.ShouldBe(Restaurant.Devices.ChannelHealth.BranchBoxChannel.Configuration);
+                row.ServedTargetVersion.ShouldBe(first.Hash);
+
+                // Kutu henüz raporlamadı: hedef bilinir ama kanal Unknown kalır.
+                row.ReportedAt.ShouldBeNull();
+            }
+        });
+    }
+
     /* ========================================
      * YARDIMCILAR
      * ======================================== */

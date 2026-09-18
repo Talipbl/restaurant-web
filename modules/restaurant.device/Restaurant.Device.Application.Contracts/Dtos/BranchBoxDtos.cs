@@ -1,6 +1,8 @@
 using Restaurant.Devices.Bootstrap;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Enums;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Auditing;
@@ -339,6 +341,20 @@ namespace Restaurant.Devices.Dtos
         /// null gelmesi geçerli bir durumdur ve bulut bunu hataya çevirmez.
         /// </summary>
         public BranchBoxBootstrapTelemetry? Bootstrap { get; set; }
+
+        /// <summary>
+        /// bkz. REST-330 - heartbeat sözleşme sürümü. REST-330 öncesi kutu alanı göndermez
+        /// (0 gelir); bulut o durumda kanal projeksiyonunu yukarıdaki düz alanlardan türetir.
+        /// </summary>
+        [Range(0, 1000)]
+        public int ProtocolVersion { get; set; }
+
+        /// <summary>
+        /// bkz. REST-330 - kanal bazlı raporlar. Düz alanlar geçiş süresince AYRICA gönderilir:
+        /// eski bulut yalnız onları okur. <c>null</c> "kanal bilgisi yok" demektir, "kanal yok" değil.
+        /// </summary>
+        [MaxLength(BranchBoxChannelHealthConsts.MaxChannelCount)]
+        public List<BranchBoxChannelReport>? Channels { get; set; }
     }
 
     /// <summary>

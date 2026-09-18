@@ -24,5 +24,24 @@ namespace Restaurant.Devices
         /// </summary>
         public const string RequireBootstrapBeforeActivation =
             GroupName + ".RequireBootstrapBeforeActivation";
+
+        /// <summary>
+        /// bkz. REST-330 - kanal sağlığı görünümü bu kiracıda açık mı. <b>Varsayılan kapalı.</b>
+        ///
+        /// <para>
+        /// Bayrak YAZMAYI değil GÖSTERMEYİ açar: heartbeat kanal raporları her durumda kabul edilip
+        /// projeksiyona yazılır ve eski kutular düz alanlardan geriye doldurulur. Sıra: sözleşme
+        /// kabulü + backfill → gözlem → bayrak. Bayrak backfill bitmeden açılsaydı, raporlamayan
+        /// her kutu ekranda "bilinmiyor" dolu görünürdü.
+        /// </para>
+        /// </summary>
+        public const string ChannelHealthEnabled = GroupName + ".ChannelHealth.Enabled";
+
+        /// <summary>
+        /// bkz. REST-330 - kanal bazlı bayatlık eşiği (dakika). Kanal raporu bu süreden eski ya da
+        /// kanal bu süredir ilerlemiyorsa durum <c>Stale</c> olur.
+        /// </summary>
+        public static string ChannelStaleThresholdMinutes(ChannelHealth.BranchBoxChannel channel) =>
+            GroupName + ".ChannelHealth." + channel + ".StaleThresholdMinutes";
     }
 }

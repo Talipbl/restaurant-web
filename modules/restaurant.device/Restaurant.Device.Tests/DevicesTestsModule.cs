@@ -25,6 +25,9 @@ namespace Restaurant.Devices.Tests;
 
 [DependsOn(
     typeof(DevicesApplicationModule),
+    // bkz. REST-330 - route sözleşme testleri fiilî route tablosunu okur; uygulama parçası
+    // kaydı bu modülün PreConfigureServices'inde (yoksa uçlar test host'unda hiç görünmez).
+    typeof(DevicesHttpApiModule),
     typeof(DevicesBranchBoxModule),
     typeof(DevicesEntityFrameworkCoreModule),
     typeof(SharedEntityFrameworkCoreModule),

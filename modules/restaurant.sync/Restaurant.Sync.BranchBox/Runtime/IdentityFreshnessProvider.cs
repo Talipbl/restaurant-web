@@ -73,7 +73,10 @@ namespace Restaurant.Sync.Runtime
                         Age = state.GetAge(now),
                         IsStale = state.IsStale(now, _options.StaleThreshold),
                         LastError = state.LastError,
-                        ConsecutiveFailureCount = state.ConsecutiveFailureCount
+                        ConsecutiveFailureCount = state.ConsecutiveFailureCount,
+                        IdentityVersion = state.LastSyncedVersion,
+                        FeedGeneration = state.FeedGeneration,
+                        LastAppliedSequence = state.LastAppliedSequence
                     };
 
                 await uow.CompleteAsync();
@@ -109,5 +112,14 @@ namespace Restaurant.Sync.Runtime
         public string? LastError { get; set; }
 
         public int ConsecutiveFailureCount { get; set; }
+
+        /// <summary>bkz. REST-330 - zaman damgası yolunda uygulanan son sürüm.</summary>
+        public DateTime? IdentityVersion { get; set; }
+
+        /// <summary>bkz. REST-330 - change-feed nesli; kanal zaman damgası yolundaysa null.</summary>
+        public Guid? FeedGeneration { get; set; }
+
+        /// <summary>bkz. REST-330 - uygulanan son feed sırası; kanal zaman damgası yolundaysa null.</summary>
+        public long? LastAppliedSequence { get; set; }
     }
 }

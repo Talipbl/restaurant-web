@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Services;
 using System;
@@ -68,6 +69,10 @@ namespace Restaurant.Devices.Controllers
         /// </summary>
         [HttpPost("heartbeat")]
         [DisableAuditing]
+        // bkz. REST-330 - v2 gövdenin sert sınırı. Kutu sınıra kendi tarafında uyar
+        // (BranchBoxHeartbeatPayloadGuard); sınır hatalı/kötü niyetli bir istemcinin kanal
+        // listesiyle bulutu şişirmesini engeller.
+        [RequestSizeLimit(BranchBoxChannelHealthConsts.MaxHeartbeatPayloadBytes)]
         public Task<BranchBoxHeartbeatResultDto> HeartbeatAsync([FromBody] BranchBoxHeartbeatDto input)
         {
             return _branchBoxAppService.HeartbeatAsync(input);

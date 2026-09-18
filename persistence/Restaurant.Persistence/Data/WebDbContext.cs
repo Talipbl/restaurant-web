@@ -111,6 +111,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<BranchBox> BranchBoxes { get; set; }
     public DbSet<BranchBoxEnrollmentToken> BranchBoxEnrollmentTokens { get; set; }
     public DbSet<BranchBoxLifecycleAuditLog> BranchBoxLifecycleAuditLogs { get; set; }
+    public DbSet<BranchBoxChannelHealth> BranchBoxChannelHealths { get; set; }
+    public DbSet<BranchBoxChannelHealthHistory> BranchBoxChannelHealthHistories { get; set; }
     public DbSet<HardwareTerminal> HardwareTerminals { get; set; }
     public DbSet<Device> Devices { get; set; }
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }

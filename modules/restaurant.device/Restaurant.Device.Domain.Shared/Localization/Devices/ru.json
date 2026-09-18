@@ -38,6 +38,22 @@
     "Devices:EnrollmentToken:Expired": "Срок действия токена регистрации истёк",
     "Devices:EnrollmentToken:Invalid": "Токен регистрации недействителен",
     "Devices:Terminal:Invalid": "Идентификатор терминала недействителен или терминал не принадлежит этому филиальному контроллеру",
-    "Permission:Devices": "Устройства"
+    "Permission:Devices": "Устройства",
+    "Setting:ChannelHealthEnabled": "Включить просмотр состояния каналов филиального сервера",
+    "Setting:ChannelStaleThresholdMinutes": "Порог устаревания канала (минуты)",
+    "Enum:BranchBoxChannel.Catalog": "Каталог",
+    "Enum:BranchBoxChannel.Identity": "Пользователи и права",
+    "Enum:BranchBoxChannel.Configuration": "Конфигурация",
+    "Enum:BranchBoxChannel.Definitions": "Рецепты и справочники",
+    "Enum:BranchBoxChannel.StockCommands": "Складские команды",
+    "Enum:BranchBoxChannel.SoftwareRollout": "Обновление ПО",
+    "Enum:BranchBoxChannel.CertificateRotation": "Обновление сертификата",
+    "Enum:BranchBoxChannel.BootstrapRecovery": "Начальная передача",
+    "Enum:BranchBoxChannelState.Unknown": "Неизвестно",
+    "Enum:BranchBoxChannelState.Blocked": "Требуется вмешательство",
+    "Enum:BranchBoxChannelState.Failed": "Ошибка",
+    "Enum:BranchBoxChannelState.Stale": "Устарел",
+    "Enum:BranchBoxChannelState.CatchingUp": "Догоняет",
+    "Enum:BranchBoxChannelState.Healthy": "Исправен"
   }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
@@ -38,17 +39,20 @@ namespace Restaurant.Devices.Services
         private readonly IRepository<BranchBox, Guid> _boxRepository;
         private readonly BranchBoxDtoFactory _dtoFactory;
         private readonly IDataFilter _dataFilter;
+        private readonly BranchBoxChannelHealthManager _channelHealthManager;
 
         public BranchBoxAppService(
             BranchBoxManager boxManager,
             IRepository<BranchBox, Guid> boxRepository,
             BranchBoxDtoFactory dtoFactory,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            BranchBoxChannelHealthManager channelHealthManager)
         {
             _boxManager = boxManager;
             _boxRepository = boxRepository;
             _dtoFactory = dtoFactory;
             _dataFilter = dataFilter;
+            _channelHealthManager = channelHealthManager;
         }
 
         /// <summary>
@@ -148,7 +152,7 @@ namespace Restaurant.Devices.Services
                     return NotAccepted(isRevoked: false);
                 }
 
-                await _boxManager.RecordHeartbeatAsync(
+                var recorded = await _boxManager.RecordHeartbeatAsync(
                     input.BoxId,
                     input.Version,
                     input.OperatingSystem,
@@ -176,6 +180,12 @@ namespace Restaurant.Devices.Services
                     // bkz. REST-320 - eski sürüm kutu bu bölümü göndermez; null geçmek geçerli
                     // bir durumdur ve heartbeat yine kabul edilir (kabul kriteri 2).
                     input.Bootstrap);
+
+                // bkz. REST-330 - kanal projeksiyonu AYNI iş biriminde yazılır: düz alanlar
+                // kaydedilip kanal satırları kaydedilmeseydi iki görünüm birbirini tutmazdı.
+                // Raporsuz (eski sürüm) heartbeat düz alanlardan türetilir.
+                await _channelHealthManager.RecordHeartbeatAsync(
+                    recorded, input.ProtocolVersion, input.Channels);
 
                 return new BranchBoxHeartbeatResultDto
                 {

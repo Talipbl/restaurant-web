@@ -19,6 +19,10 @@ public class DevicesDbContext : OrganizationUnitFilteredDbContext<DevicesDbConte
 
     public DbSet<BranchBoxLifecycleAuditLog> BranchBoxLifecycleAuditLogs { get; set; }
 
+    public DbSet<BranchBoxChannelHealth> BranchBoxChannelHealths { get; set; }
+
+    public DbSet<BranchBoxChannelHealthHistory> BranchBoxChannelHealthHistories { get; set; }
+
     public DbSet<HardwareTerminal> HardwareTerminals { get; set; }
 
     public DbSet<Device> Devices { get; set; }

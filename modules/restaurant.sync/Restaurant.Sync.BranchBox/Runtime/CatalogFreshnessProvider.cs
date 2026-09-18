@@ -71,7 +71,9 @@ namespace Restaurant.Sync.Runtime
                         IsStale = state.IsStale(now, _options.StaleThreshold),
                         LastError = state.LastError,
                         ConsecutiveFailureCount = state.ConsecutiveFailureCount,
-                        CatalogVersion = state.LastSyncedVersion
+                        CatalogVersion = state.LastSyncedVersion,
+                        FeedGeneration = state.FeedGeneration,
+                        LastAppliedSequence = state.LastAppliedSequence
                     };
 
                 await uow.CompleteAsync();
@@ -105,5 +107,11 @@ namespace Restaurant.Sync.Runtime
         public int ConsecutiveFailureCount { get; set; }
 
         public DateTime? CatalogVersion { get; set; }
+
+        /// <summary>bkz. REST-330 - change-feed nesli; kanal zaman damgası yolundaysa null.</summary>
+        public Guid? FeedGeneration { get; set; }
+
+        /// <summary>bkz. REST-330 - uygulanan son feed sırası; kanal zaman damgası yolundaysa null.</summary>
+        public long? LastAppliedSequence { get; set; }
     }
 }

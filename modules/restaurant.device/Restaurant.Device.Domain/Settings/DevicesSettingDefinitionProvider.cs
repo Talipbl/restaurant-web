@@ -1,4 +1,7 @@
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Localization;
+using System.Collections.Generic;
+using System.Globalization;
 using Volo.Abp.Localization;
 using Volo.Abp.Settings;
 
@@ -6,6 +9,24 @@ namespace Restaurant.Devices
 {
     public class DevicesSettingDefinitionProvider : SettingDefinitionProvider
     {
+        /// <summary>
+        /// bkz. REST-330 - kanal bayatlık eşiklerinin varsayılanları (dakika). Senkron kanallarında
+        /// kutunun kendi bayatlık eşiğiyle (<c>*SyncOptions.StaleThreshold</c>) aynı tutuldu; iki
+        /// taraf farklı eşik kullansaydı kasiyer "güncel" görürken merkez "bayat" görürdü.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<BranchBoxChannel, int> DefaultStaleThresholdMinutes =
+            new Dictionary<BranchBoxChannel, int>
+            {
+                [BranchBoxChannel.Catalog] = 24 * 60,
+                [BranchBoxChannel.Identity] = 60,
+                [BranchBoxChannel.Configuration] = 24 * 60,
+                [BranchBoxChannel.Definitions] = 24 * 60,
+                [BranchBoxChannel.StockCommands] = 30,
+                [BranchBoxChannel.SoftwareRollout] = 24 * 60,
+                [BranchBoxChannel.CertificateRotation] = 24 * 60,
+                [BranchBoxChannel.BootstrapRecovery] = 60
+            };
+
         public override void Define(ISettingDefinitionContext context)
         {
             // bkz. REST-319 - davranış değiştiren yenilik varsayılan KAPALI gelir; önce backfill,
@@ -19,6 +40,28 @@ namespace Restaurant.Devices
                     isVisibleToClients: false
                 )
             );
+
+            // bkz. REST-330 - görünüm bayrağı; yazma her durumda yapılır (bkz. DevicesSettings).
+            context.Add(
+                new SettingDefinition(
+                    DevicesSettings.ChannelHealthEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:ChannelHealthEnabled"),
+                    isVisibleToClients: false
+                )
+            );
+
+            foreach (var (channel, minutes) in DefaultStaleThresholdMinutes)
+            {
+                context.Add(
+                    new SettingDefinition(
+                        DevicesSettings.ChannelStaleThresholdMinutes(channel),
+                        defaultValue: minutes.ToString(CultureInfo.InvariantCulture),
+                        displayName: L("Setting:ChannelStaleThresholdMinutes"),
+                        isVisibleToClients: false
+                    )
+                );
+            }
         }
 
         private static LocalizableString L(string name)

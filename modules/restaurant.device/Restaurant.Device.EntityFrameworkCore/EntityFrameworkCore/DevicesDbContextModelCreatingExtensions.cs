@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -75,6 +76,49 @@ public static class DevicesDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.BranchBoxId, x.CreationTime })
                 .HasDatabaseName("IX_Devices_BranchBoxLifecycleAuditLogs_BranchBoxId_CreationTime");
+        });
+
+        // bkz. REST-330 - kanal bazlı sağlık projeksiyonu; kutu + kanal başına tek satır.
+        builder.Entity<BranchBoxChannelHealth>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxChannelHealths", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Channel).HasConversion<int>().IsRequired();
+            b.Property(x => x.AppliedVersion).HasMaxLength(BranchBoxChannelHealthConsts.MaxAppliedVersionLength);
+            b.Property(x => x.ServedTargetVersion).HasMaxLength(BranchBoxChannelHealthConsts.MaxAppliedVersionLength);
+            b.Property(x => x.ErrorCode).HasMaxLength(BranchBoxChannelHealthConsts.MaxErrorCodeLength);
+            b.Property(x => x.ErrorSummary).HasMaxLength(BranchBoxChannelHealthConsts.MaxErrorSummaryLength);
+            b.Property(x => x.CorrelationId).HasMaxLength(BranchBoxChannelHealthConsts.MaxCorrelationIdLength);
+
+            // Upsert'in doğal anahtarı. TenantId nullable olduğu için EF sessizce
+            // "[TenantId] IS NOT NULL" filtresi eklerdi; HasFilter(null) ile kaldırılıyor
+            // (bkz. CLAUDE.md → nullable unique index).
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.BranchBoxId, x.Channel })
+                .IsUnique()
+                .HasFilter(null)
+                .HasDatabaseName("IX_Devices_BranchBoxChannelHealths_Tenant_Ou_Box_Channel");
+
+            b.HasIndex(x => x.BranchBoxId)
+                .HasDatabaseName("IX_Devices_BranchBoxChannelHealths_BoxId");
+        });
+
+        builder.Entity<BranchBoxChannelHealthHistory>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxChannelHealthHistories", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Channel).HasConversion<int>().IsRequired();
+            b.Property(x => x.PreviousErrorCode).HasMaxLength(BranchBoxChannelHealthConsts.MaxErrorCodeLength);
+            b.Property(x => x.ErrorCode).HasMaxLength(BranchBoxChannelHealthConsts.MaxErrorCodeLength);
+            b.Property(x => x.ErrorSummary).HasMaxLength(BranchBoxChannelHealthConsts.MaxErrorSummaryLength);
+            b.Property(x => x.CorrelationId).HasMaxLength(BranchBoxChannelHealthConsts.MaxCorrelationIdLength);
+
+            // Budama ve okuma aynı soruyu sorar: bu kutunun bu kanalında en yeni kayıtlar.
+            b.HasIndex(x => new { x.BranchBoxId, x.Channel, x.OccurredAt })
+                .HasDatabaseName("IX_Devices_BranchBoxChannelHealthHistories_Box_Channel_OccurredAt");
         });
 
         builder.Entity<HardwareTerminal>(b =>

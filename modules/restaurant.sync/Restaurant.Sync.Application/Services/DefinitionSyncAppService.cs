@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
@@ -29,14 +30,17 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
     private readonly BootstrapExportDefinitions _definitions;
     private readonly IDataFilter _dataFilter;
     private readonly ICurrentTenant _currentTenant;
+    private readonly BranchBoxChannelHealthManager _channelHealthManager;
 
     public DefinitionSyncAppService(
         IRepository<BranchBox, Guid> boxRepository,
         BranchBoxManager boxManager,
         BootstrapExportDefinitions definitions,
         IDataFilter dataFilter,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        BranchBoxChannelHealthManager channelHealthManager)
     {
+        _channelHealthManager = channelHealthManager;
         _boxRepository = boxRepository;
         _boxManager = boxManager;
         _definitions = definitions;
@@ -73,7 +77,16 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
 
             using (_currentTenant.Change(box.TenantId))
             {
-                return await BuildBatchAsync(box, input);
+                var batch = await BuildBatchAsync(box, input);
+
+                // bkz. REST-330 - sunulan özet kanalın hedefidir (bkz. ConfigurationSyncAppService).
+                if (batch.IsEnabled && !string.IsNullOrEmpty(batch.Hash))
+                {
+                    await _channelHealthManager.RecordServedTargetAsync(
+                        box, BranchBoxChannel.Definitions, batch.Hash);
+                }
+
+                return batch;
             }
         }
     }

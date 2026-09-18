@@ -223,6 +223,149 @@ namespace Restaurant.Persistence.Migrations
                     b.ToTable("Devices_BranchBoxes", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant.Devices.Entities.BranchBoxChannelHealth", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("AgeSeconds")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("AppliedSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("AppliedVersion")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("BranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CapabilityVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConsecutiveFailureCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("DeadLetterCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("ErrorSince")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorSummary")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("FullResyncRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("Generation")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastSuccessAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("OldestPendingAgeSeconds")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PendingCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ServedTargetAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ServedTargetVersion")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchBoxId")
+                        .HasDatabaseName("IX_Devices_BranchBoxChannelHealths_BoxId");
+
+                    b.HasIndex("TenantId", "OrganizationUnitId", "BranchBoxId", "Channel")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Devices_BranchBoxChannelHealths_Tenant_Ou_Box_Channel");
+
+                    b.ToTable("Devices_BranchBoxChannelHealths", (string)null);
+                });
+
+            modelBuilder.Entity("Restaurant.Devices.Entities.BranchBoxChannelHealthHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchBoxId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("DeadLetterCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ErrorSummary")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("FullResyncRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrganizationUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PreviousErrorCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchBoxId", "Channel", "OccurredAt")
+                        .HasDatabaseName("IX_Devices_BranchBoxChannelHealthHistories_Box_Channel_OccurredAt");
+
+                    b.ToTable("Devices_BranchBoxChannelHealthHistories", (string)null);
+                });
+
             modelBuilder.Entity("Restaurant.Devices.Entities.BranchBoxEnrollmentToken", b =>
                 {
                     b.Property<Guid>("Id")

@@ -323,6 +323,13 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   `[DisableAuditing]`/`[AllowAnonymous]` gibi öznitelikler, izin politikası, ve o korumayı
   doğrulayan test. (Aynı ailenin başka bir yüzü: [ara katman + claim kaydı](#) — zorlamayı taşırken
   onu besleyen kaydı da taşı.)
+- **System.Text.Json Türkçe karakteri `\uXXXX` olarak kaçışlar; bayt sınırı kaçışlanmış boyutla ölçülür.**
+  Varsayılan kodlayıcı (`PostAsJsonAsync` dâhil) ASCII dışı her karakteri altı bayta çıkarır;
+  256 karakterlik Türkçe bir özet 1,5 KB olur. Karakter sayısıyla hesaplanan bir gövde sınırı
+  (REST-330 heartbeat: 16 KiB, `RequestSizeLimit`) ASCII testte yeşil kalır, sahada Türkçe hata
+  metniyle aşılır ve istek reddedilir — heartbeat reddi kutuyu bulutta çevrimdışı gösterir.
+  Sınırı gönderen tarafta `JsonSerializer.SerializeToUtf8Bytes(..., JsonSerializerOptions.Web)`
+  ile ölç ve önce serbest metni at (bkz. `BranchBoxHeartbeatPayloadGuard`).
 - **`IObjectMapper` ile `IObjectMapper<TModule>` aynı şey değil.** `AppService.ObjectMapper`
   modüle özel olanı çözer; bir eşlemeyi AppService dışına (yardımcı sınıfa) çıkarıp düz
   `IObjectMapper` enjekte edersen ABP *"No object mapping was found"* der. Build yeşildir, hata

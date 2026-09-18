@@ -38,6 +38,22 @@
     "Devices:EnrollmentToken:Expired": "The enrollment token has expired",
     "Devices:EnrollmentToken:Invalid": "The enrollment token is invalid",
     "Devices:Terminal:Invalid": "The terminal identity is invalid or does not belong to this branch box",
-    "Permission:Devices": "Devices"
+    "Permission:Devices": "Devices",
+    "Setting:ChannelHealthEnabled": "Enable the branch box channel health view",
+    "Setting:ChannelStaleThresholdMinutes": "Channel staleness threshold (minutes)",
+    "Enum:BranchBoxChannel.Catalog": "Catalog",
+    "Enum:BranchBoxChannel.Identity": "Users and permissions",
+    "Enum:BranchBoxChannel.Configuration": "Configuration",
+    "Enum:BranchBoxChannel.Definitions": "Recipes and definitions",
+    "Enum:BranchBoxChannel.StockCommands": "Stock commands",
+    "Enum:BranchBoxChannel.SoftwareRollout": "Software update",
+    "Enum:BranchBoxChannel.CertificateRotation": "Certificate rotation",
+    "Enum:BranchBoxChannel.BootstrapRecovery": "Initial transfer",
+    "Enum:BranchBoxChannelState.Unknown": "Unknown",
+    "Enum:BranchBoxChannelState.Blocked": "Needs intervention",
+    "Enum:BranchBoxChannelState.Failed": "Failed",
+    "Enum:BranchBoxChannelState.Stale": "Stale",
+    "Enum:BranchBoxChannelState.CatchingUp": "Catching up",
+    "Enum:BranchBoxChannelState.Healthy": "Healthy"
   }
 }

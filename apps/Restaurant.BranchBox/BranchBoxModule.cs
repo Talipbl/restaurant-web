@@ -156,6 +156,20 @@ public class BranchBoxModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<IBranchBoxClock, BranchBoxClock>());
         context.Services.AddSingleton<BranchBoxRuntimeInfo>();
         context.Services.AddTransient<IBranchBoxHeartbeatCollector, BranchBoxHeartbeatCollector>();
+
+        // bkz. REST-330 - heartbeat kanal katkıcıları; kayıt sırası rapor sırasıdır. Açık kayıt
+        // bilinçli: [ExposeServices] yazılmamış bir IBranchBoxHeartbeatChannelContributor ABP'nin
+        // convention'ına uymaz ve IEnumerable sessizce boş gelirdi (bkz. CLAUDE.md).
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, CatalogChannelContributor>();
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, IdentityChannelContributor>();
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, ConfigurationChannelContributor>();
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, DefinitionsChannelContributor>();
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, StockCommandsChannelContributor>();
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor>(_ =>
+            new PendingCapabilityChannelContributor(Restaurant.Devices.ChannelHealth.BranchBoxChannel.SoftwareRollout));
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor>(_ =>
+            new PendingCapabilityChannelContributor(Restaurant.Devices.ChannelHealth.BranchBoxChannel.CertificateRotation));
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, BootstrapRecoveryChannelContributor>();
         context.Services.AddTransient<IBranchBoxCloudClient, BranchBoxCloudClient>();
         context.Services.AddTransient<BranchBoxCloudAgent>();
         context.Services.AddHttpClient(BranchBoxCloudClient.HttpClientName);

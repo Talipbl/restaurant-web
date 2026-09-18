@@ -439,6 +439,26 @@ günlük satırları siler. Katalog ve kimlik bayrakları ayrı ve varsayılan k
 timestamp yolu rollout/rollback için korunur. Yapılandırma ve reçete/tanım kanalları tam ayna
 olarak kalır. Ayrıntı: `modules/restaurant.sync/CHANGE-FEED.md`.
 
+### Kanal sağlığı ayrı projeksiyondur; durum okuma anında hesaplanır (REST-330)
+
+Heartbeat v2 (`ProtocolVersion = 2`) sekiz sabit kanal için kompakt olgu taşır (uygulanan
+sürüm/sıra/nesil, deneme/başarı, kod + maskelenmiş kısa özet + korelasyon kimliği, bekleyen /
+dead-letter, yetenek sürümü). Düz alanlar geçiş boyunca ayrıca gönderilir; raporsuz heartbeat
+düz alanlardan türetilir. Bulut kutu + kanal başına tek satır (`BranchBoxChannelHealth`) ve
+koşul değişince sınırlı bir geçmiş tutar; `BranchBox` aggregate'ına kolon eklenmez.
+
+**Durum saklanmaz:** hedef ilerledikçe ve süre geçtikçe saklanan durum bayatlardı; tek
+değerlendirici (`Unknown → Blocked → Failed → Stale → CatchingUp → Healthy`) okuma anında hedef
+ve eşikle çalışır. **Hedefe kutudan güvenilmez:** feed kanallarında hedef şubenin akış satırından
+(son sıra, nesil, retention) okunur; ayna kanallarda (yapılandırma, tanım) hedef, bulutun kutuya
+**sunduğu** özettir ve sunum anında projeksiyona yazılır — okuma anında yeniden hesaplamak her
+ekran açılışında bütün reçeteleri dışa aktarmak olurdu. Bedeli: kutu yoklamadığı sürece hedef
+en son sunulan özettir; bu aralığı bayatlık eşiği kapatır. **Saat:** bayatlık bulutun alım
+zamanı ve kutunun kendi iki okumasının farkı (yaş) ile ölçülür; kutunun mutlak zamanı tek
+başına alarm üretmez. Görünüm kiracıda varsayılan kapalıdır (`Devices.ChannelHealth.Enabled`);
+yazma ve backfill her durumda yapılır, host görünümü bayraktan bağımsızdır. Yazılım rollout ve
+sertifika kanalları REST-331'in hedef sözleşmesine kadar yetenek sürümü 0 ile `Unknown` kalır.
+
 ### Kutu kimliği iptali (revoke)
 
 Kutu provizyonda buluttan bir kimlik alır. **Revoke**, bu kimliğin bulut tarafında iptal
@@ -682,6 +702,7 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-12 | **Host/kiracı yüzeyleri AYRI uygulama servisleri ve AYRI rota önekleri olur (uygulama kararı).** Host uçları `api/host/...` altında toplandı: kutunun LAN'a açtığı beyaz liste ÖNEK eşlemesiyle çalıştığı için (`ApiAllowListMiddleware`), host yürütmesinin kutuda açılması böylece önek düzeyinde imkânsız olur — aynı controller'ı kiracı önekine koymak, beyaz listeye bir gün eklenen tek bir satırın host yönetimini şube LAN'ına açması demekti. Host uçları kutu kaydını `IMultiTenant` filtresi kapalıyken bulur, sonra işi `CurrentTenant.Change(box.TenantId)` bloğunda yapar; filtreyi kapalı bırakmak ikincil okumaların (şube adı, `BranchOperationState`) yanlış kiracıdan gelmesi olurdu. Denetim izindeki **actor tarafı** `ICurrentUser`'ın kendi kiracı talebinden okunur, `ICurrentTenant`'tan DEĞİL: host uçları işi kiracı bağlamında yaptığı için ambient kiracıya bakan bir kural host eylemlerini "kiracı" diye kaydederdi (REST-322) | Kabul |
 | 2026-09-13 | **Reçete/hammadde tanımları ayrı, parçalı bir tam ayna kanalından iner.** IngredientDefinition ve uygulanabilir Recipe/RecipeVersion ailesi bootstrap'ın EF satır biçimiyle taşınır; snapshot hash'i ile 512 KiB parçalar tamamen doğrulanmadan uygulanmaz, watermark aynı transaction'da ilerler. Stok/lot/hareket şubenin, product modifier/bileşen ilişkileri katalog kanalının yazarlığında kalır. Açık satırın stok sonucu `OrderLineConsumptionPlan` ile satır ekleme anında dondurulur; kullanım bayrağı eski açık satırlar boşaldıktan sonra açılır (REST-327; ayrıntı `modules/restaurant.sync/DEFINITION-SYNC.md`) | Kabul |
 | 2026-09-18 | **Aktif kutulu şubenin operasyonel stok yazarı BranchBox'tır.** Bulut portalı yazmayı doğrudan yapmaz; tenant bazlı varsayılan kapalı kanalda kalıcı `BranchCommand` kuyruğuna bırakır. Kutu açık kayıt listesinden çalıştırır, yerel inbox + domain değişikliği + normal sync outbox aynı transaction'dadır; bulut komutu causation kimlikli replay kabul edilince tamamlar. Mal kabul, sayım, üretim, manuel hareket, tedarikçi iadesi ve transfer kapsam içindedir; katalog/reçete/satınalma tanımları bulut otoritesinde kalır (REST-329). | Kabul |
+| 2026-09-18 | **Kanal sağlığı ayrı projeksiyon; durum saklanmaz, okuma anında hesaplanır.** Hedef bulutun kendi kaynağından gelir (feed akışı / sunulan ayna özeti), kutunun bildirdiği hedefe güvenilmez. `BranchBox`'a kanal kolonu eklemek reddedildi (sekiz kanal × ~on alan, sorgulanamaz). Rollout/sertifika hedefleri REST-331'e bağlı (REST-330) | Kabul |
 | 2026-09-14 | **Katalog ve kimlik deltaları payload'sız transactional change-feed kullanır.** İş yazımı ve outbox aynı transaction'dadır; tenant + OU + kanal sequence'i bulutta kalıcıdır. Kutu projection + inbox + cursor'ı atomik uygular; tekrar no-op, boşluk/retention aşımı tam snapshot'tır. PIN materyali outbox/feed/audit'e girmez. İki kanal ayrı, varsayılan kapalı tenant bayraklarıyla açılır; timestamp yolu rollback için korunur. Yapılandırma ve tanım/reçete tam ayna kalır (REST-328; ayrıntı `modules/restaurant.sync/CHANGE-FEED.md`) | Kabul |
 
 ## Bilinen tutarsızlıklar

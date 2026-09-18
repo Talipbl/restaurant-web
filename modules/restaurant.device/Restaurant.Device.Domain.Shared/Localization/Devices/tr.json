@@ -38,6 +38,22 @@
     "Devices:EnrollmentToken:Expired": "Provizyon token'ının süresi dolmuş",
     "Devices:EnrollmentToken:Invalid": "Provizyon token'ı geçersiz",
     "Devices:Terminal:Invalid": "Terminal kimliği geçersiz veya bu şube kutusuna ait değil",
-    "Permission:Devices": "Cihazlar"
+    "Permission:Devices": "Cihazlar",
+    "Setting:ChannelHealthEnabled": "Şube kutusu kanal sağlığı görünümü açık olsun",
+    "Setting:ChannelStaleThresholdMinutes": "Kanal bayatlık eşiği (dakika)",
+    "Enum:BranchBoxChannel.Catalog": "Katalog",
+    "Enum:BranchBoxChannel.Identity": "Kullanıcılar ve yetkiler",
+    "Enum:BranchBoxChannel.Configuration": "Yapılandırma",
+    "Enum:BranchBoxChannel.Definitions": "Reçete ve tanımlar",
+    "Enum:BranchBoxChannel.StockCommands": "Stok komutları",
+    "Enum:BranchBoxChannel.SoftwareRollout": "Yazılım güncellemesi",
+    "Enum:BranchBoxChannel.CertificateRotation": "Sertifika yenileme",
+    "Enum:BranchBoxChannel.BootstrapRecovery": "Başlangıç aktarımı",
+    "Enum:BranchBoxChannelState.Unknown": "Bilinmiyor",
+    "Enum:BranchBoxChannelState.Blocked": "Müdahale gerekiyor",
+    "Enum:BranchBoxChannelState.Failed": "Hatalı",
+    "Enum:BranchBoxChannelState.Stale": "Bayat",
+    "Enum:BranchBoxChannelState.CatchingUp": "Yetişiyor",
+    "Enum:BranchBoxChannelState.Healthy": "Sağlıklı"
   }
 }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Restaurant.Devices.Bootstrap;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Runtime;
@@ -31,6 +32,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly BranchBoxOptions _boxOptions;
     private readonly ILogger<BranchBoxHeartbeatCollector> _logger;
+    private readonly IReadOnlyList<IBranchBoxHeartbeatChannelContributor> _channelContributors;
 
     public BranchBoxHeartbeatCollector(
         IQueueDepthProvider queueDepthProvider,
@@ -39,7 +41,8 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         IBranchBoxClock clock,
         IServiceScopeFactory scopeFactory,
         Microsoft.Extensions.Options.IOptions<BranchBoxOptions> boxOptions,
-        ILogger<BranchBoxHeartbeatCollector> logger)
+        ILogger<BranchBoxHeartbeatCollector> logger,
+        IEnumerable<IBranchBoxHeartbeatChannelContributor> channelContributors)
     {
         _queueDepthProvider = queueDepthProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
@@ -48,6 +51,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         _scopeFactory = scopeFactory;
         _boxOptions = boxOptions.Value;
         _logger = logger;
+        _channelContributors = channelContributors.ToList();
     }
 
     public async Task<BranchBoxHeartbeatSnapshot> CollectAsync(
@@ -117,6 +121,8 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         AddSanitized(errors, commandMetrics?.LastError, credential);
         AddSanitized(errors, lastCloudError, credential);
 
+        var channels = await CollectChannelsAsync(credential, cancellationToken);
+
         var clock = _clock.GetSnapshot();
         return new BranchBoxHeartbeatSnapshot
         {
@@ -143,8 +149,84 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
             ClockLastBackwardJumpAt = clock.LastBackwardJumpAt,
             TerminalClockWarningCount = Math.Max(0, terminalClockWarningCount),
             Bootstrap = bootstrap,
+            Channels = channels,
             LastErrorSummary = errors.Count == 0 ? null : Truncate(string.Join("; ", errors), 1024)
         };
+    }
+
+    /// <summary>
+    /// bkz. REST-330 - kanal raporlarını toplar. Bir katkıcının istisnası öteki kanalları
+    /// DÜŞÜRMEZ: o kanal "okunamadı" koduyla raporlanır, geri kalanlar normal gider.
+    ///
+    /// <para>
+    /// Hata metni burada, tek yerde maskelenir ve korelasyon kimliği alır. Ham metin yalnız
+    /// kutunun günlüğüne, kimlik değiştiğinde bir kez yazılır — heartbeat her turda aynı hatayı
+    /// günlüğe dökmesin.
+    /// </para>
+    /// </summary>
+    private async Task<IReadOnlyList<BranchBoxChannelReport>> CollectChannelsAsync(
+        string credential,
+        CancellationToken cancellationToken)
+    {
+        var reports = new List<BranchBoxChannelReport>(_channelContributors.Count);
+
+        foreach (var contributor in _channelContributors)
+        {
+            BranchBoxChannelReport? report;
+            try
+            {
+                report = await contributor.CollectAsync(cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogWarning(
+                    "Heartbeat için {Channel} kanalı okunamadı: {ExceptionType}",
+                    contributor.Channel,
+                    exception.GetType().Name);
+                report = new BranchBoxChannelReport
+                {
+                    Channel = contributor.Channel,
+                    CapabilityVersion = 1,
+                    ErrorCode = BranchBoxChannelErrorCodes.CollectFailed(contributor.Channel)
+                };
+            }
+
+            if (report == null)
+            {
+                continue;
+            }
+
+            report.Channel = contributor.Channel;
+            if (!string.IsNullOrWhiteSpace(report.ErrorSummary))
+            {
+                var raw = report.ErrorSummary;
+                report.CorrelationId ??= BranchBoxHeartbeatSanitizer.CreateCorrelationId(report.Channel, raw);
+                report.ErrorSummary = BranchBoxHeartbeatSanitizer.Sanitize(raw, credential);
+                LogChannelErrorOnce(report.Channel, report.CorrelationId, raw, credential);
+            }
+
+            reports.Add(report);
+        }
+
+        return reports;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<BranchBoxChannel, string?>
+        LastLoggedCorrelation = new();
+
+    private void LogChannelErrorOnce(BranchBoxChannel channel, string? correlationId, string raw, string credential)
+    {
+        if (LastLoggedCorrelation.TryGetValue(channel, out var previous) && previous == correlationId)
+        {
+            return;
+        }
+
+        LastLoggedCorrelation[channel] = correlationId;
+        _logger.LogWarning(
+            "Kanal hatası {Channel} [{CorrelationId}]: {Error}",
+            channel,
+            correlationId,
+            raw.Replace(credential, "[SECRET]", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -279,6 +361,9 @@ public sealed class BranchBoxHeartbeatSnapshot
 
     /// <summary>bkz. REST-320 - kutuda hiç aktarım koşusu yoksa <c>null</c>.</summary>
     public BranchBoxBootstrapTelemetry? Bootstrap { get; init; }
+
+    /// <summary>bkz. REST-330 - kanal raporları; hata özetleri maskelenmiş.</summary>
+    public IReadOnlyList<BranchBoxChannelReport> Channels { get; init; } = [];
 
     public string? LastErrorSummary { get; init; }
 }
