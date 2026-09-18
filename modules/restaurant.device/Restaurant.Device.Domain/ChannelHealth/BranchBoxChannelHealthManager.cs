@@ -98,9 +98,14 @@ namespace Restaurant.Devices.ChannelHealth
         /// Ayna kanalda bulutun kutuya sunduğu içeriğin özetini hedef olarak kaydeder. Özet
         /// değişmediyse yazmaz: kutu her turda sorar, her turda satır güncellemek gereksiz yazma olurdu.
         /// </summary>
-        public virtual async Task RecordServedTargetAsync(BranchBox box, BranchBoxChannel channel, string version)
+        /// <remarks>
+        /// bkz. REST-331 - <paramref name="version"/> <c>null</c> ise hedef TEMİZLENİR: yazılım
+        /// kanalında hedef geri çekilebilir ve eski hedef kalırsa kutu sonsuza dek "yetişiyor"
+        /// görünürdü. Ayna kanallar (yapılandırma, tanım) her zaman dolu özet gönderir.
+        /// </remarks>
+        public virtual async Task RecordServedTargetAsync(BranchBox box, BranchBoxChannel channel, string? version)
         {
-            if (string.IsNullOrWhiteSpace(version))
+            if (version != null && string.IsNullOrWhiteSpace(version))
             {
                 return;
             }
@@ -109,6 +114,17 @@ namespace Restaurant.Devices.ChannelHealth
             {
                 var health = await _healthRepository.FirstOrDefaultAsync(
                     x => x.BranchBoxId == box.Id && x.Channel == channel);
+
+                if (version == null)
+                {
+                    if (health?.ServedTargetVersion != null)
+                    {
+                        health.ClearServedTarget(Clock.Now);
+                        await _healthRepository.UpdateAsync(health);
+                    }
+
+                    return;
+                }
 
                 if (health == null)
                 {

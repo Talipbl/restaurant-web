@@ -15,6 +15,7 @@ $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."
 $branchBoxProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox/Restaurant.BranchBox.csproj"
 $updaterProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.Updater/Restaurant.BranchBox.Updater.csproj"
 $bootstrapperProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.Bootstrapper/Restaurant.BranchBox.Bootstrapper.csproj"
+$updateAgentProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.UpdateAgent/Restaurant.BranchBox.UpdateAgent.csproj"
 $branchBoxAppPath = Join-Path $repositoryRoot "apps/Restaurant.BranchBox/wwwroot/app"
 $UiRepoPath = [System.IO.Path]::GetFullPath($UiRepoPath)
 $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
@@ -112,6 +113,15 @@ try {
     dotnet publish $bootstrapperProject -c Release -r $RuntimeIdentifier --self-contained true -o $bootstrapperOutputPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "Bootstrapper publish başarısız oldu." }
     Assert-SelfContainedPublish -PublishPath $bootstrapperOutputPath -ExecutableName "Restaurant.BranchBox.Bootstrapper.exe" -ComponentName "Bootstrapper"
+
+    # bkz. REST-331 Faz 3 - yetkili güncelleme servisi; updater gibi release DIŞINDA, tools altında.
+    $updateAgentOutputPath = Join-Path $OutputDirectory "tools/update-agent"
+    if (Test-Path -LiteralPath $updateAgentOutputPath) {
+        Remove-Item -LiteralPath $updateAgentOutputPath -Recurse -Force
+    }
+    dotnet publish $updateAgentProject -c Release -r $RuntimeIdentifier --self-contained true -o $updateAgentOutputPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
+    if ($LASTEXITCODE -ne 0) { throw "UpdateAgent publish başarısız oldu." }
+    Assert-SelfContainedPublish -PublishPath $updateAgentOutputPath -ExecutableName "Restaurant.BranchBox.UpdateAgent.exe" -ComponentName "UpdateAgent"
 
     $manifestJson = [ordered]@{
         manifestVersion = 1

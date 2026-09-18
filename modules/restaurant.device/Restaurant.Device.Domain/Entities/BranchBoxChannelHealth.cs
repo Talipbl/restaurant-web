@@ -155,6 +155,13 @@ namespace Restaurant.Devices.Entities
             ServedTargetAt = now;
         }
 
+        /// <summary>bkz. REST-331 - hedef geri çekildi; kanalın yetişeceği bir sürüm yok.</summary>
+        public void ClearServedTarget(DateTime now)
+        {
+            ServedTargetVersion = null;
+            ServedTargetAt = now;
+        }
+
         public bool HasError => ErrorCode != null || ConsecutiveFailureCount > 0;
 
         private (bool HasError, string? ErrorCode, bool IsBlocked, bool FullResyncRequired) GetCondition() =>

@@ -2,14 +2,23 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Restaurant.BranchBox.Updater.Packages;
+namespace Restaurant.Devices.Packaging;
 
 public interface IBranchBoxPackageVerifier
 {
     Task<VerifiedBranchBoxPackage> VerifyAsync(string packagePath, CancellationToken cancellationToken = default);
 }
 
-public sealed class BranchBoxPackageVerifier : IBranchBoxPackageVerifier
+/// <summary>
+/// bkz. REST-331 - bulut, host'un yüklediği paketi diske yazmadan updater'la AYNI kurallarla
+/// doğrular. Akış aranabilir (seekable) olmalı; ZIP içindekiler dizinden okunur.
+/// </summary>
+public interface IBranchBoxPackageStreamVerifier
+{
+    Task<VerifiedBranchBoxManifest> VerifyAsync(Stream package, CancellationToken cancellationToken = default);
+}
+
+public sealed class BranchBoxPackageVerifier : IBranchBoxPackageVerifier, IBranchBoxPackageStreamVerifier
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly ISigningKeyStore _keyStore;
@@ -25,6 +34,24 @@ public sealed class BranchBoxPackageVerifier : IBranchBoxPackageVerifier
     {
         packagePath = Path.GetFullPath(packagePath);
         using var archive = ZipFile.OpenRead(packagePath);
+        var verified = await VerifyArchiveAsync(archive, cancellationToken);
+
+        return new VerifiedBranchBoxPackage(packagePath, verified.Manifest, verified.ManifestBytes);
+    }
+
+    public async Task<VerifiedBranchBoxManifest> VerifyAsync(
+        Stream package,
+        CancellationToken cancellationToken = default)
+    {
+        using var archive = new ZipArchive(package, ZipArchiveMode.Read, leaveOpen: true);
+
+        return await VerifyArchiveAsync(archive, cancellationToken);
+    }
+
+    private async Task<VerifiedBranchBoxManifest> VerifyArchiveAsync(
+        ZipArchive archive,
+        CancellationToken cancellationToken)
+    {
         ValidateEntryPaths(archive.Entries);
 
         var manifestEntry = archive.GetEntry("manifest.json")
@@ -69,7 +96,7 @@ public sealed class BranchBoxPackageVerifier : IBranchBoxPackageVerifier
             throw new CryptographicException("Paket payload hash'i manifestle eşleşmiyor.");
         }
 
-        return new VerifiedBranchBoxPackage(packagePath, manifest, manifestBytes);
+        return new VerifiedBranchBoxManifest(manifest, manifestBytes);
     }
 
     /// <summary>

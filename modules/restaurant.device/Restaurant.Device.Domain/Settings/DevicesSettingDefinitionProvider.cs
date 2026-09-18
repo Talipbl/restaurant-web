@@ -51,6 +51,36 @@ namespace Restaurant.Devices
                 )
             );
 
+            // bkz. REST-331 - davranış değiştiren kanal: varsayılan kapalı.
+            context.Add(
+                new SettingDefinition(
+                    DevicesSettings.RolloutEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:RolloutEnabled"),
+                    isVisibleToClients: false
+                )
+            );
+
+            // Açık kasa kontrolü zaten güncellemeyi engelliyor; pencere, "kasa kapalı ama
+            // müşteri kapıda" saatlerini de dışarıda tutar.
+            context.Add(
+                new SettingDefinition(
+                    DevicesSettings.RolloutMaintenanceWindowStart,
+                    defaultValue: "03:00",
+                    displayName: L("Setting:RolloutMaintenanceWindowStart"),
+                    isVisibleToClients: false
+                )
+            );
+
+            context.Add(
+                new SettingDefinition(
+                    DevicesSettings.RolloutMaintenanceWindowEnd,
+                    defaultValue: "05:00",
+                    displayName: L("Setting:RolloutMaintenanceWindowEnd"),
+                    isVisibleToClients: false
+                )
+            );
+
             foreach (var (channel, minutes) in DefaultStaleThresholdMinutes)
             {
                 context.Add(

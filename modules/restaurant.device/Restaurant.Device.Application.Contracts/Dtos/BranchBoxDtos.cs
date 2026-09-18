@@ -20,6 +20,9 @@ namespace Restaurant.Devices.Dtos
 
         public BranchBoxStatus Status { get; set; }
 
+        /// <summary>bkz. REST-331 - kademeli dağıtım halkası.</summary>
+        public Rollout.BranchBoxRing Ring { get; set; }
+
         /// <summary>bkz. REST-319 - şubenin yazma otoritesinin kutuya geçtiği an; aktive edilmediyse null.</summary>
         public DateTime? ActivatedAt { get; set; }
 

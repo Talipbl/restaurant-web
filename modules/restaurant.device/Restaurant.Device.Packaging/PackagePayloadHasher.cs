@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Restaurant.BranchBox.Updater.Packages;
+namespace Restaurant.Devices.Packaging;
 
 public static class PackagePayloadHasher
 {
@@ -87,7 +87,7 @@ public static class PackagePayloadHasher
         }
     }
 
-    internal static string Normalize(string path)
+    public static string Normalize(string path)
     {
         return path.Replace('\\', '/');
     }

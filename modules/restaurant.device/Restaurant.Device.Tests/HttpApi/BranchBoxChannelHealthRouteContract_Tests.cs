@@ -35,14 +35,45 @@ public class BranchBoxChannelHealthRouteContract_Tests : DevicesIntegrationTestB
         HttpMethods(action).ShouldBe(new[] { "GET" });
     }
 
-    [Fact]
-    public void Host_Channel_Health_Controller_Should_Only_Use_Host_Prefix()
+    /// <summary>
+    /// bkz. REST-331 - rollout yönetiminin HER ucu host önekinde ve fiilen map'lenmiş olmalı.
+    /// Boş liste "hepsi host önekinde" diye yeşil geçmesin diye sayı da sınanır.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(HostBranchBoxChannelHealthController), 2)]
+    [InlineData(typeof(HostBranchBoxReleaseController), 5)]
+    [InlineData(typeof(HostBranchBoxRolloutController), 11)]
+    [InlineData(typeof(HostBranchBoxDesiredStateController), 4)]
+    public void Host_Controllers_Should_Be_Mapped_Only_Under_Host_Prefix(System.Type controller, int expectedActions)
     {
-        GetRequiredService<IActionDescriptorCollectionProvider>()
+        var actions = GetRequiredService<IActionDescriptorCollectionProvider>()
             .ActionDescriptors.Items
             .OfType<ControllerActionDescriptor>()
-            .Where(x => x.ControllerTypeInfo.AsType() == typeof(HostBranchBoxChannelHealthController))
-            .ShouldAllBe(x => x.AttributeRouteInfo!.Template!.StartsWith("api/host/"));
+            .Where(x => x.ControllerTypeInfo.AsType() == controller)
+            .ToList();
+
+        actions.Count.ShouldBe(expectedActions);
+        actions.ShouldAllBe(x => x.AttributeRouteInfo!.Template!.StartsWith("api/host/"));
+    }
+
+    /// <summary>
+    /// bkz. REST-331 Faz 2 - kutunun çağırdığı rollout uçları heartbeat'le aynı (kiracı) önekte.
+    /// Paket indirme GET olmak zorunda: aralık isteği (kaldığı yerden devam) yalnız GET/HEAD'de işlenir.
+    /// </summary>
+    [Theory]
+    [InlineData("api/devices/branch-boxes/desired-state", "POST")]
+    [InlineData("api/devices/branch-boxes/desired-state/report", "POST")]
+    [InlineData("api/devices/branch-boxes/{boxId}/releases/{releaseId}/package", "GET")]
+    public void Rollout_Agent_Routes_Should_Be_Mapped(string template, string method)
+    {
+        var action = GetRequiredService<IActionDescriptorCollectionProvider>()
+            .ActionDescriptors.Items
+            .OfType<ControllerActionDescriptor>()
+            .SingleOrDefault(x => x.ControllerTypeInfo.AsType() == typeof(BranchBoxRolloutAgentController)
+                                  && x.AttributeRouteInfo?.Template == template);
+
+        action.ShouldNotBeNull($"{template} route tablosunda yok");
+        HttpMethods(action).ShouldBe(new[] { method });
     }
 
     private static string[] HttpMethods(ActionDescriptor action) =>

@@ -113,6 +113,10 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<BranchBoxLifecycleAuditLog> BranchBoxLifecycleAuditLogs { get; set; }
     public DbSet<BranchBoxChannelHealth> BranchBoxChannelHealths { get; set; }
     public DbSet<BranchBoxChannelHealthHistory> BranchBoxChannelHealthHistories { get; set; }
+    public DbSet<BranchBoxRelease> BranchBoxReleases { get; set; }
+    public DbSet<BranchBoxRolloutPlan> BranchBoxRolloutPlans { get; set; }
+    public DbSet<BranchBoxDesiredState> BranchBoxDesiredStates { get; set; }
+    public DbSet<BranchBoxRolloutAuditLog> BranchBoxRolloutAuditLogs { get; set; }
     public DbSet<HardwareTerminal> HardwareTerminals { get; set; }
     public DbSet<Device> Devices { get; set; }
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }

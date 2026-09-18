@@ -38,6 +38,10 @@ dotnet build Restaurant.Web.slnx
 dotnet test modules/restaurant.shared/Restaurant.Shared.Tests/Restaurant.Shared.Tests.csproj
 ```
 
+MSBuild özelliği geçen komutları (`dotnet publish … /p:Version=…`) **PowerShell'de** çalıştır:
+Git Bash (MSYS) `/p:` argümanını Windows yoluna çevirir ve komut "yalnızca bir proje
+belirtilebilir" (MSB1008) ile düşer. Bash'te kalmak gerekiyorsa `-p:Version=…` biçimini kullan.
+
 Şema + seed: `dotnet run --project apps/Restaurant.Web -- --migrate-database`
 Yeni migration: `dotnet ef migrations add <Ad> --project persistence/Restaurant.Persistence --startup-project apps/Restaurant.Web`
 
@@ -330,11 +334,23 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   metniyle aşılır ve istek reddedilir — heartbeat reddi kutuyu bulutta çevrimdışı gösterir.
   Sınırı gönderen tarafta `JsonSerializer.SerializeToUtf8Bytes(..., JsonSerializerOptions.Web)`
   ile ölç ve önce serbest metni at (bkz. `BranchBoxHeartbeatPayloadGuard`).
+- **ABP blob kabı varsayılan olarak KİRACIYA bağlıdır.** `IsMultiTenant` varsayılanı `true`:
+  blob o anki kiracının yoluna yazılır ve yalnız o kiracı bağlamında bulunur. Host'un yüklediği
+  ortak bir dosya (REST-331 release paketi) kiracı bağlamında indiren kutuya "yok" görünür —
+  build ve host tarafı testleri yeşil kalır. Filonun ortak malı olan kap için
+  `Containers.Configure<X>(c => c.IsMultiTenant = false)` yaz (bkz. `DevicesApplicationModule`).
 - **`IObjectMapper` ile `IObjectMapper<TModule>` aynı şey değil.** `AppService.ObjectMapper`
   modüle özel olanı çözer; bir eşlemeyi AppService dışına (yardımcı sınıfa) çıkarıp düz
   `IObjectMapper` enjekte edersen ABP *"No object mapping was found"* der. Build yeşildir, hata
   ancak o yol çalıştırılınca çıkar. Eşlemeyi AppService dışına taşıyorsan
   `IObjectMapper<XApplicationModule>` enjekte et.
+- **Kutunun yazdığı her dosya `data/`, `identity/` ya da `logs/` altında olmalı.** Kurulumda
+  servis `LocalService` olarak çalışır ve `install-service.ps1` yalnız bu üç dizine Modify verir;
+  kök ve kökteki `state/` (updater'ın bakım işareti) salt okunurdur. Başka yere yazan kod
+  `UnauthorizedAccessException` alır ve kutu tarafındaki `catch` bunu uyarıyla yutar: geliştirme
+  makinesinde ve testte her şey çalışır. Emsal: saat durumu `state/clock-state.json`'a yazılıyordu,
+  monoton saat yeniden başlatmada sıfırlanıyordu (şimdi `data/state/`). Yeni kalıcı dosya
+  eklerken yolu `BranchBoxPaths`'te bu üç kökten birine bağla.
 - **Kiracıya sızıntı = P0.** Kiracı/şube sınırını delen her bulgu özellik işinden önce gelir.
 
 ## İş bitiminde öğrenme turu

@@ -1,3 +1,4 @@
+using Restaurant.Devices.Packaging;
 using System.IO.Compression;
 
 namespace Restaurant.BranchBox.Updater.Packages;

@@ -324,6 +324,20 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<BranchBoxChannelHealthHistory>(
             "bkz. REST-330 - kanal sağlığı geçmişi; bulutta doğar, kutunun dayanacağı bir karar yoktur.");
 
+        Excluded<BranchBoxRelease>(
+            "bkz. REST-331 - filo sürüm kaydı (host). Kutu sürümü kendi aktif release pointer'ından bilir; " +
+            "bulutun sürüm kataloğunu taşımak kutuya karar vermeyeceği veri yüklemek olurdu.");
+
+        Excluded<BranchBoxRolloutPlan>(
+            "bkz. REST-331 - host'un dağıtım planı; kutu planı değil yalnız kendi hedefini bilir.");
+
+        Excluded<BranchBoxDesiredState>(
+            "bkz. REST-331 - kutunun yazılım hedefi kutuya kimlik doğrulamalı ÇEKME ile iner (sıra numaralı); " +
+            "pakete kopyalamak eski bir hedefin sırasını kutuya taşıyıp yeni teslimatı reddettirirdi.");
+
+        Excluded<BranchBoxRolloutAuditLog>(
+            "bkz. REST-331 - host eylemlerinin bulut tarafındaki izi.");
+
         Excluded<SessionLockAuditLog>(
             "Bulut denetim geçmişi.");
 

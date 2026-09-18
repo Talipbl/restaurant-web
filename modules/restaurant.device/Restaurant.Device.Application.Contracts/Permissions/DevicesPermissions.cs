@@ -96,4 +96,22 @@ public static class DevicesPermissions
         /// <summary>bkz. REST-321 - yarıda kalan geçişi host tarafından iptal etme.</summary>
         public const string AbortCutover = Default + ".AbortCutover";
     }
+
+    /// <summary>
+    /// bkz. REST-331 - filo yazılım rollout'u (host). Kiracının bu alanda yazma yetkisi yoktur:
+    /// sürüm dağıtımı platformun işidir.
+    /// </summary>
+    public static class HostBranchBoxRollouts
+    {
+        public const string Default = GroupName + ".Host.BranchBoxRollouts";
+
+        /// <summary>Paket yükleme, sürüm geri çekme, güvenlik zorunluluğu işaretleme.</summary>
+        public const string ManageReleases = Default + ".ManageReleases";
+
+        /// <summary>Plan açma, başlatma, halka ilerletme, duraklatma/sürdürme, iptal.</summary>
+        public const string ManagePlans = Default + ".ManagePlans";
+
+        /// <summary>Tek kutuya doğrudan hedef atama/temizleme ve kutunun halkasını değiştirme.</summary>
+        public const string AssignBoxes = Default + ".AssignBoxes";
+    }
 }

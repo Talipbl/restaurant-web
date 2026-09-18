@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Restaurant.BranchBox.Updater.Infrastructure;
 using Restaurant.BranchBox.Updater.Packages;
+using Restaurant.Devices.Packaging;
 
 namespace Restaurant.BranchBox.Updater;
 
@@ -85,9 +86,29 @@ public static class Program
             health,
             maintenanceGuard,
             phaseObserver);
-        var state = await coordinator.ApplyAsync(Required(values, "package"));
-        Console.WriteLine($"Güncelleme tamamlandı: {state.TargetVersion} ({state.Phase}).");
-        return 0;
+        try
+        {
+            var state = await coordinator.ApplyAsync(Required(values, "package"));
+            Console.WriteLine($"Güncelleme tamamlandı: {state.TargetVersion} ({state.Phase}).");
+            return UpdaterExitCodes.Success;
+        }
+        catch (BranchBoxNotQuiescentException exception)
+        {
+            // bkz. REST-331 Faz 3 - erteleme, arıza değil. Kontrol servis durdurulduktan sonra
+            // tutmadıysa coordinator eski sürümü zaten geri açtı; o dönüş de arıza sayılmaz.
+            Console.Error.WriteLine(exception.Message);
+            return UpdaterExitCodes.Deferred;
+        }
+        catch (Exception exception) when (exception is not AggregateException)
+        {
+            // Coordinator hatayı yeniden fırlatır; eski sürüme güvenle dönüldüyse journal
+            // RolledBack der. Dönüş de başarısızsa AggregateException gelir ve 1 döner.
+            Console.Error.WriteLine(exception.Message);
+            var state = await journal.LoadAsync();
+            return state?.Phase == UpdatePhase.RolledBack
+                ? UpdaterExitCodes.RolledBack
+                : UpdaterExitCodes.Failed;
+        }
     }
 
     private static async Task<int> RollbackAsync(IReadOnlyDictionary<string, string> values)

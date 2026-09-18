@@ -265,6 +265,20 @@ The layout intentionally keeps `data/`, `identity/`, `config/`, `state/`, `backu
 outside `releases/<version>/`. Do not put the release private key anywhere under the installation
 root.
 
+### BranchBox fleet rollout (REST-331)
+
+Releases are uploaded to the cloud (`api/host/devices/branch-box-releases`), verified there with
+the same code as the updater, and rolled out ring by ring (`Canary → Early → General`) with an
+automatic halt threshold. Boxes pull their desired state; they never receive pushed commands.
+The box service (LocalService) only downloads and verifies the package and leaves an apply
+request; the separate `Restaurant BranchBox UpdateAgent` service (LocalSystem, installed by
+`install-service.ps1`) re-verifies its own copy and runs the updater inside the tenant's
+maintenance window. The feature is off per tenant until `Devices.Rollout.Enabled` is set, and
+the cloud needs `BranchBox:Releases:SigningKeysPath` (public keys only). Updater exit codes are a
+contract: `0` healthy, `3` deferred (open cash session), `4` rolled back, `1` failed without a safe
+rollback. Operations, recovery and the pilot checklist are in
+`etc/branchbox/REST-331-fleet-rollout-runbook.md`.
+
 BranchBox cloud enrollment is opt-in. Set `BranchBox:CloudAgent:Enabled=true`, provide the
 tenant-specific HTTPS `CloudBaseUrl`, and set `BranchBox:BoxId` in the persistent configuration.
 The installer copies the one-time token to `identity/enrollment-token.txt` only when neither an

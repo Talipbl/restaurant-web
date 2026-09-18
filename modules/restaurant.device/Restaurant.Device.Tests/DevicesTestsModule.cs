@@ -6,12 +6,15 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Devices.EntityFrameworkCore;
+using Restaurant.Devices.Rollout;
 using Restaurant.Devices.Runtime;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.BlobStoring.FileSystem;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
@@ -36,7 +39,8 @@ namespace Restaurant.Devices.Tests;
     typeof(AbpEntityFrameworkCoreSqliteModule),
     typeof(AbpEventBusModule),
     typeof(AbpCachingModule),
-    typeof(AbpDistributedLockingAbstractionsModule)
+    typeof(AbpDistributedLockingAbstractionsModule),
+    typeof(AbpBlobStoringFileSystemModule)
 )]
 [AdditionalAssembly(typeof(DevicesApplicationContractsModule))]
 public class DevicesTestsModule : AbpModule
@@ -56,6 +60,14 @@ public class DevicesTestsModule : AbpModule
 
     private SqliteConnection? _keepAliveConnection;
 
+    /// <summary>
+    /// bkz. REST-331 - release paketlerinin blob'ları ve paket doğrulama anahtarları için uygulama
+    /// başına geçici klasör. Testler anahtarı <see cref="BranchBoxReleaseOptions.SigningKeysPath"/>
+    /// altına kendileri yazar.
+    /// </summary>
+    private readonly string _scratchDirectory =
+        System.IO.Path.Combine(System.IO.Path.GetTempPath(), "restaurant-devices-tests", Guid.NewGuid().ToString("N"));
+
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
         PreConfigure<AbpSqliteOptions>(x => x.BusyTimeout = null);
@@ -68,6 +80,22 @@ public class DevicesTestsModule : AbpModule
         ConfigureDatabaseTransactions(context);
         ConfigureOrganizationUnitDataFilter();
         ConfigureDeviceRuntime();
+        ConfigureReleaseStorage();
+    }
+
+    private void ConfigureReleaseStorage()
+    {
+        var keys = System.IO.Path.Combine(_scratchDirectory, "update-keys");
+        System.IO.Directory.CreateDirectory(keys);
+
+        Configure<BranchBoxReleaseOptions>(options => options.SigningKeysPath = keys);
+        Configure<AbpBlobStoringOptions>(options =>
+        {
+            options.Containers.ConfigureAll((_, container) =>
+            {
+                container.UseFileSystem(fileSystem => fileSystem.BasePath = System.IO.Path.Combine(_scratchDirectory, "blobs"));
+            });
+        });
     }
 
     /// <summary>
@@ -104,6 +132,18 @@ public class DevicesTestsModule : AbpModule
     public override void OnApplicationShutdown(ApplicationShutdownContext context)
     {
         _keepAliveConnection?.Dispose();
+
+        try
+        {
+            if (System.IO.Directory.Exists(_scratchDirectory))
+            {
+                System.IO.Directory.Delete(_scratchDirectory, recursive: true);
+            }
+        }
+        catch (System.IO.IOException)
+        {
+            // Geçici klasör; silinemezse bir sonraki koşuyu etkilemez (ad benzersiz).
+        }
     }
 
     private void ConfigureDatabase(ServiceConfigurationContext context)

@@ -70,4 +70,43 @@ public static class DevicesErrorCodes
     public const string EnrollmentTokenExpired = "Devices:EnrollmentToken:Expired";
     public const string EnrollmentTokenInvalid = "Devices:EnrollmentToken:Invalid";
     public const string TerminalInvalid = "Devices:Terminal:Invalid";
+
+    /* ========================================
+     * YAZILIM ROLLOUT'U (bkz. REST-331)
+     * ======================================== */
+
+    /// <summary>Aynı sürüm ikinci kez kaydedilemez; sürüm kutuda release klasörünün adıdır.</summary>
+    public const string RolloutReleaseVersionExists = "Devices:Rollout:ReleaseVersionExists";
+
+    /// <summary>Geri çekilmiş sürüm yeni plana ya da kutuya atanamaz.</summary>
+    public const string RolloutReleaseWithdrawn = "Devices:Rollout:ReleaseWithdrawn";
+
+    /// <summary>İmza, hash ya da manifest doğrulaması başarısız; ayrıntı yalnız sunucu günlüğündedir.</summary>
+    public const string RolloutInvalidPackage = "Devices:Rollout:InvalidPackage";
+
+    public const string RolloutPackageTooLarge = "Devices:Rollout:PackageTooLarge";
+
+    /// <summary>Bulutta paket doğrulama anahtarı dizini yapılandırılmamış.</summary>
+    public const string RolloutSigningKeysNotConfigured = "Devices:Rollout:SigningKeysNotConfigured";
+
+    public const string RolloutInvalidTransition = "Devices:Rollout:InvalidTransition";
+
+    /// <summary>Kapsamı çakışan, sonuçlanmamış başka bir plan var.</summary>
+    public const string RolloutOverlappingPlan = "Devices:Rollout:OverlappingPlan";
+
+    public const string RolloutInvalidThreshold = "Devices:Rollout:InvalidThreshold";
+
+    /// <summary>Kutunun bildirdiği sürüm bu pakete yükseltilemez (aralık dışı ya da eski sürüme düşüş).</summary>
+    public const string RolloutIncompatibleBox = "Devices:Rollout:IncompatibleBox";
+
+    public const string RolloutReasonRequired = "Devices:Rollout:ReasonRequired";
+
+    /// <summary>
+    /// bkz. REST-331 Faz 5 (kabul kriteri 8) - kutunun yazılım kanalı yeteneği yok (REST-331 öncesi
+    /// sürüm): hedef atansa bile çekip kuramaz. Bu kutu elle kurulmalıdır.
+    /// </summary>
+    public const string RolloutBoxCannotSelfUpdate = "Devices:Rollout:BoxCannotSelfUpdate";
+
+    /// <summary>Sürüm asgari güvenli sürümün altında; plana ya da kutuya atanamaz.</summary>
+    public const string RolloutBelowMinimumVersion = "Devices:Rollout:BelowMinimumVersion";
 }

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Restaurant.BranchBox.Updater.Packages;
+using Restaurant.Devices.Packaging;
 using Shouldly;
 using Xunit;
 

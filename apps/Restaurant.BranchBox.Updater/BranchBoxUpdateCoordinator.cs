@@ -1,4 +1,5 @@
 using Restaurant.BranchBox.Updater.Packages;
+using Restaurant.Devices.Packaging;
 
 namespace Restaurant.BranchBox.Updater;
 

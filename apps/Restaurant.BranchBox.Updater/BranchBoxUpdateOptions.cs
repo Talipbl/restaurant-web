@@ -40,7 +40,7 @@ public sealed class BranchBoxUpdateOptions
 
         if (requireSigningKeys)
         {
-            new Packages.DirectorySigningKeyStore(SigningKeysPath).EnsureAnyKeyExists();
+            new Restaurant.Devices.Packaging.DirectorySigningKeyStore(SigningKeysPath).EnsureAnyKeyExists();
         }
 
         if (string.IsNullOrWhiteSpace(ConnectionString))

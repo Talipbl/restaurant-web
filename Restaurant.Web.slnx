@@ -10,6 +10,10 @@
         <Project Path="apps/Restaurant.BranchBox.Updater.Tests/Restaurant.BranchBox.Updater.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>
+        <Project Path="apps/Restaurant.BranchBox.UpdateAgent/Restaurant.BranchBox.UpdateAgent.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.UpdateAgent.Tests/Restaurant.BranchBox.UpdateAgent.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
         <Project Path="apps/Restaurant.BranchBox.Tests/Restaurant.BranchBox.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>
@@ -23,6 +27,7 @@
         <Project Path="modules/restaurant.device/Restaurant.Device.Domain/Restaurant.Device.Domain.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.EntityFrameworkCore/Restaurant.Device.EntityFrameworkCore.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.HttpApi/Restaurant.Device.HttpApi.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Packaging/Restaurant.Device.Packaging.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.Tests/Restaurant.Device.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>

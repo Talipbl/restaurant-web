@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.BranchBox.Clock;
 using Restaurant.BranchBox.Cloud;
+using Restaurant.BranchBox.Cloud.Rollout;
 using Restaurant.BranchBox.Middlewares;
 using Restaurant.Devices;
 using Restaurant.Devices.Adapters.Simulation;
@@ -130,6 +131,13 @@ public class BranchBoxModule : AbpModule
         context.Services.Configure<BranchBoxCloudAgentOptions>(
             configuration.GetSection(BranchBoxCloudAgentOptions.SectionName));
 
+        // bkz. REST-331 Faz 2 - yazılım hedefi çekme ayarları.
+        var rolloutOptions = new BranchBoxRolloutOptions();
+        configuration.GetSection(BranchBoxRolloutOptions.SectionName).Bind(rolloutOptions);
+        rolloutOptions.Validate();
+        context.Services.Configure<BranchBoxRolloutOptions>(
+            configuration.GetSection(BranchBoxRolloutOptions.SectionName));
+
         var clockOptions = new BranchBoxClockOptions();
         configuration.GetSection(BranchBoxClockOptions.SectionName).Bind(clockOptions);
         clockOptions.Validate();
@@ -165,8 +173,8 @@ public class BranchBoxModule : AbpModule
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, ConfigurationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, DefinitionsChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, StockCommandsChannelContributor>();
-        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor>(_ =>
-            new PendingCapabilityChannelContributor(Restaurant.Devices.ChannelHealth.BranchBoxChannel.SoftwareRollout));
+        // bkz. REST-331 Faz 2 - yazılım kanalı artık gerçek olgu bildiriyor.
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, SoftwareRolloutChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor>(_ =>
             new PendingCapabilityChannelContributor(Restaurant.Devices.ChannelHealth.BranchBoxChannel.CertificateRotation));
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, BootstrapRecoveryChannelContributor>();
@@ -174,6 +182,12 @@ public class BranchBoxModule : AbpModule
         context.Services.AddTransient<BranchBoxCloudAgent>();
         context.Services.AddHttpClient(BranchBoxCloudClient.HttpClientName);
         context.Services.AddHostedService<BranchBoxCloudWorker>();
+
+        // bkz. REST-331 Faz 2 - yazılım hedefini çeken ayrı döngü (heartbeat'i bekletmez).
+        context.Services.AddSingleton<IBranchBoxRolloutStateStore, FileBranchBoxRolloutStateStore>();
+        context.Services.AddTransient<IBranchBoxRolloutClient, BranchBoxRolloutClient>();
+        context.Services.AddTransient<BranchBoxRolloutService>();
+        context.Services.AddHostedService<BranchBoxRolloutWorker>();
 
         ConfigureDatabase(context);
         ConfigureLocalAuthentication(context);

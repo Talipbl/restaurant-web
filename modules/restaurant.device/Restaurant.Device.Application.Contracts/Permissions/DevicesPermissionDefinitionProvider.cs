@@ -99,6 +99,28 @@ public class DevicesPermissionDefinitionProvider : PermissionDefinitionProvider
             DevicesPermissions.HostBranchBoxes.AbortCutover,
             L("Permission:Host.BranchBoxes.AbortCutover"),
             MultiTenancySides.Host);
+
+        // bkz. REST-331 - filo yazılım rollout'u. Kutu yönetiminden ayrı bir kök: sürüm dağıtmak
+        // bütün filoyu etkiler, tek kutuyu kurmakla aynı ağırlıkta değil.
+        var rollouts = devicesGroup.AddPermission(
+            DevicesPermissions.HostBranchBoxRollouts.Default,
+            L("Permission:Host.BranchBoxRollouts"),
+            MultiTenancySides.Host);
+
+        rollouts.AddChild(
+            DevicesPermissions.HostBranchBoxRollouts.ManageReleases,
+            L("Permission:Host.BranchBoxRollouts.ManageReleases"),
+            MultiTenancySides.Host);
+
+        rollouts.AddChild(
+            DevicesPermissions.HostBranchBoxRollouts.ManagePlans,
+            L("Permission:Host.BranchBoxRollouts.ManagePlans"),
+            MultiTenancySides.Host);
+
+        rollouts.AddChild(
+            DevicesPermissions.HostBranchBoxRollouts.AssignBoxes,
+            L("Permission:Host.BranchBoxRollouts.AssignBoxes"),
+            MultiTenancySides.Host);
     }
 
     private static LocalizableString L(string name)

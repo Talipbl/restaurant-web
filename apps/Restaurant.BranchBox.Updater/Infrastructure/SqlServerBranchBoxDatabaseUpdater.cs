@@ -39,8 +39,7 @@ public sealed class SqlServerBranchBoxDatabaseUpdater : IBranchBoxDatabaseUpdate
         var openSessionCount = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken));
         if (openSessionCount > 0)
         {
-            throw new InvalidOperationException(
-                $"Güncelleme reddedildi: {openSessionCount} açık kasa oturumu var.");
+            throw new BranchBoxNotQuiescentException(openSessionCount);
         }
     }
 

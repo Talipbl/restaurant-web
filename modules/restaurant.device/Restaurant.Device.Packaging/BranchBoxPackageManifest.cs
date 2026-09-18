@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Restaurant.BranchBox.Updater.Packages;
+namespace Restaurant.Devices.Packaging;
 
 public sealed class BranchBoxPackageManifest
 {
@@ -108,5 +108,10 @@ public sealed class BranchBoxPackageManifest
 
 public sealed record VerifiedBranchBoxPackage(
     string PackagePath,
+    BranchBoxPackageManifest Manifest,
+    byte[] ManifestBytes);
+
+/// <summary>bkz. REST-331 - dosya yolu olmadan (bulutta, akıştan) doğrulanmış manifest.</summary>
+public sealed record VerifiedBranchBoxManifest(
     BranchBoxPackageManifest Manifest,
     byte[] ManifestBytes);

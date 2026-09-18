@@ -13,11 +13,13 @@
   <ItemGroup>
     <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.*" />
     <PackageReference Include="Volo.Abp.Identity.Domain" Version="10.0.3" />
+    <PackageReference Include="Volo.Abp.BlobStoring" Version="10.0.*" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Device.Application.Contracts\Restaurant.Device.Application.Contracts.csproj" />
     <ProjectReference Include="..\Restaurant.Device.Domain\Restaurant.Device.Domain.csproj" />
+    <ProjectReference Include="..\Restaurant.Device.Packaging\Restaurant.Device.Packaging.csproj" />
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
   </ItemGroup>
 

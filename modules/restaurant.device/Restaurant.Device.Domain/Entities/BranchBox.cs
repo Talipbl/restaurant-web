@@ -1,5 +1,6 @@
 using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Enums;
+using Restaurant.Devices.Rollout;
 using Restaurant.Shared.Organizations;
 using System;
 using Volo.Abp;
@@ -146,6 +147,12 @@ namespace Restaurant.Devices.Entities
         /// <summary>Kutunun bildirdiği koşu hatasının maskelenmiş kodu.</summary>
         public string? BootstrapRunFailureCode { get; private set; }
 
+        /// <summary>
+        /// bkz. REST-331 - kademeli dağıtım halkası. Yeni kutu <see cref="BranchBoxRing.General"/>
+        /// doğar: erken halkaya almak (pilot/test şubesi) host'un bilinçli kararıdır.
+        /// </summary>
+        public BranchBoxRing Ring { get; private set; } = BranchBoxRing.General;
+
         protected BranchBox() { }
 
         public BranchBox(Guid id, Guid organizationUnitId, string name) : base(id)
@@ -153,11 +160,22 @@ namespace Restaurant.Devices.Entities
             OrganizationUnitId = organizationUnitId;
             SetName(name);
             Status = BranchBoxStatus.Pending;
+            Ring = BranchBoxRing.General;
         }
 
         public void SetName(string name)
         {
             Name = Check.NotNullOrWhiteSpace(name, nameof(name), BranchBoxConsts.MaxNameLength);
+        }
+
+        public void SetRing(BranchBoxRing ring)
+        {
+            if (!Enum.IsDefined(ring))
+            {
+                throw new ArgumentOutOfRangeException(nameof(ring), ring, null);
+            }
+
+            Ring = ring;
         }
 
         /// <summary>

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Restaurant.BranchBox.Updater.Packages;
+using Restaurant.Devices.Packaging;
 using Shouldly;
 using Xunit;
 
@@ -108,6 +109,24 @@ public sealed class UpdateCoordinatorTests
         fixture.Active.ActivatedVersions.ShouldBe(["1.0.0"]);
         fixture.Service.StartCount.ShouldBe(1);
         fixture.Journal.State!.Phase.ShouldBe(UpdatePhase.RolledBack);
+    }
+
+    /// <summary>
+    /// bkz. REST-331 Faz 3 - durdurmadan sonra yakalanan açık kasa eski sürümü geri açar ama
+    /// hatanın TİPİ korunur: Program bunu "ertelendi" (çıkış 3) olarak bildirir, "geri alındı"
+    /// (4) olarak değil. Aksi hâlde kasası açık her kutu dağıtım planını durdururdu.
+    /// </summary>
+    [Fact]
+    public async Task Durdurmadan_Sonra_Acik_Kasa_Ertelemenin_Tipini_Korumali()
+    {
+        var fixture = new CoordinatorFixture();
+        fixture.Database.QuiescenceError = new BranchBoxNotQuiescentException(1);
+        fixture.Database.QuiescenceErrorOnCall = 2;
+
+        await Should.ThrowAsync<BranchBoxNotQuiescentException>(() => fixture.CreateCoordinator().ApplyAsync("package.zip"));
+
+        fixture.Journal.State!.Phase.ShouldBe(UpdatePhase.RolledBack);
+        fixture.Active.ActivatedVersions.ShouldBe(["1.0.0"]);
     }
 
     /// <summary>Sorunsuz güncellemede kontrol iki kez yapılır: durdurmadan önce ve durduktan sonra.</summary>

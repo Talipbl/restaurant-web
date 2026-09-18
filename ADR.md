@@ -606,6 +606,68 @@ operatör müdahalesine kadar kapalı tutulur.
 Minimum sync protokolünü manifest taşır fakat enforcement burada yapılmaz; rollout/minimum
 sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 
+### Filo yazılım rollout'u (REST-331)
+
+Bulut kutuya komut itmez; kutunun **hedef durumunu** (`BranchBoxDesiredState`, kutu başına tek
+satır, monoton `Sequence`) tutar ve kutu onu kimlik doğrulamalı çeker. Aynı teslimatın tekrarı,
+eski bir yanıtın yeniden oynatılması ya da geri çekilmiş hedefin geç gelen raporu sıra sayesinde
+etkisizdir. Hedef, halka açıldığında satıra **yazılır** (okuma anında hesaplanmaz): kimin neyi
+hangi sırayla aldığı denetlenebilir kalmalı ve plan durunca kuruluma başlamamış kutular tek tek
+geri çekilebilmeli.
+
+Dağıtım `Canary → Early → General` halkalarıyla ilerler; ilerletme host kararıdır, **durdurma
+otomatiktir** (açık halkalarda başarısızlık oranı eşiğe ulaşınca sonraki halka açılmaz, bekleyen
+hedefler geri çekilir; kuruluma başlamış kutuya dokunulmaz). Doğrudan kutu ataması planlardan
+önce gelir. Kapsamı çakışan iki açık plan olamaz. Sürüm geri çekmek otomatik eski sürüme dönüş
+değildir. Sürüm yalnız bulutta **imzası ve payload hash'i doğrulanmış** paketten kaydedilir;
+doğrulama updater'la aynı koddur (`Restaurant.Device.Packaging`, ABP'siz) — iki kopya zamanla
+farklı paketleri kabul ederdi. Bulut paketi imzalamaz; özel anahtar release hattında kalır.
+
+Kutu servisi `LocalService`'tir ve kendi güncellemesini uygulayamaz (release/pointer/servis/DB
+yetkisi yok). Uygulama ayrı, küçük, ağa açılmayan yetkili bir `UpdateAgent` servisinin işidir;
+kutu yalnız paketi indirip istek bırakır, agent imzayı **kendisi baştan doğrular**. Sertifikada
+özel anahtar kutuda üretilir, buluta yalnız CSR gider; sertifika kutu başına ad alır ve bulut
+alan adlarından ayrı bir alt bölgededir (ortak wildcard reddedildi: çalınan tek kutu bütün
+kiracı alan adlarını taklit edebilirdi).
+
+**Kutu hazırlar, agent kurar (Faz 2).** Kutu hedefi kiracı bayrağı
+(`Devices.Rollout.Enabled`, varsayılan kapalı) açıkken çeker; kapsam istekten değil kutu
+kaydından çözülür. Paketi yalnız GÜNCEL hedefi olan sürüm için, sır başlıkta ve aralık
+isteğiyle (kesilen indirme kaldığı yerden sürer) indirir; ZIP özetini, imzayı ve çalışan
+sürümden yükseltilebilirliği doğrular, `data/rollout/apply-request.json` isteğini bırakır.
+Cevabın 24 saatlik geçerliliği vardır: süresi geçmiş hedefle kurulum başlatılmaz (günlerce
+çevrimdışı kalan kutu o arada geri çekilmiş sürümü kurmasın). İstek/sonuç dosyalarının
+sözleşmesi ABP'siz paket kütüphanesindedir; agent isteğe güvenmez, her şeyi yeniden doğrular.
+Hedef sürüm çalışıyorsa güncelleme sonuçlanmış sayılır (agent sağlıksız sürümü geri alır).
+Yazılım kanalı REST-330 heartbeat'inde gerçek olgu bildirir; hedef, bulutun sunduğu sürümdür.
+
+**UpdateAgent (Faz 3).** Ayrı `Restaurant BranchBox UpdateAgent` servisi (LocalSystem, ağa kapalı,
+`tools/update-agent`). İsteğe güvenmez: paket adını yalnız dosya adı olarak kabul eder, paketi
+KENDİ dizinine (`state/update-agent`, kutuya salt okunur) kopyalar ve özet, imza (kendi
+`config/update-keys`'i), sürüm ve aktif release'e göre yükseltilebilirliği o kopya üzerinde
+doğrular — doğrulamadan sonra kutunun dosyayı değiştirmesi (TOCTOU) etkisizdir. Kurulum yalnız
+bakım penceresinde (kiracı saat dilimi; başlangıç = bitiş kapalı sayılır), güvenlik zorunlu
+sürümde ya da son tarih geçince başlar; açık kasa kontrolü updater'dadır ve hiçbir koşulda
+delinmez. Güvenlik bayrağı istekten okunduğu için ele geçirilmiş kutu onu açabilir; en fazla
+imzalı ve uyumlu bir paketi pencere dışında kurdurur. Süresi geçmiş istek başlatılmaz; kurulum
+yarıda kalmışsa (journal `Applying`) pencere ve istek beklenmeden sürdürülür. Updater çıkış
+kodları sözleşmedir (`UpdaterExitCodes`): **0** sağlıklı, **3** açık kasa yüzünden ertelendi (servis
+durdurulduktan sonra yakalanıp eski sürüme dönülse bile), **4** başarısız ve geri alındı, **1**
+başarısız ve güvenli dönüş yok. Erteleme arıza sayılmaz; aksi hâlde kasası açık her kutu
+dağıtım planını durdururdu.
+
+**Asgari güvenli sürüm ve kendini güncelleyemeyen kutu (Faz 5).** Asgari güvenli sürüm ayrı bir
+ayar değildir: güvenlik açısından zorunlu işaretli, geri çekilmemiş en yüksek sürümdür. Altındaki
+kutunun **senkronu kesilmez** (satış replay'i ve veri çekme sürer — 2026-09-18 kullanıcı kararı;
+veri çekmeyi ya da her şeyi kesmek reddedildi); bulut ona `Security` kaynaklı, bakım penceresini
+beklemeyen bir hedef atar. Hedef asgari sürümün kendisidir, uyumsuzsa asgarinin üstündeki en düşük
+uyumlu sürüm — canary'deki en yeni sürüm değil. Güvenlik hedefi doğrudan atamayı ve planı geçer;
+yalnız daha yeni bir sürüm onu geçebilir. Atama sürüm zorunlu işaretlendiğinde/yüklendiğinde
+filo taramasıyla, ayrıca kutu hedef çekerken yapılır (tarama sırasında çevrimdışı olan kutu da
+yakalanır). Kendini güncelleyebilme REST-330 kanal projeksiyonundan okunur (yazılım kanalı yetenek
+1+); REST-331 öncesi kutuya ne plan ne atama hedef yazar, doğrudan atama güvenli hatayla reddedilir
+ve kutu uyum raporunda "elle kurulmalı" görünür (kabul kriteri 8).
+
 ### Açık maddeler
 
 - **Ödeme adaptörü sözleşmesi** — Token/Beko X30 TR'nin yerel yolu üreticiden
@@ -702,6 +764,7 @@ sürüm politikası REST-304/REST-299 senkron entegrasyonunun sorumluluğudur.
 | 2026-09-12 | **Host/kiracı yüzeyleri AYRI uygulama servisleri ve AYRI rota önekleri olur (uygulama kararı).** Host uçları `api/host/...` altında toplandı: kutunun LAN'a açtığı beyaz liste ÖNEK eşlemesiyle çalıştığı için (`ApiAllowListMiddleware`), host yürütmesinin kutuda açılması böylece önek düzeyinde imkânsız olur — aynı controller'ı kiracı önekine koymak, beyaz listeye bir gün eklenen tek bir satırın host yönetimini şube LAN'ına açması demekti. Host uçları kutu kaydını `IMultiTenant` filtresi kapalıyken bulur, sonra işi `CurrentTenant.Change(box.TenantId)` bloğunda yapar; filtreyi kapalı bırakmak ikincil okumaların (şube adı, `BranchOperationState`) yanlış kiracıdan gelmesi olurdu. Denetim izindeki **actor tarafı** `ICurrentUser`'ın kendi kiracı talebinden okunur, `ICurrentTenant`'tan DEĞİL: host uçları işi kiracı bağlamında yaptığı için ambient kiracıya bakan bir kural host eylemlerini "kiracı" diye kaydederdi (REST-322) | Kabul |
 | 2026-09-13 | **Reçete/hammadde tanımları ayrı, parçalı bir tam ayna kanalından iner.** IngredientDefinition ve uygulanabilir Recipe/RecipeVersion ailesi bootstrap'ın EF satır biçimiyle taşınır; snapshot hash'i ile 512 KiB parçalar tamamen doğrulanmadan uygulanmaz, watermark aynı transaction'da ilerler. Stok/lot/hareket şubenin, product modifier/bileşen ilişkileri katalog kanalının yazarlığında kalır. Açık satırın stok sonucu `OrderLineConsumptionPlan` ile satır ekleme anında dondurulur; kullanım bayrağı eski açık satırlar boşaldıktan sonra açılır (REST-327; ayrıntı `modules/restaurant.sync/DEFINITION-SYNC.md`) | Kabul |
 | 2026-09-18 | **Aktif kutulu şubenin operasyonel stok yazarı BranchBox'tır.** Bulut portalı yazmayı doğrudan yapmaz; tenant bazlı varsayılan kapalı kanalda kalıcı `BranchCommand` kuyruğuna bırakır. Kutu açık kayıt listesinden çalıştırır, yerel inbox + domain değişikliği + normal sync outbox aynı transaction'dadır; bulut komutu causation kimlikli replay kabul edilince tamamlar. Mal kabul, sayım, üretim, manuel hareket, tedarikçi iadesi ve transfer kapsam içindedir; katalog/reçete/satınalma tanımları bulut otoritesinde kalır (REST-329). | Kabul |
+| 2026-09-18 | **Filo rollout'u: çekilen hedef durum + halkalar + otomatik durdurma.** Kutu kendi güncellemesini uygulamaz; ayrı yetkili `UpdateAgent` uygular ve imzayı kendisi doğrular. Sertifika anahtarı kutuda üretilir (CSR), kutu başına ad, ayrı alt bölge; ortak wildcard ve buluttan anahtar indirme reddedildi. Paket doğrulaması bulut ve updater arasında tek kütüphanede (REST-331) | Kabul |
 | 2026-09-18 | **Kanal sağlığı ayrı projeksiyon; durum saklanmaz, okuma anında hesaplanır.** Hedef bulutun kendi kaynağından gelir (feed akışı / sunulan ayna özeti), kutunun bildirdiği hedefe güvenilmez. `BranchBox`'a kanal kolonu eklemek reddedildi (sekiz kanal × ~on alan, sorgulanamaz). Rollout/sertifika hedefleri REST-331'e bağlı (REST-330) | Kabul |
 | 2026-09-14 | **Katalog ve kimlik deltaları payload'sız transactional change-feed kullanır.** İş yazımı ve outbox aynı transaction'dadır; tenant + OU + kanal sequence'i bulutta kalıcıdır. Kutu projection + inbox + cursor'ı atomik uygular; tekrar no-op, boşluk/retention aşımı tam snapshot'tır. PIN materyali outbox/feed/audit'e girmez. İki kanal ayrı, varsayılan kapalı tenant bayraklarıyla açılır; timestamp yolu rollback için korunur. Yapılandırma ve tanım/reçete tam ayna kalır (REST-328; ayrıntı `modules/restaurant.sync/CHANGE-FEED.md`) | Kabul |
 

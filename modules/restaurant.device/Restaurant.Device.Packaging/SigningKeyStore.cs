@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
-namespace Restaurant.BranchBox.Updater.Packages;
+namespace Restaurant.Devices.Packaging;
 
 public interface ISigningKeyStore
 {

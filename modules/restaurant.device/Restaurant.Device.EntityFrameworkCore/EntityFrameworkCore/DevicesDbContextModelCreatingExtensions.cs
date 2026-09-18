@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
+using Restaurant.Devices.Rollout;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
@@ -21,6 +22,9 @@ public static class DevicesDbContextModelCreatingExtensions
             b.Property(x => x.Name).IsRequired().HasMaxLength(BranchBoxConsts.MaxNameLength);
             b.Property(x => x.Status).HasConversion<int>().IsRequired();
             b.Property(x => x.ClockStatus).HasConversion<int>().IsRequired();
+
+            // bkz. REST-331 - mevcut kutular genel halkaya düşer; erken halkaya alma bilinçli karar.
+            b.Property(x => x.Ring).HasConversion<int>().IsRequired().HasDefaultValue(BranchBoxRing.General);
             b.Property(x => x.ReportedVersion).HasMaxLength(BranchBoxConsts.MaxVersionLength);
             b.Property(x => x.OperatingSystem).HasMaxLength(BranchBoxConsts.MaxOperatingSystemLength);
             b.Property(x => x.LastErrorSummary).HasMaxLength(BranchBoxConsts.MaxErrorSummaryLength);
@@ -119,6 +123,90 @@ public static class DevicesDbContextModelCreatingExtensions
             // Budama ve okuma aynı soruyu sorar: bu kutunun bu kanalında en yeni kayıtlar.
             b.HasIndex(x => new { x.BranchBoxId, x.Channel, x.OccurredAt })
                 .HasDatabaseName("IX_Devices_BranchBoxChannelHealthHistories_Box_Channel_OccurredAt");
+        });
+
+        // bkz. REST-331 - yazılım rollout'u. Sürüm, plan ve denetim host'a aittir (kiracısız);
+        // hedef durum kutunun kiracı/şubesine aittir.
+        builder.Entity<BranchBoxRelease>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxReleases", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Version).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
+            b.Property(x => x.PackageId).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxPackageIdLength);
+            b.Property(x => x.RuntimeIdentifier).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxRuntimeIdentifierLength);
+            b.Property(x => x.MinimumCurrentVersion).HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
+            b.Property(x => x.MaximumCurrentVersion).HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
+            b.Property(x => x.TargetSchemaVersion).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxSchemaVersionLength);
+            b.Property(x => x.PayloadSha256).IsRequired().HasMaxLength(64);
+            b.Property(x => x.PackageSha256).IsRequired().HasMaxLength(64);
+            b.Property(x => x.SigningKeyId).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxSigningKeyIdLength);
+            b.Property(x => x.MinimumSyncProtocolVersion).HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
+            b.Property(x => x.ManifestJson).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxManifestLength);
+            b.Property(x => x.BlobName).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxBlobNameLength);
+            b.Property(x => x.Notes).HasMaxLength(BranchBoxRolloutConsts.MaxNotesLength);
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+
+            // Sürüm kutuda release klasörünün adıdır; silinmiş kayıt dâhil tekildir ki aynı sürüm
+            // numarası farklı içerikle bir daha yayınlanamasın.
+            b.HasIndex(x => x.Version)
+                .IsUnique()
+                .HasDatabaseName("IX_Devices_BranchBoxReleases_Version");
+        });
+
+        builder.Entity<BranchBoxRolloutPlan>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxRolloutPlans", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Name).IsRequired().HasMaxLength(BranchBoxConsts.MaxNameLength);
+            b.Property(x => x.TargetVersion).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.CurrentRing).HasConversion<int?>();
+            b.Property(x => x.HaltReason).HasMaxLength(BranchBoxRolloutConsts.MaxReasonLength);
+
+            b.HasIndex(x => x.Status)
+                .HasDatabaseName("IX_Devices_BranchBoxRolloutPlans_Status");
+        });
+
+        builder.Entity<BranchBoxDesiredState>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxDesiredStates", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.TargetVersion).HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
+            b.Property(x => x.Source).HasConversion<int?>();
+            b.Property(x => x.ReportedState).HasConversion<int?>();
+            b.Property(x => x.ReportedErrorCode).HasMaxLength(BranchBoxRolloutConsts.MaxErrorCodeLength);
+
+            // Kutu başına tek hedef.
+            b.HasIndex(x => x.BranchBoxId)
+                .IsUnique()
+                .HasDatabaseName("IX_Devices_BranchBoxDesiredStates_BoxId");
+
+            // Plan ilerlemesi ve durdurmada geri çekme bu sütunla okunur.
+            b.HasIndex(x => x.RolloutPlanId)
+                .HasDatabaseName("IX_Devices_BranchBoxDesiredStates_RolloutPlanId");
+        });
+
+        builder.Entity<BranchBoxRolloutAuditLog>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxRolloutAuditLogs", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Operation).HasConversion<int>().IsRequired();
+            b.Property(x => x.Reason).HasMaxLength(BranchBoxRolloutConsts.MaxReasonLength);
+            b.Property(x => x.Detail).HasMaxLength(BranchBoxRolloutConsts.MaxReasonLength);
+
+            b.HasIndex(x => new { x.RolloutPlanId, x.CreationTime })
+                .HasDatabaseName("IX_Devices_BranchBoxRolloutAuditLogs_PlanId_CreationTime");
+
+            b.HasIndex(x => new { x.BranchBoxId, x.CreationTime })
+                .HasDatabaseName("IX_Devices_BranchBoxRolloutAuditLogs_BoxId_CreationTime");
         });
 
         builder.Entity<HardwareTerminal>(b =>
