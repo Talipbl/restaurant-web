@@ -2,6 +2,7 @@ using System.Linq;
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Controllers;
 using Restaurant.Sync.Replay;
 using Shouldly;
@@ -32,9 +33,24 @@ public class ReplayHttpContractTests
     [Fact]
     public void Kayit_listesi_tum_offline_satis_komutlarini_kapsamali()
     {
+        // 21 satış/kasa/iş günü komutu + REST-329'un 13 envanter komutu.
         var registry = new SyncReplayRegistry();
-        registry.SupportedCommandCount.ShouldBe(21);
-        registry.SupportedPolicies.Count.ShouldBe(21);
+        registry.SupportedCommandCount.ShouldBe(34);
+        registry.SupportedPolicies.Count.ShouldBe(34);
         registry.SupportedPolicies.ShouldAllBe(x => !string.IsNullOrWhiteSpace(x));
+    }
+
+    [Fact]
+    public void Kutuya_yonlendirilen_her_envanter_komutu_bulutta_replay_edilebilmeli()
+    {
+        // Kutuda çalışan komut outbox'a aynı adla düşer; bulut kaydında yoksa replay kalıcı reddedilir
+        // ve bulut tarafındaki BranchCommand hiç tamamlanmaz (REST-329).
+        var inventoryCommands = typeof(InventoryBranchCommandNames)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(x => ((string)x.GetRawConstantValue()!)["Inventory.".Length..])
+            .ToArray();
+
+        inventoryCommands.Length.ShouldBe(13);
+        inventoryCommands.Except(new SyncReplayRegistry().SupportedCommandNames).ShouldBeEmpty();
     }
 }

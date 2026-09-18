@@ -24,6 +24,7 @@ public class SyncReplayRegistry : ISingletonDependency
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
     public int SupportedCommandCount => _entries.Count;
+    public IReadOnlyCollection<string> SupportedCommandNames => _entries.Keys;
     public IReadOnlyCollection<string> SupportedPolicies => _entries.Values.Select(x => x.Policy).ToArray();
 
     public SyncReplayRegistry()
