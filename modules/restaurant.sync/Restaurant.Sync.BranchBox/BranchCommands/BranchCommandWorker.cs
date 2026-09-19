@@ -28,7 +28,22 @@ public class BranchCommandWorker : BackgroundService
         var retry = _options.BaseRetryDelay;
         while (!stoppingToken.IsCancellationRequested)
         {
-            var result = await _service.RunOnceAsync(stoppingToken);
+            BranchCommandExecutionResult result;
+            try
+            {
+                result = await _service.RunOnceAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                // Döngü ölmemeli: BackgroundServiceExceptionBehavior=StopHost olduğundan buradan
+                // kaçan bir ağ hatası (bulut kapalı) kutunun TAMAMINI durdurur, çevrimdışı satış da biter.
+                _logger.LogError(exception, "Branch komut döngüsü beklenmedik biçimde hata verdi.");
+                result = BranchCommandExecutionResult.Failed(exception.GetType().Name);
+            }
             if (result.IsRevoked)
                 return;
             var delay = result.IsSuccess ? _options.PollInterval : retry;

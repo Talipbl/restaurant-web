@@ -139,8 +139,13 @@ public sealed class BranchBoxClock : IBranchBoxClock
     {
         try
         {
-            if (!File.Exists(_paths.ClockStatePath)) return;
-            var state = JsonSerializer.Deserialize<PersistedClockState>(File.ReadAllText(_paths.ClockStatePath), JsonOptions);
+            // Eski konum (updater'ın state/ dizini) yalnız yeni konumda dosya yokken okunur; ardından
+            // durum yeni konuma yazılır, böylece taşıma bir kez olur.
+            var migrateFromLegacy = !File.Exists(_paths.ClockStatePath) &&
+                                    _paths.LegacyClockStatePath != null && File.Exists(_paths.LegacyClockStatePath);
+            var sourcePath = migrateFromLegacy ? _paths.LegacyClockStatePath! : _paths.ClockStatePath;
+            if (!File.Exists(sourcePath)) return;
+            var state = JsonSerializer.Deserialize<PersistedClockState>(File.ReadAllText(sourcePath), JsonOptions);
             if (state == null) return;
             _lastIssuedUtc = state.LastIssuedUtc > raw ? state.LastIssuedUtc : raw;
             _lastSynchronizedAt = state.LastSynchronizedAt;
@@ -154,6 +159,7 @@ public sealed class BranchBoxClock : IBranchBoxClock
             }
             _anchorUtc = _lastIssuedUtc;
             _anchorTimestamp = _timeProvider.GetTimestamp();
+            if (migrateFromLegacy) PersistState();
         }
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
         {

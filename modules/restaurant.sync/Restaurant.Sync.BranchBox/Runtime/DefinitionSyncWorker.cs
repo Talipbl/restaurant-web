@@ -33,7 +33,23 @@ public class DefinitionSyncWorker : BackgroundService
         var retry = _options.BaseRetryDelay;
         while (!stoppingToken.IsCancellationRequested)
         {
-            var result = await _service.RunOnceAsync(stoppingToken);
+            DefinitionSyncResult result;
+            try
+            {
+                result = await _service.RunOnceAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                // Döngü ölmemeli: servis HTTP zaman aşımını (TaskCanceledException) yakalamıyor;
+                // buradan kaçarsa StopHost kutunun tamamını durdurur.
+                _logger.LogError(ex, "Reçete/tanım senkron döngüsü beklenmedik biçimde hata verdi.");
+                result = DefinitionSyncResult.Failed(ex.Message);
+            }
+
             if (result.IsRevoked)
             {
                 _logger.LogError("Kutu iptal edildi; reçete/tanım senkronu durduruldu.");

@@ -5,13 +5,22 @@ namespace Restaurant.BranchBox.Cloud;
 public sealed class BranchBoxPaths
 {
     public BranchBoxPaths(IOptions<BranchBoxCloudAgentOptions> options)
+        : this(options, Environment.GetEnvironmentVariable("RESTAURANT_BRANCHBOX_ROOT"))
     {
-        var installRoot = Environment.GetEnvironmentVariable("RESTAURANT_BRANCHBOX_ROOT");
+    }
+
+    /// <summary>
+    /// Kurulum kökünü ortam değişkeni yerine doğrudan alır; testler süreç genelindeki
+    /// <c>RESTAURANT_BRANCHBOX_ROOT</c>'a dokunmadan kurulum yerleşimini kurabilsin diye.
+    /// </summary>
+    public BranchBoxPaths(IOptions<BranchBoxCloudAgentOptions> options, string? installRoot)
+    {
         var configuredDirectory = options.Value.IdentityDirectory;
         if (!string.IsNullOrWhiteSpace(installRoot))
         {
             IdentityDirectory = Path.Combine(Path.GetFullPath(installRoot), "identity");
-            StateDirectory = Path.Combine(Path.GetFullPath(installRoot), "state");
+            StateDirectory = Path.Combine(Path.GetFullPath(installRoot), "data", "state");
+            LegacyClockStatePath = Path.Combine(Path.GetFullPath(installRoot), "state", "clock-state.json");
             RolloutDirectory = Path.Combine(Path.GetFullPath(installRoot), "data", "rollout");
             UpdateKeysDirectory = Path.Combine(Path.GetFullPath(installRoot), "config", "update-keys");
         }
@@ -25,7 +34,8 @@ public sealed class BranchBoxPaths
         else
         {
             IdentityDirectory = Path.Combine(AppContext.BaseDirectory, "identity");
-            StateDirectory = Path.Combine(AppContext.BaseDirectory, "state");
+            StateDirectory = Path.Combine(AppContext.BaseDirectory, "data", "state");
+            LegacyClockStatePath = Path.Combine(AppContext.BaseDirectory, "state", "clock-state.json");
             RolloutDirectory = Path.Combine(AppContext.BaseDirectory, "data", "rollout");
             UpdateKeysDirectory = Path.Combine(AppContext.BaseDirectory, "update-keys");
         }
@@ -47,9 +57,20 @@ public sealed class BranchBoxPaths
 
     public string DataProtectionKeysPath { get; }
 
+    /// <summary>
+    /// Kutunun kendi kalıcı durumu (saat durumu). Kurulumda <c>data/state</c>: LocalService'in
+    /// yazabildiği <c>data/</c> altında. Kökteki <c>state/</c> updater'ındır ve kutuya bilinçli olarak
+    /// kapalıdır (bakım işaretini kutu yazamamalı); oraya yazmak sessizce başarısız olur.
+    /// </summary>
     public string StateDirectory { get; }
 
     public string ClockStatePath { get; }
+
+    /// <summary>
+    /// Saat durumunun eski konumu (<c>state/clock-state.json</c>). Yalnız yeni konumda dosya yokken
+    /// bir kez okunur ve yeni konuma taşınır; buraya hiç yazılmaz. Eski ve yeni konum aynıysa null.
+    /// </summary>
+    public string? LegacyClockStatePath { get; }
 
     /// <summary>
     /// bkz. REST-331 - rollout durumu, indirilen paketler ve UpdateAgent istek/durum dosyaları.

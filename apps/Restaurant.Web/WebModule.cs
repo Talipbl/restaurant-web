@@ -741,8 +741,11 @@ public class WebModule : AbpModule
             });
             // REST-328 producer yalnız bulutta çalışır. Aynı WebDbContext'i kullanan BranchBox'a
             // eklenmez; aksi hâlde inen snapshot yeniden buluta gidecek bir outbox üretirdi.
+            // ABP, tipe özel Configure<T> varsa varsayılan Configure'u o tip için ÇALIŞTIRMAZ;
+            // sağlayıcı burada tekrar seçilmezse WebDbContext "No database provider" ile düşer.
             options.Configure<WebDbContext>(configurationContext =>
             {
+                configurationContext.UseSqlServer();
                 configurationContext.DbContextOptions.AddInterceptors(
                     new SyncChangeOutboxCaptureInterceptor());
             });

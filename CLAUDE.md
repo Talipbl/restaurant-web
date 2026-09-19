@@ -237,6 +237,11 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   arasında elle pinlenmiş ve hizasız (ör. `Volo.Abp.AspNetCore.Mvc` kimi projede 10.0.2, kimi
   projede 10.0.3); `common.props` bunu merkezîleştirmiyor. Yeni bir proje referansı eklerken
   hata "downgrade algılandı" der ve çözümü çağıran projedeki pini yükseltmektir.
+- **`AbpDbContextOptions.Configure<T>` varsayılan `Configure`'u o tip için İPTAL eder.** ABP ya
+  tipe özel eylemi ya varsayılanı çalıştırır, ikisini birden değil. Tek bir context'e interceptor
+  eklemek için `Configure<WebDbContext>` yazmak `UseSqlServer()`'ı düşürür ve uygulama açılışta
+  *"No database provider has been configured"* ile ölür — build yeşil. Tipe özel eylemde
+  sağlayıcıyı yeniden seç (REST-328'de böyle kırıldı).
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
 - **Tenant resolver:** `AddDomainTenantResolver` kendini `Insert(1)` ile araya sokar;
@@ -355,6 +360,13 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   `IObjectMapper` enjekte edersen ABP *"No object mapping was found"* der. Build yeşildir, hata
   ancak o yol çalıştırılınca çıkar. Eşlemeyi AppService dışına taşıyorsan
   `IObjectMapper<XApplicationModule>` enjekte et.
+- **Kutuda `BackgroundService` döngüsünden kaçan istisna KUTUNUN TAMAMINI durdurur.**
+  `BackgroundServiceExceptionBehavior` varsayılanı `StopHost`: bulut kapalıyken tek bir senkron
+  worker'ın `HttpRequestException`'ı çevrimdışı satışı da bitirir. Servisin "hataları içeride
+  yakalıyorum" demesi yetmez — HTTP zaman aşımı `TaskCanceledException`'dır ve
+  `when (ex is not OperationCanceledException)` filtresinden geçer. Her worker döngüsü
+  `catch (OperationCanceledException) when (stoppingToken...)` + `catch (Exception)` ile sarılır
+  (emsal: `CatalogSyncWorker`; `BranchCommandWorker` ve `DefinitionSyncWorker` bu yüzden düştü).
 - **Kutunun yazdığı her dosya `data/`, `identity/` ya da `logs/` altında olmalı.** Kurulumda
   servis `LocalService` olarak çalışır ve `install-service.ps1` yalnız bu üç dizine Modify verir;
   kök ve kökteki `state/` (updater'ın bakım işareti) salt okunurdur. Başka yere yazan kod
