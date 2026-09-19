@@ -286,7 +286,7 @@ LAN address. The box name is opaque (`b-<12 hex>.<zone>`). Cloud configuration:
 `BranchBox:Certificates:Zone`, `…:Acme:{DirectoryUrl, ContactEmail, AccountKeyPem}` (defaults to
 Let's Encrypt staging) and `…:Cloudflare:{ApiToken, ZoneId}`; per tenant `Devices.Certificates.Enabled`
 (off by default). A manually configured `BranchBox:CertificatePath` remains the fallback. See §10
-of the runbook.
+of the runbook; the fleet view is `GET api/host/devices/branch-box-certificates` and tenants read their box name from `GET api/devices/branch-boxes/{id}/certificate`.
 
 BranchBox cloud enrollment is opt-in. Set `BranchBox:CloudAgent:Enabled=true`, provide the
 tenant-specific HTTPS `CloudBaseUrl`, and set `BranchBox:BoxId` in the persistent configuration.

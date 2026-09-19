@@ -6,6 +6,7 @@ using Restaurant.Devices.Services;
 using Restaurant.Shared.Organizations;
 using Shouldly;
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Volo.Abp.Data;
@@ -340,15 +341,91 @@ public class BranchBoxCertificateAgent_Tests : DevicesIntegrationTestBase
     private Task EnableAsync(Guid tenantId) =>
         _settingManager.SetForTenantAsync(tenantId, DevicesSettings.CertificatesEnabled, "true");
 
+    /* ----------------------------------------
+     * Okuma uçları (bkz. REST-331 Faz 5/6)
+     * ---------------------------------------- */
+
+    /// <summary>
+    /// Filo görünümü en acil durumu başa koyar; "yalnız sorunlar" süzgeci sağlıklı kutuyu gizler.
+    /// Süre kutunun SUNDUĞU sertifikadan okunur.
+    /// </summary>
+    [Fact]
+    public async Task Host_List_Should_Put_Urgent_First_And_Filter_Problems()
+    {
+        var healthy = await CreateBoxAsync();
+        var expiring = await CreateBoxAsync();
+        await EnableAsync(healthy.TenantId);
+        await EnableAsync(expiring.TenantId);
+
+        await IssueAndActivateAsync(healthy);
+        await ExchangeAsync(expiring, currentThumbprint: "elle-kurulmus",
+            currentNotAfter: GetRequiredService<IClock>().Now.AddDays(5));
+
+        var host = GetRequiredService<IHostBranchBoxCertificateAppService>();
+        var all = await WithUowAsync(() => host.GetListAsync(new GetHostBranchBoxCertificatesDto()));
+        var problems = await WithUowAsync(() => host.GetListAsync(new GetHostBranchBoxCertificatesDto { OnlyProblems = true }));
+
+        all.Items.Select(x => x.BranchBoxId).ShouldBe(new[] { expiring.Id, healthy.Id });
+        all.Items[0].Health.ShouldBe(BranchBoxCertificateHealth.ExpiringSoon);
+        all.Items[1].Health.ShouldBe(BranchBoxCertificateHealth.Healthy);
+        all.Items[1].ReportedThumbprint.ShouldBe(all.Items[1].Thumbprint);
+        problems.Items.Select(x => x.BranchBoxId).ShouldBe(new[] { expiring.Id });
+    }
+
+    /// <summary>
+    /// Kiracı kendi kutusunun adını görür (terminal kurulumu) ama başka kiracının kutusunu göremez;
+    /// özet CSR ya da zincir taşımaz.
+    /// </summary>
+    [Fact]
+    public async Task Tenant_Should_See_Only_Own_Box_Certificate()
+    {
+        var mine = await CreateBoxAsync();
+        var other = await CreateBoxAsync();
+        await EnableAsync(mine.TenantId);
+        await EnableAsync(other.TenantId);
+        var hostName = await IssueAndActivateAsync(mine);
+        await ExchangeAsync(other);
+
+        var tenant = GetRequiredService<IBranchBoxCertificateAppService>();
+        var own = await InTenantAsync(mine.TenantId, () => tenant.GetAsync(mine.Id));
+        var foreign = await InTenantAsync(mine.TenantId, () => tenant.GetAsync(other.Id));
+
+        own.ShouldNotBeNull();
+        own.HostName.ShouldBe(hostName);
+        own.LanAddress.ShouldBe(LanAddress);
+        own.Health.ShouldBe(BranchBoxCertificateHealth.Healthy);
+        foreign.ShouldBeNull();
+        typeof(BranchBoxCertificateSummaryDto).GetProperties().Select(x => x.Name)
+            .ShouldNotContain(x => x.Contains("Pem") || x.Contains("Csr"));
+    }
+
+    /// <summary>Talep → verme → kutunun yeni parmak izini bildirmesi; adı döner.</summary>
+    private async Task<string> IssueAndActivateAsync(TestBox box)
+    {
+        var hostName = (await ExchangeAsync(box)).HostName!;
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        await ExchangeAsync(box, TestCertificateAuthority.CreateCsr(key, hostName), LanAddress);
+        await _manager.ProcessDueAsync();
+        var issued = await ExchangeAsync(box);
+        await ExchangeAsync(box, currentThumbprint: issued.Thumbprint, currentNotAfter: issued.NotAfter);
+        return hostName;
+    }
+
     private Task<BranchBoxCertificateExchangeResponseDto> ExchangeAsync(
-        TestBox box, string? csrPem = null, string? lanAddress = null) =>
+        TestBox box,
+        string? csrPem = null,
+        string? lanAddress = null,
+        string? currentThumbprint = null,
+        DateTime? currentNotAfter = null) =>
         InTenantAsync(box.TenantId, () => _agent.ExchangeAsync(new BranchBoxCertificateExchangeRequestDto
         {
             BoxId = box.Id,
             Credential = box.Credential,
             ProtocolVersion = BranchBoxCertificateConsts.ProtocolVersion,
             CsrPem = csrPem,
-            LanAddress = lanAddress
+            LanAddress = lanAddress,
+            CurrentThumbprint = currentThumbprint,
+            CurrentNotAfter = currentNotAfter
         }));
 
     private Task<BranchBoxLanCertificate> ReadRowAsync(Guid boxId) =>

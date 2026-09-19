@@ -22,8 +22,44 @@ namespace Restaurant.Devices.Certificates
         Failed = 4
     }
 
+    /// <summary>
+    /// bkz. REST-331 Faz 5/6 - kutunun LAN sertifikasının operasyonel durumu. Sıra önem sırasıdır:
+    /// büyük değer daha acildir (liste bu sırayla dizilir).
+    /// </summary>
+    public enum BranchBoxCertificateHealth
+    {
+        /// <summary>Kutu yönetilen sertifika döngüsüne hiç katılmadı (kanal kapalı ya da eski sürüm).</summary>
+        NotEnrolled = 1,
+
+        Healthy = 2,
+
+        /// <summary>Talep otoritede; kutu mevcut sertifikasıyla sunmaya devam ediyor.</summary>
+        Pending = 3,
+
+        /// <summary>Sertifika verildi ama kutu hâlâ başkasını sunuyor (etkinleştirme reddedildi ya da kutu çevrimdışı).</summary>
+        NotActivated = 4,
+
+        /// <summary>Kutunun sunduğu sertifika <see cref="BranchBoxCertificateConsts.ExpiryWarningDays"/> içinde bitiyor.</summary>
+        ExpiringSoon = 5,
+
+        /// <summary>Son talep kalıcı başarısız; müdahale ister.</summary>
+        Failed = 6,
+
+        /// <summary>Kutunun sunduğu sertifikanın süresi dolmuş: terminaller bağlanamaz.</summary>
+        Expired = 7
+    }
+
     public static class BranchBoxCertificateConsts
     {
+        /// <summary>
+        /// Uyarı eşiği (gün). Kutu 30 gün kala yenilemeye başlar; 14 gün kalmışsa yenileme birkaç
+        /// kez üst üste başarısız olmuştur (kutudaki <c>CertificateExpiryWarningDays</c> ile aynı).
+        /// </summary>
+        public const int ExpiryWarningDays = 14;
+
+        /// <summary>Verilen sertifikanın kutuda etkinleşmesi için tanınan süre; sonrası <c>NotActivated</c>.</summary>
+        public static readonly TimeSpan ActivationGrace = TimeSpan.FromHours(24);
+
         public const int ProtocolVersion = 1;
 
         public const int MaxCsrLength = 8 * 1024;
@@ -58,6 +94,7 @@ namespace Restaurant.Devices.Certificates
         public const string ActivationFailed = "Certificate:ActivationFailed";
         public const string HandshakeFailed = "Certificate:HandshakeFailed";
         public const string ExpiringSoon = "Certificate:ExpiringSoon";
+        public const string Expired = "Certificate:Expired";
         public const string LanAddressUnavailable = "Certificate:LanAddressUnavailable";
 
         /* Bulutun CSR'ı REDDETME sebepleri; kutu yeni bir anahtarla yeniden dener. */

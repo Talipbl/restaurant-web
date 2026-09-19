@@ -4,8 +4,8 @@ Buluttan şube kutusu (BranchBox) filosuna yazılım sürümü dağıtmanın, iz
 arızadan kurtarmanın operasyon rehberi. Mimari gerekçeler `ADR.md` → *Filo yazılım rollout'u*
 bölümünde; burada yalnız **ne yapılır, neye bakılır**.
 
-> **Sertifika rotasyonu bu runbook'ta YOK.** REST-331 Faz 4 kullanıcı kararıyla ertelendi;
-> LAN sertifikası bugün REST-307'deki dosya tabanlı yolla yönetilir.
+> **LAN sertifikası rotasyonu §10'da** (REST-331 Faz 4). Kiracıda açılana kadar sertifika
+> REST-307'deki dosya tabanlı yolla yönetilir; açıldıktan sonra da o yol yedek olarak kalır.
 
 ---
 
@@ -287,11 +287,44 @@ açılınca kutu elle kurulmuş sertifikadan yönetilen ada geçer) → üretim 
 - **Anahtar deposu:** kutu sertifikayı kalıcı anahtarla yükler; ECDSA için makine deposu
   LocalService'e kapalıysa kullanıcı deposuna düşülür (loopback el sıkışmasıyla doğrulandı).
 
+**Görünüm:**
+
+- Host filo görünümü: `GET api/host/devices/branch-box-certificates?onlyProblems=true` — en acil
+  durum başta. Tek kutu: `GET api/host/devices/branch-box-certificates/{kutuId}`.
+- Kiracı (terminal kurulumu için ad): `GET api/devices/branch-boxes/{kutuId}/certificate`.
+- Kanal görünümü (REST-330): `CertificateRotation` kanalının hata kodu `Certificate:Expired` /
+  `Certificate:ExpiringSoon` ya da döngünün kendi hatasıdır; elle kurulmuş sertifikası eskiyen kutu
+  da burada düşer.
+
+| Durum (`health`) | Anlamı | İlk bakılacak |
+| --- | --- | --- |
+| `Pending` | Talep otoritede ya da kutu 24 saat içinde etkinleştirecek | Bekle |
+| `NotActivated` | Verildi, kutu 24 saattir başkasını sunuyor | Kutunun kanal hata kodu; kutu çevrimiçi mi |
+| `ExpiringSoon` | Sunulan sertifika ≤ 14 gün | `requestStatus`, `errorCode`, `attempts` |
+| `Failed` | Son talep kalıcı başarısız | `errorCode` (ör. `…:caa`, `…:rejectedIdentifier`) |
+| `Expired` | Terminaller bağlanamıyor | Aşağıdaki kurtarma, hemen |
+
+**Başarısız rotasyonda kurtarma (sırayla):**
+
+1. **Bulut `errorCode`'u oku.** `Certificate:IssuerNotConfigured` → bulut yapılandırması eksik
+   (Zone/ACME/Cloudflare). `…:rateLimited` → bekle; üretim dizinindeysen staging'e dönüp deneme.
+   `…:caa` / `…:rejectedIdentifier` → kutu bölgesinin CAA kaydı Let's Encrypt'e izin veriyor mu,
+   bölge adı doğru mu. `…:dns` → Cloudflare belirtecinin bölge yetkisi ve TXT kaydının oluşup silindiği.
+2. **Kutu kanal hata kodunu oku.** `Certificate:HandshakeFailed` → anahtar deposu (kutu olay
+   günlüğü); `Certificate:ChainInvalid` → kutunun kök deposunda ISRG Root X1 var mı;
+   `Certificate:KeyMismatch` → bulut/otorite hatası, kutu yeni anahtarla kendiliğinden yeniden dener.
+3. Kalıcı başarısız talep kutuda 6 saat sonra yeni anahtarla kendiliğinden yeniden açılır. Beklemeden
+   denemek için kutuda `identity/lan-cert/pending/` silinir; sonraki tur (≤ 5 dk) yeni CSR gönderir.
+4. **Süre dolduysa ve bulut yolu hemen düzelmiyorsa:** geçerli bir sertifikayı elle
+   `BranchBox:CertificatePath`/`CertificateKeyPath`'e koy ve `identity/lan-cert/current/` ile
+   `previous/`'u bir yedek klasörüne taşı; sağlayıcı bir sonraki el sıkışmada elle kurulmuş yola
+   düşer (yeniden başlatma gerekmez). Terminal adı elle kurulmuş sertifikanın adıyla aynı olmalı.
+
 **Geri dönüş:** `Devices.Certificates.Enabled=false` → kutu yenilemez, etkin sertifikayı sunmaya
 devam eder. Elle dönüş: `identity/lan-cert/current/`'i silmek sağlayıcıyı `previous/`'a, o da yoksa
 `BranchBox:CertificatePath`'e düşürür (servis yeniden başlatma gerekmez, bir sonraki el sıkışma).
 
-**Doğrulama (2026-09-19, geliştirme makinesi):** Device 252, BranchBox 201, Sync 232, UpdateAgent 37
+**Doğrulama (2026-09-19, geliştirme makinesi):** Device 261, BranchBox 203, Sync 232, UpdateAgent 37
 test geçti. ACME istemcisi imzayı/nonce'u/TXT değerini bağımsız doğrulayan sahte RFC 8555
 sunucusuna, Cloudflare istemcisi sahte v4 API'sine karşı sınandı; kutu etkinleştirmesi gerçek
 loopback TLS el sıkışmasıyla sınandı. **Yapılmadı:** Let's Encrypt staging + gerçek Cloudflare

@@ -44,6 +44,7 @@ public class BranchBoxChannelHealthRouteContract_Tests : DevicesIntegrationTestB
     [InlineData(typeof(HostBranchBoxReleaseController), 5)]
     [InlineData(typeof(HostBranchBoxRolloutController), 11)]
     [InlineData(typeof(HostBranchBoxDesiredStateController), 4)]
+    [InlineData(typeof(HostBranchBoxCertificateController), 2)]
     public void Host_Controllers_Should_Be_Mapped_Only_Under_Host_Prefix(System.Type controller, int expectedActions)
     {
         var actions = GetRequiredService<IActionDescriptorCollectionProvider>()
@@ -70,6 +71,25 @@ public class BranchBoxChannelHealthRouteContract_Tests : DevicesIntegrationTestB
             .ActionDescriptors.Items
             .OfType<ControllerActionDescriptor>()
             .SingleOrDefault(x => x.ControllerTypeInfo.AsType() == typeof(BranchBoxRolloutAgentController)
+                                  && x.AttributeRouteInfo?.Template == template);
+
+        action.ShouldNotBeNull($"{template} route tablosunda yok");
+        HttpMethods(action).ShouldBe(new[] { method });
+    }
+
+    /// <summary>
+    /// bkz. REST-331 Faz 4/5 - kutunun sertifika ucu (POST, kimlik sırrıyla) ve kiracının okuma ucu
+    /// (GET) aynı önekte ama ayrı controller'larda: biri anonim + sırla, diğeri izinle korunur.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(BranchBoxCertificateAgentController), "api/devices/branch-boxes/certificate", "POST")]
+    [InlineData(typeof(BranchBoxCertificateController), "api/devices/branch-boxes/{id}/certificate", "GET")]
+    public void Certificate_Routes_Should_Be_Mapped(System.Type controller, string template, string method)
+    {
+        var action = GetRequiredService<IActionDescriptorCollectionProvider>()
+            .ActionDescriptors.Items
+            .OfType<ControllerActionDescriptor>()
+            .SingleOrDefault(x => x.ControllerTypeInfo.AsType() == controller
                                   && x.AttributeRouteInfo?.Template == template);
 
         action.ShouldNotBeNull($"{template} route tablosunda yok");

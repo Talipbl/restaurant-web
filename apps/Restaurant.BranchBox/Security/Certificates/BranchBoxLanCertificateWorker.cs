@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Restaurant.BranchBox.Cloud;
+using Restaurant.Devices.Certificates;
 using Restaurant.Devices.ChannelHealth;
 
 namespace Restaurant.BranchBox.Security.Certificates;
@@ -87,21 +88,31 @@ public sealed class BranchBoxLanCertificateWorker : BackgroundService
 /// Uygulanan sürüm SUNULAN sertifikanın parmak izidir (yönetilen ya da elle kurulmuş); bulut
 /// hedefi verdiği son sertifikanın parmak izi olarak bilir, ikisi ayrışırsa kanal gecikir.
 /// </para>
+///
+/// <para>
+/// bkz. REST-331 Faz 5/6 - hata kodu sunulan sertifikanın süresini de taşır: süresi dolmuşsa
+/// <c>Expired</c> (en acil), yoksa döngünün kendi hatası (yenilemenin NEDEN yürümediği), o da yoksa
+/// uyarı eşiğindeyse <c>ExpiringSoon</c>. Böylece elle kurulmuş sertifikası eskiyen, döngüye hiç
+/// girmemiş kutu da REST-330 görünümünde düşer.
+/// </para>
 /// </summary>
 public sealed class CertificateRotationChannelContributor : IBranchBoxHeartbeatChannelContributor
 {
     private readonly BranchBoxLanCertificateStore _store;
     private readonly BranchBoxCertificateProvider _provider;
     private readonly TimeProvider _timeProvider;
+    private readonly int _warningDays;
 
     public CertificateRotationChannelContributor(
         BranchBoxLanCertificateStore store,
         BranchBoxCertificateProvider provider,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<BranchBoxOptions> options)
     {
         _store = store;
         _provider = provider;
         _timeProvider = timeProvider;
+        _warningDays = options.Value.CertificateExpiryWarningDays;
     }
 
     public BranchBoxChannel Channel => BranchBoxChannel.CertificateRotation;
@@ -119,6 +130,13 @@ public sealed class CertificateRotationChannelContributor : IBranchBoxHeartbeatC
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var served = _provider.SelectCertificate();
 
+        var remaining = served?.NotAfter.ToUniversalTime() - now;
+        var errorCode = remaining is { } left && left <= TimeSpan.Zero
+            ? BranchBoxCertificateErrorCodes.Expired
+            : state.ErrorCode ?? (remaining is { } soon && soon <= TimeSpan.FromDays(_warningDays)
+                ? BranchBoxCertificateErrorCodes.ExpiringSoon
+                : null);
+
         return new BranchBoxChannelReport
         {
             Channel = Channel,
@@ -128,7 +146,7 @@ public sealed class CertificateRotationChannelContributor : IBranchBoxHeartbeatC
             LastSuccessAt = state.LastSuccessAt,
             AgeSeconds = state.LastSuccessAt is { } success ? Math.Max(0, (long)(now - success).TotalSeconds) : null,
             PendingCount = state.PendingPublicKeySha256 != null ? 1 : 0,
-            ErrorCode = state.ErrorCode
+            ErrorCode = errorCode
         };
     }
 }

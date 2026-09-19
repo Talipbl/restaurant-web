@@ -176,6 +176,76 @@ public class BranchBoxCertificate_Tests
         row.NextAttemptAt.ShouldBeNull();
     }
 
+    /* ----------------------------------------
+     * Operasyonel durum (bkz. REST-331 Faz 5/6)
+     * ---------------------------------------- */
+
+    private static readonly DateTime Now = new(2026, 9, 19, 12, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Health_Should_Be_NotEnrolled_Then_Pending_Then_Healthy()
+    {
+        var row = CreateRow();
+        row.EvaluateHealth(Now).ShouldBe(BranchBoxCertificateHealth.NotEnrolled);
+
+        row.Submit("csr", "key-1", Now);
+        row.EvaluateHealth(Now).ShouldBe(BranchBoxCertificateHealth.Pending);
+
+        Issue(row, "thumb-1", Now.AddDays(90));
+        row.EvaluateHealth(Now).ShouldBe(BranchBoxCertificateHealth.Pending); // kutu henüz etkinleştirmedi
+
+        row.RecordBoxReport("thumb-1", Now.AddDays(90), Now);
+        row.EvaluateHealth(Now).ShouldBe(BranchBoxCertificateHealth.Healthy);
+    }
+
+    /// <summary>Verilen sertifika bir günden uzun süre etkinleşmediyse müdahale ister.</summary>
+    [Fact]
+    public void Issued_But_Not_Served_After_Grace_Should_Be_NotActivated()
+    {
+        var row = CreateRow();
+        row.Submit("csr", "key-1", Now);
+        Issue(row, "thumb-1", Now.AddDays(90));
+        row.RecordBoxReport("elle-kurulmus", Now.AddDays(60), Now);
+
+        row.EvaluateHealth(Now.AddHours(23)).ShouldBe(BranchBoxCertificateHealth.Pending);
+        row.EvaluateHealth(Now.AddHours(25)).ShouldBe(BranchBoxCertificateHealth.NotActivated);
+    }
+
+    /// <summary>
+    /// Süre KUTUNUN SUNDUĞU sertifikadan okunur: bulut yenisini vermiş olsa bile terminaller eskisini
+    /// görüyor ve o bitiyor.
+    /// </summary>
+    [Fact]
+    public void Expiry_Should_Be_Read_From_Served_Certificate_And_Outrank_Other_States()
+    {
+        var row = CreateRow();
+        row.Submit("csr", "key-1", Now);
+        Issue(row, "thumb-new", Now.AddDays(90));
+        row.RecordBoxReport("thumb-old", Now.AddDays(10), Now);
+
+        row.EvaluateHealth(Now).ShouldBe(BranchBoxCertificateHealth.ExpiringSoon);
+        row.EvaluateHealth(Now.AddDays(11)).ShouldBe(BranchBoxCertificateHealth.Expired);
+    }
+
+    [Fact]
+    public void Permanently_Failed_Request_Should_Be_Failed_Unless_Expired()
+    {
+        var row = CreateRow();
+        row.Submit("csr", "key-1", Now);
+        row.BeginIssue(Now, TimeSpan.FromMinutes(15));
+        row.FailIssue("Certificate:IssuanceFailed:caa", permanent: true, Now);
+        row.RecordBoxReport("elle-kurulmus", Now.AddDays(10), Now);
+
+        row.EvaluateHealth(Now).ShouldBe(BranchBoxCertificateHealth.Failed);
+        row.EvaluateHealth(Now.AddDays(11)).ShouldBe(BranchBoxCertificateHealth.Expired);
+    }
+
+    private static void Issue(BranchBoxLanCertificate row, string thumbprint, DateTime notAfter)
+    {
+        row.BeginIssue(row.NextAttemptAt ?? Now, TimeSpan.FromMinutes(15));
+        row.CompleteIssue("pem", row.CsrPublicKeySha256!, thumbprint, Now, notAfter, Now);
+    }
+
     private static BranchBoxLanCertificate CreateRow()
     {
         var box = new BranchBox(Guid.NewGuid(), Guid.NewGuid(), "Kutu");

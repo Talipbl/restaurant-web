@@ -258,9 +258,8 @@ public sealed class BranchBoxLanCertificateService_Tests : IDisposable
     public async Task Channel_Contributor_Should_Report_Served_Thumbprint()
     {
         await ActivateFirstAsync();
-        var contributor = new CertificateRotationChannelContributor(_store, _provider, _time);
 
-        var report = await contributor.CollectAsync(CancellationToken.None);
+        var report = await CollectAsync();
 
         report.ShouldNotBeNull();
         report.Channel.ShouldBe(BranchBoxChannel.CertificateRotation);
@@ -269,6 +268,63 @@ public sealed class BranchBoxLanCertificateService_Tests : IDisposable
         report.PendingCount.ShouldBe(0);
         report.ErrorCode.ShouldBeNull();
     }
+
+    /// <summary>
+    /// bkz. REST-331 Faz 5/6 - sunulan sertifikanın süresi kanala düşer. Öncelik: süresi dolmuş →
+    /// döngünün kendi hatası (yenilemenin neden yürümediği) → uyarı eşiği.
+    /// </summary>
+    [Fact]
+    public async Task Channel_Should_Report_Expiry_With_Priority()
+    {
+        await ActivateFirstAsync(); // 90 gün
+
+        _time.Advance(TimeSpan.FromDays(80)); // 10 gün kaldı
+        (await CollectAsync())!.ErrorCode.ShouldBe(BranchBoxCertificateErrorCodes.ExpiringSoon);
+
+        var state = await _store.ReadStateAsync(CancellationToken.None);
+        state.ErrorCode = BranchBoxCertificateErrorCodes.HandshakeFailed;
+        await _store.SaveStateAsync(state, CancellationToken.None);
+        (await CollectAsync())!.ErrorCode.ShouldBe(BranchBoxCertificateErrorCodes.HandshakeFailed);
+
+        _time.Advance(TimeSpan.FromDays(11));
+        (await CollectAsync())!.ErrorCode.ShouldBe(BranchBoxCertificateErrorCodes.Expired);
+    }
+
+    /// <summary>
+    /// Özel anahtar kutudan çıkmaz: buluta giden hiçbir istekte, durum dosyasında ve heartbeat
+    /// raporunda anahtar malzemesi yoktur. Anahtar yalnız <c>pending/</c> ve <c>current/</c>'te durur.
+    /// </summary>
+    [Fact]
+    public async Task Private_Key_Should_Never_Leave_Key_Files()
+    {
+        await RunAsync();
+        using var pending = _store.ReadPendingKey()!;
+        var privateScalar = Convert.ToBase64String(pending.ExportParameters(true).D!);
+        _cloud.Issue();
+        await RunAsync();
+
+        var outbound = System.Text.Json.JsonSerializer.Serialize(_cloud.Requests);
+        var stateFile = File.ReadAllText(Path.Combine(_store.RootDirectory, "state.json"));
+        var report = System.Text.Json.JsonSerializer.Serialize(await CollectAsync());
+
+        foreach (var text in new[] { outbound, stateFile, report })
+        {
+            text.ShouldNotContain("PRIVATE KEY");
+            text.ShouldNotContain(privateScalar);
+        }
+
+        _cloud.Requests.ShouldContain(x => x.CsrPem != null); // yalnız CSR gitti
+        Directory.GetFiles(_store.RootDirectory, "*.pem", SearchOption.AllDirectories)
+            .Where(x => File.ReadAllText(x).Contains("PRIVATE KEY"))
+            .Select(x => Path.GetFileName(Path.GetDirectoryName(x)))
+            .ShouldBe(new[] { "current" });
+    }
+
+    private Task<Restaurant.Devices.ChannelHealth.BranchBoxChannelReport?> CollectAsync() =>
+        new CertificateRotationChannelContributor(
+                _store, _provider, _time,
+                Options.Create(new BranchBoxOptions { TenantId = Guid.NewGuid(), OrganizationUnitId = Guid.NewGuid() }))
+            .CollectAsync(CancellationToken.None);
 
     private async Task ActivateFirstAsync()
     {
@@ -330,9 +386,12 @@ public sealed class BranchBoxLanCertificateService_Tests : IDisposable
 
         public string? LastLanAddress { get; private set; }
 
+        public List<BranchBoxCertificateExchangeRequestDto> Requests { get; } = [];
+
         public Task<BranchBoxCertificateExchangeResponseDto> ExchangeAsync(
             BranchBoxCertificateExchangeRequestDto request, CancellationToken cancellationToken = default)
         {
+            Requests.Add(request);
             LastReportedThumbprint = request.CurrentThumbprint;
             LastLanAddress = request.LanAddress;
 

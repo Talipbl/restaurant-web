@@ -118,6 +118,44 @@ namespace Restaurant.Devices.Entities
             RequestStatus is BranchBoxCertificateRequestStatus.Pending or BranchBoxCertificateRequestStatus.Issuing &&
             (NextAttemptAt == null || NextAttemptAt <= now);
 
+        /// <summary>
+        /// bkz. REST-331 Faz 5/6 - operasyonel durum. Süre KUTUNUN SUNDUĞU sertifikadan okunur
+        /// (<see cref="ReportedNotAfter"/>), bulutun verdiğinden değil: terminallerin gördüğü odur.
+        /// Verilmiş ama etkinleşmemiş yeni sertifika eskinin bitişini ertelemez.
+        /// </summary>
+        public BranchBoxCertificateHealth EvaluateHealth(DateTime now)
+        {
+            if (ReportedNotAfter is { } notAfter && notAfter <= now)
+            {
+                return BranchBoxCertificateHealth.Expired;
+            }
+
+            if (RequestStatus == BranchBoxCertificateRequestStatus.Failed)
+            {
+                return BranchBoxCertificateHealth.Failed;
+            }
+
+            if (ReportedNotAfter is { } served &&
+                served - now <= TimeSpan.FromDays(BranchBoxCertificateConsts.ExpiryWarningDays))
+            {
+                return BranchBoxCertificateHealth.ExpiringSoon;
+            }
+
+            if (Thumbprint != null && ReportedThumbprint != Thumbprint &&
+                IssuedAt is { } issued && now - issued > BranchBoxCertificateConsts.ActivationGrace)
+            {
+                return BranchBoxCertificateHealth.NotActivated;
+            }
+
+            if (RequestStatus is BranchBoxCertificateRequestStatus.Pending or BranchBoxCertificateRequestStatus.Issuing ||
+                (Thumbprint != null && ReportedThumbprint != Thumbprint))
+            {
+                return BranchBoxCertificateHealth.Pending;
+            }
+
+            return Thumbprint != null ? BranchBoxCertificateHealth.Healthy : BranchBoxCertificateHealth.NotEnrolled;
+        }
+
         /// <summary>Son CSR için verilmiş sertifika hazır mı.</summary>
         public bool HasIssuedCertificateForCurrentRequest =>
             RequestStatus == BranchBoxCertificateRequestStatus.Issued && CertificateChainPem != null;
