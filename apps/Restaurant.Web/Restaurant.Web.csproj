@@ -36,6 +36,8 @@
     <ProjectReference Include="../../modules/restaurant.shared/Restaurant.Shared.AspNetCore/Restaurant.Shared.AspNetCore.csproj" />
     <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.Application/Restaurant.Device.Application.csproj" />
     <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.HttpApi/Restaurant.Device.HttpApi.csproj" />
+    <!-- bkz. REST-331 Faz 4 - sertifika verme worker'ı YALNIZ bulutta; kutu bu projeyi referanslamaz. -->
+    <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.Certificates/Restaurant.Device.Certificates.csproj" />
     <!-- Katalog senkronu YALNIZCA bulutta sunulur; kutu bu uç noktayı çağırır, sunmaz. -->
     <ProjectReference Include="../../modules/restaurant.sync/Restaurant.Sync.Application/Restaurant.Sync.Application.csproj" />
     <ProjectReference Include="../../modules/restaurant.sync/Restaurant.Sync.HttpApi/Restaurant.Sync.HttpApi.csproj" />

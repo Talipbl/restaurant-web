@@ -279,6 +279,15 @@ contract: `0` healthy, `3` deferred (open cash session), `4` rolled back, `1` fa
 rollback. Operations, recovery and the pilot checklist are in
 `etc/branchbox/REST-331-fleet-rollout-runbook.md`.
 
+The LAN certificate is renewed the same way (REST-331 Faz 4): the box generates its own ECDSA key
+under `identity/lan-cert/`, sends only a CSR to `api/devices/branch-boxes/certificate`, and the cloud
+obtains the certificate via ACME DNS-01 on Cloudflare and publishes an A record to the box's private
+LAN address. The box name is opaque (`b-<12 hex>.<zone>`). Cloud configuration:
+`BranchBox:Certificates:Zone`, `…:Acme:{DirectoryUrl, ContactEmail, AccountKeyPem}` (defaults to
+Let's Encrypt staging) and `…:Cloudflare:{ApiToken, ZoneId}`; per tenant `Devices.Certificates.Enabled`
+(off by default). A manually configured `BranchBox:CertificatePath` remains the fallback. See §10
+of the runbook.
+
 BranchBox cloud enrollment is opt-in. Set `BranchBox:CloudAgent:Enabled=true`, provide the
 tenant-specific HTTPS `CloudBaseUrl`, and set `BranchBox:BoxId` in the persistent configuration.
 The installer copies the one-time token to `identity/enrollment-token.txt` only when neither an

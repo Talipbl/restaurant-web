@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\common.props" />
+
+  <!--
+    bkz. REST-331 Faz 4 - kutu LAN sertifikasının BULUT tarafı altyapısı: ACME (RFC 8555, DNS-01)
+    istemcisi, Cloudflare DNS istemcisi ve verme worker'ı. YALNIZ Restaurant.Web referanslar;
+    kutu Device.Application'ı referansladığı için worker oraya konsaydı kutuda da çalışırdı.
+
+    ACME istemcisi harici kütüphane değil: Certes eski Portable.BouncyCastle'a bağlı (bilinen
+    açıklar, NuGet denetimi işaretler). Gereken alt küme (ES256 JWS + altı uç) System.Security.Cryptography
+    ile birkaç yüz satır ve sahte sunucuyla uçtan uca test ediliyor.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Devices.Certificates</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.BackgroundWorkers" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Device.Domain\Restaurant.Device.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Restaurant.Device.Tests" />
+  </ItemGroup>
+
+</Project>

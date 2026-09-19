@@ -133,7 +133,18 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   Windows'ta Schannel bunu TLS sunucu sertifikası olarak kabul etmez ve el sıkışma "sertifika
   yok" gibi sessizce başarısız olur — sertifikanın kendisi geçerli olduğu için hata yanıltıcıdır.
   Çözüm: `LoadPkcs12(cert.Export(X509ContentType.Pfx), null, MachineKeySet | PersistKeySet)` ile
-  export/import. Aynı tuzak testte sunucu tarafı sertifika kurarken de çıkar.
+  export/import. Aynı tuzak testte sunucu tarafı sertifika kurarken de çıkar. **İkinci yüzü
+  (REST-331 Faz 4): ECDSA anahtarında `MachineKeySet` yönetici olmayan hesapta "Erişim engellendi"
+  verir** — CNG makine deposu (`ProgramData\Microsoft\Crypto\Keys`) LocalService'e kapalı; RSA başka
+  depoya düştüğü için RSA'lı testler yeşil kalır. Önemli olan kalıcılıktır, makine deposu değil:
+  erişim reddinde `UserKeySet | PersistKeySet`'e düş (bkz. `BranchBoxCertificateProvider.LoadFromPem`).
+  Yeni bir sunucu sertifikası yolunu loopback `SslStream` el sıkışmasıyla sına.
+- **`CertificateRequest.LoadSigningRequest*` varsayılanda CSR uzantılarını YÜKLEMEZ.** İmza
+  doğrulanır ama `CertificateExtensions` sessizce boş gelir; SAN'a bakan her denetim geçerli CSR'ı
+  "ad tutmuyor" diye reddeder. Uzantıları yalnız okuyorsan
+  `CertificateRequestLoadOptions.UnsafeLoadCertificateExtensions` ver ("Unsafe" kopyalama
+  senaryosu içindir). Aynı ailede: `X509Certificate2.CreateFromPemFile(yol)` tek parametreyle
+  anahtarı da aynı dosyada arar ve atar — yalnız sertifika okuyacaksan `ImportFromPem` kullan.
 - **EF, nullable kolonlu unique index'e sessizce `IS NOT NULL` filtresi ekler.** `HasIndex(x => new { x.A, x.NullableB })`.`IsUnique()` yazınca üretilen migration `filter: "[NullableB] IS NOT NULL"` içerir; yani **B'nin null olduğu satırlar benzersizlik korumasının dışında kalır** ve istediğin tekillik garantisi tam da en çok güvendiğin yerde yoktur. Build ve testler bunu göstermez, ancak migration'ı okuyunca fark edilir. SQL Server unique index'te NULL'ları birbirine eşit sayar; `.HasFilter(null)` ile filtreyi kaldırmak doğru davranışı verir. Nullable ayrımlı unique index yazdıysan **migration'daki `filter:` satırını gözle doğrula**.
 - **Owned tip `[Owned]` yazılmadan tek bir DbContext'te patlar.** EF Core'un convention keşfi bir
   tipi non-deterministik biçimde "owned olmayan" sayabiliyor; `OwnsMany` o zaman *"already

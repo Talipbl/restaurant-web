@@ -188,6 +188,8 @@ namespace Restaurant.Web;
     typeof(SharedHttpApiModule),
     typeof(DevicesApplicationModule),
     typeof(DevicesHttpApiModule),
+    // bkz. REST-331 Faz 4 - kutu LAN sertifikası verme (ACME + Cloudflare); yalnız bulutta.
+    typeof(Restaurant.Devices.Certificates.DevicesCertificatesModule),
     typeof(SyncApplicationModule),
     typeof(SyncHttpApiModule)
 )]

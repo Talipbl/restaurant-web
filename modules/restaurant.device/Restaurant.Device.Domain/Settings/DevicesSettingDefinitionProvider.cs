@@ -81,6 +81,16 @@ namespace Restaurant.Devices
                 )
             );
 
+            // bkz. REST-331 Faz 4 - davranış değiştiren kanal: varsayılan kapalı.
+            context.Add(
+                new SettingDefinition(
+                    DevicesSettings.CertificatesEnabled,
+                    defaultValue: "false",
+                    displayName: L("Setting:CertificatesEnabled"),
+                    isVisibleToClients: false
+                )
+            );
+
             foreach (var (channel, minutes) in DefaultStaleThresholdMinutes)
             {
                 context.Add(

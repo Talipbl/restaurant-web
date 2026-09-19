@@ -26,6 +26,8 @@ public interface IDevicesDbContext : IEfCoreDbContext
 
     DbSet<BranchBoxRolloutAuditLog> BranchBoxRolloutAuditLogs { get; }
 
+    DbSet<BranchBoxLanCertificate> BranchBoxLanCertificates { get; }
+
     DbSet<HardwareTerminal> HardwareTerminals { get; }
 
     DbSet<Device> Devices { get; }

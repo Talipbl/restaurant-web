@@ -284,22 +284,3 @@ public sealed class BootstrapRecoveryChannelContributor : IBranchBoxHeartbeatCha
         return report;
     }
 }
-
-/// <summary>
-/// REST-331 öncesi yazılım rollout'u ve sertifika rotasyonu: kanal TANINIR ama kutu henüz olgu
-/// üretemez (hedef durumu sözleşmesi yok). Yetenek sürümü 0 bildirilir; bulut bunu
-/// <c>Unknown</c> gösterir. REST-331'de bu sınıf gerçek katkıcıyla değiştirilir, sözleşme aynı kalır.
-/// </summary>
-public sealed class PendingCapabilityChannelContributor : IBranchBoxHeartbeatChannelContributor
-{
-    public PendingCapabilityChannelContributor(BranchBoxChannel channel) => Channel = channel;
-
-    public BranchBoxChannel Channel { get; }
-
-    public Task<BranchBoxChannelReport?> CollectAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<BranchBoxChannelReport?>(new BranchBoxChannelReport
-        {
-            Channel = Channel,
-            CapabilityVersion = 0
-        });
-}

@@ -338,6 +338,11 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<BranchBoxRolloutAuditLog>(
             "bkz. REST-331 - host eylemlerinin bulut tarafındaki izi.");
 
+        Excluded<BranchBoxLanCertificate>(
+            "bkz. REST-331 Faz 4 - LAN sertifikasının bulut posta kutusu. Kutunun sertifikası ve özel " +
+            "anahtarı kutunun kendi dosyalarındadır; CSR/zincir satırını kopyalamak kutuya karar " +
+            "vermeyeceği ve eskiyecek bir talep durumu taşırdı.");
+
         Excluded<SessionLockAuditLog>(
             "Bulut denetim geçmişi.");
 

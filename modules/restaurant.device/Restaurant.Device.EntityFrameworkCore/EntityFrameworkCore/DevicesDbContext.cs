@@ -31,6 +31,8 @@ public class DevicesDbContext : OrganizationUnitFilteredDbContext<DevicesDbConte
 
     public DbSet<BranchBoxRolloutAuditLog> BranchBoxRolloutAuditLogs { get; set; }
 
+    public DbSet<BranchBoxLanCertificate> BranchBoxLanCertificates { get; set; }
+
     public DbSet<HardwareTerminal> HardwareTerminals { get; set; }
 
     public DbSet<Device> Devices { get; set; }

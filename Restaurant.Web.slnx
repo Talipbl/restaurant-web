@@ -25,6 +25,7 @@
         <Project Path="modules/restaurant.device/Restaurant.Device.Application/Restaurant.Device.Application.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.Domain.Shared/Restaurant.Device.Domain.Shared.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.Domain/Restaurant.Device.Domain.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Certificates/Restaurant.Device.Certificates.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.EntityFrameworkCore/Restaurant.Device.EntityFrameworkCore.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.HttpApi/Restaurant.Device.HttpApi.csproj" />
         <Project Path="modules/restaurant.device/Restaurant.Device.Packaging/Restaurant.Device.Packaging.csproj" />

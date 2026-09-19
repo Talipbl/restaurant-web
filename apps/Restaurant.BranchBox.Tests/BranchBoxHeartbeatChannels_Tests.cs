@@ -22,9 +22,9 @@ namespace Restaurant.BranchBox.Tests;
 public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
 {
     /// <summary>
-    /// Bütün bilinen kanallar raporlanır. Sertifika (REST-331 Faz 4 öncesi) yetenek sürümü 0 ile
-    /// gelir; hiç yoklama yapılmamış yazılım kanalı ve hiç aktarım koşusu olmayan aktarım kanalı
-    /// HİÇ gönderilmez ("bilgi yok", "başarısız" değil).
+    /// Bütün bilinen kanallar raporlanır. Hiç yoklama yapılmamış yazılım ve sertifika kanalları
+    /// (REST-331 Faz 2/4 — ikisi de kendi döngüsünde çalışır) ve hiç aktarım koşusu olmayan aktarım
+    /// kanalı HİÇ gönderilmez ("bilgi yok", "başarısız" değil).
     /// </summary>
     [Fact]
     public async Task Collect_Should_Report_Every_Contributed_Channel()
@@ -37,11 +37,9 @@ public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
             BranchBoxChannel.Identity,
             BranchBoxChannel.Configuration,
             BranchBoxChannel.Definitions,
-            BranchBoxChannel.StockCommands,
-            BranchBoxChannel.CertificateRotation
+            BranchBoxChannel.StockCommands
         });
 
-        snapshot.Channels.Single(x => x.Channel == BranchBoxChannel.CertificateRotation).CapabilityVersion.ShouldBe(0);
         snapshot.Channels.Single(x => x.Channel == BranchBoxChannel.Catalog).CapabilityVersion.ShouldBe(1);
     }
 

@@ -2,7 +2,10 @@ using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.Versioning;
 using Microsoft.Extensions.Hosting.WindowsServices;
+using Microsoft.Extensions.Options;
+using Restaurant.BranchBox.Cloud;
 using Restaurant.BranchBox.Security;
+using Restaurant.BranchBox.Security.Certificates;
 using Restaurant.Persistence.Data;
 using Volo.Abp.Autofac;
 
@@ -105,12 +108,23 @@ public class Program
         var options = new BranchBoxOptions();
         builder.Configuration.GetSection(BranchBoxOptions.SectionName).Bind(options);
 
+        var cloudOptions = new BranchBoxCloudAgentOptions();
+        builder.Configuration.GetSection(BranchBoxCloudAgentOptions.SectionName).Bind(cloudOptions);
+
+        var loggerFactory = LoggerFactory
+            .Create(logging => logging.AddConfiguration(builder.Configuration.GetSection("Logging")).AddConsole());
+
+        // bkz. REST-331 Faz 4 - yönetilen sertifika önce sunulur; elle kurulmuş yol yedektir.
+        var managedStore = new BranchBoxLanCertificateStore(
+            BranchBoxLanCertificateStore.PathFor(new BranchBoxPaths(Options.Create(cloudOptions))),
+            loggerFactory.CreateLogger<BranchBoxLanCertificateStore>());
+
         var provider = new BranchBoxCertificateProvider(
             options,
-            LoggerFactory
-                .Create(logging => logging.AddConfiguration(builder.Configuration.GetSection("Logging")).AddConsole())
-                .CreateLogger<BranchBoxCertificateProvider>());
+            loggerFactory.CreateLogger<BranchBoxCertificateProvider>(),
+            managedStore);
 
+        builder.Services.AddSingleton(managedStore);
         builder.Services.AddSingleton(provider);
 
         builder.WebHost.ConfigureKestrel(kestrel =>

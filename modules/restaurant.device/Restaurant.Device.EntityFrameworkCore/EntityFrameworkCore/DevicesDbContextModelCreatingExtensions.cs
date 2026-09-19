@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Devices.Certificates;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Rollout;
@@ -207,6 +208,34 @@ public static class DevicesDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.BranchBoxId, x.CreationTime })
                 .HasDatabaseName("IX_Devices_BranchBoxRolloutAuditLogs_BoxId_CreationTime");
+        });
+
+        builder.Entity<BranchBoxLanCertificate>(b =>
+        {
+            b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxLanCertificates", DevicesDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.HostName).HasMaxLength(BranchBoxCertificateConsts.MaxHostNameLength).IsRequired();
+            b.Property(x => x.LanAddress).HasMaxLength(BranchBoxCertificateConsts.MaxLanAddressLength);
+            b.Property(x => x.PublishedLanAddress).HasMaxLength(BranchBoxCertificateConsts.MaxLanAddressLength);
+            b.Property(x => x.RequestStatus).HasConversion<int?>();
+            b.Property(x => x.CsrPem).HasMaxLength(BranchBoxCertificateConsts.MaxCsrLength);
+            b.Property(x => x.CsrPublicKeySha256).HasMaxLength(BranchBoxCertificateConsts.MaxThumbprintLength);
+            b.Property(x => x.ErrorCode).HasMaxLength(BranchBoxCertificateConsts.MaxErrorCodeLength);
+            b.Property(x => x.CertificateChainPem).HasMaxLength(BranchBoxCertificateConsts.MaxCertificateChainLength);
+            b.Property(x => x.CertificatePublicKeySha256).HasMaxLength(BranchBoxCertificateConsts.MaxThumbprintLength);
+            b.Property(x => x.Thumbprint).HasMaxLength(BranchBoxCertificateConsts.MaxThumbprintLength);
+            b.Property(x => x.ReportedThumbprint).HasMaxLength(BranchBoxCertificateConsts.MaxThumbprintLength);
+
+            // Kutu başına tek satır.
+            b.HasIndex(x => x.BranchBoxId)
+                .IsUnique()
+                .HasDatabaseName("IX_Devices_BranchBoxLanCertificates_BoxId");
+
+            // Worker turu bu sütunla sırası gelenleri okur.
+            b.HasIndex(x => x.NextAttemptAt)
+                .HasDatabaseName("IX_Devices_BranchBoxLanCertificates_NextAttemptAt");
         });
 
         builder.Entity<HardwareTerminal>(b =>

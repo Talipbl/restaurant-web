@@ -42,9 +42,14 @@ namespace Restaurant.BranchBox
         public TimeSpan OfflineSessionLifetime { get; set; } = TimeSpan.FromDays(7);
 
         /// <summary>
-        /// bkz. REST-307 - LAN sertifikası zinciri (Let's Encrypt `fullchain.pem`). Sertifika
-        /// kutuda ÜRETİLMEZ: bulut yeniler ve senkron kanalından dosya olarak iner, böylece
-        /// kutuda ACME istemcisi ve DNS API anahtarı bulunmaz.
+        /// bkz. REST-307 - ELLE kurulmuş LAN sertifikası zinciri (`fullchain.pem`).
+        ///
+        /// <para>
+        /// bkz. REST-331 Faz 4 - yönetilen sertifika döngüsü açıksa bu yol YEDEKTİR: kutu anahtarını
+        /// kendisi üretir (<c>identity/lan-cert/</c>), buluta yalnız CSR gönderir ve bulutun ACME ile
+        /// aldığı sertifikayı etkinleştirir; sağlayıcı önce onu sunar. Kutuda ACME istemcisi ve DNS
+        /// API anahtarı yine bulunmaz.
+        /// </para>
         ///
         /// Sürüm dizinlerinin DIŞINDA durmalıdır (ör. `config/`), yoksa her güncellemede kaybolur.
         /// </summary>

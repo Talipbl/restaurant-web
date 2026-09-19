@@ -109,4 +109,14 @@ public static class DevicesErrorCodes
 
     /// <summary>Sürüm asgari güvenli sürümün altında; plana ya da kutuya atanamaz.</summary>
     public const string RolloutBelowMinimumVersion = "Devices:Rollout:BelowMinimumVersion";
+
+    /* ========================================
+     * LAN SERTİFİKASI (bkz. REST-331 Faz 4)
+     * ======================================== */
+
+    /// <summary>Talep bekleyen ya da kirası dolmuş durumda değil; başka bir worker almış olabilir.</summary>
+    public const string CertificateRequestNotDue = "Devices:Certificate:RequestNotDue";
+
+    /// <summary>Verilen sertifikanın anahtarı kutunun CSR'ıyla tutmuyor.</summary>
+    public const string CertificateKeyMismatch = "Devices:Certificate:KeyMismatch";
 }

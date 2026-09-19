@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.Devices.EntityFrameworkCore;
 using Restaurant.Devices.Rollout;
 using Restaurant.Devices.Runtime;
@@ -81,6 +82,24 @@ public class DevicesTestsModule : AbpModule
         ConfigureOrganizationUnitDataFilter();
         ConfigureDeviceRuntime();
         ConfigureReleaseStorage();
+        ConfigureCertificates(context);
+    }
+
+    public const string CertificateZone = "box.test.local";
+
+    /// <summary>
+    /// bkz. REST-331 Faz 4 - ACME ve Cloudflare yerine sahte otorite. Worker kaydedilmez
+    /// (<c>Restaurant.Device.Certificates</c> bağımlanmıyor); testler turu doğrudan sürer.
+    /// </summary>
+    private void ConfigureCertificates(ServiceConfigurationContext context)
+    {
+        Configure<Restaurant.Devices.Certificates.BranchBoxCertificateOptions>(options => options.Zone = CertificateZone);
+
+        context.Services.AddSingleton<TestCertificateAuthority>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Restaurant.Devices.Certificates.IBranchBoxCertificateIssuer>(
+            sp => sp.GetRequiredService<TestCertificateAuthority>()));
+        context.Services.Replace(ServiceDescriptor.Singleton<Restaurant.Devices.Certificates.IBranchBoxLanDnsPublisher>(
+            sp => sp.GetRequiredService<TestCertificateAuthority>()));
     }
 
     private void ConfigureReleaseStorage()

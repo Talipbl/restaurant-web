@@ -117,6 +117,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<BranchBoxRolloutPlan> BranchBoxRolloutPlans { get; set; }
     public DbSet<BranchBoxDesiredState> BranchBoxDesiredStates { get; set; }
     public DbSet<BranchBoxRolloutAuditLog> BranchBoxRolloutAuditLogs { get; set; }
+    public DbSet<BranchBoxLanCertificate> BranchBoxLanCertificates { get; set; }
     public DbSet<HardwareTerminal> HardwareTerminals { get; set; }
     public DbSet<Device> Devices { get; set; }
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }

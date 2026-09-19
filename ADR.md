@@ -668,6 +668,31 @@ yakalanır). Kendini güncelleyebilme REST-330 kanal projeksiyonundan okunur (ya
 1+); REST-331 öncesi kutuya ne plan ne atama hedef yazar, doğrudan atama güvenli hatayla reddedilir
 ve kutu uyum raporunda "elle kurulmalı" görünür (kabul kriteri 8).
 
+#### Kutu LAN sertifikası (REST-331 Faz 4)
+
+- **Anahtar kutuda doğar, buluta yalnız CSR gider.** Kutu ECDSA P-256 anahtar üretir
+  (`identity/lan-cert/`), bulut ACME DNS-01 ile sertifikayı alır. Kutuda ACME istemcisi ve DNS
+  belirteci yoktur; bulutta özel anahtar yoktur. Paylaşılan wildcard reddedildi: tek kutudan sızan
+  anahtar bütün filonun adını taşırdı.
+- **Ad opaktır ve ayrı bölgededir:** `b-{SHA256(kutuId)[0..12]}.{BranchBox:Certificates:Zone}`.
+  Sertifikadaki her ad Certificate Transparency'de yayımlanır; kiracı/şube adı taşıyan etiket
+  müşteri listesini açardı ve yeniden adlandırmada sertifika değişirdi. Cloudflare belirteci
+  yalnız kutu bölgesine yetkili olmalı.
+- **Bulutta kutu başına tek satır** (`BranchBoxLanCertificate`): talep kuyruğu + posta kutusu.
+  Farklı anahtarlı yeni CSR eskinin yerine geçer ("tek aktif talep" yapısal). Verme iş biriminin
+  DIŞINDA yapılır (kirala → otoriteye git → sonucu yaz); kira çok örnekli bulutta çift vermeyi
+  `ConcurrencyStamp` ile engeller. Otoritenin adı/CSR'ı reddetmesi kalıcı, ağ/DNS/hız sınırı geçici.
+- **ACME istemcisi kendi yazımımız** (`Restaurant.Device.Certificates`, yalnız Web referanslar):
+  Certes bilinen açıklı `Portable.BouncyCastle`'a bağlı; gereken alt küme (ES256 JWS + altı uç)
+  `System.Security.Cryptography` ile küçük ve imza/nonce/TXT değerini bağımsız doğrulayan sahte
+  sunucuyla uçtan uca test ediliyor. Varsayılan dizin Let's Encrypt STAGING'dir.
+- **Kutuda etkinleştirmeden önce üç bağımsız denetim:** anahtar eşleşmesi, güvenilir köke zincir +
+  ad + süre, loopback'te gerçek TLS el sıkışması. Etkinleştirme dizin değişimidir
+  (`staging → current`, eski `current → previous`); sağlayıcı sırası `current → previous → elle
+  kurulmuş yol`. Kanal açılınca kutu yönetilen (opak) ada GEÇER — terminaller yeni adı kullanmalı.
+- Varsayılan kapalı: kiracı ayarı `Devices.Certificates.Enabled` ve bulutta `Zone` + ACME hesap
+  anahtarı + Cloudflare belirteci. Kanal hedefi verilen son parmak izi; kutu sunduğunu bildirir.
+
 ### Açık maddeler
 
 - **Ödeme adaptörü sözleşmesi** — Token/Beko X30 TR'nin yerel yolu üreticiden

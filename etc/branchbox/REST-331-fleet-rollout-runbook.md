@@ -247,3 +247,52 @@ kur (agent servisi de kurulur); sonraki güncellemeler buluttan gelir.
 **Yapılmadı:** SQL Server'lı, servisleri kurulu gerçek bir kutuda uçtan uca güncelleme
 (yedek/migration/aktivasyon/geri dönüş, `Deferred` ve `RolledBack` çıkış kodları). REST-318
 tatbikatıyla aynı engel: bu makinede temiz VM yok. §8 adım 6 pilot öncesi zorunludur.
+
+---
+
+## 10. LAN sertifikası (Faz 4)
+
+**Akış:** kutu ECDSA P-256 anahtar üretir (`identity/lan-cert/pending/`) → CSR'ı
+`POST api/devices/branch-boxes/certificate` ile gönderir → bulut worker'ı (dakikada bir) ACME
+DNS-01 siparişini Cloudflare TXT kaydıyla tamamlar ve kutunun özel IPv4 adresine A kaydı yazar →
+kutu sertifikayı çeker, anahtar/zincir/ad/süreyi doğrular, loopback'te TLS el sıkışmasıyla sınar ve
+`identity/lan-cert/current/`'e geçirir. Önceki çift `previous/`'ta kalır.
+
+**Bulut yapılandırması** (`BranchBox:Certificates`):
+
+| Anahtar | Not |
+| --- | --- |
+| `Zone` | Kutu adlarının alt bölgesi (ör. `box.gustoerp.com`). Boşsa özellik kapalı. |
+| `Acme:DirectoryUrl` | Varsayılan Let's Encrypt **staging**. Üretime geçiş bilinçli karar. |
+| `Acme:AccountKeyPem` | ECDSA P-256 hesap anahtarı (sır). `openssl ecparam -name prime256v1 -genkey -noout \| openssl pkcs8 -topk8 -nocrypt` |
+| `Acme:ContactEmail` | Sona erme uyarıları. |
+| `Cloudflare:ApiToken` | YALNIZ kutu bölgesinde `Zone.DNS:Edit`. Kiracı alan adlarına yetkisi olmasın. |
+| `Cloudflare:ZoneId` | Kutu bölgesinin kimliği. |
+
+**Kutu yapılandırması** (`BranchBox:Certificates`, isteğe bağlı): `LanAddress` (birden çok ağ
+kartında şart), `RenewBeforeDays` (30), `IdlePollInterval` (6 sa), `PendingPollInterval` (5 dk).
+
+**Açma sırası:** migration `REST331_BranchBoxLanCertificate` → bulut yapılandırması (önce staging) →
+pilot kiracıda `Devices.Certificates.Enabled=true` → kutunun kanal raporunda `CertificateRotation`
+yetenek 1 ve uygulanan parmak izi = bulutun verdiği → terminalleri **yeni opak ada** geçir (kanal
+açılınca kutu elle kurulmuş sertifikadan yönetilen ada geçer) → üretim ACME dizini.
+
+**Bilinen riskler / kontrol:**
+
+- **DNS rebinding koruması:** bazı modem/DNS'ler özel adres döndüren genel kayıtları düşürür.
+  Terminalden `nslookup <ad>` özel adresi döndürmüyorsa şubede yerel DNS kaydı ya da korumanın
+  kutu bölgesi için istisnası gerekir.
+- **Hız sınırı:** Let's Encrypt yenileme muafiyetine GÜVENİLMEZ; kalıcı başarısız talep kutuda
+  6 saat bekletilir, bulutta 5 denemede (5/15/45/135 dk) kapanır.
+- **Anahtar deposu:** kutu sertifikayı kalıcı anahtarla yükler; ECDSA için makine deposu
+  LocalService'e kapalıysa kullanıcı deposuna düşülür (loopback el sıkışmasıyla doğrulandı).
+
+**Geri dönüş:** `Devices.Certificates.Enabled=false` → kutu yenilemez, etkin sertifikayı sunmaya
+devam eder. Elle dönüş: `identity/lan-cert/current/`'i silmek sağlayıcıyı `previous/`'a, o da yoksa
+`BranchBox:CertificatePath`'e düşürür (servis yeniden başlatma gerekmez, bir sonraki el sıkışma).
+
+**Doğrulama (2026-09-19, geliştirme makinesi):** Device 252, BranchBox 201, Sync 232, UpdateAgent 37
+test geçti. ACME istemcisi imzayı/nonce'u/TXT değerini bağımsız doğrulayan sahte RFC 8555
+sunucusuna, Cloudflare istemcisi sahte v4 API'sine karşı sınandı; kutu etkinleştirmesi gerçek
+loopback TLS el sıkışmasıyla sınandı. **Yapılmadı:** Let's Encrypt staging + gerçek Cloudflare
+bölgesiyle uçtan uca verme ve gerçek kutuda terminalden bağlantı — pilot öncesi zorunlu.

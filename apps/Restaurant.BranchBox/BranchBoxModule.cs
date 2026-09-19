@@ -138,6 +138,13 @@ public class BranchBoxModule : AbpModule
         context.Services.Configure<BranchBoxRolloutOptions>(
             configuration.GetSection(BranchBoxRolloutOptions.SectionName));
 
+        // bkz. REST-331 Faz 4 - yönetilen LAN sertifikası döngüsü.
+        var certificateOptions = new Security.Certificates.BranchBoxLanCertificateOptions();
+        configuration.GetSection(Security.Certificates.BranchBoxLanCertificateOptions.SectionName).Bind(certificateOptions);
+        certificateOptions.Validate();
+        context.Services.Configure<Security.Certificates.BranchBoxLanCertificateOptions>(
+            configuration.GetSection(Security.Certificates.BranchBoxLanCertificateOptions.SectionName));
+
         var clockOptions = new BranchBoxClockOptions();
         configuration.GetSection(BranchBoxClockOptions.SectionName).Bind(clockOptions);
         clockOptions.Validate();
@@ -175,8 +182,8 @@ public class BranchBoxModule : AbpModule
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, StockCommandsChannelContributor>();
         // bkz. REST-331 Faz 2 - yazılım kanalı artık gerçek olgu bildiriyor.
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, SoftwareRolloutChannelContributor>();
-        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor>(_ =>
-            new PendingCapabilityChannelContributor(Restaurant.Devices.ChannelHealth.BranchBoxChannel.CertificateRotation));
+        // bkz. REST-331 Faz 4 - sertifika kanalı artık gerçek olgu bildiriyor.
+        context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, Security.Certificates.CertificateRotationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, BootstrapRecoveryChannelContributor>();
         context.Services.AddTransient<IBranchBoxCloudClient, BranchBoxCloudClient>();
         context.Services.AddTransient<BranchBoxCloudAgent>();
@@ -196,9 +203,21 @@ public class BranchBoxModule : AbpModule
         ConfigureCommandSync(context, options, cloudOptions);
         ConfigureBranchCommands(context, options, cloudOptions);
 
+        // bkz. REST-331 Faz 4 - kutu anahtarını kendisi üretir, bulut ACME ile sertifikayı alır.
+        // Program.cs aynı örnekleri Kestrel için önceden kaydeder; buradaki TryAdd test host'ları içindir.
+        context.Services.TryAddSingleton(serviceProvider => new Security.Certificates.BranchBoxLanCertificateStore(
+            Security.Certificates.BranchBoxLanCertificateStore.PathFor(serviceProvider.GetRequiredService<BranchBoxPaths>()),
+            serviceProvider.GetRequiredService<ILogger<Security.Certificates.BranchBoxLanCertificateStore>>()));
         context.Services.TryAddSingleton(serviceProvider => new Security.BranchBoxCertificateProvider(
             options,
-            serviceProvider.GetRequiredService<ILogger<Security.BranchBoxCertificateProvider>>()));
+            serviceProvider.GetRequiredService<ILogger<Security.BranchBoxCertificateProvider>>(),
+            serviceProvider.GetRequiredService<Security.Certificates.BranchBoxLanCertificateStore>()));
+        context.Services.AddTransient<Security.Certificates.IBranchBoxLanCertificateClient, Security.Certificates.BranchBoxLanCertificateClient>();
+        context.Services.AddTransient<Security.Certificates.IBranchBoxLanAddressResolver, Security.Certificates.BranchBoxLanAddressResolver>();
+        context.Services.TryAddTransient<Security.Certificates.BranchBoxLanCertificateChainValidator>();
+        context.Services.TryAddTransient<Security.Certificates.BranchBoxLanCertificateHandshakeProbe>();
+        context.Services.AddTransient<Security.Certificates.BranchBoxLanCertificateService>();
+        context.Services.AddHostedService<Security.Certificates.BranchBoxLanCertificateWorker>();
 
         // Sertifika durumu health'te görünür; sessizce eskiyen sertifika bir sabah şubenin
         // hiçbir terminalinin bağlanamaması demektir.
