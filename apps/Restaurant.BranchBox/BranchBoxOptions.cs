@@ -139,6 +139,12 @@ namespace Restaurant.BranchBox
             // PIN: kutuda yalnız DURUM sorgusu yayınlanır; mutasyon bulut otoritesindedir.
             "/api/shared/user-pin",
 
+            // Şube güvenlik ayarları: hareketsizlik kilidinin süresi buradan okunuyor. Uç
+            // yayınlanmadığında istemci zamanlayıcıyı hiç kurmuyor ve terminal başıboş kalınca
+            // OTOMATİK KİLİTLENMİYORDU - kilit ekranı ve zorlama ara katmanı çalıştığı için
+            // belirti sessizdi. Yazma bulut otoritesindedir (BranchSecuritySettingsAdminController).
+            "/api/shared/branch-security-settings",
+
             // Stok geçmişi ve belgeler
             "/api/inventory/stock-transactions",
             "/api/inventory/goods-receipts",
@@ -154,8 +160,14 @@ namespace Restaurant.BranchBox
             "/api/recipes",
             "/api/inventory/cost-reports",
 
-            // Gün sonu ve satış raporları
-            "/api/shared/day-end-reports",
+            // Satış raporları
+            //
+            // bkz. REST-331 - "/api/shared/day-end-reports" buradan ÇIKARILDI. Önek beyaz
+            // listedeydi ama controller (DayEndReportController) yalnız bulut dilimindedir;
+            // kutuda route hiç map'lenmediği için istek zaten 404 dönüyordu. Beyaz listenin
+            // söylediği ile route tablosunun söylediği ayrışmış durumdaydı ve bu ayrışma,
+            // yüzeyin gerçekte ne olduğunu okunamaz hâle getiriyordu. Gün sonu raporu kutuda
+            // YAYINLANMAZ; ekran da kutu menüsünde gizlidir (bkz. navigation.ts → availableInBox).
             "/api/order/reports"
         };
 

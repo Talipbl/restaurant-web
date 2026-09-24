@@ -8,23 +8,28 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Shared.Controllers
 {
+    /// <summary>
+    /// Şube güvenlik ayarlarının YÖNETİM yüzeyi; yalnız bulut host'unda yayınlanır
+    /// (bkz. REST-325). Okuma <c>BranchSecuritySettingsController</c>'dadır ve kutu dilimindedir:
+    /// hareketsizlik kilidi süresini kutunun da okuyabilmesi gerekiyor.
+    ///
+    /// <para>
+    /// Route öneki kasıtlı olarak aynı kaldı — istemci sözleşmesi değişmiyor; ayrılan şey
+    /// fiillerin hangi yüzeyde yayınlandığı. Ad eki yetki seviyesi değil, YÜZEY işaretidir.
+    /// </para>
+    /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [Authorize]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
     [Route("api/shared/branch-security-settings")]
-    public class BranchSecuritySettingsController : AbpControllerBase, IBranchSecuritySettingsAppService
+    public class BranchSecuritySettingsAdminController : AbpControllerBase
     {
         private readonly IBranchSecuritySettingsAppService _branchSecuritySettingsAppService;
 
-        public BranchSecuritySettingsController(IBranchSecuritySettingsAppService branchSecuritySettingsAppService)
+        public BranchSecuritySettingsAdminController(
+            IBranchSecuritySettingsAppService branchSecuritySettingsAppService)
         {
             _branchSecuritySettingsAppService = branchSecuritySettingsAppService;
-        }
-
-        [HttpGet]
-        public Task<BranchSecuritySettingsDto> GetSettingsAsync()
-        {
-            return _branchSecuritySettingsAppService.GetSettingsAsync();
         }
 
         [HttpPut]

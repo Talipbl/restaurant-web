@@ -67,7 +67,10 @@ try {
         if ($uiDirty) { Write-Warning "UI çalışma ağacı kirli; paket commit dışı değişiklikleri içerecek." }
         npm ci
         if ($LASTEXITCODE -ne 0) { throw "npm ci başarısız oldu." }
-        npm run build
+        # KUTU build'i (.env.box → VITE_APP_ENV=Box). Düz `npm run build` .env'deki Cloud
+        # değerini gömer; bu paket kutuya kurulduğunda isBoxEnvironment() false döner ve
+        # kutuya özgü her dal (bağlantı yoklaması, PIN girişi, menü kapsamı) sessizce ölür.
+        npm run build:box
         if ($LASTEXITCODE -ne 0) { throw "UI build başarısız oldu." }
     }
     finally { Pop-Location }

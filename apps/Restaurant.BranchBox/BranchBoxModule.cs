@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Restaurant.BranchBox.Clock;
 using Restaurant.BranchBox.Cloud;
@@ -230,6 +231,27 @@ public class BranchBoxModule : AbpModule
         context.Services.AddAbpSwaggerGen(swaggerOptions =>
         {
             swaggerOptions.CustomSchemaIds(type => type.FullName);
+        });
+
+        ConfigureMvcOptions();
+    }
+
+    /// <summary>
+    /// Kutu, bulut host'uyla AYNI istemciye ve AYNI DTO'lara hizmet eder; MVC seçeneklerinin
+    /// ayrışması aynı isteğin iki host'ta farklı sonuç vermesi demektir.
+    /// <para>
+    /// Bu ayar olmadan, <c>&lt;Nullable&gt;enable&lt;/Nullable&gt;</c> açık olduğu için
+    /// non-nullable her referans tipi parametre (ör. <c>string Filter</c>,
+    /// <c>List&lt;Guid&gt; CategoryIds</c>) örtük olarak <c>[Required]</c> sayılır ve istemcinin
+    /// göndermediği opsiyonel filtreler <c>400 - The Filter field is required</c> ile düşer.
+    /// Kutuda POS ürün listesi bu yüzden hiç yüklenmiyordu (bkz. WebModule'deki eşi).
+    /// </para>
+    /// </summary>
+    private void ConfigureMvcOptions()
+    {
+        Configure<MvcOptions>(mvcOptions =>
+        {
+            mvcOptions.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
         });
     }
 

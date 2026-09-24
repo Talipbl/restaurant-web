@@ -220,6 +220,72 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
             .ShouldBeTrue($"Offline satış için gereken {method} /{template} kutuda yayınlanmıyor.");
     }
 
+    /// <summary>
+    /// bkz. REST-331 - beyaz liste ile FİİLÎ route tablosunun aynı şeyi söylemesi.
+    ///
+    /// <para>
+    /// <c>ApiAllowListMiddleware</c> listede olmayan yolu 404'e düşürür; listede OLAN ama
+    /// controller'ı kutuda map'lenmemiş bir yol da 404 döner. İki 404 dışarıdan ayırt edilemez,
+    /// dolayısıyla beyaz liste tek başına "bu uç kutuda var" demenin kanıtı DEĞİLDİR ve zamanla
+    /// niyet ile gerçek sessizce ayrışır.
+    /// </para>
+    ///
+    /// <para>
+    /// Sahadaki iki örnek: <c>/api/shared/day-end-reports</c> listedeydi ama
+    /// <c>DayEndReportController</c> yalnız bulut dilimindeydi; <c>/api/shared/cash-sessions</c>
+    /// önekinin altındaki <c>report</c> uçları da aynı durumdaydı. İkisi de UI'da "Kayıt
+    /// Bulunamadı" olarak göründü ve ancak ekran ekran gezilerek bulundu. Bu test ikisini de
+    /// ilk gün yakalardı.
+    /// </para>
+    ///
+    /// <para>
+    /// Dikkat: burada ölçülen şey önekin <b>bir şey kapsadığı</b>dır, tüm alt yollarının
+    /// yayınlandığı değil. Önek bazlı bir listenin doğal sınırı budur.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void Allow_Listed_Prefixes_Should_Have_A_Published_Route()
+    {
+        var options = new BranchBoxOptions();
+        var routes = PublishedRoutes();
+
+        var orphans = options.AllowedApiPrefixes
+            .Concat(options.ReadOnlyApiPrefixes)
+            // Çerçeve ucu; controller değil, ABP'nin kendi endpoint'i.
+            .Where(prefix => !prefix.Equals("/api/abp/application-configuration", StringComparison.OrdinalIgnoreCase))
+            .Where(prefix => !routes.Any(route => IsUnder(route.Template, prefix.TrimStart('/'))))
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToList();
+
+        orphans.ShouldBeEmpty(
+            "Beyaz listede olup kutuda HİÇ route'u olmayan önek(ler) var. Bu önekler 404 döner ve " +
+            "bu 404, listede olmayan bir yolun 404'ünden ayırt edilemez. Ya controller'ı kutu " +
+            "dilimine taşıyın ya da öneki listeden çıkarın: " + string.Join(", ", orphans));
+    }
+
+    /// <summary>
+    /// <c>AllowedApiOperations</c> route ŞABLONU verdiği için buradaki eşleşme tam olabilir:
+    /// yazım hatası ya da yeniden adlandırılmış bir route, listeyi sessizce ölü bırakır.
+    /// </summary>
+    [Fact]
+    public void Allow_Listed_Operations_Should_Match_A_Published_Route()
+    {
+        var options = new BranchBoxOptions();
+        var routes = PublishedRoutes();
+
+        var orphans = options.AllowedApiOperations
+            .Where(operation => !routes.Any(route =>
+                string.Equals(route.Template, operation.RouteTemplate.TrimStart('/'), StringComparison.OrdinalIgnoreCase) &&
+                route.Methods.Contains(operation.Method, StringComparer.OrdinalIgnoreCase)))
+            .Select(operation => $"{operation.Method} {operation.RouteTemplate}")
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToList();
+
+        orphans.ShouldBeEmpty(
+            "Beyaz listedeki operasyon(lar) hiçbir route ile eşleşmiyor; liste bu satırlar için " +
+            "ölü: " + string.Join(", ", orphans));
+    }
+
     private IReadOnlyList<PublishedRoute> PublishedRoutes()
     {
         using var scope = ServiceProvider.CreateScope();
