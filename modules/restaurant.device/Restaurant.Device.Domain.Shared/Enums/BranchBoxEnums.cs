@@ -80,12 +80,24 @@ namespace Restaurant.Devices.Enums
     /// <summary>bkz. REST-319 - durum sorularının tek yeri; çağıranlar enum değerlerini elle karşılaştırmaz.</summary>
     public static class BranchBoxStatusExtensions
     {
-        /// <summary>Kutu buluta bağlanabilir mi (kimliği geçerli, iptal edilmemiş, provizyonu tamamlanmış).</summary>
+        /// <summary>
+        /// Kutu buluta bağlanabilir mi (kimliği geçerli, iptal edilmemiş, provizyonu tamamlanmış).
+        ///
+        /// <para>
+        /// bkz. REST-331 - <c>Failed</c> DAHİL: başarısız aktarım kutunun kimliğini geçersiz kılmaz
+        /// ve yeniden deneme <c>Failed → Syncing</c> geçişini manifest isteği tetikler
+        /// (bkz. <c>BranchBootstrapAppService.GetManifestAsync</c>). Dışarıda bırakılınca kutu
+        /// manifesti ve kimlik snapshot'ını da alamıyor, yani <c>IsBootstrapping</c>'in
+        /// öngördüğü yeniden deneme hiç başlayamıyordu; heartbeat de reddedildiği için kutu
+        /// bulutta çevrimdışı görünüyordu.
+        /// </para>
+        /// </summary>
         public static bool IsConnectable(this BranchBoxStatus status)
         {
             return status is BranchBoxStatus.Enrolled
                 or BranchBoxStatus.Syncing
                 or BranchBoxStatus.Ready
+                or BranchBoxStatus.Failed
                 or BranchBoxStatus.Active;
         }
 

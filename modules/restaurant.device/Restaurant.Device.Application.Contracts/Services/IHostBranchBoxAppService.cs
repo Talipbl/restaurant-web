@@ -24,6 +24,9 @@ namespace Restaurant.Devices.Services
 
         Task<BranchBoxDto> CreateAsync(HostCreateBranchBoxDto input);
 
+        /// <summary>Kutu kaydında seçilebilecek şubeler: verilen kiracının organizasyon birimleri.</summary>
+        Task<List<BranchBoxOrganizationUnitLookupDto>> GetTenantOrganizationUnitsAsync(Guid tenantId);
+
         Task<BranchBoxDto> UpdateAsync(Guid id, UpdateBranchBoxDto input);
 
         /// <summary>Tek kullanımlık provizyon token'ı üretir. Düz metin yalnızca burada döner.</summary>

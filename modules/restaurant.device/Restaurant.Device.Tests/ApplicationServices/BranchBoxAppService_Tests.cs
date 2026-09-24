@@ -7,6 +7,7 @@ using Shouldly;
 using System;
 using System.Threading.Tasks;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 using Xunit;
 
@@ -390,6 +391,45 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
             var list = await _appService.GetListAsync();
 
             list.Count.ShouldBeGreaterThanOrEqualTo(2);
+        });
+    }
+
+    /// <summary>
+    /// Host'un kutu kaydı modalı şubeleri bu uçtan alır: host bağlamındaki çağrı, seçilen
+    /// kiracının şubelerini döndürmeli, başka kiracınınkini döndürmemeli.
+    /// </summary>
+    [Fact]
+    public async Task GetTenantOrganizationUnits_Should_Return_Only_That_Tenants_Units()
+    {
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var ouManager = GetRequiredService<OrganizationUnitManager>();
+
+        Guid kadikoyId = Guid.Empty;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (currentTenant.Change(tenantA))
+            {
+                var kadikoy = new OrganizationUnit(Guid.NewGuid(), "Kadıköy", tenantId: tenantA);
+                await ouManager.CreateAsync(kadikoy);
+                kadikoyId = kadikoy.Id;
+            }
+
+            using (currentTenant.Change(tenantB))
+            {
+                await ouManager.CreateAsync(new OrganizationUnit(Guid.NewGuid(), "Çankaya", tenantId: tenantB));
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var units = await _hostAppService.GetTenantOrganizationUnitsAsync(tenantA);
+
+            units.Count.ShouldBe(1);
+            units[0].Id.ShouldBe(kadikoyId);
+            units[0].DisplayName.ShouldBe("Kadıköy");
+            units[0].Code.ShouldNotBeNullOrEmpty();
         });
     }
 

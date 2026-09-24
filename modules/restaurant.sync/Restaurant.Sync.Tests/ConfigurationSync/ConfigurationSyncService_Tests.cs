@@ -317,6 +317,43 @@ public class ConfigurationSyncService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
+    /// bkz. REST-331 - aktivasyondan ÖNCE kutu Active değildir ve bu ucu çağırınca "Kutu tanınmadı"
+    /// alır (hata sayacı artar). Kutu Active olunca kanal kiracıda kapalı çıkıyorsa birikmiş hata
+    /// temizlenmeli; yoksa kapalı kanal bulutta ve kutuda sonsuza dek "arızalı" kalır.
+    /// Temizlik başarı DEĞİLDİR: uygulanmış yapılandırma olmadığı için LastSuccessAt boş kalır.
+    /// </summary>
+    [Fact]
+    public async Task Disabled_Channel_Should_Clear_Failures_Accumulated_Before_Activation()
+    {
+        _client.Enqueue(new ConfigurationSnapshotDto
+        {
+            Accepted = false,
+            ProtocolVersion = ConfigurationSyncConsts.ProtocolVersion,
+            ServerTime = DateTime.UtcNow
+        });
+
+        (await _service.RunOnceAsync()).IsSuccess.ShouldBeFalse();
+        (await ReadStateAsync())!.ConsecutiveFailureCount.ShouldBe(1);
+
+        _client.Enqueue(new ConfigurationSnapshotDto
+        {
+            Accepted = true,
+            IsEnabled = false,
+            ProtocolVersion = ConfigurationSyncConsts.ProtocolVersion,
+            ServerTime = DateTime.UtcNow,
+            Version = DateTime.UtcNow
+        });
+
+        (await _service.RunOnceAsync()).IsDisabled.ShouldBeTrue();
+
+        var state = await ReadStateAsync();
+        state.ShouldNotBeNull();
+        state!.ConsecutiveFailureCount.ShouldBe(0);
+        state.LastError.ShouldBeNull();
+        state.LastSuccessAt.ShouldBeNull();
+    }
+
+    /// <summary>
     /// Sözleşme uyuşmazlığı "tanınmıyorum"dan AYIRT EDİLİR: birincisi kutunun yazılımının
     /// eskidiğini söyler ve çözümü güncellemedir.
     /// </summary>

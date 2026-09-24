@@ -123,6 +123,10 @@ namespace Restaurant.Sync.Runtime
                 // kapalı kanal zamanla "arızalı" görünürdü.
                 Logger.LogDebug("Yapılandırma kanalı bu kiracıda kapalı; uygulanacak bir şey yok.");
 
+                // bkz. REST-331 - aktivasyondan önce biriken hata (kutu henüz Active değilken
+                // "Kutu tanınmadı") burada temizlenmezse kapalı kanal sonsuza dek arızalı kalır.
+                await ClearFailureAsync();
+
                 return ConfigurationSyncResult.Disabled();
             }
 
@@ -266,6 +270,24 @@ namespace Restaurant.Sync.Runtime
                 var state = await GetOrCreateStateAsync(provider);
 
                 state.RecordUnchanged(clock.Now);
+
+                var repository = provider.GetRequiredService<IRepository<ConfigurationSyncState, Guid>>();
+                await repository.UpdateAsync(state, autoSave: true);
+
+                return true;
+            });
+        }
+
+        private async Task ClearFailureAsync()
+        {
+            await InScopeAsync(async provider =>
+            {
+                var state = await FindStateAsync(provider);
+
+                if (state == null || !state.ClearFailure())
+                {
+                    return false;
+                }
 
                 var repository = provider.GetRequiredService<IRepository<ConfigurationSyncState, Guid>>();
                 await repository.UpdateAsync(state, autoSave: true);

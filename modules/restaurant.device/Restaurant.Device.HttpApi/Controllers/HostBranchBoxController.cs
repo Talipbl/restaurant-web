@@ -53,6 +53,13 @@ namespace Restaurant.Devices.Controllers
             return _hostBranchBoxAppService.CreateAsync(input);
         }
 
+        /// <summary>Kutu kaydında seçilebilecek şubeler: kiracının organizasyon birimleri.</summary>
+        [HttpGet("tenants/{tenantId}/organization-units")]
+        public Task<List<BranchBoxOrganizationUnitLookupDto>> GetTenantOrganizationUnitsAsync(Guid tenantId)
+        {
+            return _hostBranchBoxAppService.GetTenantOrganizationUnitsAsync(tenantId);
+        }
+
         [HttpPut("{id}")]
         public Task<BranchBoxDto> UpdateAsync(Guid id, [FromBody] UpdateBranchBoxDto input)
         {

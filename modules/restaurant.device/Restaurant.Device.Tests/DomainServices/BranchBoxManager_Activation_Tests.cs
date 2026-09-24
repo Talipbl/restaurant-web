@@ -176,6 +176,42 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
+    /// bkz. REST-331 - yeniden deneme manifest isteğiyle başlar; manifest ucu Connectable ister.
+    /// <c>Failed</c> Connectable sayılmazsa kutu ne manifesti ne kimlik snapshot'ını alabilir,
+    /// yeniden deneme ilk adımda 403/"Kutu tanınmadı" ile ölür. Aynı zamanda yazma otoritesi
+    /// devredilmemiştir: Active seviyesini karşılamaz.
+    /// </summary>
+    [Fact]
+    public async Task Failed_Box_Should_Stay_Connectable_So_The_Retry_Can_Start()
+    {
+        await RequireBootstrapAsync();
+
+        Guid boxId = default;
+        var credential = string.Empty;
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var (box, secret) = await EnrollNewBoxAsync();
+            await _manager.BeginBootstrapAsync(box.Id);
+            boxId = box.Id;
+            credential = secret;
+        });
+
+        await _manager.MarkBootstrapFailedAsync(boxId, "Sync:Bootstrap:CatalogIncomplete");
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await _boxRepository.GetAsync(boxId)).Status.ShouldBe(BranchBoxStatus.Failed);
+
+            (await _manager.ValidateCredentialAsync(
+                boxId, credential, BranchBoxAccessLevel.Connectable)).ShouldBeTrue();
+
+            (await _manager.ValidateCredentialAsync(
+                boxId, credential, BranchBoxAccessLevel.Active)).ShouldBeFalse();
+        });
+    }
+
+    /// <summary>
     /// Kabul kriteri 6'nın durum makinesi tarafı: başarısızlık bir çıkmaz değil, yeniden
     /// denenebilen bir duraktır ve önceki hata kodu yeni denemede temizlenir.
     ///

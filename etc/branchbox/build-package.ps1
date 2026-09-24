@@ -128,8 +128,9 @@ try {
         packageId = "restaurant-branchbox"
         version = $Version
         runtimeIdentifier = $RuntimeIdentifier
-        minimumCurrentVersion = $MinimumCurrentVersion
-        maximumCurrentVersion = $MaximumCurrentVersion
+        # [string] parametre verilmezse "" olur; manifest yalnız null'u "sınır yok" sayar.
+        minimumCurrentVersion = $(if ($MinimumCurrentVersion) { $MinimumCurrentVersion } else { $null })
+        maximumCurrentVersion = $(if ($MaximumCurrentVersion) { $MaximumCurrentVersion } else { $null })
         targetSchemaVersion = $targetSchemaVersion
         rollbackSchemaVersions = $RollbackSchemaVersions
         payloadSha256 = ("0" * 64)

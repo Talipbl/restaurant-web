@@ -188,6 +188,40 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
         state.ConsecutiveFailureCount.ShouldBe(1);
     }
 
+    /// <summary>
+    /// bkz. REST-331 - aktivasyon öncesi alınan "Kutu tanınmadı" hataları, kanal kiracıda kapalı
+    /// çıkınca temizlenmeli (bkz. ConfigurationSyncService_Tests). Başarı sayılmaz: LastSuccessAt boş.
+    /// </summary>
+    [Fact]
+    public async Task Disabled_Channel_Should_Clear_Failures_Accumulated_Before_Activation()
+    {
+        _client.Enqueue(new DefinitionSyncBatchDto
+        {
+            Accepted = false,
+            ProtocolVersion = DefinitionSyncConsts.ProtocolVersion,
+            ServerTime = DateTime.UtcNow
+        });
+
+        (await _service.RunOnceAsync()).IsSuccess.ShouldBeFalse();
+        (await ReadStateAsync())!.ConsecutiveFailureCount.ShouldBe(1);
+
+        _client.Enqueue(new DefinitionSyncBatchDto
+        {
+            Accepted = true,
+            IsEnabled = false,
+            ProtocolVersion = DefinitionSyncConsts.ProtocolVersion,
+            ServerTime = DateTime.UtcNow
+        });
+
+        (await _service.RunOnceAsync()).IsDisabled.ShouldBeTrue();
+
+        var state = await ReadStateAsync();
+        state.ShouldNotBeNull();
+        state!.ConsecutiveFailureCount.ShouldBe(0);
+        state.LastError.ShouldBeNull();
+        state.LastSuccessAt.ShouldBeNull();
+    }
+
     private async Task<DefinitionSnapshotContentDto> ExportAsync()
     {
         var result = new DefinitionSnapshotContentDto();

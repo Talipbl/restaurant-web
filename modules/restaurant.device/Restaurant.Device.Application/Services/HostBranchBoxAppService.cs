@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Volo.Abp.Auditing;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Devices.Services
@@ -42,6 +43,7 @@ namespace Restaurant.Devices.Services
         private readonly BranchBoxManager _boxManager;
         private readonly IRepository<BranchBox, Guid> _boxRepository;
         private readonly IRepository<BranchBoxLifecycleAuditLog, Guid> _lifecycleAuditRepository;
+        private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly BranchBoxDtoFactory _dtoFactory;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
@@ -50,6 +52,7 @@ namespace Restaurant.Devices.Services
             BranchBoxManager boxManager,
             IRepository<BranchBox, Guid> boxRepository,
             IRepository<BranchBoxLifecycleAuditLog, Guid> lifecycleAuditRepository,
+            IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             BranchBoxDtoFactory dtoFactory,
             IDataFilter dataFilter,
             ICurrentTenant currentTenant)
@@ -57,6 +60,7 @@ namespace Restaurant.Devices.Services
             _boxManager = boxManager;
             _boxRepository = boxRepository;
             _lifecycleAuditRepository = lifecycleAuditRepository;
+            _organizationUnitRepository = organizationUnitRepository;
             _dtoFactory = dtoFactory;
             _dataFilter = dataFilter;
             _currentTenant = currentTenant;
@@ -109,6 +113,23 @@ namespace Restaurant.Devices.Services
                 var box = await _boxManager.CreateAsync(input.OrganizationUnitId, input.Name);
 
                 return await _dtoFactory.CreateAsync(box);
+            }
+        }
+
+        /// <summary>
+        /// Kiracının şubeleri, o kiracının bağlamında okunur. Kiracının kendi OU ucunu
+        /// <c>__tenant</c> başlığıyla çağırmak host'ta çalışmaz: oturum açmış kullanıcının kiracısı
+        /// (host = null) çözümleme zincirinde önce gelir ve başlığı ezer.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Create)]
+        public async Task<List<BranchBoxOrganizationUnitLookupDto>> GetTenantOrganizationUnitsAsync(Guid tenantId)
+        {
+            using (_currentTenant.Change(tenantId))
+            {
+                var units = await _organizationUnitRepository.GetListAsync();
+
+                return ObjectMapper.Map<List<OrganizationUnit>, List<BranchBoxOrganizationUnitLookupDto>>(
+                    units.OrderBy(u => u.Code).ToList());
             }
         }
 

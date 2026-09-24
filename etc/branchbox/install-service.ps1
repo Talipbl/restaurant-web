@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory = $true)][string]$ConfigurationPath,
     # Dosya adı manifestteki signingKeyId olmalıdır (ör. release-2026.pem -> "release-2026").
     [Parameter(Mandatory = $true)][string]$SigningKeyPath,
-    [string]$EnrollmentTokenPath,
+    [Parameter(Mandatory = $true)][string]$EnrollmentTokenPath,
     [Uri]$HealthUrl = "https://127.0.0.1:8443/health",
     [string]$ServiceName = "Restaurant BranchBox"
 )

@@ -154,7 +154,14 @@ namespace Restaurant.Sync.Application.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                if (!await _boxManager.ValidateCredentialAsync(input.BoxId, input.Credential))
+                // bkz. REST-331 - seviye AÇIKÇA Connectable: katalog pakete girmez ve bootstrap
+                // orkestratörü onu Ready'den ÖNCE sonuna kadar koşturur (kimlik kanalıyla aynı
+                // sebep, bkz. IdentitySyncAppService). Varsayılan (Active) seviyesiyle Enrolled
+                // kutu kataloğu hiç alamıyor, bulut da Sync:Bootstrap:CatalogIncomplete diyerek
+                // aktarımı reddediyordu: bootstrap bayrağı açıkken kutu asla Ready olamazdı.
+                // Katalog salt okunur bir akıştır; yazma otoritesi vermez.
+                if (!await _boxManager.ValidateCredentialAsync(
+                        input.BoxId, input.Credential, BranchBoxAccessLevel.Connectable))
                 {
                     return NotAccepted(isRevoked: false);
                 }

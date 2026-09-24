@@ -94,6 +94,26 @@ namespace Restaurant.Sync.Entities
         }
 
         /// <summary>
+        /// bkz. REST-331 - kanal kiracıda KAPALI. Bu ne başarıdır ne hata: <see cref="LastSuccessAt"/>'e
+        /// dokunulmaz (uygulanmış bir yapılandırma yok), ama daha önce biriken hata temizlenir.
+        /// Temizlenmezse aktivasyondan ÖNCE (kutu henüz Active değilken) alınan "Kutu tanınmadı"
+        /// hataları kapalı kanalda sonsuza dek kalır ve kutu bulutta "bağlı değil" görünür.
+        /// </summary>
+        /// <returns>Temizlenecek bir hata vardı mı.</returns>
+        public bool ClearFailure()
+        {
+            if (ConsecutiveFailureCount == 0 && LastError == null)
+            {
+                return false;
+            }
+
+            LastError = null;
+            ConsecutiveFailureCount = 0;
+
+            return true;
+        }
+
+        /// <summary>
         /// Başarısız denemeyi kaydeder. <see cref="AppliedHash"/> ve
         /// <see cref="LastSyncedVersion"/>'a DOKUNULMAZ: kutu elindeki tutarlı yapılandırmayla
         /// satmaya devam eder, çevrimdışı olmak bozuk olmak değildir.

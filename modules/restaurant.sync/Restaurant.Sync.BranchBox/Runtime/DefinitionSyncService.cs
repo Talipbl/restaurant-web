@@ -96,6 +96,10 @@ public class DefinitionSyncService : ISingletonDependency
 
                 if (!first.IsEnabled)
                 {
+                    // bkz. REST-331 - aktivasyondan önce biriken hata temizlenmezse kapalı kanal
+                    // sonsuza dek arızalı kalır (bkz. ConfigurationSyncService).
+                    await ClearFailureAsync();
+
                     return DefinitionSyncResult.Disabled();
                 }
 
@@ -170,6 +174,20 @@ public class DefinitionSyncService : ISingletonDependency
     {
         var state = await GetOrCreateStateAsync(provider);
         state.RecordUnchanged(provider.GetRequiredService<IClock>().Now);
+        await provider.GetRequiredService<IRepository<DefinitionSyncState, Guid>>()
+            .UpdateAsync(state, autoSave: true);
+        return 0;
+    });
+
+    private Task ClearFailureAsync() => InScopeAsync(async provider =>
+    {
+        var state = await FindStateAsync(provider);
+
+        if (state == null || !state.ClearFailure())
+        {
+            return 0;
+        }
+
         await provider.GetRequiredService<IRepository<DefinitionSyncState, Guid>>()
             .UpdateAsync(state, autoSave: true);
         return 0;

@@ -50,6 +50,24 @@ public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant,
         ConsecutiveFailureCount = 0;
     }
 
+    /// <summary>
+    /// bkz. REST-331 - kanal kiracıda KAPALI: başarı değil (<see cref="LastSuccessAt"/> değişmez),
+    /// ama aktivasyondan önce biriken hata temizlenir; yoksa kapalı kanal "arızalı" kalır.
+    /// </summary>
+    /// <returns>Temizlenecek bir hata vardı mı.</returns>
+    public bool ClearFailure()
+    {
+        if (ConsecutiveFailureCount == 0 && LastError == null)
+        {
+            return false;
+        }
+
+        LastError = null;
+        ConsecutiveFailureCount = 0;
+
+        return true;
+    }
+
     public void RecordFailure(DateTime now, string? error)
     {
         LastAttemptAt = now;

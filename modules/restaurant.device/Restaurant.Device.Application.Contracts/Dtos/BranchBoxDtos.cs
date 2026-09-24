@@ -200,6 +200,22 @@ namespace Restaurant.Devices.Dtos
         public Guid? TenantId { get; set; }
     }
 
+    /// <summary>
+    /// Host'un kutu kaydında seçebileceği, bir kiracıya ait şube. Kiracının kendi OU ucu host
+    /// bağlamında çalışamadığı için (host kullanıcısının kiracısı istekten değiştirilemez) ayrı
+    /// tutulur.
+    /// </summary>
+    public class BranchBoxOrganizationUnitLookupDto
+    {
+        public Guid Id { get; set; }
+
+        public string DisplayName { get; set; }
+
+        public string? Code { get; set; }
+
+        public Guid? ParentId { get; set; }
+    }
+
     public class UpdateBranchBoxDto
     {
         [Required]

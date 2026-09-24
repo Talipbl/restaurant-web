@@ -1,3 +1,6 @@
+using Restaurant.Devices;
+using Restaurant.Devices.Entities;
+using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
@@ -9,6 +12,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.CatalogSync;
@@ -76,6 +80,33 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
         });
 
         result.Accepted.ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// bkz. REST-331 - bootstrap bayrağı AÇIKKEN kutu Enrolled'dır ve orkestratör kataloğu Ready'den
+    /// önce çeker. Katalog ucu Active isteseydi kanal tam ihtiyaç anında reddedilir, bulut
+    /// CatalogIncomplete deyip aktarımı geri çevirirdi. Bu test kutuyu Enrolled bırakıp doğrular.
+    /// </summary>
+    [Fact]
+    public async Task Should_Serve_The_Catalog_To_An_Enrolled_Box_Before_Activation()
+    {
+        await WithUnitOfWorkAsync(() => GetRequiredService<ISettingManager>()
+            .SetForCurrentTenantAsync(DevicesSettings.RequireBootstrapBeforeActivation, "true"));
+
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        await CreateProductAsync(branchId, "Ayran");
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await GetRequiredService<IRepository<BranchBox, Guid>>().GetAsync(boxId);
+            box.Status.ShouldBe(BranchBoxStatus.Enrolled);
+        });
+
+        var result = await _sync.GetCatalogAsync(Request(boxId, credential));
+
+        result.Accepted.ShouldBeTrue();
+        result.Products.ShouldContain(p => p.Name == "Ayran");
     }
 
     /// <summary>İptal edilmiş kutuya bu AÇIKÇA söylenir; kutu açık vardiyayı tamamlayıp durur.</summary>
