@@ -169,6 +169,26 @@ public class SyncCommand : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiO
         NextAttemptAt = null;
     }
 
+    /// <summary>
+    /// Dead-letter'daki komutu yeniden gönderime alır. Payload ve sıra değişmez; bulut aynı inbox
+    /// satırı üzerinde yeniden dener (reddin nedeni — ör. kapanmamış önceki gün — giderildiyse uygulanır).
+    /// </summary>
+    public void Requeue()
+    {
+        if (Status != SyncCommandStatus.DeadLettered)
+        {
+            throw new BusinessException(SyncErrorCodes.CommandNotClaimable)
+                .WithData("CommandId", Id)
+                .WithData("Status", Status.ToString());
+        }
+
+        Status = SyncCommandStatus.Pending;
+        RetryCount = 0;
+        NextAttemptAt = null;
+        CompletedAt = null;
+        LastError = null;
+    }
+
     private void EnsureSending()
     {
         if (Status != SyncCommandStatus.Sending)

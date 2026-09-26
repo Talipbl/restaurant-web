@@ -95,7 +95,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Close)]
-        [SyncCommand("CloseBusinessDay", "BusinessDay", AggregateIdFromResult = true)]
+        [SyncCommand("CloseBusinessDay", "BusinessDay", AggregateIdFromResult = true, CreatesAggregate = false)]
         public async Task<BusinessDayDto> CloseAsync()
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);

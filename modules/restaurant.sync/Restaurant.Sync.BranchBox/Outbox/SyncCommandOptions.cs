@@ -21,6 +21,14 @@ public class SyncCommandOptions
 
     public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// Kuyruğu bloklayan dead-letter komutunun kendiliğinden yeniden denenme aralığı. Kalıcı ret çoğu
+    /// zaman sonradan giderilen bir durumdan gelir (ör. bulutta kapanmamış önceki gün); bulut aynı inbox
+    /// satırında yeniden dener ve denemeleri <c>SyncException</c>'da sayar. Kuyruk bloklu kaldıkça
+    /// dead-letter heartbeat'te görünmeye devam eder.
+    /// </summary>
+    public TimeSpan DeadLetterRetryInterval { get; set; } = TimeSpan.FromMinutes(15);
+
     public TimeSpan LeaseDuration { get; set; } = TimeSpan.FromMinutes(2);
 
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(60);

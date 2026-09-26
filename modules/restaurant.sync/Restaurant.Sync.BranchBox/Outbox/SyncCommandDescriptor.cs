@@ -59,7 +59,7 @@ public class SyncCommandDescriptor : ISyncCommandDescriptor, ITransientDependenc
                 : JsonSerializer.SerializeToElement(pair.Value, pair.Value.GetType(), JsonOptions);
         }
 
-        var isCreate = attribute.AggregateIdFromResult;
+        var isCreate = attribute.CreatesAggregate;
         var expectedVersion = isCreate ? 0 : ReadProperty(invocation.ReturnValue, "OwnershipVersion") is long version ? version : 1;
         var payload = new Restaurant.Sync.Dtos.SyncInvocationPayload(
             arguments,

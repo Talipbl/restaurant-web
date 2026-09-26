@@ -146,20 +146,30 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
     {
         using var uow = _uows.Begin(new AbpUnitOfWorkOptions { IsTransactional = true, IsolationLevel = IsolationLevel.Serializable }, requiresNew: true);
         var repository = _services.GetRequiredService<IRepository<SyncCommandInbox, Guid>>();
-        var duplicate = await FindExistingAsync(repository, input, hash);
-        if (duplicate != null) return duplicate;
+        var existing = await FindInboxAsync(repository, input);
+        if (existing != null && (existing.EnvelopeHash != hash || existing.Applied)) return ToResult(existing, hash);
         var payload = JsonSerializer.Deserialize<SyncInvocationPayload>(input.PayloadJson, SyncReplayRegistry.JsonOptions)
             ?? throw new BusinessException(SyncErrorCodes.ReplayInvalidPayload);
         if (!IsValidPayload(payload)) throw new BusinessException(SyncErrorCodes.ReplayInvalidPayload);
         var last = await LastAsync(repository, input);
-        if (last != null && !last.Applied) return Reject(SyncErrorCodes.ReplayBlocked);
-        if (payload.PreviousCommittedSeq != (last?.Seq ?? 0) || input.Seq <= payload.PreviousCommittedSeq)
-            return Reject(SyncErrorCodes.ReplaySequenceMismatch, permanent: false);
+        if (existing != null)
+        {
+            // Daha önce reddedilmiş komutun yeniden denemesi. Kutu kalıcı reddi dead-letter'a alır ve
+            // komutu ancak yeniden kuyruğa alınınca gönderir; ret yan etki bırakmadığı (rollback)
+            // için aynı satır üzerinde tekrar yürütmek güvenlidir. Satır silinmez: şube sırasını tutar.
+            if (last?.Id != existing.Id) return Reject(SyncErrorCodes.ReplayBlocked);
+        }
+        else
+        {
+            if (last != null && !last.Applied) return Reject(SyncErrorCodes.ReplayBlocked);
+            if (payload.PreviousCommittedSeq != (last?.Seq ?? 0) || input.Seq <= payload.PreviousCommittedSeq)
+                return Reject(SyncErrorCodes.ReplaySequenceMismatch, permanent: false);
+        }
         _registry.Resolve(input);
 
-        var inbox = NewInbox(input, hash);
+        var inbox = existing ?? NewInbox(input, hash);
         // Benzersiz indeks kilidi domain yan etkilerinden ÖNCE alınır; yarışan işlem rollback olur.
-        await repository.InsertAsync(inbox, autoSave: true);
+        if (existing == null) await repository.InsertAsync(inbox, autoSave: true);
         var principal = await AuthenticateActorAsync(input);
         using var actor = _services.GetRequiredService<ICurrentPrincipalAccessor>().Change(principal);
         using var terminal = _services.GetRequiredService<ICurrentTerminal>().Change(input.TerminalId, null);
@@ -179,6 +189,16 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
         await ReleaseOwnershipAsync(input, payload.ExpectedOwnershipVersion);
         inbox.Complete(result.GetRawText(), JsonSerializer.Serialize(map), Clock.Now);
         await repository.UpdateAsync(inbox, autoSave: true);
+        if (existing != null)
+        {
+            var exceptions = _services.GetRequiredService<IRepository<Entities.SyncException, Guid>>();
+            var exception = await exceptions.FindAsync(x => x.InboxId == inbox.Id);
+            if (exception != null)
+            {
+                exception.MarkResolved(Clock.Now);
+                await exceptions.UpdateAsync(exception, autoSave: true);
+            }
+        }
         if (input.CausationCommandId.HasValue)
         {
             var branchCommands = _services.GetRequiredService<IRepository<BranchCommand, Guid>>();
@@ -255,8 +275,23 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
 
         using var uow = _uows.Begin(new AbpUnitOfWorkOptions { IsTransactional = true, IsolationLevel = IsolationLevel.Serializable }, requiresNew: true);
         var repository = _services.GetRequiredService<IRepository<SyncCommandInbox, Guid>>();
-        var existing = await FindExistingAsync(repository, input, hash);
-        if (existing != null) return existing;
+        var existing = await FindInboxAsync(repository, input);
+        if (existing != null)
+        {
+            if (existing.EnvelopeHash != hash || existing.Applied) return ToResult(existing, hash);
+            // Yeniden deneme de reddedildi: satır ve istisna kaydı güncellenir, yenisi açılmaz.
+            existing.Fail(code, Clock.Now);
+            await repository.UpdateAsync(existing, autoSave: true);
+            var exceptions = _services.GetRequiredService<IRepository<Entities.SyncException, Guid>>();
+            var exception = await exceptions.FindAsync(x => x.InboxId == existing.Id);
+            if (exception != null)
+            {
+                exception.RecordAttempt(Clock.Now);
+                await exceptions.UpdateAsync(exception, autoSave: true);
+            }
+            await uow.CompleteAsync();
+            return Reject(code);
+        }
         var last = await LastAsync(repository, input);
         if (last != null && !last.Applied) return Reject(SyncErrorCodes.ReplayBlocked);
         // Rollback ile hata kaydı arasındaki yarışta daha yeni başarılı komutu geriye alamayız.
@@ -274,13 +309,23 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
     private async Task<SubmitSyncCommandResultDto?> FindExistingAsync(IRepository<SyncCommandInbox, Guid> repository,
         SubmitSyncCommandDto input, string hash)
     {
+        var existing = await FindInboxAsync(repository, input);
+        return existing == null ? null : ToResult(existing, hash);
+    }
+
+    private async Task<SyncCommandInbox?> FindInboxAsync(IRepository<SyncCommandInbox, Guid> repository,
+        SubmitSyncCommandDto input)
+    {
         // CommandId tenant genelinde benzersizdir. Şube filtresi açık bırakılırsa başka şubedeki
         // aynı kimlik görünmez, unique index yarışı da anlamlı ReplayConflict yerine 500 üretir.
         using var unfiltered = _services.GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>();
-        var existing = await repository.FindAsync(x => x.TenantId == input.TenantId &&
+        return await repository.FindAsync(x => x.TenantId == input.TenantId &&
             ((x.OrganizationUnitId == input.OrganizationUnitId && x.Seq == input.Seq) ||
              x.CommandId == input.CommandId));
-        if (existing == null) return null;
+    }
+
+    private static SubmitSyncCommandResultDto ToResult(SyncCommandInbox existing, string hash)
+    {
         if (existing.EnvelopeHash != hash) return Reject(SyncErrorCodes.ReplayConflict);
         return existing.Applied ? new SubmitSyncCommandResultDto { Accepted = true, IsDuplicate = true } :
             Reject(existing.ErrorCode ?? SyncErrorCodes.ReplayBlocked);

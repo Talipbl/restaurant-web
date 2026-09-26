@@ -41,7 +41,9 @@ public class SyncCommandWorker : BackgroundService
                 if (result.IsBlocked)
                 {
                     Logger.LogError("Komut kuyruğu dead-letter kaydı nedeniyle bloklandı: {Error}", result.Error);
-                    delay = _options.MaxRetryDelay;
+                    // Bloklu kuyruğu yoklamak yalnız yerel bir sorgudur; uzun bekleme, dead-letter
+                    // yeniden kuyruğa alındıktan sonra satışların 15 dakika bulutta görünmemesi demekti.
+                    delay = _options.BaseRetryDelay;
                 }
                 else if (result.IsSuccess)
                 {

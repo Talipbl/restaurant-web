@@ -48,6 +48,26 @@ public class SyncCommandDispatchService_Tests : SyncIntegrationTestBase
     }
 
     [Fact]
+    public async Task DeadLetter_Should_Be_Retried_After_Interval_And_Unblock_Queue()
+    {
+        await ClearCommandsAsync();
+        _client.Reset();
+        var failedAt = DateTime.Now.AddDays(-1);
+        var deadLettered = CreateCommand(1, failedAt);
+        deadLettered.Claim("worker", failedAt, TimeSpan.FromMinutes(1));
+        deadLettered.FailPermanent("Shared:BusinessDay:PreviousDayNotClosed", failedAt);
+        await InsertAsync(deadLettered);
+        await InsertAsync(2);
+
+        var result = await _service.RunOnceAsync();
+
+        result.IsSuccess.ShouldBeTrue();
+        _client.SentSequences.ShouldBe(new long[] { 1, 2 });
+        (await GetAsync(1)).Status.ShouldBe(SyncCommandStatus.Sent);
+        (await GetAsync(2)).Status.ShouldBe(SyncCommandStatus.Sent);
+    }
+
+    [Fact]
     public async Task Expired_Sending_Command_Should_Resume_After_Worker_Restart()
     {
         await ClearCommandsAsync();

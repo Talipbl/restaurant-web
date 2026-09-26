@@ -119,12 +119,21 @@ public class SyncCommandDispatchService : ITransientDependency
                 return ClaimResult.Empty();
             }
 
+            var now = _clock.Now;
             if (command.Status == SyncCommandStatus.DeadLettered)
             {
-                return ClaimResult.Blocked(command.LastError);
+                if (!command.CompletedAt.HasValue || command.CompletedAt.Value + _options.DeadLetterRetryInterval > now)
+                {
+                    return ClaimResult.Blocked(command.LastError);
+                }
+
+                Logger.LogWarning(
+                    "Dead-letter komutu yeniden deneniyor. Seq={Seq}, SonHata={Error}",
+                    command.Seq,
+                    command.LastError);
+                command.Requeue();
             }
 
-            var now = _clock.Now;
             if (!command.IsClaimable(now) || (command.NextAttemptAt.HasValue && command.NextAttemptAt > now))
             {
                 return ClaimResult.NotDue();

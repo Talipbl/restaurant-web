@@ -36,4 +36,11 @@ public class SyncException : AggregateRoot<Guid>, IMultiTenant, IMultiOrganizati
         LastAttemptAt = now;
         AttemptCount = checked(AttemptCount + 1);
     }
+
+    /// <summary>Aynı komutun yeniden denemesi uygulandı; istisna kaydı iz olarak kalır.</summary>
+    public void MarkResolved(DateTime now)
+    {
+        RecordAttempt(now);
+        Resolved = true;
+    }
 }

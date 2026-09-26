@@ -50,6 +50,23 @@ public class SyncCommand_Tests
         command.RetryCount.ShouldBe(2);
     }
 
+    [Fact]
+    public void DeadLetter_Requeue_Should_Make_Command_Claimable_Again()
+    {
+        var now = DateTime.UtcNow;
+        var command = CreateCommand(now);
+        command.Claim("worker", now, TimeSpan.FromMinutes(1));
+        command.FailPermanent("Shared:BusinessDay:PreviousDayNotClosed", now);
+
+        command.Requeue();
+
+        command.Status.ShouldBe(SyncCommandStatus.Pending);
+        command.LastError.ShouldBeNull();
+        command.CompletedAt.ShouldBeNull();
+        command.IsClaimable(now).ShouldBeTrue();
+        Should.Throw<Volo.Abp.BusinessException>(() => command.Requeue());
+    }
+
     private static SyncCommand CreateCommand(DateTime now) => new(
         Guid.NewGuid(),
         SyncTestData.BranchId,

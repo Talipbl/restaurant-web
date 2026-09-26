@@ -86,6 +86,37 @@ public class ReplayServiceTests : SyncIntegrationTestBase
     }
 
     [Fact]
+    public async Task Reddedilen_komut_neden_giderilince_ayni_inbox_satirinda_yeniden_denenebilmeli()
+    {
+        var request = await PrepareAsync(assignBranch: false);
+        var service = GetRequiredService<ISyncCommandAppService>();
+
+        (await service.SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayRejected);
+        // Neden giderilmeden yeniden deneme: yeni satır açılmaz, deneme sayılır.
+        (await service.SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayRejected);
+
+        await WithUow(async () =>
+        {
+            var users = GetRequiredService<IRepository<IdentityUser, Guid>>();
+            var user = await users.GetAsync(request.ActorUserId!.Value);
+            user.AddOrganizationUnit(request.OrganizationUnitId);
+            await users.UpdateAsync(user, autoSave: true);
+        });
+        var retried = await service.SubmitAsync(request);
+
+        retried.Error.ShouldBeNull();
+        retried.Accepted.ShouldBeTrue();
+        await WithUow(async () =>
+        {
+            var inbox = await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetListAsync();
+            inbox.Count.ShouldBe(1);
+            inbox[0].Applied.ShouldBeTrue();
+            inbox[0].ErrorCode.ShouldBeNull();
+            (await GetRequiredService<IRepository<CashSession, Guid>>().GetCountAsync()).ShouldBe(1);
+        });
+    }
+
+    [Fact]
     public async Task Komut_kimligi_baska_subede_yeniden_kullanilirsa_acik_catisma_donmeli()
     {
         var first = await PrepareAsync();
@@ -124,7 +155,7 @@ public class ReplayServiceTests : SyncIntegrationTestBase
         });
     }
 
-    private async Task<SubmitSyncCommandDto> PrepareAsync(decimal sourceFloat = 10)
+    private async Task<SubmitSyncCommandDto> PrepareAsync(decimal sourceFloat = 10, bool assignBranch = true)
     {
         var branchId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -135,7 +166,7 @@ public class ReplayServiceTests : SyncIntegrationTestBase
             await GetRequiredService<OrganizationUnitManager>().CreateAsync(
                 new OrganizationUnit(branchId, $"Replay şubesi {branchId:N}"));
             var user = new IdentityUser(userId, "replay-user", "replay@test.local");
-            user.AddOrganizationUnit(branchId);
+            if (assignBranch) user.AddOrganizationUnit(branchId);
             await GetRequiredService<IRepository<IdentityUser, Guid>>().InsertAsync(user, autoSave: true);
             await GetRequiredService<IRepository<PermissionGrant, Guid>>().InsertAsync(
                 new PermissionGrant(Guid.NewGuid(), SharedPermissions.CashSessions.Open, "U", userId.ToString()), autoSave: true);

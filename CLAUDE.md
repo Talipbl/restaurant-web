@@ -308,6 +308,19 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   satış buluta hiç giremez. Testler göstermez, iki taraf da aynı derlemeyi kullanır. Hesabı
   değiştiren düzeltmeden önce "bu davranışı tetikleyen veri sahada var mı?" diye sor; varsa
   `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle.
+- **`[SyncCommand]`'da "kimliği sonuçtan al" ≠ "oluşturma komutu".** Descriptor, oluşturma
+  komutuna `expectedOwnershipVersion: 0`, diğerlerine güncel sürümü yazar. Kimlik argümanı almayan
+  bir mutasyon (`CloseBusinessDay`) `AggregateIdFromResult = true` taşır ama oluşturma değildir;
+  `CreatesAggregate = false` yazılmazsa bulut `Ownership:VersionMismatch` ile **kalıcı** reddeder.
+  Belirti: gün kutuda kapanır, bulutta sonsuza dek açık kalır, sonraki gün açılışı
+  `PreviousDayNotClosed` alır. Unit test ve build yeşildir.
+- **Replay sonucundaki her zaman alanı iki tarafta AYNI kaynaktan gelmeli.** Kutu komut sonucunu
+  (`creationTime` dâhil) dondurur, bulut tick eşitliğiyle karşılaştırır. Alan "kaydın eklendiği an"
+  (ABP audit) ya da kutu saatinin ham UTC'si olursa alt kayıt üreten her komut kalıcı
+  `ResultMismatch` alır — testler göstermez, çünkü test payload'ları elle yazılır. Kaynak:
+  `ReplayContext.CurrentOperationTime` (kutuda yakalanan, bulutta `OccurredAt`);
+  `ReplayAwareAuditPropertySetter` oluşturma zamanını buna bağlar. `IBranchBoxClock.Now` **UTC**,
+  ABP `IClock` **yerel** döner; operasyon zamanı `SyncCommandInterceptor`'da IClock türüne çevrilir.
 - **Aynı girdi iki alt sistemde farklı yorumlanıyorsa bu bir hatadır, özellik değil.** Modifier
   seçim listesi buna emsal: fiyat tarafı ham listeyi dolaşıp ek ücreti kopya sayısınca topluyordu,
   stok tarafı (`ProductConsumptionResolver`) `Contains` sorgusuyla küme kullandığı için bir kez

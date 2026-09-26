@@ -26,6 +26,20 @@ public sealed class SyncCommandAttribute : Attribute
     /// <summary>Create gibi kimliği dönüş DTO'sundan alan komutlarda kullanılır.</summary>
     public bool AggregateIdFromResult { get; set; }
 
+    private bool? _createsAggregate;
+
+    /// <summary>
+    /// Komut aggregate'i OLUŞTURUYOR mu? Oluşturma komutu sahiplik sürümü 0 bekler, diğerleri
+    /// aggregate'in güncel sürümünü. Varsayılan <see cref="AggregateIdFromResult"/>'tur; ama kimliği
+    /// sonuçtan alan her komut oluşturma değildir (ör. <c>CloseBusinessDay</c> kimlik argümanı almaz).
+    /// Böyle komutlarda açıkça <c>false</c> verilmezse bulut replay'i sürüm uyuşmazlığıyla reddeder.
+    /// </summary>
+    public bool CreatesAggregate
+    {
+        get => _createsAggregate ?? AggregateIdFromResult;
+        set => _createsAggregate = value;
+    }
+
     /// <summary>Komut payload sözleşmesinin sürümü. Eski kutu komutlarının yeni bulutta okunabilmesini sağlar.</summary>
     public int PayloadVersion { get; set; } = 2;
 }

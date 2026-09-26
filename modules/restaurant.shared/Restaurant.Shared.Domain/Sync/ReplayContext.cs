@@ -20,7 +20,10 @@ public sealed class ReplayContext : IReplayContext, ISingletonDependency
     private static readonly AsyncLocal<DateTime?> CapturedTime = new();
     public static ReplayOperation? Operation => Slot.Value;
     public static DateTime GetOperationTime(Volo.Abp.Timing.IClock clock)
-        => Slot.Value?.OccurredAt ?? CapturedTime.Value ?? clock.Now;
+        => CurrentOperationTime ?? clock.Now;
+
+    /// <summary>Senkron komutu (kutuda yakalama, bulutta replay) kapsamındaysa operasyon zamanı; değilse null.</summary>
+    public static DateTime? CurrentOperationTime => Slot.Value?.OccurredAt ?? CapturedTime.Value;
 
     public static IDisposable CaptureTime(DateTime time)
     {
