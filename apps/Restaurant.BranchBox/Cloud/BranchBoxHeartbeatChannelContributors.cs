@@ -1,5 +1,3 @@
-using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Shared.Data;
@@ -7,6 +5,7 @@ using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Runtime;
+using System.Globalization;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
 using Volo.Abp.Uow;
@@ -14,8 +13,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.BranchBox.Cloud;
 
 /// <summary>
-/// bkz. REST-330 - heartbeat'in TEK bir kanal raporunu üreten katkıcı.
-///
+/// Heartbeat'in TEK bir kanal raporunu üreten katkıcı.
 /// <para>
 /// Toplayıcıyı (<see cref="BranchBoxHeartbeatCollector"/>) her kanal için büyütmek yerine
 /// kanal başına katkıcı: yeni kanal (ör. REST-331'in yazılım/sertifika hedefi) toplayıcıya

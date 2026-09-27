@@ -128,8 +128,8 @@ namespace Restaurant.Shared.Web.Middlewares
         }
 
         /// <summary>
-        /// Web UI'nin kendi AJAX çağrıları her zaman çerez ile kimlik doğrular ve hiçbir zaman
-        /// Authorization header'ı göndermez (bkz. global-scripts.js) - bu yüzden bir Bearer
+        /// Same-origin React uygulamasının çağrıları her zaman çerez ile kimlik doğrular ve hiçbir
+        /// zaman Authorization header'ı göndermez - bu yüzden bir Bearer
         /// şemalı Authorization header'ının varlığı, isteğin saf bir API/servis çağrısı olduğunun
         /// güvenilir bir işareti.
         /// </summary>

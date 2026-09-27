@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
@@ -7,8 +5,8 @@ using Restaurant.Devices.Enums;
 using Restaurant.Devices.Runtime;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Bootstrap;
-using Restaurant.Sync.Runtime;
 using Restaurant.Sync.Outbox;
+using Restaurant.Sync.Runtime;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Uow;

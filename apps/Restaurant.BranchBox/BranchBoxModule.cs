@@ -24,8 +24,8 @@ using Restaurant.Shared.Middlewares;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync;
 using Restaurant.Sync.Bootstrap;
-using Restaurant.Sync.Outbox;
 using Restaurant.Sync.BranchCommands;
+using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Runtime;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
@@ -132,14 +132,14 @@ public class BranchBoxModule : AbpModule
         context.Services.Configure<BranchBoxCloudAgentOptions>(
             configuration.GetSection(BranchBoxCloudAgentOptions.SectionName));
 
-        // bkz. REST-331 Faz 2 - yazılım hedefi çekme ayarları.
+        // Yazılım hedefi çekme ayarları.
         var rolloutOptions = new BranchBoxRolloutOptions();
         configuration.GetSection(BranchBoxRolloutOptions.SectionName).Bind(rolloutOptions);
         rolloutOptions.Validate();
         context.Services.Configure<BranchBoxRolloutOptions>(
             configuration.GetSection(BranchBoxRolloutOptions.SectionName));
 
-        // bkz. REST-331 Faz 4 - yönetilen LAN sertifikası döngüsü.
+        // Yönetilen LAN sertifikası döngüsü.
         var certificateOptions = new Security.Certificates.BranchBoxLanCertificateOptions();
         configuration.GetSection(Security.Certificates.BranchBoxLanCertificateOptions.SectionName).Bind(certificateOptions);
         certificateOptions.Validate();
@@ -173,7 +173,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddSingleton<BranchBoxRuntimeInfo>();
         context.Services.AddTransient<IBranchBoxHeartbeatCollector, BranchBoxHeartbeatCollector>();
 
-        // bkz. REST-330 - heartbeat kanal katkıcıları; kayıt sırası rapor sırasıdır. Açık kayıt
+        // heartbeat kanal katkıcıları; kayıt sırası rapor sırasıdır. Açık kayıt
         // bilinçli: [ExposeServices] yazılmamış bir IBranchBoxHeartbeatChannelContributor ABP'nin
         // convention'ına uymaz ve IEnumerable sessizce boş gelirdi (bkz. CLAUDE.md).
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, CatalogChannelContributor>();
@@ -181,9 +181,9 @@ public class BranchBoxModule : AbpModule
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, ConfigurationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, DefinitionsChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, StockCommandsChannelContributor>();
-        // bkz. REST-331 Faz 2 - yazılım kanalı artık gerçek olgu bildiriyor.
+        // Yazılım kanalı artık gerçek olgu bildiriyor.
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, SoftwareRolloutChannelContributor>();
-        // bkz. REST-331 Faz 4 - sertifika kanalı artık gerçek olgu bildiriyor.
+        // Sertifika kanalı artık gerçek olgu bildiriyor.
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, Security.Certificates.CertificateRotationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, BootstrapRecoveryChannelContributor>();
         context.Services.AddTransient<IBranchBoxCloudClient, BranchBoxCloudClient>();
@@ -191,7 +191,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHttpClient(BranchBoxCloudClient.HttpClientName);
         context.Services.AddHostedService<BranchBoxCloudWorker>();
 
-        // bkz. REST-331 Faz 2 - yazılım hedefini çeken ayrı döngü (heartbeat'i bekletmez).
+        // Yazılım hedefini çeken ayrı döngü (heartbeat'i bekletmez).
         context.Services.AddSingleton<IBranchBoxRolloutStateStore, FileBranchBoxRolloutStateStore>();
         context.Services.AddTransient<IBranchBoxRolloutClient, BranchBoxRolloutClient>();
         context.Services.AddTransient<BranchBoxRolloutService>();
@@ -204,7 +204,7 @@ public class BranchBoxModule : AbpModule
         ConfigureCommandSync(context, options, cloudOptions);
         ConfigureBranchCommands(context, options, cloudOptions);
 
-        // bkz. REST-331 Faz 4 - kutu anahtarını kendisi üretir, bulut ACME ile sertifikayı alır.
+        // Kutu anahtarını kendisi üretir, bulut ACME ile sertifikayı alır.
         // Program.cs aynı örnekleri Kestrel için önceden kaydeder; buradaki TryAdd test host'ları içindir.
         context.Services.TryAddSingleton(serviceProvider => new Security.Certificates.BranchBoxLanCertificateStore(
             Security.Certificates.BranchBoxLanCertificateStore.PathFor(serviceProvider.GetRequiredService<BranchBoxPaths>()),

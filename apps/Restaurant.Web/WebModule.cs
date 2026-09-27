@@ -1,45 +1,35 @@
 using Localization.Resources.AbpUi;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi.Models;
 using OpenIddict.Validation.AspNetCore;
+using Restaurant.Devices;
+using Restaurant.Devices.Certificates;
 using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
-using Restaurant.Inventory.Permissions;
-using Restaurant.Inventory.Web.Menus;
 using Restaurant.Order;
 using Restaurant.Order.EntityFrameworkCore;
-using Restaurant.Order.Web.Menus;
+using Restaurant.Persistence.Data;
 using Restaurant.Products;
 using Restaurant.Products.EntityFrameworkCore;
-using Restaurant.Products.Permissions;
-using Restaurant.Products.Web.Menus;
 using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
-using Restaurant.Recipes.Permissions;
-using Restaurant.Recipes.Web.Menus;
-using Restaurant.Devices;
-using Restaurant.Sync;
-using Restaurant.Sync.EntityFrameworkCore.ChangeFeed;
-using Restaurant.Sync.Application.ChangeFeed;
 using Restaurant.Shared;
 using Restaurant.Shared.EntityFrameworkCore;
+using Restaurant.Shared.Middlewares;
+using Restaurant.Shared.MultiTenancy;
+using Restaurant.Shared.Onboarding;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Security;
-using Restaurant.Shared.Web.Menus;
-using Restaurant.Shared.Middlewares;
 using Restaurant.Shared.Web.Middlewares;
-using Restaurant.Persistence.Data;
+using Restaurant.Sync;
+using Restaurant.Sync.Application.ChangeFeed;
+using Restaurant.Sync.EntityFrameworkCore.ChangeFeed;
 using Restaurant.Web.Data;
 using Restaurant.Web.HealthChecks;
 using Restaurant.Web.Localization;
-using Restaurant.Web.Menus;
 using Restaurant.Web.MultiTenancy;
-using Restaurant.Shared.MultiTenancy;
-using Restaurant.Shared.Onboarding;
-using Restaurant.Web.Settings;
 using System.Net;
 using System.Threading.RateLimiting;
 using Volo.Abp;
@@ -52,7 +42,6 @@ using Volo.Abp.AspNetCore.Mvc.UI.Bundling;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite.Bundling;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
-using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Toolbars;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.Autofac;
@@ -67,7 +56,6 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
-using Volo.Abp.Features;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.Identity.Web;
@@ -87,18 +75,15 @@ using Volo.Abp.Security.Claims;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.SettingManagement.Web;
-using Volo.Abp.SettingManagement.Web.Pages.SettingManagement;
 using Volo.Abp.Studio;
 using Volo.Abp.Studio.Client.AspNetCore;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.TenantManagement;
 using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using Volo.Abp.TenantManagement.Web;
-using Volo.Abp.UI.Navigation;
 using Volo.Abp.UI.Navigation.Urls;
 using Volo.Abp.Validation.Localization;
 using Volo.Abp.VirtualFileSystem;
-using System.Reflection;
 
 namespace Restaurant.Web;
 
@@ -188,8 +173,7 @@ namespace Restaurant.Web;
     typeof(SharedHttpApiModule),
     typeof(DevicesApplicationModule),
     typeof(DevicesHttpApiModule),
-    // bkz. REST-331 Faz 4 - kutu LAN sertifikası verme (ACME + Cloudflare); yalnız bulutta.
-    typeof(Restaurant.Devices.Certificates.DevicesCertificatesModule),
+    typeof(DevicesCertificatesModule),
     typeof(SyncApplicationModule),
     typeof(SyncHttpApiModule)
 )]
@@ -269,53 +253,15 @@ public class WebModule : AbpModule
         ConfigureAutoApiControllers();
         ConfigureVirtualFiles(hostingEnvironment);
         ConfigureLocalization();
-        ConfigureNavigationServices();
         ConfigureEfCore(context);
         ConfigureCookie(context);
         ConfigureCors(context.Services, configuration);
         ConfigureRateLimiting(context.Services);
-        ConfigureRazorPagesAuthorization();
 
         Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
         {
             options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
             options.ModelBinderProviders.Insert(0, new ModelBinding.InvariantNumberModelBinderProvider());
-        });
-    }
-
-    private void ConfigureRazorPagesAuthorization()
-    {
-        Configure<RazorPagesOptions>(options =>
-        {
-            options.Conventions.AuthorizePage("/Shared/OrganizationUnits/Index");
-
-            // Inventory
-            options.Conventions.AuthorizePage("/Ingredients/Index", InventoryPermissions.Ingredients.Default);
-            options.Conventions.AuthorizePage("/LowStockIngredients/Index", InventoryPermissions.Ingredients.View);
-            options.Conventions.AuthorizePage("/Suppliers/Index", InventoryPermissions.Suppliers.Default);
-            options.Conventions.AuthorizePage("/StockTransactions/Index", InventoryPermissions.StockTransactions.Default);
-            options.Conventions.AuthorizePage("/PurchaseOrders/Index", ProcurementPermissions.PurchaseOrders.Default);
-            options.Conventions.AuthorizePage("/GoodsReceipts/Index", ProcurementPermissions.GoodsReceipts.Default);
-            options.Conventions.AuthorizePage("/OrderSuggestions/Index", ProcurementPermissions.OrderSuggestions.Default);
-            options.Conventions.AuthorizePage("/StockCounts/Index", InventoryPermissions.StockCounts.Default);
-            options.Conventions.AuthorizePage("/StockTransfers/Index", InventoryPermissions.StockTransfers.Default);
-            options.Conventions.AuthorizePage("/ProductionOrders/Index", InventoryPermissions.ProductionOrders.Default);
-            options.Conventions.AuthorizePage("/ExpiringBatches/Index", InventoryPermissions.StockBatches.View);
-            options.Conventions.AuthorizePage("/CostTrend/Index", InventoryPermissions.CostReports.View);
-
-            // Order
-            options.Conventions.AuthorizePage("/Orders/Index", OrderPermissions.Orders.Default);
-            options.Conventions.AuthorizePage("/Tables/Index", OrderPermissions.Tables.Default);
-
-            // Recipe
-            options.Conventions.AuthorizePage("/Recipes/Index", RecipePermissions.Recipes.Default);
-
-            // Product (çekirdek - feature'a bağlı değil ama AYNI önceden-korumasız açık bulundu)
-            options.Conventions.AuthorizePage("/Products/Index", ProductPermissions.Products.Default);
-            options.Conventions.AuthorizePage("/ProductCategories/Index", ProductPermissions.ProductCategories.Default);
-            options.Conventions.AuthorizePage("/ModifierGroups/Index", ProductPermissions.Products.Default);
-            options.Conventions.AuthorizePage("/Menus/Index", ProductPermissions.Products.Default);
-            options.Conventions.AuthorizePage("/Campaigns/Index", ProductPermissions.Products.Default);
         });
     }
 
@@ -585,15 +531,6 @@ public class WebModule : AbpModule
                     bundle.AddFiles("/global-styles.css");
                 }
             );
-
-            options.ScriptBundles.Configure(
-                LeptonXLiteThemeBundles.Scripts.Global,
-                bundle =>
-                {
-                    bundle.AddFiles("/global-scripts.js");
-                    bundle.AddFiles("/js/ajax-forms.js");
-                }
-            );
         });
     }
 
@@ -698,36 +635,9 @@ public class WebModule : AbpModule
         );
     }
 
-    private void ConfigureNavigationServices()
-    {
-        Configure<AbpNavigationOptions>(options =>
-        {
-            options.MenuContributors.Add(new WebMenuContributor());
-            options.MenuContributors.Add(new ProductMenuContributor());
-            options.MenuContributors.Add(new InventoryMenuContributor());
-            options.MenuContributors.Add(new RecipeMenuContributor());
-            options.MenuContributors.Add(new SharedMenuContributor());
-            options.MenuContributors.Add(new OrderMenuContributor());
-        });
-
-        Configure<AbpToolbarOptions>(options =>
-        {
-            options.Contributors.Add(new WebToolbarContributor());
-        });
-
-        Configure<SettingManagementPageOptions>(options =>
-        {
-            options.Contributors.Add(new ProductSettingPageContributor());
-            options.Contributors.Add(new InventorySettingPageContributor());
-        });
-    }
     
     private void ConfigureEfCore(ServiceConfigurationContext context)
     {
-        // TEK kayıt: aynı DbContext için ikinci bir AddAbpDbContext çağrısı, seçeneksiz yeni bir
-        // kayıt üretip ilkini geçersizleştiriyor ve somut tip konteynerde çözülemez hâle geliyordu
-        // (IDbContextProvider "ComponentNotRegistered" ile patlıyordu). Şube kutusu host'u da tek
-        // çağrı kullanıyor.
         context.Services.AddAbpDbContext<WebDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
@@ -739,7 +649,7 @@ public class WebModule : AbpModule
             {
                 configurationContext.UseSqlServer();
             });
-            // REST-328 producer yalnız bulutta çalışır. Aynı WebDbContext'i kullanan BranchBox'a
+            // Producer yalnız bulutta çalışır. Aynı WebDbContext'i kullanan BranchBox'a
             // eklenmez; aksi hâlde inen snapshot yeniden buluta gidecek bir outbox üretirdi.
             // ABP, tipe özel Configure<T> varsa varsayılan Configure'u o tip için ÇALIŞTIRMAZ;
             // sağlayıcı burada tekrar seçilmezse WebDbContext "No database provider" ile düşer.
@@ -820,6 +730,7 @@ public class WebModule : AbpModule
         app.UseAbpSerilogEnrichers();
         app.UseConfiguredEndpoints(endpoints =>
         {
+            endpoints.MapGet("/", () => Results.Redirect("/app")).ExcludeFromDescription();
             endpoints.MapFallbackToFile("/app/{*path}", "app/index.html");
         });
 

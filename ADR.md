@@ -18,8 +18,8 @@ Son güncelleme: 2026-09-09 · Branch: REST-305 · HEAD: `064c45c`
 ürün/reçete yönetimi, stok ve mal kabul, sipariş/adisyon ve mutfak akışı, kasa ve
 gün sonu, raporlama, kiracı onboarding'i ve şube bazlı güvenlik (PIN, oturum kilidi).
 
-Tek bir ASP.NET Core uygulaması hem Razor Pages arayüzünü hem REST API'yi hem de
-`/app` altındaki React SPA'yı aynı origin'den sunar.
+Tek bir ASP.NET Core uygulaması REST API'yi, `/app` altındaki React SPA'yı ve yalnızca
+hesap akışları için kalan Razor sayfalarını (`/Account/*`) aynı origin'den sunar.
 
 ## STACK
 
@@ -28,7 +28,7 @@ Tek bir ASP.NET Core uygulaması hem Razor Pages arayüzünü hem REST API'yi he
 | Framework | ABP Framework, .NET 10, "Application (Single Layer)" startup template |
 | Veri | EF Core + SQL Server (`ConnectionStrings:Default`) |
 | Kimlik | OpenIddict (token) + çerez tabanlı same-origin oturum (React tarafı için) |
-| UI | Razor Pages (mevcut) + React/Vite SPA (`restaurant-web-ui`, ayrı repo, `/app`) |
+| UI | React/Vite SPA (`restaurant-web-ui`, ayrı repo, `/app`); Razor yalnız `/Account/*` (giriş, çıkış, davet) — LeptonXLite teması bunun için kalır |
 | Docs | `docs/` altında ayrı bir Next.js geliştirici portalı (Scalar API reference) |
 | Test | xUnit + ABP integration test altyapısı, modül başına `*.Tests` projesi |
 | Dağıtım | Docker + docker-compose (`etc/docker`), `etc/build/build-images-locally.ps1` |
@@ -715,7 +715,7 @@ ve kutu uyum raporunda "elle kurulmalı" görünür (kabul kriteri 8).
 
 | Tarih | Karar | Durum |
 | --- | --- | --- |
-| — | Ayrı `HttpApi.Host` **yok**; React ilerledikçe Razor Pages strangler-fig ile sökülüyor | Kabul |
+| — | Ayrı `HttpApi.Host` **yok**; React ilerledikçe Razor Pages strangler-fig ile sökülüyor | Kabul → 2026-09-27'de tamamlandı |
 | — | Kiracı adresleme: slug'lı subdomain + doğrulanmış özel alan adı, iki katmanlı resolver (REST-235) | Kabul |
 | — | React `/app` altında same-origin; OIDC/token sökülüp çerez auth'a geçiş (FED-155) | Kabul |
 | — | Dev sertifikası: `*.localhost` wildcard **reddedildi** (Chromium `ERR_CERT_COMMON_NAME_INVALID`); açık SAN listesi + PEM (FED-163) | Kabul |
@@ -727,6 +727,7 @@ ve kutu uyum raporunda "elle kurulmalı" görünür (kabul kriteri 8).
 | 2026-09-03 | LAN HTTPS: public DNS + Let's Encrypt, sertifikayı bulut yeniler kutuya iner; iç CA ve hosts **reddedildi** (REST-307) | Kabul |
 | 2026-09-03 | Kesintide kart ödemesi cihazda **manuel tutar girişiyle** alınır; offline vaadi ÖKC entegrasyonuna bağlı değil (REST-280) | Kabul |
 | 2026-09-03 | Yeni ekranlar yalnızca React'te; Razor'a yeni form eklenmez, arayüz işleri FED projesinde açılır (FED-177, FED-178) | Kabul |
+| 2026-09-27 | Razor iş ekranları, menü/toolbar katkıları ve ayar sekmeleri söküldü; yalnız `Pages/Account` kaldı, `/` → `/app` yönlendirilir. ABP modül UI paketleri (`Identity/TenantManagement/SettingManagement/...Web`) ayrı aşamada sökülecek | Kabul |
 | 2026-09-03 | Revoke edilen kutu **açık vardiyayı tamamlar, sonra yeniden açılmaz**; acil durum için ayrı anında kilit (REST-281) | Kabul |
 | 2026-09-03 | Kutu/terminal/cihaz ve `DeviceCommand` tabloları **ortak şemada**; kutuya özel ikinci migration seti yok (REST-281) | Kabul |
 | 2026-09-04 | Depo düzeni: `apps/` + `modules/` + `persistence/`; kökte `shared/` **yok** (`modules/restaurant.shared` ile ad çakışıyordu), testler modülün/uygulamanın yanında | Kabul |
