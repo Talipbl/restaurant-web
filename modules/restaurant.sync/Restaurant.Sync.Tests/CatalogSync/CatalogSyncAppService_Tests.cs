@@ -32,6 +32,7 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
     private readonly IRepository<ProductComponent, Guid> _componentRepository;
     private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
     private readonly IRepository<ModifierOption, Guid> _modifierOptionRepository;
+    private readonly IRepository<Department, Guid> _departmentRepository;
 
     public CatalogSyncAppService_Tests()
     {
@@ -44,6 +45,7 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
         _componentRepository = GetRequiredService<IRepository<ProductComponent, Guid>>();
         _modifierGroupRepository = GetRequiredService<IRepository<ModifierGroup, Guid>>();
         _modifierOptionRepository = GetRequiredService<IRepository<ModifierOption, Guid>>();
+        _departmentRepository = GetRequiredService<IRepository<Department, Guid>>();
     }
 
     /* ========================================
@@ -301,6 +303,94 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
         product.Variants.ShouldContain(v => v.IsAvailableForSale);
     }
 
+    /// <summary>
+    /// Varyant kiracı genelinde, departman şubede. Varyant başka şubenin departmanını gösteriyorsa
+    /// kutuya o kimlik GİTMEMELİ: kutu yalnız kendi şubesinin departmanlarını aldığı için varyantı
+    /// yazarken yabancı anahtar ihlaliyle düşer ve ilk katalog senkronu hiç tamamlanmaz (VM kurulum
+    /// testi, 30 Eylül 2026: Merkez'in departmanını gösteren varyant, yeni şubenin kutusunu kilitledi).
+    /// </summary>
+    [Fact]
+    public async Task Variant_department_of_another_branch_should_reach_the_box_empty()
+    {
+        var myBranch = Guid.NewGuid();
+        var otherBranch = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(myBranch);
+        var productId = await CreateProductAsync(myBranch, "Merkezin Mutfağına Bağlı");
+        var otherDepartmentId = await CreateDepartmentAsync(otherBranch, "Merkez Mutfak");
+        await SetVariantDepartmentAsync(productId, otherDepartmentId);
+
+        var result = await _sync.GetCatalogAsync(Request(boxId, credential));
+
+        result.Products.Single(p => p.Id == productId).Variants.ShouldAllBe(v => v.DepartmentId == null);
+        result.Departments.ShouldNotContain(d => d.Id == otherDepartmentId);
+    }
+
+    /// <summary>Kutunun kendi şubesindeki departman korunur; boşaltma yalnız yabancı departmana uygulanır.</summary>
+    [Fact]
+    public async Task Variant_department_of_the_own_branch_should_be_kept()
+    {
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        var productId = await CreateProductAsync(branchId, "Kendi Mutfağıma Bağlı");
+        var departmentId = await CreateDepartmentAsync(branchId, "Şube Mutfak");
+        await SetVariantDepartmentAsync(productId, departmentId);
+
+        var result = await _sync.GetCatalogAsync(Request(boxId, credential));
+
+        result.Products.Single(p => p.Id == productId).Variants.ShouldAllBe(v => v.DepartmentId == departmentId);
+        result.Departments.ShouldContain(d => d.Id == departmentId);
+    }
+
+    /// <summary>
+    /// Ürünü şubede satışa açmak ürün satırına dokunmaz; delta yalnız ürün damgasına baksaydı
+    /// değişiklik kutuya hiç gitmezdi (VM kurulum testi, 30 Eylül 2026: açılan ürünler POS'a gelmedi).
+    /// Ürün, örtüşme penceresinin dışında kalacak kadar eski olmalı; yoksa test düzeltmesiz de geçer.
+    /// </summary>
+    [Fact]
+    public async Task Enabling_a_product_in_the_branch_should_bring_it_into_the_delta()
+    {
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        var productId = await CreateProductAsync(Guid.NewGuid(), "Sonradan Açılan");
+        var first = await AdvanceVersionPastOverlapAsync(boxId, credential, branchId);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var variant = (await _variantRepository.GetListAsync(v => v.ProductId == productId)).Single();
+            var availability = new ProductOrganizationUnit(Guid.NewGuid(), variant.Id, branchId);
+            availability.Enable();
+            await _productOuRepository.InsertAsync(availability, autoSave: true);
+        });
+
+        var delta = await _sync.GetCatalogAsync(Request(boxId, credential, first.Version));
+
+        delta.Products.Single(p => p.Id == productId).Variants.ShouldAllBe(v => v.IsAvailableForSale);
+    }
+
+    /// <summary>
+    /// Varyant fiyatı ürün satırında değil; kutuya gitmezse kutu eski fiyatla satar ve bulut replay'de
+    /// yeni fiyatla hesaplayıp satışı kalıcı olarak reddeder.
+    /// </summary>
+    [Fact]
+    public async Task Variant_price_change_should_bring_the_product_into_the_delta()
+    {
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        var productId = await CreateProductAsync(branchId, "Fiyatı Değişen");
+        var first = await AdvanceVersionPastOverlapAsync(boxId, credential, branchId);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var variant = (await _variantRepository.GetListAsync(v => v.ProductId == productId)).Single();
+            variant.SetPrice(40m);
+            await _variantRepository.UpdateAsync(variant, autoSave: true);
+        });
+
+        var delta = await _sync.GetCatalogAsync(Request(boxId, credential, first.Version));
+
+        delta.Products.Single(p => p.Id == productId).Variants.Single().Price.ShouldBe(40m);
+    }
+
     [Fact]
     public async Task Component_change_should_return_the_parent_product_in_the_delta()
     {
@@ -419,5 +509,40 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
         });
 
         return productId;
+    }
+
+    /// <summary>
+    /// Önceden oluşturulan kayıtları örtüşme penceresinin (5 sn) dışına iter: bekler, sürümü taşıyacak
+    /// yeni bir ürün ekler ve kutunun ilk senkronunu yapar. Sonraki delta, eski kayıtları ancak
+    /// gerçekten değiştiklerinde döndürür.
+    /// </summary>
+    private async Task<CatalogSnapshotDto> AdvanceVersionPastOverlapAsync(Guid boxId, string credential, Guid branchId)
+    {
+        await Task.Delay(CatalogSyncAppService.OverlapWindow + TimeSpan.FromSeconds(1));
+        await CreateProductAsync(branchId, "Sürüm Taşıyıcı");
+
+        return await _sync.GetCatalogAsync(Request(boxId, credential));
+    }
+
+    private async Task<Guid> CreateDepartmentAsync(Guid organizationUnitId, string name)
+    {
+        var department = new Department(Guid.NewGuid(), organizationUnitId, name);
+
+        await WithUnitOfWorkAsync(async () =>
+            await _departmentRepository.InsertAsync(department, autoSave: true));
+
+        return department.Id;
+    }
+
+    private async Task SetVariantDepartmentAsync(Guid productId, Guid departmentId)
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var variant in await _variantRepository.GetListAsync(v => v.ProductId == productId))
+            {
+                variant.SetDepartment(departmentId);
+                await _variantRepository.UpdateAsync(variant, autoSave: true);
+            }
+        });
     }
 }

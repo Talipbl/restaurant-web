@@ -31,8 +31,12 @@ bölümünde; burada yalnız **ne yapılır, neye bakılır**.
 | `state/update-maintenance.json` | Updater | Bakım işareti — varken bootstrapper hiçbir sürümü başlatmaz. **Elle silinmez.** |
 | `active-release.json` | Updater | Aktif sürüm göstergesi |
 
-Olay günlüğü kaynakları: `Restaurant BranchBox`, `Restaurant BranchBox UpdateAgent`
-(Windows → Uygulama günlüğü).
+Olay günlüğü kaynakları (Windows → Uygulama günlüğü): bootstrapper `Restaurant BranchBox`,
+agent `Restaurant BranchBox UpdateAgent`. **Kutu uygulamasının kendi uyarı ve hataları `.NET Runtime`
+kaynağındadır** (bootstrapper'ın alt süreci olduğu için .NET'in varsayılan olay günlüğü kaynağını
+kullanır); `Category:` satırı sınıfı gösterir. Örnek:
+`Get-WinEvent -FilterHashtable @{ LogName='Application'; ProviderName='.NET Runtime'; Level=2,3 } | Where-Object Message -like '*Restaurant*'`.
+Updater olay günlüğüne yazmaz; hatası `state/update-state.json` → `lastError`'da ve ekrandadır.
 
 ---
 
@@ -247,6 +251,44 @@ kur (agent servisi de kurulur); sonraki güncellemeler buluttan gelir.
 **Yapılmadı:** SQL Server'lı, servisleri kurulu gerçek bir kutuda uçtan uca güncelleme
 (yedek/migration/aktivasyon/geri dönüş, `Deferred` ve `RolledBack` çıkış kodları). REST-318
 tatbikatıyla aynı engel: bu makinede temiz VM yok. §8 adım 6 pilot öncesi zorunludur.
+
+**2026-09-29/30, temiz VM (Hyper-V, Türkçe Windows 11, SQL Server Express, Windows PowerShell 5.1,
+Default Switch; bulut geliştirme makinesinde):** kurulumdan kaldırmaya uçtan uca. Kutu paketi
+1.0.0 → 1.0.1 → 1.0.2 (test anahtarı `test-2026`).
+
+| Kontrol | Sonuç |
+| --- | --- |
+| Ayar ön doğrulaması | Geçti — yer tutucu, boş `BoxId`, `http` bulut adresi sisteme dokunulmadan reddedildi |
+| İlk kurulum (tokensız) | Geçti — SQL hazırlığı (DB, LocalService/SYSTEM login'leri, `backups/` izni), güvenlik duvarı (Genel profilde uyarı; Genel'de port kapalı, Özel'de açık), geçici sertifikayla TLS health, `1.0.0 (Healthy)` |
+| Kurulum sonrası | Geçti — servis hesapları, süreç `NT AUTHORITY\Local Service`, `identity/` ACL, geçici sertifika, LAN'dan `/app` (kutu build'i) |
+| Yeniden kurulum (token ile) | Geçti — ayar korundu, SQL hazırlığı idempotent, updater aynı paketi atladı, servis yeniden başlatıldı |
+| Enrollment → aktarım → aktivasyon | Geçti — `Enrolled` → `Ready` (22 bölüm, 24 kayıt) → `Active`; aktivasyon öncesi reddedilen yapılandırma/tanım kanalları aktivasyonla temizlendi |
+| Güncelleme, yedek, yarıda kalanı sürdürme | Geçti — `backups/`'a iki yedek; VM yeniden başlatılıp `BackedUp`'ta yarım kalan güncelleme aynı `apply` ile sürdü; bakım kilidi bu sürede bootstrapper'ı durdurdu ve kendiliğinden kalktı |
+| VM yeniden başlatma | Geçti — iki servis oturum açılmadan otomatik başladı |
+| Outbox → replay | Geçti — iş günü açma/kapama, kasa açma/kapama bulutta aynı oluşturma zamanıyla uygulandı; ret yok, dead-letter 0 |
+| Kaldırma | Geçti — varsayılan mod servisleri ve güvenlik duvarı kuralını sildi; `-RemoveApplicationFiles` yalnız `releases/tools/state/active-release.json`'u sildi, veri/kimlik/ayar/DB kaldı |
+
+Test sırasında bulunup düzeltilenler (hepsi testle ya da canlıda doğrulandı):
+
+| Bulgu | Etki | Düzeltme |
+| --- | --- | --- |
+| Updater migration'a 2 dk tanıyordu; yeni açılan sürümün ilk çalıştırması soğukta **126 sn** (sıcakta 4 sn) | Yavaş kutuda her güncelleme otomatik geri alınır | Migration 30 dk, health 5 dk (`BranchBoxUpdateOptions`). **Updater sürüm paketiyle güncellenmez**: sahadaki kutuya ulaşması için `install-service.ps1` yeniden çalıştırılmalı |
+| Varyant başka şubenin departmanını gösteriyor, kutuya yalnız kendi şubesininki iniyor | Merkez dışındaki her şubenin kutusu ilk katalogda FK ile düşer | Bulut, şubede olmayan departmanı boş gönderir |
+| Senkron iş birimi transaction'sızdı; sürüm `autoSave` ile önce yazılıyordu | Düşen tur sürümü ilerletir, kutu kalıcı döngüye girer | Katalog/kimlik/yapılandırma/tanım senkronu `isTransactional: true` |
+| Varsayılan katalog deltası yalnız ürün ve bileşen damgasına bakıyordu | Varyant/şube fiyatı, barkod, şubede satışa açma kutuya gitmez; fiyat farkı replay'de kalıcı ret | Delta, değişiklik akışının kapsamına getirildi |
+| Katalog uygulayıcısı silinmiş alt kaydı (soft delete) göremiyordu | Silinmiş barkodu olan ürün yeniden gelince PK ihlali; bütün katalog kanalı durur | Uygulama sırasında `ISoftDelete` filtresi kapalı |
+| Kurulum betiklerinde PS 5.1 uyumsuzlukları (göreli yol `System32`'ye çözülüyordu, `sc.exe` boş/tırnaklı argüman), zorunlu token parametresi, yeniden kurulumda servisin kapalı kalması | Kurulum ya da yeniden kurulum sahada düşer | CIM ile servis ayarı, PS yol çözümü, token isteğe bağlı, sonda servis başlatma |
+
+**Açık kalanlar:**
+
+- Sipariş ve ödeme replay'i sınanmadı (sipariş açılışı terminal geliştirmesini bekliyor). Aynı VM'de "Kaldırma öncesi" checkpoint'inden devam edilebilir.
+- Eski 2 dk sınırını aşan bir migration'ın yeni sınırla geçtiği birebir görülmedi (1.0.2 güncellemesinin tamamı 90 sn sürdü); kanıt 126 sn ölçümü ve 1.0.1'in ilk denemesindeki otomatik geri alma.
+- Transaction düzeltmesi "düşen yazımda sürüm ilerlemez" olarak canlıda görüldü (PK ihlali sırasında katalog aynı değişikliği yeniden istedi); test host'u transaction'ı kapattığı için birim testi yok.
+- Durum ucu `isCloudConnected`: kaydolmamış kutuda yanlış "bağlı", aktivasyon beklerken yanlış "bağlı değil" (bulut kanal sağlığı ekranında da "Hatalı").
+- Kimlik uygulayıcısında aynı soft-delete deseni (`UserPin`) ve yedekten dönüş sonrası görülen `AbpDbConcurrencyException` doğrulanmadı.
+- Kiracı ekranı `GET api/sync/bootstrap/readiness/{id}` çağrısına 404 alıyor (host ucu `api/host/...`).
+- Şube açılışında ürünlerin o şubede satışa açılması gerekir; yeni şubenin POS'u aksi hâlde boştur.
+- Hesap adları Türkçe Windows'ta da İngilizce çözüldü; SID düzeltmesi bu makinede gerçek bir sorunu sınamadı.
 
 ---
 

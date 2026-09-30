@@ -387,6 +387,53 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   makinesinde ve testte her şey çalışır. Emsal: saat durumu `state/clock-state.json`'a yazılıyordu,
   monoton saat yeniden başlatmada sıfırlanıyordu (şimdi `data/state/`). Yeni kalıcı dosya
   eklerken yolu `BranchBoxPaths`'te bu üç kökten birine bağla.
+- **Kutuda çalışan betikler Windows PowerShell 5.1'dir, geliştirme makinesi pwsh 7.** Temiz kutuda
+  PowerShell 7 yok; 7'de geçen betik 5.1'de üç yerden kırılır: (1) BOM'suz UTF-8 dosya ANSI okunur —
+  Türkçe metin bozulur, `—` (E2 80 94) içindeki 0x94 bayt `”` sayılıp tırnak kapatır; (2) .NET Core
+  API'leri yoktur (`Path.TrimEndingDirectorySeparator` 5.1'de "method not found"); (3) `New-EventLog`
+  7'de, `-SkipCertificateCheck` 5.1'de yoktur — `[EventLog]::CreateEventSource`, `curl.exe -k` iki
+  sürümde de çalışır. (4) 5.1 dış programa boş argümanı HİÇ geçirmez ve iç tırnaklı argümanı
+  kaçışlamadan tırnağa sarar: `sc.exe config … password= ""` düşer, `binPath= "\"exe\" --root …"`
+  bozulur (canlıda yaşandı) — servis ayarını `Win32_Service.Change` (CIM) ile yaz. Hesap adları (`NT AUTHORITY\LOCAL SERVICE`) yerelleştirilmiş Windows'ta
+  çözülmeyebilir; ACL'de SID kullan. Betikte göreli yolu `[IO.Path]::GetFullPath` ile ÇÖZME: `cd`
+  .NET'in süreç dizinini değiştirmez, yönetici PowerShell'de yol `System32`'ye gider (canlıda
+  yaşandı); `$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath` kullan.
+  `etc/branchbox/install-service.ps1`/`uninstall-service.ps1`'e
+  dokunduysan BOM'u koru ve iki sürümle `Parser::ParseFile` çalıştır.
+- **İlk kurulumda kutunun SQL login'i ve TLS sertifikası yoktur; ikisi de updater health'ini düşürür.**
+  Kutu `LocalService`, agent `LocalSystem` olarak bağlanır ve SQL Server'da varsayılan login'leri
+  yoktur; geliştirme makinesinde süreç kullanıcının kendi kimliğiyle koştuğu için görünmez.
+  Sertifikasız kutuda `https://127.0.0.1:8443/health` TLS kuramaz. Kurulum `provision-database`
+  adımı ve geçici sertifika (`identity/lan-cert/bootstrap`) ile bunu çözer; yeni bir kurulum yolu
+  yazarken ikisini de atlama.
+- **`IUnitOfWorkManager.Begin(requiresNew: true)` varsayılanda transaction AÇMAZ.** İçinde
+  `autoSave: true` ile yazılan satır hemen kalıcı olur, kalan yazım iş birimi tamamlanırken düşerse
+  geri alınmaz. "Veriyi uygula + imleci/sürümü ilerlet" yapan her yerde `isTransactional: true` şart;
+  yoksa düşen tur sürümü ilerletir ve kutu değişikliği bir daha istemez (katalog senkronu VM testinde
+  böyle kilitlendi). Testler göstermez: test host'u transaction'ı kapatır.
+- **Kopya/replikasyon yazımında soft delete filtresini KAPAT.** Bulut silinmiş kaydı `IsDeleted=true`
+  gönderir, kutu öyle saklar; sonraki gelişte `FindAsync` onu göremez, uygulayıcı yeniden ekler ve
+  birincil anahtar ihlaliyle bütün tur düşer (silinmiş barkodlu tek ürün katalog kanalını durdurdu).
+  `using (_dataFilter.Disable<ISoftDelete>())` (bkz. `CatalogSnapshotApplier`). Testi iki AYRI iş
+  biriminde yaz; aynı iş biriminde change tracker satırı bulur ve hata gizlenir.
+- **Kiracı genelindeki bir kaydın şubeye ait bir kaydı göstermesi kutuda FK ihlalidir.** Kutu yalnız
+  kendi şubesinin verisini alır; varyantın `DepartmentId`'si başka şubenin departmanını gösterince
+  Merkez dışındaki her şubenin kutusu ilk katalogda düştü. Bulut, şube kapsamındaki referansı kutunun
+  şubesine göre süzmeli (boş göndermek). SQLite test host'u FK zorlamaz; ancak gerçek SQL Server'da görünür.
+- **Katalogun iki yolu (değişiklik akışı / damgalı delta) aynı kapsamı görmeli.** Akış
+  `SyncChangeOutboxCaptureInterceptor`'daki bütün alt tabloları yakalar; varsayılan delta yalnız ürün
+  ve bileşen damgasına bakıyordu, fiyat/şube satış durumu/barkod kutuya hiç gitmiyordu (fiyat farkı
+  replay'de kalıcı ret demektir). Bir alt tabloyu bir yola eklerken diğerini de güncelle.
+- **Yeni açılan sürümün ilk çalıştırması çok yavaştır; updater süreleri buna göre.** Kendi .NET'ini
+  taşıyan paket soğukta 126 sn, sıcakta 4 sn açıldı (VM, Defender); eski ortak 2 dk sınırı her
+  güncellemeyi geri aldırdı. **`tools/` sürüm paketiyle güncellenmez**: updater düzeltmesi sahaya ancak
+  `install-service.ps1` yeniden çalıştırılınca ulaşır.
+- **Kutunun kayıtları olay günlüğünde `.NET Runtime` kaynağındadır**, `Restaurant BranchBox` değil:
+  kutu bootstrapper'ın alt süreci olduğu için .NET'in varsayılan kaynağına yazar. `Restaurant*` ile
+  filtreleyen sorgu hiçbir şey bulamaz ve "kutu günlük tutmuyor" sanılır.
+- **curl, `*.localhost` adlarını `hosts` dosyasına bakmadan loopback'e çözer.** Kutu (.NET) ve
+  `Test-NetConnection` Windows çözümünü kullanır. VM'den geliştirme bulutuna bağlantıyı
+  `Invoke-WebRequest` ile sına; curl `HTTP 000` verir.
 - **Kiracıya sızıntı = P0.** Kiracı/şube sınırını delen her bulgu özellik işinden önce gelir.
 
 ## İş bitiminde öğrenme turu

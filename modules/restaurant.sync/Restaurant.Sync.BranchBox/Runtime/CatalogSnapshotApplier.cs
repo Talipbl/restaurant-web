@@ -11,6 +11,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -38,18 +40,36 @@ namespace Restaurant.Sync.Runtime
         private readonly IDbContextProvider<IProductDbContext> _productDbContextProvider;
         private readonly IDbContextProvider<IOrderDbContext> _orderDbContextProvider;
         private readonly ICurrentOrganizationUnit _currentOrganizationUnit;
+        private readonly IDataFilter _dataFilter;
 
         public CatalogSnapshotApplier(
             IDbContextProvider<IProductDbContext> productDbContextProvider,
             IDbContextProvider<IOrderDbContext> orderDbContextProvider,
-            ICurrentOrganizationUnit currentOrganizationUnit)
+            ICurrentOrganizationUnit currentOrganizationUnit,
+            IDataFilter dataFilter)
         {
             _productDbContextProvider = productDbContextProvider;
             _orderDbContextProvider = orderDbContextProvider;
             _currentOrganizationUnit = currentOrganizationUnit;
+            _dataFilter = dataFilter;
         }
 
+        /// <summary>
+        /// Soft delete filtresi yazım boyunca KAPALI: bulut silinmiş kayıtları "silindi" işaretiyle
+        /// gönderir ve kutu onları öyle saklar. Filtre açık kalsaydı aynı kayıt yeniden geldiğinde
+        /// arama onu göremez, uygulayıcı yeniden eklemeye çalışır ve birincil anahtar ihlaliyle bütün
+        /// katalog turu düşerdi — silinmiş bir barkodu olan tek ürün kanalı kalıcı olarak durduruyordu
+        /// (VM kurulum testi, 30 Eylül 2026). Bulut tarafı snapshot'ı da aynı filtre kapalı üretir.
+        /// </summary>
         public async Task<int> ApplyAsync(CatalogSnapshotDto snapshot, CancellationToken cancellationToken = default)
+        {
+            using (_dataFilter.Disable<ISoftDelete>())
+            {
+                return await ApplyWithDeletedVisibleAsync(snapshot, cancellationToken);
+            }
+        }
+
+        private async Task<int> ApplyWithDeletedVisibleAsync(CatalogSnapshotDto snapshot, CancellationToken cancellationToken)
         {
             var dbContext = await _productDbContextProvider.GetDbContextAsync();
             var organizationUnitId = OrganizationUnitContextGuard

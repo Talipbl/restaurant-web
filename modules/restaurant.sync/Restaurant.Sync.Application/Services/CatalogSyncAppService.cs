@@ -482,11 +482,54 @@ namespace Restaurant.Sync.Application.Services
             if (since.HasValue)
             {
                 var sinceValue = since.Value;
-                var changedProductIds =
+
+                // Ürün, kendi satırı değişmese de alt kayıtlarından biri değişince deltaya girmeli:
+                // kapsam değişiklik akışının yakaladığıyla AYNI (SyncChangeOutboxCaptureInterceptor)
+                // ve ReplayCatalogGuard'ın katalog değişikliği saydığıyla tutarlı. Eskiden yalnız
+                // bileşenlere bakılıyordu; varyant fiyatı, şube fiyatı, barkod ve şube satış durumu
+                // kutuya hiç gitmiyordu (VM kurulum testi, 30 Eylül 2026: şubede satışa açılan
+                // ürünler POS'a gelmedi). Fiyatın kutuya ulaşmaması ayrıca replay'de kalıcı
+                // ResultMismatch demektir. Şubeye özel kayıtlar yalnız kutunun şubesi için sayılır.
+                var changedPrices = await _priceRepository.GetQueryableAsync();
+                var changedBarcodes = await _barcodeRepository.GetQueryableAsync();
+                var changedAvailability = await _productOuRepository.GetQueryableAsync();
+                var changedAssignments = await _assignmentRepository.GetQueryableAsync();
+
+                var changedByVariant = variantQuery
+                    .Where(v => (v.LastModificationTime ?? v.CreationTime) > sinceValue)
+                    .Select(v => v.ProductId);
+                var changedByComponent =
                     from component in componentQuery
                     join variant in variantQuery on component.ProductVariantId equals variant.Id
                     where (component.LastModificationTime ?? component.CreationTime) > sinceValue
                     select variant.ProductId;
+                var changedByPrice =
+                    from price in changedPrices
+                    join variant in variantQuery on price.ProductVariantId equals variant.Id
+                    where price.OrganizationUnitId == organizationUnitId
+                          && (price.LastModificationTime ?? price.CreationTime) > sinceValue
+                    select variant.ProductId;
+                var changedByBarcode =
+                    from barcode in changedBarcodes
+                    join variant in variantQuery on barcode.ProductVariantId equals variant.Id
+                    where (barcode.LastModificationTime ?? barcode.CreationTime) > sinceValue
+                    select variant.ProductId;
+                var changedByAvailability =
+                    from productOu in changedAvailability
+                    join variant in variantQuery on productOu.ProductVariantId equals variant.Id
+                    where productOu.OrganizationUnitId == organizationUnitId
+                          && (productOu.LastModificationTime ?? productOu.CreationTime) > sinceValue
+                    select variant.ProductId;
+                var changedByAssignment = changedAssignments
+                    .Where(a => (a.LastModificationTime ?? a.CreationTime) > sinceValue)
+                    .Select(a => a.ProductId);
+
+                var changedProductIds = changedByVariant
+                    .Concat(changedByComponent)
+                    .Concat(changedByPrice)
+                    .Concat(changedByBarcode)
+                    .Concat(changedByAvailability)
+                    .Concat(changedByAssignment);
 
                 productQuery = productQuery.Where(product =>
                     (product.LastModificationTime ?? product.CreationTime) > sinceValue
@@ -534,6 +577,32 @@ namespace Restaurant.Sync.Application.Services
             var assignments = await AsyncExecuter.ToListAsync(
                 assignmentQuery.Where(a => productIds.Contains(a.ProductId)));
 
+            // Ürünü deltaya sokan alt kayıtların damgası sürümü ilerletmeli; yoksa aynı değişiklik
+            // her turda yeniden gönderilirdi (sürüm yalnız ürün satırlarının damgasına bakıyordu).
+            Collect(variants, stamps);
+            Collect(prices, stamps);
+            Collect(barcodes, stamps);
+            Collect(productOus, stamps);
+            Collect(assignments, stamps);
+
+            // Varyant kiracı genelindedir, departman şubenindir: varyant başka şubenin departmanını
+            // gösterebilir. Kutuya yalnız kendi şubesinin departmanları iner (LoadDepartmentsAsync);
+            // yabancı departman kimliği gitseydi kutu varyantı yazarken yabancı anahtar ihlaliyle
+            // düşerdi ve ilk katalog senkronu hiç tamamlanmazdı (Merkez dışındaki her şube). Kutunun
+            // şubesinde olmayan departman BOŞ gönderilir: ürün bu şubede departman yönlendirmesi
+            // olmadan satılır, kutuya başka şubenin verisi girmez.
+            var variantDepartmentIds = variants
+                .Where(v => v.DepartmentId.HasValue)
+                .Select(v => v.DepartmentId!.Value)
+                .Distinct()
+                .ToList();
+            var branchDepartmentIds = variantDepartmentIds.Count == 0
+                ? new HashSet<Guid>()
+                : (await AsyncExecuter.ToListAsync(
+                    (await _departmentRepository.GetQueryableAsync())
+                    .Where(d => variantDepartmentIds.Contains(d.Id) && d.OrganizationUnitId == organizationUnitId)
+                    .Select(d => d.Id))).ToHashSet();
+
             return products.Select(p => new CatalogProductDto
             {
                 Id = p.Id,
@@ -576,7 +645,9 @@ namespace Restaurant.Sync.Application.Services
                             IsActive = v.IsActive,
                             DisplayOrder = v.DisplayOrder,
                             IsDefault = v.IsDefault,
-                            DepartmentId = v.DepartmentId,
+                            DepartmentId = v.DepartmentId.HasValue && branchDepartmentIds.Contains(v.DepartmentId.Value)
+                                ? v.DepartmentId
+                                : null,
                             // Maliyet (Cost/Currency) ve reçete izi (SourceRecipeId) BİLEREK
                             // taşınmaz: şubede stok yeterliliği kontrol edilmiyor ve maliyet
                             // verisinin şube ağına inmesi kapsam dışı (bkz. REST-296).

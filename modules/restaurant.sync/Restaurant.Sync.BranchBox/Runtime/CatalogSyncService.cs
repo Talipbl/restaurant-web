@@ -300,7 +300,12 @@ namespace Restaurant.Sync.Runtime
             {
                 currentOu.Change(_options.OrganizationUnitId);
 
-                using var uow = uowManager.Begin(requiresNew: true);
+                // Transaction ŞART: Begin(requiresNew) varsayılanda transaction açmaz. Durum satırı
+                // autoSave ile ayrı kaydedildiği için katalog yazımı düştüğünde sürüm yine de
+                // ilerliyor, sonraki turlar yalnız yeni değişiklikleri isteyip eksik kategoriyi bir
+                // daha hiç almıyordu — kutu kendi başına çıkamayacağı bir döngüye giriyordu
+                // (VM kurulum testi, 30 Eylül 2026).
+                using var uow = uowManager.Begin(requiresNew: true, isTransactional: true);
 
                 var result = await action(provider);
 

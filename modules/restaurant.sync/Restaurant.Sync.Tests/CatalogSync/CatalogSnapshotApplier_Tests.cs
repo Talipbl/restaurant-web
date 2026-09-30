@@ -147,6 +147,40 @@ public class CatalogSnapshotApplier_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
+    /// Bulut silinmiş alt kayıtları "silindi" işaretiyle gönderir, kutu da öyle saklar. Ürün sonradan
+    /// yeniden geldiğinde uygulayıcı o satırı bulmalı; soft delete filtresi onu gizlerse "yok" sanıp
+    /// yeniden eklemeye çalışır ve birincil anahtar ihlaliyle bütün katalog turu düşer (VM kurulum
+    /// testi, 30 Eylül 2026: silinmiş barkodu olan ürün katalog kanalını tamamen durdurdu). Uygulamalar
+    /// AYRI iş birimlerinde: aynı iş biriminde change tracker satırı zaten bulur ve hata gizlenir.
+    /// </summary>
+    [Fact]
+    public async Task Reapplying_A_Product_With_A_Deleted_Barcode_Should_Update_Not_Insert()
+    {
+        var snapshot = SnapshotWithProduct(out _, out _, name: "Silinmiş Barkodlu", price: 10m);
+        snapshot.Products[0].Variants[0].Barcodes.Add(new CatalogBarcodeDto
+        {
+            Id = Guid.NewGuid(),
+            IsDeleted = true,
+            Value = "8690000000017",
+            NormalizedValue = "8690000000017",
+            UnitMultiplier = 1m,
+            IsActive = true
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(_branchId);
+            await _applier.ApplyAsync(snapshot);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(_branchId);
+            await Should.NotThrowAsync(() => _applier.ApplyAsync(snapshot));
+        });
+    }
+
+    /// <summary>
     /// Varyantın şube satış uygunluğu ayrı bir satıra yazılır. Fiyat doğru inip uygunluk
     /// inmeseydi ürün kutuda görünür ama satılamaz olurdu - ya da tersi.
     /// </summary>

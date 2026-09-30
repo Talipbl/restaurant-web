@@ -228,7 +228,8 @@ public class DefinitionSyncService : ISingletonDependency
         using (provider.GetRequiredService<ICurrentTenant>().Change(_options.TenantId))
         {
             provider.GetRequiredService<ICurrentOrganizationUnit>().Change(_options.OrganizationUnitId);
-            using var uow = provider.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true);
+            // Uygulama ile sürüm ilerletme tek transaction'da (bkz. CatalogSyncService.InScopeAsync).
+            using var uow = provider.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
             var result = await action(provider);
             await uow.CompleteAsync();
             return result;

@@ -278,7 +278,8 @@ namespace Restaurant.Sync.Runtime
             {
                 currentOu.Change(_options.OrganizationUnitId);
 
-                using var uow = uowManager.Begin(requiresNew: true);
+                // Uygulama ile sürüm ilerletme tek transaction'da (bkz. CatalogSyncService.InScopeAsync).
+                using var uow = uowManager.Begin(requiresNew: true, isTransactional: true);
 
                 var result = await action(provider);
 
