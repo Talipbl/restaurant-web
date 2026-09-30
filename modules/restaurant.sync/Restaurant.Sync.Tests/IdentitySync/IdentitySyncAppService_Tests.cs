@@ -181,6 +181,34 @@ public class IdentitySyncAppService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
+    /// Snapshot soft delete filtresi KAPALI üretilir (silinmiş kullanıcı <c>IsDeleted=true</c> ile
+    /// gitmeli). Silinmiş PIN ise "PIN yok" olarak gitmeli; hash'i taşınırsa bulutta kaldırılan
+    /// PIN kutuda aktif kalır ve girişe izin verir.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Carry_Hash_Of_Deleted_Pin()
+    {
+        var branchId = await CreateBranchAsync("Şube E");
+        var userId = await CreateUserAsync("pinsiz", branchId);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _userPinRepository.InsertAsync(new UserPin(userId, "HASH-SILINEN", DateTime.UtcNow));
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _userPinRepository.DeleteAsync(userId);
+        });
+
+        var snapshot = await FetchAsync(branchId);
+
+        var user = snapshot.Users.Single(u => u.Id == userId);
+        user.PinHash.ShouldBeNull();
+        user.PinSetAt.ShouldBeNull();
+    }
+
+    /// <summary>
     /// Rol ve izin kayıtları her turda BÜTÜN gelir. Delta olsaydı sessizce yanlış çalışırdı:
     /// <c>PermissionGrant</c>'te denetim alanı yok, <c>IdentityRole</c>'da değişiklik damgası
     /// yok — geri alınan bir izin kutuda sonsuza dek yaşardı.

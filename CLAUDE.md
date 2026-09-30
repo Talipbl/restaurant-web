@@ -415,7 +415,20 @@ Koddan okunamayan, tekrar tekrar zaman kaybettiren davranışlar:
   gönderir, kutu öyle saklar; sonraki gelişte `FindAsync` onu göremez, uygulayıcı yeniden ekler ve
   birincil anahtar ihlaliyle bütün tur düşer (silinmiş barkodlu tek ürün katalog kanalını durdurdu).
   `using (_dataFilter.Disable<ISoftDelete>())` (bkz. `CatalogSnapshotApplier`). Testi iki AYRI iş
-  biriminde yaz; aynı iş biriminde change tracker satırı bulur ve hata gizlenir.
+  biriminde yaz; aynı iş biriminde change tracker satırı bulur ve hata gizlenir. Kimlik
+  uygulayıcısında iki ayrı yüzü var: bulut silinmiş kullanıcıyı tam snapshot'ta HER SEFERİNDE
+  yeniden gönderir (ikinci tam snapshot `AbpUsers.Id` ihlali), kaldırılıp yeniden tanımlanan PIN
+  (`UserPin.Id == UserId`) aynı anahtarla eklenmeye çalışılır. Filtreyi kapatınca silinmiş satırı
+  **canlandırmayı** da yaz: "hash değişmedi" gibi bir kısa devre silinmiş satırı silinmiş bırakır.
+  Gönderen tarafta tersi: silinmiş kökü göndermek için kapatılan filtre, aynı kapsamda okunan
+  YARDIMCI tipi de açar — silinmiş PIN'in hash'i kutuya aktif PIN olarak gidiyordu. Kapsamdaki her
+  sorguya sor: silinmiş satır burada da gitmeli mi? Gitmemeliyse `!x.IsDeleted` açıkça yaz.
+- **Senkron turunun kilidi yalnız Singleton serviste çalışır.** Kutu açılışında kanal worker'ı ile
+  başlangıç orkestratörü aynı `RunOnceAsync`'i eşzamanlı koşturur; iki tur aynı durum satırını aynı
+  `ConcurrencyStamp` ile okur ve ikinci güncelleme `AbpDbConcurrencyException` (beklenen 1, etkilenen 0)
+  verir. `ITransientDependency` servisteki örnek alanı `SemaphoreSlim` her tüketiciye ayrı kilit
+  demektir. Yeni kanal servisi: `ISingletonDependency` + tur başına kilit (bkz. `CatalogSyncService`,
+  `IdentitySyncService`).
 - **Kiracı genelindeki bir kaydın şubeye ait bir kaydı göstermesi kutuda FK ihlalidir.** Kutu yalnız
   kendi şubesinin verisini alır; varyantın `DepartmentId`'si başka şubenin departmanını gösterince
   Merkez dışındaki her şubenin kutusu ilk katalogda düştü. Bulut, şube kapsamındaki referansı kutunun

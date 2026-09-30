@@ -25,9 +25,19 @@ namespace Restaurant.Sync.Runtime
     /// Katalog servisiyle aynı iskelet, iki farkla: reddedilme burada girişi de etkiler ve
     /// bayatlık eşiği çok daha kısadır. Ortak bir tabana çıkarılmadı çünkü iki kanalın
     /// "başarısızlıkta ne olur" cevabı farklı ve tek bir tabanda bu fark gizlenirdi.
+    ///
+    /// <para>
+    /// <b>Singleton ve tur başına kilitli.</b> Kutu açılışında <c>IdentitySyncWorker</c> ile
+    /// başlangıç aktarımı orkestratörü aynı turu eşzamanlı koşturur. İki tur aynı
+    /// <c>IdentitySyncState</c> satırını aynı <c>ConcurrencyStamp</c> ile okur ve ikincinin
+    /// güncellemesi sıfır satıra düşer (<c>AbpDbConcurrencyException</c>; VM'de yedekten geri
+    /// yüklemeden sonra gözlendi). Transient kalsaydı her tüketici kendi örneğini, dolayısıyla
+    /// kendi kilidini alırdı.
+    /// </para>
     /// </summary>
-    public class IdentitySyncService : ITransientDependency
+    public class IdentitySyncService : ISingletonDependency
     {
+        private readonly SemaphoreSlim _executionLock = new(1, 1);
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly IdentitySyncOptions _options;
         private readonly IBranchBoxIdentityStore _identityStore;
@@ -50,6 +60,20 @@ namespace Restaurant.Sync.Runtime
         }
 
         public async Task<IdentitySyncResult> RunOnceAsync(CancellationToken cancellationToken = default)
+        {
+            await _executionLock.WaitAsync(cancellationToken);
+
+            try
+            {
+                return await RunExclusiveAsync(cancellationToken);
+            }
+            finally
+            {
+                _executionLock.Release();
+            }
+        }
+
+        private async Task<IdentitySyncResult> RunExclusiveAsync(CancellationToken cancellationToken)
         {
             if (!_options.IsConfigured)
             {

@@ -227,6 +227,80 @@ public class IdentitySnapshotApplier_Tests : SyncIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// Kaldırılan PIN kutuda SOFT delete edilir; satır aynı kimlikle (<c>Id == UserId</c>) durur.
+    /// PIN yeniden tanımlandığında uygulayıcı silinmiş satırı görmezse aynı birincil anahtarla
+    /// eklemeye çalışır, tur düşer ve transaction'lı kanal aynı sayfayı sonsuza dek yeniden dener
+    /// (katalogdaki silinmiş barkod hatasının kimlik karşılığı).
+    ///
+    /// Her uygulama AYRI iş biriminde: aynı iş biriminde change tracker satırı bulur ve hata gizlenir.
+    /// </summary>
+    [Fact]
+    public async Task Reassigned_Pin_After_Removal_Should_Restore_Row_Not_Insert()
+    {
+        var userId = Guid.NewGuid();
+
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "geri", pinHash: "HASH-1") } });
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "geri") } });
+
+        // Kaldırılmış PIN'e yeniden "kaldır" gelmesi (tam snapshot) satırı tekrar silmeye çalışmamalı.
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "geri") } });
+
+        // Aynı hash'le geri gelmesi de satırı canlandırmalı: silinmiş satır eski hash'i taşıyor
+        // ve "hash değişmedi" kısa devresi onu silinmiş bırakırdı.
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "geri", pinHash: "HASH-1") } });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var pin = await _userPinRepository.FindAsync(userId);
+            pin.ShouldNotBeNull();
+            pin!.PinHash.ShouldBe("HASH-1");
+            pin.IsDeleted.ShouldBeFalse();
+        });
+
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "geri") } });
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "geri", pinHash: "HASH-2") } });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var pin = await _userPinRepository.FindAsync(userId);
+            pin.ShouldNotBeNull();
+            pin!.PinHash.ShouldBe("HASH-2");
+        });
+    }
+
+    /// <summary>
+    /// Bulut silinmiş kullanıcıyı <c>IsDeleted=true</c> ile gönderir ve tam snapshot'ta her
+    /// seferinde yeniden gönderir. Kutu onu soft delete olarak saklar; ikinci gelişte göremezse
+    /// aynı kimlikle eklemeye çalışır. Merkezde geri alınan silme de aynı yoldan geçer.
+    /// </summary>
+    [Fact]
+    public async Task Reapplying_A_Deleted_User_Should_Update_Not_Insert()
+    {
+        var userId = Guid.NewGuid();
+        var deleted = NewUser(userId, "silinen", pinHash: "HASH-1");
+        deleted.IsDeleted = true;
+
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "silinen", pinHash: "HASH-1") } });
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { deleted } });
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { deleted } });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await _userRepository.FindAsync(userId)).ShouldBeNull();
+        });
+
+        // Merkezde silme geri alındı.
+        await ApplyAsync(new IdentitySnapshotDto { Accepted = true, Users = { NewUser(userId, "silinen", pinHash: "HASH-1") } });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var user = await _userRepository.FindAsync(userId);
+            user.ShouldNotBeNull();
+            user!.IsDeleted.ShouldBeFalse();
+        });
+    }
+
     /* ========================================
      * YETKİ KÜMESİ AYNALAMA
      * ======================================== */

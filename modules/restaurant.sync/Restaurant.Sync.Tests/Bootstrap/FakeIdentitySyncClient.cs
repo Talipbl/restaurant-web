@@ -34,6 +34,10 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
         FetchCount = 0;
         FailNextFetch = false;
         RejectNextFetch = false;
+        FetchGate = null;
+        _inFlight = 0;
+        _waitingAtGate = 0;
+        _maxConcurrentFetches = 0;
     }
 
     /// <summary>Sayfa sınırına takılmış bir tur ekler; son sayfa <c>HasMore=false</c> ile gelir.</summary>
@@ -47,27 +51,69 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
         });
     }
 
-    public Task<IdentitySnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Doluysa her istek bu kapı açılana kadar bekler; eşzamanlı turların aynı anda buluta
+    /// çıkıp çıkmadığını ölçmek için (bkz. <see cref="MaxConcurrentFetches"/>).
+    /// </summary>
+    public TaskCompletionSource? FetchGate { get; set; }
+
+    /// <summary>Kapıda bekleyen istek sayısı; test kapıyı açmadan önce buna bakar.</summary>
+    public int WaitingAtGate => Volatile.Read(ref _waitingAtGate);
+
+    public int MaxConcurrentFetches => Volatile.Read(ref _maxConcurrentFetches);
+
+    private int _inFlight;
+    private int _waitingAtGate;
+    private int _maxConcurrentFetches;
+
+    public async Task<IdentitySnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken = default)
     {
-        FetchCount++;
+        var inFlight = Interlocked.Increment(ref _inFlight);
+        InterlockedMax(ref _maxConcurrentFetches, inFlight);
 
-        if (FailNextFetch)
+        try
         {
-            FailNextFetch = false;
-            throw new TimeoutException("Bulut erişilemez taklidi.");
-        }
+            if (FetchGate != null)
+            {
+                Interlocked.Increment(ref _waitingAtGate);
+                await FetchGate.Task.WaitAsync(cancellationToken);
+                Interlocked.Decrement(ref _waitingAtGate);
+            }
 
-        if (RejectNextFetch)
+            lock (_pages)
+            {
+                FetchCount++;
+
+                if (FailNextFetch)
+                {
+                    FailNextFetch = false;
+                    throw new TimeoutException("Bulut erişilemez taklidi.");
+                }
+
+                if (RejectNextFetch)
+                {
+                    RejectNextFetch = false;
+
+                    return new IdentitySnapshotDto { Accepted = false };
+                }
+
+                return _pages.Count > 0
+                    ? _pages.Dequeue()
+                    : new IdentitySnapshotDto { Accepted = true, HasMore = false, Version = DateTime.UtcNow };
+            }
+        }
+        finally
         {
-            RejectNextFetch = false;
-
-            return Task.FromResult(new IdentitySnapshotDto { Accepted = false });
+            Interlocked.Decrement(ref _inFlight);
         }
+    }
 
-        var page = _pages.Count > 0
-            ? _pages.Dequeue()
-            : new IdentitySnapshotDto { Accepted = true, HasMore = false, Version = DateTime.UtcNow };
-
-        return Task.FromResult(page);
+    private static void InterlockedMax(ref int target, int value)
+    {
+        int current;
+        while (value > (current = Volatile.Read(ref target)) &&
+               Interlocked.CompareExchange(ref target, value, current) != current)
+        {
+        }
     }
 }

@@ -337,7 +337,11 @@ namespace Restaurant.Sync.Application.Services
             var userIds = users.Select(u => u.Id).ToList();
 
             var pinQuery = await _userPinRepository.GetQueryableAsync();
-            var pins = await AsyncExecuter.ToListAsync(pinQuery.Where(p => userIds.Contains(p.Id)));
+            // Çağıran soft delete filtresini KAPATIYOR (silinmiş kullanıcı IsDeleted=true ile
+            // gitmeli). PIN için bu yanlış: silinmiş PIN'in hash'i kutuya aktif PIN olarak iner.
+            // Silinmiş PIN "PIN yok" (null) olarak gider; kutu kendi satırını kaldırır.
+            var pins = await AsyncExecuter.ToListAsync(
+                pinQuery.Where(p => userIds.Contains(p.Id) && !p.IsDeleted));
 
             return users.Select(user =>
             {

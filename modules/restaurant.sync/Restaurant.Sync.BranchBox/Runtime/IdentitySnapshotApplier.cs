@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
@@ -42,7 +43,7 @@ namespace Restaurant.Sync.Runtime
         private readonly IDbContextProvider<IPermissionManagementDbContext> _permissionDbContextProvider;
         private readonly IRepository<UserPin, Guid> _userPinRepository;
         private readonly IClock _clock;
-        private readonly IDataFilter<IMultiTenant> _multiTenantFilter;
+        private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
 
         public IdentitySnapshotApplier(
@@ -50,14 +51,14 @@ namespace Restaurant.Sync.Runtime
             IDbContextProvider<IPermissionManagementDbContext> permissionDbContextProvider,
             IRepository<UserPin, Guid> userPinRepository,
             IClock clock,
-            IDataFilter<IMultiTenant> multiTenantFilter,
+            IDataFilter dataFilter,
             ICurrentTenant currentTenant)
         {
             _identityDbContextProvider = identityDbContextProvider;
             _permissionDbContextProvider = permissionDbContextProvider;
             _userPinRepository = userPinRepository;
             _clock = clock;
-            _multiTenantFilter = multiTenantFilter;
+            _dataFilter = dataFilter;
             _currentTenant = currentTenant;
         }
 
@@ -73,7 +74,13 @@ namespace Restaurant.Sync.Runtime
             // tenant filtresi bu satırları gizler ve aynı PK ile yeniden INSERT denenmesine yol
             // açar. Mirror kendi kapsamını kimliklerden açıkça kurduğu için burada filtresiz
             // okuyup null satırları yapılandırılmış tenant'a geçirmek güvenli ve idempotenttir.
-            using var filterScope = _multiTenantFilter.Disable();
+            using var tenantFilterScope = _dataFilter.Disable<IMultiTenant>();
+
+            // Silinmiş satırlar da görünmeli: bulut silinmiş kullanıcıyı IsDeleted=true gönderir
+            // (tam snapshot'ta her seferinde), kaldırılan PIN kutuda soft delete edilir. Filtre
+            // açıkken ikinci gelişte satır "yok" sanılır, aynı birincil anahtarla INSERT denenir
+            // ve transaction'lı kanal aynı sayfada sonsuza dek takılır (bkz. CatalogSnapshotApplier).
+            using var softDeleteFilterScope = _dataFilter.Disable<ISoftDelete>();
 
             // SIRA ÖNEMLİ: şubeler ve roller kullanıcılardan ÖNCE yazılır. Kullanıcı-rol ve
             // kullanıcı-şube atamaları bu satırlara yabancı anahtarla bağlı; ters sırada ilk
@@ -140,6 +147,13 @@ namespace Restaurant.Sync.Runtime
                 // Adı eşleşen alanlar yazılır; DTO'da OLMAYAN alanlar korunur. PasswordHash tam da
                 // bu yüzden hiç dokunulmadan (boş) kalır.
                 dbContext.Entry(user).CurrentValues.SetValues(dto);
+
+                // Merkezde geri alınan silme: IsDeleted SetValues ile düştü, silme izi de kalkmalı.
+                if (!user.IsDeleted)
+                {
+                    user.DeletionTime = null;
+                    user.DeleterId = null;
+                }
             }
 
             SyncRoleAssignments(user, dto.RoleIds);
@@ -261,13 +275,14 @@ namespace Restaurant.Sync.Runtime
 
             if (dto.PinHash.IsNullOrWhiteSpace())
             {
-                if (existing == null)
+                if (existing == null || existing.IsDeleted)
                 {
                     return 0;
                 }
 
                 // Merkezde PIN kaldırılmış; kutuda bırakmak iptal edilmiş bir PIN'le girişe izin
-                // vermek olurdu.
+                // vermek olurdu. Silme soft delete'tir: satır aynı kimlikle kalır ve PIN yeniden
+                // tanımlanınca aşağıda canlandırılır.
                 await _userPinRepository.DeleteAsync(existing, autoSave: false, cancellationToken);
                 return 1;
             }
@@ -288,6 +303,20 @@ namespace Restaurant.Sync.Runtime
             EnsureTenantCanBeAdopted(existing.TenantId, tenantId, nameof(UserPin), existing.Id);
             var existingPinDbContext = await _userPinRepository.GetDbContextAsync();
             existingPinDbContext.Entry(existing).Property(nameof(UserPin.TenantId)).CurrentValue = tenantId;
+
+            // Kaldırılıp yeniden tanımlanan PIN: silinmiş satır canlandırılır. Hash eşleşse bile
+            // "değişmedi" kısa devresine düşmemeli — silinmiş satır eski hash'i taşır ve öyle
+            // kalırsa PIN kutuda hiç geri gelmez. Yeni bir tanım olduğu için sayaç da sıfırlanır.
+            if (existing.IsDeleted)
+            {
+                existing.IsDeleted = false;
+                existing.DeletionTime = null;
+                existing.DeleterId = null;
+                existing.ChangeHash(dto.PinHash!, dto.PinSetAt ?? _clock.Now);
+                await _userPinRepository.UpdateAsync(existing, autoSave: false, cancellationToken);
+
+                return 1;
+            }
 
             if (existing.PinHash == dto.PinHash)
             {
