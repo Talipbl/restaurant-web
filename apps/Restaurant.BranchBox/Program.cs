@@ -56,6 +56,19 @@ public class Program
             return 0;
         }
 
+        // İlk kurulumda hiç sertifika yoksa geçici çift üretilir; yoksa updater'ın TLS üzerinden
+        // okuduğu health hiç geçmez ve kurulum geri alınır. Migration modunda yapılmaz: o süreç
+        // updater'ın (yönetici) hesabıyla koşar ve kutunun sertifika kararını vermemeli.
+        try
+        {
+            certificateProvider.EnsureBootstrapCertificate(DateTime.UtcNow);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                                              or System.Security.Cryptography.CryptographicException)
+        {
+            app.Logger.LogError(exception, "Geçici LAN sertifikası üretilemedi.");
+        }
+
         // ABP initialization background worker'ları başlatabilir. Şema kontrolü bundan önce
         // yapılmazsa ilk kurulumda worker'lar henüz oluşmamış tablolara erişebilir.
         await schemaMigrator.EnsureReadyForStartupAsync();

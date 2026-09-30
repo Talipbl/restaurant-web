@@ -200,24 +200,33 @@ writes, back up the database and roll back on failure. For a local development d
 explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migrate-database`.
 
 ```powershell
-# Example one-time release-key creation (store private.pem outside the repository)
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out private.pem
-openssl rsa -pubout -in private.pem -out update-public.pem
+# One-time release-key creation (PowerShell 7, no openssl). Writes production-2026.private.pem
+# (release environment only) and production-2026.pem (public key for boxes and the cloud).
+# The script refuses to write inside the repository.
+./etc/branchbox/new-signing-key.ps1 -KeyId production-2026 -OutputDirectory C:\secure
 
 # Build React first, publish self-contained BranchBox/updater/bootstrapper artifacts,
 # create/sign the package and verify that the .NET runtime is embedded
 ./etc/branchbox/build-package.ps1 `
   -Version 1.5.0 `
-  -PrivateKeyPath C:\secure\private.pem `
+  -PrivateKeyPath C:\secure\production-2026.private.pem `
   -SigningKeyId production-2026 `
   -MinimumCurrentVersion 1.4.0 `
   -MaximumCurrentVersion 1.4.99 `
   -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
 ```
 
-Run the initial installation from an elevated PowerShell prompt. `HealthUrl` is passed to the
-updater explicitly; use the address actually exposed by that installation. Re-running the script
-is idempotent. By default uninstall removes only the Windows service and preserves every file.
+Run the initial installation from an elevated PowerShell prompt (Windows PowerShell 5.1 is enough)
+by an account that is also `sysadmin` on the local SQL Server. Fill the box configuration from
+`etc/branchbox/branchbox-appsettings.template.json`; the installer refuses placeholders and empty
+IDs. Before the first `apply` it runs `Updater provision-database` (creates the database, Windows
+logins for LocalService/LocalSystem as `db_owner`, `dbcreator` for the agent, and SQL Server
+write access to `backups/`) and opens the LAN port in the firewall for Domain/Private profiles.
+A box without any LAN certificate generates a self-signed bootstrap pair under
+`identity/lan-cert/bootstrap/` so the TLS health check can pass; a managed or configured
+certificate replaces it without a restart. `HealthUrl` is passed to the updater explicitly; use
+the address actually exposed by that installation. Re-running the script is idempotent. By
+default uninstall removes only the Windows services and the firewall rule and preserves every file.
 
 ```powershell
 ./etc/branchbox/install-service.ps1 `
@@ -225,7 +234,7 @@ is idempotent. By default uninstall removes only the Windows service and preserv
   -InstallRoot C:\ProgramData\Restaurant\BranchBox `
   -PackagePath ./artifacts/branchbox/Restaurant.BranchBox-1.5.0-win-x64.zip `
   -ConfigurationPath C:\secure\branchbox-appsettings.json `
-  -SigningKeyPath ./update-public.pem `
+  -SigningKeyPath C:\secure\production-2026.pem `
   -EnrollmentTokenPath C:\secure\enrollment-token.txt `
   -HealthUrl https://127.0.0.1:8443/health
 

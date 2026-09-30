@@ -1,3 +1,5 @@
+﻿#Requires -RunAsAdministrator
+# Windows PowerShell 5.1 ile de çalışır: temiz bir kutuda PowerShell 7 kurulu olmayabilir.
 param(
     [string]$InstallRoot,
     [switch]$RemoveApplicationFiles,
@@ -28,13 +30,17 @@ if ($service) {
     Write-Host "Servis zaten kurulu değil: $ServiceName"
 }
 
+# Servis yokken LAN portunu açık bırakmak, o porta sonradan bağlanan başka bir sürece yol açmaktır.
+Get-NetFirewallRule -Name "RestaurantBranchBox-Https" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+
 if ($RemoveApplicationFiles) {
     if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
         throw "RemoveApplicationFiles için InstallRoot zorunludur."
     }
 
-    $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
-    $installRootWithSeparator = [System.IO.Path]::TrimEndingDirectorySeparator($InstallRoot) + [System.IO.Path]::DirectorySeparatorChar
+    $InstallRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallRoot)
+    # TrimEndingDirectorySeparator yalnız .NET Core'da var; Windows PowerShell 5.1'de çağrı patlar.
+    $installRootWithSeparator = $InstallRoot.TrimEnd([char[]]@('\', '/')) + [System.IO.Path]::DirectorySeparatorChar
     if ($InstallRoot -eq [System.IO.Path]::GetPathRoot($InstallRoot)) {
         throw "Sürücü kökü uygulama kaldırma hedefi olamaz: $InstallRoot"
     }

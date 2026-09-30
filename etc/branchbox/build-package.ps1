@@ -17,9 +17,11 @@ $updaterProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.Updater/R
 $bootstrapperProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.Bootstrapper/Restaurant.BranchBox.Bootstrapper.csproj"
 $updateAgentProject = Join-Path $repositoryRoot "apps/Restaurant.BranchBox.UpdateAgent/Restaurant.BranchBox.UpdateAgent.csproj"
 $branchBoxAppPath = Join-Path $repositoryRoot "apps/Restaurant.BranchBox/wwwroot/app"
-$UiRepoPath = [System.IO.Path]::GetFullPath($UiRepoPath)
-$OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
-$PrivateKeyPath = [System.IO.Path]::GetFullPath($PrivateKeyPath)
+# Göreli yollar PowerShell konumuna ($PWD) göre çözülür. [IO.Path]::GetFullPath sürecin .NET
+# dizinine bakar; `cd` onu değiştirmez (PowerShell System32'de açıldıysa yol oraya gider).
+$UiRepoPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($UiRepoPath)
+$OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+$PrivateKeyPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PrivateKeyPath)
 
 function Assert-SelfContainedPublish {
     param(

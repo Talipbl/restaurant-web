@@ -75,6 +75,12 @@ public sealed class BranchBoxLanCertificateStore
 
     public string PreviousDirectory => Path.Combine(RootDirectory, "previous");
 
+    /// <summary>
+    /// İlk kurulumun kendinden imzalı geçici çifti (bkz. <see cref="BranchBoxCertificateProvider.EnsureBootstrapCertificate"/>).
+    /// Döngünün dizin değişimlerine (<see cref="Recover"/>) KATILMAZ; yalnız son aday olarak sunulur.
+    /// </summary>
+    public string BootstrapDirectory => Path.Combine(RootDirectory, "bootstrap");
+
     private string PendingDirectory => Path.Combine(RootDirectory, "pending");
 
     private string StagingDirectory => Path.Combine(RootDirectory, "staging");

@@ -593,9 +593,10 @@ bilinçli olarak kabul edilmiştir.
    ```
 
 2. Bulutta bir kutu kaydı ve enrollment token'ı oluştur (host kullanıcısıyla, bkz. 6.3).
-3. [`apps/Restaurant.BranchBox/appsettings.json`](apps/Restaurant.BranchBox/appsettings.json)
+3. [`apps/Restaurant.BranchBox/appsettings.Development.json`](apps/Restaurant.BranchBox/appsettings.Development.json)
    içinde şunları doldur: `BranchBox:TenantId`, `OrganizationUnitId`, `BoxId`,
-   `CloudAgent:CloudBaseUrl`, `CloudAgent:IdentityDirectory`.
+   `CloudAgent:CloudBaseUrl`, `CloudAgent:IdentityDirectory`. Bu dosya pakete **girmez**;
+   paketteki `appsettings.json` yalnız ortak varsayılanları taşır.
 4. Token'ı `IdentityDirectory` altına `enrollment-token.txt` olarak koy.
 5. Kutuyu çalıştır:
 
@@ -612,10 +613,12 @@ Geliştirmede LAN sertifikası olarak `etc/dev-cert` altındaki mkcert sertifika
 
 | Taraf | Gerekenler |
 | --- | --- |
-| **Kutu donanımı** | Windows (x64) mini PC, SQL Server, BitLocker açık disk. .NET kurulmasına gerek yok; paket kendi runtime'ını taşır. |
+| **Kutu donanımı** | Windows (x64) mini PC, SQL Server Express, BitLocker açık disk. .NET ve PowerShell 7 kurulmasına gerek yok; paket kendi runtime'ını taşır, betikler Windows PowerShell 5.1'de çalışır. |
+| **Kurulumu yapan hesap** | Yerel yönetici **ve** SQL Server'da `sysadmin` (SQL Express kurulumu, kuranı sysadmin yapar). |
+| **Ağ** | Şube ağı Windows'ta **Özel** profilde olmalı; güvenlik duvarı kuralı Genel profile açılmaz. |
 | **Bulut** | Kutu kaydı ve tek kullanımlık enrollment token (host üretir). |
-| **Release hattı** | İmzalı sürüm paketi (`.zip`) ve imzayı doğrulayan açık anahtar (`<keyId>.pem`). Özel anahtar **asla** kutuya konmaz. |
-| **Ayar dosyası** | Kutuya özel `appsettings.json`: kiracı, şube, `BoxId`, bulut adresi, SQL bağlantı dizesi. Sır içermez. |
+| **Release hattı** | İmzalı sürüm paketi (`.zip`) ve imzayı doğrulayan açık anahtar (`<keyId>.pem`). Özel anahtar **asla** kutuya konmaz. Anahtar çifti: [`new-signing-key.ps1`](etc/branchbox/new-signing-key.ps1). |
+| **Ayar dosyası** | Kutuya özel `appsettings.json`, [şablondan](etc/branchbox/branchbox-appsettings.template.json) doldurulur: kiracı, şube, `BoxId`, bulut adresi, SQL bağlantı dizesi. Sır içermez; betik yer tutucu ve boş GUID bırakılmışsa kurulumu başlatmaz. |
 
 ### 7.3 Paketi üretmek
 
@@ -656,22 +659,46 @@ Yönetici yetkili PowerShell'de:
 
 [`install-service.ps1`](etc/branchbox/install-service.ps1) sırasıyla şunları yapar:
 
+0. Ayar dosyasını doğrular (kurulu olan varsa onu): yer tutucu, boş/geçersiz `TenantId`,
+   `OrganizationUnitId`, `BoxId`, HTTPS olmayan bulut adresi, eksik bağlantı dizesi, sır anahtarı.
 1. Kurulum klasörlerini oluşturur (4.4'teki yerleşim).
 2. Çalışan servisleri durdurur.
 3. `tools/` altına Bootstrapper, Updater ve UpdateAgent'ı kopyalar.
 4. Ayar dosyasını `config/appsettings.json`'a kopyalar. **Varsa üzerine yazmaz.**
 5. Açık anahtarı `config/update-keys/` altına ekler. Var olan anahtarlar korunur.
 6. Enrollment token'ını `identity/` altına kopyalar. **Kimlik veya token zaten varsa kopyalamaz.**
+   `-EnrollmentTokenPath` isteğe bağlıdır; ikisi de yoksa betik uyarır (kurulum tamamlanır, kutu
+   buluta kaydolamaz; token'la betik yeniden çalıştırılır).
 7. Windows olay günlüğü kaynağını oluşturur.
 8. `Restaurant BranchBox` servisini kurar: hesap `LocalService`, otomatik başlangıç, çökmede
    yeniden başlatma.
 9. Klasör izinlerini ayarlar: her yer okunur; `data/` ve `logs/` yazılır; `identity/` yalnız
-   servis, SYSTEM ve yöneticilere açıktır.
-10. Updater ile ilk kurulumu yapar (`apply`): paketi doğrular, sürümü açar, servisi başlatır ve
+   servis, SYSTEM ve yöneticilere açıktır. Hesaplar SID ile verilir (yerelleştirilmiş Windows).
+10. SQL Server'ı hazırlar (`Updater provision-database`): veritabanını oluşturur, kutu
+    (`LocalService`) ve agent (`LocalSystem`) için Windows login'i açıp `db_owner` yapar, agent'a
+    `dbcreator` verir (var olan veritabanına `RESTORE`), SQL Server servis hesabına `backups/`
+    yazma izni verir (`BACKUP DATABASE` dosyayı SQL Server süreci yazar). Bu adım olmadan servis
+    veritabanına bağlanamaz ve ilk kurulum geri alınır; bağlantı dizesi SQL kimlik doğrulaması
+    kullanıyorsa login'ler atlanır ve o login'in yetkisi kurulumu yapanın sorumluluğundadır.
+11. Güvenlik duvarında LAN portuna (`HealthUrl` portu, varsayılan 8443) Etki Alanı/Özel profilde
+    gelen kuralı açar; Genel profilde bağlantı varsa uyarır.
+12. Updater ile ilk kurulumu yapar (`apply`): paketi doğrular, sürümü açar, servisi başlatır ve
     sağlık kontrolü yapar.
-11. `Restaurant BranchBox UpdateAgent` servisini kurar (`LocalSystem`) ve başlatır.
+13. `Restaurant BranchBox UpdateAgent` servisini kurar (`LocalSystem`) ve başlatır.
 
 Betik tekrar çalıştırılabilir; mevcut kimlik ve ayarları bozmaz.
+
+**Araçlar sürüm paketiyle güncellenmez.** Filo güncellemesi yalnız `releases/<sürüm>`'ü değiştirir;
+`tools/` altındaki bootstrapper, updater ve UpdateAgent ancak bu betik yeniden çalıştırılınca
+yenilenir. Updater'da yapılan bir düzeltmenin (ör. süre sınırları) sahadaki kutulara ulaşması için
+betik güncel dağıtımla yeniden çalıştırılmalıdır.
+
+**İlk kurulumda LAN sertifikası.** Kutunun henüz yönetilen (bkz. §9) ya da elle kurulmuş sertifikası
+yoksa açılışta kendinden imzalı **geçici** bir çift üretir (`identity/lan-cert/bootstrap/`). Bu
+olmasaydı updater'ın `https://127.0.0.1:8443/health` kontrolü TLS kuramaz ve ilk kurulum her zaman
+geri alınırdı; sertifikayı getirecek enrollment ise ancak kutu çalışırken yürür. Geçici çift aday
+sırasında en sondadır: gerçek sertifika geldiği an yeniden başlatmadan onun yerini alır. Bu sürede
+terminal tarayıcıları uyarı gösterir.
 
 ### 7.5 Kurulumdan sonra ne olur?
 
@@ -688,15 +715,21 @@ Servis başlar → Bootstrapper → Kutu uygulaması açılır
 
 ```powershell
 Get-Service "Restaurant BranchBox", "Restaurant BranchBox UpdateAgent"   # ikisi de Running
-Invoke-WebRequest https://127.0.0.1:8443/health -SkipCertificateCheck     # Healthy/Degraded
+curl.exe -k https://127.0.0.1:8443/health                                # Healthy/Degraded
+Get-NetFirewallRule -Name RestaurantBranchBox-Https                      # Enabled: True
 ```
 
 - Bulutta kutu `Enrolled` veya `Active` görünüyor mu?
 - `GET /api/branchbox/status` (kutuda) bulut bağlantısını ve katalog tazeliğini gösteriyor mu?
 - Terminal tarayıcısında `https://<kutu-adı>:8443/app` açılıyor mu?
+- Ürünler bulutta **bu şubede satışa açık** mı? Ürün tanımı kiracı genelindedir ama şubede satış
+  ayrı bir kayıttır; yeni açılan şubenin POS'u aksi hâlde boş gelir.
+- Kutunun hataları olay günlüğünde `.NET Runtime` kaynağındadır (bkz. runbook §1), `Restaurant
+  BranchBox` kaynağı bootstrapper'ındır.
 
 Kaldırma: [`uninstall-service.ps1`](etc/branchbox/uninstall-service.ps1) varsayılan olarak yalnız
-servisi siler, hiçbir dosyaya dokunmaz. `-RemoveApplicationFiles` verilirse yalnız değiştirilebilir
+servisleri ve güvenlik duvarı kuralını siler, hiçbir dosyaya dokunmaz. SQL login'leri ve
+veritabanı da yerinde kalır. `-RemoveApplicationFiles` verilirse yalnız değiştirilebilir
 uygulama dosyalarını siler; veri, kimlik, ayar, yedek ve loglar kalır.
 
 ---

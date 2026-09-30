@@ -63,4 +63,11 @@
       <Folder Include="wwwroot\app\" />
     </ItemGroup>
 
+    <!-- Geliştirme makinesinin kiracı/şube kimlikleri ve yerel yolları sahaya GİTMEZ. Paketteki
+         appsettings.json yalnız ortak varsayılanları taşır; kutuya özel değerler kurulumda
+         config/appsettings.json'dan gelir (bkz. etc/branchbox/branchbox-appsettings.template.json). -->
+    <ItemGroup>
+      <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+
 </Project>

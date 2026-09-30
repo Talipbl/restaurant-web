@@ -1,9 +1,11 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Logging.Abstractions;
 using Restaurant.BranchBox.Security;
+using Restaurant.BranchBox.Security.Certificates;
 using Shouldly;
 using Xunit;
 
@@ -160,6 +162,75 @@ public sealed class BranchBoxCertificate_Tests
         status.DaysUntilExpiry!.Value.ShouldBeLessThan(0);
     }
 
+    /* ========================================
+     * İLK KURULUM: GEÇİCİ SERTİFİKA
+     * ======================================== */
+
+    /// <summary>
+    /// İlk kurulumda hiç sertifika yok: updater'ın TLS üzerinden okuduğu health geçmez ve kurulum
+    /// geri alınırdı. Geçici çift üretilmeli, loopback adlarını taşımalı ve sunulabilmeli.
+    /// </summary>
+    [Fact]
+    public void Without_Any_Certificate_Should_Generate_Servable_Bootstrap_Certificate()
+    {
+        using var fixture = new CertificateFixture();
+        using var provider = fixture.CreateProvider(configurePaths: false, withManagedStore: true);
+
+        provider.EnsureBootstrapCertificate(DateTime.UtcNow).ShouldBeTrue();
+
+        var certificate = provider.SelectCertificate();
+        certificate.ShouldNotBeNull();
+        certificate!.HasPrivateKey.ShouldBeTrue();
+        var san = certificate.Extensions.OfType<X509SubjectAlternativeNameExtension>().Single();
+        san.EnumerateDnsNames().ShouldContain("localhost");
+        san.EnumerateIPAddresses().ShouldContain(System.Net.IPAddress.Loopback);
+        provider.GetStatus(DateTime.UtcNow).State.ShouldBe(BranchBoxCertificateState.Valid);
+    }
+
+    /// <summary>Elle kurulmuş sertifika varsa geçici çift üretilmez; kendinden imzalı onu gölgelemez.</summary>
+    [Fact]
+    public void Configured_Certificate_Should_Prevent_Bootstrap_Certificate()
+    {
+        using var fixture = new CertificateFixture();
+        fixture.WritePem("sube1.gustoerp.com", DateTimeOffset.UtcNow.AddDays(60));
+        using var provider = fixture.CreateProvider(withManagedStore: true);
+
+        provider.EnsureBootstrapCertificate(DateTime.UtcNow).ShouldBeFalse();
+
+        Directory.Exists(fixture.BootstrapDirectory).ShouldBeFalse();
+        provider.SelectCertificate()!.Subject.ShouldContain("sube1.gustoerp.com");
+    }
+
+    /// <summary>
+    /// Geçici çift varken elle kurulmuş sertifika sonradan gelirse, yeniden başlatmadan o sunulur:
+    /// geçici çift aday sırasında en sondadır.
+    /// </summary>
+    [Fact]
+    public void Later_Configured_Certificate_Should_Take_Precedence_Over_Bootstrap()
+    {
+        using var fixture = new CertificateFixture();
+        using var provider = fixture.CreateProvider(withManagedStore: true);
+        provider.EnsureBootstrapCertificate(DateTime.UtcNow).ShouldBeTrue();
+        provider.SelectCertificate()!.Subject.ShouldContain("geçici");
+
+        fixture.WritePem("sube1.gustoerp.com", DateTimeOffset.UtcNow.AddDays(60));
+
+        provider.SelectCertificate()!.Subject.ShouldContain("sube1.gustoerp.com");
+    }
+
+    /// <summary>Servis her açılışta çağırır: geçerli geçici çift yeniden üretilmez, süresi yaklaşınca yenilenir.</summary>
+    [Fact]
+    public void Bootstrap_Certificate_Should_Be_Kept_Until_Near_Expiry()
+    {
+        using var fixture = new CertificateFixture();
+        using var provider = fixture.CreateProvider(configurePaths: false, withManagedStore: true);
+        var now = DateTime.UtcNow;
+
+        provider.EnsureBootstrapCertificate(now).ShouldBeTrue();
+        provider.EnsureBootstrapCertificate(now.AddDays(30)).ShouldBeFalse();
+        provider.EnsureBootstrapCertificate(now.AddYears(2)).ShouldBeTrue();
+    }
+
     private sealed class CertificateFixture : IDisposable
     {
         public CertificateFixture()
@@ -173,6 +244,10 @@ public sealed class BranchBoxCertificate_Tests
         public string CertificatePath => Path.Combine(RootPath, "fullchain.pem");
 
         public string KeyPath => Path.Combine(RootPath, "privkey.pem");
+
+        public string ManagedRootPath => Path.Combine(RootPath, BranchBoxLanCertificateStore.DirectoryName);
+
+        public string BootstrapDirectory => Path.Combine(ManagedRootPath, "bootstrap");
 
         /// <summary>Let's Encrypt'in verdiği biçimde bir PEM çifti üretir.</summary>
         public void WritePem(string subjectName, DateTimeOffset notAfter)
@@ -198,7 +273,8 @@ public sealed class BranchBoxCertificate_Tests
 
         public BranchBoxCertificateProvider CreateProvider(
             bool configurePaths = true,
-            int expiryWarningDays = 14)
+            int expiryWarningDays = 14,
+            bool withManagedStore = false)
         {
             var options = new BranchBoxOptions
             {
@@ -215,7 +291,10 @@ public sealed class BranchBoxCertificate_Tests
 
             return new BranchBoxCertificateProvider(
                 options,
-                NullLogger<BranchBoxCertificateProvider>.Instance);
+                NullLogger<BranchBoxCertificateProvider>.Instance,
+                withManagedStore
+                    ? new BranchBoxLanCertificateStore(ManagedRootPath, NullLogger<BranchBoxLanCertificateStore>.Instance)
+                    : null);
         }
 
         public void Dispose()

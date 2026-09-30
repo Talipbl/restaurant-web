@@ -15,7 +15,20 @@ public sealed class BranchBoxUpdateOptions
 
     public Uri HealthUri { get; init; } = new("https://127.0.0.1:8443/health");
 
+    /// <summary>Servis durdurma/başlatma için.</summary>
     public TimeSpan OperationTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Migration süreci. Yeni açılmış bir sürümün İLK çalıştırması, dosyaları henüz taranmadığı ve
+    /// belleğe hiç yüklenmediği için çok yavaştır: VM kurulum testinde (30 Eylül 2026) aynı komut
+    /// soğukta 126 sn, sıcakta 4 sn sürdü. Eski ortak 2 dakikalık sınır bu yüzden her güncellemeyi
+    /// geri aldırıyordu. Gerçek veride uzun süren şema değişikliği de bu süreye sığmalı; süre dolarsa
+    /// yine güvenli geri dönüş yapılır. UpdateAgent updater'a toplam 2 saat tanır.
+    /// </summary>
+    public TimeSpan MigrationTimeout { get; init; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>Yeni sürümün ilk açılışında aynı ısınma maliyeti olabileceği için ortak sınırdan geniştir.</summary>
+    public TimeSpan HealthTimeout { get; init; } = TimeSpan.FromMinutes(5);
 
     public string RuntimeIdentifier { get; init; } = RuntimeInformation.RuntimeIdentifier;
 

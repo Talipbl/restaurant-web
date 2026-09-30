@@ -39,7 +39,8 @@ public sealed class BranchBoxCertificateProvider : IDisposable
     ///
     /// <para>
     /// bkz. REST-331 Faz 4 - aday sırası: yönetilen <c>current</c> → yönetilen <c>previous</c>
-    /// (geri dönüş) → yapılandırılmış yol (elle kurulmuş sertifika). Yüklenemeyen aday bir
+    /// (geri dönüş) → yapılandırılmış yol (elle kurulmuş sertifika) → ilk kurulumun kendinden
+    /// imzalı geçici çifti (<see cref="EnsureBootstrapCertificate"/>). Yüklenemeyen aday bir
     /// sonrakine düşer; hiçbiri yüklenemezse o an sunulan sertifika korunur.
     /// </para>
     /// </summary>
@@ -135,6 +136,126 @@ public sealed class BranchBoxCertificateProvider : IDisposable
         {
             yield return (_options.CertificatePath!, _options.CertificateKeyPath!);
         }
+
+        if (_managedStore?.GetPair(_managedStore.BootstrapDirectory) is { } bootstrap)
+        {
+            yield return bootstrap;
+        }
+    }
+
+    /// <summary>
+    /// İlk kurulumun kilitlenmesini çözer: hiçbir sertifika adayı yoksa kendinden imzalı geçici bir
+    /// çift üretir (<c>identity/lan-cert/bootstrap/</c>).
+    ///
+    /// <para>
+    /// Sertifikasız kutu TLS veremez; updater'ın <c>https://127.0.0.1:8443/health</c> kontrolü de
+    /// TLS ister. Yani ilk kurulum her zaman "sağlıksız" okunur ve geri alınır — oysa yönetilen
+    /// sertifikayı getirecek olan enrollment ve CSR döngüsü ancak kutu çalışırken yürür. Geçici
+    /// çift bu döngüyü kırar: health TLS üzerinden okunur, kutu buluta kaydolur, yönetilen ya da
+    /// elle kurulmuş sertifika geldiği anda (aday sırasında önde oldukları için) onun yerini alır.
+    /// Terminaller geçici sertifikada tarayıcı uyarısı görür; bu bilinçli, kalıcı çözüm değildir.
+    /// </para>
+    /// <para>
+    /// Başka bir aday varsa hiçbir şey yapmaz: elle kurulmuş ya da yönetilen sertifika hiçbir
+    /// zaman kendinden imzalıyla gölgelenmez. Süresi dolmaya yakın geçici çift yenilenir.
+    /// </para>
+    /// </summary>
+    /// <returns>Yeni bir geçici çift yazıldıysa <c>true</c>.</returns>
+    public bool EnsureBootstrapCertificate(DateTime utcNow)
+    {
+        if (_managedStore == null)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            var bootstrap = _managedStore.GetPair(_managedStore.BootstrapDirectory);
+            var otherCandidate = GetCandidates().Any(candidate =>
+                candidate != bootstrap
+                && File.Exists(candidate.CertificatePath)
+                && File.Exists(candidate.KeyPath));
+            if (otherCandidate)
+            {
+                return false;
+            }
+
+            if (bootstrap is { } existing && !NeedsBootstrapRenewal(existing.CertificatePath, utcNow))
+            {
+                return false;
+            }
+
+            WriteBootstrapPair(_managedStore.BootstrapDirectory, utcNow);
+            _logger.LogWarning(
+                "BranchBox LAN sertifikası yok; kendinden imzalı geçici sertifika üretildi: {Directory}. " +
+                "Terminaller yönetilen ya da elle kurulmuş sertifika gelene kadar tarayıcı uyarısı görür.",
+                _managedStore.BootstrapDirectory);
+            return true;
+        }
+    }
+
+    private bool NeedsBootstrapRenewal(string certificatePath, DateTime utcNow)
+    {
+        try
+        {
+            using var certificate = X509CertificateLoader.LoadCertificateFromFile(certificatePath);
+            return certificate.NotAfter.ToUniversalTime() <= utcNow.AddDays(_options.CertificateExpiryWarningDays);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Çift önce yan dizine yazılır, sonra yeniden adlandırılır: yarım yazılmış bir anahtar ile
+    /// sertifikanın aynı anda aday olarak görülmemesi için (yönetilen döngüdeki staging deseni).
+    /// </summary>
+    private static void WriteBootstrapPair(string directory, DateTime utcNow)
+    {
+        using var key = System.Security.Cryptography.RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=Restaurant BranchBox (geçici)",
+            key,
+            System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddDnsName("localhost");
+        san.AddDnsName(Environment.MachineName);
+        san.AddIpAddress(System.Net.IPAddress.Loopback);
+        san.AddIpAddress(System.Net.IPAddress.IPv6Loopback);
+        request.CertificateExtensions.Add(san.Build());
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(
+            X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment,
+            critical: true));
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(
+            [new System.Security.Cryptography.Oid("1.3.6.1.5.5.7.3.1")],
+            critical: false));
+
+        var notBefore = new DateTimeOffset(utcNow, TimeSpan.Zero).AddMinutes(-5);
+        using var certificate = request.CreateSelfSigned(notBefore, notBefore.AddYears(2));
+
+        var staging = directory + ".tmp";
+        if (Directory.Exists(staging))
+        {
+            Directory.Delete(staging, recursive: true);
+        }
+
+        Directory.CreateDirectory(staging);
+        File.WriteAllText(
+            Path.Combine(staging, Certificates.BranchBoxLanCertificateStore.CertificateFileName),
+            certificate.ExportCertificatePem());
+        File.WriteAllText(
+            Path.Combine(staging, Certificates.BranchBoxLanCertificateStore.KeyFileName),
+            key.ExportPkcs8PrivateKeyPem());
+
+        if (Directory.Exists(directory))
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+
+        Directory.Move(staging, directory);
     }
 
     public BranchBoxCertificateStatus GetStatus(DateTime utcNow)

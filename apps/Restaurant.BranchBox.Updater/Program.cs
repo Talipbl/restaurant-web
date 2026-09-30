@@ -46,6 +46,9 @@ public static class Program
                 case "rollback":
                     return await RollbackAsync(values);
 
+                case "provision-database":
+                    return await ProvisionDatabaseAsync(values);
+
                 default:
                     throw new ArgumentException($"Bilinmeyen komut: {command}.");
             }
@@ -68,9 +71,9 @@ public static class Program
         var journal = new FileUpdateJournal(options.StatePath);
         var service = new WindowsServiceController(options.ServiceName, options.OperationTimeout);
         var database = new SqlServerBranchBoxDatabaseUpdater(options.ConnectionString);
-        var migrator = new ProcessMigrationRunner(options.ConfigPath, options.OperationTimeout);
+        var migrator = new ProcessMigrationRunner(options.RootPath, options.ConfigPath, options.MigrationTimeout);
         var activeRelease = new ActiveReleaseStore(options.ActiveReleasePath);
-        using var health = new HttpBranchBoxHealthProbe(options.HealthUri, options.OperationTimeout);
+        using var health = new HttpBranchBoxHealthProbe(options.HealthUri, options.HealthTimeout);
         var maintenanceGuard = new FileUpdateMaintenanceGuard(options.MaintenancePath);
         var phaseObserver = CreatePhaseObserver(values, options);
 
@@ -116,7 +119,7 @@ public static class Program
         var options = await CreateOptionsAsync(values);
         options.Validate(requireSigningKeys: false);
         await using var updateLock = AcquireUpdateLock(options.RootPath);
-        using var health = new HttpBranchBoxHealthProbe(options.HealthUri, options.OperationTimeout);
+        using var health = new HttpBranchBoxHealthProbe(options.HealthUri, options.HealthTimeout);
 
         var coordinator = new BranchBoxUpdateCoordinator(
             options,
@@ -125,7 +128,7 @@ public static class Program
             new FileUpdateJournal(options.StatePath),
             new WindowsServiceController(options.ServiceName, options.OperationTimeout),
             new SqlServerBranchBoxDatabaseUpdater(options.ConnectionString),
-            new ProcessMigrationRunner(options.ConfigPath, options.OperationTimeout),
+            new ProcessMigrationRunner(options.RootPath, options.ConfigPath, options.MigrationTimeout),
             new ActiveReleaseStore(options.ActiveReleasePath),
             health,
             new FileUpdateMaintenanceGuard(options.MaintenancePath));
@@ -133,6 +136,27 @@ public static class Program
         var state = await coordinator.RollbackAsync();
         Console.WriteLine(
             $"Rollback tamamlandı: {state.TargetVersion} → {state.PreviousVersion} ({state.Phase}).");
+        return 0;
+    }
+
+    /// <summary>
+    /// Kurulum betiğinin ilk <c>apply</c>'dan ÖNCE çağırdığı SQL hazırlığı: veritabanı, servis hesaplarının
+    /// login'leri ve yedek dizini izni. Sırası önemlidir: apply servisi başlatıp health bekler ve servis
+    /// hesabının login'i yoksa ilk kurulum geri alınır.
+    /// </summary>
+    private static async Task<int> ProvisionDatabaseAsync(IReadOnlyDictionary<string, string> values)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new PlatformNotSupportedException("provision-database yalnız Windows kutusunda çalışır.");
+        }
+
+        var options = await CreateOptionsAsync(values);
+        options.Validate(requireSigningKeys: false);
+
+        var provisioner = new SqlServerBranchBoxDatabaseProvisioner(options.ConnectionString);
+        await provisioner.ProvisionAsync(Console.Out);
+        await provisioner.GrantBackupDirectoryAccessAsync(options.BackupsPath, Console.Out);
         return 0;
     }
 
@@ -239,6 +263,7 @@ public static class Program
               verify --package <zip> --keys <anahtar-dizini>
               apply --package <zip> --root <kurulum-kökü> [--keys <anahtar-dizini>] [--health-url <url>] [--pause-after-phase <faz>]
               rollback --root <kurulum-kökü> [--health-url <url>]
+              provision-database --root <kurulum-kökü>
 
             Anahtar dizini manifestteki signingKeyId ile eşleşen <keyId>.pem dosyalarını içerir.
             """);
