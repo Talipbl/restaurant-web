@@ -32,4 +32,5 @@
 - Always: one narrow commit, `scripts/check` green. A second file or a new test means re-triage.
 
 ## Pull requests
-- PR template checklist completed; `scripts/check` green in CI; **merge commit** ile birleştirilir (squash yok).
+- PR template checklist completed; `scripts/check` ve `scripts/doctor --strict` yerelde yeşil ve çıktısı PR
+  açıklamasında (CI otomatik çalışmaz, `docs/decisions/0007`); **merge commit** ile birleştirilir (squash yok).

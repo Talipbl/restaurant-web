@@ -9,9 +9,9 @@
   gösterilir.
 - Testlerin komutu `scripts/test`'tir: `./scripts/test` hepsini (~10 dk), `./scripts/test <ad>` tek
   projeyi çalıştırır (adlar `scripts/test.conf`'ta: `shared`, `order`, `sync`, …).
-- **Kırmızı test birleştirmeden önce hiçbir kapıda otomatik yakalanmaz.** CI'da `tests.yml` tam koşuyu
-  yalnız `development`'a birleştirmeden sonra ve elle tetiklenince çalıştırır; PR'ı bloklamaz. Sevkten
-  önce ilgili test projelerini çalıştırmak, işi yapanın ve doğrulayanın (QA) sorumluluğudur.
+- **Kırmızı test hiçbir kapıda otomatik yakalanmaz.** CI otomatik çalışmaz (`docs/decisions/0007`):
+  `check.yml` ve `tests.yml` yalnız elle tetiklenir. Derlemeyi ve testleri sevkten önce yerelde
+  çalıştırıp çıktısını göstermek, işi yapanın ve doğrulayanın (QA) sorumluluğudur.
 - **Testin gösteremediği kriter, tekrarlanabilir gözlemle kanıtlanır** (komut + çıktı); "build yeşil ve
   kodu okudum" kanıt değildir. Hangi durumların testte görünmediği aşağıda listelidir.
 

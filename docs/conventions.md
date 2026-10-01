@@ -71,9 +71,10 @@ Definition of Done maddesidir.
 ## Enforced by tooling
 - `scripts/check`: tek doğrulama komutu; adımları `scripts/check.conf`'tadır. Yalnız derlemeyi doğrular
   (bulut ve kutu uygulamaları: clean, restore, build); testleri çalıştırmaz (`docs/decisions/0005`).
-- `scripts/test`: bütün test projeleri; adımları `scripts/test.conf`'ta. CI'da `tests.yml` onu
-  `development`'a birleştirmeden sonra çalıştırır.
+- `scripts/test`: bütün test projeleri; adımları `scripts/test.conf`'ta.
+- CI otomatik çalışmaz (`docs/decisions/0007`): `check.yml` ve `tests.yml` yalnız elle tetiklenir.
+  Bu üç komut yerelde çalıştırılır; hiçbirini zorlayan bir kapı yoktur.
 - Mimari testler: `BranchBoxRouteContract_Tests` (kutunun fiilî route tablosu),
   `CloudManagementRouteContract_Tests` (modül başına bulut yüzeyi), `BootstrapSectionRegistry_Tests`
   (başlangıç paketi kapsamı).
-- `scripts/doctor --strict` (CI): spec/plan kapıları.
+- `scripts/doctor --strict`: spec/plan kapıları (PR açmadan önce yerelde).

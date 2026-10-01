@@ -1,8 +1,8 @@
 name: check
+# Otomatik tetikleyici YOK (karar: docs/decisions/0007): PR ya da push bu iş akışını başlatmaz.
+# Yalnız elle çalışır (Actions sekmesi → check → Run workflow).
 on:
-  pull_request:
-  push:
-    branches: [development]
+  workflow_dispatch:
 
 jobs:
   doctor:
