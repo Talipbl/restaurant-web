@@ -30,7 +30,7 @@ namespace Restaurant.Products.Dtos
 
         public int DisplayOrder { get; set; }
 
-        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği.</summary>
+        /// <summary>Ürün satıldığıda stoktan ne düşeceğini belirler.</summary>
         public ProductStockMode StockMode { get; set; }
 
         /// <summary>Yalnızca StockMode=DirectStockLink iken zorunlu.</summary>
@@ -44,7 +44,6 @@ namespace Restaurant.Products.Dtos
         [StringLength(10)]
         public string? StockUnitCode { get; set; }
 
-        /// <summary>bkz. REST-181 - kategori varsayılanını geçersiz kılar. Boşsa ProductCategory.TaxRate, o da boşsa ProductSettings.DefaultTaxRatePercentage kullanılır.</summary>
         [Range(0, 100)]
         public decimal? TaxRate { get; set; }
     }

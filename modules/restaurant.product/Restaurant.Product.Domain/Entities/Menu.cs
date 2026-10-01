@@ -12,13 +12,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-184 - zaman/gün/şube/kanal bazlı ürün gruplandırması (ör. "Kahvaltı Menüsü",
-    /// "Öğle Menüsü"). Tenant-geneli PAYLAŞILAN master data - ModifierGroup İLE AYNI desen (Code
-    /// tenant-scoped unique). Şube/kanal geçerliliği Recipe.OrganizationUnits İLE AYNI "boş =
-    /// kısıtsız, dolu = yalnızca listelenenler" felsefesiyle owned koleksiyonlarda tutulur -
-    /// ModifierOptionOrganizationUnit'in AKSİNE IMultiOrganizationUnit DEĞİL, salt veri (ambient
-    /// OU filtresi karmaşası yok). Hangi ProductVariant'ların bu menüde olduğu MenuItem (bağımsız
-    /// aggregate, ProductModifierGroupAssignment İLE AYNI desen) üzerinden ayrıca tutulur.
+    /// Belirli zaman, gün, şube ve satış kanallarına göre ürün gruplandırmalarını temsil eder. Tenant genelinde tanımlanan paylaşımlı ana veridir.
     /// </summary>
     public class Menu : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
@@ -26,7 +20,7 @@ namespace Restaurant.Products.Entities
 
         public string Code { get; private set; }
 
-        /// <summary>null ise (EndTime de null) saat kısıtı yok - gün eşleşiyorsa gün boyu geçerli.</summary>
+        /// <summary>Menünün geçerli olduğu başlangıç saati. Boş ise saat kısıtı yoktur.</summary>
         public TimeOnly? StartTime { get; private set; }
 
         public TimeOnly? EndTime { get; private set; }
@@ -37,10 +31,10 @@ namespace Restaurant.Products.Entities
 
         public int DisplayOrder { get; private set; }
 
-        /// <summary>Boş = tenant geneli (tüm şubelerde geçerli); dolu ise yalnızca listelenen şube(ler)de - bkz. IsTenantWide/IsAvailableIn.</summary>
+        /// <summary>Menünün geçerli olduğu şubeler. Boş ise tüm şubelerde geçerlidir.</summary>
         public List<MenuOrganizationUnit> OrganizationUnits { get; private set; }
 
-        /// <summary>Boş = tüm kanallarda geçerli; dolu ise yalnızca listelenen kanal(lar)da - bkz. AppliesToAllChannels/IsAvailableForChannel.</summary>
+        /// <summary>Menünün geçerli olduğu satış kanalları. Boş ise tüm kanallarda geçerlidir.</summary>
         public List<MenuSalesChannel> SalesChannels { get; private set; }
 
         public Guid? TenantId { get; private set; }
@@ -92,7 +86,9 @@ namespace Restaurant.Products.Entities
             IsActive = false;
         }
 
-        /// <summary>start/end: ikisi de null (saat kısıtı yok) VEYA ikisi de dolu olmalı - DirectStockLink'in 3-alan-birlikte kuralıyla AYNI ruhta.</summary>
+        /// <summary>
+        /// Menünün saat ve gün geçerlilik takvimini belirler. Başlangıç ve bitiş saatleri birlikte belirtilmeli ya da boş bırakılmalıdır.
+        /// </summary>
         public void SetSchedule(TimeOnly? startTime, TimeOnly? endTime, MenuDaysOfWeek applicableDays)
         {
             if (startTime.HasValue != endTime.HasValue)
@@ -140,9 +136,7 @@ namespace Restaurant.Products.Entities
         }
 
         /// <summary>
-        /// Menü verilen zamanda (gün + saat penceresi) geçerli mi? Saat penceresi gece yarısını
-        /// aşabilir (ör. 22:00-02:00) - bu durumda "başlangıçtan sonra VEYA bitişten önce" mantığı
-        /// kullanılır.
+        /// Belirtilen tarih ve saatte menünün geçerli olup olmadığını kontrol eder. Gece yarısını aşan saat pencerelerini de destekler.
         /// </summary>
         public bool IsValidAt(DateTime at)
         {

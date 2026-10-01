@@ -11,6 +11,7 @@ namespace Restaurant.Products;
 [DependsOn(
     typeof(InventoryHttpApiModule),
     typeof(ProductApplicationContractsModule),
+    typeof(ProductBranchBoxHttpApiModule),
     typeof(AbpAspNetCoreMvcModule)
 )]
 public class ProductHttpApiModule : AbpModule

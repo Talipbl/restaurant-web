@@ -5,9 +5,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-183 - Product ile paylaşılan master data olan ModifierGroup arasındaki atama
-    /// (join). ProductOrganizationUnit'in şube-atama deseniyle AYNI - bir ModifierGroup birden
-    /// fazla ürüne atanabilir, bir ürün birden fazla ModifierGroup'a sahip olabilir (M:N).
+    /// Ürün ile seçenek grubu arasındaki çoka çok ilişkiyi temsil eder. Bir ürünün hangi seçenek gruplarına sahip olduğunu ve bunların görüntülenme sırasını belirler.
     /// </summary>
     public class ProductModifierGroupAssignment : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

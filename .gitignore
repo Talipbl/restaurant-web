@@ -153,7 +153,7 @@ PublishScripts/
 # NuGet Packages
 *.nupkg
 # The packages folder can be ignored because of Package Restore
-**/packages/*
+/packages/
 # except build/, which is used as an MSBuild target.
 !**/packages/build/
 # Uncomment if necessary however generally it will be regenerated when needed
@@ -255,7 +255,7 @@ paket-files/
 **/.abpstudio/
 
 # Web
-Restaurant.Web/Logs/*
+apps/Restaurant.Web/Logs/*
 
 *.db
 *.db-shm
@@ -267,9 +267,8 @@ Restaurant.Web/Logs/*
 # React (restaurant-web-ui) build çıktısı buraya kopyalanıyor/deploy
 # ediliyor; derlenmiş varlık repoya commit'lenmez, FED-159 pipeline'ı her build'de üretir.
 Restaurant.Web/wwwroot/app/
-
-# Api dokümantasyonu (Swashbuckle) build çıktısı buraya kopyalanıyor/deploy
-docs
+apps/Restaurant.Web/wwwroot/app/
+apps/Restaurant.BranchBox/wwwroot/app/
 
 # mkcert ile üretilen dev sertifikası + anahtarı, o makinenin yerel
 # mkcert CA'sına bağlı; başka bir geliştiricide işe yaramaz (openiddict.pfx'in aksine, bu

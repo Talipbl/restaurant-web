@@ -1,0 +1,143 @@
+using Restaurant.Inventory.Entities;
+using Restaurant.Shared.Organizations;
+using Restaurant.Sync.Bootstrap;
+using Restaurant.Sync.Bootstrap.Payloads;
+using Restaurant.Sync.Definition;
+using Restaurant.Sync.Dtos;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Volo.Abp;
+using Volo.Abp.Data;
+using Volo.Abp.DependencyInjection;
+using Volo.Abp.Domain.Repositories;
+
+namespace Restaurant.Sync.Runtime;
+
+/// <summary>
+/// REST-327 tanım aynasını uygular. Yalnız IngredientDefinition ve Recipe ailelerine yazar;
+/// Ingredient bakiyesi, lotlar ve stok hareketleri bu sınıfın bağımlılıklarında dahi yoktur.
+/// </summary>
+public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientDependency
+{
+    private readonly RowSectionImporter _importer;
+    private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
+    private readonly IRepository<Restaurant.Recipes.Recipe, Guid> _recipeRepository;
+    private readonly IDataFilter _dataFilter;
+    private readonly DefinitionSyncOptions _options;
+
+    public DefinitionSnapshotApplier(
+        RowSectionImporter importer,
+        IRepository<IngredientDefinition, Guid> definitionRepository,
+        IRepository<Restaurant.Recipes.Recipe, Guid> recipeRepository,
+        IDataFilter dataFilter,
+        Microsoft.Extensions.Options.IOptions<DefinitionSyncOptions> options)
+    {
+        _importer = importer;
+        _definitionRepository = definitionRepository;
+        _recipeRepository = recipeRepository;
+        _dataFilter = dataFilter;
+        _options = options.Value;
+    }
+
+    public async Task<int> ApplyAsync(
+        DefinitionSnapshotContentDto snapshot,
+        Guid branchBoxId,
+        CancellationToken cancellationToken = default)
+    {
+        var byName = snapshot.Sections.ToDictionary(x => x.Name, StringComparer.Ordinal);
+        var ingredients = GetRequired(byName, DefinitionSyncConsts.IngredientsSection);
+        var recipes = GetRequired(byName, DefinitionSyncConsts.RecipesSection);
+        var context = new BootstrapImportContext(
+            Guid.NewGuid(), Guid.NewGuid(), branchBoxId, _options.TenantId, _options.OrganizationUnitId);
+
+        var applied = 0L;
+        applied += await ImportAndVerifyAsync(ingredients, context, cancellationToken);
+        applied += await ImportAndVerifyAsync(recipes, context, cancellationToken);
+
+        // Full mirror'da kapsamdan çıkan kök, yeni satışta görünmemelidir. Fiziksel silme yok:
+        // geçmiş sipariş ve RecipeVersion zinciri okunabilir kalır.
+        using (_dataFilter.Disable<ISoftDelete>())
+        using (_dataFilter.Disable<IMultiOrganizationUnit>())
+        {
+            applied += await SoftDeleteMissingAsync(
+                _definitionRepository,
+                ReadRootIds(ingredients.Content, typeof(IngredientDefinition)),
+                cancellationToken);
+            applied += await SoftDeleteMissingAsync(
+                _recipeRepository,
+                ReadRootIds(recipes.Content, typeof(Restaurant.Recipes.Recipe)),
+                cancellationToken);
+        }
+
+        return checked((int)applied);
+    }
+
+    private async Task<long> ImportAndVerifyAsync(
+        DefinitionSnapshotSectionDto section,
+        BootstrapImportContext context,
+        CancellationToken cancellationToken)
+    {
+        var applied = await _importer.ImportAsync(section.Name, context, section.Content, cancellationToken);
+
+        if (applied != section.RecordCount)
+        {
+            throw new BusinessException(SyncErrorCodes.BootstrapRecordCountMismatch)
+                .WithData("Section", section.Name)
+                .WithData("Expected", section.RecordCount)
+                .WithData("Actual", applied);
+        }
+
+        return applied;
+    }
+
+    private static DefinitionSnapshotSectionDto GetRequired(
+        IReadOnlyDictionary<string, DefinitionSnapshotSectionDto> sections,
+        string name)
+    {
+        if (!sections.TryGetValue(name, out var section))
+        {
+            throw new BusinessException(SyncErrorCodes.DefinitionSectionMissing)
+                .WithData("Section", name);
+        }
+
+        return section;
+    }
+
+    private static HashSet<Guid> ReadRootIds(byte[] bytes, Type entityType)
+    {
+        var content = JsonSerializer.Deserialize<BootstrapSectionContent>(bytes, BootstrapJson.Options)
+            ?? throw new BusinessException(SyncErrorCodes.DefinitionHashMismatch);
+
+        if (!content.Entities.TryGetValue(entityType.FullName!, out var rows))
+        {
+            return new HashSet<Guid>();
+        }
+
+        return rows
+            .Where(x => x.Values.TryGetValue("Id", out _))
+            .Select(x => x.Values["Id"].GetGuid())
+            .ToHashSet();
+    }
+
+    private static async Task<int> SoftDeleteMissingAsync<TEntity>(
+        IRepository<TEntity, Guid> repository,
+        HashSet<Guid> incomingIds,
+        CancellationToken cancellationToken)
+        where TEntity : class, Volo.Abp.Domain.Entities.IEntity<Guid>, ISoftDelete
+    {
+        var local = await repository.GetListAsync(
+            includeDetails: true, cancellationToken: cancellationToken);
+        var stale = local.Where(x => !x.IsDeleted && !incomingIds.Contains(x.Id)).ToList();
+
+        foreach (var entity in stale)
+        {
+            await repository.DeleteAsync(entity, autoSave: true, cancellationToken);
+        }
+
+        return stale.Count;
+    }
+}

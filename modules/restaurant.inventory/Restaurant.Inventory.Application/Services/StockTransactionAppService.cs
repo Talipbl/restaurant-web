@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.StockTransactionDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Sync;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -65,6 +66,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransactions.Create)]
+        [SyncCommand("CreateStockTransaction", "StockTransactionBatch", AggregateIdFromResult = true)]
         public async Task<List<StockTransactionDto>> CreateAsync(CreateStockTransactionDto input)
         {
             if (!Enum.IsDefined(typeof(StockTransactionType), input.Type))

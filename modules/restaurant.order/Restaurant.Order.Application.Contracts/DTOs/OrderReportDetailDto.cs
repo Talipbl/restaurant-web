@@ -29,6 +29,12 @@ namespace Restaurant.Order.Dtos
 
         public Guid OrganizationUnitId { get; set; }
 
+        public Guid? OwnerOrganizationUnitId { get; set; }
+
+        public DateTime? OwnershipAcquiredAt { get; set; }
+
+        public long OwnershipVersion { get; set; }
+
         public DateTime OpenedAt { get; set; }
 
         public DateTime? ClosedAt { get; set; }

@@ -7,7 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Products.Services
 {
     /// <summary>
-    /// bkz. REST-185 - Campaign'lerin (paylaşılan master data) CRUD'u. IMenusAppService İLE AYNI iskelet.
+    /// Şube kampanya verilerini yönetmek için uygulama servisi arayüzü.
     /// </summary>
     public interface ICampaignsAppService : IApplicationService
     {

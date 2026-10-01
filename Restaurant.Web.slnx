@@ -1,14 +1,57 @@
 <Solution>
     <Folder Name="/apps/">
-        <Project Path="Restaurant.Web/Restaurant.Web.csproj" />
+        <Project Path="apps/Restaurant.Web/Restaurant.Web.csproj" />
+        <Project Path="apps/Restaurant.BranchBox/Restaurant.BranchBox.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.Bootstrapper/Restaurant.BranchBox.Bootstrapper.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.Bootstrapper.Tests/Restaurant.BranchBox.Bootstrapper.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
+        <Project Path="apps/Restaurant.BranchBox.Updater/Restaurant.BranchBox.Updater.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.Updater.Tests/Restaurant.BranchBox.Updater.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
+        <Project Path="apps/Restaurant.BranchBox.UpdateAgent/Restaurant.BranchBox.UpdateAgent.csproj" />
+        <Project Path="apps/Restaurant.BranchBox.UpdateAgent.Tests/Restaurant.BranchBox.UpdateAgent.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
+        <Project Path="apps/Restaurant.BranchBox.Tests/Restaurant.BranchBox.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
     </Folder>
     <Folder Name="/modules/" />
+    <Folder Name="/modules/device/">
+        <Project Path="modules/restaurant.device/Restaurant.Device.Application.Contracts/Restaurant.Device.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.BranchBox/Restaurant.Device.BranchBox.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Application/Restaurant.Device.Application.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Domain.Shared/Restaurant.Device.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Domain/Restaurant.Device.Domain.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Certificates/Restaurant.Device.Certificates.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.EntityFrameworkCore/Restaurant.Device.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.HttpApi/Restaurant.Device.HttpApi.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Packaging/Restaurant.Device.Packaging.csproj" />
+        <Project Path="modules/restaurant.device/Restaurant.Device.Tests/Restaurant.Device.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
+    </Folder>
+    <Folder Name="/modules/sync/">
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Application.Contracts/Restaurant.Sync.Application.Contracts.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.BranchBox/Restaurant.Sync.BranchBox.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Application/Restaurant.Sync.Application.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Domain.Shared/Restaurant.Sync.Domain.Shared.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Domain/Restaurant.Sync.Domain.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.EntityFrameworkCore/Restaurant.Sync.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.HttpApi/Restaurant.Sync.HttpApi.csproj" />
+        <Project Path="modules/restaurant.sync/Restaurant.Sync.Tests/Restaurant.Sync.Tests.csproj">
+            <Build Solution="Debug|*" Project="false" />
+        </Project>
+    </Folder>
     <Folder Name="/modules/product/">
         <Project Path="modules/restaurant.product/Restaurant.Product.Application.Contracts/Restaurant.Product.Application.Contracts.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Application/Restaurant.Product.Application.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Domain.Shared/Restaurant.Product.Domain.Shared.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Domain/Restaurant.Product.Domain.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.EntityFrameworkCore/Restaurant.Product.EntityFrameworkCore.csproj" />
+        <Project Path="modules/restaurant.product/Restaurant.Product.BranchBox.HttpApi/Restaurant.Product.BranchBox.HttpApi.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.HttpApi/Restaurant.Product.HttpApi.csproj" />
         <Project Path="modules/restaurant.product/Restaurant.Product.Tests/Restaurant.Product.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
@@ -20,7 +63,8 @@
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Domain.Shared/Restaurant.Recipe.Domain.Shared.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Domain/Restaurant.Recipe.Domain.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.csproj" />
-        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
+        <Project Path="modules/restaurant.recipe/Restaurant.Recipe.BranchBox.HttpApi/Restaurant.Recipe.BranchBox.HttpApi.csproj" />
+	    <Project Path="modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
         <Project Path="modules/restaurant.recipe/Restaurant.Recipe.Tests/Restaurant.Recipe.Tests.csproj">
             <Build Solution="Debug|*" Project="false" />
         </Project>
@@ -31,6 +75,7 @@
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Domain.Shared/Restaurant.Inventory.Domain.Shared.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Domain/Restaurant.Inventory.Domain.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.EntityFrameworkCore/Restaurant.Inventory.EntityFrameworkCore.csproj" />
+	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.BranchBox.HttpApi/Restaurant.Inventory.BranchBox.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.HttpApi/Restaurant.Inventory.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.inventory/Restaurant.Inventory.Tests/Restaurant.Inventory.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
@@ -42,6 +87,7 @@
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Domain.Shared/Restaurant.Order.Domain.Shared.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Domain/Restaurant.Order.Domain.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.EntityFrameworkCore/Restaurant.Order.EntityFrameworkCore.csproj" />
+	    <Project Path="modules/restaurant.order/Restaurant.Order.BranchBox.HttpApi/Restaurant.Order.BranchBox.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.HttpApi/Restaurant.Order.HttpApi.csproj" />
 	    <Project Path="modules/restaurant.order/Restaurant.Order.Tests/Restaurant.Order.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
@@ -55,8 +101,13 @@
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Domain/Restaurant.Shared.Domain.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.EntityFrameworkCore/Restaurant.Shared.EntityFrameworkCore.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.HttpApi/Restaurant.Shared.HttpApi.csproj" />
+	    <Project Path="modules/restaurant.shared/Restaurant.Shared.BranchBox.HttpApi/Restaurant.Shared.BranchBox.HttpApi.csproj" />
+	    <Project Path="modules/restaurant.shared/Restaurant.Shared.AspNetCore/Restaurant.Shared.AspNetCore.csproj" />
 	    <Project Path="modules/restaurant.shared/Restaurant.Shared.Tests/Restaurant.Shared.Tests.csproj">
 	        <Build Solution="Debug|*" Project="false" />
 	    </Project>
 	</Folder>
+    <Folder Name="/persistence/">
+        <Project Path="persistence/Restaurant.Persistence/Restaurant.Persistence.csproj" />
+    </Folder>
 </Solution>

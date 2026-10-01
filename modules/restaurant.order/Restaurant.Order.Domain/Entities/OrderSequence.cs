@@ -4,15 +4,25 @@ using Volo.Abp.Domain.Entities.Auditing;
 namespace Restaurant.Order.Entities
 {
     /// <summary>
-    /// Şube + gün bazlı sipariş numarası sayacı. Bir (OrganizationUnitId, SequenceDate) çifti için
-    /// tek satır olur (bkz. OrderDbContextModelCreatingExtensions'daki unique index). Sıradaki
-    /// numara isteği eşzamanlı geldiğinde OrderManager, AggregateRoot'un otomatik ConcurrencyStamp'ı
-    /// üzerinden optimistic concurrency ile çakışmayı yakalayıp yeniden dener (bkz. InventoryManager
-    /// ile aynı desen).
+    /// bkz. REST-294 / REST-308 - şube + terminal + gün bazlı sipariş numarası sayacı.
+    ///
+    /// Bir (OrganizationUnitId, TerminalId, SequenceDate) üçlüsü için tek satır olur (bkz.
+    /// OrderDbContextModelCreatingExtensions'daki unique index). Terminal başına ayrı sayaç
+    /// tutulmasının sebebi offline çalışmadır: kutu, merkezî bir sayaca ulaşamadan numara
+    /// üretebilmelidir ve iki terminal aynı anda numara üretirken çakışmamalıdır.
+    ///
+    /// <see cref="TerminalId"/> bulut tarafında <c>null</c>'dır — bulutta sipariş bir terminale
+    /// bağlı değildir ve tek yazar zaten buluttur. Null'lar tek bir sayaç satırında toplanır.
+    ///
+    /// <b>Numara boşluksuzdur.</b> Sayaç artışı ile siparişin kaydı aynı Unit of Work içinde
+    /// olur; sipariş kaydedilmezse sayaç da artmış olmaz.
     /// </summary>
     public class OrderSequence : CreationAuditedAggregateRoot<Guid>
     {
         public Guid OrganizationUnitId { get; private set; }
+
+        /// <summary>Siparişi açan terminal; bulutta <c>null</c>.</summary>
+        public Guid? TerminalId { get; private set; }
 
         /// <summary>
         /// Saat bileşeni olmadan, günün başlangıcına normalize edilmiş tarih.
@@ -23,11 +33,16 @@ namespace Restaurant.Order.Entities
 
         protected OrderSequence() { }
 
-        public OrderSequence(Guid id, Guid organizationUnitId, DateTime sequenceDate) : base(id)
+        public OrderSequence(Guid id, Guid organizationUnitId, Guid? terminalId, DateTime sequenceDate) : base(id)
         {
             OrganizationUnitId = organizationUnitId;
+            TerminalId = terminalId;
             SequenceDate = sequenceDate.Date;
-            LastNumber = 1;
+
+            // SIFIRDAN başlar: ilk GetNext() 1 döner. Önceki sürüm 1'den başlayıp GetNext()
+            // içinde önce artırdığı için günün ilk siparişi 2 numarasını alıyordu (REST-308'in
+            // yan bulgusu). Sayaç hiç kullanılmadığından veri düzeltmesi gerekmedi.
+            LastNumber = 0;
         }
 
         /// <summary>

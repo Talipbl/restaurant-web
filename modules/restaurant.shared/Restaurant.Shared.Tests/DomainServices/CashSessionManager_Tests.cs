@@ -103,6 +103,44 @@ public class CashSessionManager_Tests : SharedIntegrationTestBase
     }
 
     [Fact]
+    public async Task CloseSessionAsync_Should_Freeze_Calculation_Inputs_And_Compute_ExpectedCash()
+    {
+        var ouId = Guid.NewGuid();
+        var cashierId = Guid.NewGuid();
+        var calculation = new CashSessionClosingCalculation(
+            CashAmount: 300m,
+            CardAmount: 125m,
+            MealCardAmount: 40m,
+            OtherAmount: 10m,
+            CashTipTotal: 25m,
+            CashInMovementsTotal: 50m,
+            CashOutMovementsTotal: 20m,
+            TipsCountTowardCash: true);
+
+        CashSession session = null!;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            session = await _manager.OpenSessionAsync(ouId, cashierId, 100m, cashierId, DateTime.UtcNow);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _manager.CloseSessionAsync(session.Id, 440m, calculation, cashierId, DateTime.UtcNow);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var closed = await _manager.GetSessionAsync(session.Id);
+            var frozen = closed.GetClosingCalculation();
+
+            closed.ExpectedCash.ShouldBe(455m);
+            closed.Difference.ShouldBe(-15m);
+            frozen.ShouldNotBeNull();
+            frozen.ShouldBe(calculation);
+        });
+    }
+
+    [Fact]
     public async Task CloseSessionAsync_Should_Throw_When_Already_Closed()
     {
         var ouId = Guid.NewGuid();

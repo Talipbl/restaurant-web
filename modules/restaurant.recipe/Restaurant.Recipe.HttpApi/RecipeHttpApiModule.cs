@@ -9,6 +9,7 @@ namespace Restaurant.Recipes;
 
 [DependsOn(
     typeof(RecipeApplicationContractsModule),
+    typeof(RecipeBranchBoxHttpApiModule),
     typeof(AbpAspNetCoreMvcModule)
 )]
 public class RecipeHttpApiModule : AbpModule

@@ -29,6 +29,9 @@ namespace Restaurant.Order
             /// <summary>bkz. REST-204 - sipariş toplamına indirim uygulama (satırlara pro-rata dağıtılır).</summary>
             public const string ApplyDiscount = Default + ".ApplyDiscount";
 
+            /// <summary>REST-295 - sipariş yazma sahipliğini açık ve audit'li biçimde devretme.</summary>
+            public const string TransferOwnership = Default + ".TransferOwnership";
+
             /// <summary>bkz. REST-185 - indirimin kâr marjına etkisini (net fiyat üzerinden) raporlama.</summary>
             public const string ViewDiscountMarginReport = Default + ".ViewDiscountMarginReport";
 

@@ -7,8 +7,18 @@ using Volo.Abp.Modularity;
 
 namespace Restaurant.Shared;
 
+/// <summary>
+/// Shared modülünün BULUT tarafı HTTP yüzeyi: kiracı yönetimi, onboarding, şube ağacı, parola,
+/// denetim kayıtları ve raporlar. Şube kutusunda sunulabilen uç noktalar ayrı bir projededir
+/// (<see cref="SharedBranchBoxHttpApiModule"/>) ve buradan DependsOn ile gelir — bulut host'u tek
+/// referansla ikisini de alır, kutu ise yalnızca kendi dilimini referanslar.
+///
+/// Buraya eklenen bir controller kutuya SIZMAZ. Kutuda görünmesi gereken bir uç nokta varsa
+/// bilinçli olarak diğer projeye eklenir.
+/// </summary>
 [DependsOn(
     typeof(SharedApplicationContractsModule),
+    typeof(SharedBranchBoxHttpApiModule),
     typeof(AbpAspNetCoreMvcModule)
 )]
 public class SharedHttpApiModule : AbpModule

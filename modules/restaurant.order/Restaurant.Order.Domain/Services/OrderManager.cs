@@ -4,7 +4,9 @@ using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
+using Restaurant.Shared.Data;
 using Restaurant.Shared.Enums;
+using Restaurant.Shared.Authority;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -53,6 +55,10 @@ namespace Restaurant.Order.Services
         private readonly ISettingProvider _settingProvider;
         private readonly IBranchOperationGuard _branchOperationGuard;
         private readonly IBusinessDayGuard _businessDayGuard;
+        private readonly IWriteAuthorityContext _writeAuthorityContext;
+        private readonly ICurrentTerminal _currentTerminal;
+        private readonly IOrderSequenceRepository _orderSequenceRepository;
+        private readonly ICatalogVersionProvider _catalogVersionProvider;
 
         public OrderManager(
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
@@ -72,7 +78,11 @@ namespace Restaurant.Order.Services
             IDataFilter dataFilter,
             ISettingProvider settingProvider,
             IBranchOperationGuard branchOperationGuard,
-            IBusinessDayGuard businessDayGuard)
+            IBusinessDayGuard businessDayGuard,
+            IWriteAuthorityContext writeAuthorityContext,
+            ICatalogVersionProvider catalogVersionProvider,
+            ICurrentTerminal currentTerminal,
+            IOrderSequenceRepository orderSequenceRepository)
         {
             _organizationUnitRepository = organizationUnitRepository;
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
@@ -92,6 +102,10 @@ namespace Restaurant.Order.Services
             _settingProvider = settingProvider;
             _branchOperationGuard = branchOperationGuard;
             _businessDayGuard = businessDayGuard;
+            _writeAuthorityContext = writeAuthorityContext;
+            _catalogVersionProvider = catalogVersionProvider;
+            _currentTerminal = currentTerminal;
+            _orderSequenceRepository = orderSequenceRepository;
         }
 
         /// <summary>
@@ -112,8 +126,39 @@ namespace Restaurant.Order.Services
             // bkz. REST-215 - iş günü açık değilken satış (yeni sipariş) yapılamaz.
             await _businessDayGuard.EnsureDayOpenAsync(organizationUnitId);
 
-            var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
-            var order = new Entities.Order(GuidGenerator.Create(), organizationUnitId, orderNumber, serviceType, tableId, salesChannel);
+            var replay = Restaurant.Shared.Sync.ReplayContext.Operation;
+            var orderNumber = replay?.SourceResult.GetProperty("orderNumber").GetString()
+                ?? await GenerateOrderNumberAsync(organizationUnitId);
+            var order = new Entities.Order(
+                replay?.AggregateId ?? GuidGenerator.Create(),
+                organizationUnitId,
+                orderNumber,
+                serviceType,
+                tableId,
+                salesChannel,
+                // bkz. REST-294 - numarayı üreten terminal siparişe de yazılır; numara sonradan
+                // değişse bile siparişin hangi terminalde açıldığı izlenebilir kalır.
+                ResolveTerminalId());
+
+            // bkz. REST-296 - sipariş, açıldığı andaki katalog sürümüyle damgalanır. Kutuda bu
+            // "hangi kopyayla fiyatladım" bilgisidir; bulutta null kalır.
+            order.StampCatalogVersion(replay != null && replay.SourceResult.TryGetProperty("catalogVersion", out var stamp)
+                && stamp.ValueKind == System.Text.Json.JsonValueKind.String
+                ? stamp.GetDateTime() : await _catalogVersionProvider.GetCurrentVersionAsync());
+            if (replay != null) order.CreationTime = replay.OccurredAt;
+
+            var authority = _writeAuthorityContext.Current;
+            if (authority.Kind == WriteAuthorityKind.Branch)
+            {
+                if (authority.OrganizationUnitId != organizationUnitId)
+                {
+                    throw new BusinessException(OrderErrorCodes.OrderWriteAuthorityMismatch)
+                        .WithData("OrderOrganizationUnitId", organizationUnitId)
+                        .WithData("CurrentOrganizationUnitId", authority.OrganizationUnitId);
+                }
+
+                order.AcquireOwnership(organizationUnitId, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock), expectedVersion: 0);
+            }
 
             if (serviceType == ServiceType.DineIn)
             {
@@ -167,7 +212,7 @@ namespace Restaurant.Order.Services
         /// </summary>
         public virtual async Task CloseOrderAsync(Entities.Order order)
         {
-            order.Close(Clock.Now);
+            order.Close(Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             await ReleaseTableIfNeededAsync(order);
         }
 
@@ -184,7 +229,7 @@ namespace Restaurant.Order.Services
                 .Where(l => l.FiredAt != null && NonTerminalLineStatuses.Contains(l.Status))
                 .ToList();
 
-            order.Cancel(wasteReason, wasteReasonNote, Clock.Now);
+            order.Cancel(wasteReason, wasteReasonNote, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             await ReleaseTableIfNeededAsync(order);
 
             return linesBecomingWaste;
@@ -249,7 +294,7 @@ namespace Restaurant.Order.Services
             }
 
             var menus = await _menuRepository.GetListAsync(m => menuIds.Contains(m.Id) && m.IsActive, includeDetails: true);
-            var now = Clock.Now;
+            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
 
             var isOnValidMenu = menus.Any(m =>
                 m.IsAvailableIn(organizationUnitId) && m.IsAvailableForChannel(salesChannel) && m.IsValidAt(now));
@@ -288,7 +333,7 @@ namespace Restaurant.Order.Services
                 return;
             }
 
-            var now = Clock.Now;
+            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
             var activeCampaigns = (await _campaignRepository.GetListAsync(c => c.IsActive, includeDetails: true))
                 .Where(c => c.IsAvailableIn(order.OrganizationUnitId) && c.IsAvailableForChannel(order.SalesChannel) && c.IsValidAt(now))
                 .OrderBy(c => c.DisplayOrder)
@@ -362,7 +407,7 @@ namespace Restaurant.Order.Services
 
         /// <summary>
         /// bkz. REST-183 - seçili modifier opsiyonlarını ürüne atanmış AKTİF gruplara/opsiyonlara
-        /// göre doğrular (zorunlu grup atlanmışsa/single-select grupta birden fazla seçim varsa/
+        /// göre doğrular (listede KOPYA varsa/zorunlu grup atlanmışsa/single-select grupta birden fazla seçim varsa/
         /// opsiyon bu ürüne ait değilse ya da BU ŞUBEDE satışa açık değilse hata) ve Name+ExtraCharge'ı
         /// O ANDAKİ değerlerinden DONDURUP OrderLineModifierSelection listesi olarak döner (UnitPrice/
         /// UnitCost/TaxRate ile AYNI freeze-at-add-time deseni).
@@ -374,6 +419,22 @@ namespace Restaurant.Order.Services
         private async Task<List<OrderLineModifierSelection>> ResolveModifierSelectionsAsync(
             Guid productId, Guid organizationUnitId, List<Guid> selectedOptionIds)
         {
+            // Aynı opsiyonun iki kez gönderilmesi bilinçli bir "x2" DEĞİL: modelde adet kavramı yok
+            // (ModifierGroup yalnız IsRequired + SelectionType taşır), ek ücret iki kez toplanırken
+            // (bkz. OrderLine.ModifierChargeAmount) stok tarafı kümeyle çalıştığı için bir kez düşer
+            // (bkz. ProductConsumptionResolver.ApplyModifierIngredientDeltasAsync) ve aşağıdaki grup
+            // doğrulaması TEKİL opsiyon saydığı için Single grup koruması da delinirdi. Sessizce
+            // tekilleştirmek yerine reddediliyor - istemci hatası görünür kalsın.
+            var duplicateOptionId = selectedOptionIds
+                .GroupBy(id => id)
+                .FirstOrDefault(g => g.Count() > 1)?.Key;
+
+            if (duplicateOptionId.HasValue)
+            {
+                throw new BusinessException(OrderErrorCodes.DuplicateModifierOptionSelected)
+                    .WithData("ModifierOptionId", duplicateOptionId.Value);
+            }
+
             var assignedGroupIds = (await _productModifierGroupAssignmentRepository.GetListAsync(
                 a => a.ProductId == productId)).Select(a => a.ModifierGroupId).ToList();
 
@@ -519,14 +580,14 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.FireLines(lines, Clock.Now);
+            order.FireLines(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             return lines;
         }
 
         /// <summary>KDS'nin satırı üstlenme eylemi; yaşam döngüsü durumunu değiştirmez.</summary>
         public virtual void StartPreparingLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
-            order.StartPreparingLines(ResolveLines(order, lineIds), Clock.Now);
+            order.StartPreparingLines(ResolveLines(order, lineIds), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
         }
 
         /// <summary>bkz. REST-229 - ReadyAt damgası için Clock.Now burada, FireLinesAsync İLE AYNI şekilde açıkça geçirilir.</summary>
@@ -534,7 +595,7 @@ namespace Restaurant.Order.Services
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineReady(line, Clock.Now);
+                order.MarkLineReady(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             }
         }
 
@@ -543,7 +604,7 @@ namespace Restaurant.Order.Services
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineDelivered(line, Clock.Now);
+                order.MarkLineDelivered(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             }
         }
 
@@ -564,7 +625,7 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.DeliverLinesDirectly(lines, Clock.Now);
+            order.DeliverLinesDirectly(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             return lines;
         }
 
@@ -618,10 +679,79 @@ namespace Restaurant.Order.Services
 
         #endregion
 
+        /// <summary>
+        /// bkz. REST-294 / REST-308 - sipariş numarasını şube + terminal + gün sayacından üretir.
+        ///
+        /// Önceki uygulama 4 haneli RASTGELE bir son ek kullanıyordu ve numarada saat bileşeni
+        /// yoktu; bir şubenin o günkü tüm siparişleri 65.536'lık tek havuzu paylaşıyordu. Doğum
+        /// günü paradoksu gereği günde 200 siparişte çakışma olasılığı %26'ya çıkıyor, çakışma
+        /// anında unique index ihlali fırlıyor ve <b>sipariş hiç açılamıyordu</b> (REST-308).
+        ///
+        /// Sayaç deterministik olduğu için çakışma artık imkânsızdır — olasılık düşürülmedi,
+        /// ortadan kaldırıldı.
+        /// </summary>
         public virtual async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {
-            var branchCode = await GetBranchCodeAsync(organizationUnitId);
-            return $"OR-{branchCode}-{Clock.Now.Date:yyyyMMdd}{Guid.NewGuid().ToString("N")[..4].ToUpper()}";
+            var terminalId = ResolveTerminalId();
+            var sequenceDate = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock).Date;
+
+            var sequence = await _orderSequenceRepository.GetOrCreateAsync(
+                organizationUnitId,
+                terminalId,
+                sequenceDate,
+                () => new OrderSequence(GuidGenerator.Create(), organizationUnitId, terminalId, sequenceDate));
+
+            var next = sequence.GetNext();
+            await _orderSequenceRepository.UpdateAsync(sequence, autoSave: false);
+
+            var format = await _settingProvider.GetOrNullAsync(OrderSettings.OrderNumberFormat);
+            if (string.IsNullOrWhiteSpace(format))
+            {
+                format = OrderConsts.DefaultOrderNumberFormat;
+            }
+
+            return format
+                .Replace("{Branch}", await GetBranchCodeAsync(organizationUnitId), StringComparison.Ordinal)
+                .Replace("{Terminal}", ResolveTerminalCode(), StringComparison.Ordinal)
+                .Replace("{Date}", sequenceDate.ToString("yyyyMMdd"), StringComparison.Ordinal)
+                .Replace("{Sequence}", next.ToString($"D{OrderConsts.OrderSequenceDigits}"), StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Şube otoritesinde terminal ZORUNLUDUR: kutuda birden çok terminal aynı anda numara
+        /// üretir ve sayaç terminal başına tutulmazsa çakışırlar. Bulut otoritesinde terminal
+        /// kavramı yoktur (sipariş bir terminale bağlı değildir) ve tek yazar zaten buluttur;
+        /// orada <c>null</c> tek bir sayaç satırında toplanır.
+        ///
+        /// Terminal atanmamış bir ŞUBE bağlamı sessizce varsayılana düşmez — yanlış numaralanmış
+        /// sipariş, sonradan ancak mutabakatta fark edilir.
+        /// </summary>
+        private Guid? ResolveTerminalId()
+        {
+            if (_writeAuthorityContext.Current.Kind != WriteAuthorityKind.Branch)
+            {
+                return null;
+            }
+
+            if (!_currentTerminal.Id.HasValue)
+            {
+                throw new BusinessException(OrderErrorCodes.OrderTerminalRequired);
+            }
+
+            return _currentTerminal.Id;
+        }
+
+        private string ResolveTerminalCode()
+        {
+            var code = _currentTerminal.Code;
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return OrderConsts.CloudTerminalCode;
+            }
+
+            return code.Length > OrderConsts.MaxTerminalCodeLength
+                ? code[..OrderConsts.MaxTerminalCodeLength]
+                : code;
         }
 
         private async Task<string> GetBranchCodeAsync(Guid organizationUnitId)

@@ -42,9 +42,16 @@ namespace Restaurant.Products.Constants
         public const int MaxCodeLength = 50;
     }
 
-    /// <summary>bkz. REST-218 - gelir merkezi (bar/mutfak/vb).</summary>
+    /// <summary>Gelir merkezi (bar/mutfak/vb).</summary>
     public static class DepartmentConsts
     {
         public const int MaxNameLength = 100;
+    }
+
+    /// <summary>Ürün varyantı barkodları.</summary>
+    public static class ProductBarcodeConsts
+    {
+        /// <summary>GTIN-14 en uzun standart barkoddur; kalan pay iç/serbest barkodlar içindir.</summary>
+        public const int MaxValueLength = 50;
     }
 }

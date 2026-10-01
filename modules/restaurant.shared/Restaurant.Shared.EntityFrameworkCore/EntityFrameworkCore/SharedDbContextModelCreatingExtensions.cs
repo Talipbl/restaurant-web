@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.MultiTenancy;
@@ -23,6 +23,9 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.Property(x => x.FrozenReason).HasConversion<int?>();
 
+            b.Property(x => x.RecoveryReason)
+                .HasMaxLength(BranchOperationStateConsts.MaxRecoveryReasonLength);
+
             // Donmuş şube sorguları bu indeks üzerinden çalışır.
             b.HasIndex(x => x.IsStockFrozen)
                 .HasDatabaseName("IX_BranchOperationStates_IsStockFrozen");
@@ -44,6 +47,11 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.OrganizationUnitId, x.BusinessDate })
                 .HasDatabaseName("IX_BusinessDays_OrganizationUnitId_BusinessDate");
+
+            // bkz. REST-295 - "bu şubenin sahipliğindeki açık günler" sorgusu senkron tarafının
+            // sık sorusudur.
+            b.HasIndex(x => new { x.TenantId, x.OwnerOrganizationUnitId, x.Status })
+                .HasDatabaseName("IX_BusinessDays_TenantId_OwnerOrganizationUnitId_Status");
         });
 
         builder.Entity<BranchDaySettings>(b =>
@@ -65,6 +73,13 @@ public static class SharedDbContextModelCreatingExtensions
             b.Property(x => x.CountedCash).HasPrecision(18, 4);
             b.Property(x => x.ExpectedCash).HasPrecision(18, 4);
             b.Property(x => x.Difference).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCardAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingMealCardAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingOtherAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashTipTotal).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashInMovementsTotal).HasPrecision(18, 4);
+            b.Property(x => x.ClosingCashOutMovementsTotal).HasPrecision(18, 4);
 
             // Aynı kasiyer için aynı anda tek açık oturum olabilir.
             b.HasIndex(x => new { x.CashierUserId, x.Status })
@@ -74,6 +89,10 @@ public static class SharedDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.OrganizationUnitId, x.Status })
                 .HasDatabaseName("IX_CashSessions_OrganizationUnitId_Status");
+
+            // bkz. REST-295 - sahiplik bazlı filtreleme (senkron ve mutabakat).
+            b.HasIndex(x => new { x.TenantId, x.OwnerOrganizationUnitId, x.Status })
+                .HasDatabaseName("IX_CashSessions_TenantId_OwnerOrganizationUnitId_Status");
         });
 
         builder.Entity<CashMovement>(b =>
@@ -155,6 +174,23 @@ public static class SharedDbContextModelCreatingExtensions
             // Başarısız PIN denemeleri şube, kullanıcı ve zamana göre sorgulanır.
             b.HasIndex(x => new { x.OrganizationUnitId, x.UserId, x.EventType, x.CreationTime })
                 .HasDatabaseName("IX_SessionLockAuditLogs_OrganizationUnitId_UserId_EventType_CreationTime");
+        });
+
+        // bkz. REST-297 - kutuda yapılan giriş denemeleri.
+        builder.Entity<BranchBoxLoginAuditLog>(b =>
+        {
+            b.ToTable(SharedDbProperties.DbTablePrefix + "BranchBoxLoginAuditLogs", SharedDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.UserName).HasMaxLength(BranchBoxLoginAuditLogConsts.MaxUserNameLength).IsRequired();
+            b.Property(x => x.FailureCode).HasMaxLength(BranchBoxLoginAuditLogConsts.MaxFailureCodeLength);
+            b.Property(x => x.IpAddress).HasMaxLength(BranchBoxLoginAuditLogConsts.MaxIpAddressLength);
+
+            // Sorgular "bu şubede son X saatte kimler denedi" biçiminde; kullanıcı bilinmeyebilir,
+            // bu yüzden anahtar UserId değil şube + zaman.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.CreationTime })
+                .HasDatabaseName("IX_BranchBoxLoginAuditLogs_OrganizationUnitId_CreationTime");
         });
 
         builder.Entity<UserSecurityAuditLog>(b =>

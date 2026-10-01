@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.InventorySettingsDtos;
 using Volo.Abp.Application.Services;
 
 namespace Restaurant.Inventory.Services

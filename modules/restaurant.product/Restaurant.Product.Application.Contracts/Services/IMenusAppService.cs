@@ -7,8 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Products.Services
 {
     /// <summary>
-    /// bkz. REST-184 - Menu'lerin (paylaşılan master data) CRUD'u. IModifierGroupsAppService İLE
-    /// AYNI iskelet.
+    /// Şube menü yönetimi için uygulama servisi arayüzü.
     /// </summary>
     public interface IMenusAppService : IApplicationService
     {

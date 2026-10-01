@@ -10,6 +10,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Inventory.Controllers
 {
+    /// <summary>
+    /// Tedarikçi-malzeme fiyat anlaşmaları, karşılaştırmalı fiyat analizleri ve güncel fiyat çözümleme HTTP uç noktaları.
+    /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
     [Route("api/inventory/supplier-ingredients")]
@@ -23,7 +26,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get supplier ingredient price by ID
+        /// Belirtilen kimliğe sahip tedarikçi malzeme fiyat kaydını getirir.
         /// </summary>
         [HttpGet("{id}")]
         public async Task<SupplierIngredientDto> GetAsync(Guid id)
@@ -32,7 +35,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get supplier ingredient price list with filtering and paging
+        /// Filtreleme ve sayfalama kriterlerine göre tedarikçi malzeme fiyatları listesini getirir.
         /// </summary>
         [HttpGet]
         public async Task<PagedResultDto<SupplierIngredientDto>> GetListAsync([FromQuery] GetSupplierIngredientListDto input)
@@ -41,7 +44,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Compare all suppliers' current prices for an ingredient definition, normalized per base unit
+        /// Bir malzeme tanımı için tüm tedarikçilerin güncel fiyatlarını ana birim bazında normalize ederek karşılaştırır.
         /// </summary>
         [HttpGet("comparison")]
         public async Task<List<IngredientSupplierPriceComparisonDto>> GetPriceComparisonAsync(
@@ -52,7 +55,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get the current, currency-validated price that would apply to a branch ingredient stock record
+        /// Şube malzeme stok kaydı için geçerli olan güncel fiyat bilgisini getirir.
         /// </summary>
         [HttpGet("current-for-ingredient/{ingredientId}")]
         public async Task<SupplierIngredientDto?> GetCurrentPriceForIngredientAsync(
@@ -63,8 +66,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Get the current price for a supplier + ingredient definition pair (used to suggest a
-        /// unit price when adding a purchase order line, REST-154)
+        /// Belirtilen tedarikçi ve malzeme tanımı ikilisi için geçerli güncel fiyatı getirir (satınalma sipariş satırı önerisi için, bkz. REST-154).
         /// </summary>
         [HttpGet("current")]
         public async Task<SupplierIngredientDto?> GetCurrentPriceAsync(
@@ -76,7 +78,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Create new supplier ingredient price
+        /// Yeni bir tedarikçi malzeme fiyat anlaşması oluşturur.
         /// </summary>
         [HttpPost]
         public async Task<SupplierIngredientDto> CreateAsync([FromBody] CreateSupplierIngredientDto input)
@@ -85,7 +87,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Update existing supplier ingredient price
+        /// Belirtilen kimliğe sahip tedarikçi malzeme fiyat anlaşmasını günceller.
         /// </summary>
         [HttpPut("{id}")]
         public async Task<SupplierIngredientDto> UpdateAsync(Guid id, [FromBody] UpdateSupplierIngredientDto input)
@@ -94,7 +96,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Delete supplier ingredient price (soft delete)
+        /// Belirtilen kimliğe sahip tedarikçi malzeme fiyat anlaşmasını siler (soft delete).
         /// </summary>
         [HttpDelete("{id}")]
         public async Task DeleteAsync(Guid id)

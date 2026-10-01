@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Features;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Sync;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Permissions;
 using System;
@@ -82,17 +83,19 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Open)]
+        [SyncCommand("OpenBusinessDay", "BusinessDay", AggregateIdFromResult = true)]
         public async Task<BusinessDayDto> OpenAsync()
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
-            var day = await _businessDayManager.OpenDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);
+            var day = await _businessDayManager.OpenDayAsync(organizationUnitId, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
             var dto = ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
             await PopulateUserNamesAsync(new List<BusinessDayDto> { dto });
             return dto;
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Close)]
+        [SyncCommand("CloseBusinessDay", "BusinessDay", AggregateIdFromResult = true, CreatesAggregate = false)]
         public async Task<BusinessDayDto> CloseAsync()
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
@@ -117,7 +120,7 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OpenCashSessionCount", openCashSessions.Count);
             }
 
-            var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Clock.Now);
+            var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
 
             await _dayEndReportGenerator.GenerateForClosedDayAsync(day, CurrentUser.GetId());
 
@@ -168,7 +171,9 @@ namespace Restaurant.Shared.Organizations
             }
 
             var users = await _userRepository.GetListAsync(u => userIds.Contains(u.Id));
-            var userNameById = users.ToDictionary(u => u.Id, u => $"{u.Name} {u.Surname}");
+            // Adı girilmemiş kullanıcıda "Ad Soyad" tek bir boşluğa düşer; o durumda kullanıcı adını göster
+            // (CashSessionAppService ile aynı kural).
+            var userNameById = users.ToDictionary(u => u.Id, u => u.Name is { Length: > 0 } ? $"{u.Name} {u.Surname}".Trim() : u.UserName);
 
             foreach (var dto in dtos)
             {

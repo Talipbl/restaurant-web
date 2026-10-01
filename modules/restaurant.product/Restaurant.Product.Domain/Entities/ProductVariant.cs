@@ -9,27 +9,19 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-203 - Product'ın gerçek satılabilir/fiyatlı/stoklu birimi. Product ile AYNI ilişkiyi
-    /// ProductOrganizationUnit'in Product ile kurduğu desende kurar: ayrı AggregateRoot, ayrı
-    /// repository, ProductId modül içi plain Guid FK (bkz. Product.Variants navigation - EF
-    /// konfigürasyonu için ProductDbContextModelCreatingExtensions'a bakınız; oradaki shadow-FK
-    /// uyarısı burada da geçerli).
-    ///
-    /// Her Product'ın EN AZ BİR ProductVariant'ı olmak zorundadır (değişmez - bkz. ProductManager).
-    /// Tek varyantlı ürünlerde (IsDefault=true, Name=null) UI varyant seçici göstermez - "varyantsız
-    /// ürün" kullanıcı için görünmez bir kavram olarak kalır.
+    /// Bir ürünün satılabilir, fiyatlandırılabilir ve stoklanabilir somut birimini temsil eder. Her ürünün en az bir varyantı bulunmalıdır.
     /// </summary>
     public class ProductVariant : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         public Guid ProductId { get; private set; }
 
-        /// <summary>Varyant adı (ör. "Küçük"/"Orta"/"Büyük"). Tek varyantlı üründe null.</summary>
+        /// <summary>Varyant adı (ör. "Küçük", "Orta", "Büyük"). Tek varyantlı ürünlerde boş kalabilir.</summary>
         public string? Name { get; private set; }
 
-        /// <summary>Varyantın kendi SKU'su - tenant sınırları içinde benzersiz (Product.Code/Ingredient.Code ile aynı unique index deseni, ama KENDİ index kapsamında).</summary>
+        /// <summary>Varyantın SKU kodu. Tenant sınırları içinde benzersizdir.</summary>
         public string Code { get; private set; }
 
-        /// <summary>Satış fiyatı - bkz. Product.cs (REST-203 öncesi burada tutuluyordu).</summary>
+        /// <summary>Varyantın varsayılan satış fiyatı.</summary>
         public decimal Price { get; private set; }
 
         public string Currency { get; private set; }
@@ -37,42 +29,34 @@ namespace Restaurant.Products.Entities
         /// <summary>Birim (adet, porsiyon vs.)</summary>
         public string Unit { get; private set; }
 
-        /// <summary>bkz. REST-200 - satıldığında stoktan ne düşeceği. Varsayılan Recipe (mevcut davranış).</summary>
+        /// <summary>Satış anında stoktan nasıl düşüleceğini belirler (reçete, doğrudan hammadde veya stoksuz).</summary>
         public ProductStockMode StockMode { get; private set; }
 
-        /// <summary>Yalnızca StockMode=DirectStockLink iken dolu - doğrudan düşülecek stok kalemi (tenant geneli tanım, Inventory modülünden).</summary>
+        /// <summary>Doğrudan stok bağlantısı modunda düşülecek stok kalemi tanımı.</summary>
         public Guid? StockIngredientDefinitionId { get; private set; }
 
-        /// <summary>Yalnızca StockMode=DirectStockLink iken dolu - satış başına düşülecek miktar.</summary>
+        /// <summary>Doğrudan stok bağlantısı modunda satış başına düşülecek miktar.</summary>
         public decimal? StockQuantity { get; private set; }
 
-        /// <summary>Yalnızca StockMode=DirectStockLink iken dolu - StockQuantity'nin birimi.</summary>
+        /// <summary>Doğrudan stok bağlantısı modundaki miktar birimi.</summary>
         public string? StockUnitCode { get; private set; }
 
         public bool IsActive { get; private set; }
 
         public int DisplayOrder { get; private set; }
 
-        /// <summary>Bu ürünün varsayılan (tek varyantlı ürünlerde UI'da görünmeyen) varyantı mı?</summary>
+        /// <summary>Bu ürünün varsayılan varyantı olup olmadığını belirtir.</summary>
         public bool IsDefault { get; private set; }
 
         /// <summary>
-        /// bkz. REST-218 - gelir merkezi (bar/mutfak/vb). Null = "atanmamış" (raporlarda ayrı
-        /// grup, sessizce bir varsayılana düşürülmez - bkz. Department sınıf üstü açıklaması).
-        /// Kombo (StockMode=Composite) varyantlar da DAHİL - bir kombo KENDİ departmanına yazılır,
-        /// bileşenlerinin departmanlarından TÜRETİLMEZ/miras ALINMAZ (ProductComponent'ler
-        /// yalnızca stok tüketimi içindir, gelir merkezi ataması değildir); bileşen bazlı dağılım
-        /// istenirse bu raporlarda AYRI bir görünüm olarak ele alınmalı.
+        /// Varyantın ait olduğu gelir merkezini (bar, mutfak vb.) temsil eder. Boş bırakılırsa atanmamış olarak kabul edilir.
         /// </summary>
         public Guid? DepartmentId { get; private set; }
 
         public Guid? TenantId { get; set; }
 
         /// <summary>
-        /// Bu varyantın satışa açık olduğu şubeler (ara tablo). EF konfigürasyonu için bkz.
-        /// ProductDbContextModelCreatingExtensions - Product.ProductOrganizationUnits'in eski
-        /// deseniyle AYNI: bu ilişki YALNIZCA burada tanımlanmalı, ProductOrganizationUnit
-        /// tarafında ikinci bir HasOne/HasMany shadow FK'ya yol açar.
+        /// Bu varyantın şube bazlı satış ve maliyet kayıtları.
         /// </summary>
         public virtual List<ProductOrganizationUnit> ProductOrganizationUnits { get; private set; } = new();
 
@@ -133,7 +117,7 @@ namespace Restaurant.Products.Entities
             Unit = Check.NotNullOrWhiteSpace(unit, nameof(unit), ProductConsts.MaxUnitLength);
         }
 
-        /// <summary>bkz. Product.SetStockMode (REST-203 öncesi) - aynı yapısal kurallar. DirectStockLink için üç link alanı da ZORUNLUDUR; Recipe/None için üçü de BOŞ OLMAK ZORUNDADIR.</summary>
+        /// <summary>Stok düşüm modunu ve doğrudan bağlantı parametrelerini belirler. Doğrudan bağlantı seçildiğinde hammadde, miktar ve birim zorunludur.</summary>
         public void SetStockMode(
             ProductStockMode stockMode,
             Guid? ingredientDefinitionId,
@@ -181,7 +165,7 @@ namespace Restaurant.Products.Entities
             DisplayOrder = order;
         }
 
-        /// <summary>bkz. REST-218 - departmanın var olup olmadığının doğrulanması (cross-entity) çağıran AppService'in işidir; bu metot yalnızca değeri set eder.</summary>
+        /// <summary>Varyantın ait olduğu departmanı belirler.</summary>
         public void SetDepartment(Guid? departmentId)
         {
             DepartmentId = departmentId;

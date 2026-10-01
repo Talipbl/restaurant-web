@@ -19,11 +19,6 @@ using Volo.Abp.Identity;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// bkz. REST-182 - var olan bir ürüne EK varyant eklemek ve varyantları doğrudan variantId
-    /// üzerinden (varsayılan varyanta çözümleme OLMADAN) yönetmek için. ProductsAppService/
-    /// ProductAvailabilityAppService'in productId-sözleşmesi (varsayılan varyanta çözümleme) DEĞİŞMİYOR.
-    /// </summary>
     public class ProductVariantsAppService : AppService, IProductVariantsAppService
     {
         private readonly IProductVariantRepository _productVariantRepository;
@@ -128,7 +123,7 @@ namespace Restaurant.Products.Services
             return await MapToDtoAsync(variant);
         }
 
-        /// <summary>bkz. REST-218 - null geçilirse atama kaldırılır (varyant "atanmamış" kalır); dolu geçilirse var olduğu (ve erişilebilir OU'da olduğu - bkz. Department'ın IMultiOrganizationUnit filtresi) doğrulanır.</summary>
+        /// <summary>Null geçilirse atama kaldırılır; dolu geçilirse var olduğu (ve erişilebilir OU'da olduğu - bkz. Department'ın IMultiOrganizationUnit filtresi) doğrulanır.</summary>
         private async Task ValidateAndSetDepartmentAsync(ProductVariant variant, Guid? departmentId)
         {
             if (departmentId.HasValue)
@@ -227,7 +222,6 @@ namespace Restaurant.Products.Services
             }).ToList();
         }
 
-        /// <summary>bkz. REST-180 - bir varyantın tanımlı TÜM şube+kanal fiyat override'ları.</summary>
         public async Task<List<ProductVariantPriceDto>> GetPricesAsync(Guid id)
         {
             await _productVariantRepository.GetAsync(id);
@@ -261,7 +255,6 @@ namespace Restaurant.Products.Services
             await _productManager.DeleteVariantPriceAsync(priceId);
         }
 
-        /// <summary>Bir kombo/set menü varyantının TÜM bileşenleri.</summary>
         public async Task<List<ProductComponentDto>> GetComponentsAsync(Guid compositeVariantId, Guid? organizationUnitId = null)
         {
             await _productVariantRepository.GetAsync(compositeVariantId);
@@ -277,11 +270,6 @@ namespace Restaurant.Products.Services
             return dtos;
         }
 
-        /// <summary>
-        /// bkz. REST-184 - TAM liste gönderilir, tam replace uygulanır (Recipe.SetOrganizationUnits
-        /// İLE AYNI desen). Kaydetmeden ÖNCE dairesel/aşırı derin referans BFS ile doğrulanır -
-        /// RecipeAppService.EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync İLE AYNI desen.
-        /// </summary>
         [Authorize(Policy = ProductPermissions.Products.Update)]
         public async Task<List<ProductComponentDto>> SetComponentsAsync(Guid compositeVariantId, List<SetProductComponentDto> components)
         {
@@ -327,10 +315,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. RecipeAppService.EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync İLE AYNI
-        /// BFS deseni - "productVariantId'ye geri dönülebiliyor mu" ve "azami derinlik aşıldı mı"
-        /// kontrol edilir. Aynı düğüme birden fazla yoldan ulaşmak (elmas bağımlılık) döngü DEĞİLDİR;
-        /// global visited set bunu güvenle bir kez işleyip atlar.
+        /// Ürün varyantlarının bileşenleri arasında dairevi referans veya 5 seviyeden fazla derinlik oluşmasını engeller.
         /// </summary>
         private async Task EnsureNoCircularOrExcessiveDepthComponentReferencesAsync(Guid productVariantId, IEnumerable<Guid> directComponentIds)
         {
@@ -435,7 +420,6 @@ namespace Restaurant.Products.Services
             return dto;
         }
 
-        /// <summary>bkz. ProductsAppService.ValidateAndSetStockModeAsync - aynı cross-module doğrulama.</summary>
         private async Task ValidateAndSetStockModeAsync(
             ProductVariant productVariant,
             ProductStockMode stockMode,

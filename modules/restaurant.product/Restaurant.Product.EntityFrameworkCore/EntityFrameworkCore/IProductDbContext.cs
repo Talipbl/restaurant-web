@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Products.Entities;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -18,6 +18,7 @@ public interface IProductDbContext : IEfCoreDbContext
     DbSet<ProductOrganizationUnit> ProductOrganizationUnits { get; set; }
     DbSet<ProductCostSnapshot> ProductCostSnapshots { get; set; }
     DbSet<ProductVariantPrice> ProductVariantPrices { get; set; }
+    DbSet<ProductBarcode> ProductBarcodes { get; set; }
     DbSet<ModifierGroup> ModifierGroups { get; set; }
     DbSet<ModifierOption> ModifierOptions { get; set; }
     DbSet<ModifierOptionOrganizationUnit> ModifierOptionOrganizationUnits { get; set; }

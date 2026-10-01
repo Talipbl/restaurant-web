@@ -1,6 +1,8 @@
 using System.Reflection;
+using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Order.Services;
+using Restaurant.Shared.Sync;
 using Shouldly;
 using Xunit;
 
@@ -13,6 +15,36 @@ namespace Restaurant.Order.Tests.ApplicationServices;
 /// </summary>
 public class OrderAppService_Authorization_Tests
 {
+    [Fact]
+    public void Every_Order_Mutation_Should_Declare_Write_Authority_Guard()
+    {
+        var unguardedMethods = typeof(OrderAppService)
+            .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(method => !method.Name.StartsWith("Get") && method.Name != nameof(OrderAppService.CreateAsync))
+            .Where(method => method.GetCustomAttribute<OrderWriteGuardedAttribute>() == null)
+            .Select(method => method.Name)
+            .ToArray();
+
+        unguardedMethods.ShouldBeEmpty(
+            "Yeni Order mutasyonları sahiplik guard'ını açıkça bildirmelidir.");
+    }
+
+    [Fact]
+    public void Every_Offline_Order_Mutation_Should_Declare_Sync_Command()
+    {
+        var missingMethods = typeof(OrderAppService)
+            .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(method => !method.Name.StartsWith("Get"))
+            // Sahiplik devri bulut yönetim işlemidir; BranchBox satış yüzeyinden yayınlanmaz.
+            .Where(method => method.Name != nameof(OrderAppService.TransferOwnershipAsync))
+            .Where(method => method.GetCustomAttribute<SyncCommandAttribute>() == null)
+            .Select(method => method.Name)
+            .ToArray();
+
+        missingMethods.ShouldBeEmpty(
+            "Yeni offline sipariş mutasyonları sürümlü SyncCommand sözleşmesini açıkça bildirmelidir.");
+    }
+
     [Theory]
     [InlineData(nameof(OrderAppService.GetAsync), OrderPermissions.Orders.View)]
     [InlineData(nameof(OrderAppService.GetListAsync), OrderPermissions.Orders.View)]
@@ -21,6 +53,7 @@ public class OrderAppService_Authorization_Tests
     [InlineData(nameof(OrderAppService.RemoveLineAsync), OrderPermissions.Orders.RemoveLine)]
     [InlineData(nameof(OrderAppService.CloseAsync), OrderPermissions.Orders.Close)]
     [InlineData(nameof(OrderAppService.CancelAsync), OrderPermissions.Orders.Cancel)]
+    [InlineData(nameof(OrderAppService.TransferOwnershipAsync), OrderPermissions.Orders.TransferOwnership)]
     // bkz. REST-264 - GetOpenOrderCountAsync'in önceden [Authorize] YOKTU (OrderController'ın
     // open-count endpoint'i de korumasızdı); OrderOpenOrderCountProvider'a delege edilirken eklendi.
     [InlineData(nameof(OrderAppService.GetOpenOrderCountAsync), OrderPermissions.Orders.View)]

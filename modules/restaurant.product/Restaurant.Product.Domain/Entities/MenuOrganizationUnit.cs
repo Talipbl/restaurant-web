@@ -3,9 +3,7 @@ using System;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Menü'nün geçerli olduğu tek bir şube. Menu.OrganizationUnits koleksiyonu boşsa menü tenant
-    /// geneli (tüm şubelerde) geçerlidir; dolu ise yalnızca listelenen şubelerde geçerlidir (bkz.
-    /// Menu.IsTenantWide/IsAvailableIn - RecipeOrganizationUnit İLE AYNI desen).
+    /// Menünün geçerli olduğu şubeyi temsil eder. Liste boş olduğunda menü tüm şubelerde geçerli kabul edilir.
     /// </summary>
     public class MenuOrganizationUnit
     {

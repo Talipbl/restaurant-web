@@ -15,8 +15,8 @@ namespace Restaurant.Shared.Tests.DomainServices;
 public class OnboardingEnforcementPolicy_Tests
 {
     [Theory]
-    [InlineData("/onboarding")]
-    [InlineData("/onboarding/abc123")]
+    [InlineData("/app/onboarding")]
+    [InlineData("/app/onboarding/abc123")]
     [InlineData("/api/onboarding")]
     [InlineData("/api/onboarding/state")]
     [InlineData("/api/abp/application-configuration")]
@@ -34,6 +34,10 @@ public class OnboardingEnforcementPolicy_Tests
     [InlineData("/api/shared/organization-units")]
     [InlineData("/Orders")]
     [InlineData("/")]
+    // Wizard React uygulamasının içindedir (/app/onboarding). Kökteki /onboarding/{token} davet
+    // sayfasıdır: anonim açılır, zorlama yalnız kimliği doğrulanmış kullanıcıya uygulandığı için
+    // muafiyet listesinde yer almaz.
+    [InlineData("/onboarding")]
     public void Everything_Else_Should_Be_Blocked(string path)
     {
         OnboardingEnforcementPolicy.IsExempt(path).ShouldBeFalse();
@@ -45,6 +49,7 @@ public class OnboardingEnforcementPolicy_Tests
     /// </summary>
     [Theory]
     [InlineData("/onboardingx")]
+    [InlineData("/app/onboardingx")]
     [InlineData("/api/onboardingx")]
     [InlineData("/api/shared/user-pinned")]
     public void Prefix_Matching_Should_Respect_Segment_Boundaries(string path)
@@ -53,7 +58,7 @@ public class OnboardingEnforcementPolicy_Tests
     }
 
     [Theory]
-    [InlineData("/ONBOARDING")]
+    [InlineData("/APP/ONBOARDING")]
     [InlineData("/Api/Onboarding/state")]
     public void Matching_Should_Be_Case_Insensitive(string path)
     {

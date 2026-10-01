@@ -19,6 +19,18 @@
         public const string OrderFulfillmentNotComplete = "Order:OrderFulfillmentNotComplete";
 
         /* ========================================
+         * WRITE OWNERSHIP (REST-295)
+         * ======================================== */
+        /// <summary>bkz. REST-294 - şube otoritesinde sipariş, terminal bağlamı olmadan açılamaz.</summary>
+        public const string OrderTerminalRequired = "Order:TerminalRequired";
+
+        public const string OrderWriteAuthorityMismatch = "Order:WriteAuthorityMismatch";
+        public const string OrderOwnershipVersionMismatch = "Order:OwnershipVersionMismatch";
+        public const string OrderOwnershipTransferNotAllowed = "Order:OwnershipTransferNotAllowed";
+        public const string OrderOwnershipNoOp = "Order:OwnershipNoOp";
+        public const string OrderOwnershipReleaseRequiresClosedOrder = "Order:OwnershipReleaseRequiresClosedOrder";
+
+        /* ========================================
          * ORDER LINE STATUS / LIFECYCLE (REST-98/112/113)
          * ======================================== */
         public const string InvalidLineStatusTransition = "Order:InvalidLineStatusTransition";
@@ -36,6 +48,12 @@
          * ORDER APPLICATION SERVICE (REST-100)
          * ======================================== */
         public const string ProductNotAvailableForSale = "Order:ProductNotAvailableForSale";
+
+        /// <summary>bkz. REST-296 - merkezde pasifleştirilmiş/kaldırılmış ürün yeni satışa eklenemez.</summary>
+        public const string ProductIsNotActive = "Order:ProductIsNotActive";
+
+        /// <summary>bkz. REST-296 - katalog sürümü damgası yalnızca bir kez yazılır.</summary>
+        public const string CatalogVersionAlreadyStamped = "Order:CatalogVersionAlreadyStamped";
 
         /* ========================================
          * PAYMENT (REST-101)
@@ -69,6 +87,7 @@
         public const string ModifierOptionInactive = "Order:ModifierOptionInactive";
         public const string RequiredModifierGroupNotSelected = "Order:RequiredModifierGroupNotSelected";
         public const string MultipleOptionsSelectedForSingleSelectGroup = "Order:MultipleOptionsSelectedForSingleSelectGroup";
+        public const string DuplicateModifierOptionSelected = "Order:DuplicateModifierOptionSelected";
 
         /* ========================================
          * MENU (REST-184)

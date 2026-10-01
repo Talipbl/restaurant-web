@@ -5,11 +5,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>
-    /// bkz. REST-185 - OrganizationUnitIds/SalesChannels/ProductVariantIds/CategoryIds/MenuIds TAM
-    /// liste olarak gönderilir; AppService Campaign.Set* metodlarının tam-replace mantığıyla uygular
-    /// (CreateOrUpdateMenuDto İLE AYNI desen).
-    /// </summary>
     public class CreateOrUpdateCampaignDto
     {
         [Required]
@@ -18,7 +13,6 @@ namespace Restaurant.Products.Dtos
         [Required]
         public string Code { get; set; }
 
-        /// <summary>Domain ctor varsayılanıyla (Percentage) AYNI olmalı - bkz. REST-184 DTO-varsayılan dersi.</summary>
         public int DiscountType { get; set; } = (int)CampaignDiscountType.Percentage;
 
         public decimal DiscountValue { get; set; }
@@ -27,7 +21,9 @@ namespace Restaurant.Products.Dtos
 
         public TimeOnly? EndTime { get; set; }
 
-        /// <summary>Domain ctor varsayılanıyla (All) AYNI olmalı - bkz. REST-184 DTO-varsayılan dersi.</summary>
+        /// <summary>
+        /// Hangi günlerde geçerli olacağı. Boş = tüm günler geçerli.
+        /// </summary>
         public int ApplicableDays { get; set; } = (int)MenuDaysOfWeek.All;
 
         public DateTime? ValidFrom { get; set; }

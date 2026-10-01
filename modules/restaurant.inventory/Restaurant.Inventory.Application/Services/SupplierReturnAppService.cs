@@ -4,12 +4,14 @@ using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Recipes.BackgroundJobs;
+using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Restaurant.Shared.Sync;
 using Volo.Abp.BackgroundJobs;
 
 namespace Restaurant.Inventory.Services
@@ -23,6 +25,7 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientDefinitionRepository _definitionRepository;
         private readonly InventoryManager _inventoryManager;
         private readonly IBackgroundJobManager _backgroundJobManager;
+        private readonly IBranchOperationGuard _branchOperationGuard;
 
         public SupplierReturnAppService(
             ISupplierReturnRepository supplierReturnRepository,
@@ -31,8 +34,10 @@ namespace Restaurant.Inventory.Services
             ISupplierRepository supplierRepository,
             IIngredientDefinitionRepository definitionRepository,
             InventoryManager inventoryManager,
-            IBackgroundJobManager backgroundJobManager)
+            IBackgroundJobManager backgroundJobManager,
+            IBranchOperationGuard branchOperationGuard)
         {
+            _branchOperationGuard = branchOperationGuard;
             _supplierReturnRepository = supplierReturnRepository;
             _goodsReceiptRepository = goodsReceiptRepository;
             _purchaseOrderRepository = purchaseOrderRepository;
@@ -94,6 +99,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.SupplierReturns.Create)]
+        [SyncCommand("CreateSupplierReturn", "SupplierReturn", AggregateIdFromResult = true)]
         public async Task<SupplierReturnDto> CreateAsync(CreateSupplierReturnDto input)
         {
             if (input.Lines.Count == 0)
@@ -108,6 +114,9 @@ namespace Restaurant.Inventory.Services
 
             var goodsReceipt = await _goodsReceiptRepository.GetAsync(input.GoodsReceiptId);
             var purchaseOrder = await _purchaseOrderRepository.GetAsync(goodsReceipt.PurchaseOrderId);
+
+            // bkz. REST-321 - iade belgesi şubeye yazılır; stok hareketinden ÖNCE sor.
+            await _branchOperationGuard.EnsureBranchWritesAllowedAsync(goodsReceipt.OrganizationUnitId);
 
             var resolvedLines = new List<(CreateSupplierReturnLineDto Input, GoodsReceiptLine ReceiptLine)>();
 
@@ -138,7 +147,7 @@ namespace Restaurant.Inventory.Services
             var definitions = await LoadDefinitionsAsync(resolvedLines.Select(x => x.ReceiptLine));
 
             var supplierReturn = new SupplierReturn(
-                GuidGenerator.Create(),
+                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 goodsReceipt.Id,
                 purchaseOrder.SupplierId,
                 goodsReceipt.OrganizationUnitId,

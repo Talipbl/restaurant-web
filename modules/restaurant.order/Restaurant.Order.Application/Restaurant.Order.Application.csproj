@@ -19,6 +19,7 @@
     <ProjectReference Include="..\Restaurant.Order.Domain\Restaurant.Order.Domain.csproj" />
     <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain.Shared\Restaurant.Shared.Domain.Shared.csproj" />
   </ItemGroup>
 
 </Project>

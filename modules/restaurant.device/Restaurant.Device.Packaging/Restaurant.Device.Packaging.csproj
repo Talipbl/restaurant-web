@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\..\common.props" />
+
+  <!--
+    bkz. REST-331 - BranchBox paket sözleşmesi (manifest, imza, payload hash'i, anahtar deposu).
+    ABP'ye BAĞIMLI DEĞİL: aynı doğrulama hem self-contained updater'da hem bulutta (paket yüklenirken)
+    çalışır; iki ayrı kopya zamanla farklı paketleri kabul ederdi.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Devices.Packaging</RootNamespace>
+  </PropertyGroup>
+
+</Project>

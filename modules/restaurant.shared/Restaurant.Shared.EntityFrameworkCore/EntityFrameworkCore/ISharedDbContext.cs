@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.MultiTenancy;
 using Restaurant.Shared.Onboarding;
@@ -26,9 +26,17 @@ public interface ISharedDbContext : IEfCoreDbContext
 
     DbSet<UserSessionLock> UserSessionLocks { get; }
 
+
+
+
+
+
     DbSet<BranchSecuritySettings> BranchSecuritySettings { get; }
 
     DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; }
+
+    /// <summary>bkz. REST-297 - kutuda yapılan giriş denemeleri.</summary>
+    DbSet<BranchBoxLoginAuditLog> BranchBoxLoginAuditLogs { get; }
 
     DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; }
 

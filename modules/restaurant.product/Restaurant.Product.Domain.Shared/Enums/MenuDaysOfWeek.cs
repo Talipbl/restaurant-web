@@ -3,9 +3,7 @@ using System;
 namespace Restaurant.Products.Enums
 {
     /// <summary>
-    /// bkz. REST-184 - bir Menu'nün hangi haftanın günlerinde geçerli olduğu. System.DayOfWeek'ten
-    /// BAĞIMSIZ (Product modülüne özel [Flags] bitmask) - SalesChannel'ın aksine cross-module
-    /// PAYLAŞILMIYOR, yalnızca Menu kullanıyor.
+    /// Bir menünün hangi günlerde geçerli olduğunu belirtmek için kullanılan bayrak (flag) enum.
     /// </summary>
     [Flags]
     public enum MenuDaysOfWeek

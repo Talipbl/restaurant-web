@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-201 - bir ürünün maliyet geçmişi drill-down satırı.</summary>
+    /// <summary> Bir ürünün maliyet geçmişi drill-down satırı.</summary>
     public class ProductCostSnapshotDto
     {
         public DateTime ChangedAt { get; set; }

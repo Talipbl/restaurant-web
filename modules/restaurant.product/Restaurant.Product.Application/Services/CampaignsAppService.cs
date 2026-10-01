@@ -14,12 +14,6 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// bkz. REST-185 - Campaign'lerin (paylaşılan master data) CRUD'u. MenusAppService İLE AYNI
-    /// desen, ama DAHA BASİT: ProductVariants/Categories/Menus/OrganizationUnits/SalesChannels'ın
-    /// HEPSİ owned koleksiyon (MenuItem gibi bağımsız bir aggregate/repository YOK) - tek
-    /// UpdateAsync ile birlikte kaydedilir, ayrı bir insert/delete döngüsüne gerek yok.
-    /// </summary>
     public class CampaignsAppService : ApplicationService, ICampaignsAppService
     {
         private readonly IRepository<Campaign, Guid> _campaignRepository;

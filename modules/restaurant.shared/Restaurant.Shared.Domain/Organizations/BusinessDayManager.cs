@@ -1,3 +1,4 @@
+﻿using Restaurant.Shared.Authority;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using System;
@@ -15,13 +16,19 @@ namespace Restaurant.Shared.Organizations
     {
         private readonly IRepository<BusinessDay, Guid> _businessDayRepository;
         private readonly IRepository<BranchDaySettings, Guid> _settingsRepository;
+        private readonly BranchOwnedWriteGuard _writeGuard;
+        private readonly IBusinessDayOpeningPolicy _openingPolicy;
 
         public BusinessDayManager(
             IRepository<BusinessDay, Guid> businessDayRepository,
-            IRepository<BranchDaySettings, Guid> settingsRepository)
+            IRepository<BranchDaySettings, Guid> settingsRepository,
+            BranchOwnedWriteGuard writeGuard,
+            IBusinessDayOpeningPolicy openingPolicy)
         {
             _businessDayRepository = businessDayRepository;
             _settingsRepository = settingsRepository;
+            _writeGuard = writeGuard;
+            _openingPolicy = openingPolicy;
         }
 
         public virtual async Task<bool> IsDayOpenAsync(Guid organizationUnitId)
@@ -96,11 +103,41 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OpenBusinessDate", existingOpenDay.BusinessDate);
             }
 
-            var businessDate = await ComputeBusinessDateAsync(organizationUnitId, now);
+            await _openingPolicy.EnsureCanOpenAsync(organizationUnitId);
 
-            var businessDay = new BusinessDay(GuidGenerator.Create(), organizationUnitId, businessDate, now, openedByUserId);
+            // Çevrimdışı açılan gün buluta günler sonra ulaştığında merkez kendi gün sınırına
+            // göre yeniden hesaplamaz; kutunun kalıcılaştırdığı iş tarihi aynen korunur.
+            var businessDate = TryGetReplayBusinessDate(out var replayBusinessDate)
+                ? replayBusinessDate
+                : await ComputeBusinessDateAsync(organizationUnitId, now);
+
+            var businessDay = new BusinessDay(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, businessDate, now, openedByUserId);
+            if (Sync.ReplayContext.Operation != null) businessDay.CreationTime = now;
+
+            // bkz. REST-295 - günü açan otorite sahibi olur; kutuda açılan gün buluttan kapatılamaz.
+            await _writeGuard.AcquireIfBranchAuthorityAsync(businessDay, organizationUnitId, now);
+
             await _businessDayRepository.InsertAsync(businessDay, autoSave: true);
             return businessDay;
+        }
+
+        private static bool TryGetReplayBusinessDate(out DateOnly businessDate)
+        {
+            businessDate = default;
+            var source = Sync.ReplayContext.Operation?.SourceResult;
+            if (source is not { ValueKind: System.Text.Json.JsonValueKind.Object }
+                || !source.Value.TryGetProperty("businessDate", out var value)
+                || value.ValueKind != System.Text.Json.JsonValueKind.String)
+            {
+                return false;
+            }
+
+            return DateOnly.TryParseExact(
+                value.GetString(),
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out businessDate);
         }
 
         public virtual async Task<BusinessDay> CloseDayAsync(Guid organizationUnitId, Guid closedByUserId, DateTime now)
@@ -113,9 +150,29 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OrganizationUnitId", organizationUnitId);
             }
 
+            if (Sync.ReplayContext.Operation is { } replay && replay.AggregateId != openDay.Id)
+                throw new InvalidOperationException("Replay iş günü kimliği uyuşmuyor.");
+            await _writeGuard.EnsureCanWriteAsync(openDay, openDay.Id, openDay.OrganizationUnitId);
+
             openDay.Close(now, closedByUserId);
             await _businessDayRepository.UpdateAsync(openDay, autoSave: true);
             return openDay;
+        }
+
+        /// <summary>
+        /// bkz. REST-295 - kapanmış günün sahipliğini buluta geri bırakır. HTTP yüzeyine açılmaz:
+        /// senkron uygulayıcısı, kapanış replay'iyle AYNI Unit of Work içinde çağırır. Ayrı bir
+        /// işlemde çağrılsaydı, sahiplik bırakılmış ama kapanış henüz buluta ulaşmamış bir aralık
+        /// doğar ve merkez eksik veriyle düzeltme yapabilirdi.
+        /// </summary>
+        public virtual async Task<BusinessDay> ReleaseOwnershipAfterSuccessfulSyncAsync(
+            BusinessDay businessDay,
+            Guid ownerOrganizationUnitId,
+            long expectedOwnershipVersion,
+            DateTime releasedAt)
+        {
+            businessDay.ReleaseOwnershipAfterSuccessfulSync(ownerOrganizationUnitId, expectedOwnershipVersion, releasedAt);
+            return await _businessDayRepository.UpdateAsync(businessDay, autoSave: false);
         }
     }
 }

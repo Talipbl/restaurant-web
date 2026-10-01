@@ -12,16 +12,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-185 - zaman/gün/tarih-aralığı/ürün/varyant/kategori/menü/şube/kanal bazlı indirim
-    /// kampanyası. Menu İLE AYNI desen (tenant-geneli paylaşılan master data, Code tenant-scoped
-    /// unique, owned koleksiyonlarda "boş = kısıtsız, dolu = yalnızca listelenenler" felsefesi) -
-    /// bu felsefe burada BEŞ scope boyutuna (OrganizationUnits/SalesChannels Menu'den, ProductVariants/
-    /// Categories/Menus YENİ) genişletilmiştir. ProductVariants/Categories/Menus'un ÜÇÜ DE boşsa
-    /// kampanya TÜM ürünlere uygular; herhangi biri doluysa BİRLEŞİM (OR) - bkz. IsApplicableToVariant.
-    ///
-    /// REST-204'ün pro-rata dağıtım mekanizmasını TÜKETİR (bkz. Order.DistributeProportionally,
-    /// Order.ApplyCampaignDiscounts) - burada dağıtım mantığı YOKTUR, yalnızca kapsam/zaman/indirim
-    /// tanımı tutulur; hesaplama OrderManager.RecalculateCampaignDiscountsAsync'tedir.
+    /// Zaman, gün, tarih aralığı, ürün, şube ve kanal bazlı indirim kampanyası.
     /// </summary>
     public class Campaign : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
@@ -31,10 +22,10 @@ namespace Restaurant.Products.Entities
 
         public CampaignDiscountType DiscountType { get; private set; }
 
-        /// <summary>Percentage ise 0'dan büyük, 100'e kadar (dahil) yüzde; FixedAmount ise 0'dan büyük tutar - bkz. SetDiscount.</summary>
+        /// <summary>İndirim değeri (yüzde veya sabit tutar).</summary>
         public decimal DiscountValue { get; private set; }
 
-        /// <summary>null ise (EndTime de null) saat kısıtı yok - Menu.StartTime/EndTime İLE AYNI desen.</summary>
+        /// <summary>Kampanya başlangıç saati. Boş ise saat kısıtı yoktur.</summary>
         public TimeOnly? StartTime { get; private set; }
 
         public TimeOnly? EndTime { get; private set; }
@@ -42,9 +33,7 @@ namespace Restaurant.Products.Entities
         public MenuDaysOfWeek ApplicableDays { get; private set; }
 
         /// <summary>
-        /// bkz. REST-185 - "belirli tarih aralığı" AC'si; Menu'de YOK. StartTime/EndTime'ın aksine
-        /// "ikisi de veya hiçbiri" ZORUNLU DEĞİL - yalnızca ValidFrom (süresiz başlangıç, süresiz
-        /// bitiş) ya da yalnızca ValidTo (geçmişten beri, belirli tarihte biter) de geçerlidir.
+        /// Kampanya geçerlilik başlangıç tarihi.
         /// </summary>
         public DateTime? ValidFrom { get; private set; }
 
@@ -54,13 +43,13 @@ namespace Restaurant.Products.Entities
 
         public int DisplayOrder { get; private set; }
 
-        /// <summary>Boş = tenant geneli (tüm şubelerde geçerli) - Menu.OrganizationUnits İLE AYNI.</summary>
+        /// <summary>Geçerli olduğu şubeler. Boş ise tüm şubelerde geçerlidir.</summary>
         public List<CampaignOrganizationUnit> OrganizationUnits { get; private set; }
 
-        /// <summary>Boş = tüm kanallarda geçerli - Menu.SalesChannels İLE AYNI.</summary>
+        /// <summary>Geçerli olduğu satış kanalları. Boş ise tüm kanallarda geçerlidir.</summary>
         public List<CampaignSalesChannel> SalesChannels { get; private set; }
 
-        /// <summary>Boş = (Categories/Menus de boşsa) tüm ürünlere uygular - bkz. IsApplicableToVariant.</summary>
+        /// <summary>Geçerli olduğu ürün varyantları. Boş ise tüm ürünlerde geçerlidir.</summary>
         public List<CampaignProductVariant> ProductVariants { get; private set; }
 
         public List<CampaignCategory> Categories { get; private set; }
@@ -125,7 +114,7 @@ namespace Restaurant.Products.Entities
             IsActive = false;
         }
 
-        /// <summary>Percentage: 0 &lt; value &lt;= 100. FixedAmount: value &gt; 0.</summary>
+        /// <summary>İndirim türünü ve değerini belirler.</summary>
         public void SetDiscount(CampaignDiscountType discountType, decimal discountValue)
         {
             if (discountType == CampaignDiscountType.Percentage && (discountValue <= 0 || discountValue > 100))
@@ -147,8 +136,7 @@ namespace Restaurant.Products.Entities
         }
 
         /// <summary>
-        /// start/end: ikisi de null (saat kısıtı yok) VEYA ikisi de dolu olmalı - Menu.SetSchedule
-        /// İLE AYNI. validFrom/validTo BAĞIMSIZ nullable - ama ikisi de doluysa validFrom &lt;= validTo olmalı.
+        /// Kampanyanın saat, gün ve tarih aralığı geçerlilik takvimini belirler.
         /// </summary>
         public void SetSchedule(TimeOnly? startTime, TimeOnly? endTime, MenuDaysOfWeek applicableDays, DateTime? validFrom, DateTime? validTo)
         {
@@ -236,13 +224,7 @@ namespace Restaurant.Products.Entities
         }
 
         /// <summary>
-        /// Ürün-scope kontrolü: ProductVariants/Categories/Menus üçü de BOŞSA kısıtsız (tüm ürünlere
-        /// uygular - "her şey %X" tipi kampanyalar için). Herhangi biri doluysa BİRLEŞİM (OR): varyant
-        /// DOĞRUDAN listelenmiş OLABİLİR, VEYA kategorisi listelenmiş OLABİLİR, VEYA (variantMenuIds
-        /// parametresiyle çağırandan gelen, OrderManager'ın MenuItem'dan çözdüğü) şu an atanmış olduğu
-        /// menülerden biri listelenmiş OLABİLİR. "sadece Büyük boy %20" (ProductVariants) İLE "tüm
-        /// Pizzalar %10" (Categories) senaryosunun İKİSİ DE bağımsız Campaign kayıtları olarak var
-        /// olabilir - hangisinin kazanacağı OrderManager'daki "en iyi/tek kampanya" seçimiyle belirlenir.
+        /// Ürün varyantının kampanya kapsamında olup olmadığını kontrol eder.
         /// </summary>
         public bool IsApplicableToVariant(Guid productVariantId, Guid categoryId, IReadOnlyCollection<Guid> variantMenuIds)
         {
@@ -257,7 +239,9 @@ namespace Restaurant.Products.Entities
                 || Menus.Any(x => variantMenuIds.Contains(x.MenuId));
         }
 
-        /// <summary>Menu.IsValidAt'in AYNISI (gün + saat penceresi, gece yarısı sarması dahil) + ÖNCE tarih aralığı kontrolü eklenmiş hali.</summary>
+        /// <summary>
+        /// Belirtilen tarih ve saatte kampanyanın geçerli olup olmadığını kontrol eder.
+        /// </summary>
         public bool IsValidAt(DateTime at)
         {
             if (ValidFrom.HasValue && at.Date < ValidFrom.Value.Date)

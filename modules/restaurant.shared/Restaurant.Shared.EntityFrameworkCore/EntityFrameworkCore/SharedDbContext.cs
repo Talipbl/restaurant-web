@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.MultiTenancy;
 using Restaurant.Shared.Onboarding;
@@ -38,6 +38,8 @@ public class SharedDbContext : OrganizationUnitFilteredDbContext<SharedDbContext
     public DbSet<BranchSecuritySettings> BranchSecuritySettings { get; set; }
 
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
+
+    public DbSet<BranchBoxLoginAuditLog> BranchBoxLoginAuditLogs { get; set; }
 
     public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
 

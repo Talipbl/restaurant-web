@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.IngredientDtos;
 using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;

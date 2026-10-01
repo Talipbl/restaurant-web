@@ -54,5 +54,8 @@ namespace Restaurant.Shared.Dtos
         public decimal CashInMovementsTotal { get; set; }
 
         public decimal CashOutMovementsTotal { get; set; }
+
+        /// <summary>Kapanış hesabında nakit bahşişin beklenen kasaya dahil edilip edilmediği.</summary>
+        public bool TipsCountTowardCash { get; set; }
     }
 }

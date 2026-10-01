@@ -59,15 +59,27 @@ namespace Restaurant.Inventory.Services
 
         public async Task<Dictionary<Guid, (decimal Quantity, string UnitCode)>> ResolveAsync(ProductConsumptionRequest request)
         {
+            return (await ResolvePlanAsync(request)).Requirements;
+        }
+
+        /// <summary>
+        /// Birim tüketimiyle birlikte kullanılan bütün reçete sürümlerini döner. REST-327'de
+        /// sipariş satırı eklenirken bu sonuç dondurulur; fire anında güncel reçete tekrar çözülmez.
+        /// </summary>
+        public async Task<ProductConsumptionPlan> ResolvePlanAsync(ProductConsumptionRequest request)
+        {
             var result = new Dictionary<Guid, (decimal, string)>();
-            await ResolveVariantAsync(request.ProductVariantId, request.OrganizationUnitId, 1m, result, new HashSet<Guid>(), depth: 0);
+            var bindings = new HashSet<(Guid RecipeId, int VersionNumber)>();
+            await ResolveVariantAsync(
+                request.ProductVariantId, request.OrganizationUnitId, 1m, result,
+                bindings, new HashSet<Guid>(), depth: 0);
 
             if (request.SelectedModifierOptionIds.Count > 0)
             {
                 await ApplyModifierIngredientDeltasAsync(result, request.SelectedModifierOptionIds);
             }
 
-            return result;
+            return new ProductConsumptionPlan(result, bindings);
         }
 
         private async Task ResolveVariantAsync(
@@ -75,6 +87,7 @@ namespace Restaurant.Inventory.Services
             Guid organizationUnitId,
             decimal numberOfUnits,
             Dictionary<Guid, (decimal Quantity, string UnitCode)> accumulator,
+            HashSet<(Guid RecipeId, int VersionNumber)> bindings,
             HashSet<Guid> variantAncestorPath,
             int depth)
         {
@@ -121,6 +134,7 @@ namespace Restaurant.Inventory.Services
                                 organizationUnitId,
                                 component.Quantity * numberOfUnits,
                                 accumulator,
+                                bindings,
                                 variantAncestorPath,
                                 depth + 1);
                         }
@@ -144,7 +158,9 @@ namespace Restaurant.Inventory.Services
                             break;
                         }
 
-                        await ExpandRecipeRequirementsAsync(recipe, numberOfUnits, accumulator, new HashSet<Guid>(), depth: 0);
+                        bindings.Add((recipe.Id, recipe.CurrentVersionNumber));
+                        await ExpandRecipeRequirementsAsync(
+                            recipe, numberOfUnits, accumulator, bindings, new HashSet<Guid>(), depth: 0);
                         break;
                 }
             }
@@ -244,6 +260,7 @@ namespace Restaurant.Inventory.Services
             Recipe recipe,
             decimal numberOfUnits,
             Dictionary<Guid, (decimal Quantity, string UnitCode)> accumulator,
+            HashSet<(Guid RecipeId, int VersionNumber)> bindings,
             HashSet<Guid> ancestorPath,
             int depth)
         {
@@ -280,6 +297,7 @@ namespace Restaurant.Inventory.Services
                     var quantityUsed = link.Quantity * multiplier;
 
                     var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
+                    bindings.Add((subRecipe.Id, subRecipe.CurrentVersionNumber));
 
                     if (subRecipe.OutputIngredientDefinitionId.HasValue)
                     {
@@ -291,7 +309,8 @@ namespace Restaurant.Inventory.Services
                     }
                     else
                     {
-                        await ExpandRecipeRequirementsAsync(subRecipe, quantityUsed, accumulator, ancestorPath, depth + 1);
+                        await ExpandRecipeRequirementsAsync(
+                            subRecipe, quantityUsed, accumulator, bindings, ancestorPath, depth + 1);
                     }
                 }
             }
@@ -309,5 +328,19 @@ namespace Restaurant.Inventory.Services
         public Guid OrganizationUnitId { get; set; }
 
         public List<Guid> SelectedModifierOptionIds { get; set; } = new();
+    }
+
+    public sealed class ProductConsumptionPlan
+    {
+        public ProductConsumptionPlan(
+            Dictionary<Guid, (decimal Quantity, string UnitCode)> requirements,
+            IEnumerable<(Guid RecipeId, int VersionNumber)> recipeBindings)
+        {
+            Requirements = requirements;
+            RecipeBindings = recipeBindings.ToList();
+        }
+
+        public Dictionary<Guid, (decimal Quantity, string UnitCode)> Requirements { get; }
+        public List<(Guid RecipeId, int VersionNumber)> RecipeBindings { get; }
     }
 }

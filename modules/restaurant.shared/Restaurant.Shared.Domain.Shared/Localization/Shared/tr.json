@@ -84,7 +84,6 @@
     "Setting:OnboardingInviteTokenHash": "Davet bağlantısı doğrulama özeti",
     "Setting:OnboardingInviteExpiresAt": "Davet bağlantısı son geçerlilik tarihi",
     "Setting:OnboardingInviteConsumedAt": "Davet bağlantısı kullanım tarihi",
-
     "Shared:SalesReport:Csv:ByVariantSection": "URUN VARYANTI",
     "Shared:SalesReport:Csv:ByVariantHeader": "UrunVaryantiId,UrunVaryantiAdi,SatilanMiktar,BrutTutar,KDVHaricNetTutar,IkramMiktari,ZayiMiktari,IptalMiktari",
     "Shared:SalesReport:Csv:ByDepartmentSection": "DEPARTMAN",
@@ -98,17 +97,23 @@
     "Shared:SalesReport:Csv:TopModifiersSection": "EN COK TERCIH EDILEN MODIFIERLAR",
     "Shared:SalesReport:Csv:TopModifiersHeader": "ModifierSecenekId,Ad,SecilenMiktar",
     "Shared:SalesReport:Csv:Unassigned": "Atanmamis",
-
     "Shared:OrganizationUnit:HasChildren": "'{DisplayName}' organizasyon biriminin alt birimleri olduğu için silinemez",
     "Shared:OrganizationUnit:CurrentNotSelected": "Bir organizasyon birimi seçilmelidir. Lütfen '{Header}' header'ı ile belirtin.",
     "Shared:OrganizationUnit:CannotMoveToSelf": "Bir organizasyon birimi kendi altına taşınamaz",
     "Shared:OrganizationUnit:CannotMoveToDescendant": "Bir organizasyon birimi kendi alt birimlerinden birinin altına taşınamaz",
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Kullanıcı '{UserName}' zaten organizasyon biriminin üyesi: '{OrganizationUnitName}'",
-
     "Shared:BranchOperation:AlreadyFrozen": "'{OrganizationUnitId}' şubesi zaten dondurulmuş",
     "Shared:BranchOperation:StockFrozen": "'{OrganizationUnitId}' şubesi {FrozenAt} itibarıyla stok sayımı nedeniyle dondurulmuş, bu işlem gerçekleştirilemez",
+    "Shared:BranchOperation:CutoverLocked": "'{OrganizationUnitId}' şubesi kutu geçişi için kilitli ({CutoverLockedAt}); geçiş tamamlanana kadar bu şubeye yazılamaz",
+    "Shared:BranchOperation:CutoverLockedByAnotherBox": "Şubenin geçiş kilidi başka bir kutuya ait; kilidi yalnızca onu koyan kutu çözebilir",
+    "Shared:BranchOperation:AuthorityHeldByBox": "Şubenin yazma otoritesi kutuda; buluttan yazma yapılamaz",
+    "Shared:BranchOperation:RecoveryRequired": "Şube acil iptalden sonra kurtarma bekliyor; kurtarma tamamlanmadan bulut yazması açılmaz",
+    "Shared:BranchOperation:RecoveryNotRequired": "Şube kurtarma beklemiyor",
     "Shared:BranchOperation:FreezeOwnerMismatch": "'{OrganizationUnitId}' şubesindeki dondurma başka bir işleme ait ({FrozenReason}/{FrozenReferenceId}); yalnızca onu başlatan işlem kaldırabilir",
-
+    "Shared:WriteAuthority:Mismatch": "Bu kayıt ({AggregateType}) başka bir yazma otoritesine ait. Sahip şube: {OwnerOrganizationUnitId}; mevcut otorite: {CurrentAuthority}.",
+    "Shared:Ownership:VersionMismatch": "Kaydın sahipliği değişmiş. Beklenen sürüm: {ExpectedOwnershipVersion}; güncel sürüm: {ActualOwnershipVersion}.",
+    "Shared:Ownership:TransferNotAllowed": "Bu kaydın zaten bir sahibi var: {OwnerOrganizationUnitId}.",
+    "Shared:Ownership:ReleaseRequiresClosedAggregate": "Sahiplik yalnızca kayıt ({AggregateType}) kapatılıp senkronlandıktan sonra buluta dönebilir.",
     "Shared:BusinessDay:NotOpen": "'{OrganizationUnitId}' şubesinde iş günü açık değil. Satış/stok işlemi yapılamaz - önce günü açın.",
     "Shared:BusinessDay:AlreadyOpen": "'{OrganizationUnitId}' şubesinde zaten açık bir iş günü var",
     "Shared:BusinessDay:PreviousDayNotClosed": "'{OrganizationUnitId}' şubesinde {OpenBusinessDate} iş günü hâlâ açık. Yeni gün açmadan önce bu günü kapatın.",
@@ -116,40 +121,30 @@
     "Shared:BusinessDay:AlreadyClosed": "'{OrganizationUnitId}' şubesinin {BusinessDate} iş günü zaten kapatılmış",
     "Shared:BusinessDay:InvalidStartHour": "Gün başlangıç saati 0-23 arasında olmalıdır, verilen: {DayStartHour}",
     "Shared:BusinessDay:HasOpenCashSessions": "Açık {OpenCashSessionCount} kasa oturumu varken gün kapatılamaz",
-
     "Shared:CashSession:NotOpen": "Açık bir kasa oturumunuz yok. Nakit ödeme almadan önce kasa oturumu açın.",
     "Shared:CashSession:AlreadyOpen": "Zaten açık bir kasa oturumunuz var: '{ExistingCashSessionId}'",
     "Shared:CashSession:AlreadyClosed": "'{CashSessionId}' kasa oturumu zaten kapatılmış",
     "Shared:CashSession:MovementAmountMustBePositive": "Nakit hareketi tutarı pozitif olmalıdır, verilen: {Amount}",
     "Shared:CashSession:MovementDescriptionRequired": "Nakit hareketi için açıklama zorunludur",
-
     "Shared:Feature:ReportRequiresDisabledModule": "Bu rapor, mevcut paketinizde kapalı olan '{ModuleFeature}' modülüne ihtiyaç duyuyor. Veriniz kaybolmadı - modül yeniden açıldığında rapor tekrar erişilebilir olacak.",
-
     "Shared:Quota:Exceeded": "'{QuotaName}' sınırına ulaşıldı ({CurrentCount}/{Limit}). Mevcut kayıtlarınız etkilenmedi, ama yeni bir tane daha ekleyemezsiniz. Daha fazlası için paketinizi yükseltin.",
-
     "Shared:DayEndReport:NotFound": "Bu iş günü için gün sonu raporu bulunamadı",
     "Shared:DayEndReport:AlreadyExists": "Bu iş günü için gün sonu raporu zaten üretilmiş",
     "Shared:DayEndReport:BusinessDayNotClosed": "Yalnızca kapanmış bir güne ait rapor yeniden hesaplanabilir",
-
     "Shared:UserPin:AlreadySet": "PIN zaten belirlenmiş. Değiştirmek için mevcut PIN'inizi kullanın.",
     "Shared:UserPin:NotSet": "Henüz bir PIN belirlemediniz",
     "Shared:UserPin:InvalidCurrent": "Mevcut PIN yanlış",
     "Shared:UserPin:InvalidFormat": "PIN 4 haneli rakamlardan oluşmalıdır",
-
     "Shared:SessionLock:NotLocked": "Oturumunuz kilitli değil",
     "Shared:SessionLock:InvalidPin": "PIN yanlış",
     "Shared:SessionLock:PinAttemptsExceeded": "Çok fazla başarısız deneme. Lütfen kullanıcı adı ve parolanızla tekrar giriş yapın.",
-
     "Shared:UserPassword:CannotResetSelf": "Kendi parolanızı buradan sıfırlayamazsınız. Mevcut parolanızı soran 'Parola Değiştir' ekranını kullanın.",
     "Shared:UserPassword:UserOutOfScope": "Bu kullanıcı, yönettiğiniz şubelerin hiçbirinde değil; parolasını sıfırlayamazsınız.",
-
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Hareketsizlik kilidi süresi {Min}-{Max} dakika arasında olmalıdır, verilen: {InactivityLockTimeoutMinutes}",
-
     "Shared:Onboarding:StepOutOfOrder": "Bu adıma henüz sıra gelmedi. Lütfen önceki adımları tamamlayın.",
     "Shared:Onboarding:StepsIncomplete": "Kurulumu bitirmek için zorunlu adımların tamamlanması gerekiyor.",
     "Shared:Onboarding:AlreadyCompleted": "Bu işletmenin ilk kurulumu tamamlanmış; yeniden davet gönderilemez.",
     "Shared:Onboarding:TenantRequired": "İlk kurulum daveti yalnızca bir işletme adresi üzerinden doğrulanabilir.",
-
     "Permission:TenantProfiles": "İşletme Profili",
     "Permission:TenantProfiles.Manage": "İşletme Profilini Düzenle",
     "Permission:TenantProfiles.ViewAll": "Tüm İşletme Profillerini Görüntüle",
@@ -164,14 +159,18 @@
     "Shared:TenantProfile:InvalidSeatCapacity": "Koltuk kapasitesi negatif olamaz.",
     "Shared:TenantProfile:InvalidBranchCount": "Şube sayısı negatif olamaz.",
     "Shared:TenantProfile:ContactEmailMissing": "Doğrulanacak bir yetkili kişi e-posta adresi yok.",
-    
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' geçerli bir alan adı değil.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' kök alan adı ({RootDomain}) altında olduğu için özel alan adı olarak eklenemez.",
     "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' zaten başka bir kiracıya kayıtlı.",
     "Shared:TenantDomain:NotFound": "Alan adı kaydı bulunamadı: {Id}",
-
     "Shared:TenantDomain:Verification:RecordNotFound": "'{0}' adında bir TXT kaydı bulunamadı. DNS sağlayıcınızda bu kaydı ekleyip birkaç dakika bekleyin, sonra tekrar deneyin.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT kaydı bulundu ama değeri beklenenle eşleşmiyor. Kaydın değerini kontrol edin.",
-    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin."
+    "Shared:TenantDomain:Verification:Timeout": "DNS sorgusu zaman aşımına uğradı. Lütfen birkaç dakika sonra tekrar deneyin.",
+    "Shared:BusinessDay:BranchBoxRevoked": "Bu şube kutusunun kimliği iptal edildiği için yeni iş günü açılamaz. Açık iş gününü tamamlayıp yöneticinizle iletişime geçin.",
+    "Shared:BranchBoxLogin:Failed": "Kullanıcı adı veya PIN hatalı.",
+    "Shared:BranchBoxLogin:PinNotSet": "Bu kullanıcı için PIN tanımlı değil. PIN merkezden tanımlanır; yöneticinizle iletişime geçin.",
+    "Shared:BranchBoxLogin:PinAttemptsExceeded": "Çok fazla yanlış PIN denemesi yapıldı. Yöneticinizle iletişime geçin.",
+    "Shared:BranchBoxSession:OfflineExpired": "Bu kutu {OfflineDays} gündür merkeze bağlanamadı ve çevrimdışı oturum süresi doldu. Satışa devam etmek için kutunun internet bağlantısını sağlayın.",
+    "Shared:BranchBoxSession:UserRevoked": "Kullanıcı hesabınız merkezde kapatıldı. Yöneticinizle iletişime geçin."
   }
 }

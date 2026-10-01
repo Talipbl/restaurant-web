@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Order.Domain;
 using Restaurant.Order.Entities;
 using Restaurant.Products.Constants;
@@ -30,6 +30,22 @@ public static class OrderDbContextModelCreatingExtensions
             b.Property(x => x.OrderNumber)
                 .IsRequired()
                 .HasMaxLength(OrderConsts.MaxOrderNumberLength);
+
+            // bkz. REST-294 - siparişi açan terminal. FK yok: terminal kavramı device modülünde
+            // ve Order onu tanımaz.
+            b.Property(x => x.TerminalId)
+                .IsRequired(false);
+
+            b.Property(x => x.OwnerOrganizationUnitId)
+                .IsRequired(false);
+
+            b.Property(x => x.OwnershipAcquiredAt)
+                .IsRequired(false);
+
+            b.Property(x => x.OwnershipVersion)
+                .HasDefaultValue(0L)
+                .IsConcurrencyToken()
+                .IsRequired();
 
             b.Property(x => x.TotalAmount)
                 .HasPrecision(18, 4)
@@ -70,6 +86,9 @@ public static class OrderDbContextModelCreatingExtensions
             b.HasIndex(x => x.TenantId);
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId });
+
+            b.HasIndex(x => new { x.TenantId, x.OwnerOrganizationUnitId, x.Status })
+                .HasDatabaseName("IX_Orders_TenantId_OwnerOrganizationUnitId_Status");
 
             // Durum bazlı filtreleme için (ör. "açık siparişler" listesi).
             b.HasIndex(x => x.Status)
@@ -193,8 +212,12 @@ public static class OrderDbContextModelCreatingExtensions
 
                     sel.WithOwner().HasForeignKey("OrderLineId");
 
-                    sel.HasKey(x => x.Id);
-                    sel.Property(x => x.Id).ValueGeneratedOnAdd();
+                    // bkz. REST-319 - value object: veritabanının ürettiği identity YOK. Anahtar
+                    // satır + satırdaki sıra; sırayı OrderLine atar. İkinci bir identity tablosu,
+                    // kutuya geçmişi aktarırken satır kimliklerini korumayı imkânsız kılıyordu
+                    // (SQL Server bir oturumda yalnız BİR tabloda IDENTITY_INSERT açık tutar).
+                    sel.Property(x => x.Position).ValueGeneratedNever();
+                    sel.HasKey("OrderLineId", nameof(OrderLineModifierSelection.Position));
 
                     sel.Property(x => x.ModifierGroupId)
                         .IsRequired();
@@ -210,8 +233,7 @@ public static class OrderDbContextModelCreatingExtensions
                         .HasPrecision(18, 4)
                         .IsRequired();
 
-                    sel.HasIndex("OrderLineId")
-                        .HasDatabaseName("IX_OrderLineModifierSelections_OrderLineId");
+                    // OrderLineId için ayrı indeks yok: birincil anahtarın ilk sütunu onu karşılıyor.
                 });
             });
 
@@ -226,6 +248,34 @@ public static class OrderDbContextModelCreatingExtensions
                 .WithOne()
                 .HasForeignKey(x => x.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<OrderOwnershipTransfer>(b =>
+        {
+            b.ToTable(OrderDbProperties.DbTablePrefix + "OrderOwnershipTransfers", OrderDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Reason)
+                .IsRequired()
+                .HasMaxLength(OrderConsts.MaxOwnershipTransferReasonLength);
+
+            b.Property(x => x.CorrelationId)
+                .IsRequired(false)
+                .HasMaxLength(64);
+
+            b.Property(x => x.Kind)
+                .HasConversion<int>()
+                .IsRequired();
+
+            b.HasIndex(x => x.TenantId);
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.OrderId })
+                .HasDatabaseName("IX_OrderOwnershipTransfers_TenantId_OrganizationUnitId_OrderId");
+
+            b.HasOne<Entities.Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Payment>(b =>
@@ -295,11 +345,20 @@ public static class OrderDbContextModelCreatingExtensions
              * INDEXES
              * ======================================== */
 
-            // Şube + gün başına tek sayaç satırı - OrderManager'daki eşzamanlılık kontrolünün
-            // (retry-on-conflict) dayandığı DB seviyesi garanti budur.
-            b.HasIndex(x => new { x.OrganizationUnitId, x.SequenceDate })
+            // bkz. REST-294 - şube + TERMİNAL + gün başına tek sayaç satırı. Terminal boyutu
+            // eklenmeseydi kutudaki iki terminal aynı sayaç satırı için yarışırdı; ayrı satır,
+            // yarışı ortadan kaldırır.
+            //
+            // HasFilter(null) ŞART: EF, nullable bir kolon unique index'e girdiğinde varsayılan
+            // olarak "[TerminalId] IS NOT NULL" filtresi üretir. O filtreyle BULUT satırları
+            // (TerminalId = null) benzersizlik korumasının DIŞINDA kalır ve aynı şube/gün için
+            // birden çok sayaç satırı oluşabilirdi — yani REST-308 bulut tarafında açık kalırdı.
+            // SQL Server unique index'te NULL'ları birbirine eşit sayar; filtre kaldırılınca
+            // (şube, null, gün) için de tek satır garantisi doğar.
+            b.HasIndex(x => new { x.OrganizationUnitId, x.TerminalId, x.SequenceDate })
                 .IsUnique()
-                .HasDatabaseName("IX_OrderSequences_OrganizationUnitId_SequenceDate");
+                .HasFilter(null)
+                .HasDatabaseName("IX_OrderSequences_OrganizationUnitId_TerminalId_SequenceDate");
         });
 
         builder.Entity<Table>(b =>

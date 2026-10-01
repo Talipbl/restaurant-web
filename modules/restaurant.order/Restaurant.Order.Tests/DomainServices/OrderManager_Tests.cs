@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Order.Entities;
+using Restaurant.Order.Repositories;
 using Restaurant.Order.Services;
+using Restaurant.Shared.Authority;
 using Restaurant.Products.Entities;
 using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
@@ -26,6 +28,9 @@ namespace Restaurant.Order.Tests.DomainServices;
 public class OrderManager_Tests : OrderIntegrationTestBase
 {
     private readonly OrderManager _orderManager;
+    private readonly ICurrentTerminal _currentTerminal;
+    private readonly IWriteAuthorityContext _writeAuthorityContext;
+    private readonly IOrderSequenceRepository _orderSequenceRepository;
     private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
     private readonly IRepository<Product, Guid> _productRepository;
     private readonly IRepository<ProductVariant, Guid> _productVariantRepository;
@@ -45,6 +50,9 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     public OrderManager_Tests()
     {
         _orderManager = GetRequiredService<OrderManager>();
+        _currentTerminal = GetRequiredService<ICurrentTerminal>();
+        _writeAuthorityContext = GetRequiredService<IWriteAuthorityContext>();
+        _orderSequenceRepository = GetRequiredService<IOrderSequenceRepository>();
         _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
         _organizationUnitRepository = GetRequiredService<IRepository<OrganizationUnit, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
@@ -123,8 +131,12 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         return await _productOrganizationUnitRepository.InsertAsync(link, autoSave: true);
     }
 
+    /// <summary>
+    /// bkz. REST-294 - bulut bağlamında terminal yoktur; segment `C` olur ve sıra 1'den başlar.
+    /// Eski format (OR-{şube}-{tarih}{4 hane rastgele}) REST-308 nedeniyle terk edildi.
+    /// </summary>
     [Fact]
-    public async Task GenerateOrderNumberAsync_Should_Start_With_OR_Prefix_BranchCode_And_Todays_Date()
+    public async Task GenerateOrderNumberAsync_Should_Use_Branch_Cloud_Terminal_Date_And_Sequence()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -132,40 +144,142 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
             var orderNumber = await _orderManager.GenerateOrderNumberAsync(branch.Id);
 
-            orderNumber.ShouldStartWith($"OR-00007-{DateTime.Now:yyyyMMdd}");
+            orderNumber.ShouldBe($"OR-00007-C-{DateTime.Now:yyyyMMdd}-000001");
         });
     }
 
+    /// <summary>
+    /// REST-308'in ta kendisi: eski uygulamada aynı şubede aynı gün açılan siparişler 65.536'lık
+    /// tek rastgele havuzu paylaşıyordu ve çakışan numara unique index'i ihlal edip siparişin
+    /// açılmasını engelliyordu. Sayaç deterministik olduğu için çakışma artık İMKÂNSIZ.
+    ///
+    /// Eski regresyon testi yalnızca 20 numara üretiyordu; 20 örnekte çakışma olasılığı binde
+    /// 0,3 olduğu için test her koşuda yeşil kalıyor ve bug'ı hiç yakalamıyordu. Örneklem 500'e
+    /// çıkarıldı — eski uygulamada bu boyutta çakışma olasılığı %85'tir.
+    /// </summary>
     [Fact]
-    public async Task GenerateOrderNumberAsync_Should_Append_4_Character_Uppercase_Suffix()
-    {
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var branch = await CreateBranchAsync("00007");
-            var prefix = $"OR-00007-{DateTime.Now:yyyyMMdd}";
-
-            var orderNumber = await _orderManager.GenerateOrderNumberAsync(branch.Id);
-
-            var suffix = orderNumber[prefix.Length..];
-            suffix.Length.ShouldBe(4);
-            suffix.ShouldBe(suffix.ToUpper());
-        });
-    }
-
-    [Fact]
-    public async Task GenerateOrderNumberAsync_Should_Generate_Unique_Numbers()
+    public async Task GenerateOrderNumberAsync_Should_Never_Collide_Within_The_Same_Branch_And_Day()
     {
         await WithUnitOfWorkAsync(async () =>
         {
             var branch = await CreateBranchAsync();
             var numbers = new List<string>();
 
-            for (var i = 0; i < 20; i++)
+            for (var i = 0; i < 500; i++)
             {
                 numbers.Add(await _orderManager.GenerateOrderNumberAsync(branch.Id));
             }
 
             numbers.Distinct().Count().ShouldBe(numbers.Count);
+        });
+    }
+
+    /// <summary>Sıra boşluksuz ve monoton artar; ilk numara 1'dir (eski entity 2'den başlıyordu).</summary>
+    [Fact]
+    public async Task GenerateOrderNumberAsync_Should_Increase_Without_Gaps_Starting_At_One()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00007");
+
+            var first = await _orderManager.GenerateOrderNumberAsync(branch.Id);
+            var second = await _orderManager.GenerateOrderNumberAsync(branch.Id);
+            var third = await _orderManager.GenerateOrderNumberAsync(branch.Id);
+
+            first.ShouldEndWith("-000001");
+            second.ShouldEndWith("-000002");
+            third.ShouldEndWith("-000003");
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-294 - iki terminal AYNI sıra numarasını üretebilir ama sipariş numaraları
+    /// terminal segmenti sayesinde asla eşit olamaz. Offline'da bu, iki kutu terminalinin
+    /// merkezî sayaç olmadan çakışmadan çalışabilmesinin tek sebebidir.
+    /// </summary>
+    [Fact]
+    public async Task Two_Terminals_In_The_Same_Branch_Should_Never_Produce_The_Same_Number()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00007");
+            var terminalA = Guid.NewGuid();
+            var terminalB = Guid.NewGuid();
+
+            string a1, a2, b1;
+            using (_writeAuthorityContext.Change(WriteAuthority.Branch(branch.Id)))
+            {
+                using (_currentTerminal.Change(terminalA, "KASA1"))
+                {
+                    a1 = await _orderManager.GenerateOrderNumberAsync(branch.Id);
+                    a2 = await _orderManager.GenerateOrderNumberAsync(branch.Id);
+                }
+
+                using (_currentTerminal.Change(terminalB, "KASA2"))
+                {
+                    b1 = await _orderManager.GenerateOrderNumberAsync(branch.Id);
+                }
+            }
+
+            a1.ShouldBe($"OR-00007-KASA1-{DateTime.Now:yyyyMMdd}-000001");
+            a2.ShouldBe($"OR-00007-KASA1-{DateTime.Now:yyyyMMdd}-000002");
+
+            // Terminal B kendi sayacına sahip: sıra yine 1, ama numara farklı.
+            b1.ShouldBe($"OR-00007-KASA2-{DateTime.Now:yyyyMMdd}-000001");
+            b1.ShouldNotBe(a1);
+        });
+    }
+
+    /// <summary>
+    /// Şube otoritesinde terminal atanmamışsa sipariş açılmaz — sessizce varsayılan bir
+    /// terminale düşmek, yanlış numaralanmış siparişi ancak mutabakatta görünür kılardı.
+    /// </summary>
+    [Fact]
+    public async Task Branch_Authority_Without_Terminal_Should_Be_Rejected()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+
+            using (_writeAuthorityContext.Change(WriteAuthority.Branch(branch.Id)))
+            {
+                var exception = await Assert.ThrowsAsync<BusinessException>(
+                    () => _orderManager.GenerateOrderNumberAsync(branch.Id));
+
+                exception.Code.ShouldBe(OrderErrorCodes.OrderTerminalRequired);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Aynı Unit of Work içinde ikinci sipariş açıldığında sayaç satırı MÜKERRER oluşmamalı.
+    /// `FirstOrDefaultAsync` change tracker'a bakmadığı için bu, repository'de `Local` kontrolü
+    /// olmasaydı unique index ihlaliyle patlardı.
+    /// </summary>
+    [Fact]
+    public async Task Second_Number_In_The_Same_Unit_Of_Work_Should_Reuse_The_Same_Sequence_Row()
+    {
+        Guid branchId = Guid.Empty;
+
+        // Aynı UoW içinde iki numara: ikincisi, henüz KAYDEDİLMEMİŞ sayaç satırını bulmak
+        // zorunda. Bulamazsa ikinci bir satır ekler ve commit anında unique index patlar.
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync("00007");
+            branchId = branch.Id;
+
+            await _orderManager.GenerateOrderNumberAsync(branchId);
+            await _orderManager.GenerateOrderNumberAsync(branchId);
+        });
+
+        // Doğrulama commit SONRASI, ayrı bir UoW'de yapılır: sorgu change tracker'a bakmaz,
+        // yazılmamış satırı göremez.
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var rows = await _orderSequenceRepository.GetListAsync(x => x.OrganizationUnitId == branchId);
+
+            rows.Count.ShouldBe(1);
+            rows[0].LastNumber.ShouldBe(2);
         });
     }
 
@@ -740,6 +854,53 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             line.SelectedModifiers[0].Name.ShouldBe("Test Option");
             line.SelectedModifiers[0].ExtraCharge.ShouldBe(10m);
             line.LineTotal.ShouldBe(220m); // 2 * (100 + 10)
+        });
+    }
+
+    /// <summary>
+    /// Aynı opsiyonun listede iki kez gelmesi "x2" DEĞİL: ek ücret iki kez toplanırken stok
+    /// tarafı (ProductConsumptionResolver) kümeyle çalıştığı için bir kez düşerdi. Multi grupta
+    /// bile reddedilir - adet istenirse ayrı bir alanla modellenmeli.
+    /// </summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Same_Option_Selected_Twice_In_Multi_Group()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            var (_, option) = await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: false, ModifierSelectionType.Multi, extraCharge: 10m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1, new List<Guid> { option.Id, option.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.DuplicateModifierOptionSelected);
+        });
+    }
+
+    /// <summary>
+    /// Kopya, grup doğrulamasından ÖNCE elenmeli: selectedInGroup TEKİL opsiyon saydığı için
+    /// Single bir grupta [A, A] eskiden doğrulamayı geçiyor ve ek ücreti ikiye katlıyordu.
+    /// </summary>
+    [Fact]
+    public async Task AddLineAsync_Should_Throw_When_Same_Option_Selected_Twice_In_SingleSelect_Group()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branch = await CreateBranchAsync();
+            var product = await CreateProductAsync(price: 100m);
+            var productId = (await _productVariantRepository.GetAsync(product.Id)).ProductId;
+            var (_, option) = await CreateModifierGroupWithOptionAsync(productId, branch.Id, isRequired: false, ModifierSelectionType.Single, extraCharge: 10m);
+
+            var order = await _orderManager.CreateOrderAsync(branch.Id);
+
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+                await _orderManager.AddLineAsync(order, product.Id, quantity: 1, new List<Guid> { option.Id, option.Id }));
+
+            exception.Code.ShouldBe(OrderErrorCodes.DuplicateModifierOptionSelected);
         });
     }
 

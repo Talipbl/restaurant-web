@@ -29,6 +29,7 @@ namespace Restaurant.Order
             orders.AddChild(OrderPermissions.Orders.TakePayment, L("Permission:TakePayment"));
             orders.AddChild(OrderPermissions.Orders.ManualReturn, L("Permission:ManualReturn"));
             orders.AddChild(OrderPermissions.Orders.ApplyDiscount, L("Permission:ApplyDiscount"));
+            orders.AddChild(OrderPermissions.Orders.TransferOwnership, L("Permission:TransferOwnership"));
             orders.AddChild(OrderPermissions.Orders.ViewDiscountMarginReport, L("Permission:ViewDiscountMarginReport"));
             orders.AddChild(OrderPermissions.Orders.ViewOrderReport, L("Permission:ViewOrderReport"));
             orders.AddChild(OrderPermissions.Orders.ViewCampaignUsageReport, L("Permission:ViewCampaignUsageReport"));

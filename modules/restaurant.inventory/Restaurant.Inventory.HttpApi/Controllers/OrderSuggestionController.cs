@@ -9,6 +9,9 @@ using Volo.Abp.AspNetCore.Mvc;
 
 namespace Restaurant.Inventory.Controllers
 {
+    /// <summary>
+    /// Otomatik sipariş önerileri ve satınalma siparişine dönüştürme işlemlerini yöneten HTTP uç noktaları.
+    /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]
     [Route("api/inventory/order-suggestions")]
@@ -21,12 +24,18 @@ namespace Restaurant.Inventory.Controllers
             _orderSuggestionAppService = orderSuggestionAppService;
         }
 
+        /// <summary>
+        /// Aktif şube için oluşturulan otomatik sipariş önerileri listesini getirir.
+        /// </summary>
         [HttpGet]
         public async Task<List<OrderSuggestionDto>> GetListAsync()
         {
             return await _orderSuggestionAppService.GetListAsync();
         }
 
+        /// <summary>
+        /// Seçilen sipariş önerilerini tedarikçi bazlı satınalma siparişlerine dönüştürür.
+        /// </summary>
         [HttpPost("convert-to-purchase-orders")]
         public async Task<List<PurchaseOrderDto>> ConvertToPurchaseOrdersAsync([FromBody] ConvertOrderSuggestionsToPurchaseOrdersDto input)
         {

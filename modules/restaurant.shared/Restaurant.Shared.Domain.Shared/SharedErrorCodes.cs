@@ -1,4 +1,4 @@
-﻿namespace Restaurant.Shared;
+namespace Restaurant.Shared;
 
 public static class SharedErrorCodes
 {
@@ -20,6 +20,46 @@ public static class SharedErrorCodes
     /// <summary>Dondurmayı koymayan bir akış çözmeye çalıştı.</summary>
     public const string BranchFreezeOwnerMismatch = "Shared:BranchOperation:FreezeOwnerMismatch";
 
+    /// <summary>
+    /// bkz. REST-319 - şube kutu geçişi (cutover) için kilitli; yazma otoritesi devredilirken
+    /// bulut yazmaları kapalıdır. <see cref="BranchStockFrozen"/>'dan AYRI: o yalnız stok
+    /// işlemlerini kapatır, bu şubeye ait HER yazmayı kapatır.
+    /// </summary>
+    public const string BranchCutoverLocked = "Shared:BranchOperation:CutoverLocked";
+
+    /// <summary>bkz. REST-319 - geçiş kilidi başka bir kutunun geçişine ait; kilidi o çözebilir.</summary>
+    public const string BranchCutoverLockedByAnotherBox = "Shared:BranchOperation:CutoverLockedByAnotherBox";
+
+    /// <summary>
+    /// bkz. REST-321 - şubenin yazma otoritesi kutuda; buluttan yazma reddedildi. Aynı şubeye
+    /// iki yerden yazmak kasa, stok ve sipariş numarasında tutarsızlık üretir.
+    /// </summary>
+    public const string BranchAuthorityHeldByBox = "Shared:BranchOperation:AuthorityHeldByBox";
+
+    /// <summary>
+    /// bkz. REST-321 - şube acil iptalden sonra kurtarma bekliyor. Kurtarma tamamlanana kadar
+    /// bulut yazması KENDİLİĞİNDEN açılmaz: kutu bir süre daha satmaya devam ediyor olabilir.
+    /// </summary>
+    public const string BranchRecoveryRequired = "Shared:BranchOperation:RecoveryRequired";
+
+    /// <summary>bkz. REST-321 - kurtarma bekleyen şubede tamamlanmadan yeni kutu aktive edilemez.</summary>
+    public const string BranchRecoveryNotRequired = "Shared:BranchOperation:RecoveryNotRequired";
+
+    /* ========================================
+     * YAZMA OTORİTESİ (bkz. REST-295)
+     * ======================================== */
+    /// <summary>Aggregate başka bir yazma otoritesine ait; tek yazar garantisi gereği reddedildi.</summary>
+    public const string WriteAuthorityMismatch = "Shared:WriteAuthority:Mismatch";
+
+    /// <summary>Gecikmiş komut, sahiplik değiştikten sonra geldi (fencing).</summary>
+    public const string OwnershipVersionMismatch = "Shared:Ownership:VersionMismatch";
+
+    /// <summary>Zaten sahibi olan bir aggregate ikinci kez sahiplenilemez.</summary>
+    public const string OwnershipTransferNotAllowed = "Shared:Ownership:TransferNotAllowed";
+
+    /// <summary>Sahiplik yalnızca aggregate kapandıktan ve senkronlandıktan sonra buluta dönebilir.</summary>
+    public const string OwnershipReleaseRequiresClosedAggregate = "Shared:Ownership:ReleaseRequiresClosedAggregate";
+
     /* ========================================
      * BUSINESS DAY
      * ======================================== */
@@ -29,6 +69,9 @@ public static class SharedErrorCodes
     public const string BusinessDayHasOpenOrders = "Shared:BusinessDay:HasOpenOrders";
     public const string BusinessDayAlreadyClosed = "Shared:BusinessDay:AlreadyClosed";
     public const string BusinessDayInvalidStartHour = "Shared:BusinessDay:InvalidStartHour";
+
+    /// <summary>İptal edilmiş BranchBox kimliğiyle yeni iş günü açılamaz.</summary>
+    public const string BusinessDayBranchBoxRevoked = "Shared:BusinessDay:BranchBoxRevoked";
 
     /// <summary>Açık kasa oturumu varken gün sonu alınamaz.</summary>
     public const string BusinessDayHasOpenCashSessions = "Shared:BusinessDay:HasOpenCashSessions";
@@ -72,6 +115,36 @@ public static class SharedErrorCodes
     public const string SessionNotLocked = "Shared:SessionLock:NotLocked";
     public const string SessionInvalidPin = "Shared:SessionLock:InvalidPin";
     public const string SessionPinAttemptsExceeded = "Shared:SessionLock:PinAttemptsExceeded";
+
+    /* ========================================
+     * ŞUBE KUTUSUNDA YEREL GİRİŞ (bkz. REST-297)
+     * ======================================== */
+
+    /// <summary>
+    /// Kullanıcı adı bilinmiyor, kullanıcı pasif ya da PIN yanlış. Üç durum TEK kodda
+    /// birleştirildi: ayrıştırmak, kutuya erişebilen birine "bu kullanıcı var mı" sorusunu
+    /// deneme yanılmayla cevaplatırdı.
+    /// </summary>
+    public const string BranchBoxLoginFailed = "Shared:BranchBoxLogin:Failed";
+
+    /// <summary>
+    /// Kullanıcının PIN'i kurulmamış; kutuda kurulamaz çünkü PIN merkezde tanımlanır.
+    /// Genel hataya katılmadı: kasiyerin yapabileceği bir şey yok, yöneticiye gitmesi gerekiyor
+    /// ve "PIN'i yanlış giriyorum" sanıp denemeye devam etmesi zaman kaybı.
+    /// </summary>
+    public const string BranchBoxLoginPinNotSet = "Shared:BranchBoxLogin:PinNotSet";
+
+    /// <summary>Ardışık yanlış PIN sınırı aşıldı.</summary>
+    public const string BranchBoxLoginPinAttemptsExceeded = "Shared:BranchBoxLogin:PinAttemptsExceeded";
+
+    /// <summary>
+    /// Kutu, izin verilen süreden uzun süredir buluta ulaşamıyor. Kullanıcı listesi o kadar
+    /// eskidir ki iptal edilmiş bir kullanıcının hâlâ girebiliyor olması ihtimali kabul edilemez.
+    /// </summary>
+    public const string BranchBoxSessionOfflineExpired = "Shared:BranchBoxSession:OfflineExpired";
+
+    /// <summary>Açık oturumun kullanıcısı merkezde iptal edilmiş ya da pasifleştirilmiş.</summary>
+    public const string BranchBoxSessionUserRevoked = "Shared:BranchBoxSession:UserRevoked";
 
     /* ========================================
      * BRANCH SECURITY SETTINGS
@@ -138,4 +211,5 @@ public static class SharedErrorCodes
      * QUOTA
      * ======================================== */
     public const string QuotaExceeded = "Shared:Quota:Exceeded";
+
 }

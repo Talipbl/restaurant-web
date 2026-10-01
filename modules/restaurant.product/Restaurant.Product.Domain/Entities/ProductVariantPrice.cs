@@ -8,14 +8,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-180 - bir ProductVariant'ın belirli bir şube+kanal kombinasyonundaki fiyat
-    /// override'ı. ProductOrganizationUnit ile AYNI desende ayrı bir aggregate root - fiyatın
-    /// varlığı/anlamı, ProductOrganizationUnit'in "satışa açık mı" kavramından TAMAMEN bağımsız
-    /// (bir varyant bu şubede satışa kapalı olsa bile şube+kanal fiyatı tanımlı kalabilir).
-    ///
-    /// OrganizationUnitId HER ZAMAN dolu - fallback zincirinde "yalnızca kanal, şubeden bağımsız"
-    /// katmanı YOK (bkz. ProductManager.GetEffectivePriceAsync): varyant+şube+kanal → varyant+şube
-    /// (SalesChannel=null) → ProductVariant.Price (varsayılan, bu tablonun dışında).
+    /// Bir ürün varyantının belirli bir şube ve satış kanalına özel fiyatlandırmasını temsil eder. Şube veya kanala özel fiyat tanımlanmadığında varyantın varsayılan fiyatı geçerli olur.
     /// </summary>
     public class ProductVariantPrice : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
@@ -23,7 +16,7 @@ namespace Restaurant.Products.Entities
 
         public Guid OrganizationUnitId { get; set; }
 
-        /// <summary>null = bu şubede TÜM kanallar için varsayılan (kanala özel bir kayıt yoksa buna düşülür).</summary>
+        /// <summary>Fiyatın geçerli olduğu satış kanalı. Boş ise ilgili şubedeki tüm kanallar için geçerli varsayılandır.</summary>
         public SalesChannel? SalesChannel { get; private set; }
 
         public decimal Price { get; private set; }

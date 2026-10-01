@@ -3,9 +3,7 @@ using System;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// Kampanya'nın hedeflediği tek bir ProductCategory (bkz. REST-185 - "tüm Pizzalar %10" gibi
-    /// kategori-seviyeli kapsam, tam eşleşme - alt kategorileri KAPSAMAZ). Campaign.ProductVariants/
-    /// Categories/Menus üçü de boşsa kampanya tüm ürünlere uygular - bkz. Campaign.IsApplicableToVariant.
+    /// Kampanyanın hedeflediği kategori kapsamını temsil eder. Kategori eşleşmesi doğrudan bu kategoriye ait ürünler için geçerlidir.
     /// </summary>
     public class CampaignCategory
     {

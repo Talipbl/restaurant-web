@@ -4,7 +4,7 @@ services:
     container_name: web
     build:
       context: ../../
-      dockerfile: Restaurant.Web/Dockerfile.local
+      dockerfile: apps/Restaurant.Web/Dockerfile.local
     environment:
       - ASPNETCORE_URLS=https://+:8081;http://+:8080;
       - Kestrel__Certificates__Default__Path=/app/certs/localhost.pfx
@@ -27,7 +27,7 @@ services:
     container_name: db-migrator
     build:
       context: ../../
-      dockerfile: Restaurant.Web/Dockerfile.local
+      dockerfile: apps/Restaurant.Web/Dockerfile.local
     environment:
       - ConnectionStrings__Default=Data Source=sql-server;Initial Catalog=Web;User Id=sa;Password=myPassw0rd;MultipleActiveResultSets=true;TrustServerCertificate=True;
     command:

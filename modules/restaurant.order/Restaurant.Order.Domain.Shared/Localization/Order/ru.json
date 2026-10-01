@@ -1,0 +1,14 @@
+{
+  "culture": "ru",
+  "texts": {
+    "Permission:TransferOwnership": "Передача владельца заказа",
+    "Order:TerminalRequired": "Для открытия заказа должен быть выбран терминал. В филиальном узле каждый заказ привязан к терминалу.",
+    "Setting:OrderNumberFormat": "Формат номера заказа",
+    "Order:WriteAuthorityMismatch": "Этот заказ принадлежит другому источнику записи. Филиал-владелец: {OwnerOrganizationUnitId}; текущий источник: {CurrentAuthority}.",
+    "Order:OwnershipVersionMismatch": "Владелец заказа изменился. Ожидаемая версия: {ExpectedOwnershipVersion}; текущая версия: {ActualOwnershipVersion}.",
+    "Order:OwnershipTransferNotAllowed": "Запрошенная передача владельца заказа запрещена.",
+    "Order:OwnershipNoOp": "Заказ уже принадлежит указанному владельцу.",
+    "Order:OwnershipReleaseRequiresClosedOrder": "Владение заказом может вернуться в облако только после закрытия или отмены заказа и успешной синхронизации.",
+    "Order:DuplicateModifierOptionSelected": "Один и тот же вариант модификатора нельзя выбрать в строке более одного раза."
+  }
+}

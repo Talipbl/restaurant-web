@@ -4,7 +4,7 @@ using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-183b - bir ModifierOption'ın belirli bir şubedeki satış uygunluğu + fiyatı.</summary>
+    /// <summary>Bir ModifierOption'ın belirli bir şubedeki satış uygunluğu + fiyatı.</summary>
     public class ModifierOptionOrganizationUnitDto : EntityDto<Guid>
     {
         public Guid ModifierOptionId { get; set; }

@@ -1,3 +1,4 @@
+﻿using Restaurant.Shared.Authority;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using System;
@@ -17,13 +18,16 @@ namespace Restaurant.Shared.Organizations
     {
         private readonly IRepository<CashSession, Guid> _cashSessionRepository;
         private readonly IRepository<CashMovement, Guid> _cashMovementRepository;
+        private readonly BranchOwnedWriteGuard _writeGuard;
 
         public CashSessionManager(
             IRepository<CashSession, Guid> cashSessionRepository,
-            IRepository<CashMovement, Guid> cashMovementRepository)
+            IRepository<CashMovement, Guid> cashMovementRepository,
+            BranchOwnedWriteGuard writeGuard)
         {
             _cashSessionRepository = cashSessionRepository;
             _cashMovementRepository = cashMovementRepository;
+            _writeGuard = writeGuard;
         }
 
         public virtual Task<CashSession?> GetOpenSessionAsync(Guid cashierUserId)
@@ -72,7 +76,12 @@ namespace Restaurant.Shared.Organizations
                     .WithData("ExistingCashSessionId", existingOpenSession.Id);
             }
 
-            var session = new CashSession(GuidGenerator.Create(), organizationUnitId, cashierUserId, openingFloat, now, openedByUserId);
+            var session = new CashSession(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, cashierUserId, openingFloat, now, openedByUserId);
+            if (Sync.ReplayContext.Operation != null) session.CreationTime = now;
+
+            // bkz. REST-295 - oturumu açan otorite sahibi olur; kutuda açılan kasa buluttan kapatılamaz.
+            await _writeGuard.AcquireIfBranchAuthorityAsync(session, organizationUnitId, now);
+
             await _cashSessionRepository.InsertAsync(session, autoSave: true);
             return session;
         }
@@ -91,9 +100,43 @@ namespace Restaurant.Shared.Organizations
         {
             var session = await _cashSessionRepository.GetAsync(cashSessionId);
 
+            await _writeGuard.EnsureCanWriteAsync(session, session.Id, session.OrganizationUnitId);
+
             session.Close(countedCash, expectedCash, now, closedByUserId);
             await _cashSessionRepository.UpdateAsync(session, autoSave: true);
             return session;
+        }
+
+        public virtual async Task<CashSession> CloseSessionAsync(
+            Guid cashSessionId,
+            decimal countedCash,
+            CashSessionClosingCalculation calculation,
+            Guid closedByUserId,
+            DateTime now)
+        {
+            var session = await _cashSessionRepository.GetAsync(cashSessionId);
+
+            await _writeGuard.EnsureCanWriteAsync(session, session.Id, session.OrganizationUnitId);
+
+            session.Close(countedCash, calculation, now, closedByUserId);
+            await _cashSessionRepository.UpdateAsync(session, autoSave: true);
+            return session;
+        }
+
+        /// <summary>
+        /// bkz. REST-295 - kapanmış oturumun sahipliğini buluta geri bırakır. HTTP yüzeyine
+        /// açılmaz: senkron uygulayıcısı, kapanış replay'iyle AYNI Unit of Work içinde çağırır.
+        /// Ayrı bir işlemde çağrılsaydı, sahiplik bırakılmış ama kapanış henüz buluta ulaşmamış
+        /// bir aralık doğar ve merkez eksik veriyle düzeltme yapabilirdi.
+        /// </summary>
+        public virtual async Task<CashSession> ReleaseOwnershipAfterSuccessfulSyncAsync(
+            CashSession session,
+            Guid ownerOrganizationUnitId,
+            long expectedOwnershipVersion,
+            DateTime releasedAt)
+        {
+            session.ReleaseOwnershipAfterSuccessfulSync(ownerOrganizationUnitId, expectedOwnershipVersion, releasedAt);
+            return await _cashSessionRepository.UpdateAsync(session, autoSave: false);
         }
 
         public virtual async Task<CashMovement> AddMovementAsync(
@@ -104,13 +147,19 @@ namespace Restaurant.Shared.Organizations
         {
             var session = await _cashSessionRepository.GetAsync(cashSessionId);
 
+            // Hareket ayrı bir aggregate gibi görünse de kasa oturumunun bakiyesini değiştirir;
+            // sahiplik kontrolü oturum üzerinden yapılır.
+            await _writeGuard.EnsureCanWriteAsync(session, session.Id, session.OrganizationUnitId);
+
             if (session.Status != CashSessionStatus.Open)
             {
                 throw new BusinessException(SharedErrorCodes.CashSessionAlreadyClosed)
                     .WithData("CashSessionId", cashSessionId);
             }
 
-            var movement = new CashMovement(GuidGenerator.Create(), session.OrganizationUnitId, cashSessionId, type, amount, description);
+            var replay = Sync.ReplayContext.Operation;
+            var movement = new CashMovement(replay?.SourceResult.GetProperty("id").GetGuid() ?? GuidGenerator.Create(), session.OrganizationUnitId, cashSessionId, type, amount, description);
+            if (replay != null) movement.CreationTime = replay.OccurredAt;
             await _cashMovementRepository.InsertAsync(movement, autoSave: true);
             return movement;
         }

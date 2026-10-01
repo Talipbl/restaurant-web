@@ -14,12 +14,6 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// bkz. REST-184 - Menu'lerin (paylaşılan master data) CRUD'u. ModifierGroupsAppService İLE AYNI
-    /// desen, ama OrganizationUnits/SalesChannels/Items üçü de TAM REPLACE (Recipe.SetOrganizationUnits
-    /// deseni - hiçbirinin ModifierGroup.Options'daki gibi korunması gereken ek durumu yok, bu yüzden
-    /// EF owned-koleksiyon karışık ekle/güncelle bug riski YOK).
-    /// </summary>
     public class MenusAppService : ApplicationService, IMenusAppService
     {
         private readonly IRepository<Menu, Guid> _menuRepository;
@@ -129,7 +123,6 @@ namespace Restaurant.Products.Services
             menu.SetSalesChannels((input.SalesChannels ?? new List<int>()).Select(c => (SalesChannel)c));
         }
 
-        /// <summary>bkz. Recipe.SetOrganizationUnits İLE AYNI tam-replace deseni - gönderilmeyen ProductVariantId'lerin MenuItem'ı silinir, yenileri eklenir.</summary>
         private async Task SetItemsAsync(Guid menuId, List<Guid> productVariantIds)
         {
             productVariantIds ??= new List<Guid>();

@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using Restaurant.Inventory.Dtos;
+using Restaurant.Inventory.Dtos.InventorySettingsDtos;
 using Restaurant.Inventory.Services;
 using Shouldly;
 using Xunit;

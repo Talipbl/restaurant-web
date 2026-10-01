@@ -10,6 +10,7 @@ namespace Restaurant.Inventory.EventHandlers
     /// <summary>
     /// Sipariş satırları mutfağa gönderildiğinde stok tüketimi yapan event handler.
     /// </summary>
+    [Restaurant.Shared.Sync.ReplayBehaviorAttribute(Restaurant.Shared.Sync.ReplayBehavior.Preserve)]
     public class OrderLineFiredEventHandler : ILocalEventHandler<OrderLineFiredEto>, ITransientDependency
     {
         private readonly OrderLineStockConsumptionService _consumptionService;
@@ -25,7 +26,8 @@ namespace Restaurant.Inventory.EventHandlers
                 .Select(l => (l.OrderLineId, l.ProductVariantId, l.Quantity, l.SelectedModifierOptionIds))
                 .ToList();
 
-            return _consumptionService.ConsumeAsync(eventData.OrganizationUnitId, eventData.OrderNumber, lines);
+            return _consumptionService.ConsumeAsync(
+                eventData.OrderId, eventData.OrganizationUnitId, eventData.OrderNumber, lines);
         }
     }
 }

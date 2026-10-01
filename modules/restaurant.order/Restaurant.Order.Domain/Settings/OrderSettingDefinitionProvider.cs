@@ -29,6 +29,17 @@ namespace Restaurant.Order
                     isVisibleToClients: true
                 )
             );
+
+            // bkz. REST-294 - sipariş numarası şablonu. Varsayılan, numaranın nerede üretildiğini
+            // okunur kılar: OR-SUBE1-KASA1-20260905-000001. Terminal segmenti bulutta "C" olur.
+            context.Add(
+                new SettingDefinition(
+                    OrderSettings.OrderNumberFormat,
+                    defaultValue: OrderConsts.DefaultOrderNumberFormat,
+                    displayName: L("Setting:OrderNumberFormat"),
+                    isVisibleToClients: false
+                )
+            );
         }
 
         private static LocalizableString L(string name)

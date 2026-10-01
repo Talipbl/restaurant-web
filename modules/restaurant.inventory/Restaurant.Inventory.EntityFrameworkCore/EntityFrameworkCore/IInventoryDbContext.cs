@@ -33,4 +33,6 @@ public interface IInventoryDbContext : IEfCoreDbContext
     DbSet<StockBatch> StockBatches { get; set; }
 
     DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
+
+    DbSet<OrderLineConsumptionPlan> OrderLineConsumptionPlans { get; set; }
 }

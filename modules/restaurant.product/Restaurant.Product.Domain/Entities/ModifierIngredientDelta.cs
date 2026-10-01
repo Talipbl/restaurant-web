@@ -1,14 +1,20 @@
+using Microsoft.EntityFrameworkCore;
 using System;
 using Volo.Abp;
 
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-183 - bir ModifierOption'ın reçeteye etkisi: DeltaQuantity POZİTİFSE malzeme
-    /// EKLENİR, NEGATİFSE azaltılır/çıkarılır. Azaltma, reçetedeki miktarla CLAMP'lenir (bkz.
-    /// ProductConsumptionResolver.ApplyModifierIngredientDeltasAsync - max(0, mevcut+delta)) -
-    /// burada ayrı bir doğrulama YOK çünkü clamp, reçete miktarı bilinmeden burada uygulanamaz.
+    /// Bir seçeneğin reçetedeki malzeme tüketimine etkisini temsil eder. Pozitif değerler malzeme eklerken, negatif değerler malzeme azaltır veya çıkarır.
+    ///
+    /// <para>
+    /// bkz. REST-319 - <c>ModifierOption.OwnsMany</c> ile taşınan owned tip. <c>[Owned]</c> şart:
+    /// EF'in convention keşfi tipi bir context'te "owned değil" sayabiliyor ve <c>OwnsMany</c> o
+    /// context'i kurarken patlıyor (bkz. CLAUDE.md). Öznitelik ayrıca "bu tip köküyle taşınır"
+    /// bilgisini koddan okunur kılıyor.
+    /// </para>
     /// </summary>
+    [Owned]
     public class ModifierIngredientDelta
     {
         public Guid IngredientDefinitionId { get; private set; }

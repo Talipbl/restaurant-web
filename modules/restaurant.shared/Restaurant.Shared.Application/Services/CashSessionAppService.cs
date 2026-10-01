@@ -3,6 +3,7 @@ using Restaurant.Order.Dtos;
 using Restaurant.Order.Services;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Sync;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Permissions;
@@ -77,7 +78,9 @@ namespace Restaurant.Shared.Organizations
 
             if (session.Status == CashSessionStatus.Closed)
             {
-                dto.PaymentBreakdown = await BuildBreakdownAsync(id);
+                dto.PaymentBreakdown = session.GetClosingCalculation() is { } calculation
+                    ? MapBreakdown(calculation)
+                    : await BuildBreakdownAsync(id);
             }
 
             return dto;
@@ -92,40 +95,45 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.Open)]
+        [SyncCommand("OpenCashSession", "CashSession", AggregateIdFromResult = true)]
         public async Task<CashSessionDto> OpenAsync(OpenCashSessionDto input)
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
             var cashierId = CurrentUser.GetId();
 
             var session = await _cashSessionManager.OpenSessionAsync(
-                organizationUnitId, cashierId, input.OpeningFloat, cashierId, Clock.Now);
+                organizationUnitId, cashierId, input.OpeningFloat, cashierId, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
 
             return (await MapSessionsWithUserNamesAsync(new List<CashSession> { session })).Single();
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.Close)]
+        [SyncCommand("CloseCashSession", "CashSession")]
         public async Task<CashSessionDto> CloseAsync(Guid id, CloseCashSessionDto input)
         {
-            var session = await _cashSessionManager.GetSessionAsync(id);
             var breakdown = await BuildBreakdownAsync(id);
 
             var tipsCountTowardCash = await _settingProvider.GetAsync<bool>(SharedSettings.TipsCountTowardCash);
-
-            var expectedCash = session.OpeningFloat
-                + breakdown.CashAmount
-                + (tipsCountTowardCash ? breakdown.CashTipTotal : 0)
-                + breakdown.CashInMovementsTotal
-                - breakdown.CashOutMovementsTotal;
+            var calculation = new CashSessionClosingCalculation(
+                breakdown.CashAmount,
+                breakdown.CardAmount,
+                breakdown.MealCardAmount,
+                breakdown.OtherAmount,
+                breakdown.CashTipTotal,
+                breakdown.CashInMovementsTotal,
+                breakdown.CashOutMovementsTotal,
+                tipsCountTowardCash);
 
             var closed = await _cashSessionManager.CloseSessionAsync(
-                id, input.CountedCash, expectedCash, CurrentUser.GetId(), Clock.Now);
+                id, input.CountedCash, calculation, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
 
             var dto = (await MapSessionsWithUserNamesAsync(new List<CashSession> { closed })).Single();
-            dto.PaymentBreakdown = breakdown;
+            dto.PaymentBreakdown = MapBreakdown(calculation);
             return dto;
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.RecordMovement)]
+        [SyncCommand("AddCashMovement", "CashSession", AggregateIdArgumentName = "cashSessionId")]
         public async Task<CashMovementDto> AddMovementAsync(Guid cashSessionId, AddCashMovementDto input)
         {
             var movement = await _cashSessionManager.AddMovementAsync(
@@ -148,6 +156,21 @@ namespace Restaurant.Shared.Organizations
                 CashTipTotal = paymentSummary.CashTipTotal,
                 CashInMovementsTotal = cashIn,
                 CashOutMovementsTotal = cashOut
+            };
+        }
+
+        private static CashSessionPaymentBreakdownDto MapBreakdown(CashSessionClosingCalculation calculation)
+        {
+            return new CashSessionPaymentBreakdownDto
+            {
+                CashAmount = calculation.CashAmount,
+                CardAmount = calculation.CardAmount,
+                MealCardAmount = calculation.MealCardAmount,
+                OtherAmount = calculation.OtherAmount,
+                CashTipTotal = calculation.CashTipTotal,
+                CashInMovementsTotal = calculation.CashInMovementsTotal,
+                CashOutMovementsTotal = calculation.CashOutMovementsTotal,
+                TipsCountTowardCash = calculation.TipsCountTowardCash
             };
         }
 
@@ -244,15 +267,37 @@ namespace Restaurant.Shared.Organizations
                 return new List<CashSessionReportItemDto>();
             }
 
-            var sessionIds = sessions.Select(s => s.Id).ToList();
-            var paymentSummaries = await _orderAppService.GetCashSessionPaymentSummariesAsync(sessionIds);
-            var movementTotals = await _cashSessionManager.GetMovementTotalsBulkAsync(sessionIds);
+            // REST-305 öncesi kapanmış kayıtlar için geriye dönük fallback korunur. Yeni
+            // kapanışlarda rapor, sonradan değişebilen Payment/CashMovement tablolarına bakmaz.
+            var legacySessionIds = sessions
+                .Where(s => s.GetClosingCalculation() == null)
+                .Select(s => s.Id)
+                .ToList();
+            var paymentSummaries = legacySessionIds.Count == 0
+                ? new Dictionary<Guid, CashSessionPaymentSummaryDto>()
+                : await _orderAppService.GetCashSessionPaymentSummariesAsync(legacySessionIds);
+            var movementTotals = legacySessionIds.Count == 0
+                ? new Dictionary<Guid, (decimal CashIn, decimal CashOut)>()
+                : await _cashSessionManager.GetMovementTotalsBulkAsync(legacySessionIds);
             var cashierNames = await ResolveCashierNamesAsync(sessions.Select(s => s.CashierUserId).Distinct().ToList());
 
             return sessions.Select(s =>
             {
+                var frozenCalculation = s.GetClosingCalculation();
                 var paymentSummary = paymentSummaries.GetValueOrDefault(s.Id) ?? new CashSessionPaymentSummaryDto();
                 var (cashIn, cashOut) = movementTotals.GetValueOrDefault(s.Id);
+                var breakdown = frozenCalculation == null
+                    ? new CashSessionPaymentBreakdownDto
+                    {
+                        CashAmount = paymentSummary.CashAmount,
+                        CardAmount = paymentSummary.CardAmount,
+                        MealCardAmount = paymentSummary.MealCardAmount,
+                        OtherAmount = paymentSummary.OtherAmount,
+                        CashTipTotal = paymentSummary.CashTipTotal,
+                        CashInMovementsTotal = cashIn,
+                        CashOutMovementsTotal = cashOut
+                    }
+                    : MapBreakdown(frozenCalculation);
 
                 return new CashSessionReportItemDto
                 {
@@ -267,16 +312,7 @@ namespace Restaurant.Shared.Organizations
                     CountedCash = s.CountedCash ?? 0m,
                     ExpectedCash = s.ExpectedCash ?? 0m,
                     Difference = s.Difference ?? 0m,
-                    PaymentBreakdown = new CashSessionPaymentBreakdownDto
-                    {
-                        CashAmount = paymentSummary.CashAmount,
-                        CardAmount = paymentSummary.CardAmount,
-                        MealCardAmount = paymentSummary.MealCardAmount,
-                        OtherAmount = paymentSummary.OtherAmount,
-                        CashTipTotal = paymentSummary.CashTipTotal,
-                        CashInMovementsTotal = cashIn,
-                        CashOutMovementsTotal = cashOut
-                    }
+                    PaymentBreakdown = breakdown
                 };
             }).ToList();
         }

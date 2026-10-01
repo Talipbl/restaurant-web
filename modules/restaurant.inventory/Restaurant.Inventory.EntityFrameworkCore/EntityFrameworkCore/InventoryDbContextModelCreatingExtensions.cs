@@ -247,8 +247,16 @@ public static class InventoryDbContextModelCreatingExtensions
              * ======================================== */
 
             // StockTransaction -> Ingredient (many-to-one)
+            //
+            // bkz. REST-320 - ters navigasyon AÇIKÇA veriliyor. Parametresiz WithMany() "ters
+            // navigasyon yok" demek; Ingredient.StockTransactions koleksiyonu o zaman İKİNCİ bir
+            // ilişki olarak keşfediliyor ve EF modele gölge bir IngredientId1 yabancı anahtarı
+            // ekliyordu. Kolonu hiçbir migration üretmediği için model ile şema ayrışıyor:
+            // migration'larla kurulan TEMİZ bir veritabanında her StockTransaction sorgusu
+            // "Invalid column name 'IngredientId1'" ile düşüyor. Mevcut veritabanlarında kolon
+            // elle oluştuğu için hata yıllardır görünmedi.
             b.HasOne(x => x.Ingredient)
-                .WithMany()
+                .WithMany(x => x.StockTransactions)
                 .HasForeignKey(x => x.IngredientId)
                 .OnDelete(DeleteBehavior.Restrict); // Ingredient silinirse transaction silinmesin
 
@@ -1380,6 +1388,37 @@ public static class InventoryDbContextModelCreatingExtensions
 
             // Soft delete filtresi (ABP otomatik ekler)
             //b.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        builder.Entity<OrderLineConsumptionPlan>(b =>
+        {
+            b.ToTable(InventoryDbProperties.DbTablePrefix + "OrderLineConsumptionPlans", InventoryDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.OrderId, x.OrderLineId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_OrderLineConsumptionPlans_Scope_Order_Line");
+
+            // Order başka modülün aggregate'ıdır; modüller arası DB FK bilerek kurulmaz.
+            b.OwnsMany(x => x.RecipeBindings, binding =>
+            {
+                binding.ToTable(InventoryDbProperties.DbTablePrefix + "OrderLineRecipeBindings", InventoryDbProperties.DbSchema);
+                binding.WithOwner().HasForeignKey("OrderLineConsumptionPlanId");
+                binding.HasKey(x => x.Id);
+                binding.Property(x => x.Id).ValueGeneratedNever();
+                binding.HasIndex("OrderLineConsumptionPlanId", nameof(OrderLineRecipeBinding.RecipeId));
+            });
+
+            b.OwnsMany(x => x.Requirements, requirement =>
+            {
+                requirement.ToTable(InventoryDbProperties.DbTablePrefix + "OrderLineConsumptionRequirements", InventoryDbProperties.DbSchema);
+                requirement.WithOwner().HasForeignKey("OrderLineConsumptionPlanId");
+                requirement.HasKey(x => x.Id);
+                requirement.Property(x => x.Id).ValueGeneratedNever();
+                requirement.Property(x => x.Quantity).HasPrecision(18, 6);
+                requirement.Property(x => x.UnitCode).HasMaxLength(20).IsRequired();
+                requirement.HasIndex("OrderLineConsumptionPlanId", nameof(OrderLineConsumptionRequirement.IngredientDefinitionId));
+            });
         });
     }
 }

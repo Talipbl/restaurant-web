@@ -6,11 +6,18 @@
     "Shared:OrganizationUnit:CannotMoveToSelf": "Организационную единицу нельзя переместить саму в себя",
     "Shared:OrganizationUnit:CannotMoveToDescendant": "Организационную единицу нельзя переместить в одно из её собственных дочерних подразделений",
     "Shared:OrganizationUnit:UserAlreadyInOrganizationUnit": "Пользователь '{UserName}' уже является членом организационной единицы '{OrganizationUnitName}'",
-
     "Shared:BranchOperation:AlreadyFrozen": "Организационная единица '{OrganizationUnitId}' уже заморожена",
     "Shared:BranchOperation:StockFrozen": "Организационная единица '{OrganizationUnitId}' заморожена с {FrozenAt} из-за инвентаризации, эта операция невозможна",
+    "Shared:BranchOperation:CutoverLocked": "Филиал '{OrganizationUnitId}' заблокирован для перехода на контроллер (с {CutoverLockedAt}); запись невозможна до завершения перехода",
+    "Shared:BranchOperation:CutoverLockedByAnotherBox": "Блокировка перехода принадлежит другому контроллеру; снять её может только он",
+    "Shared:BranchOperation:AuthorityHeldByBox": "Право записи по филиалу принадлежит его контроллеру; запись из облака отклонена",
+    "Shared:BranchOperation:RecoveryNotRequired": "Филиал не ожидает восстановления",
+    "Shared:BranchOperation:RecoveryRequired": "Филиал ожидает восстановления после экстренного отзыва; запись из облака закрыта до завершения восстановления",
     "Shared:BranchOperation:FreezeOwnerMismatch": "Заморозка организационной единицы '{OrganizationUnitId}' принадлежит другой операции ({FrozenReason}/{FrozenReferenceId}); снять её может только та операция, которая её установила",
-
+    "Shared:WriteAuthority:Mismatch": "Эта запись ({AggregateType}) принадлежит другому источнику записи. Филиал-владелец: {OwnerOrganizationUnitId}; текущий источник: {CurrentAuthority}.",
+    "Shared:Ownership:VersionMismatch": "Владелец записи изменился. Ожидаемая версия: {ExpectedOwnershipVersion}; текущая версия: {ActualOwnershipVersion}.",
+    "Shared:Ownership:TransferNotAllowed": "У этой записи уже есть владелец: {OwnerOrganizationUnitId}.",
+    "Shared:Ownership:ReleaseRequiresClosedAggregate": "Владение может вернуться в облако только после закрытия и синхронизации записи ({AggregateType}).",
     "Shared:BusinessDay:NotOpen": "У организационной единицы '{OrganizationUnitId}' нет открытого рабочего дня. Откройте день перед продажей/движением товара.",
     "Shared:BusinessDay:AlreadyOpen": "У организационной единицы '{OrganizationUnitId}' уже есть открытый рабочий день",
     "Shared:BusinessDay:PreviousDayNotClosed": "У организационной единицы '{OrganizationUnitId}' всё ещё открыт день {OpenBusinessDate}. Закройте его перед открытием нового дня.",
@@ -18,36 +25,28 @@
     "Shared:BusinessDay:AlreadyClosed": "Рабочий день {BusinessDate} организационной единицы '{OrganizationUnitId}' уже закрыт",
     "Shared:BusinessDay:InvalidStartHour": "Час начала дня должен быть от 0 до 23, указано: {DayStartHour}",
     "Shared:BusinessDay:HasOpenCashSessions": "Нельзя закрыть день, пока открыто кассовых смен: {OpenCashSessionCount}",
-
     "Shared:CashSession:NotOpen": "У вас нет открытой кассовой смены. Откройте смену перед приёмом наличной оплаты.",
     "Shared:CashSession:AlreadyOpen": "У вас уже есть открытая кассовая смена: '{ExistingCashSessionId}'",
     "Shared:CashSession:AlreadyClosed": "Кассовая смена '{CashSessionId}' уже закрыта",
     "Shared:CashSession:MovementAmountMustBePositive": "Сумма кассового движения должна быть положительной, указано: {Amount}",
     "Shared:CashSession:MovementDescriptionRequired": "Для кассового движения требуется описание",
-
     "Shared:DayEndReport:NotFound": "Отчёт закрытия дня для этого рабочего дня не найден",
     "Shared:DayEndReport:AlreadyExists": "Отчёт закрытия дня для этого рабочего дня уже создан",
     "Shared:DayEndReport:BusinessDayNotClosed": "Пересчитать можно только отчёт закрытого дня",
-
     "Shared:UserPin:AlreadySet": "PIN-код уже установлен. Чтобы изменить его, используйте текущий PIN-код.",
     "Shared:UserPin:NotSet": "Вы ещё не установили PIN-код",
     "Shared:UserPin:InvalidCurrent": "Неверный текущий PIN-код",
     "Shared:UserPin:InvalidFormat": "PIN-код должен состоять ровно из 4 цифр",
-
     "Shared:SessionLock:NotLocked": "Ваша сессия не заблокирована",
     "Shared:SessionLock:InvalidPin": "Неверный PIN-код",
     "Shared:SessionLock:PinAttemptsExceeded": "Слишком много неудачных попыток. Пожалуйста, войдите заново с именем пользователя и паролем.",
-
     "Shared:UserPassword:CannotResetSelf": "Здесь нельзя сбросить собственный пароль. Воспользуйтесь экраном «Смена пароля», который запрашивает текущий пароль.",
     "Shared:UserPassword:UserOutOfScope": "Этот пользователь не состоит ни в одном из управляемых вами подразделений, сбросить его пароль нельзя.",
-
     "Shared:BranchSecuritySettings:InvalidInactivityLockTimeoutMinutes": "Время блокировки при бездействии должно быть от {Min} до {Max} минут, указано: {InactivityLockTimeoutMinutes}",
-
     "Shared:Onboarding:StepOutOfOrder": "Этот шаг ещё недоступен. Сначала завершите предыдущие шаги.",
     "Shared:Onboarding:StepsIncomplete": "Для завершения настройки необходимо выполнить все обязательные шаги.",
     "Shared:Onboarding:AlreadyCompleted": "Первичная настройка этого арендатора уже завершена; новое приглашение отправить нельзя.",
     "Shared:Onboarding:TenantRequired": "Приглашение первичной настройки можно проверить только в контексте арендатора.",
-
     "Permission:TenantProfiles": "Профиль заведения",
     "Permission:TenantProfiles.Manage": "Управление профилем заведения",
     "Permission:TenantProfiles.ViewAll": "Просмотр всех профилей заведений",
@@ -62,7 +61,6 @@
     "Shared:TenantProfile:InvalidSeatCapacity": "Количество посадочных мест не может быть отрицательным.",
     "Shared:TenantProfile:InvalidBranchCount": "Количество филиалов не может быть отрицательным.",
     "Shared:TenantProfile:ContactEmailMissing": "Нет адреса электронной почты контактного лица для подтверждения.",
-
     "Shared:SalesReport:Csv:ByVariantSection": "ТОВАРНАЯ ВАРИАЦИЯ",
     "Shared:SalesReport:Csv:ByVariantHeader": "IdВариантаТовара,НазваниеВариантаТовара,ПроданоКоличество,ВаловаяСумма,СуммаБезНДС,КоличествоКомплиментов,КоличествоСписаний,КоличествоАннулирований",
     "Shared:SalesReport:Csv:ByDepartmentSection": "ОТДЕЛ",
@@ -76,14 +74,18 @@
     "Shared:SalesReport:Csv:TopModifiersSection": "НАИБОЛЕЕ ПОПУЛЯРНЫЕ МОДИФИКАТОРЫ",
     "Shared:SalesReport:Csv:TopModifiersHeader": "IdОпцииМодификатора,Название,КоличествоВыбора",
     "Shared:SalesReport:Csv:Unassigned": "Не назначено",
-
     "Shared:TenantDomain:InvalidHostname": "'{Hostname}' не является допустимым доменным именем.",
     "Shared:TenantDomain:RootDomainNotAllowed": "'{Hostname}' находится в пределах корневого домена ({RootDomain}) и не может быть добавлен как собственный домен.",
     "Shared:TenantDomain:DuplicateHostname": "'{Hostname}' уже зарегистрирован за другим арендатором.",
     "Shared:TenantDomain:NotFound": "Запись домена не найдена: {Id}",
-
     "Shared:TenantDomain:Verification:RecordNotFound": "TXT-запись с именем '{0}' не найдена. Добавьте её у вашего DNS-провайдера, подождите несколько минут и попробуйте снова.",
     "Shared:TenantDomain:Verification:ValueMismatch": "TXT-запись найдена, но её значение не совпадает с ожидаемым. Проверьте значение записи.",
-    "Shared:TenantDomain:Verification:Timeout": "Истекло время ожидания DNS-запроса. Попробуйте снова через несколько минут."
+    "Shared:TenantDomain:Verification:Timeout": "Истекло время ожидания DNS-запроса. Попробуйте снова через несколько минут.",
+    "Shared:BusinessDay:BranchBoxRevoked": "Новый операционный день нельзя открыть, поскольку идентификатор этого филиального блока отозван. Завершите открытый день и обратитесь к администратору.",
+    "Shared:BranchBoxLogin:Failed": "Неверное имя пользователя или PIN-код.",
+    "Shared:BranchBoxLogin:PinNotSet": "Для этого пользователя PIN-код не задан. PIN-коды назначаются централизованно; обратитесь к администратору.",
+    "Shared:BranchBoxLogin:PinAttemptsExceeded": "Слишком много неверных попыток ввода PIN-кода. Обратитесь к администратору.",
+    "Shared:BranchBoxSession:OfflineExpired": "Этот блок не связывался с облаком {OfflineDays} дн., и срок автономной сессии истёк. Восстановите подключение блока к интернету, чтобы продолжить продажи.",
+    "Shared:BranchBoxSession:UserRevoked": "Ваша учётная запись отключена централизованно. Обратитесь к администратору."
   }
 }

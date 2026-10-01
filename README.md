@@ -1,4 +1,4 @@
-﻿# Restaurant.Web
+# Restaurant.Web
 
 ## About this solution
 
@@ -12,10 +12,10 @@ The application uses **`WebMigrationsDbContext`** as the single source of truth 
 
 ```bash
 # 1. Migrate the database schema AND seed initial data (including OpenIddict clients)
-dotnet run --project Restaurant.Web -- --migrate-database
+dotnet run --project apps/Restaurant.Web -- --migrate-database
 
 # 2. Start the application
-dotnet run --project Restaurant.Web
+dotnet run --project apps/Restaurant.Web
 ```
 
 Running `--migrate-database` will:
@@ -32,7 +32,7 @@ existing tenant into a wizard they have no reason to see.
 # 1. Backfill: exempts every tenant that existed before the feature.
 #    Runs as part of --migrate-database; it is NOT a data seed contributor, so it never
 #    touches tenants created afterwards.
-dotnet run --project Restaurant.Web -- --migrate-database
+dotnet run --project apps/Restaurant.Web -- --migrate-database
 
 # 2. Verify: sign in as an existing tenant and confirm you are NOT redirected to /onboarding.
 
@@ -57,8 +57,8 @@ The backfill is idempotent and can be run again safely.
 
 ```bash
 dotnet ef migrations add <MigrationName> \
-  --project Restaurant.Web \
-  --context WebMigrationsDbContext
+  --project persistence/Restaurant.Persistence \
+  --startup-project apps/Restaurant.Web
 ```
 
 ## API Authentication (JWT Bearer)
@@ -156,11 +156,11 @@ npm ci
 npm run build
 
 # 2. Copy the output into wwwroot/app
-rm -rf ../restaurant-web/Restaurant.Web/wwwroot/app
-cp -r dist ../restaurant-web/Restaurant.Web/wwwroot/app
+rm -rf ../restaurant-web/apps/Restaurant.Web/wwwroot/app
+cp -r dist ../restaurant-web/apps/Restaurant.Web/wwwroot/app
 
 # 3. Build/publish the backend AFTER copying — not before
-cd ../restaurant-web/Restaurant.Web
+cd ../restaurant-web/apps/Restaurant.Web
 dotnet build   # or dotnet publish -c Release
 ```
 
@@ -187,6 +187,129 @@ This produces `localhost-dev.pem` / `localhost-dev-key.pem` in `etc/dev-cert/` (
 ```
 
 `restaurant-web-ui`'s `vite.config.ts` reads the same files by default (assuming the sibling-checkout layout above).
+
+### BranchBox package, Windows service updates and rollback (REST-309 / REST-318)
+
+BranchBox packages are signed release artifacts. The private RSA key must exist only in the
+release environment; a BranchBox installation receives only its public key.
+
+On normal startup BranchBox checks its schema before ABP starts background workers. A missing or
+empty database is migrated automatically as a first installation. If an existing database has
+pending migrations, startup fails deliberately: run the signed-package updater so it can stop
+writes, back up the database and roll back on failure. For a local development database, the
+explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migrate-database`.
+
+```powershell
+# One-time release-key creation (PowerShell 7, no openssl). Writes production-2026.private.pem
+# (release environment only) and production-2026.pem (public key for boxes and the cloud).
+# The script refuses to write inside the repository.
+./etc/branchbox/new-signing-key.ps1 -KeyId production-2026 -OutputDirectory C:\secure
+
+# Build React first, publish self-contained BranchBox/updater/bootstrapper artifacts,
+# create/sign the package and verify that the .NET runtime is embedded
+./etc/branchbox/build-package.ps1 `
+  -Version 1.5.0 `
+  -PrivateKeyPath C:\secure\production-2026.private.pem `
+  -SigningKeyId production-2026 `
+  -MinimumCurrentVersion 1.4.0 `
+  -MaximumCurrentVersion 1.4.99 `
+  -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
+```
+
+Run the initial installation from an elevated PowerShell prompt (Windows PowerShell 5.1 is enough)
+by an account that is also `sysadmin` on the local SQL Server. Fill the box configuration from
+`etc/branchbox/branchbox-appsettings.template.json`; the installer refuses placeholders and empty
+IDs. Before the first `apply` it runs `Updater provision-database` (creates the database, Windows
+logins for LocalService/LocalSystem as `db_owner`, `dbcreator` for the agent, and SQL Server
+write access to `backups/`) and opens the LAN port in the firewall for Domain/Private profiles.
+A box without any LAN certificate generates a self-signed bootstrap pair under
+`identity/lan-cert/bootstrap/` so the TLS health check can pass; a managed or configured
+certificate replaces it without a restart. `HealthUrl` is passed to the updater explicitly; use
+the address actually exposed by that installation. Re-running the script is idempotent. By
+default uninstall removes only the Windows services and the firewall rule and preserves every file.
+
+```powershell
+./etc/branchbox/install-service.ps1 `
+  -DistributionPath ./artifacts/branchbox `
+  -InstallRoot C:\ProgramData\Restaurant\BranchBox `
+  -PackagePath ./artifacts/branchbox/Restaurant.BranchBox-1.5.0-win-x64.zip `
+  -ConfigurationPath C:\secure\branchbox-appsettings.json `
+  -SigningKeyPath C:\secure\production-2026.pem `
+  -EnrollmentTokenPath C:\secure\enrollment-token.txt `
+  -HealthUrl https://127.0.0.1:8443/health
+
+./etc/branchbox/uninstall-service.ps1
+
+# Remove only replaceable application artifacts. data, config, identity, backups and logs remain.
+./etc/branchbox/uninstall-service.ps1 `
+  -InstallRoot C:\ProgramData\Restaurant\BranchBox `
+  -RemoveApplicationFiles
+```
+
+The updater reads `ConnectionStrings:Default` from the persistent
+`config/appsettings.json`; it never accepts or prints the database password as a command-line
+argument. The SQL Server service account must have write access to the installation's
+`backups/` directory because `BACKUP DATABASE` writes from the SQL Server process. The update
+is rejected while any local cash session is open. Its durable progress and last rollback reason
+are available in `state/update-state.json`.
+
+After a successful `N → N+1` update, the immediately previous release can be restored without
+using the normal downgrade path:
+
+```powershell
+C:\ProgramData\Restaurant\BranchBox\tools\updater\Restaurant.BranchBox.Updater.exe rollback `
+  --root C:\ProgramData\Restaurant\BranchBox `
+  --health-url https://127.0.0.1:8443/health
+```
+
+The updater creates `state/update-maintenance.json` before stopping the service. The bootstrapper
+will not launch any release while that durable marker exists, including after a reboot. Re-run the
+same `apply` or `rollback` command to resume an interrupted operation; do not delete the marker by
+hand. `--pause-after-phase Verified|Staged|BackedUp|Migrated|Activated` is a drill-only switch that
+writes `state/drill-ready-<Phase>.json` and waits so the updater can be killed or the VM can be
+powered off at a deterministic boundary. The repeatable procedure and result form are in
+`etc/branchbox/REST-318-rollback-drill.md`.
+
+The layout intentionally keeps `data/`, `identity/`, `config/`, `state/`, `backups/` and `logs/`
+outside `releases/<version>/`. Do not put the release private key anywhere under the installation
+root.
+
+### BranchBox fleet rollout (REST-331)
+
+Releases are uploaded to the cloud (`api/host/devices/branch-box-releases`), verified there with
+the same code as the updater, and rolled out ring by ring (`Canary → Early → General`) with an
+automatic halt threshold. Boxes pull their desired state; they never receive pushed commands.
+The box service (LocalService) only downloads and verifies the package and leaves an apply
+request; the separate `Restaurant BranchBox UpdateAgent` service (LocalSystem, installed by
+`install-service.ps1`) re-verifies its own copy and runs the updater inside the tenant's
+maintenance window. The feature is off per tenant until `Devices.Rollout.Enabled` is set, and
+the cloud needs `BranchBox:Releases:SigningKeysPath` (public keys only). Updater exit codes are a
+contract: `0` healthy, `3` deferred (open cash session), `4` rolled back, `1` failed without a safe
+rollback. Operations, recovery and the pilot checklist are in
+`etc/branchbox/REST-331-fleet-rollout-runbook.md`.
+
+The LAN certificate is renewed the same way (REST-331 Faz 4): the box generates its own ECDSA key
+under `identity/lan-cert/`, sends only a CSR to `api/devices/branch-boxes/certificate`, and the cloud
+obtains the certificate via ACME DNS-01 on Cloudflare and publishes an A record to the box's private
+LAN address. The box name is opaque (`b-<12 hex>.<zone>`). Cloud configuration:
+`BranchBox:Certificates:Zone`, `…:Acme:{DirectoryUrl, ContactEmail, AccountKeyPem}` (defaults to
+Let's Encrypt staging) and `…:Cloudflare:{ApiToken, ZoneId}`; per tenant `Devices.Certificates.Enabled`
+(off by default). A manually configured `BranchBox:CertificatePath` remains the fallback. See §10
+of the runbook; the fleet view is `GET api/host/devices/branch-box-certificates` and tenants read their box name from `GET api/devices/branch-boxes/{id}/certificate`.
+
+BranchBox cloud enrollment is opt-in. Set `BranchBox:CloudAgent:Enabled=true`, provide the
+tenant-specific HTTPS `CloudBaseUrl`, and set `BranchBox:BoxId` in the persistent configuration.
+The installer copies the one-time token to `identity/enrollment-token.txt` only when neither an
+identity nor an installed token exists. A successful enrollment validates the returned tenant
+and organization-unit IDs, writes the encrypted credential atomically to
+`identity/branchbox-identity.json`, and removes the token. Re-running the installer never
+overwrites these files.
+
+If enrollment was accepted by the server but the process stopped before persisting the identity,
+the consumed token cannot be recovered because the server stores only the credential hash. The
+agent writes `identity/reprovision-required` and stops enrollment retries. Issue a new one-time
+token in the cloud, stop the service, remove that marker and the stale token, then rerun the
+installer with the new token. Never place a credential in `appsettings.json`.
 
 ## Deploying the application
 

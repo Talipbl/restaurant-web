@@ -4,16 +4,15 @@ $ErrorActionPreference = "Stop"
 
 $currentFolder = $PSScriptRoot
 $slnFolder = Join-Path $currentFolder "../../"
-$appFolder = Join-Path $slnFolder "Restaurant.Web"
+$appFolder = Join-Path $slnFolder "apps/Restaurant.Web"
 $wwwrootAppFolder = Join-Path $appFolder "wwwroot/app"
 
-# bkz. FED-158/FED-159 - React (restaurant-web-ui) ayrı bir git deposu; `/app` altında same-origin
+# React (restaurant-web-ui) ayrı bir git deposu; `/app` altında same-origin
 # servis edilmesi için dist çıktısı wwwroot/app'e kopyalanır. Bu kopyalama ADIMI, backend'in
 # `dotnet publish`'inden ÖNCE tamamlanmış olmalı: .NET'in MapStaticAssets() API'si (bkz.
 # WebModule.cs'teki MapAbpStaticAssets()) derleme zamanında bir static-web-assets manifesti
-# üretir - publish'ten SONRA eklenen dosyalar bu manifestte yer almaz ve sessizce "görünmez" kalır
-# (404 değil, 200 + yanlış içerik - FED-158'de canlı doğrulanan bir tuzak). Bu script'teki adım
-# sırası (UI build → kopyala → dotnet publish) bilinçlidir, DEĞİŞTİRİLMEMELİDİR.
+# üretir - publish'ten SONRA eklenen dosyalar bu manifestte yer almaz ve sessizce "görünmez" kalır.
+# Bu script'teki adım sırası (UI build → kopyala → dotnet publish) bilinçlidir, DEĞİŞTİRİLMEMELİDİR.
 if (-not (Test-Path $UiRepoPath)) {
     Write-Error "React (restaurant-web-ui) deposu bulunamadı: $UiRepoPath`nBu makinede restaurant-web ile restaurant-web-ui kardeş klasörler değilse -UiRepoPath parametresiyle yol belirtin."
     exit 1

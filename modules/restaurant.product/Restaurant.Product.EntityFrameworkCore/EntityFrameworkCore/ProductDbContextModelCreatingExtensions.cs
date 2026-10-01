@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory;
 using Restaurant.Products.Constants;
 using Restaurant.Products.Entities;
@@ -56,7 +56,7 @@ public static class ProductDbContextModelCreatingExtensions
             b.Property(x => x.DisplayOrder)
                 .HasDefaultValue(0);
 
-            // bkz. REST-181
+            // Ürün bazlı KDV oranı override'ı.
             b.Property(x => x.TaxRate)
                 .HasPrecision(5, 2)
                 .IsRequired(false);
@@ -71,12 +71,7 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasForeignKey(x => x.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // bkz. REST-203: Product -> ProductVariant (one-to-many). Bu ilişki YALNIZCA burada
-            // tanımlanmalı - ProductVariant tarafında aynı ProductId FK'sı için ikinci bir
-            // HasOne/HasMany çağrısı yapılırsa (isimsiz WithMany() ile), EF Core bunu farklı bir
-            // ilişki sanıp ikinci, kullanılmayan bir "shadow" FK kolonu (ör. "ProductId1") üretir;
-            // Variants.Any(...) sorguları da o hayalet kolonu kullanıp hep boş sonuç döner (bkz.
-            // geçmiş migration hatası - ProductOrganizationUnit'te aynı desen).
+            // Product -> ProductVariant (bire çok). Shadow FK oluşumunu önlemek için ilişki yalnızca bu tarafta tanımlanır.
             b.HasMany(x => x.Variants)
                 .WithOne()
                 .HasForeignKey(x => x.ProductId)
@@ -150,10 +145,7 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasMaxLength(ProductConsts.MaxUnitLength)
                 .HasDefaultValue("pcs");
 
-            // bkz. REST-200/203: satıldığında ne düşeceği. StockIngredientDefinitionId'ye
-            // BİLEREK FK kurulmuyor - Inventory.IngredientDefinition, Product'ın kendi
-            // DbContext'inde konfigüre edilmiyor; cross-module referans bütünlüğü Application
-            // katmanında sağlanıyor (bkz. RecipeSubRecipe/Recipe.OutputIngredientDefinitionId).
+            // Satış anındaki stok düşüm modu. Modüller arası ayrım gereği hammadde tanımına veritabanı seviyesinde FK kurulmaz.
             b.Property(x => x.StockMode)
                 .HasConversion<int>()
                 .HasDefaultValue(ProductStockMode.Recipe);
@@ -178,7 +170,6 @@ public static class ProductDbContextModelCreatingExtensions
             b.Property(x => x.IsDefault)
                 .HasDefaultValue(false);
 
-            // bkz. REST-218
             b.Property(x => x.DepartmentId)
                 .IsRequired(false);
 
@@ -186,17 +177,13 @@ public static class ProductDbContextModelCreatingExtensions
              * RELATIONSHIPS
              * ======================================== */
 
-            // bkz. REST-203: ProductVariant -> ProductOrganizationUnit (one-to-many). Bu ilişki
-            // YALNIZCA burada tanımlanmalı (bkz. Product -> Variants üstündeki AYNI shadow-FK
-            // uyarısı) - ProductOrganizationUnit tarafında ikinci bir HasOne/HasMany EKLENMEMELİ.
+            // ProductVariant -> ProductOrganizationUnit (bire çok). Shadow FK oluşumunu önlemek için ilişki yalnızca bu tarafta tanımlanır.
             b.HasMany(x => x.ProductOrganizationUnits)
                 .WithOne()
                 .HasForeignKey(x => x.ProductVariantId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // bkz. REST-218 - Product -> ProductCategory İLE AYNI desen (gerçek FK + Restrict);
-            // uygulama katmanındaki DepartmentAppService.DeleteAsync guard'ı bunu kullanıcıya temiz
-            // bir BusinessException olarak önceden gösterir, bu FK yalnızca son çare bütünlük ağıdır.
+            // ProductVariant -> Department ilişkisi. Veri bütünlüğünü korumak amacıyla silme işlemi kısıtlanır.
             b.HasOne<Department>()
                 .WithMany()
                 .HasForeignKey(x => x.DepartmentId)
@@ -210,8 +197,7 @@ public static class ProductDbContextModelCreatingExtensions
             b.HasIndex(x => x.ProductId)
                 .HasDatabaseName("IX_Product_ProductVariants_ProductId");
 
-            // Code, tenant sınırları içinde benzersiz olmalı - Product.Code ile AYNI desen, ama
-            // KENDİ index kapsamında (iki tablo farklı unique index'ler, aynı değer çakışmaz).
+            // Kod alanı kiracı sınırları içinde benzersizdir.
             b.HasIndex(x => new { x.TenantId, x.Code })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
@@ -247,26 +233,21 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasMaxLength(3)
                 .IsRequired(false);
 
-            // bkz. REST-178 - maliyet kaynağı izleme. FK YOK (Product modülü Recipe modülüne
-            // bağımlı değil).
+            // Maliyet kaynağı reçete takibi. Modüller arası bağımsızlık nedeniyle veritabanı seviyesinde FK tanımlanmaz.
             b.Property(x => x.SourceRecipeId)
                 .IsRequired(false);
 
             b.Property(x => x.SourceRecipeVersionNumber)
                 .IsRequired(false);
 
-            // bkz. REST-179 - elle eklenen alerjen/çapraz bulaşma uyarısı (şubeye özel).
+            // Şubeye özel elle girilen alerjen ve çapraz bulaşma bilgileri.
             b.Property(x => x.ManualAllergenTags)
                 .HasDefaultValue(AllergenType.None);
 
             b.Property(x => x.ManualCrossContaminationNote)
                 .HasMaxLength(500);
 
-            // ProductVariant -> ProductOrganizationUnit ilişkisi ProductVariant entity'sinin
-            // konfigürasyonunda (HasMany(x => x.ProductOrganizationUnits)) tanımlanıyor; burada
-            // tekrar tanımlanırsa EF Core aynı ProductVariantId FK'sı için ikinci, adsız bir
-            // ilişki daha oluşturuyor (shadow "ProductVariantId1" kolonu - bkz. geçmiş migration
-            // hatası).
+            // ProductVariant -> ProductOrganizationUnit ilişkisi ProductVariant konfigürasyonunda tanımlanmaktadır.
 
             /* ========================================
              * INDEXES
@@ -280,8 +261,7 @@ public static class ProductDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .HasDatabaseName("IX_Product_ProductOrganizationUnits_TenantId_OrganizationUnitId");
 
-            // bkz. REST-178 - bir reçete silinirken kaynak olduğu TÜM satırları bulmak için
-            // (ClearProductCostBySourceRecipeIdAsync).
+            // Kaynak reçeteye göre maliyet kayıtlarını hızlı sorgulamak için tanımlanan indeks.
             b.HasIndex(x => x.SourceRecipeId)
                 .HasDatabaseName("IX_Product_ProductOrganizationUnits_SourceRecipeId");
         });
@@ -305,7 +285,7 @@ public static class ProductDbContextModelCreatingExtensions
             b.Property(x => x.OrganizationUnitId)
                 .IsRequired();
 
-            // bkz. REST-180 - null = bu şube+varyant için TÜM kanallar geçerli varsayılan.
+            // Boş bırakıldığında ilgili şube ve varyant için tüm kanallarda geçerli varsayılan fiyattır.
             b.Property(x => x.SalesChannel)
                 .HasConversion<int?>()
                 .IsRequired(false);
@@ -318,13 +298,7 @@ public static class ProductDbContextModelCreatingExtensions
              * INDEXES
              * ======================================== */
 
-            // bkz. REST-180 - SalesChannel nullable olduğundan SQL Server'ın "NULL != NULL"
-            // davranışı aynı varyant+şube için birden fazla "kanaldan bağımsız" (SalesChannel=null)
-            // satıra izin verirdi - Product/ProductCategory.Code'daki AYNI COALESCE deseni, gerçek
-            // enum değerleriyle (1'den başlıyor) ÇAKIŞMAYAN bir sentinel (0) ile uygulanıyor.
-            // TenantId'ye AYRICA gerek yok - ProductVariantId/OrganizationUnitId zaten GUID
-            // referanslar olduğundan (ProductOrganizationUnit'in kendi unique index'i ile AYNI
-            // gerekçe) tenant'lar arası çakışma riski yok.
+            // Boş kanal değerlerinde benzersizliği sağlamak için hesaplanmış kolon kullanılır.
             b.Property<int>("SalesChannelForUniqueness")
                 .HasComputedColumnSql("COALESCE([SalesChannel], 0)", stored: true);
 
@@ -335,6 +309,53 @@ public static class ProductDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .HasDatabaseName("IX_Product_ProductVariantPrices_TenantId_OrganizationUnitId");
+        });
+
+        builder.Entity<ProductBarcode>(b =>
+        {
+            //Configure table & schema name
+            b.ToTable(ProductDbProperties.DbTablePrefix + "ProductBarcodes", ProductDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasKey(x => x.Id);
+
+            /* ========================================
+             * SCALAR PROPERTIES
+             * ======================================== */
+
+            b.Property(x => x.ProductVariantId)
+                .IsRequired();
+
+            b.Property(x => x.Value)
+                .IsRequired()
+                .HasMaxLength(ProductBarcodeConsts.MaxValueLength);
+
+            b.Property(x => x.NormalizedValue)
+                .IsRequired()
+                .HasMaxLength(ProductBarcodeConsts.MaxValueLength);
+
+            b.Property(x => x.Type)
+                .HasConversion<int>()
+                .IsRequired();
+
+            b.Property(x => x.UnitMultiplier)
+                .HasPrecision(18, 4)
+                .IsRequired();
+
+            /* ========================================
+             * INDEXES
+             * ======================================== */
+
+            b.HasIndex(x => x.ProductVariantId)
+                .HasDatabaseName("IX_Product_ProductBarcodes_ProductVariantId");
+
+            // Aynı barkod bir kiracıda yalnızca bir aktif varyanta atanabilir.
+            // Normalizasyon, collation uyumsuzluğunu önlemek için uygulama tarafında yapılır.
+            b.HasIndex(x => new { x.TenantId, x.NormalizedValue })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0 AND [IsActive] = 1")
+                .HasDatabaseName("IX_Product_ProductBarcodes_TenantId_NormalizedValue");
         });
 
         builder.Entity<ProductCostSnapshot>(b =>
@@ -413,7 +434,7 @@ public static class ProductDbContextModelCreatingExtensions
             b.Property(x => x.DisplayOrder)
                 .HasDefaultValue(0);
 
-            // bkz. REST-181
+            // Kategori bazlı varsayılan KDV oranı.
             b.Property(x => x.TaxRate)
                 .HasPrecision(5, 2)
                 .IsRequired(false);
@@ -455,9 +476,7 @@ public static class ProductDbContextModelCreatingExtensions
         });
 
         /* ========================================
-         * DEPARTMENT (bkz. REST-218 - gelir merkezi, ProductOrganizationUnit İLE AYNI branch-
-         * scoping deseni - OrganizationUnitFilteredDbContext bu entity'yi IMultiOrganizationUnit
-         * üzerinden otomatik filtreler)
+         * DEPARTMENT (Şube bazlı gelir merkezi ve departman tanımı)
          * ======================================== */
         builder.Entity<Department>(b =>
         {
@@ -555,12 +574,10 @@ public static class ProductDbContextModelCreatingExtensions
                 .HasDefaultValue(0);
 
             /* ========================================
-             * OWNED COLLECTION (tek seviye - ModifierOption zaten BAĞIMSIZ bir aggregate, bkz.
-             * sınıf üstü açıklama)
+             * OWNED COLLECTION
              * ======================================== */
 
-            // ModifierIngredientDelta'nın kendi Id'si YOK - (ModifierOptionId, IngredientDefinitionId)
-            // doğal bileşik anahtarı, "bu opsiyonda bu malzeme için tek delta" kısıtını da örtük sağlar.
+            // Doğal bileşik anahtar, bir opsiyon için aynı hammaddeden tek delta girilebilmesini sağlar.
             b.OwnsMany(x => x.IngredientDeltas, delta =>
             {
                 delta.ToTable(ProductDbProperties.DbTablePrefix + "ModifierIngredientDeltas", ProductDbProperties.DbSchema);
@@ -613,11 +630,8 @@ public static class ProductDbContextModelCreatingExtensions
              * INDEXES
              * ======================================== */
 
-            // Aynı opsiyon aynı şubede yalnızca bir kez tanımlı olabilir - ProductOrganizationUnit'in
-            // (ProductVariantId, OrganizationUnitId) unique index'iyle AYNI gerekçe. FK YOK -
-            // ProductModifierGroupAssignment İLE AYNI gerekçe (cross-referans bütünlüğü Application
-            // katmanında sağlanır - ModifierGroupsAppService.DeleteAsync bu satırları opsiyonla
-            // birlikte elle siler).
+            // Bir opsiyon aynı şubede yalnızca bir kez tanımlanabilir.
+            // Referans bütünlüğü uygulama katmanında yönetilir.
             b.HasIndex(x => new { x.ModifierOptionId, x.OrganizationUnitId })
                 .IsUnique()
                 .HasDatabaseName("IX_Product_ModifierOptionOrganizationUnits_ModifierOptionId_OrganizationUnitId");
@@ -648,9 +662,8 @@ public static class ProductDbContextModelCreatingExtensions
              * INDEXES
              * ======================================== */
 
-            // Aynı ürün aynı gruba yalnızca bir kez atanabilir - Product.Variants gibi FK YOK
-            // (ModifierGroup/Product farklı aggregate'lar, cross-referans bütünlüğü Application
-            // katmanında sağlanır - ProductOrganizationUnit.SourceRecipeId İLE AYNI gerekçe).
+            // Bir ürün aynı gruba yalnızca bir kez atanabilir.
+            // Çapraz referans bütünlüğü uygulama katmanında yönetilir.
             b.HasIndex(x => new { x.ProductId, x.ModifierGroupId })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
@@ -661,8 +674,7 @@ public static class ProductDbContextModelCreatingExtensions
         });
 
         /* ========================================
-         * PRODUCT COMPONENT (bkz. REST-184 - kombo/set menü bileşeni, ProductVariantPrice İLE AYNI
-         * desen: FK yok, cross-referans bütünlüğü Application katmanında sağlanır)
+         * PRODUCT COMPONENT (Kombo ve set menü varyant bileşenleri)
          * ======================================== */
         builder.Entity<ProductComponent>(b =>
         {
@@ -690,9 +702,7 @@ public static class ProductDbContextModelCreatingExtensions
         });
 
         /* ========================================
-         * MENU (bkz. REST-184 - zaman/gün/şube/kanal bazlı ürün gruplandırması, ModifierGroup İLE
-         * AYNI tenant-geneli paylaşılan master data deseni; OrganizationUnits/SalesChannels owned
-         * koleksiyonları Recipe.OrganizationUnits İLE AYNI "boş=kısıtsız" deseni)
+         * MENU (Zaman, gün, şube ve kanal bazlı ürün ve menü gruplandırması)
          * ======================================== */
         builder.Entity<Menu>(b =>
         {
@@ -767,7 +777,7 @@ public static class ProductDbContextModelCreatingExtensions
         });
 
         /* ========================================
-         * MENU ITEM (bkz. REST-184 - ProductModifierGroupAssignment İLE BİREBİR AYNI desen)
+         * MENU ITEM (Menü ve ürün varyantı eşleme tablosu)
          * ======================================== */
         builder.Entity<MenuItem>(b =>
         {
@@ -796,10 +806,7 @@ public static class ProductDbContextModelCreatingExtensions
         });
 
         /* ========================================
-         * CAMPAIGN (bkz. REST-185 - zaman/gün/tarih-aralığı/ürün/varyant/kategori/menü/şube/kanal
-         * bazlı indirim kampanyaları; Menu İLE AYNI tenant-geneli paylaşılan master data + owned-
-         * koleksiyon "boş=kısıtsız" deseni, ProductVariants/Categories/Menus scope'u için de AYNI
-         * desen genişletilmiş)
+         * CAMPAIGN (Zaman, tarih, ürün, kategori, menü, şube ve kanal bazlı indirim kampanyaları)
          * ======================================== */
         builder.Entity<Campaign>(b =>
         {

@@ -18,17 +18,6 @@ using Volo.Abp.Identity;
 
 namespace Restaurant.Products.Services
 {
-    /// <summary>
-    /// bkz. REST-183 - modifier gruplarının (paylaşılan master data) CRUD'u. Options TAM liste
-    /// olarak gönderilir, var olanla diff'lenir - Recipe.Items'ın "tüm liste tek seferde" deseniyle
-    /// AYNI. ModifierOption BAĞIMSIZ bir aggregate (kendi repository'si, ModifierGroupId FK'sı ile -
-    /// ProductVariantPrice İLE AYNI desen, bkz. ModifierOption sınıf üstü açıklaması) - bu yüzden
-    /// diff, EF owned-koleksiyon değil NORMAL entity Insert/Update/Delete olarak uygulanır.
-    ///
-    /// bkz. REST-183b - opsiyonların şubeye özel satış uygunluğu/fiyatı (ModifierOptionOrganizationUnit)
-    /// da BURADA yönetiliyor - ayrı bir AppService açılmadı, ProductVariantsAppService'in
-    /// GetPricesAsync/SetPriceAsync/DeletePriceAsync İLE AYNI upsert-by-key desenini izliyor.
-    /// </summary>
     public class ModifierGroupsAppService : ApplicationService, IModifierGroupsAppService
     {
         private readonly IRepository<ModifierGroup, Guid> _modifierGroupRepository;
@@ -173,7 +162,6 @@ namespace Restaurant.Products.Services
             await _modifierGroupRepository.DeleteAsync(id);
         }
 
-        /// <summary>bkz. REST-183b - FK yok (ModifierOptionOrganizationUnit config'indeki gerekçe), opsiyon silinirken şube satırları elle temizlenir.</summary>
         private async Task DeleteOptionBranchSettingsAsync(Guid modifierOptionId)
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
@@ -186,7 +174,6 @@ namespace Restaurant.Products.Services
             }
         }
 
-        /// <summary>bkz. REST-183b - ModifierOptionOrganizationUnit IMultiOrganizationUnit uyguluyor; şube yönetimi ambient (current) OU'dan BAĞIMSIZ olmalı, bkz. ProductManager.SetVariantPriceForChannelAsync İLE AYNI desen.</summary>
         [Authorize(Policy = ProductPermissions.Products.Update)]
         public async Task<ModifierOptionOrganizationUnitDto> SetOptionBranchSettingAsync(Guid modifierOptionId, SetModifierOptionBranchSettingDto input)
         {

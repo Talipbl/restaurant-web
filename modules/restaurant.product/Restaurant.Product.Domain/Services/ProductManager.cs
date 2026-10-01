@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Inventory;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Products.Repositories;
 using Restaurant.Products.Settings;
 using Restaurant.Shared.Enums;
@@ -27,6 +28,7 @@ namespace Restaurant.Products.Services
         private readonly IRepository<ProductOrganizationUnit, Guid> _productOrganizationUnitRepository;
         private readonly IRepository<ProductCostSnapshot, Guid> _productCostSnapshotRepository;
         private readonly IProductVariantPriceRepository _productVariantPriceRepository;
+        private readonly IProductBarcodeRepository _productBarcodeRepository;
         private readonly IDataFilter _dataFilter;
         private readonly ISettingProvider _settingProvider;
 
@@ -37,6 +39,7 @@ namespace Restaurant.Products.Services
             IRepository<ProductOrganizationUnit, Guid> productOrganizationUnitRepository,
             IRepository<ProductCostSnapshot, Guid> productCostSnapshotRepository,
             IProductVariantPriceRepository productVariantPriceRepository,
+            IProductBarcodeRepository productBarcodeRepository,
             IDataFilter dataFilter,
             ISettingProvider settingProvider)
         {
@@ -46,15 +49,13 @@ namespace Restaurant.Products.Services
             _productOrganizationUnitRepository = productOrganizationUnitRepository;
             _productCostSnapshotRepository = productCostSnapshotRepository;
             _productVariantPriceRepository = productVariantPriceRepository;
+            _productBarcodeRepository = productBarcodeRepository;
             _dataFilter = dataFilter;
             _settingProvider = settingProvider;
         }
 
         /// <summary>
-        /// bkz. REST-203 - ürün (kategori kontrolü ile) + varsayılan ProductVariant'ı AYNI çağrıda
-        /// oluşturur ve insert eder (her Product'ın en az bir varyantı olmak zorunda olduğu
-        /// değişmezi başından beri sağlanır). Varsayılan varyantın Code'u, aksi verilmedikçe
-        /// Product.Code ile aynıdır - iki alan ayrı unique index kapsamında olduğundan çakışmaz.
+        /// Ürün kaydını ve zorunlu varsayılan varyantını tek işlemde oluşturur. Varsayılan varyant kodu aksi belirtilmedikçe ürün koduyla aynı atanır.
         /// </summary>
         public async Task<(Product Product, ProductVariant DefaultVariant)> CreateProductAsync(
             string name,
@@ -105,9 +106,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-182 - var olan bir ürüne EK (varsayılan olmayan) bir varyant ekler. Ürün
-        /// bulunamazsa GetAsync'in fırlattığı EntityNotFoundException geçerli olur - CreateProductAsync'in
-        /// aksine burada CategoryNotFound gibi ayrı bir kontrol gerekmiyor, ürün zaten var.
+        /// Var olan bir ürüne ek bir varyant tanımlar. Kodun benzersizliği kontrol edilir ve yeni varyant kaydedilir.
         /// </summary>
         public async Task<ProductVariant> CreateVariantAsync(
             Guid productId,
@@ -144,7 +143,7 @@ namespace Restaurant.Products.Services
                     .WithData("Code", code);
         }
 
-        /// <summary>bkz. REST-203 - Product'ın (varsa) varsayılan (IsDefault=true) ProductVariant'ı. Her Product'ın tam olarak bir varsayılan varyantı olmalıdır.</summary>
+        /// <summary>Ürünün varsayılan varyantını getirir. Varsayılan varyant bulunamazsa hata fırlatır.</summary>
         public async Task<ProductVariant> GetDefaultVariantAsync(Guid productId)
         {
             var variant = await _productVariantRepository.FirstOrDefaultAsync(v => v.ProductId == productId && v.IsDefault);
@@ -157,7 +156,7 @@ namespace Restaurant.Products.Services
             return variant;
         }
 
-        /// <summary>bkz. REST-203 - kabul kriteri: bir Product'ın son varyantı silinemez. Sonraki story'lerdeki varyant CRUD'unun üzerine ekleyeceği zemin.</summary>
+        /// <summary>Belirtilen varyantı siler. Ürünün kalan tek varyantının silinmesine izin verilmez.</summary>
         public async Task DeleteVariantAsync(Guid productVariantId)
         {
             var variant = await _productVariantRepository.GetAsync(productVariantId);
@@ -178,8 +177,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// Varyantı belirtilen şubede satışa açar. Zaten açıksa no-op. Satır zaten (yalnızca maliyet
-        /// için) var olsa bile o satır korunur, sadece IsAvailableForSale set edilir.
+        /// Varyantı belirtilen şubede satışa açar. Mevcut şube kaydı varsa korunarak satış durumu aktif edilir.
         /// </summary>
         public async Task EnableForOrganizationUnitAsync(Guid productVariantId, Guid organizationUnitId)
         {
@@ -189,8 +187,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// Varyantı belirtilen şubede satıştan kaldırır. Satır (maliyet geçmişi için) silinmez,
-        /// yalnızca IsAvailableForSale kapatılır. Hiç kayıt yoksa no-op.
+        /// Varyantı belirtilen şubede satıştan kaldırır. Maliyet kaydı korunarak yalnızca satış durumu pasife alınır.
         /// </summary>
         public async Task DisableForOrganizationUnitAsync(Guid productVariantId, Guid organizationUnitId)
         {
@@ -210,10 +207,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// Belirtilen şubedeki varyant maliyetini günceller (reçete maliyet hesaplamasından,
-        /// Ingredient.UnitCost üzerinden - bkz. RecipeAppService). Satır yoksa oluşturulur
-        /// (satışa açık olmadan - yalnızca maliyet kaydı için). bkz. REST-178 - maliyetin hangi
-        /// reçete/versiyondan geldiği (sourceRecipeId/sourceRecipeVersionNumber) izlenir.
+        /// Belirtilen şubedeki varyant maliyetini ve kaynak reçete bilgilerini günceller. Maliyet değiştiğinde geçmiş takibi için anlık görüntü kaydı oluşturulur.
         /// </summary>
         public async Task UpdateProductCostForOrganizationUnitAsync(
             Guid productVariantId,
@@ -225,8 +219,7 @@ namespace Restaurant.Products.Services
         {
             var link = await GetOrCreateProductOrganizationUnitAsync(productVariantId, organizationUnitId);
 
-            // bkz. REST-178 - senkron/ucuz maliyet snapshot'ı: yalnızca gerçek bir değişiklik
-            // varsa (ilk kez set ediliyor VEYA önceki değerden farklı) yazılır.
+            // Yalnızca gerçek bir maliyet değişikliği olduğunda snapshot kaydı oluşturulur.
             var costChanged = link.Cost != cost;
 
             link.UpdateCost(cost, currency, sourceRecipeId, sourceRecipeVersionNumber);
@@ -247,8 +240,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// Belirtilen şubedeki varyant maliyetini bilinmez duruma getirir (ör. o şubede bu varyantı
-        /// hesaplayan son reçete silindiğinde). Hiç kayıt yoksa no-op.
+        /// Belirtilen şubedeki varyant maliyetini ve kaynak reçete bilgilerini sıfırlar.
         /// </summary>
         public async Task ClearProductCostForOrganizationUnitAsync(Guid productVariantId, Guid organizationUnitId)
         {
@@ -268,12 +260,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-178 - bir reçete silinirken, o reçetenin maliyet KAYNAĞI OLDUĞU (tenant
-        /// geneli/şubeye özel farkı olmadan, `SourceRecipeId` üzerinden GERÇEKTEN izlenen) TÜM
-        /// şubelerin maliyetini temizler. Eskiden yalnızca şubeye özel reçetelerde
-        /// `recipe.OrganizationUnitIds` üzerinden temizlik yapılabiliyordu (tenant geneli reçete
-        /// için hangi şubelerin maliyeti bu reçeteden geldiği izlenmiyordu) - artık kaynak
-        /// doğrudan sorgulanabildiğinden bu ayrım gerekmiyor.
+        /// Silinen bir reçeteyi kaynak gösteren tüm şube maliyet kayıtlarını temizler.
         /// </summary>
         public async Task ClearProductCostBySourceRecipeIdAsync(Guid recipeId)
         {
@@ -291,10 +278,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-179 - ambient şubede varyanta elle eklenen alerjen(ler)/çapraz bulaşma uyarısı.
-        /// Satır yoksa (bu varyant bu şubede hiç maliyet/satış kaydı almamışsa bile) oluşturulur -
-        /// `UpdateProductCostForOrganizationUnitAsync` İLE AYNI "satırın varlığı satışa açık
-        /// anlamına gelmez" deseni.
+        /// Şube bazında varyanta elle girilen alerjen bilgilerini ve çapraz bulaşma notunu kaydeder.
         /// </summary>
         public async Task SetManualAllergenInfoAsync(Guid productVariantId, Guid organizationUnitId, AllergenType allergenTags, string? crossContaminationNote)
         {
@@ -322,9 +306,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// Fiyat makul mu kontrol et (kar marjı kontrolü). Maliyet artık şubeye özel olduğundan
-        /// (bkz. ProductOrganizationUnit), çağıran taraf hangi şubenin maliyetiyle
-        /// karşılaştırılacağını açıkça belirtmeli.
+        /// Verilen fiyat ve maliyet üzerinden asgari kâr marjının sağlanıp sağlanmadığını kontrol eder.
         /// </summary>
         public bool IsPriceReasonable(decimal? cost, decimal price, decimal minimumMarginPercentage)
         {
@@ -337,14 +319,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-181 - Product.TaxRate (override) → ProductCategory.TaxRate (kategori
-        /// varsayılanı) → ProductSettings.DefaultTaxRatePercentage (tenant ayarı, her zaman bir
-        /// değeri var) zincirinden şu an fiilen geçerli KDV oranını çözer. Currency alanının
-        /// CreateProductAsync'teki aynı 2 katmanlı (ürün ?? ayar) çözümlemesinin kategori katmanı
-        /// eklenmiş hali. Kategori FindAsync ile (GetAsync DEĞİL) okunur - kategori ürün
-        /// oluşturulduktan SONRA silinmiş olabilir (ProductCategoryAppService.DeleteAsync, kendisine
-        /// bağlı ÜRÜN var mı diye kontrol etmiyor, yalnızca alt kategori var mı diye), bu durumda
-        /// hata fırlatmak yerine ayar varsayılanına düşülür.
+        /// Ürün için geçerli KDV oranını hiyerarşik olarak belirler. Sırasıyla ürün, kategori ve sistem varsayılan KDV oranı kontrol edilir.
         /// </summary>
         public async Task<decimal> GetEffectiveTaxRateAsync(Product product)
         {
@@ -363,14 +338,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// Zaten yüklenmiş bir varyant üzerinde fiyatı ayarlar. organizationUnitId verilirse o
-        /// şubenin güncel maliyetine göre kar marjı doğrulanır; verilmezse (veya o şubede henüz
-        /// maliyet hesaplanmamışsa) doğrulama atlanır.
-        ///
-        /// bkz. REST-181 - kâr marjı NET fiyat üzerinden hesaplanır: newPrice artık HER ZAMAN BRÜT
-        /// (KDV dahil), cost ise hep NET kalmıştı (Faz 2) - ikisini doğrudan karşılaştırmak marjı
-        /// KDV oranı kadar yüksek gösterip düşük marjlı ürünlerin kontrolü yanlışlıkla geçmesine
-        /// yol açıyordu (bugün canlıda mevcut hata). netPrice = newPrice / (1 + taxRate/100).
+        /// Varyantın varsayılan satış fiyatını günceller. Şube belirtilmişse kâr marjı brüt fiyat ve KDV oranı üzerinden doğrulanır.
         /// </summary>
         public async Task SetProductPriceAsync(
             ProductVariant productVariant,
@@ -400,10 +368,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-181/REST-180 - SetProductPriceAsync (varyantın kendi varsayılan fiyatı) ve
-        /// SetVariantPriceForChannelAsync (şube+kanal override'ı) arasında PAYLAŞILAN marj doğrulama
-        /// mantığı - ikisi de "bu grossPrice, bu cost için yeterli marj mı" sorusunu AYNI şekilde
-        /// (net fiyat üzerinden, REST-181) cevaplıyor.
+        /// Brüt satış fiyatının net tutarı üzerinden asgari kâr marjını doğrular. Yetersiz kâr marjı tespit edilirse hata fırlatır.
         /// </summary>
         private async Task ValidateMarginAsync(decimal? cost, decimal grossPrice, Product product, decimal? minimumMarginPercentage)
         {
@@ -425,8 +390,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-180 - varyant+şube+kanal → varyant+şube (kanaldan bağımsız) → ProductVariant.Price
-        /// (varsayılan) zincirinden şu an fiilen geçerli satış fiyatını çözer.
+        /// Belirtilen şube ve satış kanalına göre geçerli satış fiyatını belirler. Şube veya kanala özel fiyat yoksa varyantın varsayılan fiyatı döner.
         /// </summary>
         public async Task<decimal> GetEffectivePriceAsync(ProductVariant variant, Guid organizationUnitId, SalesChannel? salesChannel)
         {
@@ -435,11 +399,7 @@ namespace Restaurant.Products.Services
         }
 
         /// <summary>
-        /// bkz. REST-180 - belirtilen varyant+şube+kanal (salesChannel=null ise "bu şubede tüm
-        /// kanallar") kombinasyonu için fiyat tanımlar/günceller (upsert - aynı anahtarla ikinci
-        /// çağrı YENİ satır AÇMAZ, var olanı günceller). Marj doğrulaması o ŞUBENİN
-        /// ProductOrganizationUnit.Cost'uyla yapılır - komisyon düşülmez (bkz. kapsam sınırı,
-        /// ticket'ın kendi kararı).
+        /// Belirtilen şube ve satış kanalı için fiyat kuralı tanımlar veya günceller. İsteğe bağlı olarak şube maliyeti üzerinden kâr marjı kontrolü yapılır.
         /// </summary>
         public async Task<ProductVariantPrice> SetVariantPriceForChannelAsync(
             Guid productVariantId,
@@ -485,11 +445,163 @@ namespace Restaurant.Products.Services
             }
         }
 
-        /// <summary>Bir şube+kanal fiyat override'ını kaldırır - fallback zincirinde bir alt katmana düşülür.</summary>
+        /// <summary>Şube ve satış kanalına özel tanımlanmış fiyat kuralını kaldırır.</summary>
         public async Task DeleteVariantPriceAsync(Guid productVariantPriceId)
         {
             var price = await _productVariantPriceRepository.GetAsync(productVariantPriceId);
             await _productVariantPriceRepository.DeleteAsync(price);
         }
+
+        #region Barcodes
+
+        /// <summary>
+        /// Ürün varyantına yeni barkod tanımlar. Barkod türü belirtilmezse otomatik tespit edilir ve benzersizlik kontrolü uygulanır.
+        /// </summary>
+        public async Task<ProductBarcode> AddBarcodeAsync(
+            Guid productVariantId,
+            string value,
+            BarcodeType? type = null,
+            decimal unitMultiplier = 1m,
+            bool isPrimary = false)
+        {
+            await _productVariantRepository.GetAsync(productVariantId);
+
+            var barcode = new ProductBarcode(
+                GuidGenerator.Create(),
+                productVariantId,
+                value,
+                type ?? ProductBarcode.DetectType(value),
+                unitMultiplier
+            );
+
+            await EnsureBarcodeIsUniqueAsync(barcode.NormalizedValue, barcode.Value);
+
+            await _productBarcodeRepository.InsertAsync(barcode);
+
+            if (isPrimary)
+            {
+                await SetPrimaryBarcodeAsync(barcode);
+            }
+
+            return barcode;
+        }
+
+        public async Task<ProductBarcode> UpdateBarcodeAsync(
+            Guid barcodeId,
+            string value,
+            BarcodeType? type = null,
+            decimal unitMultiplier = 1m,
+            bool isPrimary = false)
+        {
+            var barcode = await _productBarcodeRepository.GetAsync(barcodeId);
+
+            barcode.SetValue(value, type ?? ProductBarcode.DetectType(value));
+            barcode.SetUnitMultiplier(unitMultiplier);
+
+            if (barcode.IsActive)
+            {
+                await EnsureBarcodeIsUniqueAsync(barcode.NormalizedValue, barcode.Value, barcode.Id);
+            }
+
+            await _productBarcodeRepository.UpdateAsync(barcode);
+
+            if (isPrimary)
+            {
+                await SetPrimaryBarcodeAsync(barcode);
+            }
+            else if (barcode.IsPrimary)
+            {
+                barcode.ClearPrimary();
+                await _productBarcodeRepository.UpdateAsync(barcode);
+            }
+
+            return barcode;
+        }
+
+        public async Task DeleteBarcodeAsync(Guid barcodeId)
+        {
+            var barcode = await _productBarcodeRepository.GetAsync(barcodeId);
+            await _productBarcodeRepository.DeleteAsync(barcode);
+        }
+
+        /// <summary>Barkodun aktiflik durumunu günceller. Pasifleştirilen barkodlar satış aramasında listelenmez.</summary>
+        public async Task<ProductBarcode> SetBarcodeActiveAsync(Guid barcodeId, bool isActive)
+        {
+            var barcode = await _productBarcodeRepository.GetAsync(barcodeId);
+
+            if (isActive)
+            {
+                await EnsureBarcodeIsUniqueAsync(barcode.NormalizedValue, barcode.Value, barcode.Id);
+                barcode.Activate();
+            }
+            else
+            {
+                barcode.Deactivate();
+                barcode.ClearPrimary();
+            }
+
+            await _productBarcodeRepository.UpdateAsync(barcode);
+            return barcode;
+        }
+
+        /// <summary>Belirtilen barkodu varyantın birincil barkodu olarak belirler ve diğer barkodların birincil işaretini kaldırır.</summary>
+        public async Task SetPrimaryBarcodeAsync(ProductBarcode barcode)
+        {
+            var siblings = await _productBarcodeRepository.GetListByProductVariantIdAsync(barcode.ProductVariantId);
+
+            foreach (var sibling in siblings)
+            {
+                if (sibling.Id == barcode.Id || !sibling.IsPrimary)
+                {
+                    continue;
+                }
+
+                sibling.ClearPrimary();
+                await _productBarcodeRepository.UpdateAsync(sibling);
+            }
+
+            barcode.MarkAsPrimary();
+            await _productBarcodeRepository.UpdateAsync(barcode);
+        }
+
+        /// <summary>
+        /// Barkod veya varyant kodu üzerinden satılabilir varyantı çözer. Önce aktif barkodlar, ardından varyant kodu kontrol edilir.
+        /// </summary>
+        public async Task<(ProductVariant Variant, decimal UnitMultiplier, bool MatchedByBarcode)?> ResolveVariantByBarcodeAsync(string value)
+        {
+            var normalized = ProductBarcode.Normalize(value);
+            if (normalized.Length == 0)
+            {
+                return null;
+            }
+
+            var barcode = await _productBarcodeRepository.FindActiveByNormalizedValueAsync(normalized);
+            if (barcode != null)
+            {
+                var variant = await _productVariantRepository.FindAsync(barcode.ProductVariantId);
+                return variant == null ? null : (variant, barcode.UnitMultiplier, true);
+            }
+
+            var trimmed = value.Trim();
+            var byCode = await _productVariantRepository.FirstOrDefaultAsync(v => v.Code == trimmed);
+            return byCode == null ? null : (byCode, 1m, false);
+        }
+
+        private async Task EnsureBarcodeIsUniqueAsync(string normalizedValue, string value, Guid? excludedId = null)
+        {
+            var conflict = await _productBarcodeRepository.FindActiveByNormalizedValueAsync(normalizedValue);
+            if (conflict == null || conflict.Id == excludedId)
+            {
+                return;
+            }
+
+            var owner = await _productVariantRepository.FindAsync(conflict.ProductVariantId);
+
+            throw new BusinessException(ProductErrorCodes.DuplicateBarcode)
+                .WithData("Value", value)
+                .WithData("ProductVariantCode", owner?.Code ?? string.Empty);
+        }
+
+        #endregion
     }
 }

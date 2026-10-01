@@ -9,19 +9,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Products.Entities
 {
     /// <summary>
-    /// bkz. REST-183 - bir ModifierGroup'un seçeneği. BAĞIMSIZ bir aggregate root (ProductVariantPrice
-    /// İLE AYNI desen) - EF Core'un owned koleksiyon izlemesi, AYNI SaveChanges içinde bir owned
-    /// öğeyi güncelleyip BAŞKA birini eklerken tutarsız davranıp yanlış satıra UPDATE atmaya
-    /// çalışıyordu (gözlemlenen concurrency hatası); bağımsız aggregate + kendi repository'si bu
-    /// sınıfın tüm ekle/güncelle/sil işlemlerini NORMAL (owned olmayan) entity izlemesine taşıyıp
-    /// sorunu bertaraf ediyor.
-    ///
-    /// bkz. REST-183b - bu sınıf artık SADECE tenant-geneli TANIM (isim, grup, reçete-etkisi).
-    /// Fiyat (ExtraCharge) ve satış uygunluğu/aktiflik ŞUBEYE ÖZEL - bkz. ModifierOptionOrganizationUnit
-    /// (ProductVariant+ProductOrganizationUnit ayrımıyla AYNI desen). Bir opsiyonun herhangi bir
-    /// şubede satılabilmesi için o şube için AÇIKÇA bir ModifierOptionOrganizationUnit satırı
-    /// (IsAvailableForSale=true) tanımlanmış olması gerekir - burada tenant-geneli bir fallback/varsayılan
-    /// fiyat YOK.
+    /// Bir seçenek grubuna ait seçeneğin (ekstra malzeme vb.) tenant genelindeki temel tanımını temsil eder. Şube bazlı fiyatlandırma ve satış uygunluğu ilgili şube kayıtları üzerinden yönetilir.
     /// </summary>
     public class ModifierOption : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

@@ -1,10 +1,10 @@
+using Restaurant.Products.Enums;
 using System;
 using System.Collections.Generic;
 using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-184 - zaman/gün/şube/kanal bazlı ürün gruplandırması, paylaşılan master data.</summary>
     public class MenuDto : EntityDto<Guid>
     {
         public string Name { get; set; }
@@ -15,7 +15,7 @@ namespace Restaurant.Products.Dtos
 
         public TimeOnly? EndTime { get; set; }
 
-        /// <summary>Restaurant.Products.Enums.MenuDaysOfWeek [Flags] bitmask - Contracts katmanında int.</summary>
+        /// <summary>bkz. <see cref="MenuDaysOfWeek"/></summary>
         public int ApplicableDays { get; set; }
 
         public bool IsActive { get; set; }
@@ -24,7 +24,6 @@ namespace Restaurant.Products.Dtos
 
         public List<Guid> OrganizationUnitIds { get; set; } = new();
 
-        /// <summary>Restaurant.Shared.Enums.SalesChannel değerleri - Contracts katmanında int (ModifierGroupDto.SelectionType İLE AYNI desen).</summary>
         public List<int> SalesChannels { get; set; } = new();
 
         public List<MenuItemDto> Items { get; set; } = new();
@@ -34,7 +33,6 @@ namespace Restaurant.Products.Dtos
     {
         public Guid ProductVariantId { get; set; }
 
-        /// <summary>Cross-module gösterim için (bkz. IProductsAppService.GetLookupAsync - ProductLookupDto.Name).</summary>
         public string ProductVariantName { get; set; }
 
         public int DisplayOrder { get; set; }

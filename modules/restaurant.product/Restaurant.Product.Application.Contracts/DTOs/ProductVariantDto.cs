@@ -4,7 +4,6 @@ using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Products.Dtos
 {
-    /// <summary>bkz. REST-182 - Product'a bağlı tek bir ProductVariant'ın tam yönetim görünümü (Variants modalı).</summary>
     public class ProductVariantDto : EntityDto<Guid>
     {
         public Guid ProductId { get; set; }
@@ -23,8 +22,6 @@ namespace Restaurant.Products.Dtos
         public bool IsActive { get; set; }
         public bool IsDefault { get; set; }
         public int DisplayOrder { get; set; }
-
-        /// <summary>bkz. REST-218 - gelir merkezi. Null = atanmamış.</summary>
         public Guid? DepartmentId { get; set; }
 
         public string? DepartmentName { get; set; }

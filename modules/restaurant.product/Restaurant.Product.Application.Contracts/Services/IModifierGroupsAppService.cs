@@ -7,10 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Products.Services
 {
     /// <summary>
-    /// bkz. REST-183 - modifier gruplarının (master data) CRUD'u. Ürünlere ATAMA
-    /// (IProductsAppService.GetModifierGroupIdsAsync/SetModifierGroupsAsync) BURADA DEĞİL -
-    /// ProductVariantsAppService'in Şubeler ataması İLE AYNI ayrım (varlığın kendisi ile bir
-    /// başka aggregate'e atanması ayrı sorumluluklardır).
+    /// Ürüne eklenebilecek opsiyon gruplarının yönetimi için servis arayüzü.
     /// </summary>
     public interface IModifierGroupsAppService : IApplicationService
     {
@@ -28,10 +25,9 @@ namespace Restaurant.Products.Services
 
         Task<ModifierGroupDto> DeactivateAsync(Guid id);
 
-        /// <summary>bkz. REST-183b - bir opsiyonun tanımlı TÜM şube satış uygunluğu/fiyat satırları.</summary>
+        /// <summary>Bir opsiyonun tanımlı TÜM şube satış uygunluğu/fiyat satırlarını getirir.</summary>
         Task<List<ModifierOptionOrganizationUnitDto>> GetOptionBranchSettingsAsync(Guid modifierOptionId);
 
-        /// <summary>Upsert - aynı OrganizationUnitId ile ikinci çağrı var olan satırı günceller.</summary>
         Task<ModifierOptionOrganizationUnitDto> SetOptionBranchSettingAsync(Guid modifierOptionId, SetModifierOptionBranchSettingDto input);
 
         Task DeleteOptionBranchSettingAsync(Guid id);

@@ -1,8 +1,8 @@
+using Restaurant.Shared.Authority;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
 using System;
 using Volo.Abp;
-using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Shared.Entities
@@ -14,8 +14,13 @@ namespace Restaurant.Shared.Entities
     /// üzerinden sağlanır, ayrı bir audit log'a gerek yoktur. Bir şube için en fazla BİR satır
     /// Status=Open olabilir (bkz. BusinessDayManager.OpenDayAsync - önceki gün kapatılmadan yenisi
     /// açılamaz kuralı bunu sağlar; DB tarafında da filtreli benzersiz indeksle korunur).
+    ///
+    /// bkz. REST-295 - iş günü ŞUBE-YAZARLI bir aggregate'tir: gün şubede açılır, şubede kapanır.
+    /// Kutuda açılan gün o şubenin sahipliğine geçer ve bulut ona yazamaz; bulutta açılan gün
+    /// (sahipsiz) yalnızca buluttan kapatılabilir. Aynı günü iki otoritenin kapatabilmesi, gün
+    /// sonu raporunun iki kez üretilmesi demek olurdu.
     /// </summary>
-    public class BusinessDay : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
+    public class BusinessDay : BranchOwnedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
         public Guid? TenantId { get; private set; }
 
@@ -37,6 +42,9 @@ namespace Restaurant.Shared.Entities
         public DateTime? ClosedAt { get; private set; }
 
         public Guid? ClosedByUserId { get; private set; }
+
+        /// <summary>Sahiplik ancak gün kapatıldıktan sonra buluta bırakılabilir.</summary>
+        protected override bool IsOwnershipReleasable => Status == BusinessDayStatus.Closed;
 
         protected BusinessDay()
         {

@@ -4,7 +4,7 @@ $jobs = @()
 
 $jobs += Start-Job -Name "DbMigrator" -ScriptBlock {
     $ErrorActionPreference = "Stop"
-    Set-Location (Join-Path $using:scriptRoot "../../Restaurant.Web")
+    Set-Location (Join-Path $using:scriptRoot "../../apps/Restaurant.Web")
     dotnet run --migrate-database
 
     if ($LASTEXITCODE -ne 0) {
