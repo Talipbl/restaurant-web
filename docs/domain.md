@@ -36,6 +36,8 @@ Gerekçeleri ADR.md'dedir; her biri test edilebilir bir ifadedir.
 - **BR-8:** Parola hash'i kutuya replike edilmez; kesintide giriş PIN ile kutuda doğrulanır.
 - **BR-9:** Offline açılan iş gününün `BusinessDate` değeri replay'de yeniden hesaplanmaz.
 - **BR-10:** Davranış değiştiren yeni zorlama varsayılan kapalı gelir; önce backfill çalışır, sonra bayrak açılır.
+- **BR-11:** Ürün kiracı genelinde bir katalog kaydıdır ve kimliğiyle her şube bağlamından erişilir; ürün
+  **listesi** ise geçerli şube varken yalnız o şubede satışa açık ürünleri döndürür (karar: 2026-10-01).
 
 ## Key domain invariants
 

@@ -7,8 +7,8 @@
 - Kirli çalışma ağacında güvenli dal değişimi mümkün değilse değişiklik yapma, uyumsuzluğu raporla.
 
 ## Commits
-- Conventional Commits, Türkçe özet, Jira anahtarı ve plan adımı referansıyla:
-  `feat(sync): tanım kanalına parça doğrulaması ekle (REST-340) [plan 0007/3]`.
+- Conventional Commits, Türkçe özet, plan adımı referansıyla:
+  `feat(sync): tanım kanalına parça doğrulaması ekle [plan 0007/3]`.
   Türler: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`; kapsam modül adıdır.
 - Gövde isteğe bağlıdır; yazılırsa "ne" değil "neden"i anlatır.
 - Commit'ler plan adımı boyutundadır (`prompts/build.md`). Agent commits follow the same standard:

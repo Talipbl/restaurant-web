@@ -4,3 +4,4 @@
 # ANEW betikleri POSIX sh'tir; Windows checkout'unda (autocrlf=true) da LF kalmalı,
 # yoksa `sh` satır sonundaki CR'de düşer.
 /scripts/* text eol=lf
+*.sh text eol=lf

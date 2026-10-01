@@ -143,10 +143,57 @@ ayarlanır.
 | 0 | Tamamlandı (2026-10-01) — taban raporu aşağıda |
 | 1 | Düzeltmeler hazır ve sınandı (2026-10-01); şablon reposunun `fix/brownfield-adoption` dalında commit edilmemiş duruyor — commit kararı Talip'te |
 | 2 | Tamamlandı (2026-10-01, commit `fdf379c`) — ayrıntı aşağıda |
-| 3 | Taslaklar çalışma ağacında (2026-10-01), onay ve commit bekliyor — ayrıntı aşağıda |
-| 4–7 | Başlamadı |
+| 3 | Tamamlandı (2026-10-01, commit `a8e5902`); bağlam sınavı geçti — ayrıntı aşağıda |
+| 4 | Büyük ölçüde tamam (2026-10-01): `check.conf` ve `check.yml` eklendi, 16 kırmızı test çözüldü, `scripts/check` yeşil (13 adım, 570 sn). Kalan: `check` süresini kısaltma, CI'da ilk çalıştırma |
+| 5 | Kurulum yapıldı (2026-10-01): `adapters/` kopyalandı, `scripts/init claude-code` çakışmasız kuruldu, yasak listesine `git stash` eklendi, hook elle sınandı. Kalan: gerçek bir Claude Code oturumunda `/analyze` ve hook denemesi |
+| 6–7 | Başlamadı |
 
-### Faz 3 raporu (2026-10-01, onay bekliyor)
+### Bağımsız inceleme (2026-10-01, salt okunur alt ajan, test düzeltme paketi)
+
+Hüküm: iki kod düzeltmesi doğru ve asgari; hiçbir assert zayıflatılmadı; silmeler güvenli. Triage:
+
+| Bulgu | Karar |
+|---|---|
+| Davet sayfası `/onboarding/{token}` yolunda, davet kotası (`WebModule` rate limiter) `/app/onboarding` önekine bakıyor; token deneme ucunda kota uygulanmıyor olabilir | **investigate** — kapsam dışı, ayrı iş (R-05: önce yeniden üretim) |
+| Onboarding testindeki yorum `/onboarding`'i "eski yol" diye anıyordu | real — yorum düzeltildi |
+| `SessionLockAuditLogAppService` aynı "Ad Soyad" kusurunu taşıyor | real — kırmızı test yazıldı, düzeltildi |
+| Recipe ve Shared'da sahipsiz `ISampleAppService`/`SampleDto` | real — silindi |
+| Ürün listesi kararı yalnız test yorumunda yazılı | real — `docs/domain.md` BR-11 |
+| İş günü ve gün sonu raporunda "Ad Soyad" dalı / ad çözümü assert'i yok | açık — ayrı küçük iş önerisi |
+
+### Faz 4 ara raporu (2026-10-01)
+
+- `scripts/check.conf` yazıldı: `git diff --check`, solution build'i, 11 test projesi (hızlılar önce).
+  `./scripts/check` çalışıyor ve beklendiği gibi ilk kırmızı adımda duruyor (`test-recipe`, 98 sn).
+  `scripts/doctor`: 0 FAIL, 0 WARN.
+- `.github/workflows/check.yml` taslağı: `doctor --strict` (ubuntu) ve `scripts/check` (windows, .NET 10);
+  PR'da ve `master`'a push'ta çalışır. CI'da henüz denenmedi.
+
+Kırmızı 16 testin kök nedenleri (kod okunarak; düzeltme yapılmadı):
+
+| Grup | Test sayısı | Kök neden | Sınıf | Öneri |
+|---|---|---|---|---|
+| Inventory `SampleAppService_Tests` | 2 | ABP şablonunun demo testi; `ISampleAppService`'in uygulaması yok | Artık geçersiz örnek | Demo testi ve sahipsiz arayüzü sil |
+| Recipe `ExampleController_Tests` | 1 | ABP şablonunun demo testi; `api/Recipe/example` controller'ı yok | Artık geçersiz örnek | Demo testi sil |
+| Shared `DayEndReportAppService_Tests` | 2 | `MapToDtoAsync`: `id.HasValue \|\| id != Guid.Empty` null'ı geçiriyor, `.Value` patlıyor (rapor hiç yeniden üretilmemişse) | **Kod hatası** | `&&` ile düzelt; mevcut testler yeniden üretim testi olur |
+| Shared `BusinessDayAppService_Tests` | 2 | `OpenedByUserName` "Ad Soyad" ile dolduruluyor; ad/soyad boşsa `" "` dönüyor, test kullanıcı adını bekliyor | Kod–test çelişkisi | Ad/soyad boşsa kullanıcı adına düş (boşluk dönmek her durumda hata) |
+| Shared `OnboardingEnforcementPolicy_Tests` | 3 | Politika `/app/onboarding` yolunu muaf tutuyor (ilk commit'ten beri); test `/onboarding` bekliyor | Test eskimiş | Test girdilerini `/app/onboarding` yap |
+| Recipe `RecipeVersioning_Tests` | 5 | `GetVersionListAsync` REST-201'den beri canlı sürümü de listeliyor; testler yalnız kapanmış sürümleri sayıyor | Test eskimiş | Beklentileri canlı sürümü hesaba katacak şekilde güncelle |
+| Product `ProductsAppService_Tests` | 1 | `GetListAsync` listeyi geçerli şubede satışa açık ürünlere süzüyor; test "şubeden bağımsız listelenir" diyor | Kod–test çelişkisi (davranış kararı) | Karar Talip'te: liste şubeye göre mi süzülmeli? |
+
+Kararlar (2026-10-01, Talip) ve uygulama: öneriler aynen uygulandı; ürün listesinde **kod haklı**
+(liste şubeye göre süzülür), test buna göre güncellendi. `developer-docs.yml` silindi. Commit kuralı
+şablonun satırlarına çekildi (`docs/git.md`). Düzeltmeler `anew-aktarim` dalında kaldı.
+Bilinçli olarak dokunulmayanlar: `SessionLockAuditLogAppService` aynı "Ad Soyad" kalıbını taşıyor
+(kırmızı testi yok); `restaurant.recipe` ve `restaurant.shared` sözleşmelerinde sahipsiz
+`ISampleAppService`/`SampleDto` duruyor.
+
+Bağlam sınavı (Faz 3 çıkış ölçütü): temiz bir alt ajan yalnız Markdown dosyalarını okuyarak 10 sorunun
+10'unu kaynak göstererek yanıtladı. Bulduğu pürüzler: `ADR.md` STACK tablosu `docs/`'u hâlâ geliştirici
+portalı olarak tanımlıyor ve "Son güncelleme" damgası bayat; `docs/pitfalls.md`'de hedefi boş bir bağlantı
+(kaynaktan aynen taşındı); slash komutları Faz 5'e kadar kurulu değil.
+
+### Faz 3 raporu (2026-10-01)
 
 | Dosya | Durum |
 |---|---|
