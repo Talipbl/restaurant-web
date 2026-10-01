@@ -21,6 +21,7 @@ using Restaurant.Shared.Middlewares;
 using Restaurant.Shared.MultiTenancy;
 using Restaurant.Shared.Onboarding;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.RateLimiting;
 using Restaurant.Shared.Security;
 using Restaurant.Shared.Web.Middlewares;
 using Restaurant.Sync;
@@ -380,58 +381,14 @@ public class WebModule : AbpModule
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            // Hangi isteğin hangi kotaya düştüğü kararı WebRateLimitPolicy'dedir (test edilebilir olsun diye).
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-            {
-                // CORS preflight istekleri işlevsel API trafiği değildir. Bunları
-                // sınırlamak, tarayıcıda gerçek 429 yanıtının CORS hatası olarak
-                // görünmesine neden olur.
-                if (HttpMethods.IsOptions(context.Request.Method))
-                {
-                    return RateLimitPartition.GetNoLimiter("infrastructure");
-                }
-
-                // Onboarding davetleri için ayrı bir kota uygulanır. Bu, kötü niyetli kullanıcıların 
-                // onboarding davetlerini spam yapmasını önlemeye yardımcı olur.
-                if (context.Request.Path.StartsWithSegments(OnboardingEnforcementPolicy.OnboardingPath))
-                {
-                    return RateLimitPartition.GetFixedWindowLimiter(
-                        "onboarding-invite:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = 10,
-                            Window = TimeSpan.FromMinutes(1),
-                            QueueLimit = 0,
-                            AutoReplenishment = true
-                        });
-                }
-
-                if (!IsExposedApplicationServiceRequest(context.Request.Path))
-                {
-                    return RateLimitPartition.GetNoLimiter("infrastructure");
-                }
-
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 120,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true
-                    });
-            });
+                WebRateLimitPolicy.GetPartition(
+                    context.Request.Method,
+                    context.Request.Path,
+                    context.Connection.RemoteIpAddress?.ToString()));
         });
     }
-
-    // ABP/OpenIddict altyapı endpoint'leri (ör. /api/abp, /connect, Swagger ve health)
-    // uygulama servislerinin API kotasını tüketmez. Yeni bir iş modülü eklendiğinde bu
-    // listeye route öneki de eklenmelidir.
-    private static bool IsExposedApplicationServiceRequest(PathString path) =>
-        path.StartsWithSegments("/api/order")
-        || path.StartsWithSegments("/api/product")
-        || path.StartsWithSegments("/api/inventory")
-        || path.StartsWithSegments("/api/recipe")
-        || path.StartsWithSegments("/api/shared");
 
     private void ConfigureHealthChecks(ServiceConfigurationContext context)
     {
