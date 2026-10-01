@@ -1,0 +1,27 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Workspace health (spec/plan gates are failures in CI)
+        run: ./scripts/doctor --strict
+
+  check:
+    # Kutu projeleri win-x64'tür ve testler Windows'ta doğrulandı; Linux'ta denenmedi.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verification contract
+        run: ./scripts/check

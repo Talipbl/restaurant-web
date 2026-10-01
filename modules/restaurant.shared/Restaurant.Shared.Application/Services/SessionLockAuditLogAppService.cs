@@ -81,7 +81,9 @@ namespace Restaurant.Shared.Security
 
             var userIds = logs.Select(x => x.UserId).Distinct().ToList();
             var users = await _userRepository.GetListAsync(u => userIds.Contains(u.Id));
-            var userNameById = users.ToDictionary(u => u.Id, u => $"{u.Name} {u.Surname}");
+            // Adı girilmemiş kullanıcıda "Ad Soyad" tek bir boşluğa düşer; o durumda kullanıcı adını göster
+            // (BusinessDayAppService ve CashSessionAppService ile aynı kural).
+            var userNameById = users.ToDictionary(u => u.Id, u => u.Name is { Length: > 0 } ? $"{u.Name} {u.Surname}".Trim() : u.UserName);
 
             var ouIds = logs.Where(x => x.OrganizationUnitId.HasValue).Select(x => x.OrganizationUnitId!.Value).Distinct().ToList();
             var organizationUnits = ouIds.Count > 0

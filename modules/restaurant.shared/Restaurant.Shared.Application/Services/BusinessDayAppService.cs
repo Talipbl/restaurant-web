@@ -171,7 +171,9 @@ namespace Restaurant.Shared.Organizations
             }
 
             var users = await _userRepository.GetListAsync(u => userIds.Contains(u.Id));
-            var userNameById = users.ToDictionary(u => u.Id, u => $"{u.Name} {u.Surname}");
+            // Adı girilmemiş kullanıcıda "Ad Soyad" tek bir boşluğa düşer; o durumda kullanıcı adını göster
+            // (CashSessionAppService ile aynı kural).
+            var userNameById = users.ToDictionary(u => u.Id, u => u.Name is { Length: > 0 } ? $"{u.Name} {u.Surname}".Trim() : u.UserName);
 
             foreach (var dto in dtos)
             {

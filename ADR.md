@@ -1,12 +1,14 @@
 # Restaurant.Web — Mimari Karar Kaydı (ADR)
 
-> Bu dosya projedeki **mimari kararların tek kanonik kaydıdır**. Aynı içerik
-> codebase-memory grafiğinde de tutulur (`manage_adr`), ama grafik yeniden
+> Bu dosya, **2026-10-01'e kadar alınan mimari kararların kanonik kaydıdır** (tarihsel taban).
+> Aynı içerik codebase-memory grafiğinde de tutulur (`manage_adr`), ama grafik yeniden
 > indekslemede silinebildiği için **kaynak burasıdır** — grafik yalnızca aynadır.
 >
-> Kural: mimari bir karar alındığında (bir yaklaşım seçildi, bir alternatif
-> reddedildi, bir tuzak yüzünden yön değişti) önce bu dosyaya yazılır, sonra
-> grafiğe yansıtılır. Nasıl-çalıştırılır bilgisi buraya değil `README.md`'ye gider.
+> Kural (2026-10-01'den itibaren, bkz. `docs/decisions/0004-anew-gecisi.md`): yeni mimari
+> kararlar buraya değil `docs/decisions/` altına, karar başına bir dosya olarak yazılır
+> (`prompts/adr.md`); bu dosyanın karar günlüğüne yeni satır eklenmez. Buradaki bir kararı
+> değiştiren yeni ADR, eskisine başlık adıyla atıf yapar. Bu dosyada yalnız olgu düzeltmesi
+> yapılır. Nasıl-çalıştırılır bilgisi buraya değil `README.md`'ye gider.
 
 Son güncelleme: 2026-09-09 · Branch: REST-305 · HEAD: `064c45c`
 

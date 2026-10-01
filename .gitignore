@@ -270,9 +270,6 @@ Restaurant.Web/wwwroot/app/
 apps/Restaurant.Web/wwwroot/app/
 apps/Restaurant.BranchBox/wwwroot/app/
 
-# Api dokümantasyonu (Swashbuckle) build çıktısı buraya kopyalanıyor/deploy
-docs
-
 # mkcert ile üretilen dev sertifikası + anahtarı, o makinenin yerel
 # mkcert CA'sına bağlı; başka bir geliştiricide işe yaramaz (openiddict.pfx'in aksine, bu
 # BİLİNÇLİ OLARAK commit'lenMEZ) - her geliştirici etc/dev-cert/generate-dev-cert.ps1'i kendi
