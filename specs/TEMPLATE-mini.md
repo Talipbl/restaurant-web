@@ -31,4 +31,5 @@ from observation (run it, screenshot it), not from assumption. -->
 - [ ] `scripts/check` green
 - [ ] Independent review done; real findings fixed, noise rejected with written rationale
 - [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots)
+- [ ] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
 - [ ] Spec moved to `specs/done/` (immutable there)

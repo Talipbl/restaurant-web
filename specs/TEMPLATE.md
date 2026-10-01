@@ -31,6 +31,7 @@ what is deliberately NOT being done. Decisions from clarifying questions are fol
 - [ ] `scripts/check` green
 - [ ] Independent review done; real findings fixed, noise rejected with written rationale
 - [ ] Docs / ADRs updated if behavior or architecture changed
+- [ ] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
 - [ ] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)

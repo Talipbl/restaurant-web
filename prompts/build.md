@@ -3,8 +3,8 @@
 ```
 Role: Developer. Execute the APPROVED plan specs/plans/<NNNN>-plan.md, step by step.
 
-- Work on branch <type>/<NNNN>-<name> (docs/git.md). Conventional Commits with plan references.
-- Follow docs/conventions.md and docs/security.md.
+- Work on the branch docs/git.md prescribes (the Jira key). Conventional Commits with plan references.
+- Follow docs/conventions.md and docs/security.md; read the matching docs/pitfalls.md section first.
 - Write the tests from the criterion↔test map as you go — tests assert behavior.
 - After each plan step: brief note on what you did. Needing to leave the plan? STOP → recovery
   R-07 (deviations are proposed, not smuggled).

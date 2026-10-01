@@ -1,26 +1,34 @@
 # Git
 
-> **Template — adjust at bootstrap.** Defaults below are safe; loosen consciously, not accidentally.
-
 ## Branching
-- `feature/<spec-no>-<short-name>` — **no branch without a spec.**
-- Fixes: `fix/<report-id>-<short-name>` (bug fixes carry a report, not a spec number);
-  incidents: `incident/<date>-<short-name>`; trivial changes: `trivial/<short-name>` (see below).
+- Dal adı **Jira anahtarıdır**: `REST-340`, `FED-160`. Ana dal `master`'dır.
+- **No branch without a spec** — iş kaydı (Jira) ve spec birlikte yürür; spec dosyasında dal adı geçmez.
+- Önemsiz değişiklik ve bug fix de kendi Jira anahtarının dalında yapılır.
+- Kirli çalışma ağacında güvenli dal değişimi mümkün değilse değişiklik yapma, uyumsuzluğu raporla.
 
 ## Commits
-- Conventional Commits, with a plan reference: `feat(catalog): paging endpoint [plan 0001/3]`.
-- Agent commits follow the same standard: the agent writes the message, the human approves.
+- Conventional Commits, Türkçe özet, Jira anahtarı ve plan adımı referansıyla:
+  `feat(sync): tanım kanalına parça doğrulaması ekle (REST-340) [plan 0007/3]`.
+  Türler: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`; kapsam modül adıdır.
+- Gövde isteğe bağlıdır; yazılırsa "ne" değil "neden"i anlatır.
+- Commit'ler plan adımı boyutundadır (`prompts/build.md`). Agent commits follow the same standard:
+  the agent writes the message, the human approves.
+- İlgisiz dosya düzenlenmez ve stage edilmez; çalışma ağacındaki kullanıcı değişiklikleri korunur.
 
 ## Forbidden
-- Direct commits to the default branch.
+- Direct commits to the default branch (`master`).
 - Force push, history rewriting on shared branches. Undo = `git revert` (see recovery R-11).
+- `git stash`: commit edilmemiş çalışmayı sessizce kaldırır. Baseline karşılaştırması için sırasıyla
+  stack trace → `git diff` / `git log -p` → gerekirse `git worktree add` ile ayrı klasör.
+- `git reset --hard` ve kullanıcı değişikliklerini geri alan komutlar.
+- Riskli her git veya dosya işleminden önce `git status --short --branch`.
 
 ## Trivial changes
-<!-- Set at bootstrap. Applies only to requests the change-request triage rubric
-     (workflows/change-request.md) classifies as TRIVIAL: no acceptance criterion changes, no shared code. -->
-- Policy: **(1) PR + one reviewer, no spec** — default; alternatives: (2) direct commit allowed on a
-  `trivial/<short-name>` branch · (3) everything goes through a mini-spec (`specs/TEMPLATE-mini.md`).
+<!-- Applies only to requests the change-request triage rubric (workflows/change-request.md)
+     classifies as TRIVIAL: no acceptance criterion changes, no shared code. -->
+- Policy: **(1) PR + bağımsız inceleme, spec yok.** Ekip fiilen tek geliştirici olduğu için
+  "bir reviewer" ayrı oturumdaki salt okunur inceleme ajanıdır; bulguları insan ayıklar.
 - Always: one narrow commit, `scripts/check` green. A second file or a new test means re-triage.
 
 ## Pull requests
-- PR template checklist completed; `scripts/check` green in CI; squash-merge.
+- PR template checklist completed; `scripts/check` green in CI; **merge commit** ile birleştirilir (squash yok).

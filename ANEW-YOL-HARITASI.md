@@ -142,8 +142,33 @@ ayarlanır.
 |---|---|
 | 0 | Tamamlandı (2026-10-01) — taban raporu aşağıda |
 | 1 | Düzeltmeler hazır ve sınandı (2026-10-01); şablon reposunun `fix/brownfield-adoption` dalında commit edilmemiş duruyor — commit kararı Talip'te |
-| 2 | Kopyalama yapıldı ve stage'lendi (2026-10-01), commit bekliyor — ayrıntı aşağıda |
-| 3–7 | Başlamadı |
+| 2 | Tamamlandı (2026-10-01, commit `fdf379c`) — ayrıntı aşağıda |
+| 3 | Taslaklar çalışma ağacında (2026-10-01), onay ve commit bekliyor — ayrıntı aşağıda |
+| 4–7 | Başlamadı |
+
+### Faz 3 raporu (2026-10-01, onay bekliyor)
+
+| Dosya | Durum |
+|---|---|
+| `AGENTS.md` | 119 satırdan 40 satıra: proje özeti, `Mode: lite`, `Language: chat=tr · docs=tr`, sekiz değişmez kural (şablondan aynen), yer tablosu |
+| `CLAUDE.md`, `.github/copilot-instructions.md` | Şablonun işaretçi metinleriyle değiştirildi (462 → 5 satır, 59 → 3 satır) |
+| `docs/pitfalls.md` | Yeni. `CLAUDE.md`'deki 63 tuzak, 9 alan başlığı altında; betikle taşındı, 360 satırın tamamı kaynakla aynı |
+| `docs/architecture.md`, `domain.md`, `conventions.md`, `testing.md`, `security.md`, `git.md` | Mevcut kurallardan ve `ADR.md`'den dolduruldu; `ADR.md` ve `KUTU-REHBERI.md`'ye işaret eder, kopyalamaz |
+| `docs/decisions/0004-anew-gecisi.md` | Yeni. Geçiş kararı ve reddedilen seçenekler |
+| `ADR.md` | Yalnız baştaki kural paragrafı: "2026-10-01'e kadarki kararların kaydı; yenileri `docs/decisions/`" |
+| `specs/TEMPLATE.md`, `specs/TEMPLATE-mini.md` | Definition of Done'a öğrenme turu maddesi |
+| `prompts/build.md` | Dal kuralı `docs/git.md`'ye (Jira anahtarı) ve `docs/pitfalls.md`'ye bağlandı |
+
+Kural olarak değişenler (taşıma değil):
+
+- Commit: "yalnız açıkça istenince" kalktı; plan adımı boyutunda commit, mesajı ajan yazar, insan onaylar.
+- Doğrulama: "pratik değilse build ve kod incelemesi yeter" kalktı; kriter başına test ya da tekrarlanabilir gözlem.
+- Öğrenme turu Definition of Done maddesi oldu; mimari karar artık `docs/decisions/`'a yazılır.
+- Önemsiz değişiklik politikası (yeni): PR + bağımsız inceleme, spec yok — onay bekliyor.
+
+`scripts/doctor`: 0 FAIL, 1 WARN (`scripts/check.conf` yok — Faz 4).
+
+Çıkış ölçütünden kalan: temiz bir oturumda bağlam sınavı.
 
 ### Faz 2 raporu (2026-10-01)
 
