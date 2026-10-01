@@ -15,7 +15,10 @@ public enum WebRateLimitScope
     OnboardingWizard = 1,
 
     /// <summary>İş modüllerinin uygulama servisi uçları.</summary>
-    ApplicationApi = 2
+    ApplicationApi = 2,
+
+    /// <summary>Davet linkinin tüketildiği adres (<see cref="OnboardingInviteLinkBuilder.PathPrefix"/>).</summary>
+    OnboardingInvite = 3
 }
 
 /// <summary>
@@ -49,6 +52,13 @@ public static class WebRateLimitPolicy
             return WebRateLimitScope.OnboardingWizard;
         }
 
+        // bkz. REST-332: davet kotası, linkin gerçekten tüketildiği adrese uygulanır. Önek, linki
+        // üreten sabitin kendisidir; kota ile uç adresi bir daha birbirinden kopmasın.
+        if (path.StartsWithSegments(OnboardingInviteLinkBuilder.PathPrefix))
+        {
+            return WebRateLimitScope.OnboardingInvite;
+        }
+
         return IsExposedApplicationServiceRequest(path)
             ? WebRateLimitScope.ApplicationApi
             : WebRateLimitScope.Unlimited;
@@ -61,7 +71,8 @@ public static class WebRateLimitPolicy
 
         return scope switch
         {
-            WebRateLimitScope.OnboardingWizard => "onboarding-invite:" + ip,
+            WebRateLimitScope.OnboardingWizard => "onboarding-wizard:" + ip,
+            WebRateLimitScope.OnboardingInvite => "onboarding-invite:" + ip,
             WebRateLimitScope.ApplicationApi => ip,
             _ => UnlimitedPartitionKey
         };
@@ -74,6 +85,7 @@ public static class WebRateLimitPolicy
         switch (scope)
         {
             case WebRateLimitScope.OnboardingWizard:
+            case WebRateLimitScope.OnboardingInvite:
                 permitLimit = OnboardingPermitLimit;
                 break;
             case WebRateLimitScope.ApplicationApi:
