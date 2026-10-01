@@ -104,7 +104,7 @@ namespace Restaurant.Shared.Organizations
         private async Task<DayEndReportDto> MapToDtoAsync(DayEndReport report)
         {
             var userIds = new[] { report.GeneratedByUserId, report.RegeneratedByUserId }
-                .Where(id => id.HasValue || id != Guid.Empty).Select(id => id!.Value).Distinct().ToList();
+                .Where(id => id.HasValue && id != Guid.Empty).Select(id => id!.Value).Distinct().ToList();
             var users = userIds.Count == 0 ? new Dictionary<Guid, IdentityUser>() :
                 (await _userRepository.GetListAsync(u => userIds.Contains(u.Id))).ToDictionary(u => u.Id);
             var dto = new DayEndReportDto

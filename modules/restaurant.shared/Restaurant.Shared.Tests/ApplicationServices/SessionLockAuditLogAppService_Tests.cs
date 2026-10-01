@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using Restaurant.Shared.Dtos;
 using Restaurant.Shared.Security;
 using Shouldly;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
@@ -39,6 +41,41 @@ public class SessionLockAuditLogAppService_Tests : SharedIntegrationTestBase
 
             result.Items.ShouldContain(x => x.UserId == userId);
             result.Items.ShouldNotContain(x => x.UserId == otherUserId);
+        });
+    }
+
+    /// <summary>
+    /// Adı girilmemiş kullanıcıda "Ad Soyad" tek bir boşluğa düşüyordu; kayıt kimin olduğu
+    /// okunamıyordu. Ad varsa "Ad Soyad", yoksa kullanıcı adı gösterilir (BusinessDay/CashSession ile aynı kural).
+    /// </summary>
+    [Fact]
+    public async Task GetListAsync_Should_Show_FullName_Or_Fall_Back_To_UserName()
+    {
+        var userRepository = GetRequiredService<IRepository<IdentityUser, Guid>>();
+        var nameless = new IdentityUser(Guid.NewGuid(), "denetim-adsiz", "denetim-adsiz@test.local");
+        var named = new IdentityUser(Guid.NewGuid(), "denetim-adli", "denetim-adli@test.local")
+        {
+            Name = "Ayşe",
+            Surname = "Yılmaz"
+        };
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await userRepository.InsertAsync(nameless, autoSave: true);
+            await userRepository.InsertAsync(named, autoSave: true);
+            await _sessionLockManager.LockAsync(nameless.Id, "10.0.0.3");
+            await _sessionLockManager.LockAsync(named.Id, "10.0.0.4");
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var namelessLogs = await _appService.GetListAsync(new GetSessionLockAuditLogListInput { UserId = nameless.Id });
+            namelessLogs.Items.ShouldNotBeEmpty();
+            namelessLogs.Items.ShouldAllBe(x => x.UserName == "denetim-adsiz");
+
+            var namedLogs = await _appService.GetListAsync(new GetSessionLockAuditLogListInput { UserId = named.Id });
+            namedLogs.Items.ShouldNotBeEmpty();
+            namedLogs.Items.ShouldAllBe(x => x.UserName == "Ayşe Yılmaz");
         });
     }
 
