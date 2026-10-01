@@ -13,7 +13,7 @@ jobs:
         run: ./scripts/doctor --strict
 
   check:
-    # Kutu projeleri win-x64'tür ve testler Windows'ta doğrulandı; Linux'ta denenmedi.
+    # Kutu projeleri win-x64'tür ve derleme Windows'ta doğrulandı; Linux'ta denenmedi.
     runs-on: windows-latest
     defaults:
       run:

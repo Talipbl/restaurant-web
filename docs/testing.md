@@ -3,7 +3,15 @@
 ## The contract
 - Every acceptance criterion maps to at least one test (criterion ↔ test map lives in the plan).
 - Tests assert **behavior**, not implementation details or mere status codes.
-- The whole suite runs inside `scripts/check` — one command, everywhere.
+- `scripts/check` testleri ÇALIŞTIRMAZ; yalnız bulut ve kutu uygulamalarını temizleyip derler
+  (`docs/decisions/0005`). Bu yüzden "`scripts/check` yeşil" tek başına test kanıtı değildir: bir işte
+  dokunulan modülün test projesi ve kriter ↔ test eşlemesindeki testler ayrıca çalıştırılır ve çıktısı
+  gösterilir.
+- Testlerin komutu `scripts/test`'tir: `./scripts/test` hepsini (~10 dk), `./scripts/test <ad>` tek
+  projeyi çalıştırır (adlar `scripts/test.conf`'ta: `shared`, `order`, `sync`, …).
+- **Kırmızı test birleştirmeden önce hiçbir kapıda otomatik yakalanmaz.** CI'da `tests.yml` tam koşuyu
+  yalnız `development`'a birleştirmeden sonra ve elle tetiklenince çalıştırır; PR'ı bloklamaz. Sevkten
+  önce ilgili test projelerini çalıştırmak, işi yapanın ve doğrulayanın (QA) sorumluluğudur.
 - **Testin gösteremediği kriter, tekrarlanabilir gözlemle kanıtlanır** (komut + çıktı); "build yeşil ve
   kodu okudum" kanıt değildir. Hangi durumların testte görünmediği aşağıda listelidir.
 
@@ -12,8 +20,10 @@
 - Her modülün ve her uygulamanın yanında kendi `*.Tests` projesi vardır (11 proje). Domain
   testlerinin ağırlığı `*.Tests/DomainServices` altındadır; iş kuralı `*Manager`'da test edilir.
 - `*.Tests` projeleri Debug'da solution build'ine **dahil değildir**: `dotnet build Restaurant.Web.slnx`
-  yeşilken bir test projesi derlenmiyor olabilir. Tek tek çalıştırma:
-  `dotnet test modules/<modül>/<Proje>.Tests/<Proje>.Tests.csproj`. `scripts/check` hepsini çalıştırır.
+  yeşilken bir test projesi derlenmiyor olabilir. Tek tek çalıştırma: `./scripts/test <ad>` ya da
+  `dotnet test modules/<modül>/<Proje>.Tests/<Proje>.Tests.csproj` (uygulama testleri `apps/` altında).
+  Test projeleri `scripts/check`'in derlediği iki uygulamanın bağımlılığı olmadığı için orada derlenmez:
+  bir arayüze üye eklemek başka modülün `Fake*` double'ını sessizce kırabilir (`docs/pitfalls.md`).
 - Test host'u SQLite kullanır ve iş birimi transaction'larını kapatır (`AddAlwaysDisableUnitOfWorkTransaction`).
 
 ## What must be tested

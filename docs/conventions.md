@@ -69,7 +69,10 @@ Definition of Done maddesidir.
 - Yalnız koddan okunabilen şey → hiçbir yere. Öğrenilen yoksa zorlama; "yeni bir şey yok" de.
 
 ## Enforced by tooling
-- `scripts/check`: tek doğrulama komutu; adımları `scripts/check.conf`'tadır.
+- `scripts/check`: tek doğrulama komutu; adımları `scripts/check.conf`'tadır. Yalnız derlemeyi doğrular
+  (bulut ve kutu uygulamaları: clean, restore, build); testleri çalıştırmaz (`docs/decisions/0005`).
+- `scripts/test`: bütün test projeleri; adımları `scripts/test.conf`'ta. CI'da `tests.yml` onu
+  `development`'a birleştirmeden sonra çalıştırır.
 - Mimari testler: `BranchBoxRouteContract_Tests` (kutunun fiilî route tablosu),
   `CloudManagementRouteContract_Tests` (modül başına bulut yüzeyi), `BootstrapSectionRegistry_Tests`
   (başlangıç paketi kapsamı).

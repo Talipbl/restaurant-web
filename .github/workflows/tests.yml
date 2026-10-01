@@ -1,0 +1,21 @@
+name: tests
+# Tam test koşusu (~10 dk). PR'ı bloklamaz: scripts/check yalnız derlemeyi doğrular
+# (docs/decisions/0005). Bu iş akışı, birleştirmeden SONRA development üzerinde kırmızı testi görünür kılar.
+on:
+  push:
+    branches: [development]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Full test run
+        run: ./scripts/test
