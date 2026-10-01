@@ -1,0 +1,228 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using Volo.Abp.Account.Localization
+@using Volo.Abp.Account.Settings
+@using Volo.Abp.Account.Web.Pages.Account;
+@using Volo.Abp.AspNetCore.Mvc.UI.Theming;
+@using Volo.Abp.Identity;
+@using Volo.Abp.MultiTenancy;
+@using Volo.Abp.Settings
+@model Volo.Abp.Account.Web.Pages.Account.LoginModel
+@inject IHtmlLocalizer<AccountResource> L
+@inject IThemeManager ThemeManager
+@inject Volo.Abp.Settings.ISettingProvider SettingProvider
+@inject ICurrentTenant CurrentTenant
+
+@{
+    Layout = ThemeManager.CurrentTheme.GetEmptyLayout();
+}
+
+@section styles
+{
+    <abp-style-bundle name="@typeof(LoginModel).FullName">
+        <abp-style src="/Pages/Account/Login.css" />
+    </abp-style-bundle>
+}
+
+@section scripts
+{
+    <abp-script-bundle name="@typeof(LoginModel).FullName">
+        <abp-script src="/Pages/Account/Login.js" />
+    </abp-script-bundle>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const pwdInput = document.getElementById('LoginInput_Password');
+            const pwdToggle = document.getElementById('PasswordVisibilityButton');
+            const iconEye = document.getElementById('PasswordIconEye');
+            const iconEyeOff = document.getElementById('PasswordIconEyeOff');
+
+            if (pwdInput && pwdToggle) {
+                pwdToggle.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const isPassword = pwdInput.getAttribute('type') === 'password';
+                    pwdInput.setAttribute('type', isPassword ? 'text' : 'password');
+                    if (iconEye && iconEyeOff) {
+                        iconEye.style.display = isPassword ? 'none' : 'block';
+                        iconEyeOff.style.display = isPassword ? 'block' : 'none';
+                    }
+                });
+            }
+        });
+    </script>
+}
+
+<div class="gusto-auth-layout">
+    <!-- ── 1. SOL PANEL: AMBİYANS, GÖRSEL & SLOGAN ── -->
+    <div class="ambient-pane">
+        <!-- Arka Plan Görseli & Gradyan Katmanı -->
+        <div class="ambient-bg-image"></div>
+        <div class="ambient-overlay"></div>
+
+        <!-- Sol Panel İçeriği (Alt Konumlandırılmış) -->
+        <div class="ambient-content">
+            <!-- Sistem Aktif Rozeti -->
+            <div class="ambient-status-badge">
+                <span class="status-indicator">
+                    <span class="status-ping"></span>
+                    <span class="status-dot"></span>
+                </span>
+                <span class="status-text">SİSTEM AKTİF</span>
+            </div>
+
+            <!-- Ana Başlık & Vurgulu Metin -->
+            <h1 class="ambient-headline">
+                Mükemmelliği<br />
+                <span class="ambient-highlight">Servis Edin.</span>
+            </h1>
+
+            <!-- Açıklama Metni -->
+            <p class="ambient-subtext">
+                Operasyonları yönetin, rezervasyonları takip edin ve mutfak koordinasyonunu tek bir merkezden kusursuzca sağlayın.
+            </p>
+        </div>
+    </div>
+
+    <!-- ── 2. SAĞ PANEL: GİRİŞ FORMU & KİMLİK DOĞRULAMA ── -->
+    <div class="auth-pane">
+        <div class="auth-card-wrapper">
+            
+            <!-- Üst Marka / Logo Rozeti -->
+            <div class="brand-pill">
+                <div class="brand-icon-box">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6z"></path>
+                        <line x1="6" y1="17" x2="18" y2="17"></line>
+                    </svg>
+                </div>
+                <span class="brand-title">GUSTOERP</span>
+            </div>
+
+            <!-- Başlık & Açıklama -->
+            <div class="auth-header">
+                <h2 class="auth-title">Giriş Yap</h2>
+                <p class="auth-description">Yönetim paneline erişmek için kimlik bilgilerinizi girin.</p>
+            </div>
+
+            <!-- Hata & Uyarı Bildirimleri -->
+            @if (Model.ShowRequireMigrateSeedMessage)
+            {
+                <div class="auth-alert auth-alert-danger">
+                    <strong>@L["RequireMigrateSeedTitle"]</strong>
+                    <span>@L["RequireMigrateSeedMessage"]</span>
+                </div>
+            }
+
+            @if (Model.EnableLocalLogin)
+            {
+                <form method="post" class="auth-form">
+                    
+                    <!-- Kullanıcı Adı veya E-posta -->
+                    <div class="form-field-group">
+                        <div class="input-control-box">
+                            <input asp-for="LoginInput.UserNameOrEmailAddress"
+                                   class="form-dark-input"
+                                   placeholder="Kullanıcı Adı veya E-posta"
+                                   autocomplete="username"
+                                   autofocus />
+                            <span class="input-trailing-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                            </span>
+                        </div>
+                        <span asp-validation-for="LoginInput.UserNameOrEmailAddress" class="validation-msg"></span>
+                    </div>
+
+                    <!-- Şifre -->
+                    <div class="form-field-group">
+                        <div class="input-control-box">
+                            <input type="password"
+                                   id="LoginInput_Password"
+                                   maxlength="@IdentityUserConsts.MaxPasswordLength"
+                                   asp-for="LoginInput.Password"
+                                   class="form-dark-input has-action-btn"
+                                   placeholder="Şifre"
+                                   autocomplete="current-password" />
+                            <button type="button" class="input-action-btn" id="PasswordVisibilityButton" title="Şifreyi Göster/Gizle" tabindex="-1">
+                                <svg id="PasswordIconEye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="PasswordIconEyeOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                                    <line x1="2" x2="22" y1="2" y2="22"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        <span asp-validation-for="LoginInput.Password" class="validation-msg"></span>
+                    </div>
+
+                    <!-- Beni Hatırla & Şifremi Unuttum -->
+                    <div class="form-options-row">
+                        <label class="remember-control" for="RememberMeInput">
+                            <input asp-for="LoginInput.RememberMe" class="custom-dark-checkbox" id="RememberMeInput" />
+                            <span class="remember-text">Beni hatırla</span>
+                        </label>
+                        
+                        <a href="@Url.Page("./ForgotPassword", new { returnUrl = Model.ReturnUrl, returnUrlHash = Model.ReturnUrlHash })" class="forgot-link">
+                            Şifremi unuttum
+                        </a>
+                    </div>
+
+                    <!-- Giriş Yap Butonu (Beyaz / Aydınlık Mockup Stili) -->
+                    <button type="submit" name="Action" value="Login" class="submit-action-btn">
+                        <span>Sisteme Giriş Yap</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+
+                    @if (Model.ShowCancelButton)
+                    {
+                        <button type="submit" formnovalidate="formnovalidate" name="Action" value="Cancel" class="cancel-action-btn">
+                            @L["Cancel"]
+                        </button>
+                    }
+                </form>
+            }
+
+            <!-- Harici Kimlik Sağlayıcılar -->
+            @if (Model.VisibleExternalProviders.Any())
+            {
+                <div class="external-providers-section">
+                    <div class="external-divider">
+                        <span>@L["OrLoginWith"]</span>
+                    </div>
+                    <form asp-page="./Login" asp-page-handler="ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" asp-route-returnUrlHash="@Model.ReturnUrlHash" method="post" class="external-btn-group">
+                        @foreach (var provider in Model.VisibleExternalProviders)
+                        {
+                            <button type="submit" class="external-login-btn" name="provider" value="@provider.AuthenticationScheme" title="@L["LogInUsingYourProviderAccount", provider.DisplayName]">
+                                @provider.DisplayName
+                            </button>
+                        }
+                    </form>
+                </div>
+            }
+
+            @if (!Model.EnableLocalLogin && !Model.VisibleExternalProviders.Any())
+            {
+                <div class="auth-alert auth-alert-warning">
+                    <strong>@L["InvalidLoginRequest"]</strong>
+                    <p>@L["ThereAreNoLoginSchemesConfiguredForThisClient"]</p>
+                </div>
+            }
+
+            <!-- Alt Destek Bilgisi -->
+            <div class="auth-support-footer">
+                <span>Sorun mu yaşıyorsunuz?</span>
+                <a href="mailto:destek@gustoerp.com" class="support-mail-link">BT Destek</a>
+                <span>ile iletişime geçin.</span>
+            </div>
+
+        </div>
+    </div>
+</div>

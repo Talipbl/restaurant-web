@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Devices</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Hosting.Abstractions (IHostedService) Volo.Abp.Core üzerinden geliyor; doğrudan
+         referanslamak sürüm düşürmesine yol açıyor. -->
+    <PackageReference Include="Volo.Abp.Json" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Device.Domain\Restaurant.Device.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,12 +1,18 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Inventory.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Products.EntityFrameworkCore.Repositories;
+using Restaurant.Products.Entities;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Modularity;
+using Restaurant.Shared.EntityFrameworkCore;
 
-namespace Restaurant.Product.EntityFrameworkCore;
+namespace Restaurant.Products.EntityFrameworkCore;
 
 [DependsOn(
-    typeof(AbpEntityFrameworkCoreSqlServerModule)
+    typeof(InventoryEntityFrameworkCoreModule),
+    typeof(AbpEntityFrameworkCoreSqlServerModule),
+    typeof(SharedEntityFrameworkCoreModule)
 )]
 public class ProductEntityFrameworkCoreModule : AbpModule
 {
@@ -15,9 +21,12 @@ public class ProductEntityFrameworkCoreModule : AbpModule
         context.Services.AddAbpDbContext<ProductDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
-            /* Add custom repositories here. Example:
-             * options.AddRepository<Question, EfCoreQuestionRepository>();
-             */
+            options.AddRepository<Product, EfCoreProductRepository>();
+            options.AddRepository<ProductCategory, EfCoreProductCategoryRepository>();
+            options.AddRepository<ProductOrganizationUnit, EfCoreProductOrganizationUnitRepository>();
+            options.AddRepository<ProductCostSnapshot, EfCoreProductCostSnapshotRepository>();
+            options.AddRepository<ProductVariantPrice, EfCoreProductVariantPriceRepository>();
+            options.AddRepository<ModifierOption, EfCoreModifierOptionRepository>();
         });
         
         Configure<AbpDbContextOptions>(options =>

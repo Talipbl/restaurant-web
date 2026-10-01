@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "restaurant-web",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "apps/Restaurant.Web/Restaurant.Web.csproj", "--launch-profile", "Restaurant.Web"],
+      "port": 44361
+    },
+    {
+      "name": "branchbox",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "apps/Restaurant.BranchBox/Restaurant.BranchBox.csproj"],
+      "port": 8443
+    }
+  ]
+}

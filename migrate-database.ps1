@@ -1,3 +1,3 @@
-dotnet run --project Restaurant.Web --migrate-database
+dotnet run --project apps/Restaurant.Web --migrate-database
 
 exit $LASTEXITCODE

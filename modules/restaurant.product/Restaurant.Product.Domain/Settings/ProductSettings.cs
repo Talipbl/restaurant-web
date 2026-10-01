@@ -1,10 +1,12 @@
-﻿namespace Restaurant.Product.Settings;
+﻿namespace Restaurant.Products.Settings;
 
 public static class ProductSettings
 {
     public const string GroupName = "Product";
 
-    /* Add constants for setting names. Example:
-     * public const string MySettingName = GroupName + ".MySettingName";
-     */
+    public const string MinimumProfitMarginPercentage = GroupName + ".MinimumProfitMarginPercentage";
+
+    public const string DefaultCurrency = GroupName + ".DefaultCurrency";
+
+    public const string DefaultTaxRatePercentage = GroupName + ".DefaultTaxRatePercentage";
 }

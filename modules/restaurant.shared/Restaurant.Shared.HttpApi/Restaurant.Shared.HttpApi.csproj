@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\common.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Shared</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />
+    <ProjectReference Include="../Restaurant.Shared.BranchBox.HttpApi/Restaurant.Shared.BranchBox.HttpApi.csproj" />
+    <ProjectReference Include="../Restaurant.Shared.Application.Contracts/Restaurant.Shared.Application.Contracts.csproj" />
+    <ProjectReference Include="../Restaurant.Shared.Domain.Shared/Restaurant.Shared.Domain.Shared.csproj" />
+  </ItemGroup>
+</Project>

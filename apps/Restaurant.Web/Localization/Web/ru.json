@@ -1,0 +1,23 @@
+﻿{
+  "culture": "ru",
+  "texts": {
+    "AppName": "Web",
+    "Welcome_Title": "Bine ati venit",
+    "Welcome_Text": "Acesta este un șablon de pornire a aplicației minimaliste, cu un singur strat, pentru Cadrul ABP.",
+    "Menu:Home": "Главная",
+    "OrganizationUnitSwitch:Title": "Сменить филиал",
+    "OrganizationUnitSwitch:CurrentOrganizationUnit": "Текущий филиал",
+    "OrganizationUnitSwitch:NotSelected": "Выберите филиал",
+    "OrganizationUnitSwitch:NoAccess": "Филиал не назначен",
+    "Web:Tenant:InvalidSlugFormat": "'{Slug}' не является допустимым адресом. Разрешены только строчные буквы, цифры и дефис (-); адрес не может начинаться или заканчиваться дефисом и должен содержать от {MinLength} до {MaxLength} символов.",
+    "Web:Tenant:ReservedSlug": "'{Slug}' — зарезервированное имя и не может использоваться как адрес арендатора.",
+    "Permission:TenantQuotas": "Использование квот арендаторов",
+    "Permission:Tenants.ManageInvite": "Управление ссылкой-приглашением арендатора",
+    "Onboarding:InviteEmail:Subject": "{0} - Завершите настройку Restaurant Web",
+    "Onboarding:InviteEmail:Body": "Здравствуйте,\n\nВаша учётная запись Restaurant Web для {0} создана. Перейдите по ссылке ниже, чтобы завершить настройку и задать пароль:\n\n{1}\n\nСсылка одноразовая и действует до {2}.\n\nЕсли вы не ожидали это письмо, проигнорируйте его.",
+    "Onboarding:Invite:InvalidTitle": "Ссылка недействительна",
+    "Onboarding:Invite:InvalidMessage": "Эта ссылка для настройки недействительна, истекла или уже использована.",
+    "Onboarding:Invite:RequestNewLink": "Обратитесь к администратору за новой ссылкой.",
+    "Onboarding:Invite:BackToLogin": "Вернуться ко входу"
+  }
+}

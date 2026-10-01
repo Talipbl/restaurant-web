@@ -16,14 +16,23 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.extensibility.execution" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.TestBase" Version="10.0.2" />
     <PackageReference Include="Volo.Abp.EntityFrameworkCore.Sqlite" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.BackgroundJobs" Version="10.0.2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Inventory.HttpApi\Restaurant.Inventory.HttpApi.csproj" />
     <ProjectReference Include="..\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.EntityFrameworkCore\Restaurant.Recipe.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.EntityFrameworkCore\Restaurant.Shared.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Controllers\" />
   </ItemGroup>
 </Project>

@@ -4,6 +4,102 @@
 
 This is a minimalist, non-layered startup solution with the ABP Framework. All the fundamental ABP modules are already installed.
 
+## Database Migration and Seeding
+
+The application uses **`WebMigrationsDbContext`** as the single source of truth for EF Core migrations. This context is free of runtime-only service dependencies (e.g. OU query filters) and is therefore safe to use at design-time and during the `--migrate-database` startup run.
+
+### First-time / update setup
+
+```bash
+# 1. Migrate the database schema AND seed initial data (including OpenIddict clients)
+dotnet run --project apps/Restaurant.Web -- --migrate-database
+
+# 2. Start the application
+dotnet run --project apps/Restaurant.Web
+```
+
+Running `--migrate-database` will:
+1. Apply all pending EF Core migrations via `WebMigrationsDbContext`.
+2. Run all `IDataSeedContributor` implementations, including `OpenIddictDataSeedContributor`, which creates the `Restaurant_Swagger` OpenIddict client.
+
+### Enabling tenant onboarding (REST-266)
+
+The onboarding wizard is gated behind `App:Onboarding:EnforcementEnabled`, which ships **disabled**.
+The order below is not optional: enabling enforcement before the backfill has run locks every
+existing tenant into a wizard they have no reason to see.
+
+```bash
+# 1. Backfill: exempts every tenant that existed before the feature.
+#    Runs as part of --migrate-database; it is NOT a data seed contributor, so it never
+#    touches tenants created afterwards.
+dotnet run --project apps/Restaurant.Web -- --migrate-database
+
+# 2. Verify: sign in as an existing tenant and confirm you are NOT redirected to /onboarding.
+
+# 3. Only then, enable enforcement:
+#    App:Onboarding:EnforcementEnabled = true
+
+# 4. Create a test tenant and walk the invite link end to end.
+```
+
+How a tenant is classified:
+
+| `Shared.Onboarding.Status` | Meaning | Backfill behaviour |
+| --- | --- | --- |
+| not written | Tenant predates the feature | Set to `Completed` (exempted) |
+| `NotStarted` | Invite issued, wizard not started | Left alone |
+| `InProgress` | Wizard under way | Left alone |
+| `Completed` | Wizard finished | Left alone |
+
+The backfill is idempotent and can be run again safely.
+
+### Adding a new migration
+
+```bash
+dotnet ef migrations add <MigrationName> \
+  --project persistence/Restaurant.Persistence \
+  --startup-project apps/Restaurant.Web
+```
+
+## API Authentication (JWT Bearer)
+
+The application uses OpenIddict for token issuance. Obtain a JWT access token via the password grant and then pass it as a Bearer header on every API request.
+
+> **Prerequisite:** run `--migrate-database` at least once so that the `Restaurant_Swagger` OpenIddict client is seeded into the database.
+
+### 1. Obtain a token
+
+```bash
+curl -k -X POST https://localhost:44361/connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=password" \
+  -d "client_id=Restaurant_Swagger" \
+  -d "username=admin" \
+  -d "password=1q2w3E*" \
+  -d "scope=openid profile email roles"
+```
+
+Example response:
+
+```json
+{
+  "access_token": "<JWT>",
+  "token_type": "Bearer",
+  "expires_in": 3600
+}
+```
+
+### 2. Call a protected endpoint
+
+```bash
+curl -X GET https://localhost:44361/api/app/... \
+  -H "Authorization: Bearer <JWT>"
+```
+
+### 3. Swagger UI
+
+Open `/swagger` in the browser, click **Authorize**, paste the `access_token` value, and all subsequent requests will include the Bearer header automatically.
+
 ### Pre-requirements
 
 * [.NET10.0+ SDK](https://dotnet.microsoft.com/download/dotnet)
@@ -39,6 +135,182 @@ abp install-libs
 
 > This command installs all NPM packages for MVC/Razor Pages and Blazor Server UIs and this command is already run by the ABP CLI, so most of the time you don't need to run this command manually.
 
+### Building the React UI (`/app`)
+
+The React application (`restaurant-web-ui`) lives in a **separate git repository** and is served same-origin under `/app` by this application (see FED-155/FED-158). It is not part of this solution's build — you need a sibling checkout:
+
+```
+some-folder/
+├── restaurant-web/       (this repo)
+└── restaurant-web-ui/    (React repo)
+```
+
+For local development against a running backend, run the UI's own dev server (`npm run dev` in `restaurant-web-ui`) — see that repo's README for its dev proxy setup.
+
+To produce a working `/app` inside **this** application (e.g. to test the same-origin build locally, or as part of `build-images-locally.ps1` below), the order matters:
+
+```bash
+# 1. Build the React app
+cd ../restaurant-web-ui
+npm ci
+npm run build
+
+# 2. Copy the output into wwwroot/app
+rm -rf ../restaurant-web/apps/Restaurant.Web/wwwroot/app
+cp -r dist ../restaurant-web/apps/Restaurant.Web/wwwroot/app
+
+# 3. Build/publish the backend AFTER copying — not before
+cd ../restaurant-web/apps/Restaurant.Web
+dotnet build   # or dotnet publish -c Release
+```
+
+> **Why the order matters:** this project serves static assets via `MapAbpStaticAssets()` (ASP.NET Core's `MapStaticAssets()`), which resolves files from a static-web-assets manifest generated **at build time** — not by scanning the filesystem at request time. If you copy the UI's `dist/` into `wwwroot/app` *after* the last `dotnet build`/`publish`, the new files are invisible to that manifest: requests for `/app/assets/*.js` return `200 OK` with the SPA fallback's `text/html` instead of the actual script (not a 404 — this silently breaks the app and is easy to miss). Always build/publish the backend *after* the UI files are in place.
+
+`wwwroot/app/` is build output and is gitignored — never commit it.
+
+#### Dev certificate (`/app` and tenant subdomains)
+
+Once `restaurant-web-ui`'s own dev server (`npm run dev`) is used for day-to-day frontend work (see that repo's README), both it and this backend need a **shared, trusted HTTPS certificate** that covers `localhost` and every tenant subdomain (`{slug}.localhost`) you test with — because a same-origin, cookie-based session (see FED-155/160) only works over HTTPS.
+
+`dotnet dev-certs https` only covers `localhost`, and a `*.localhost` wildcard cert **does not work** — Chromium-family browsers reject second-level wildcards for `.localhost` (`ERR_CERT_COMMON_NAME_INVALID`, confirmed live in FED-157/163) even though `mkcert` will generate one without complaint. Instead, generate a certificate listing every tenant subdomain explicitly:
+
+```bash
+# requires mkcert (https://github.com/FiloSottile/mkcert) — run `mkcert -install` once first
+cd etc/dev-cert
+./generate-dev-cert.ps1
+```
+
+This produces `localhost-dev.pem` / `localhost-dev-key.pem` in `etc/dev-cert/` (gitignored — the cert is tied to your machine's local `mkcert` CA and is useless to anyone else, unlike the committed `openiddict.pfx`). `appsettings.Development.json` already points Kestrel at these files. If you add a new dev tenant, pass its slug too:
+
+```bash
+./generate-dev-cert.ps1 -TenantSlugs @('yildiz-restoran', 'talip', 'talip-2', 'yalcin', 'restoranta', 'your-new-tenant')
+```
+
+`restaurant-web-ui`'s `vite.config.ts` reads the same files by default (assuming the sibling-checkout layout above).
+
+### BranchBox package, Windows service updates and rollback (REST-309 / REST-318)
+
+BranchBox packages are signed release artifacts. The private RSA key must exist only in the
+release environment; a BranchBox installation receives only its public key.
+
+On normal startup BranchBox checks its schema before ABP starts background workers. A missing or
+empty database is migrated automatically as a first installation. If an existing database has
+pending migrations, startup fails deliberately: run the signed-package updater so it can stop
+writes, back up the database and roll back on failure. For a local development database, the
+explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migrate-database`.
+
+```powershell
+# One-time release-key creation (PowerShell 7, no openssl). Writes production-2026.private.pem
+# (release environment only) and production-2026.pem (public key for boxes and the cloud).
+# The script refuses to write inside the repository.
+./etc/branchbox/new-signing-key.ps1 -KeyId production-2026 -OutputDirectory C:\secure
+
+# Build React first, publish self-contained BranchBox/updater/bootstrapper artifacts,
+# create/sign the package and verify that the .NET runtime is embedded
+./etc/branchbox/build-package.ps1 `
+  -Version 1.5.0 `
+  -PrivateKeyPath C:\secure\production-2026.private.pem `
+  -SigningKeyId production-2026 `
+  -MinimumCurrentVersion 1.4.0 `
+  -MaximumCurrentVersion 1.4.99 `
+  -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
+```
+
+Run the initial installation from an elevated PowerShell prompt (Windows PowerShell 5.1 is enough)
+by an account that is also `sysadmin` on the local SQL Server. Fill the box configuration from
+`etc/branchbox/branchbox-appsettings.template.json`; the installer refuses placeholders and empty
+IDs. Before the first `apply` it runs `Updater provision-database` (creates the database, Windows
+logins for LocalService/LocalSystem as `db_owner`, `dbcreator` for the agent, and SQL Server
+write access to `backups/`) and opens the LAN port in the firewall for Domain/Private profiles.
+A box without any LAN certificate generates a self-signed bootstrap pair under
+`identity/lan-cert/bootstrap/` so the TLS health check can pass; a managed or configured
+certificate replaces it without a restart. `HealthUrl` is passed to the updater explicitly; use
+the address actually exposed by that installation. Re-running the script is idempotent. By
+default uninstall removes only the Windows services and the firewall rule and preserves every file.
+
+```powershell
+./etc/branchbox/install-service.ps1 `
+  -DistributionPath ./artifacts/branchbox `
+  -InstallRoot C:\ProgramData\Restaurant\BranchBox `
+  -PackagePath ./artifacts/branchbox/Restaurant.BranchBox-1.5.0-win-x64.zip `
+  -ConfigurationPath C:\secure\branchbox-appsettings.json `
+  -SigningKeyPath C:\secure\production-2026.pem `
+  -EnrollmentTokenPath C:\secure\enrollment-token.txt `
+  -HealthUrl https://127.0.0.1:8443/health
+
+./etc/branchbox/uninstall-service.ps1
+
+# Remove only replaceable application artifacts. data, config, identity, backups and logs remain.
+./etc/branchbox/uninstall-service.ps1 `
+  -InstallRoot C:\ProgramData\Restaurant\BranchBox `
+  -RemoveApplicationFiles
+```
+
+The updater reads `ConnectionStrings:Default` from the persistent
+`config/appsettings.json`; it never accepts or prints the database password as a command-line
+argument. The SQL Server service account must have write access to the installation's
+`backups/` directory because `BACKUP DATABASE` writes from the SQL Server process. The update
+is rejected while any local cash session is open. Its durable progress and last rollback reason
+are available in `state/update-state.json`.
+
+After a successful `N → N+1` update, the immediately previous release can be restored without
+using the normal downgrade path:
+
+```powershell
+C:\ProgramData\Restaurant\BranchBox\tools\updater\Restaurant.BranchBox.Updater.exe rollback `
+  --root C:\ProgramData\Restaurant\BranchBox `
+  --health-url https://127.0.0.1:8443/health
+```
+
+The updater creates `state/update-maintenance.json` before stopping the service. The bootstrapper
+will not launch any release while that durable marker exists, including after a reboot. Re-run the
+same `apply` or `rollback` command to resume an interrupted operation; do not delete the marker by
+hand. `--pause-after-phase Verified|Staged|BackedUp|Migrated|Activated` is a drill-only switch that
+writes `state/drill-ready-<Phase>.json` and waits so the updater can be killed or the VM can be
+powered off at a deterministic boundary. The repeatable procedure and result form are in
+`etc/branchbox/REST-318-rollback-drill.md`.
+
+The layout intentionally keeps `data/`, `identity/`, `config/`, `state/`, `backups/` and `logs/`
+outside `releases/<version>/`. Do not put the release private key anywhere under the installation
+root.
+
+### BranchBox fleet rollout (REST-331)
+
+Releases are uploaded to the cloud (`api/host/devices/branch-box-releases`), verified there with
+the same code as the updater, and rolled out ring by ring (`Canary → Early → General`) with an
+automatic halt threshold. Boxes pull their desired state; they never receive pushed commands.
+The box service (LocalService) only downloads and verifies the package and leaves an apply
+request; the separate `Restaurant BranchBox UpdateAgent` service (LocalSystem, installed by
+`install-service.ps1`) re-verifies its own copy and runs the updater inside the tenant's
+maintenance window. The feature is off per tenant until `Devices.Rollout.Enabled` is set, and
+the cloud needs `BranchBox:Releases:SigningKeysPath` (public keys only). Updater exit codes are a
+contract: `0` healthy, `3` deferred (open cash session), `4` rolled back, `1` failed without a safe
+rollback. Operations, recovery and the pilot checklist are in
+`etc/branchbox/REST-331-fleet-rollout-runbook.md`.
+
+The LAN certificate is renewed the same way (REST-331 Faz 4): the box generates its own ECDSA key
+under `identity/lan-cert/`, sends only a CSR to `api/devices/branch-boxes/certificate`, and the cloud
+obtains the certificate via ACME DNS-01 on Cloudflare and publishes an A record to the box's private
+LAN address. The box name is opaque (`b-<12 hex>.<zone>`). Cloud configuration:
+`BranchBox:Certificates:Zone`, `…:Acme:{DirectoryUrl, ContactEmail, AccountKeyPem}` (defaults to
+Let's Encrypt staging) and `…:Cloudflare:{ApiToken, ZoneId}`; per tenant `Devices.Certificates.Enabled`
+(off by default). A manually configured `BranchBox:CertificatePath` remains the fallback. See §10
+of the runbook; the fleet view is `GET api/host/devices/branch-box-certificates` and tenants read their box name from `GET api/devices/branch-boxes/{id}/certificate`.
+
+BranchBox cloud enrollment is opt-in. Set `BranchBox:CloudAgent:Enabled=true`, provide the
+tenant-specific HTTPS `CloudBaseUrl`, and set `BranchBox:BoxId` in the persistent configuration.
+The installer copies the one-time token to `identity/enrollment-token.txt` only when neither an
+identity nor an installed token exists. A successful enrollment validates the returned tenant
+and organization-unit IDs, writes the encrypted credential atomically to
+`identity/branchbox-identity.json`, and removes the token. Re-running the installer never
+overwrites these files.
+
+If enrollment was accepted by the server but the process stopped before persisting the identity,
+the consumed token cannot be recovered because the server stores only the credential hash. The
+agent writes `identity/reprovision-required` and stops enrollment retries. Issue a new one-time
+token in the cloud, stop the service, remove that marker and the stale token, then rerun the
+installer with the new token. Never place a credential in `appsettings.json`.
+
 ## Deploying the application
 
 Deploying an ABP application follows the same process as deploying any .NET or ASP.NET Core application. However, there are important considerations to keep in mind. For detailed guidance, refer to ABP's [deployment documentation](https://abp.io/docs/latest/Deployment/Index).
@@ -50,6 +322,8 @@ The application provides the related `Dockerfiles` and `docker-compose` file wit
 #### Creating the Docker images
 
 Navigate to [etc/build](./etc/build) folder and run the `build-images-locally.ps1` script. You can examine the script to set **image tag** for your images. It is `latest` by default.
+
+This script also builds the React UI first and copies it into `wwwroot/app` (in the correct order — see [Building the React UI](#building-the-react-ui-app) above) before publishing and building the image, so the resulting image serves `/app` out of the box. It expects `restaurant-web-ui` as a sibling checkout by default; pass `-UiRepoPath <path>` to point elsewhere. `wwwroot/app/version.json` records which UI and backend commits went into the image.
 
 #### Running the Docker images using Docker-Compose
 

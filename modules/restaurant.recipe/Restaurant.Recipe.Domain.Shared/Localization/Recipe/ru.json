@@ -1,0 +1,38 @@
+{
+  "culture": "ru",
+  "texts": {
+    "MyAccount": "Мой аккаунт",
+    "SamplePageMessage": "Пример страницы для модуля Recipe",
+
+    "Recipe:IngredientCostNotProvided": "Не предоставлена информация о стоимости для ингредиента {IngredientId}",
+    "Recipe:MixedCurrency": "Все ингредиенты должны иметь одинаковую валюту",
+    "Recipe:InvalidWastePercentage": "Процент отходов должен быть меньше 100 для ингредиента {IngredientName}",
+    "Recipe:NoItems": "Рецепт должен содержать хотя бы один ингредиент",
+    "Recipe:InvalidPortionSize": "Размер порции должен быть положительным",
+    "Recipe:DuplicateIngredients": "Рецепт содержит повторяющиеся ингредиенты: {Ingredients}",
+    "Recipe:DuplicateSubrecipes": "Рецепт содержит повторяющиеся вложенные рецепты: {Subrecipes}",
+    "Recipe:CircularSubRecipeReference": "Рецепт '{RecipeId}' прямо или косвенно ссылается сам на себя (циклическая ссылка)",
+    "Recipe:SubRecipeDepthExceeded": "Цепочка вложенных рецептов превышает максимальную глубину ({MaxDepth})",
+    "Recipe:SubRecipeNotFound": "Следующие ID вложенных рецептов не существуют: {SubRecipeIds}",
+    "Recipe:RecipeUsedAsSubRecipe": "Этот рецепт нельзя удалить, так как он используется как вложенный рецепт в: {RecipeNames}",
+
+    "TenantWide": "Общий для всех точек",
+    "BranchSpecific": "Для конкретного филиала",
+
+    "Recipe:InvalidUnit": "Единица '{UnitCode}' недопустима для '{IngredientName}'",
+    "Recipe:OrganizationUnitNotFound": "Филиал {OrganizationUnitId} не найден",
+    "Recipe:DuplicateActiveRecipeForScope": "У этого товара уже есть активный рецепт в области: {Scope}",
+    "Recipe:InvalidIngredients": "Некоторые ингредиенты не существуют",
+    "Recipe:IngredientNotStockedInCurrentBranch": "Следующие ингредиенты не хранятся на складе текущего филиала: {Ingredients}",
+    "Recipe:InactiveIngredient": "Ингредиент '{IngredientName}' неактивен",
+    "Recipe:IngredientDefinitionNotFound": "Определение ингредиента {IngredientId}, на которое ссылается позиция рецепта {RecipeItemId}, больше не существует",
+
+    "Recipe:OutputIngredientDefinitionNotFound": "Определение ингредиента {IngredientDefinitionId} не существует",
+    "Recipe:OutputUnitIncompatible": "Единица порции ('{PortionUnit}') недопустима для '{IngredientName}'",
+    "Recipe:RecipeCannotHaveBothOutputs": "Рецепт не может одновременно иметь на выходе и продукт, и промежуточный ингредиент",
+    "Recipe:RecipeHasNoProductOutput": "У этого рецепта нет продукта на выходе - синхронизировать стоимость продукта не с чем",
+
+    "Recipe:NoVersionFoundForDate": "Для указанной даты содержимое рецепта не найдено",
+    "Recipe:RecipeVersionNotFound": "Версия рецепта {VersionNumber} не найдена"
+  }
+}

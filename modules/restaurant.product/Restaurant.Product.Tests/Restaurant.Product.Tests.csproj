@@ -5,6 +5,11 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Controllers\**" />
+    <EmbeddedResource Remove="Controllers\**" />
+    <None Remove="Controllers\**" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="NSubstitute" Version="5.3.0" />
     <PackageReference Include="NSubstitute.Analyzers.CSharp" Version="1.0.17">
@@ -16,7 +21,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.extensibility.execution" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.TestBase" Version="10.0.2" />
@@ -24,6 +29,10 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Restaurant.Product.Application\Restaurant.Product.Application.csproj" />
+    <ProjectReference Include="..\Restaurant.Product.HttpApi\Restaurant.Product.HttpApi.csproj" />
     <ProjectReference Include="..\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.EntityFrameworkCore\Restaurant.Recipe.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
   </ItemGroup>
 </Project>

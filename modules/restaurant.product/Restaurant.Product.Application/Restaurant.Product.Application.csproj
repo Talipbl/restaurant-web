@@ -1,23 +1,26 @@
-<Project Sdk="Microsoft.NET.Sdk">
-    
-    <Import Project="..\common.props" />
-
-    <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <Nullable>enable</Nullable>
-        <RootNamespace>Restaurant.Product</RootNamespace>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.2" />
-        <PackageReference Include="Volo.Abp.Mapperly" Version="10.0.2" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <ProjectReference Include="..\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
-        <ProjectReference Include="..\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
-    </ItemGroup>
-
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\common.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Product</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.2" />
+    <PackageReference Include="Volo.Abp.SettingManagement.Domain" Version="10.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Product.Application.Contracts\Restaurant.Product.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Restaurant.Product.Domain\Restaurant.Product.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.Domain\Restaurant.Recipe.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Core\Restaurant.Shared.Core.csproj" />
+    <!-- bkz. REST-265 - QuotaFeatures/QuotaGuard (ürün sayısı kotası) için. Product zaten CORE bir
+         modül ve Shared'a (de core) her yönden bağımlı - bu REST-264'ün gevşetmeye çalıştığı
+         kapatılabilir↔çekirdek bağ TÜRÜNDEN değil. -->
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Application.Contracts\Restaurant.Shared.Application.Contracts.csproj" />
+  </ItemGroup>
 </Project>

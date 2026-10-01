@@ -1,20 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-    <Import Project="..\common.props" />
-
-    <PropertyGroup>
-        <TargetFrameworks>net10.0</TargetFrameworks>
-        <Nullable>enable</Nullable>
-        <RootNamespace>Restaurant.Product</RootNamespace>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Volo.Abp.Ddd.Domain" Version="10.0.2"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <ProjectReference Include="..\Restaurant.Product.Domain.Shared\Restaurant.Product.Domain.Shared.csproj" />
-    </ItemGroup>
-
+  <Import Project="..\common.props" />
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Restaurant.Product</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Domain" Version="10.0.3" />
+    <!-- bkz. REST-319 - owned tiplerdeki [Owned] özniteliği için; transitive referansa dayanmaz. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="10.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurant.Product.Domain.Shared\Restaurant.Product.Domain.Shared.csproj" />
+    <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Domain\Restaurant.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
+  </ItemGroup>
 </Project>

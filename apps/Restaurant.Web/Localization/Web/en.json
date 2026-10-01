@@ -1,0 +1,23 @@
+﻿{
+  "culture": "en",
+  "texts": {
+    "AppName": "Web",
+    "Welcome_Title": "Welcome",
+    "Welcome_Text": "This is a minimalist, single layer application startup template for the ABP Framework.",
+    "Menu:Home": "Home",
+    "OrganizationUnitSwitch:Title": "Switch branch",
+    "OrganizationUnitSwitch:CurrentOrganizationUnit": "Current branch",
+    "OrganizationUnitSwitch:NotSelected": "Select a branch",
+    "OrganizationUnitSwitch:NoAccess": "No branch assigned",
+    "Web:Tenant:InvalidSlugFormat": "'{Slug}' is not a valid address. Only lowercase letters, digits and hyphens (-) are allowed; it cannot start or end with a hyphen, and must be between {MinLength} and {MaxLength} characters.",
+    "Web:Tenant:ReservedSlug": "'{Slug}' is a reserved name and cannot be used as a tenant address.",
+    "Permission:TenantQuotas": "Tenant Quota Usage",
+    "Permission:Tenants.ManageInvite": "Manage Tenant Invitation Link",
+    "Onboarding:InviteEmail:Subject": "{0} - Complete your Restaurant Web setup",
+    "Onboarding:InviteEmail:Body": "Hello,\n\nYour Restaurant Web account for {0} has been created. Use the link below to complete the setup and choose your password:\n\n{1}\n\nThis link can be used once and expires on {2}.\n\nIf you were not expecting this e-mail, please ignore it.",
+    "Onboarding:Invite:InvalidTitle": "This link is not valid",
+    "Onboarding:Invite:InvalidMessage": "This setup link is invalid, has expired, or has already been used.",
+    "Onboarding:Invite:RequestNewLink": "Please contact your administrator for a new link.",
+    "Onboarding:Invite:BackToLogin": "Back to sign in"
+  }
+}
