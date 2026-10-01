@@ -57,5 +57,6 @@ triage with `prompts/build.md §fixes`, followed by REVIEW again on the fix diff
 
 `./scripts/doctor` warns on a plan whose spec is not Approved / In progress / Shipped, and on a
 spec `In progress` whose plan has no recorded approval. `./scripts/doctor --strict` turns those
-warnings into failures — CI runs it that way, so the gates hold whichever tool produced the PR.
+warnings into failures. In this project CI does not run automatically (`docs/decisions/0007`): run it
+locally before opening a PR — the gates hold only if someone runs the command.
 The PR template (`.github/pull_request_template.md`) asks for the same file evidence.

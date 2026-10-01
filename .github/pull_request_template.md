@@ -18,13 +18,13 @@
 
 ## Gates
 - [ ] Spec was `Approved` before the plan; plan approval is recorded in the plan file (above)
-- [ ] `./scripts/check` green locally (CI re-runs the same contract)
+- [ ] `./scripts/check` green locally — output pasted below (CI does not run automatically, docs/decisions/0007)
 - [ ] Independent review done (fresh session / reviewer subagent) — findings triaged by a human
 - [ ] Real findings fixed; noise rejected **with written rationale**
 - [ ] Every acceptance criterion has evidence (criterion ↔ evidence table above or in the spec)
 - [ ] Docs / ADRs updated if behavior or architecture changed
 - [ ] No tests weakened, deleted, or skipped
-- [ ] `./scripts/doctor --strict` passes (CI enforces the spec/plan gates)
+- [ ] `./scripts/doctor --strict` passes locally (nothing enforces the spec/plan gates automatically)
 
 ## Evidence
 <!-- Paste the check output summary. -->
