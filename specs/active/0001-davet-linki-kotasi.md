@@ -32,7 +32,7 @@ kazanım, anonim bir ucun sınırsız istekle (veritabanı sorgusu ve log satır
 ## Preserved behavior
 - [x] PB-1 — Kota altında geçerli token ile davet akışı bugünkü gibi çalışır: token harcanır,
   yönetici oturumu açılır ve kullanıcı wizard'a yönlendirilir.
-- [ ] PB-2 — Kota altında geçersiz, süresi dolmuş ya da kullanılmış token bugünkü tek tip hata
+- [x] PB-2 — Kota altında geçersiz, süresi dolmuş ya da kullanılmış token bugünkü tek tip hata
   mesajını gösterir; gerçek neden yalnız loga yazılır.
 - [x] PB-3 — İş API'lerinin IP başına dakikada 120 istek kotası değişmez; altyapı uçları
   (kimlik, yapılandırma, sağlık, Swagger) ve CORS ön istekleri kotasız kalır.
@@ -168,28 +168,30 @@ Testler `WebRateLimitPolicy_Tests` içindedir (aksi yazılmadıkça).
 | CB-5 | `Invite_Wizard_And_Api_Should_Not_Consume_Each_Others_Quota`, `Exhausted_Invite_Quota_Should_Not_Block_Wizard_Or_Api`, `Each_Scope_Should_Have_Its_Own_Counter_Per_Ip` · gözlem: kota doluyken wizard 200, API 401 | kanıtlı (test) |
 | CB-6 | `Invite_Link_Should_Fall_Into_The_Invite_Quota` (5 yol), `Invite_Quota_Should_Respect_Segment_Boundaries` (4 yol) | kanıtlı (test) |
 | PB-1 | Uçtan uca akışın testi ve gözlemi yok. Dolaylı: sayfa ve token kodu diff'te yok; `OnboardingInvite_Tests` 13/13 ve `OnboardingTokenManager_Tests` 16/16 (yönetici düzeyi); kota altındaki istek izin alır | dolaylı — kabul edildi (Talip, 2026-10-01, B2) |
-| PB-2 | Gözlem: iki farklı hiç üretilmemiş token → 200, hata bloğu bayt bayt aynı. Süresi dolmuş ve kullanılmış token sayfa düzeyinde gözlenmedi (yönetici testleri `Expired` / `AlreadyConsumed` döndürür, sayfa `!= Valid` için tek dala düşer — kod okuması) | kanıtlı (gözlem) yalnız "geçersiz" çeşidi; diğer iki çeşit **KANITSIZ — karar bekliyor** |
+| PB-2 | Gözlem: iki farklı hiç üretilmemiş token → 200, hata bloğu bayt bayt aynı. Süresi dolmuş ve kullanılmış token sayfa düzeyinde gözlenmedi (yönetici testleri `Expired` / `AlreadyConsumed` döndürür, sayfa `!= Valid` için tek dala düşer — kod okuması) | kanıtlı (gözlem) yalnız "geçersiz" çeşidi; diğer iki çeşit dolaylı — kabul edildi (Talip, 2026-10-01) |
 | PB-3 | `Api_Quota_Should_Be_One_Hundred_Twenty_Per_Minute_Without_Queueing`, `Api_Should_Allow_One_Hundred_Twenty_Requests_Per_Ip_Then_Reject`, `Application_Api_Should_Fall_Into_The_Api_Quota`, `Infrastructure_And_Pages_Should_Not_Be_Limited`, `Cors_Preflight_Should_Never_Be_Limited`, `Infrastructure_And_Preflight_Should_Never_Be_Rejected` | kanıtlı (test); not: kota fiilen yalnız `api/order`, `api/inventory`, `api/shared` için geçerli (REST-333) |
 | PB-4 | `Wizard_Page_Should_Fall_Into_The_Wizard_Quota`, `Wizard_Quota_Should_Be_Ten_Per_Minute_Without_Queueing`, `Wizard_Should_Allow_Ten_Requests_Per_Ip_Then_Reject`, `Wizard_And_Api_Should_Not_Consume_Each_Others_Quota` | kanıtlı (test) |
 | PB-5 | `OnboardingEnforcementPolicy_Tests` 27/27; `Everything_Else_Should_Be_Blocked("/onboarding")` · politika ve test dosyası diff'te yok | kanıtlı (test); "liste değişmez"in asıl kanıtı diff |
 
 QA'nın boşluk olarak bildirdikleri (yumuşatılmadan):
 
-1. **Host bağlantısının testi yok.** `WebModule`'den `UseRateLimiter` silinse, sırası değişse ya da
+1. **Host bağlantısının testi yok** (ayrı iş: REST-336). `WebModule`'den `UseRateLimiter` silinse, sırası değişse ya da
    lambda yanlış yol/IP geçirse bütün testler yeşil kalır; REST-332'nin düzelttiği hatanın uçtan uca
    kanıtı tek seferlik gözlemdir, regresyon koruması yoktur.
-2. **Sayfa rotası hâlâ ayrı bir yazı** (`@page "/onboarding/{token}"`); değişirse kota yine sessizce
+2. **Sayfa rotası hâlâ ayrı bir yazı** (`@page "/onboarding/{token}"`, ayrı iş: REST-336); değişirse kota yine sessizce
    hedefini ıskalar ve hiçbir test kırılmaz.
-3. **PB-2'nin süresi dolmuş ve kullanılmış çeşitleri** sayfa düzeyinde kanıtsız; B2 kabulü bunları kapsamıyor.
+3. **PB-2'nin süresi dolmuş ve kullanılmış çeşitleri** sayfa düzeyinde gözlenmedi; dolaylı kanıt
+   (yönetici testleri bu durumları ayırır, sayfa üçü için aynı dala düşer, sayfa kodu değişmedi)
+   Talip tarafından 2026-10-01'de kabul edildi.
 4. CB-1 geçerli token ile, CB-3 gerçek HTTP'de iki IP ile gözlenmedi.
 5. Gözlemlerin ham logları depoda değil; QA onları dosyalardan doğrulayamadı.
 6. Build uyarılarında `Scriban 6.3.0` için kritik (NU1904), `AutoMapper` ve `MessagePack` için yüksek
-   önemde güvenlik açığı uyarıları var (bu işin kapsamı dışında; `check` yeşilken duruyorlar).
+   önemde güvenlik açığı uyarıları var (bu işin kapsamı dışında; `check` yeşilken duruyorlar; ayrı iş: REST-337).
 
 ## Definition of Done
 - [x] `scripts/check` green
 - [x] Independent review done; real findings fixed, noise rejected with written rationale
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots)
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots)
 - [x] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
 - [ ] Spec moved to `specs/done/` (immutable there)
 
