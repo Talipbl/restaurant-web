@@ -144,10 +144,37 @@ ayarlanır.
 | 1 | Düzeltmeler hazır ve sınandı (2026-10-01); şablon reposunun `fix/brownfield-adoption` dalında commit edilmemiş duruyor — commit kararı Talip'te |
 | 2 | Tamamlandı (2026-10-01, commit `fdf379c`) — ayrıntı aşağıda |
 | 3 | Tamamlandı (2026-10-01, commit `a8e5902`); bağlam sınavı geçti — ayrıntı aşağıda |
-| 4 | Büyük ölçüde tamam (2026-10-01): `check.conf` ve `check.yml` eklendi, 16 kırmızı test çözüldü, `scripts/check` yeşil (13 adım, 570 sn). Kalan: `check` süresini kısaltma, CI'da ilk çalıştırma |
+| 4 | Büyük ölçüde tamam (2026-10-01): `check.conf` ve `check.yml` eklendi, 16 kırmızı test çözüldü, `scripts/check` yeşil (13 adım, 570 sn). **Sonradan daraltıldı (Talip, 2026-10-01):** `scripts/check` artık yalnız bulut ve kutu uygulamalarını clean/restore/build eder (6 adım, ~45 sn); testler sözleşmenin dışında ve hiçbir kapıda otomatik çalışmıyor (`docs/testing.md`). Kalan: CI'da ilk yeşil koşu |
 | 5 | Kurulum yapıldı (2026-10-01): `adapters/` kopyalandı, `scripts/init claude-code` çakışmasız kuruldu, yasak listesine `git stash` eklendi, hook elle sınandı. Kalan: gerçek bir Claude Code oturumunda `/analyze` ve hook denemesi |
 | 6 | Sürüyor (2026-10-01): pilot iş davet linki kotası (REST-332, dal `REST-332`; `anew-aktarim` PR #37 ile bu dala birleşti). Spec `specs/active/0001-davet-linki-kotasi.md` `In progress`; plan onaylandı (Talip, 2026-10-01); build, bağımsız inceleme, ayıklama ve doğrulama (VERIFY) tamamlandı; `scripts/check` yeşil. PR açıldı. Bekleyen kapı: sevk (Talip) — canlıya almadan önce `App:KnownProxies` gözlemi (spec "Ship condition"); birleştirince spec `specs/done/` altına taşınır ve skor kartı doldurulur. Ayrı iş kayıtları: REST-333, REST-334, REST-335, REST-336, REST-337 |
-| 7 | Başlamadı |
+| 7 | Sürüyor (2026-10-01) — ayrıntı aşağıda |
+
+### Faz 7 durumu (2026-10-01)
+
+Yapılanlar:
+
+- `scripts/check` derlemeye daraltıldı, testler `scripts/test`'e ayrıldı, CI'da `tests.yml` eklendi
+  (karar: `docs/decisions/0005-check-yalniz-derleme.md`).
+- Entegrasyon dalı `development` olarak düzeltildi (`docs/git.md`, `check.yml`).
+- Eski kural kopyaları: `CLAUDE.md` ve `.github/copilot-instructions.md` işaretçi; eski 119 satırlık
+  `AGENTS.md` yerini 40 satırlık yön levhasına bıraktı. Depoda kural kopyası kalmadı.
+- `ADR.md`'de bağlam sınavının bulduğu üç bayat olgu düzeltildi (başlık damgası, STACK "Docs" satırı,
+  dil kuralı notu).
+
+Kalanlar (hepsi Talip'in adımı ya da kararı):
+
+| # | İş | Not |
+|---|---|---|
+| 1 | PR'ı (`REST-332` → `development`) birleştirmek | CI ilk kez çalışacak: `check.yml` (doctor + derleme). Kırılırsa nedeni büyük olasılıkla ortam farkı |
+| 2 | Sevk koşulu gözlemi (`App:KnownProxies`) | Spec 0001 "Ship condition"; canlıya almadan önce |
+| 3 | Birleştirince spec'i `specs/done/` altına taşımak, `Status: Shipped`, skor kartı | Önerilen değerler: spec revizyonu 1, düzeltme turu 1, bulgular 5 gerçek / 1 gürültü, regresyon 0 |
+| 4 | GitHub'da dal koruması: `development` için `doctor` ve `check` zorunlu durum denetimi | Depo ayarı; ajan yapamaz. Varsayılan dalı `development` yapmak da değerlendirilmeli (`master` ilk commit'te duruyor) |
+| 5 | Bu dosyanın silinmesi | 1–4 bitince; kapanış özeti `docs/decisions/` altına yeni bir kayıt olarak yazılır (0004 kabul edildiği için düzenlenmez) |
+| 6 | `restaurant-web-ui` için ayrı aktarım | Ayrı karar; bu deponun `docs/` içeriği oraya kopyalanmaz, şablondan yeniden bootstrap edilir |
+| 7 | Şablon reposundaki Faz 1 düzeltmeleri | `ai-native-engineering-workspace`, dal `fix/brownfield-adoption`, commit edilmemiş; commit kararı Talip'te |
+
+Bilinen açık işler Jira'da: REST-333 (API kota önekleri), REST-334 (KnownProxies), REST-335 (429 gövdesi),
+REST-336 (kota sözleşme testi), REST-337 (paket güvenlik açıkları).
 
 ### Bağımsız inceleme (2026-10-01, salt okunur alt ajan, test düzeltme paketi)
 

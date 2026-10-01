@@ -10,7 +10,8 @@
 > değiştiren yeni ADR, eskisine başlık adıyla atıf yapar. Bu dosyada yalnız olgu düzeltmesi
 > yapılır. Nasıl-çalıştırılır bilgisi buraya değil `README.md`'ye gider.
 
-Son güncelleme: 2026-09-09 · Branch: REST-305 · HEAD: `064c45c`
+Karar içeriği 2026-09-27'ye kadardır (karar günlüğünün en geç tarihli satırı). 2026-10-01'de yalnız olgu
+düzeltmesi yapıldı: bu başlık, STACK tablosunun "Docs" satırı ve dil kuralı notu.
 
 ---
 
@@ -31,12 +32,12 @@ hesap akışları için kalan Razor sayfalarını (`/Account/*`) aynı origin'de
 | Veri | EF Core + SQL Server (`ConnectionStrings:Default`) |
 | Kimlik | OpenIddict (token) + çerez tabanlı same-origin oturum (React tarafı için) |
 | UI | React/Vite SPA (`restaurant-web-ui`, ayrı repo, `/app`); Razor yalnız `/Account/*` (giriş, çıkış, davet) — LeptonXLite teması bunun için kalır |
-| Docs | `docs/` altında ayrı bir Next.js geliştirici portalı (Scalar API reference) |
+| Docs | `docs/` 2026-10-01'den beri proje kurallarını taşır (`AGENTS.md` oraya işaret eder). Eskiden burada anılan Next.js geliştirici portalı (Scalar API reference) bu depoda izlenmiyor |
 | Test | xUnit + ABP integration test altyapısı, modül başına `*.Tests` projesi |
 | Dağıtım | Docker + docker-compose (`etc/docker`), `etc/build/build-images-locally.ps1` |
 
-Dil kuralı: kod içi yorumlar ve commit mesajları Türkçe/İngilizce karışık; yeni
-yorumlar Türkçe yazılıyor.
+Dil kuralı: geçmişteki kod içi yorumlar ve commit mesajları Türkçe/İngilizce karışıktır; güncel
+kural `docs/conventions.md` "Language" bölümündedir (yeni yorumlar ve commit özetleri Türkçe).
 
 ## ARCHITECTURE
 
