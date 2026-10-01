@@ -1,7 +1,9 @@
 # Spec 0001 — Davet linki istek kotası (mini)
 <!-- Content in the document language from AGENTS.md; headings, labels and Status values stay English (protocol). -->
 
-- Status: In progress
+- Status: Shipped
+  <!-- PR #38 (REST-332 → development), birleştirme `e3f42a1`, Talip, 2026-10-01. -->
+
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Source: REST-332
@@ -193,13 +195,24 @@ QA'nın boşluk olarak bildirdikleri (yumuşatılmadan):
 - [x] Independent review done; real findings fixed, noise rejected with written rationale
 - [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots)
 - [x] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] Spec moved to `specs/done/` (immutable there)
 
-## Scorecard (pilot — fill at ship)
+## Ship record (2026-10-01)
+PR #38 ile `development`'a birleştirildi (`e3f42a1`). Birleştirme anında "Ship condition (B1)"
+gözlemi bu depoda kayıtlı değildir: koşul, değişiklik **canlıya alınmadan önce** hâlâ geçerlidir ve
+REST-332 iş kaydında izlenir. Birleştirmeden önceki son doğrulama: `./scripts/check` yeşil (6 adım,
+derleme) ve `./scripts/test` yeşil (11 adım; 2305 geçti, 1 atlandı, 0 başarısız).
+
+## Scorecard (pilot — sevkte dolduruldu, 2026-10-01)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 — taslaktan onaya geçerken CB-6 eklendi ve açık sorular karara bağlandı; kriterler sonra değişmedi |
+| Fix rounds | 2 — birinci tur B1–B5; dar yeniden inceleme altı doküman bulgusu çıkardı, ikinci turda düzeltildi. İkisi de yalnız yorum ve doküman; davranış değişikliği gerektiren bulgu çıkmadı |
+| Review findings: real / noise | 11 gerçek / 1 gürültü (ilk inceleme 5/1, dar inceleme 6/0). Ayrıca kapsam dışı 3 bulgu ve QA'nın 2 boşluğu ayrı işe çevrildi: REST-333…REST-337 |
+| Regressions introduced | 0 (bilinen) — tam test koşusu birleştirmeden önce yeşildi |
+| Bugs escaped to production | Henüz bilinmiyor — değişiklik bu kayıt yazılırken canlıya alınmamıştı |
+
+Süreç notu (pilot): spec'ten birleştirmeye tek gün. Tam kontrol o sırada ~10 dk sürüyordu ve dört kez
+çalıştı; bu, `scripts/check`'in derlemeye daraltılmasına yol açtı (`docs/decisions/0005`). Sürecin
+yakaladıkları: yapanın yazdığı iki yanlış doküman cümlesi, bir yanıltıcı test yorumu, vekil arkasında
+ortak sayaç riski ve kapsam dışı beş açık.
