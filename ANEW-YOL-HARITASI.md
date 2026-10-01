@@ -146,7 +146,7 @@ ayarlanır.
 | 3 | Tamamlandı (2026-10-01, commit `a8e5902`); bağlam sınavı geçti — ayrıntı aşağıda |
 | 4 | Büyük ölçüde tamam (2026-10-01): `check.conf` ve `check.yml` eklendi, 16 kırmızı test çözüldü, `scripts/check` yeşil (13 adım, 570 sn). Kalan: `check` süresini kısaltma, CI'da ilk çalıştırma |
 | 5 | Kurulum yapıldı (2026-10-01): `adapters/` kopyalandı, `scripts/init claude-code` çakışmasız kuruldu, yasak listesine `git stash` eklendi, hook elle sınandı. Kalan: gerçek bir Claude Code oturumunda `/analyze` ve hook denemesi |
-| 6 | Sürüyor (2026-10-01): pilot iş davet linki kotası (REST-332, dal `REST-332`; `anew-aktarim` PR #37 ile bu dala birleşti). Spec `specs/active/0001-davet-linki-kotasi.md` `Approved`; plan `specs/plans/0001-plan.md` yazıldı. Bekleyen kapı: plan onayı |
+| 6 | Sürüyor (2026-10-01): pilot iş davet linki kotası (REST-332, dal `REST-332`; `anew-aktarim` PR #37 ile bu dala birleşti). Spec `specs/active/0001-davet-linki-kotasi.md` `In progress`; plan onaylandı (Talip, 2026-10-01); build, bağımsız inceleme ve ayıklama tamamlandı. Kalan: doğrulama (VERIFY) ve sevk kararı; sevk koşulu spec'te (`App:KnownProxies`) |
 | 7 | Başlamadı |
 
 ### Bağımsız inceleme (2026-10-01, salt okunur alt ajan, test düzeltme paketi)

@@ -78,6 +78,58 @@ log satırı 0; aynı anda aynı IP'den `/app/onboarding` → 200, `/api/order/o
 Gözlemin kapsamadıkları: geçerli token ile uçtan uca akış denenmedi (dev verisini değiştirir);
 farklı istemci IP'si yerelde denenemedi (testle kanıtlı).
 
+PB-2 gövde gözlemi (2026-10-01 18:47, düzeltme turu, aynı ortam): iki farklı geçersiz token için
+yanıt 200 ve 6983 bayt; hata bloğu ikisinde bayt bayt aynı (`cmp`), logda neden `NotIssued`:
+
+```
+<div class="onboarding-invite-error">
+<h1>Bağlantı geçerli değil</h1>
+<p>Bu kurulum bağlantısı geçersiz, süresi dolmuş ya da daha önce kullanılmış.</p>
+<p>Yeni bir bağlantı için lütfen yöneticinizle iletişime geçin.</p>
+<a href="/Account/Login">Giriş sayfasına dön</a>
+</div>
+```
+
+Süresi dolmuş ve kullanılmış token çeşitleri gözlenmedi; sayfa üç durumda da aynı `Page()` dalına
+düşer ve sayfa kodu bu değişiklikte değişmedi.
+
+## Review & triage (2026-10-01)
+
+Bağımsız inceleme: salt okunur alt ajan, `0686643..0782d4c`. Hüküm: kod spec'i karşılıyor, adım 1
+taşıması davranışça eşdeğer, engelleyici kod hatası yok. Ayıklama: Talip (önerilerin tamamı onaylandı).
+
+| # | Bulgu | Karar | Sonuç |
+|---|---|---|---|
+| B1 | (orta–yüksek, dağıtıma bağlı) Kota anahtarı istemci IP'si; vekil `App:KnownProxies`'e yazılı değilse bütün istemciler tek sayacı paylaşır ve davet linkleri tek istemciyle kilitlenebilir | real | Aşağıda sevk koşulu; `docs/security.md`'ye yazıldı |
+| B2 | CB-4 ve PB-1 geçerli token ile gözlenmedi | real | **Dolaylı kanıt kabul edildi** (Talip, 2026-10-01): reddedilen istek sayfa koduna ulaşmıyor (log), `ConsumeAsync`'in tek çağrı yeri sayfa, sayfa ve token kodu diff'te değişmedi |
+| B3 | Kriter ↔ kanıt tablosu yok; PB-2 gövdesi kaydedilmemiş | real | Gövde gözlemi yukarıda; tablo VERIFY çıktısı |
+| B4 | Kod yorumu "kota ile uç adresi kopmaz" diyordu; sayfanın rotası hâlâ ayrı bir yazı | real | Yorum daraltıldı |
+| B5 | Yol haritası planın dosya listesinde yoktu; plan adım 3 ve 4 tek commit'te | real | Plana sapma notu, yol haritası düzeltildi |
+| B6 | İstek başına gereksiz nesne ayırma (ölçülmedi) | noise | Etkisi ihmal edilebilir; ölçüm olmadan değişiklik yapılmaz (R-12) |
+| B7 | 429 yanıtı gövdesiz ve `Retry-After`'sız | kapsam dışı | Ayrı iş |
+| — | İş API önek listesi gerçek rotaların çoğunu kaçırıyor (`api/products`, `api/recipes`, …) | kapsam dışı | Ayrı spec; `docs/security.md` ve test yorumu gerçeği söyleyecek şekilde düzeltildi |
+| — | `KnownProxies`'te ayrıştırılamayan giriş bütün forwarded başlıklara güven açıyor | kapsam dışı | Ayrı iş |
+
+Düzeltme turunun dar incelemesi (salt okunur alt ajan, 2026-10-01): engelleyici bulgu yok, kod ve
+test değişikliği yalnız yorum. Altı doküman bulgusu: vekil koşulunun iki dokümanda farklı ve eksik
+yazılması (F1), sevk gözleminin geçme ölçütü (F2), test yorumundaki eksik önek listesi (F3), B1'in
+önem derecesi (F5), üretim kodundaki liste yorumu (F6) düzeltildi. F4 (aşağıdaki "ayrı iş" satırlarının
+iş kaydı numarası yok) açık: kayıtlar açılınca buraya yazılır, spec `specs/done/`'a o numaralarla taşınır.
+
+## Ship condition (B1)
+
+Bu değişiklik, uygulamaya loopback dışı bir adresten bağlanan vekil sunucu (ayrı makine ya da ayrı
+konteyner) varken `App:KnownProxies` / `App:KnownNetworks` boşsa **canlıya alınmamalıdır**: bütün
+istemciler tek davet sayacını paylaşır.
+
+Canlıya almadan önceki gözlem (sorumlu: Talip; sonuç PR açıklamasına yazılır):
+- Üretimde ya da staging'de iki farklı istemciden davet adresine **geçersiz** token ile istek atılır
+  (`IP:` alanı yalnız başarısız denemede loga yazılır).
+- Geçme ölçütü: logdaki iki "Geçersiz onboarding davet denemesi" satırının `IP:` değerleri birbirinden
+  farklıdır ve hiçbiri vekilin adresi değildir.
+
+Bu gözlem henüz yapılmadı; üretim topolojisi bu depodan bilinmiyor.
+
 ## Definition of Done
 - [ ] `scripts/check` green
 - [ ] Independent review done; real findings fixed, noise rejected with written rationale
