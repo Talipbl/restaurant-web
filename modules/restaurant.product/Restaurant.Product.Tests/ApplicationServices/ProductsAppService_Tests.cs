@@ -615,12 +615,13 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     #region Organization Unit availability
 
     /// <summary>
-    /// Product artık tenant geneli bir katalog kaydı; IMultiOrganizationUnit filtresi açık olsa
-    /// bile Product'ın kendisi başka bir şube bağlamından görünür/erişilir olmalı. Şubeye özel
-    /// görünürlük artık ProductOrganizationUnit ara tablosu (bkz. aşağıdaki testler) üzerinden.
+    /// Product tenant geneli bir katalog kaydı: IMultiOrganizationUnit filtresi açık olsa bile
+    /// kimliğiyle başka bir şube bağlamından erişilir. LİSTE ise geçerli şubeye göre süzülür:
+    /// yalnız o şubede satışa açık ürünler döner (ProductOrganizationUnit ara tablosu). Karar
+    /// 2026-10-01: liste şubeye göre süzülmeli; önceki "liste şubeden bağımsızdır" beklentisi kaldırıldı.
     /// </summary>
     [Fact]
-    public async Task Should_List_And_Get_Product_Regardless_Of_Current_OrganizationUnit()
+    public async Task Should_List_Only_Products_On_Sale_In_Current_OrganizationUnit_But_Get_By_Id_Regardless()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -633,9 +634,12 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 _currentOu.Change(ou1);
                 var product = await _productsAppService.CreateAsync(NewProduct("Tenant Wide Product", "TW-001", category.Id));
 
+                var ou1Result = await _productsAppService.GetListAsync(new GetProductListInput());
+                ou1Result.Items.ShouldContain(p => p.Id == product.Id);
+
                 _currentOu.Change(ou2);
-                var result = await _productsAppService.GetListAsync(new GetProductListInput());
-                result.Items.ShouldContain(p => p.Id == product.Id);
+                var ou2Result = await _productsAppService.GetListAsync(new GetProductListInput());
+                ou2Result.Items.ShouldNotContain(p => p.Id == product.Id);
 
                 var fetched = await Record.ExceptionAsync(async () => await _productsAppService.GetAsync(product.Id));
                 fetched.ShouldBeNull();

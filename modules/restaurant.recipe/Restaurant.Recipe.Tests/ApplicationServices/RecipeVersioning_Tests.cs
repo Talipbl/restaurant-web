@@ -61,6 +61,19 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
         _currentOu.Change(defaultOu.Id);
     }
 
+    /// <summary>
+    /// bkz. REST-201: GetVersionListAsync canlı sürümü de (ValidTo == null) ilk satır olarak döner.
+    /// Buradaki testler KAPANMIŞ sürümleri (RecipeVersion satırlarını) sayar; canlı satırın varlığı
+    /// burada doğrulanır, sayımın dışında tutulur.
+    /// </summary>
+    private async Task<List<RecipeVersionSummaryDto>> GetClosedVersionsAsync(Guid recipeId)
+    {
+        var all = await _recipeAppService.GetVersionListAsync(recipeId);
+        all.Count(v => v.ValidTo == null).ShouldBe(1);
+        all[0].ValidTo.ShouldBeNull();
+        return all.Where(v => v.ValidTo != null).ToList();
+    }
+
     #region Versiyon üretim tetikleyicisi
 
     [Fact]
@@ -96,7 +109,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
 
-            var versions = await _recipeAppService.GetVersionListAsync(created.Id);
+            var versions = await GetClosedVersionsAsync(created.Id);
             versions.ShouldBeEmpty();
 
             var recipe = await _recipeRepository.GetAsync(created.Id);
@@ -139,7 +152,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
 
-            var versions = await _recipeAppService.GetVersionListAsync(created.Id);
+            var versions = await GetClosedVersionsAsync(created.Id);
             versions.ShouldBeEmpty();
         });
     }
@@ -174,7 +187,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
 
-            var versions = await _recipeAppService.GetVersionListAsync(created.Id);
+            var versions = await GetClosedVersionsAsync(created.Id);
             versions.Count.ShouldBe(1);
             versions[0].VersionNumber.ShouldBe(1);
             versions[0].ItemCount.ShouldBe(1);
@@ -233,7 +246,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
                 SubRecipes = new List<CreateRecipeSubRecipeDto>()
             });
 
-            var versions = await _recipeAppService.GetVersionListAsync(created.Id); // en yeni önce
+            var versions = await GetClosedVersionsAsync(created.Id); // en yeni önce
             versions.Count.ShouldBe(2);
 
             var version2 = versions[0];
@@ -554,7 +567,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
             var recipe = await _recipeRepository.GetAsync(created.Id);
             recipe.CurrentVersionNumber.ShouldBe(4); // 1 (oluşturma) + 3 yapısal güncelleme
 
-            var versions = await _recipeAppService.GetVersionListAsync(created.Id);
+            var versions = await GetClosedVersionsAsync(created.Id);
             versions.Count.ShouldBe(3);
         });
     }
