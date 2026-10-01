@@ -215,6 +215,15 @@
   her forwarded başlığa güvenilir (host spoofing).
 - **Parola sıfırlama atomik değil:** `RemovePassword` + `AddPassword` çifti, zayıf parolada
   kullanıcıyı parolasız bırakır.
+- **Bir korumanın hedeflediği adres ile ucun adresi AYRI sabitlerden geliyorsa koruma sessizce
+  hedefini ıskalar.** "Onboarding davetleri için ayrı kota" `OnboardingEnforcementPolicy.OnboardingPath`
+  (`/app/onboarding`, wizard) önekine bağlıydı; davet linki ise `OnboardingInviteLinkBuilder.PathPrefix`
+  (`/onboarding`) ile üretiliyor. Kota aylarca wizard sayfasına uygulandı, davet ucu kotasız kaldı —
+  build, testler ve kod yorumu ("davetler için kota") hepsi doğru görünüyordu (REST-332). Bir adrese
+  koruma bağlarken öneki, o adresi ÜRETEN sabitten al; kota kararı artık `WebRateLimitPolicy`'de ve
+  `WebRateLimitPolicy_Tests`'te sabit. Yerelde gözlerken iki tuzak daha: kota IP başınadır ve host
+  adları arasında ortaktır (önceki denemeler pencereyi tüketir, 62 sn bekle); bilinmeyen kiracı
+  host'u sayfaya hiç ulaşmadan 404 döner (kiracı adını `AbpTenants`'tan al).
 
 ## Senkron, replay ve replikasyon
 

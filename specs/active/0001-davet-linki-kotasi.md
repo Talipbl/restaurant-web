@@ -56,6 +56,28 @@ kazanım, anonim bir ucun sınırsız istekle (veritabanı sorgusu ve log satır
 4. İş kaydı ve dal `REST-332`'dir.
 5. Onboarding zorlama testinin "davet yolu muafiyet listesinde değil" davranışını sabitlemesi onaylandı (PB-5).
 
+## Observations (plan adım 3 — 2026-10-01, `REST-332` @ `c889752`)
+
+Ortam: `dotnet run --no-build --launch-profile Restaurant.Web` (Development, yerel SQL Server
+`RestaurantWeb`), kiracı host'u `yildiz-restoran.localhost:44361`, istemci `curl -k`, istemci IP `::1`.
+
+```
+$ for i in 1..11: curl -k -s -o /dev/null -w '%{http_code}' https://yildiz-restoran.localhost:44361/onboarding/gecersiz-token-$i
+== 17:46:40 temiz pencere
+1:200 2:200 3:200 4:200 5:200 6:200 7:200 8:200 9:200 10:200 11:429
+
+Uygulama logu (aynı aralık):
+  "Geçersiz onboarding davet denemesi" satır sayısı: 10   (Neden: NotIssued, IP: ::1)
+  429 ile biten davet isteği: GET .../onboarding/gecersiz-token-11 - 429
+```
+
+Kota doluyken (17:44:10, önceki denemelerin tükettiği pencere): 11 isteğin 11'i 429, sayfa kodunun
+log satırı 0; aynı anda aynı IP'den `/app/onboarding` → 200, `/api/order/orders` → 401 (429 değil).
+67 sn sonra (17:45:18) davet isteği yeniden işlendi → 200.
+
+Gözlemin kapsamadıkları: geçerli token ile uçtan uca akış denenmedi (dev verisini değiştirir);
+farklı istemci IP'si yerelde denenemedi (testle kanıtlı).
+
 ## Definition of Done
 - [ ] `scripts/check` green
 - [ ] Independent review done; real findings fixed, noise rejected with written rationale

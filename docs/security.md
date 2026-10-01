@@ -16,6 +16,10 @@
 - Normalizasyon uygulamada yapılır (`ToUpperInvariant`); ham SQL'de literal kullanılır.
 - `ForwardedHeaders` güven listeleri temizlenip boş bırakılmaz (host spoofing).
 - Antiforgery: header `RequestVerificationToken`; bearer token filtreyi atlar.
+- İstek kotası kararı (hangi adres hangi kotaya düşer) `WebRateLimitPolicy`'dedir
+  (`Restaurant.Shared.AspNetCore`): davet linki ve wizard IP başına 10/dk, iş API'leri 120/dk, altyapı
+  uçları kotasız. Yeni bir anonim uç ya da yeni bir iş modülü öneki eklerken burada sınıflandır ve
+  `WebRateLimitPolicy_Tests`'e ekle; listede olmayan yol kotasızdır.
 
 ## AuthN / AuthZ
 - **Kiracıya sızıntı = P0.** Kiracı veya şube sınırını delen her bulgu özellik işinden önce düzeltilir.
