@@ -1,7 +1,8 @@
 # Git
 
 ## Branching
-- Dal adı **Jira anahtarıdır**: `REST-340`, `FED-160`. Ana dal `master`'dır.
+- Dal adı **Jira anahtarıdır**: `REST-340`, `FED-160`. Entegrasyon dalı `development`'tır: iş dalları
+  ondan açılır ve PR'lar ona açılır. (`master` GitHub'da varsayılan dal olarak durur ama güncel değildir.)
 - **No branch without a spec** — iş kaydı (Jira) ve spec birlikte yürür; spec dosyasında dal adı geçmez.
 - Önemsiz değişiklik ve bug fix de kendi Jira anahtarının dalında yapılır.
 - Kirli çalışma ağacında güvenli dal değişimi mümkün değilse değişiklik yapma, uyumsuzluğu raporla.
@@ -16,7 +17,7 @@
 - İlgisiz dosya düzenlenmez ve stage edilmez; çalışma ağacındaki kullanıcı değişiklikleri korunur.
 
 ## Forbidden
-- Direct commits to the default branch (`master`).
+- Direct commits to the integration branch (`development`) or to `master`.
 - Force push, history rewriting on shared branches. Undo = `git revert` (see recovery R-11).
 - `git stash`: commit edilmemiş çalışmayı sessizce kaldırır. Baseline karşılaştırması için sırasıyla
   stack trace → `git diff` / `git log -p` → gerekirse `git worktree add` ile ayrı klasör.

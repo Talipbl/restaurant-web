@@ -168,7 +168,8 @@ Hüküm: iki kod düzeltmesi doğru ve asgari; hiçbir assert zayıflatılmadı;
   `./scripts/check` çalışıyor ve beklendiği gibi ilk kırmızı adımda duruyor (`test-recipe`, 98 sn).
   `scripts/doctor`: 0 FAIL, 0 WARN.
 - `.github/workflows/check.yml` taslağı: `doctor --strict` (ubuntu) ve `scripts/check` (windows, .NET 10);
-  PR'da ve `master`'a push'ta çalışır. CI'da henüz denenmedi.
+  PR'da ve `development`'a push'ta çalışır. CI'da henüz denenmedi. (İlk yazımda `master` denmişti;
+  fiilî entegrasyon dalı `development` olduğu için 2026-10-01'de düzeltildi.)
 
 Kırmızı 16 testin kök nedenleri (kod okunarak; düzeltme yapılmadı):
 
