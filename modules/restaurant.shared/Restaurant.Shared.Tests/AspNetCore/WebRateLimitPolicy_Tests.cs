@@ -58,6 +58,13 @@ public class WebRateLimitPolicy_Tests
         WebRateLimitPolicy.Classify("GET", path).ShouldBe(WebRateLimitScope.OnboardingWizard);
     }
 
+    /// <summary>
+    /// KARAKTERİZASYON: bu test önek LİSTESİNİ sabitler, gerçek rotaları değil. Listedeki
+    /// "/api/product" ve "/api/recipe" önekleri segment sınırı yüzünden gerçek rotalarla
+    /// ("api/products", "api/recipes") eşleşmez; onlar ve başka uçlar bugün kotasızdır (tam liste:
+    /// docs/security.md "Input and output"). Bu, REST-332 incelemesinde bulunan ayrı bir açıktır ve
+    /// kendi spec'ini bekler; burada bilerek "doğru davranış" diye sabitlenmedi.
+    /// </summary>
     [Theory]
     [InlineData("/api/order/orders")]
     [InlineData("/api/product/products")]

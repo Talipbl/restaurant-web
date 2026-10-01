@@ -53,7 +53,8 @@ public static class WebRateLimitPolicy
         }
 
         // bkz. REST-332: davet kotası, linkin gerçekten tüketildiği adrese uygulanır. Önek, linki
-        // üreten sabitin kendisidir; kota ile uç adresi bir daha birbirinden kopmasın.
+        // ÜRETEN sabitle aynıdır. Sayfanın kendi rotası (OnboardingInvite.cshtml, @page) hâlâ ayrı bir
+        // yazıdır; o değişirse bu sabit de değişmeli.
         if (path.StartsWithSegments(OnboardingInviteLinkBuilder.PathPrefix))
         {
             return WebRateLimitScope.OnboardingInvite;
@@ -117,6 +118,8 @@ public static class WebRateLimitPolicy
     // ABP/OpenIddict altyapı endpoint'leri (ör. /api/abp, /connect, Swagger ve health)
     // uygulama servislerinin API kotasını tüketmez. Yeni bir iş modülü eklendiğinde bu
     // listeye route öneki de eklenmelidir.
+    // DİKKAT: liste eksiktir ve "/api/product", "/api/recipe" önekleri gerçek rotalarla
+    // ("api/products", "api/recipes") eşleşmez; güncel durum docs/security.md "Input & output".
     private static bool IsExposedApplicationServiceRequest(PathString path) =>
         path.StartsWithSegments("/api/order")
         || path.StartsWithSegments("/api/product")

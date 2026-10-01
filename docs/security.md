@@ -17,9 +17,17 @@
 - `ForwardedHeaders` güven listeleri temizlenip boş bırakılmaz (host spoofing).
 - Antiforgery: header `RequestVerificationToken`; bearer token filtreyi atlar.
 - İstek kotası kararı (hangi adres hangi kotaya düşer) `WebRateLimitPolicy`'dedir
-  (`Restaurant.Shared.AspNetCore`): davet linki ve wizard IP başına 10/dk, iş API'leri 120/dk, altyapı
-  uçları kotasız. Yeni bir anonim uç ya da yeni bir iş modülü öneki eklerken burada sınıflandır ve
-  `WebRateLimitPolicy_Tests`'e ekle; listede olmayan yol kotasızdır.
+  (`Restaurant.Shared.AspNetCore`): davet linki ve wizard IP başına 10/dk; önek listesindeki iş API'leri
+  120/dk; listede olmayan her yol kotasızdır. **Liste eksiktir:** fiilen yalnız `api/order`,
+  `api/inventory` ve `api/shared` sınırlıdır; `api/products`, `api/recipes`, `api/menus`,
+  `api/campaigns`, `api/modifier-groups`, `api/devices`, `api/sync`, `api/host`, `api/order-admin` ve
+  `api/onboarding` kotasızdır (REST-332 incelemesi; düzeltmesi ayrı iş). Yeni bir anonim uç ya da modül
+  öneki eklerken burada sınıflandır ve `WebRateLimitPolicy_Tests`'e ekle.
+- Kota anahtarı istemci IP'sidir (`RemoteIpAddress`). Uygulamaya loopback dışı bir adresten bağlanan
+  vekil sunucu (ayrı makine ya da ayrı konteyner) `App:KnownProxies` / `App:KnownNetworks`'e
+  yazılmamışsa bütün istemciler vekilin IP'siyle tek sayacı paylaşır: tek bir istemci herkesin kotasını
+  tüketebilir. İki liste de boşken yalnız loopback'ten gelen vekile güvenilir. Kota eklenen her uç bu
+  ayara bağımlıdır.
 
 ## AuthN / AuthZ
 - **Kiracıya sızıntı = P0.** Kiracı veya şube sınırını delen her bulgu özellik işinden önce düzeltilir.
