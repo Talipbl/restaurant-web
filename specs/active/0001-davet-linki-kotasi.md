@@ -17,28 +17,28 @@ kazanım, anonim bir ucun sınırsız istekle (veritabanı sorgusu ve log satır
 önlemektir. Kota değerleri ve token doğrulama mantığı değiştirilmez.
 
 ## Changed behavior
-- [ ] CB-1 — Aynı IP adresinden bir dakikalık pencere içinde davet linki adresine gelen ilk 10 istek
+- [x] CB-1 — Aynı IP adresinden bir dakikalık pencere içinde davet linki adresine gelen ilk 10 istek
   işlenir; 11. ve sonraki istekler, token geçerli olsun olmasın, 429 (Too Many Requests) ile reddedilir.
-- [ ] CB-2 — Pencere dolduktan sonra aynı adresten gelen istek yeniden işlenir.
-- [ ] CB-3 — Kota IP başınadır: bir adresin kotasını doldurması, başka bir adresten gelen davet
+- [x] CB-2 — Pencere dolduktan sonra aynı adresten gelen istek yeniden işlenir.
+- [x] CB-3 — Kota IP başınadır: bir adresin kotasını doldurması, başka bir adresten gelen davet
   isteğinin işlenmesini engellemez.
-- [ ] CB-4 — Kota yüzünden reddedilen istek daveti harcamaz: reddedilen istekte kullanılan geçerli
+- [x] CB-4 — Kota yüzünden reddedilen istek daveti harcamaz: reddedilen istekte kullanılan geçerli
   token, pencere dolduktan sonra hâlâ bir kez kullanılabilir.
-- [ ] CB-5 — Davet kotası kendi sayacını kullanır: wizard sayfasına ya da iş API'lerine yapılan
+- [x] CB-5 — Davet kotası kendi sayacını kullanır: wizard sayfasına ya da iş API'lerine yapılan
   istekler davet kotasını tüketmez, davet istekleri de onların kotasını tüketmez.
-- [ ] CB-6 — Davet adresi (`/onboarding`) ve altındaki her yol kotaya girer; eşleşme büyük/küçük
+- [x] CB-6 — Davet adresi (`/onboarding`) ve altındaki her yol kotaya girer; eşleşme büyük/küçük
   harfe duyarsızdır ve segment sınırına saygı duyar (`/ONBOARDING/x` girer, `/onboardingx` girmez).
 
 ## Preserved behavior
-- [ ] PB-1 — Kota altında geçerli token ile davet akışı bugünkü gibi çalışır: token harcanır,
+- [x] PB-1 — Kota altında geçerli token ile davet akışı bugünkü gibi çalışır: token harcanır,
   yönetici oturumu açılır ve kullanıcı wizard'a yönlendirilir.
 - [ ] PB-2 — Kota altında geçersiz, süresi dolmuş ya da kullanılmış token bugünkü tek tip hata
   mesajını gösterir; gerçek neden yalnız loga yazılır.
-- [ ] PB-3 — İş API'lerinin IP başına dakikada 120 istek kotası değişmez; altyapı uçları
+- [x] PB-3 — İş API'lerinin IP başına dakikada 120 istek kotası değişmez; altyapı uçları
   (kimlik, yapılandırma, sağlık, Swagger) ve CORS ön istekleri kotasız kalır.
-- [ ] PB-4 — Wizard sayfası adresindeki (`/app/onboarding`) mevcut dakikada 10 istek kotası bu
+- [x] PB-4 — Wizard sayfası adresindeki (`/app/onboarding`) mevcut dakikada 10 istek kotası bu
   değişiklikte olduğu gibi kalır.
-- [ ] PB-5 — Onboarding zorlama politikasının muaf yol listesi değişmez
+- [x] PB-5 — Onboarding zorlama politikasının muaf yol listesi değişmez
   (`OnboardingEnforcementPolicy_Tests` yeşil kalır); davet yolu muafiyet listesinde değildir.
 
 ## Out of scope
@@ -106,15 +106,15 @@ taşıması davranışça eşdeğer, engelleyici kod hatası yok. Ayıklama: Tal
 | B4 | Kod yorumu "kota ile uç adresi kopmaz" diyordu; sayfanın rotası hâlâ ayrı bir yazı | real | Yorum daraltıldı |
 | B5 | Yol haritası planın dosya listesinde yoktu; plan adım 3 ve 4 tek commit'te | real | Plana sapma notu, yol haritası düzeltildi |
 | B6 | İstek başına gereksiz nesne ayırma (ölçülmedi) | noise | Etkisi ihmal edilebilir; ölçüm olmadan değişiklik yapılmaz (R-12) |
-| B7 | 429 yanıtı gövdesiz ve `Retry-After`'sız | kapsam dışı | Ayrı iş |
-| — | İş API önek listesi gerçek rotaların çoğunu kaçırıyor (`api/products`, `api/recipes`, …) | kapsam dışı | Ayrı spec; `docs/security.md` ve test yorumu gerçeği söyleyecek şekilde düzeltildi |
-| — | `KnownProxies`'te ayrıştırılamayan giriş bütün forwarded başlıklara güven açıyor | kapsam dışı | Ayrı iş |
+| B7 | 429 yanıtı gövdesiz ve `Retry-After`'sız | kapsam dışı | Ayrı iş: REST-335 |
+| — | İş API önek listesi gerçek rotaların çoğunu kaçırıyor (`api/products`, `api/recipes`, …) | kapsam dışı | Ayrı spec: REST-333; `docs/security.md` ve test yorumu gerçeği söyleyecek şekilde düzeltildi |
+| — | `KnownProxies`'te ayrıştırılamayan giriş bütün forwarded başlıklara güven açıyor | kapsam dışı | Ayrı iş: REST-334 |
 
 Düzeltme turunun dar incelemesi (salt okunur alt ajan, 2026-10-01): engelleyici bulgu yok, kod ve
 test değişikliği yalnız yorum. Altı doküman bulgusu: vekil koşulunun iki dokümanda farklı ve eksik
 yazılması (F1), sevk gözleminin geçme ölçütü (F2), test yorumundaki eksik önek listesi (F3), B1'in
-önem derecesi (F5), üretim kodundaki liste yorumu (F6) düzeltildi. F4 (aşağıdaki "ayrı iş" satırlarının
-iş kaydı numarası yok) açık: kayıtlar açılınca buraya yazılır, spec `specs/done/`'a o numaralarla taşınır.
+önem derecesi (F5), üretim kodundaki liste yorumu (F6) düzeltildi. F4 ("ayrı iş" satırlarının iş kaydı
+numarası yoktu) kapandı: REST-333, REST-334 ve REST-335 açıldı ve tabloya yazıldı.
 
 ## Ship condition (B1)
 
@@ -130,11 +130,67 @@ Canlıya almadan önceki gözlem (sorumlu: Talip; sonuç PR açıklamasına yaz�
 
 Bu gözlem henüz yapılmadı; üretim topolojisi bu depodan bilinmiyor.
 
+## Raw observation output (plan adım 3 — kısaltılmamış)
+
+```
+== 17:44:10 ilk parti: 11 istek -> https://yildiz-restoran.localhost:44361/onboarding/gecersiz-token-N
+1:429 2:429 3:429 4:429 5:429 6:429 7:429 8:429 9:429 10:429 11:429
+== ayni pencerede wizard sayfasi (/app/onboarding): 200   is API'si (/api/order/orders): 401
+== log: bu parti icin 'Gecersiz onboarding davet denemesi' satirlari: 0
+== log: 429 ile biten davet istekleri: gecersiz-token-1 ... gecersiz-token-11 (11 satır)
+== 17:45:18 pencere doldu (67 sn sonra): 200
+== 17:46:40 temiz pencere: 11 istek -> https://yildiz-restoran.localhost:44361/onboarding/gecersiz-token-N
+1:200 2:200 3:200 4:200 5:200 6:200 7:200 8:200 9:200 10:200 11:429
+== log: 'Gecersiz onboarding davet denemesi' satir sayisi: 10
+[17:46:40 WRN] Geçersiz onboarding davet denemesi. Kiracı: <id>, Neden: NotIssued, IP: ::1
+[17:46:41 WRN] Geçersiz onboarding davet denemesi. Kiracı: <id>, Neden: NotIssued, IP: ::1
+== log: 429 ile biten davet istekleri:
+GET https://yildiz-restoran.localhost:44361/onboarding/gecersiz-token-11 - 429
+```
+
+17:44:10 partisinde bütün istekler 429 aldı, çünkü kota IP başınadır ve aynı dakika içinde başka bir
+host adına (17:43:42, `talip.localhost`, bilinmeyen kiracı → 404) yapılan 10 istek pencereyi tüketmişti.
+Her istek `curl -k -s -o /dev/null -w '%{http_code}' <adres>` ile atıldı; log satırları uygulamanın
+konsol çıktısından `grep` ile sayıldı. Ham loglar depoda değildir (geçici dizinde).
+
+## Criterion ↔ evidence (VERIFY — 2026-10-01, QA alt ajanı, HEAD `bba25f5`)
+
+`./scripts/check` bu ağaçta: **CHECK GREEN (13 steps)** — 2305 geçti, 1 atlandı (önceden de atlanan,
+bu dalda değişmemiş bir test), 0 başarısız. Adı geçen testler ayrıca çalıştırıldı: 82/82.
+Testler `WebRateLimitPolicy_Tests` içindedir (aksi yazılmadıkça).
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| CB-1 | `Invite_Link_Should_Allow_Ten_Requests_Per_Ip_Then_Reject`, `Invite_Quota_Should_Be_Ten_Per_Minute_Without_Queueing` · gözlem 17:46:40: `1:200 … 10:200 11:429`, log 10 satır | kanıtlı (test); HTTP 429 ve host bağlantısı yalnız gözlem; geçerli token ile gözlenmedi |
+| CB-2 | Test yalnız `Window == 1 dk` ayarını doğrular · gözlem: 17:44:10'da 11/11 → 429, 67 sn sonra 17:45:18 → 200 | kanıtlı (gözlem) — zayıf; plan onayında kabul edildi (risk 5) |
+| CB-3 | `Invite_Quota_Should_Be_Per_Ip` | kanıtlı (test); gerçek HTTP'de iki farklı IP gözlenmedi (B1'e bağlı) |
+| CB-4 | Test ve geçerli token gözlemi yok. Dolaylı: reddedilen 11 istek için sayfa log satırı 0; `ConsumeAsync`'in tek çağrı yeri sayfa; sayfa ve token kodu diff'te yok; `UseRateLimiter` uç yürütmesinden önce | dolaylı — kabul edildi (Talip, 2026-10-01, B2) |
+| CB-5 | `Invite_Wizard_And_Api_Should_Not_Consume_Each_Others_Quota`, `Exhausted_Invite_Quota_Should_Not_Block_Wizard_Or_Api`, `Each_Scope_Should_Have_Its_Own_Counter_Per_Ip` · gözlem: kota doluyken wizard 200, API 401 | kanıtlı (test) |
+| CB-6 | `Invite_Link_Should_Fall_Into_The_Invite_Quota` (5 yol), `Invite_Quota_Should_Respect_Segment_Boundaries` (4 yol) | kanıtlı (test) |
+| PB-1 | Uçtan uca akışın testi ve gözlemi yok. Dolaylı: sayfa ve token kodu diff'te yok; `OnboardingInvite_Tests` 13/13 ve `OnboardingTokenManager_Tests` 16/16 (yönetici düzeyi); kota altındaki istek izin alır | dolaylı — kabul edildi (Talip, 2026-10-01, B2) |
+| PB-2 | Gözlem: iki farklı hiç üretilmemiş token → 200, hata bloğu bayt bayt aynı. Süresi dolmuş ve kullanılmış token sayfa düzeyinde gözlenmedi (yönetici testleri `Expired` / `AlreadyConsumed` döndürür, sayfa `!= Valid` için tek dala düşer — kod okuması) | kanıtlı (gözlem) yalnız "geçersiz" çeşidi; diğer iki çeşit **KANITSIZ — karar bekliyor** |
+| PB-3 | `Api_Quota_Should_Be_One_Hundred_Twenty_Per_Minute_Without_Queueing`, `Api_Should_Allow_One_Hundred_Twenty_Requests_Per_Ip_Then_Reject`, `Application_Api_Should_Fall_Into_The_Api_Quota`, `Infrastructure_And_Pages_Should_Not_Be_Limited`, `Cors_Preflight_Should_Never_Be_Limited`, `Infrastructure_And_Preflight_Should_Never_Be_Rejected` | kanıtlı (test); not: kota fiilen yalnız `api/order`, `api/inventory`, `api/shared` için geçerli (REST-333) |
+| PB-4 | `Wizard_Page_Should_Fall_Into_The_Wizard_Quota`, `Wizard_Quota_Should_Be_Ten_Per_Minute_Without_Queueing`, `Wizard_Should_Allow_Ten_Requests_Per_Ip_Then_Reject`, `Wizard_And_Api_Should_Not_Consume_Each_Others_Quota` | kanıtlı (test) |
+| PB-5 | `OnboardingEnforcementPolicy_Tests` 27/27; `Everything_Else_Should_Be_Blocked("/onboarding")` · politika ve test dosyası diff'te yok | kanıtlı (test); "liste değişmez"in asıl kanıtı diff |
+
+QA'nın boşluk olarak bildirdikleri (yumuşatılmadan):
+
+1. **Host bağlantısının testi yok.** `WebModule`'den `UseRateLimiter` silinse, sırası değişse ya da
+   lambda yanlış yol/IP geçirse bütün testler yeşil kalır; REST-332'nin düzelttiği hatanın uçtan uca
+   kanıtı tek seferlik gözlemdir, regresyon koruması yoktur.
+2. **Sayfa rotası hâlâ ayrı bir yazı** (`@page "/onboarding/{token}"`); değişirse kota yine sessizce
+   hedefini ıskalar ve hiçbir test kırılmaz.
+3. **PB-2'nin süresi dolmuş ve kullanılmış çeşitleri** sayfa düzeyinde kanıtsız; B2 kabulü bunları kapsamıyor.
+4. CB-1 geçerli token ile, CB-3 gerçek HTTP'de iki IP ile gözlenmedi.
+5. Gözlemlerin ham logları depoda değil; QA onları dosyalardan doğrulayamadı.
+6. Build uyarılarında `Scriban 6.3.0` için kritik (NU1904), `AutoMapper` ve `MessagePack` için yüksek
+   önemde güvenlik açığı uyarıları var (bu işin kapsamı dışında; `check` yeşilken duruyorlar).
+
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale
 - [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots)
-- [ ] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
+- [x] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
 - [ ] Spec moved to `specs/done/` (immutable there)
 
 ## Scorecard (pilot — fill at ship)
