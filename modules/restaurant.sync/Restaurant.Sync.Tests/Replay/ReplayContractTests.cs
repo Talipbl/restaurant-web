@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Restaurant.Shared.Sync;
@@ -82,6 +83,55 @@ public class ReplayContractTests
         var cloud = Json("""{"creationTime":"2026-09-06T01:02:03.1234567"}""");
 
         Should.NotThrow(() => SyncReplayRegistry.ValidateResult(source, cloud, new()));
+    }
+
+    // bkz. REST-343 - kutu ödeme zamanını Kind=Local (saat dilimi ekiyle), bulut zarftaki
+    // OccurredAt'ten eksiz yazar. Aynı an; ödemeler alan alan ve tarih toleransıyla karşılaştırılmalı.
+    [Fact]
+    public void Odeme_zamani_saat_dilimi_ekiyle_gelse_de_eslesmeli()
+    {
+        var box = Json("""{"payments":[{"id":"5c82ddd4-550e-482d-b674-58d6a0f76313","type":2,"amount":289.9,"tip":0.0000,"paidAt":"2026-10-03T19:07:37.5252217+03:00","receivedByUserId":"71265e6a-00c8-bebd-c65d-3a23278a9385","cashSessionId":"fceef669-8fc2-e041-34c6-3a241485708b"}]}""");
+        var cloud = Json("""{"payments":[{"id":"5c82ddd4-550e-482d-b674-58d6a0f76313","type":2,"amount":289.9,"tip":0.0000,"paidAt":"2026-10-03T19:07:37.5252217","receivedByUserId":"71265e6a-00c8-bebd-c65d-3a23278a9385","cashSessionId":"fceef669-8fc2-e041-34c6-3a241485708b"}]}""");
+
+        Should.NotThrow(() => SyncReplayRegistry.ValidateResult(box, cloud, new()));
+    }
+
+    // Saat dilimi eki makinenin saat dilimine ÇEVRİLMEZ: bulut UTC'de çalışsa da aynı duvar saati eşleşir.
+    [Fact]
+    public void Tarih_karsilastirmasi_makinenin_saat_dilimine_bagli_olmamali()
+    {
+        var source = Json("""{"openedAt":"2026-10-03T19:07:37.5252217+03:00"}""");
+        var cloud = Json("""{"openedAt":"2026-10-03T19:07:37.5252217"}""");
+
+        Should.NotThrow(() => SyncReplayRegistry.ValidateResult(source, cloud, new()));
+        Should.Throw<BusinessException>(() => SyncReplayRegistry.ValidateResult(
+                source, Json("""{"openedAt":"2026-10-03T16:07:37.5252217"}"""), new()))
+            .Code.ShouldBe(SyncErrorCodes.ReplayResultMismatch);
+    }
+
+    [Theory]
+    [InlineData("amount", "289.8")]
+    [InlineData("type", "1")]
+    [InlineData("tip", "1")]
+    [InlineData("receivedByUserId", "\"00000000-0000-0000-0000-000000000001\"")]
+    [InlineData("cashSessionId", "\"00000000-0000-0000-0000-000000000002\"")]
+    [InlineData("paidAt", "\"2026-10-03T19:08:37.5252217\"")]
+    public void Odeme_alani_farkliysa_uyusmazlik_vermeli(string field, string cloudValue)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["id"] = "\"5c82ddd4-550e-482d-b674-58d6a0f76313\"", ["type"] = "2", ["amount"] = "289.9", ["tip"] = "0",
+            ["paidAt"] = "\"2026-10-03T19:07:37.5252217+03:00\"",
+            ["receivedByUserId"] = "\"71265e6a-00c8-bebd-c65d-3a23278a9385\"",
+            ["cashSessionId"] = "\"fceef669-8fc2-e041-34c6-3a241485708b\""
+        };
+        string Payment(Dictionary<string, string> f) =>
+            "{\"payments\":[{" + string.Join(",", f.Select(kv => $"\"{kv.Key}\":{kv.Value}")) + "}]}";
+        var cloudFields = new Dictionary<string, string>(fields) { [field] = cloudValue };
+
+        Should.Throw<BusinessException>(() => SyncReplayRegistry.ValidateResult(
+                Json(Payment(fields)), Json(Payment(cloudFields)), new()))
+            .Code.ShouldBe(SyncErrorCodes.ReplayResultMismatch);
     }
 
     [Fact]
