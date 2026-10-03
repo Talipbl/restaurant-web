@@ -5,3 +5,6 @@
 # yoksa `sh` satır sonundaki CR'de düşer.
 /scripts/* text eol=lf
 *.sh text eol=lf
+
+# Kutu kurulum paketinin başlatıcıları: cmd LF satır sonunda etiket/blok okumayı bozabilir.
+/etc/branchbox/installer/*.cmd text eol=crlf

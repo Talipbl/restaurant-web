@@ -290,6 +290,15 @@ Test sırasında bulunup düzeltilenler (hepsi testle ya da canlıda doğruland�
 - Şube açılışında ürünlerin o şubede satışa açılması gerekir; yeni şubenin POS'u aksi hâlde boştur.
 - Hesap adları Türkçe Windows'ta da İngilizce çözüldü; SID düzeltmesi bu makinede gerçek bir sorunu sınamadı.
 
+**2026-10-03, yeni temiz VM (Türkçe Windows 11, SQL Express, PS 5.1, ağ Genel profilde) — iki aşamalı
+kurulum paketi (REST-339, spec 0002):** `build-installer.ps1` ile üretilen genel paket yalnız `INSTALL.cmd`
+ile kuruldu; token dosyayla verildi, kutu buluta kaydoldu ve aktifleştirildi; paketle 1.1.0 → 1.1.1 →
+1.1.2 yükseltmesi (soğuk migration 4 dk 41 sn), dolu portta doğrulama düşüşü ve yeniden çalıştırma,
+yarıda kesilen yükseltmenin yeniden çalıştırmayla tamamlanması, `UNINSTALL.cmd` ile onaylı kaldırma.
+Kriter–kanıt tablosu ve testte düzeltilen yedi hata: `specs/active/0002-kutu-kurulum-paketi.md`
+(Evidence). Sınanmayanlar: UAC reddi, bozuk paket dosyasıyla ön kontrol logu, parolalı SQL ile
+tamamlanan kurulum, motorun elle parametreli çalıştırılması.
+
 ---
 
 ## 10. LAN sertifikası (Faz 4)

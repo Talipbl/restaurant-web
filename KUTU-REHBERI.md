@@ -617,12 +617,50 @@ Geliştirmede LAN sertifikası olarak `etc/dev-cert` altındaki mkcert sertifika
 | **Kurulumu yapan hesap** | Yerel yönetici **ve** SQL Server'da `sysadmin` (SQL Express kurulumu, kuranı sysadmin yapar). |
 | **Ağ** | Şube ağı Windows'ta **Özel** profilde olmalı; güvenlik duvarı kuralı Genel profile açılmaz. |
 | **Bulut** | Kutu kaydı ve tek kullanımlık enrollment token (host üretir). |
-| **Release hattı** | İmzalı sürüm paketi (`.zip`) ve imzayı doğrulayan açık anahtar (`<keyId>.pem`). Özel anahtar **asla** kutuya konmaz. Anahtar çifti: [`new-signing-key.ps1`](etc/branchbox/new-signing-key.ps1). |
-| **Ayar dosyası** | Kutuya özel `appsettings.json`, [şablondan](etc/branchbox/branchbox-appsettings.template.json) doldurulur: kiracı, şube, `BoxId`, bulut adresi, SQL bağlantı dizesi. Sır içermez; betik yer tutucu ve boş GUID bırakılmışsa kurulumu başlatmaz. |
+| **Release hattı** | Kurulum paketi (`BranchBox-Installer-<sürüm>.zip` + `.sha256`, bkz. 7.3). İçinde imzalı sürüm paketi ve imzayı doğrulayan açık anahtar (`<keyId>.pem`) vardır. Özel anahtar **asla** kutuya konmaz. Anahtar çifti: [`new-signing-key.ps1`](etc/branchbox/new-signing-key.ps1) (tek seferlik). |
+| **Şube ayar dosyası** | `branch-settings.json`, kurulum paketindeki şablondan ([`branch-settings.template.json`](etc/branchbox/installer/branch-settings.template.json)) kutuda doldurulur: kurulum klasörü, LAN portu, kiracı, şube, `BoxId`, bulut adresi, SQL bağlantı dizesi. Sır içermez; yer tutucu ya da boş GUID kalmışsa kurulum ön kontrolde durur. Kutunun `config/appsettings.json`'u bu dosyadan üretilir. |
+
+Kurulum iki aşamadır ve ikisi de komut satırına parametre yazdırmaz: **paketi hazırlamak**
+(release makinesinde tek komut, 7.3) ve **paketi kurmak** (kutuda `INSTALL.cmd`, 7.4). Şubeye özel her
+bilgi şablondan doldurulan ayar dosyasından gelir; her adım numaralı ilerler ve bitince ya da
+düştüğünde sonraki adımı söyler.
 
 ### 7.3 Paketi üretmek
 
-[`build-package.ps1`](etc/branchbox/build-package.ps1) şunları yapar:
+Release makinesinde (PowerShell 7) şablonu bir kez doldurup tek komut çalıştırılır:
+
+```powershell
+Copy-Item ./etc/branchbox/installer-settings.template.json C:\secure\installer-settings.json   # doldurun
+./etc/branchbox/build-installer.ps1 -Settings C:\secure\installer-settings.json
+```
+
+[`build-installer.ps1`](etc/branchbox/build-installer.ps1) dört adımda ilerler:
+
+1. **Ayar doğrulama** (derlemeden önce): yer tutucu, sürüm biçimi, anahtar yolları, açık anahtar
+   dosyasının adı `<keyId>.pem`, açık anahtarın gerçekten açık ve özel anahtarın çifti olması, UI
+   deposu, aynı sürümün paketinin daha önce üretilmemiş olması.
+2. **Sürüm paketi:** aşağıdaki `build-package.ps1` aynen çalışır.
+3. **Kurulum paketi:** başlatıcılar, şablon, sürüm paketi, araçlar, açık anahtar ve betikler bir
+   klasörde toplanır; **özel anahtar taraması** (anahtar uzantılı adlar, metin dosyalarında ve imzalı
+   zip'in içinde PEM başlığı) bir şey bulursa paket oluşturulmaz; her dosyanın özeti
+   `package-contents.sha256`'ya yazılır.
+4. **Zip ve özet:** `BranchBox-Installer-<sürüm>.zip` ve `.zip.sha256`. Son satırlar kutuda yapılacakları
+   sıralar.
+
+Paket **geneldir**: bir sürüm için tek paket bütün şubelere gider; içinde şube bilgisi, token ve
+özel anahtar yoktur.
+
+```text
+BranchBox-Installer-<sürüm>/
+  INSTALL.cmd  UNINSTALL.cmd  README.txt  branch-settings.template.json  package-contents.sha256
+  package/Restaurant.BranchBox-<sürüm>-win-x64.zip     ← imzalı sürüm paketi (filo biçimi)
+  tools/bootstrapper  tools/updater  tools/update-agent
+  keys/<keyId>.pem                                      ← yalnız açık anahtar
+  scripts/install.ps1  uninstall.ps1  common.ps1  install-service.ps1  uninstall-service.ps1
+```
+
+Sürüm paketinin kendisini [`build-package.ps1`](etc/branchbox/build-package.ps1) üretir (filo
+güncellemesine yüklenen paket budur; tek başına da çalıştırılabilir):
 
 1. React arayüzünü (`restaurant-web-ui` deposu) **`npm run build:box` ile** derler ve pakete koyar.
 2. Kutu uygulamasını, Updater'ı, Bootstrapper'ı ve UpdateAgent'ı `win-x64` için
@@ -644,7 +682,33 @@ MSBuild özelliği geçen bu tür komutları PowerShell'de çalıştır (Git Bas
 
 ### 7.4 Kurulum betiği adım adım
 
-Yönetici yetkili PowerShell'de:
+**Kutuda (önerilen yol):**
+
+1. Zip'i kutuya taşıyın, özetini `.sha256` dosyasıyla karşılaştırın, açın.
+2. `branch-settings.template.json`'ı `branch-settings.json` adıyla kopyalayıp doldurun. Token varsa aynı
+   klasöre `enrollment-token.txt` adıyla koyun (isteğe bağlı).
+3. `INSTALL.cmd`'ye çift tıklayın. Yönetici değilseniz Windows izin ister. Betik çalıştırma izni yalnız bu
+   işlem için verilir; makinenin çalıştırma ilkesi değişmez.
+
+[`install.ps1`](etc/branchbox/installer/install.ps1) altı adımda ilerler ve bütün çıktıyı paket klasöründe
+`install-<tarih>.log`'a da yazar:
+
+| Adım | Ne yapar |
+| --- | --- |
+| 1. Ön kontrol | **Sisteme dokunmaz**, bütün sorunları birlikte listeler: yönetici, 64 bit, ayar dosyası kuralları, paket dosyalarının özeti, sürüm paketinin imzası, SQL bağlantısı ve `sysadmin`. Uyarı (durdurmaz): ağ Genel profilde, BitLocker kapalı, şube ayarı kurulu ayardan farklı. |
+| 2. Kutu ayarı | `config/appsettings.json` içeriği üretilir (Installation bölümü çıkar, Kestrel ucu Installation:LanPort'tan eklenir). Geçici dosya iş bitince silinir. |
+| 3. Kurulum | Aşağıdaki motor (`install-service.ps1`) ayrı bir süreçte çalışır; çıktısı ekrana ve loga gider. |
+| 4. Token | Token kutuya kopyalandıysa paket klasöründeki kaynak silinir; kimlik zaten varsa kullanılmaz ve silinmez. |
+| 5. Doğrulama | İki servis çalışıyor, `/health` `Healthy`/`Degraded`, güvenlik duvarı kuralı etkin. |
+| 6. Sonraki adım | Kimlik/token durumuna göre: token üret-koy-yeniden çalıştır · bulutta `Enrolled`'ı bekle · kutu zaten kayıtlı. Terminal adresi. |
+
+Düşen adım; sebebini, bakılacak yeri, **dokunulmayacakları** (`state/update-maintenance.json`,
+`identity/`) ve yeniden çalıştırmanın güvenli olup olmadığını yazar. Bağlantı dizesi hiçbir çıktıya
+ve loga yazılmaz (SQL kimliğinde parola taşır). Kaldırma: `UNINSTALL.cmd` (onay ister, aşağıdaki
+güvenli kaldırmayı yapar).
+
+**Motor: `install-service.ps1` (doğrudan kullanım).** `INSTALL.cmd` bu betiği çağırır; parametreli
+kullanımı da korunur. Yönetici yetkili PowerShell'de:
 
 ```powershell
 ./etc/branchbox/install-service.ps1 `
@@ -661,6 +725,8 @@ Yönetici yetkili PowerShell'de:
 
 0. Ayar dosyasını doğrular (kurulu olan varsa onu): yer tutucu, boş/geçersiz `TenantId`,
    `OrganizationUnitId`, `BoxId`, HTTPS olmayan bulut adresi, eksik bağlantı dizesi, sır anahtarı.
+   Kurallar `INSTALL.cmd`'nin ön kontrolüyle paylaşılır ([`common.ps1`](etc/branchbox/installer/common.ps1));
+   betik bu dosyayı yanında (pakette) ya da `installer/` altında (depoda) bulamazsa çalışmaz.
 1. Kurulum klasörlerini oluşturur (4.4'teki yerleşim).
 2. Çalışan servisleri durdurur.
 3. `tools/` altına Bootstrapper, Updater ve UpdateAgent'ı kopyalar.
@@ -712,6 +778,8 @@ Servis başlar → Bootstrapper → Kutu uygulaması açılır
 ```
 
 ### 7.6 Kontrol listesi
+
+İlk üç kontrolü `INSTALL.cmd`'nin 5. adımı kendisi yapar; motoru doğrudan kullandıysanız elle:
 
 ```powershell
 Get-Service "Restaurant BranchBox", "Restaurant BranchBox UpdateAgent"   # ikisi de Running

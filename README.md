@@ -199,6 +199,23 @@ pending migrations, startup fails deliberately: run the signed-package updater s
 writes, back up the database and roll back on failure. For a local development database, the
 explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migrate-database`.
 
+**Field installation is two stages** (see `KUTU-REHBERI.md` §7): the release machine prepares one
+generic install package per version, and the box installs it with a double-click. Neither stage
+takes branch data on the command line; it comes from settings files filled from templates.
+
+```powershell
+# Stage 1 (release machine, PowerShell 7): fill the template once, then one command produces
+# artifacts/branchbox-installer/BranchBox-Installer-<version>.zip and its .sha256.
+Copy-Item ./etc/branchbox/installer-settings.template.json C:\secure\installer-settings.json
+./etc/branchbox/build-installer.ps1 -Settings C:\secure\installer-settings.json
+
+# Stage 2 (box): extract the zip, copy branch-settings.template.json to branch-settings.json and fill
+# it (optionally drop enrollment-token.txt next to it), then double-click INSTALL.cmd. UNINSTALL.cmd
+# uninstalls after confirmation.
+```
+
+The commands below are the engine those two stages use; they remain usable on their own.
+
 ```powershell
 # One-time release-key creation (PowerShell 7, no openssl). Writes production-2026.private.pem
 # (release environment only) and production-2026.pem (public key for boxes and the cloud).
@@ -219,7 +236,8 @@ explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migr
 Run the initial installation from an elevated PowerShell prompt (Windows PowerShell 5.1 is enough)
 by an account that is also `sysadmin` on the local SQL Server. Fill the box configuration from
 `etc/branchbox/branchbox-appsettings.template.json`; the installer refuses placeholders and empty
-IDs. Before the first `apply` it runs `Updater provision-database` (creates the database, Windows
+IDs (rules shared with `INSTALL.cmd` in `etc/branchbox/installer/common.ps1`, which must stay next to the
+script). Before the first `apply` it runs `Updater provision-database` (creates the database, Windows
 logins for LocalService/LocalSystem as `db_owner`, `dbcreator` for the agent, and SQL Server
 write access to `backups/`) and opens the LAN port in the firewall for Domain/Private profiles.
 A box without any LAN certificate generates a self-signed bootstrap pair under

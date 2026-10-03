@@ -369,6 +369,27 @@
   yaşandı); `$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath` kullan.
   `etc/branchbox/install-service.ps1`/`uninstall-service.ps1`'e
   dokunduysan BOM'u koru ve iki sürümle `Parser::ParseFile` çalıştır.
+- **Kurulum betiğinde ayar dosyasının içeriği istisna mesajıyla sızar.** Windows PowerShell 5.1'de
+  `ConvertFrom-Json` geçersiz JSON'da hata mesajına dosyanın **tamamını** koyar; SQL kimlik
+  doğrulamalı bağlantı dizesi parolasıyla birlikte konsola ve loga düşer. Ayar okuyan betikte
+  ayrıştırma hatasının metnini gösterme, genel bir mesaj ver (emsal: `installer/install.ps1`). Sık
+  sebep yolda tek ters bölüdür (`C:\ProgramData` geçersiz JSON'dur).
+- **Özel anahtarı adla aramak self-contained paketi reddeder.** `*private*` kalıbı .NET'in kendi
+  `System.Private.CoreLib.dll` vb. dosyalarına uyar; PEM başlığını ikili dosyada aramak da yanlış
+  alarm üretir. Adı yalnız anahtar uzantılarında, başlığı metin dosyalarında ve imzalı zip'in
+  girdilerinde ara (`Get-OzelAnahtarSizintisi`, `installer/common.ps1`).
+- **PowerShell'de `SqlConnectionStringBuilder` özelliğine nokta ile atama yapılamaz.** Builder bir
+  sözlüktür (`IDictionary`); `$b.InitialCatalog = "master"` özelliğe değil `"InitialCatalog"` adlı
+  anahtara yazar ve "anahtar sözcük desteklenmiyor" ile düşer. Okuma (`$b.DataSource`) çalıştığı
+  için okuma testleri yeşil kalır (VM'de yaşandı). Yalnız indeksleyici kullan:
+  `$b["Initial Catalog"] = "master"`. Aynı sebeple .NET metodundan fırlayan istisna
+  `MethodInvocationException` sarılı gelir; `$_.Exception -is [SqlException]` hep false'tur, zinciri
+  `InnerException` ile aç (`Get-BaglantiHataMesaji`, `installer/common.ps1`).
+- **5.1'de boş JSON nesnesi koşulda false sayılır.** `"Kestrel": {}` iken `if ($ayar.Kestrel)` geçmez;
+  bir bölümün varlığını `$ayar.PSObject.Properties.Name -contains "Kestrel"` ile sına.
+- **5.1'de dış programın çıktısı `Start-Transcript`'e düşmez; `2>&1` ise `Stop` altında ilk stderr
+  satırında betiği keser.** Alt betiği ayrı `powershell.exe -File` sürecinde çalıştırıp çıktısını
+  satır satır loga yaz ve çağrı süresince `$ErrorActionPreference = "Continue"` yap (emsal: `install.ps1`).
 - **İlk kurulumda kutunun SQL login'i ve TLS sertifikası yoktur; ikisi de updater health'ini düşürür.**
   Kutu `LocalService`, agent `LocalSystem` olarak bağlanır ve SQL Server'da varsayılan login'leri
   yoktur; geliştirme makinesinde süreç kullanıcının kendi kimliğiyle koştuğu için görünmez.
