@@ -295,7 +295,7 @@ kurulum paketi (REST-339, spec 0002):** `build-installer.ps1` ile üretilen gene
 ile kuruldu; token dosyayla verildi, kutu buluta kaydoldu ve aktifleştirildi; paketle 1.1.0 → 1.1.1 →
 1.1.2 yükseltmesi (soğuk migration 4 dk 41 sn), dolu portta doğrulama düşüşü ve yeniden çalıştırma,
 yarıda kesilen yükseltmenin yeniden çalıştırmayla tamamlanması, `UNINSTALL.cmd` ile onaylı kaldırma.
-Kriter–kanıt tablosu ve testte düzeltilen yedi hata: `specs/active/0002-kutu-kurulum-paketi.md`
+Kriter–kanıt tablosu ve testte düzeltilen yedi hata: `specs/done/0002-kutu-kurulum-paketi.md`
 (Evidence). Sınanmayanlar: UAC reddi, bozuk paket dosyasıyla ön kontrol logu, parolalı SQL ile
 tamamlanan kurulum, motorun elle parametreli çalıştırılması.
 

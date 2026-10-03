@@ -1,8 +1,10 @@
 # Spec 0002 — Kutu kurulum paketi
 <!-- Content in the document language from AGENTS.md; headings, labels and Status values stay English (protocol). -->
 
-- Status: In progress
-  <!-- Talip, 2026-10-03 (ANALYZE kapısı). -->
+- Status: Shipped
+  <!-- Talip'in açık onayıyla kapatıldı, 2026-10-03. Commit'ler `d243a50` (REST-339) ve `559655a`
+       (REST-343), dal `REST-339`; PR açılmadı. Bağımsız inceleme ve QA doğrulaması YAPILMADAN
+       kapatıldı (kullanıcı kararı) — DoD'deki açık maddelere bakın. -->
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Source: REST-339 (epic REST-338 [E7]; dal `REST-339`, `development`'tan)
@@ -188,12 +190,16 @@ denenmedi (kullanıcı kararıyla test kapatıldı, 2026-10-03). UI deposu `deve
 derlenmiyor — test paketleri `673fd82`'den üretildi. `isCloudConnected` yanlış raporlama (Eylül'den açık).
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale
-- [ ] Docs / ADRs updated if behavior or architecture changed (KUTU-REHBERI §7, README, runbook §9)
-- [ ] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [ ] Every acceptance criterion mapped to proof — **kısmen**: 19 kriterin 16'sı kanıtlı; AC-6, AC-9'un
+  olumsuz yolu, AC-17a'nın başarılı yolu ve AC-19'un elle çalıştırılması kanıtsız (Evidence bölümü).
+  Dosya ve JSON anahtarı adlandırması (İngilizce) yalnız yerelde sınandı, VM'de yeniden kurulmadı.
+- [ ] `scripts/check` green — **son çalıştırma `build-web` adımında kırmızı**; çalışan bulutun dosya
+  kilidi olduğu varsayılıyor, doğrulanmadı. Daha önceki iki çalıştırma yeşildi.
+- [ ] Independent review done — **yapılmadı** (kullanıcı kararıyla atlandı).
+- [x] Docs / ADRs updated (KUTU-REHBERI §7, README, runbook §9, docs/pitfalls.md)
+- [x] Learning pass done: docs/pitfalls.md'ye PS 5.1 tuzakları (JSON hata metni sızıntısı,
+  `*private*` kalıbı, boş nesne, transcript/stderr, SqlConnectionStringBuilder sözlük ataması) eklendi.
+- [x] Spec moved to `specs/done/`
 
 ## Clarify decisions (2026-10-03, Talip — önerilerin tamamı onaylandı)
 1. Kurulum paketi **geneldir** (sürüm başına bir paket); şube bilgisi kurulumda ayar dosyasından
@@ -212,8 +218,9 @@ derlenmiyor — test paketleri `673fd82`'den üretildi. `isCloudConnected` yanl�
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 2 (öz eleştiri açıkları, adlandırma) |
+| Fix rounds | 7 paket sürümü; VM testinde kendi kodunda 9 hata düzeltildi (zip iç içe, `*private*` taraması, SQL sözlük ataması, hata metni gizleme, kullanılmayan bağlantı dizesinin sınanması, null karşılaştırma, belirsiz "farklı" uyarısı, servis durdu uyarısı, `→` kodlaması) |
+| Review findings: real / noise | inceleme yapılmadı |
+| Regressions introduced | bilinmiyor (inceleme/QA yok) |
+| Bugs escaped to production | 0 (sahaya çıkmadı) |
+| Yan bulgular | REST-340, REST-341, REST-342, REST-343 (düzeltildi), release blob sağlayıcısı (öneri kartı) |
