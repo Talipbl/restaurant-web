@@ -47,40 +47,22 @@ $administratorsSid = New-Object System.Security.Principal.SecurityIdentifier("S-
 # Kutu yanlış kiracı/şube kimliğiyle ya da boş BoxId ile açılırsa hata servis başladıktan sonra, olay
 # günlüğünde görünür ve updater kurulumu "sağlıksız" diye geri alır. Şablondaki yer tutucular burada
 # yakalanır. Doğrulanan, kurulumda ETKİN olacak dosyadır: var olan config/appsettings.json korunur.
+# Kurallar tek kopyadır (common.ps1, kurulum paketinin ön kontrolüyle paylaşılır): depoda installer/
+# alt klasöründe, kurulum paketinde bu betiğin yanında durur.
+$ortakBetik = @((Join-Path $PSScriptRoot "common.ps1"), (Join-Path $PSScriptRoot "installer/common.ps1")) |
+    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+    Select-Object -First 1
+if (-not $ortakBetik) { throw "common.ps1 bulunamadı; betik depodaki ya da kurulum paketindeki yerinden çalıştırılmalıdır." }
+. $ortakBetik
+
 function Assert-BranchBoxConfiguration {
     param([Parameter(Mandatory = $true)][string]$Path)
 
     $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-    if ($raw -match "<[^>]+>") {
-        throw "Yapılandırmada doldurulmamış yer tutucu var ($($Matches[0])): $Path"
-    }
-
     $configuration = $raw | ConvertFrom-Json
-    $box = $configuration.BranchBox
-    if (-not $box) { throw "BranchBox bölümü yok: $Path" }
-
-    foreach ($name in @("TenantId", "OrganizationUnitId", "BoxId")) {
-        $parsed = [Guid]::Empty
-        if (-not [Guid]::TryParse([string]$box.$name, [ref]$parsed) -or $parsed -eq [Guid]::Empty) {
-            throw "BranchBox:$name geçerli, boş olmayan bir GUID olmalıdır: $Path"
-        }
-    }
-
-    if ($box.CloudAgent -and $box.CloudAgent.Enabled -eq $true) {
-        $cloudUri = $null
-        if (-not [Uri]::TryCreate([string]$box.CloudAgent.CloudBaseUrl, [UriKind]::Absolute, [ref]$cloudUri) `
-            -or $cloudUri.Scheme -ne "https") {
-            throw "BranchBox:CloudAgent:CloudBaseUrl mutlak bir HTTPS adresi olmalıdır: $Path"
-        }
-    }
-
-    if (-not $configuration.ConnectionStrings -or [string]::IsNullOrWhiteSpace([string]$configuration.ConnectionStrings.Default)) {
-        throw "ConnectionStrings:Default zorunludur: $Path"
-    }
-
-    # Kimlik sırrı ayar dosyasına YAZILMAZ; tek kaynağı identity/branchbox-identity.json'dır.
-    if ($raw -match '"(Credential|Secret|EnrollmentToken)"\s*:') {
-        throw "Yapılandırma dosyası sır içeremez ($($Matches[1])): $Path"
+    $errors = Get-BranchBoxAyarHatalari -Ham $raw -Ayar $configuration
+    if ($errors.Count -gt 0) {
+        throw "Yapılandırma geçersiz ($Path):`n  - " + ($errors -join "`n  - ")
     }
 }
 
@@ -164,8 +146,10 @@ if ($EnrollmentTokenPath `
     Copy-Item -LiteralPath $EnrollmentTokenPath $installedEnrollmentToken
 }
 if (-not (Test-Path -LiteralPath $installedIdentity) -and -not (Test-Path -LiteralPath $installedEnrollmentToken)) {
+    # Metin iki kullanımı da kapsar: INSTALL.cmd (kurulum paketi) ve bu betiğin doğrudan kullanımı.
     Write-Warning ("Kutunun ne kimliği ne de enrollment token'ı var; kurulum tamamlanır ama kutu buluta " +
-        "kaydolamaz. Token'ı bulutta üretip betiği -EnrollmentTokenPath ile yeniden çalıştırın.")
+        "kaydolamaz. Token'ı bulutta üretip kurulumu token'la yeniden çalıştırın (INSTALL.cmd: paket klasörüne " +
+        "enrollment-token.txt; doğrudan kullanım: -EnrollmentTokenPath).")
 }
 
 # New-EventLog PowerShell 7'de yok; .NET çağrısı iki sürümde de çalışır.
@@ -243,9 +227,10 @@ New-NetFirewallRule -Name $firewallRuleName -DisplayName "Restaurant BranchBox (
 $publicProfiles = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq "Public" })
 if ($publicProfiles.Count -gt 0) {
     $publicAliases = ($publicProfiles | ForEach-Object { $_.InterfaceAlias }) -join ", "
+    $firstPublicAlias = @($publicProfiles)[0].InterfaceAlias
     Write-Warning ("Ağ profili 'Genel' olan bağlantı var: $publicAliases. Güvenlik duvarı kuralı Genel profile " +
-        "açılmadı; terminaller bağlanamaz. Şube ağını Özel yapın: " +
-        "Set-NetConnectionProfile -InterfaceAlias <ad> -NetworkCategory Private")
+        "açılmadı; terminaller bağlanamaz. Şube ağıysa Özel yapın: " +
+        "Set-NetConnectionProfile -InterfaceAlias '$firstPublicAlias' -NetworkCategory Private")
 }
 
 & $updater apply --package $PackagePath --root $InstallRoot --service-name $ServiceName --health-url $HealthUrl.AbsoluteUri

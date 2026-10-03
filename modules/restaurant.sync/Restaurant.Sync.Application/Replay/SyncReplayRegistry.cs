@@ -133,8 +133,15 @@ public class SyncReplayRegistry : ISingletonDependency
             {
                 var matching = cloudPayments.EnumerateArray().Where(p =>
                     p.GetProperty("id").GetGuid() == payment.GetProperty("id").GetGuid()).ToList();
-                if (matching.Count != 1 || !JsonElement.DeepEquals(payment, matching[0]))
+                if (matching.Count != 1)
                     throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
+                // bkz. REST-343 - alan alan: kutu paidAt'i saat dilimi ekiyle (Kind=Local), bulut
+                // zarftaki OccurredAt'ten eksiz yazar; DeepEquals aynı anı "uyuşmuyor" sayıyordu.
+                // Alan kümesi aynı kalmak zorunda: bulutta eksik ya da fazla alan da uyuşmazlıktır.
+                if (payment.EnumerateObject().Count() != matching[0].EnumerateObject().Count())
+                    throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
+                foreach (var property in payment.EnumerateObject())
+                    Compare(payment, matching[0], property.Name);
             }
         }
         var result = new Dictionary<int, int>(previousMap);
@@ -166,16 +173,19 @@ public class SyncReplayRegistry : ISingletonDependency
         if (!source.TryGetProperty(field, out var expected)) return;
         if (!target.TryGetProperty(field, out var actual))
             throw new BusinessException(SyncErrorCodes.ReplayResultMismatch).WithData("Field", field);
+        // Duvar saati karşılaştırılır (DateTimeOffset.DateTime): kutu ve bulut aynı anı aynı saatle,
+        // farklı ekle (Z / +03:00 / eksiz) yazabilir. TryGetDateTime eki MAKİNENİN saat dilimine
+        // çevirirdi; bulut UTC'de çalışsa aynı an 3 saat farklı okunurdu (REST-343).
         if (IsDateTimeField(field) && expected.ValueKind == JsonValueKind.String &&
-            actual.ValueKind == JsonValueKind.String && expected.TryGetDateTime(out var expectedTime) &&
-            actual.TryGetDateTime(out var actualTime) && expectedTime.Ticks == actualTime.Ticks)
+            actual.ValueKind == JsonValueKind.String && expected.TryGetDateTimeOffset(out var expectedTime) &&
+            actual.TryGetDateTimeOffset(out var actualTime) && expectedTime.DateTime.Ticks == actualTime.DateTime.Ticks)
             return;
         if (!JsonElement.DeepEquals(expected, actual))
             throw new BusinessException(SyncErrorCodes.ReplayResultMismatch).WithData("Field", field);
     }
 
     private static bool IsDateTimeField(string field) => field is
-        "ownershipAcquiredAt" or "catalogVersion" or "creationTime" or "openedAt" or "closedAt";
+        "ownershipAcquiredAt" or "catalogVersion" or "creationTime" or "openedAt" or "closedAt" or "paidAt";
 
     private static bool LinesEqual(JsonElement source, JsonElement target)
     {
