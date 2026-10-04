@@ -754,7 +754,47 @@ namespace Restaurant.Inventory.Services
                     .WithData("IngredientDefinitionId", ingredientDefinitionId);
             }
 
-            var ingredient = new Ingredient(GuidGenerator.Create(), ingredientDefinitionId, unitCost: 0)
+            return await CreateOrRestoreIngredientAsync(ingredientDefinitionId, organizationUnitId);
+        }
+
+        /// <summary>
+        /// Şubenin stok kartını türetilmiş kimlikle (<see cref="IngredientStockCardId"/>) açar. Aynı
+        /// kimlikte silinmiş bir kart varsa yenisi eklenmez, o kart canlandırılır; yoksa birincil
+        /// anahtar çakışırdı (bkz. REST-345). Tanımın varlığını çağıran doğrular.
+        ///
+        /// <para>
+        /// Canlanan kartın bakiyesi, partileri, geçmişi ve ayarları korunur: hepsi bu karta bağlıdır,
+        /// sıfırlamak kalan stoğu sahipsiz bırakırdı. Kart ise her zaman aktif döner; üzerinde
+        /// hareket olan hammadde kullanımdadır ve pasif kalırsa düşük stok listesinden düşerdi.
+        /// </para>
+        /// </summary>
+        public async Task<Ingredient> CreateOrRestoreIngredientAsync(Guid ingredientDefinitionId, Guid organizationUnitId)
+        {
+            var id = IngredientStockCardId.Create(CurrentTenant.Id, ingredientDefinitionId, organizationUnitId);
+
+            Ingredient? known;
+            var dataFilter = LazyServiceProvider.LazyGetRequiredService<IDataFilter>();
+            using (dataFilter.Disable<ISoftDelete>())
+            using (dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                known = await _ingredientRepository.FindAsync(id);
+            }
+
+            if (known != null)
+            {
+                if (known.IsDeleted)
+                {
+                    known.IsDeleted = false;
+                    known.DeletionTime = null;
+                    known.DeleterId = null;
+                    known.Activate();
+                    await _ingredientRepository.UpdateAsync(known, autoSave: true);
+                }
+
+                return known;
+            }
+
+            var ingredient = new Ingredient(id, ingredientDefinitionId, unitCost: 0)
             {
                 OrganizationUnitId = organizationUnitId
             };
