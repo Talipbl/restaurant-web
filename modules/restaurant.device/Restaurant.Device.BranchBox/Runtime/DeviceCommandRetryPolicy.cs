@@ -22,10 +22,8 @@ namespace Restaurant.Devices.Runtime
         /// | Unknown | belirsiz - mutabakat | belirsiz - mutabakat |
         ///
         /// <para>
-        /// <b>Failed neden ödemede tekrar denenmez:</b> "kesin başarısızlık" cihazın kendi
-        /// raporudur; reddedilen bir kart aynı komutla beş kez denendiğinde hem müşteri hem de
-        /// sağlayıcı nezdinde anlamsızdır. Karar kasiyerindir (başka kart, nakit, iptal), bu yüzden
-        /// iş doğrudan operatör kuyruğuna düşer.
+        /// <b>Failed ödemede tekrar denenmez:</b> reddedilen kartı aynı komutla yeniden denemek
+        /// anlamsızdır; karar kasiyerindir (başka kart, nakit, iptal), iş operatör kuyruğuna düşer.
         /// </para>
         /// </summary>
         public static DeviceCommandDisposition Decide(DeviceCommandType commandType, DeviceOutcome outcome)

@@ -88,7 +88,7 @@ public class DevicesTestsModule : AbpModule
     public const string CertificateZone = "box.test.local";
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - ACME ve Cloudflare yerine sahte otorite. Worker kaydedilmez
+    /// ACME ve Cloudflare yerine sahte otorite. Worker kaydedilmez
     /// (<c>Restaurant.Device.Certificates</c> bağımlanmıyor); testler turu doğrudan sürer.
     /// </summary>
     private void ConfigureCertificates(ServiceConfigurationContext context)

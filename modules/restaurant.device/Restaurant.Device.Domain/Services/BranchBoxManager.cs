@@ -152,9 +152,8 @@ namespace Restaurant.Devices.Services
         /// Kutunun kimlik sırrını doğrular.
         ///
         /// <para>
-        /// bkz. REST-319 - <paramref name="access"/> varsayılan olarak
-        /// <see cref="BranchBoxAccessLevel.Active"/>'dir; yani mevcut çağıranların davranışı
-        /// değişmez ve yeni bir uç nokta kazara gevşek seviyeye düşmez. Bootstrap paketini
+        /// <paramref name="access"/> varsayılan olarak <see cref="BranchBoxAccessLevel.Active"/>'dir;
+        /// böylece yeni bir uç nokta kazara gevşek seviyeye düşmez. Bootstrap paketini
         /// indiren uçlar <see cref="BranchBoxAccessLevel.Connectable"/> ister — kutu o sırada
         /// tanım gereği henüz <c>Active</c> değildir.
         /// </para>
@@ -225,13 +224,13 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-319 - şubenin yazma otoritesini kutuya geçirir. Bu, enrollment'ın devamı
+        /// Şubenin yazma otoritesini kutuya geçirir. Bu, enrollment'ın devamı
         /// değil AYRI ve atomik bir operasyondur: yalnız <c>Ready</c> durumundaki, yani başlangıç
         /// paketi uygulanıp doğrulanmış bir kutu aktive edilebilir.
         ///
         /// <para>
         /// Reddediliş durumu DEĞİŞTİRMEZ — kutu <c>Ready</c> ise orada, değilse olduğu yerde
-        /// kalır; bkz. REST-321 - reddedilen deneme de <see cref="BranchBoxLifecycleAuditor"/>
+        /// kalır; reddedilen deneme de <see cref="BranchBoxLifecycleAuditor"/>
         /// ile kendi iş biriminde ize yazılır.
         /// </para>
         /// </summary>
@@ -263,8 +262,8 @@ namespace Restaurant.Devices.Services
             // yazarlı bir ara duruma düşerdi. Kilit başka bir kutuya aitse aktivasyon reddedilir.
             await _branchOperationStateManager.ReleaseCutoverLockAsync(box.OrganizationUnitId, box.Id);
 
-            // bkz. REST-321 - "şubenin sahibi kim" AYNI iş biriminde yazılır. Kurtarma bekleyen
-            // şubede burası reddeder (kabul kriteri 6): önceki kutu hâlâ satıyor olabilir.
+            // "Şubenin sahibi kim" AYNI iş biriminde yazılır. Kurtarma bekleyen şubede burası
+            // reddeder: önceki kutu hâlâ satıyor olabilir.
             try
             {
                 await _branchOperationStateManager.AssignBranchAuthorityAsync(box.OrganizationUnitId, box.Id);
@@ -362,13 +361,13 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-321 - acil iptal: aktif kutunun kimliğini kapatır ve şubeyi
+        /// Acil iptal: aktif kutunun kimliğini kapatır ve şubeyi
         /// <c>RecoveryRequired</c> yapar.
         ///
         /// <para>
         /// <b>Şubenin bulut yazması AÇILMAZ.</b> Kutu açık iş gününü kapatana kadar satmaya devam
-        /// edebilir ve askıdaki satışlarını buluta gönderir; bunlar kabul edilir (kabul kriteri 7 —
-        /// satış fiilen yapıldı, reddetmek kasayı ve stoku tutarsız bırakır). Şubenin yeniden
+        /// edebilir ve askıdaki satışlarını buluta gönderir; bunlar kabul edilir (satış fiilen
+        /// yapıldı, reddetmek kasayı ve stoku tutarsız bırakır). Şubenin yeniden
         /// buluttan yönetilebilmesi <see cref="CompleteRecoveryAsync"/> ile, insan onayıyla olur.
         /// </para>
         /// </summary>
@@ -393,7 +392,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// Gerekçe zorunludur (kabul kriteri 2). Boş gerekçe entity'de de reddedilirdi, ama hata
+        /// Gerekçe zorunludur. Boş gerekçe entity'de de reddedilirdi, ama hata
         /// <c>ArgumentException</c> olurdu; burada iş hatasına çeviriyoruz ki istemci
         /// lokalize bir mesaj görsün.
         /// </summary>

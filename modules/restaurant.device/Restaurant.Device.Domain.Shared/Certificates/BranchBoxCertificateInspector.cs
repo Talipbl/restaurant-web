@@ -14,7 +14,7 @@ namespace Restaurant.Devices.Certificates
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - CSR ve sertifika incelemesi. Bulut ve kutu AYNI kodu kullanır:
+    /// CSR ve sertifika incelemesi. Bulut ve kutu AYNI kodu kullanır:
     /// "bu sertifika bu anahtarın mı" sorusunun iki tarafta farklı cevaplanması, bulutun doğru
     /// saydığı sertifikanın kutuda hiç etkinleşmemesi demektir.
     /// </summary>

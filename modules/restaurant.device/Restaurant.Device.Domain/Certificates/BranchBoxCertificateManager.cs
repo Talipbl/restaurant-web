@@ -28,7 +28,7 @@ namespace Restaurant.Devices.Certificates
         string? RejectionCode);
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutu LAN sertifikasının bulut tarafı kuralları.
+    /// Kutu LAN sertifikasının bulut tarafı kuralları.
     ///
     /// <para>
     /// <b>Verme iş biriminin DIŞINDA yapılır.</b> ACME DNS-01 siparişi dakikalar sürer (TXT kaydının

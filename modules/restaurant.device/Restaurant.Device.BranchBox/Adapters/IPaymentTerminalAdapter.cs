@@ -8,7 +8,7 @@ namespace Restaurant.Devices.Adapters
     /// YN ÖKC / banka POS adaptörü.
     ///
     /// Kesintide kart ödemesi bu adaptörle DEĞİL, cihazda manuel tutar girişiyle alınır
-    /// (bkz. ADR.md ve REST-280): ÖKC tek başına çalışan bir yazarkasa POS'tur, entegrasyon
+    /// (bkz. ADR.md): ÖKC tek başına çalışan bir yazarkasa POS'tur, entegrasyon
     /// isteğe bağlı bir ektir. Dolayısıyla bu sözleşme offline hedefinin önkoşulu değil,
     /// çevrimiçi konfor yoludur.
     ///

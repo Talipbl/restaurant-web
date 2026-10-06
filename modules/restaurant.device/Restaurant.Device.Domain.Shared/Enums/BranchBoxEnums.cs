@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.Enums
 {
     /// <summary>
-    /// bkz. REST-281, REST-319 - bir şube kutusunun bulut tarafındaki yaşam döngüsü.
+    /// Bir şube kutusunun bulut tarafındaki yaşam döngüsü.
     ///
     /// <para>
     /// <b>Mantıksal sıra sayısal sıra DEĞİLDİR:</b>

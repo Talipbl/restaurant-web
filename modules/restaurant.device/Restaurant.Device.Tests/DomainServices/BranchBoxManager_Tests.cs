@@ -182,8 +182,8 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
             var (_, credential) = await _manager.EnrollAsync(box.Id, token);
 
-            // bkz. REST-321 - kutu enrollment ile doğrudan Active olduğu için (bayrak kapalı)
-            // normal iptal artık reddedilir; aktif kutunun yolu acil iptaldir.
+            // Kutu enrollment ile doğrudan Active olduğu için (bayrak kapalı) normal iptal
+            // reddedilir; aktif kutunun yolu acil iptaldir.
             await _manager.EmergencyRevokeAsync(box.Id, "kutu çalındı");
 
             (await _manager.ValidateCredentialAsync(box.Id, credential)).ShouldBeFalse();
@@ -316,9 +316,8 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 kabul kriteri 2 - REST-320 öncesi sürüm çalıştıran kutu telemetri
-    /// göndermez. Bu, bilinen ilerlemeyi SİLMEZ: null "ilerleme yok" değil "bilgi yok"tur ve
-    /// sıfırlamak ekranda aktarımı başa dönmüş gibi gösterirdi.
+    /// Aktarım telemetrisi göndermeyen eski kutu bilinen ilerlemeyi SİLMEZ: null "ilerleme yok"
+    /// değil "bilgi yok"tur ve sıfırlamak ekranda aktarımı başa dönmüş gibi gösterirdi.
     /// </summary>
     [Fact]
     public async Task Heartbeat_Without_Bootstrap_Should_Keep_Last_Known_Progress()
@@ -416,9 +415,9 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var exception = await Assert.ThrowsAsync<BusinessException>(
                 async () => await _manager.RecordHeartbeatAsync(box.Id, "1.0.0", "Windows", 0, 0, null));
 
-            // bkz. REST-319 - heartbeat artık Active DEĞİL "bağlanabilir" ister (bootstrap yapan
-            // kutu da ilerlemesini bildirmeli), o yüzden reddediliş kodu NotConnectable'dır.
-            // Davranış aynı: iptal edilmiş kutunun heartbeat'i kabul edilmiyor.
+            // Heartbeat Active DEĞİL "bağlanabilir" ister (bootstrap yapan kutu da ilerlemesini
+            // bildirmeli), o yüzden reddediliş kodu NotConnectable'dır: iptal edilmiş kutunun
+            // heartbeat'i kabul edilmez.
             exception.Code.ShouldBe(DevicesErrorCodes.BranchBoxNotConnectable);
         });
     }

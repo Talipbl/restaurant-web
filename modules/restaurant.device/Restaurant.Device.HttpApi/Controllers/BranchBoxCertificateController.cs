@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-331 Faz 5/6 - kiracının kutu sertifikası özeti: terminallerin bağlanacağı ad,
+    /// Kiracının kutu sertifikası özeti: terminallerin bağlanacağı ad,
     /// durum ve bitiş. Kutu döngüye katılmadıysa 204.
     /// </summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]
@@ -32,7 +32,7 @@ namespace Restaurant.Devices.Controllers
         }
     }
 
-    /// <summary>bkz. REST-331 Faz 5/6 - filonun sertifika görünümü (host), en acil durum başta.</summary>
+    /// <summary>Filonun sertifika görünümü (host), en acil durum başta.</summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = DevicesRemoteServiceConsts.RemoteServiceName)]
     [Route("api/host/devices/branch-box-certificates")]

@@ -14,7 +14,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Devices.Certificates.Cloudflare
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - Cloudflare DNS API'si: kutu adının A kaydı ve ACME'nin TXT kaydı.
+    /// Cloudflare DNS API'si: kutu adının A kaydı ve ACME'nin TXT kaydı.
     ///
     /// <para>
     /// A kaydı <b>proxy'siz</b> yazılır (<c>proxied=false</c>): değer özel bir LAN adresidir,

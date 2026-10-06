@@ -65,7 +65,7 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
                                      x.BranchBoxId == alreadyCurrent || x.BranchBoxId == pending);
     }
 
-    /// <summary>Halka açılışı idempotent: zaten hedeflenmiş kutunun sırası artmaz (kabul kriteri 9).</summary>
+    /// <summary>Halka açılışı idempotent: zaten hedeflenmiş kutunun sırası artmaz.</summary>
     [Fact]
     public async Task Advance_Should_Add_Next_Ring_Without_Redelivering_To_Assigned_Boxes()
     {
@@ -243,8 +243,8 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
      * ======================================== */
 
     /// <summary>
-    /// Kabul kriteri 8: yazılım kanalı yeteneği olmayan (REST-331 öncesi) kutuya plan hedef
-    /// yazmaz, doğrudan atama güvenli bir hatayla reddedilir — yazılan hedef hiç uygulanmazdı.
+    /// Yazılım kanalı yeteneği olmayan eski kutuya plan hedef yazmaz, doğrudan atama güvenli bir
+    /// hatayla reddedilir — yazılan hedef hiç uygulanmazdı.
     /// </summary>
     [Fact]
     public async Task Box_Without_Update_Capability_Should_Be_Skipped_And_Rejected()
@@ -415,8 +415,8 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
             {
                 await _boxRepository.InsertAsync(box, autoSave: true);
 
-                // bkz. REST-331 Faz 5 - kutunun yazılım kanalı yeteneği REST-330 projeksiyonundan
-                // okunur; REST-331 öncesi kutu bu satırı hiç üretmez.
+                // Kutunun yazılım kanalı yeteneği kanal sağlığı projeksiyonundan okunur; yazılım
+                // kanalı olmayan eski kutu bu satırı hiç üretmez.
                 if (canSelfUpdate)
                 {
                     var health = new BranchBoxChannelHealth(Guid.NewGuid(), tenantId, box.OrganizationUnitId, box.Id,

@@ -12,8 +12,8 @@ namespace Restaurant.Devices.Adapters
     /// olduğunu dürüstçe raporlar.
     ///
     /// Özellikle: adaptör KENDİ İÇİNDE RETRY YAPMAZ. Bir cihaz komutunun tekrarlanıp
-    /// tekrarlanmayacağı, idempotency anahtarını ve kuyruğu gören üst katmanın kararıdır
-    /// (bkz. REST-281). Adaptörün sessizce ikinci kez denemesi, üst katmanın "tek komut
+    /// tekrarlanmayacağı, idempotency anahtarını ve kuyruğu gören üst katmanın kararıdır.
+    /// Adaptörün sessizce ikinci kez denemesi, üst katmanın "tek komut
     /// gönderdim" varsayımını bozar ve ödemede çift tahsilat üretir.
     /// </summary>
     public interface IDeviceAdapter

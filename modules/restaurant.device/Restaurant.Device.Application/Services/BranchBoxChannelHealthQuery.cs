@@ -122,8 +122,8 @@ namespace Restaurant.Devices.Services
                 ReportedVersion = box.ReportedVersion,
                 Channels = channels,
 
-                // Raporlanmayan kanal (Unknown) kutunun rozetini belirlemez: REST-331 öncesi her
-                // kutuda rollout/sertifika kanalı Unknown'dır ve rozet hep "bilinmiyor" kalırdı.
+                // Raporlanmayan kanal (Unknown) kutunun rozetini belirlemez: yazılım ve sertifika
+                // kanalı olmayan eski kutuda bu kanallar hep Unknown'dır ve rozet hep "bilinmiyor" kalırdı.
                 WorstState = channels
                     .Where(x => x.State != BranchBoxChannelState.Unknown)
                     .Select(x => x.State)

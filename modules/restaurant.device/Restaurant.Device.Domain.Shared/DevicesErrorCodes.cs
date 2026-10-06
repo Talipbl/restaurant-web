@@ -102,8 +102,8 @@ public static class DevicesErrorCodes
     public const string RolloutReasonRequired = "Devices:Rollout:ReasonRequired";
 
     /// <summary>
-    /// bkz. REST-331 Faz 5 (kabul kriteri 8) - kutunun yazılım kanalı yeteneği yok (REST-331 öncesi
-    /// sürüm): hedef atansa bile çekip kuramaz. Bu kutu elle kurulmalıdır.
+    /// Kutunun yazılım kanalı yeteneği yok (eski sürüm): hedef atansa bile çekip kuramaz. Bu kutu
+    /// elle kurulmalıdır.
     /// </summary>
     public const string RolloutBoxCannotSelfUpdate = "Devices:Rollout:BoxCannotSelfUpdate";
 
@@ -111,7 +111,7 @@ public static class DevicesErrorCodes
     public const string RolloutBelowMinimumVersion = "Devices:Rollout:BelowMinimumVersion";
 
     /* ========================================
-     * LAN SERTİFİKASI (bkz. REST-331 Faz 4)
+     * LAN SERTİFİKASI
      * ======================================== */
 
     /// <summary>Talep bekleyen ya da kirası dolmuş durumda değil; başka bir worker almış olabilir.</summary>

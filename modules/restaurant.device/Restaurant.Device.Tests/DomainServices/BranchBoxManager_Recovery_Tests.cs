@@ -16,13 +16,12 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-321 - aktivasyonun şubeye bıraktığı iz, acil iptal ve kurtarma.
+/// Aktivasyonun şubeye bıraktığı iz, acil iptal ve kurtarma.
 ///
 /// <para>
 /// Buradaki testlerin ortak derdi: <b>"kutu Active" ile "şubenin sahibi bu kutu" iki ayrı
-/// kayıttır.</b> REST-319'da yalnız ilki vardı; şubenin sahibi hiçbir yerde tutulmadığı için
-/// aynı şubeye buluttan da yazılabiliyor ve <c>Active</c> bir kutu sessizce normal yoldan iptal
-/// edilebiliyordu — tam da müdahale anında iki yazarlı duruma yol açarak.
+/// kayıttır.</b> Şubenin sahibi tutulmasaydı aynı şubeye buluttan da yazılabilir ve <c>Active</c>
+/// bir kutu normal yoldan iptal edilebilirdi; bu, müdahale anında iki yazarlı duruma yol açar.
 /// </para>
 /// </summary>
 public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
@@ -195,7 +194,7 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     }
 
     /* ========================================
-     * DENETİM İZİ (kabul kriteri 8)
+     * DENETİM İZİ
      * ======================================== */
 
     /// <summary>

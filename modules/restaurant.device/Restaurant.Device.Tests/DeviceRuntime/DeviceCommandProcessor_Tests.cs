@@ -287,8 +287,8 @@ public class DeviceCommandProcessor_Tests : DevicesIntegrationTestBase
      * ======================================== */
 
     /// <summary>
-    /// Kabul kriteri 5: heartbeat'in bildireceği derinlik, kuyruktaki gerçek bekleyen komut
-    /// sayısıyla uyuşur. Gönderimin kendisi REST-281'de.
+    /// Heartbeat'in bildireceği derinlik, kuyruktaki gerçek bekleyen komut sayısıyla uyuşur.
+    /// Heartbeat'in gönderimi bu testin kapsamı dışındadır.
     /// </summary>
     [Fact]
     public async Task Queue_Depth_Should_Match_The_Real_Pending_Command_Count()

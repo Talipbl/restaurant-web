@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Restaurant.Devices.Tests.Certificates;
 
-/// <summary>bkz. REST-331 Faz 4 - Cloudflare istemcisi, kayıt tutan sahte bir API'ye karşı.</summary>
+/// <summary>Cloudflare istemcisi, kayıt tutan sahte bir API'ye karşı.</summary>
 public class CloudflareDnsClient_Tests
 {
     private const string HostName = "b-0123456789ab.box.test.local";

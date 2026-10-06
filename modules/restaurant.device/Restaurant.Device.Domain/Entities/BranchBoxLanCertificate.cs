@@ -8,21 +8,19 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutunun şube LAN'ında sunduğu TLS sertifikasının bulut tarafı; kutu
-    /// başına tek satır.
+    /// Kutunun şube LAN'ında sunduğu TLS sertifikasının bulut tarafı; kutu başına tek satır.
     ///
     /// <para>
-    /// <b>Özel anahtar buluta hiç gelmez:</b> kutu anahtarı kendisi üretir ve yalnız CSR gönderir.
-    /// Bulut ACME (DNS-01) ile sertifikayı alır ve buraya yazar; kutu bir sonraki çağrısında alıp
-    /// kendi anahtarıyla eşleştirerek etkinleştirir. Satır bu yüzden bir <b>talep kuyruğu</b> ile
-    /// <b>posta kutusu</b>dur, sertifikanın otoritesi değildir — kutuda neyin çalıştığı kutunun
-    /// bildirdiği <see cref="ReportedThumbprint"/>'tan okunur.
+    /// <b>Özel anahtar buluta hiç gelmez:</b> kutu anahtarı kendisi üretir ve yalnız CSR gönderir;
+    /// bulut ACME (DNS-01) ile sertifikayı alıp buraya yazar, kutu alıp kendi anahtarıyla eşleştirerek
+    /// etkinleştirir. Satır bir <b>talep kuyruğu</b> ve <b>posta kutusudur</b>, sertifikanın otoritesi
+    /// değil: kutuda neyin çalıştığı <see cref="ReportedThumbprint"/>'tan okunur.
     /// </para>
     ///
     /// <para>
-    /// Satır kutu başına tek olduğu için "tek aktif talep" yapısaldır: farklı anahtarlı yeni bir
-    /// CSR öncekinin yerine geçer. Verilmiş son sertifika (<see cref="CertificateChainPem"/>) yeni
-    /// talep sonuçlanana kadar yerinde kalır; kutu onu zaten kullanıyordur.
+    /// Tek satır olduğu için "tek aktif talep" yapısaldır: farklı anahtarlı yeni CSR öncekinin yerine
+    /// geçer. Verilmiş son sertifika (<see cref="CertificateChainPem"/>) yeni talep sonuçlanana kadar
+    /// yerinde kalır.
     /// </para>
     /// </summary>
     public class BranchBoxLanCertificate : AggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
@@ -119,7 +117,7 @@ namespace Restaurant.Devices.Entities
             (NextAttemptAt == null || NextAttemptAt <= now);
 
         /// <summary>
-        /// bkz. REST-331 Faz 5/6 - operasyonel durum. Süre KUTUNUN SUNDUĞU sertifikadan okunur
+        /// Operasyonel durum. Süre KUTUNUN SUNDUĞU sertifikadan okunur
         /// (<see cref="ReportedNotAfter"/>), bulutun verdiğinden değil: terminallerin gördüğü odur.
         /// Verilmiş ama etkinleşmemiş yeni sertifika eskinin bitişini ertelemez.
         /// </summary>

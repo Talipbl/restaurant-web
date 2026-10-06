@@ -55,7 +55,7 @@ namespace Restaurant.Devices.Services
 
         Task<PagedResultDto<BranchBoxRolloutAuditLogDto>> GetAuditLogsAsync(GetBranchBoxRolloutAuditLogsDto input);
 
-        /// <summary>bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutular ve durumları.</summary>
+        /// <summary>Asgari güvenli sürümün altındaki kutular ve durumları.</summary>
         Task<BranchBoxRolloutComplianceDto> GetComplianceAsync();
     }
 }

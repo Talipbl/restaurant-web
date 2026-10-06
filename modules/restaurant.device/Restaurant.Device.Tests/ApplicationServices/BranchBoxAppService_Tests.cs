@@ -119,8 +119,8 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - aktarım ilerlemesi heartbeat ile gelir ve kutu detayında dışarı verilir;
-    /// FED-182'nin bölüm bazlı ilerleme göstergesi bu alanları okur.
+    /// Aktarım ilerlemesi heartbeat ile gelir ve kutu detayında dışarı verilir; yönetim
+    /// ekranının bölüm bazlı ilerleme göstergesi bu alanları okur.
     /// </summary>
     [Fact]
     public async Task Heartbeat_Should_Expose_Bootstrap_Progress_On_Box_Detail()
@@ -169,9 +169,8 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 kabul kriteri 2 - REST-320 öncesi sürüm çalıştıran kutunun heartbeat'inde
-    /// bootstrap bölümü hiç yoktur; bulut bunu hataya çevirmez, kutuyu çevrimiçi saymaya
-    /// devam eder.
+    /// Aktarım telemetrisi göndermeyen eski kutunun heartbeat'inde bootstrap bölümü hiç yoktur;
+    /// bulut bunu hataya çevirmez, kutuyu çevrimiçi saymaya devam eder.
     /// </summary>
     [Fact]
     public async Task Heartbeat_From_Older_Box_Without_Bootstrap_Should_Be_Accepted()
@@ -207,15 +206,14 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - <b>regresyon.</b> Bootstrap bekleyen kutu (<c>Enrolled</c>) heartbeat
-    /// gönderebilmeli. Uç nokta kimliği varsayılan <c>Active</c> seviyesiyle doğruladığı için
-    /// bu istek reddediliyordu: aktarım ilerlemesi buluta hiç akmıyor, üstelik kutu aktivasyonu
-    /// da öğrenemiyordu (aktivasyon heartbeat CEVABINDAKİ <c>Status</c> ile dönüyor).
+    /// Bootstrap bekleyen kutu (<c>Enrolled</c>) heartbeat gönderebilmeli. Uç nokta kimliği
+    /// <c>Active</c> seviyesiyle doğrulasaydı istek reddedilir, aktarım ilerlemesi buluta akmaz ve
+    /// kutu aktivasyonu öğrenemezdi (aktivasyon heartbeat CEVABINDAKİ <c>Status</c> ile döner).
     ///
     /// <para>
-    /// Aynı soruyu soran domain testi (<c>Heartbeat_Should_Be_Accepted_While_Bootstrapping</c>)
-    /// yeşildi ve yeşil kalmaya devam ediyordu: manager'ı doğrudan çağırdığı için uç noktadaki
-    /// kimlik kapısını hiç geçmiyor. Bu yüzden test <b>uygulama katmanında</b>.
+    /// Test <b>uygulama katmanındadır</b>: domain testi
+    /// (<c>Heartbeat_Should_Be_Accepted_While_Bootstrapping</c>) manager'ı doğrudan çağırdığı için
+    /// uç noktadaki kimlik kapısını hiç geçmez.
     /// </para>
     /// </summary>
     [Fact]

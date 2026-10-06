@@ -8,7 +8,7 @@ using Volo.Abp.Modularity;
 namespace Restaurant.Devices.Certificates
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutu LAN sertifikasının bulut altyapısı. Yalnız <c>Restaurant.Web</c>
+    /// Kutu LAN sertifikasının bulut altyapısı. Yalnız <c>Restaurant.Web</c>
     /// bağımlanır; kutuya girerse kutu kendi kendine sertifika vermeye çalışırdı.
     /// </summary>
     [DependsOn(

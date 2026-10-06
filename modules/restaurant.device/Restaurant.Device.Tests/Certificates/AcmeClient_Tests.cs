@@ -14,7 +14,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.Certificates;
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - ACME istemcisi sahte RFC 8555 sunucusuna karşı. Sunucu imzayı, nonce'u
+/// ACME istemcisi sahte RFC 8555 sunucusuna karşı. Sunucu imzayı, nonce'u
 /// ve TXT değerini istemciden bağımsız doğrular; burada yeşil olan akış otoritenin
 /// reddedeceği bir tel biçimi üretmiyordur.
 /// </summary>

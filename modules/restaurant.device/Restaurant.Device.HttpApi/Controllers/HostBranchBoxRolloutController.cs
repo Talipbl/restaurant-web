@@ -137,7 +137,7 @@ namespace Restaurant.Devices.Controllers
             return _rolloutAppService.GetAssignmentsAsync(id, input);
         }
 
-        /// <summary>bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutular.</summary>
+        /// <summary>Asgari güvenli sürümün altındaki kutular.</summary>
         [HttpGet("compliance")]
         public Task<BranchBoxRolloutComplianceDto> GetComplianceAsync()
         {

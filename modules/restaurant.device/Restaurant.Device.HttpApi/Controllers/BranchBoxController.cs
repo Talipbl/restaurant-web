@@ -12,18 +12,16 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-281, REST-322 - şube kutusunun <b>kiracı</b> uçları. ABP'nin conventional
-    /// auto-routing'i bu projede kapalı olduğu için controller el ile yazılır.
+    /// Şube kutusunun <b>kiracı</b> uçları. ABP'nin conventional auto-routing'i bu projede kapalı
+    /// olduğu için controller el ile yazılır.
     ///
-    /// Rota iki gruba ayrılır ve bu ayrım kasıtlıdır: <c>api/devices/branch-boxes</c> kiracının
-    /// çağırdığı görüntüleme uçlarıdır; <c>/enroll</c> ve <c>/heartbeat</c> ise sahadaki kutunun
-    /// çağırdığı, kullanıcı oturumu olmayan uçlardır. Kutu tarafındaki API beyaz listesi de bu
-    /// ayrımı görebilmelidir.
+    /// Rota iki gruptur: <c>api/devices/branch-boxes</c> kiracının görüntüleme uçlarıdır;
+    /// <c>/enroll</c> ve <c>/heartbeat</c> ise sahadaki kutunun kullanıcı oturumu olmadan çağırdığı
+    /// uçlardır. Kutu tarafındaki API beyaz listesi bu ayrımı görebilmelidir.
     ///
     /// <para>
-    /// Host yönetimi <see cref="HostBranchBoxController"/>'dadır ve AYRI bir önektedir
-    /// (<c>api/host/devices/...</c>) — böylece kutunun beyaz listesine kazara girmesi
-    /// önek düzeyinde imkânsız olur (bkz. REST-322 kabul kriteri 9).
+    /// Host yönetimi <see cref="HostBranchBoxController"/>'da, AYRI bir önektedir
+    /// (<c>api/host/devices/...</c>); böylece kutunun beyaz listesine önek düzeyinde giremez.
     /// </para>
     /// </summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]

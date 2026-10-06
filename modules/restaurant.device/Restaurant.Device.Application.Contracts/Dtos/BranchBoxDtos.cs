@@ -362,8 +362,8 @@ namespace Restaurant.Devices.Dtos
         public BranchBoxBootstrapTelemetry? Bootstrap { get; set; }
 
         /// <summary>
-        /// bkz. REST-330 - heartbeat sözleşme sürümü. REST-330 öncesi kutu alanı göndermez
-        /// (0 gelir); bulut o durumda kanal projeksiyonunu yukarıdaki düz alanlardan türetir.
+        /// Heartbeat sözleşme sürümü. Kanal raporu üretmeyen eski kutu bu alanı göndermez ve değer
+        /// 0 gelir; bulut o durumda kanal projeksiyonunu yukarıdaki düz alanlardan türetir.
         /// </summary>
         [Range(0, 1000)]
         public int ProtocolVersion { get; set; }

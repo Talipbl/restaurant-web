@@ -24,7 +24,7 @@ public class BranchBoxChannelHealthEvaluator_Tests
         Evaluate(BranchBoxChannel.Identity, health: null).State.ShouldBe(BranchBoxChannelState.Unknown);
     }
 
-    /// <summary>REST-331 öncesi rollout/sertifika: kanal tanınıyor, olgu yok.</summary>
+    /// <summary>Yazılım ve sertifika kanalı olmayan eski kutu: kanal tanınıyor, olgu yok.</summary>
     [Fact]
     public void Capability_Zero_Should_Be_Unknown_Even_With_Errors()
     {

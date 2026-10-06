@@ -28,12 +28,12 @@ public class DevicesApplicationModule : AbpModule
         Configure<BranchBoxReleaseOptions>(
             context.Services.GetConfiguration().GetSection(BranchBoxReleaseOptions.SectionName));
 
-        // bkz. REST-331 Faz 4 - kutu adlarının bölgesi. Kutuda boş kalır; uç yalnız bulutta map'lenir.
+        // Kutu adlarının bölgesi. Kutuda boş kalır; uç yalnız bulutta map'lenir.
         Configure<BranchBoxCertificateOptions>(
             context.Services.GetConfiguration().GetSection(BranchBoxCertificateOptions.SectionName));
 
         // Release paketleri FİLONUN ortak malıdır. Kap kiracıya bağlı kalsaydı host'un yüklediği
-        // paket host yolunda saklanır, kiracı bağlamında indiren kutu onu hiç bulamazdı (Faz 2).
+        // paket host yolunda saklanır, kiracı bağlamında indiren kutu onu hiç bulamazdı.
         Configure<AbpBlobStoringOptions>(options =>
         {
             options.Containers.Configure<BranchBoxReleaseContainer>(container =>

@@ -7,25 +7,22 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-330 - bir kutunun TEK bir kanal için son bildirdiği olgular (bulut projeksiyonu).
+    /// Bir kutunun TEK bir kanal için son bildirdiği olgular (bulut projeksiyonu).
     ///
     /// <para>
-    /// <b>Neden <see cref="BranchBox"/> üzerinde kolon değil:</b> sekiz kanalın her biri on
-    /// kadar alan taşıyor; aggregate'a seksen kolon eklemek hem onu şişirir hem de "hangi
-    /// şubelerde kimlik kanalı bayat" sorusunu sorgulanamaz yapardı. Satır başına kanal, kanal
-    /// sayısı büyüdükçe şemayı değiştirmeden genişler.
+    /// <b>Neden <see cref="BranchBox"/> üzerinde kolon değil:</b> sekiz kanalın her biri on kadar
+    /// alan taşır; aggregate'a seksen kolon eklemek onu şişirir ve "hangi şubelerde kimlik kanalı
+    /// bayat" sorusunu sorgulanamaz yapar. Satır başına kanal, şemayı değiştirmeden genişler.
     /// </para>
     ///
     /// <para>
-    /// <b>Durum SAKLANMAZ.</b> Durum hedefe (bulutun güncel sürümüne) ve okuma anına bağlıdır;
-    /// saklansaydı hedef ilerledikçe ya da süre geçtikçe bayatlardı. Burada yalnız olgular ve
-    /// bulut saatiyle alım zamanı durur; durum <c>BranchBoxChannelHealthEvaluator</c>'da hesaplanır.
+    /// <b>Durum SAKLANMAZ:</b> hedefe ve okuma anına bağlıdır, saklansaydı bayatlardı. Burada yalnız
+    /// olgular ve bulut saatiyle alım zamanı durur; durum <c>BranchBoxChannelHealthEvaluator</c>'da hesaplanır.
     /// </para>
     ///
     /// <para>
-    /// Eşzamanlılık damgası yok (<see cref="BasicAggregateRoot{TKey}"/>): satırın tek yazarı
-    /// kutunun kendi heartbeat'idir ve son yazan kazanır; damga yalnızca sıradan bir yarışta
-    /// heartbeat'i reddedip kutuyu bulutun gözünde çevrimdışı gösterirdi.
+    /// Eşzamanlılık damgası yok (<see cref="BasicAggregateRoot{TKey}"/>): tek yazar kutunun heartbeat'idir
+    /// ve son yazan kazanır; damga sıradan bir yarışta heartbeat'i reddedip kutuyu çevrimdışı gösterirdi.
     /// </para>
     /// </summary>
     public class BranchBoxChannelHealth : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit

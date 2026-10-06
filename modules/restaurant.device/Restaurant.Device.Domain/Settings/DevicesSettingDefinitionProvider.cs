@@ -81,7 +81,7 @@ namespace Restaurant.Devices
                 )
             );
 
-            // bkz. REST-331 Faz 4 - davranış değiştiren kanal: varsayılan kapalı.
+            // Davranış değiştiren kanal: varsayılan kapalı.
             context.Add(
                 new SettingDefinition(
                     DevicesSettings.CertificatesEnabled,

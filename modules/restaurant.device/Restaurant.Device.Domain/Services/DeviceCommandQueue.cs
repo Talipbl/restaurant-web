@@ -206,7 +206,7 @@ namespace Restaurant.Devices.Services
             return _deviceCommandRepository.GetNeedingAttentionAsync(GetOrganizationUnitId());
         }
 
-        /// <summary>Heartbeat'in buluta bildirdiği kuyruk derinliği (bkz. REST-281 bulut tarafı).</summary>
+        /// <summary>Heartbeat'in buluta bildirdiği kuyruk derinliği.</summary>
         public Task<int> GetQueueDepthAsync()
         {
             return _deviceCommandRepository.CountPendingAsync(GetOrganizationUnitId(), Clock.Now);

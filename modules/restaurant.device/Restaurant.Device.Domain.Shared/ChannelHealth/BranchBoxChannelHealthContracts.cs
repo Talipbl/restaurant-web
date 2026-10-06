@@ -19,7 +19,7 @@ namespace Restaurant.Devices.ChannelHealth
         Configuration = 3,
         Definitions = 4,
 
-        /// <summary>Kutudan buluta komut outbox'ı (REST-298/299) + buluttan kutuya envanter komutu inbox'ı (REST-329).</summary>
+        /// <summary>Kutudan buluta komut outbox'ı + buluttan kutuya envanter komutu inbox'ı.</summary>
         StockCommands = 5,
 
         /// <summary>Yazılım güncelleme kanalı. Yetenek sürümü 0 bildiren eski kutu yazılımını kendisi güncelleyemez; elle kurulur.</summary>
@@ -64,8 +64,8 @@ namespace Restaurant.Devices.ChannelHealth
     public static class BranchBoxChannelHealthConsts
     {
         /// <summary>
-        /// Heartbeat sözleşme sürümü. 1 = yalnız düz alanlar (REST-330 öncesi kutular protokol
-        /// alanını hiç göndermez, 0 gelir); 2 = düz alanlar + <c>Channels</c>.
+        /// Heartbeat sözleşme sürümü. 1 = yalnız düz alanlar (kanal raporu üretmeyen eski kutular
+        /// bu alanı hiç göndermez, 0 gelir); 2 = düz alanlar + <c>Channels</c>.
         /// </summary>
         public const int HeartbeatProtocolVersion = 2;
 
@@ -115,8 +115,8 @@ namespace Restaurant.Devices.ChannelHealth
         public BranchBoxChannel Channel { get; set; }
 
         /// <summary>
-        /// Kutunun bu kanal için desteklediği rapor sürümü. <c>0</c> = kanal tanınıyor ama kutu
-        /// henüz olgu üretemiyor (REST-331 öncesi rollout/sertifika); bulut bunu <c>Unknown</c> gösterir.
+        /// Kutunun bu kanal için desteklediği rapor sürümü. <c>0</c> = kanal tanınıyor ama kutunun
+        /// sürümü bu kanalda olgu üretemiyor; bulut bunu <c>Unknown</c> gösterir.
         /// </summary>
         [Range(0, 1000)]
         public int CapabilityVersion { get; set; }

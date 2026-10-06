@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Restaurant.Devices.Tests.Entities;
 
-/// <summary>bkz. REST-331 Faz 4 - CSR incelemesi ve sertifika satırının durum geçişleri.</summary>
+/// <summary>CSR incelemesi ve sertifika satırının durum geçişleri.</summary>
 public class BranchBoxCertificate_Tests
 {
     private const string HostName = "b-0123456789ab.box.test.local";
@@ -177,7 +177,7 @@ public class BranchBoxCertificate_Tests
     }
 
     /* ----------------------------------------
-     * Operasyonel durum (bkz. REST-331 Faz 5/6)
+     * Operasyonel durum
      * ---------------------------------------- */
 
     private static readonly DateTime Now = new(2026, 9, 19, 12, 0, 0, DateTimeKind.Utc);

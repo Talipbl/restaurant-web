@@ -58,7 +58,7 @@ public class BranchBoxChannelHealthRouteContract_Tests : DevicesIntegrationTestB
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 2 - kutunun çağırdığı rollout uçları heartbeat'le aynı (kiracı) önekte.
+    /// Kutunun çağırdığı rollout uçları heartbeat'le aynı (kiracı) önekte.
     /// Paket indirme GET olmak zorunda: aralık isteği (kaldığı yerden devam) yalnız GET/HEAD'de işlenir.
     /// </summary>
     [Theory]
@@ -78,7 +78,7 @@ public class BranchBoxChannelHealthRouteContract_Tests : DevicesIntegrationTestB
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 4/5 - kutunun sertifika ucu (POST, kimlik sırrıyla) ve kiracının okuma ucu
+    /// Kutunun sertifika ucu (POST, kimlik sırrıyla) ve kiracının okuma ucu
     /// (GET) aynı önekte ama ayrı controller'larda: biri anonim + sırla, diğeri izinle korunur.
     /// </summary>
     [Theory]

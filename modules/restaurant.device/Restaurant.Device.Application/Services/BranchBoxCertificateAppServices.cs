@@ -15,7 +15,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-331 Faz 5/6 - kiracının kutu sertifikası özeti. Kiracı filtresi açık kalır; şube
+    /// Kiracının kutu sertifikası özeti. Kiracı filtresi açık kalır; şube
     /// filtresi kutu listesindeki gibi kapatılır (kiracı yöneticisi bütün şubelerinin kutusunu görür).
     /// </summary>
     [Authorize(Policy = DevicesPermissions.BranchBoxes.Default)]
@@ -50,11 +50,11 @@ namespace Restaurant.Devices.Services
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 5/6 - filonun sertifika görünümü. Sıralama en acil durum başta
+    /// Filonun sertifika görünümü. Sıralama en acil durum başta
     /// (<see cref="BranchBoxCertificateHealth"/> değeri), sonra kutunun sunduğu sertifikanın bitişi.
     ///
     /// <para>
-    /// Durum okuma anında hesaplanır (REST-330 kanal durumu gibi): bitişe kalan süre zamanla
+    /// Durum okuma anında hesaplanır (kanal sağlığı gibi): bitişe kalan süre zamanla
     /// değişir, saklanan bir durum bayatlardı. Bu yüzden süzme/sıralama bellekte yapılır; satır
     /// kutu başına tek olduğu için filo boyutuyla sınırlıdır.
     /// </para>

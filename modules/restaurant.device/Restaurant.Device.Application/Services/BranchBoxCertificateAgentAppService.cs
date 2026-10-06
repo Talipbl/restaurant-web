@@ -14,7 +14,7 @@ using Volo.Abp.Settings;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutunun LAN sertifikası ucu.
+    /// Kutunun LAN sertifikası ucu.
     ///
     /// <para>
     /// <b>Kapsam kayıttan gelir</b> (rollout ucu gibi): kutu, kiracı ve şube isteğin içeriğinden

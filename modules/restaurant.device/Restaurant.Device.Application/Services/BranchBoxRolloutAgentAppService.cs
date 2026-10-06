@@ -20,7 +20,7 @@ using Volo.Abp.Timing;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-331 Faz 2 - kutunun hedef durumu çektiği, paketi indirdiği ve sonucu bildirdiği uçlar.
+    /// Kutunun hedef durumu çektiği, paketi indirdiği ve sonucu bildirdiği uçlar.
     ///
     /// <para>
     /// <b>Kapsam kayıttan gelir:</b> kutu, kiracı ve şube isteğin içeriğinden değil kutu kaydından
@@ -103,7 +103,7 @@ namespace Restaurant.Devices.Services
                         return response;
                     }
 
-                    // bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutu hedefini çekerken
+                    // Asgari güvenli sürümün altındaki kutu hedefini çekerken
                     // güvenlik hedefi alır. Filo taraması sırasında çevrimdışı olan ya da sonradan
                     // eski sürümle geri dönen kutu böylece de yakalanır.
                     await _rolloutManager.EnforceMinimumVersionAsync(box);

@@ -6,20 +6,17 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-321 - şubenin yazma otoritesini değiştiren (ya da değiştirmeye çalışan)
-    /// operasyonların denetim izi.
+    /// Şubenin yazma otoritesini değiştiren (ya da değiştirmeye çalışan) operasyonların denetim izi.
     ///
     /// <para>
-    /// <b>Neden ABP'nin istek denetim kaydı yetmiyor:</b> REST-319'da reddedilen aktivasyonun izi
-    /// oraya bırakılmıştı, ama orası isteği kaydeder — hangi ŞUBENİN sahipliğinin neden
-    /// değişmediğini iş anlamıyla sorgulanabilir kılmaz. "Bu şubede ne oldu" sorusu şube ve kutu
-    /// kırılımında cevaplanabilmeli.
+    /// <b>Neden ABP'nin istek denetim kaydı yetmiyor:</b> o, isteği kaydeder; hangi ŞUBENİN
+    /// sahipliğinin neden değişmediğini şube ve kutu kırılımında sorgulanabilir kılmaz.
     /// </para>
     ///
     /// <para>
     /// <b>Kayıt kendi iş biriminde yazılır</b> (bkz. <c>BranchBoxLifecycleAuditor</c>): reddedilen
-    /// deneme tanımı gereği istisna atar ve çağıranın iş birimine yazılan satır geri alınırdı —
-    /// iz yalnız BAŞARILI işlemleri gösterirdi (bkz. CLAUDE.md → UoW geri alması sayaç/audit yutar).
+    /// deneme istisna atar ve çağıranın iş birimine yazılan satır geri alınırdı (<c>docs/pitfalls.md</c>
+    /// → "İş birimi, transaction ve arka plan işleri").
     /// </para>
     ///
     /// <para>

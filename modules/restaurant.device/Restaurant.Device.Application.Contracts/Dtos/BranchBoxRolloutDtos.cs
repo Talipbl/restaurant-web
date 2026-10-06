@@ -168,11 +168,11 @@ namespace Restaurant.Devices.Dtos
         /// <summary>Sürümü bilinmeyen ya da paket aralığı dışındaki kutular.</summary>
         public int SkippedIncompatible { get; set; }
 
-        /// <summary>bkz. REST-331 Faz 5 - yazılımını kendisi güncelleyemeyen (elle kurulmalı) kutular.</summary>
+        /// <summary>Yazılımını kendisi güncelleyemeyen (elle kurulmalı) kutular.</summary>
         public int SkippedNoAgent { get; set; }
     }
 
-    /// <summary>bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutular.</summary>
+    /// <summary>Asgari güvenli sürümün altındaki kutular.</summary>
     public class BranchBoxRolloutComplianceDto
     {
         /// <summary>Asgari güvenli sürüm; güvenlik zorunlu işaretli sürüm yoksa null (politika kapalı).</summary>
@@ -191,7 +191,7 @@ namespace Restaurant.Devices.Dtos
 
         public string? ReportedVersion { get; set; }
 
-        /// <summary>False ise kutu hedefi çekip kuramaz: elle kurulmalı (kabul kriteri 8).</summary>
+        /// <summary>False ise kutu hedefi çekip kuramaz: elle kurulmalı.</summary>
         public bool CanSelfUpdate { get; set; }
 
         public string? TargetVersion { get; set; }
@@ -301,7 +301,7 @@ namespace Restaurant.Devices.Dtos
         }
     }
     /* ========================================
-     * KUTUNUN ÇAĞIRDIĞI UÇLAR (bkz. REST-331 Faz 2)
+     * KUTUNUN ÇAĞIRDIĞI UÇLAR
      * ======================================== */
 
     /// <summary>

@@ -20,7 +20,7 @@ namespace Restaurant.Devices.Adapters
         /// ile KARIŞTIRILMAMALIDIR ve adı bu yüzden ondan farklıdır: kuyruk durumu işin kuyruktaki
         /// yaşam döngüsüdür (Pending/Claimed/DeadLettered), bu ise cihazın tek bir denemede ne
         /// dediğidir. İkisi arasındaki çeviri komut TÜRÜNE bağlıdır ve tek bir yerde durur
-        /// (bkz. <c>DeviceCommandRetryPolicy</c>, REST-310).
+        /// (bkz. <c>DeviceCommandRetryPolicy</c>).
         /// </summary>
         public DeviceOutcome Status { get; init; }
 

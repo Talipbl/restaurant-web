@@ -48,7 +48,7 @@ namespace Restaurant.Devices.Certificates.Acme
     public sealed record AcmeTimings(TimeSpan PropagationDelay, TimeSpan PollInterval, TimeSpan PollTimeout);
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - RFC 8555 istemcisinin bu iş için gereken alt kümesi: tek DNS adı,
+    /// RFC 8555 istemcisinin bu iş için gereken alt kümesi: tek DNS adı,
     /// dns-01 meydan okuması, dışarıda üretilmiş CSR. Hesap anahtarı ES256'dır.
     ///
     /// <para>

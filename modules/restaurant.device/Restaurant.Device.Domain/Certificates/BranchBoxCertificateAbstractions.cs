@@ -6,7 +6,7 @@ using Volo.Abp.DependencyInjection;
 
 namespace Restaurant.Devices.Certificates
 {
-    /// <summary>bkz. REST-331 Faz 4 - bulut tarafı sertifika yapılandırması (<c>BranchBox:Certificates</c>).</summary>
+    /// <summary>Bulut tarafı sertifika yapılandırması (<c>BranchBox:Certificates</c>).</summary>
     public class BranchBoxCertificateOptions
     {
         public const string SectionName = "BranchBox:Certificates";
@@ -46,7 +46,7 @@ namespace Restaurant.Devices.Certificates
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - CSR'dan sertifika alan otorite. Üretim uygulaması ACME/DNS-01'dir
+    /// CSR'dan sertifika alan otorite. Üretim uygulaması ACME/DNS-01'dir
     /// (<c>Restaurant.Device.Certificates</c>, yalnız bulut); testler sahte bir CA kullanır.
     /// </summary>
     public interface IBranchBoxCertificateIssuer
@@ -54,7 +54,7 @@ namespace Restaurant.Devices.Certificates
         Task<BranchBoxIssuedCertificate> IssueAsync(string hostName, byte[] csrDer, CancellationToken cancellationToken);
     }
 
-    /// <summary>bkz. REST-331 Faz 4 - kutu adını özel LAN adresine bağlayan A kaydını yazar.</summary>
+    /// <summary>Kutu adını özel LAN adresine bağlayan A kaydını yazar.</summary>
     public interface IBranchBoxLanDnsPublisher
     {
         Task PublishAsync(string hostName, IPAddress lanAddress, CancellationToken cancellationToken);

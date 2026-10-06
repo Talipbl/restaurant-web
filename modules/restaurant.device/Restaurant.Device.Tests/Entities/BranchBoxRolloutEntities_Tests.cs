@@ -118,7 +118,7 @@ public class BranchBoxRolloutEntities_Tests
     }
 
     /* ========================================
-     * HEDEF DURUM (kabul kriteri 9)
+     * HEDEF DURUM
      * ======================================== */
 
     [Fact]

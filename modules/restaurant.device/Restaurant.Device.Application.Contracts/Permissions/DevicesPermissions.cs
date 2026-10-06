@@ -1,20 +1,18 @@
 namespace Restaurant.Devices.Permissions;
 
 /// <summary>
-/// bkz. REST-281, REST-322 - şube kutusu ve cihaz yönetimi izinleri.
+/// Şube kutusu ve cihaz yönetimi izinleri.
 ///
 /// <para>
-/// İzinler <b>iki tarafa</b> ayrılmıştır (karar, ADR 2026-09-12): kutuyu dükkâna kuran, geceyi
-/// orada geçiren ve arızayı çözen taraf <b>host</b>; şubenin yazmaya kapanması ve yazma
-/// otoritesinin devri ise kiracının <b>ticari</b> kararıdır. Bu yüzden host yürütür, kiracı
+/// İzinler <b>iki tarafa</b> ayrılmıştır (bkz. ADR.md, 2026-09-12): kutuyu dükkâna kuran ve
+/// arızayı çözen taraf <b>host</b>; şubenin yazmaya kapanması ve yazma otoritesinin devri ise
+/// kiracının <b>ticari</b> kararıdır. Bu yüzden host yürütür, kiracı
 /// <see cref="BranchBoxes.ApproveCutover">onay verir</see>.
 /// </para>
 ///
 /// <para>
-/// <b>Mevcut izin adları host tarafına ÇEVRİLMEDİ</b>, host için yeni adlar açıldı
-/// (<see cref="HostBranchBoxes"/>): kalıcı izin atamalarının anlamı sessizce değişmemeli.
-/// Kiracı tarafından kaldırılan uçların (kayıt açma, token üretme, sır döndürme, aktivasyon)
-/// tüketicisi hiç olmadı — kiracı UI'si yazılmadı — bu yüzden deprecation penceresi yok.
+/// Host'un izinleri ayrı adlardadır (<see cref="HostBranchBoxes"/>). Kiracı izin adlarının anlamı
+/// değişmez; kalıcı izin atamaları sessizce başka bir yetki vermez.
 /// </para>
 /// </summary>
 public static class DevicesPermissions

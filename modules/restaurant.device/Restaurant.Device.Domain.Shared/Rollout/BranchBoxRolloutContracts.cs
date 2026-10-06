@@ -36,7 +36,7 @@ namespace Restaurant.Devices.Rollout
     }
 
     /// <summary>
-    /// bkz. REST-331 - kutunun bildirdiği güncelleme durumu (Faz 2'de heartbeat/rapor ile gelir).
+    /// Kutunun rapor uçlarıyla bildirdiği güncelleme durumu.
     /// Değerler kalıcıdır ve tel üzerinde sayı olarak taşınır.
     /// </summary>
     public enum BranchBoxSoftwareUpdateState
@@ -62,7 +62,7 @@ namespace Restaurant.Devices.Rollout
         Rollout = 2,
 
         /// <summary>
-        /// bkz. REST-331 Faz 5 - kutu asgari güvenli sürümün altında; bulut hedefi KENDİSİ atadı.
+        /// Kutu asgari güvenli sürümün altında; bulut hedefi KENDİSİ atadı.
         /// Doğrudan atamayı ve planı geçersiz kılar (yalnız daha yeni bir sürüm onu geçebilir).
         /// </summary>
         Security = 3
@@ -85,7 +85,7 @@ namespace Restaurant.Devices.Rollout
         AssignmentCleared = 21,
         RingChanged = 22,
 
-        /// <summary>bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutuya otomatik hedef.</summary>
+        /// <summary>Asgari güvenli sürümün altındaki kutuya otomatik hedef.</summary>
         SecurityAssigned = 23,
 
         /// <summary>Kutu bir hedefin SONUCUNU bildirdi (sağlıklı / geri alındı / başarısız / engellendi).</summary>
@@ -93,7 +93,7 @@ namespace Restaurant.Devices.Rollout
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 2 - kutunun (ve Faz 3'te UpdateAgent'ın) buluta bildirdiği hata KODLARI.
+    /// Kutunun ve UpdateAgent'ın buluta bildirdiği hata KODLARI.
     /// Serbest metin buluta taşınmaz; ayrıntı kutunun günlüğündedir.
     /// </summary>
     public static class BranchBoxRolloutErrorCodes
@@ -144,7 +144,7 @@ namespace Restaurant.Devices.Rollout
 
         public const int DefaultFailureThresholdPercent = 20;
 
-        /// <summary>bkz. REST-331 Faz 2 - kutunun hedef durum sözleşme sürümü.</summary>
+        /// <summary>Kutunun hedef durum sözleşme sürümü.</summary>
         public const int DesiredStateProtocolVersion = 1;
 
         /// <summary>

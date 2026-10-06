@@ -8,12 +8,12 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-331 - bir kutunun yazılım HEDEF durumu; kutu başına tek satır.
+    /// Bir kutunun yazılım HEDEF durumu; kutu başına tek satır.
     ///
     /// <para>
-    /// <b>Komut değil durum:</b> kutu bu satırı çeker (Faz 2), bulut kutuya bir şey itmez. Her
+    /// <b>Komut değil durum:</b> kutu bu satırı çeker, bulut kutuya bir şey itmez. Her
     /// değişiklikte <see cref="Sequence"/> artar; kutu elindeki sıradan küçük ya da eşit bir
-    /// hedefi yok sayar. Böylece aynı teslimatın tekrarı ikinci kurulum üretmez (kabul kriteri 9)
+    /// hedefi yok sayar. Böylece aynı teslimatın tekrarı ikinci kurulum üretmez
     /// ve eski bir yanıtın yeniden oynatılması kutuyu geri götüremez.
     /// </para>
     ///
@@ -50,7 +50,7 @@ namespace Restaurant.Devices.Entities
         public DateTime ChangedAt { get; private set; }
 
         /* ----------------------------------------
-         * Kutunun bu hedef için bildirdiği sonuç (Faz 2). Yeni hedefle sıfırlanır.
+         * Kutunun bu hedef için bildirdiği sonuç. Yeni hedefle sıfırlanır.
          * ---------------------------------------- */
 
         public BranchBoxSoftwareUpdateState? ReportedState { get; private set; }
@@ -75,7 +75,7 @@ namespace Restaurant.Devices.Entities
 
         public bool IsDirect => Source == BranchBoxDesiredStateSource.Direct;
 
-        /// <summary>bkz. REST-331 Faz 5 - hedefi bulut asgari güvenli sürüm için kendisi atadı.</summary>
+        /// <summary>Hedefi bulut asgari güvenli sürüm için kendisi atadı.</summary>
         public bool IsSecurity => Source == BranchBoxDesiredStateSource.Security;
 
         /// <summary>Kutu kuruluma başladı mı. Durdurulan plan başlamış kurulumu geri ÇEKMEZ; yarıda kesmek daha tehlikelidir.</summary>

@@ -16,21 +16,19 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-281, REST-322 - şube kutusunun <b>kiracı</b> yüzeyi.
+    /// Şube kutusunun <b>kiracı</b> yüzeyi.
     ///
     /// <para>
     /// Kiracı kendi kutusunu GÖRÜR; kurulum, provizyon, teşhis ve geçişin yürütülmesi host
-    /// tarafındadır (<see cref="HostBranchBoxAppService"/>). Ayrım "kim fiziksel olarak orada"
-    /// değil <b>sonucu kim taşıyor</b> ekseninde: kutuyu dükkâna kuran ve arızayı çözen taraf
-    /// host, şubenin yazmaya kapanmasının bedelini ödeyen taraf kiracı — bu yüzden kiracının
-    /// buradaki tek yazma yetkisi geçiş ONAYIdır ve o da Sync modülünde
+    /// tarafındadır (<see cref="HostBranchBoxAppService"/>). Ayrım <b>sonucu kim taşıyor</b>
+    /// eksenindedir: kutuyu kuran ve arızayı çözen taraf host, şubenin yazmaya kapanmasının bedelini
+    /// ödeyen taraf kiracı. Kiracının tek yazma yetkisi geçiş ONAYIdır ve Sync modülündedir
     /// (<c>CutoverAuthorizationAppService</c>).
     /// </para>
     ///
     /// <para>
-    /// Kutunun KENDİ çağırdığı uçlar (<see cref="EnrollAsync"/>, <see cref="HeartbeatAsync"/>)
-    /// burada kalır: çağıran bir kullanıcı değil makinedir ve kimlik sırrıyla tanınır, yani
-    /// host/kiracı ayrımının dışındadır.
+    /// Kutunun KENDİ çağırdığı uçlar (<see cref="EnrollAsync"/>, <see cref="HeartbeatAsync"/>) burada
+    /// kalır: çağıran makinedir, kimlik sırrıyla tanınır ve host/kiracı ayrımının dışındadır.
     /// </para>
     /// </summary>
     public class BranchBoxAppService : AppService, IBranchBoxAppService
@@ -56,9 +54,8 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// Kiracının kutuları. <b>Kiracı filtresi AÇIK kalır</b> — kabul kriteri 1'in kiracı
-        /// yarısı budur; yalnız şube filtresi kapatılır ki yönetici aktif şubesini değiştirmeden
-        /// "hangi şube çevrimdışı" sorusunu cevaplayabilsin.
+        /// Kiracının kutuları. <b>Kiracı filtresi AÇIK kalır</b>; yalnız şube filtresi kapatılır ki
+        /// yönetici aktif şubesini değiştirmeden "hangi şube çevrimdışı" sorusunu cevaplayabilsin.
         /// </summary>
         [Authorize(Policy = DevicesPermissions.BranchBoxes.Default)]
         public async Task<List<BranchBoxDto>> GetListAsync()
@@ -177,8 +174,8 @@ namespace Restaurant.Devices.Services
                     input.ClockLastBackwardJumpAt,
                     input.TerminalClockWarningCount,
 
-                    // bkz. REST-320 - eski sürüm kutu bu bölümü göndermez; null geçmek geçerli
-                    // bir durumdur ve heartbeat yine kabul edilir (kabul kriteri 2).
+                    // Aktarım telemetrisi göndermeyen eski kutu bu bölümü göndermez; null geçerli
+                    // bir durumdur ve heartbeat yine kabul edilir.
                     input.Bootstrap);
 
                 // bkz. REST-330 - kanal projeksiyonu AYNI iş biriminde yazılır: düz alanlar

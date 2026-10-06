@@ -180,8 +180,8 @@ public class BranchBoxChannelHealth_Tests : DevicesIntegrationTestBase
         var tenantId = Guid.NewGuid();
         var (boxId, _) = await CreateEnrolledBoxAsync(tenantId);
 
-        // Heartbeat'i projeksiyonu DEĞİL yalnız düz alanları yazan yoldan kaydet: REST-330
-        // öncesinde veritabanında biriken durum budur.
+        // Heartbeat'i projeksiyonu DEĞİL yalnız düz alanları yazan yoldan kaydet: kanal
+        // projeksiyonu olmayan eski kayıtlardaki durum budur.
         await WithTenantUowAsync(tenantId, async () =>
             await GetRequiredService<BranchBoxManager>().RecordHeartbeatAsync(
                 boxId, "1.0.0", "Windows", 0, 0, null, catalogConsecutiveFailureCount: 1));

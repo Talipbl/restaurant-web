@@ -108,7 +108,7 @@ namespace Restaurant.Devices.Entities
 
         /// <summary>
         /// Son başlangıç aktarımı denemesinin başarısızlık sebebi — <b>maskelenmiş hata kodu</b>,
-        /// serbest metin veya payload değil (loglarda kişisel veri ve gövde bulunmaz, bkz. REST-319).
+        /// serbest metin veya payload değil (loglarda kişisel veri ve gövde bulunmaz).
         /// Yeni bir deneme başladığında temizlenir.
         /// </summary>
         public string? BootstrapFailureCode { get; private set; }
@@ -184,7 +184,7 @@ namespace Restaurant.Devices.Entities
         /// açar; aksi hâlde çalınmış bir kutunun kaydı sessizce diriltilebilirdi.
         ///
         /// <para>
-        /// bkz. REST-319 - <paramref name="requireBootstrap"/> true ise kutu <c>Enrolled</c>'da
+        /// <paramref name="requireBootstrap"/> true ise kutu <c>Enrolled</c>'da
         /// kalır: kimliği vardır, ama şubenin yazma otoritesi henüz kutuda değildir ve başlangıç
         /// paketi uygulanıp doğrulanmadan <c>Active</c> olamaz. False ise eski davranış korunur
         /// (doğrudan <c>Active</c>) — bayrak kapalıyken sahadaki kurulum akışı değişmesin diye.
@@ -253,7 +253,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// Şubenin yazma otoritesini kutuya geçirir. bkz. REST-319 - yalnızca <c>Ready</c>'den
+        /// Şubenin yazma otoritesini kutuya geçirir. Yalnızca <c>Ready</c>'den
         /// gelinir; enrollment cevabı, heartbeat veya paketin inmiş olması tek başına yetmez.
         /// Çağıran tarafın bunu tek ve atomik bir işlemde, audit ile yapması gerekir.
         /// </summary>
@@ -282,11 +282,10 @@ namespace Restaurant.Devices.Entities
         /// sırrı tutması, iptalin yarım kalması demektir.
         ///
         /// <para>
-        /// bkz. REST-321 - <b><c>Active</c> kutu bu yoldan iptal EDİLEMEZ.</b> Eskiden edilebiliyordu
-        /// ve sonucu sinsiydi: bulut kaydı iptal olurken kutu satmaya devam ediyordu (kutu tarafında
-        /// iptal yalnız yeni iş günü açılmasını engelliyor), yani "acil müdahale" tam da müdahale
-        /// anında iki yazarlı duruma yol açıyordu. Aktif kutu <see cref="EmergencyRevoke"/> ile,
-        /// ayrı izin ve kurtarma prosedürüyle kapatılır.
+        /// <b><c>Active</c> kutu bu yoldan iptal EDİLEMEZ:</b> bulut kaydı iptal olurken kutu satmaya
+        /// devam eder (kutu tarafında iptal yalnız yeni iş günü açılmasını engeller), yani müdahale
+        /// anında iki yazarlı durum doğar. Aktif kutu <see cref="EmergencyRevoke"/> ile, ayrı izin
+        /// ve kurtarma prosedürüyle kapatılır.
         /// </para>
         /// </summary>
         public void Revoke(string reason, DateTime now)

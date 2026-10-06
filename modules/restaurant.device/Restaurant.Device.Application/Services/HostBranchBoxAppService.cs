@@ -16,26 +16,21 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-322 - şube kutusunun <b>host</b> yüzeyi: envanter, provizyon, teşhis ve geçişin
-    /// yürütülmesi.
+    /// Şube kutusunun <b>host</b> yüzeyi: envanter, provizyon, teşhis ve geçişin yürütülmesi.
     ///
     /// <para>
     /// <b>Neden ayrı bir servis:</b> host kullanıcısının <c>TenantId</c>'si null olduğu için
-    /// kiracının kutu kaydını ABP'nin kiracı filtresi gizler — yani host bu akışı REST-281'den
-    /// beri hiç yürütemiyordu. Bu bilinçli bir karar değildi; kutu "kiracının şubesinde çalışır"
-    /// diye izinler kiracıya konmuş, "kutuyu kim kuruyor" sorusu hiç sorulmamıştı.
+    /// kiracının kutu kaydını ABP'nin kiracı filtresi gizler; kiracı yüzeyinden host bu akışı yürütemez.
     /// </para>
     ///
     /// <para>
-    /// <b>Filtre kapatma deseni:</b> kutu KAYDINI bulmak için kiracı filtresi kapatılır, sonra
-    /// iş <c>CurrentTenant.Change(box.TenantId)</c> bloğunda yapılır. Filtreyi kapalı bırakıp iş
-    /// yapmak, kiracıya ait ikincil okumaların (şube adı, BranchOperationState) yanlış kiracıdan
-    /// gelmesi demek olurdu.
+    /// <b>Filtre kapatma deseni:</b> kutu KAYDINI bulmak için kiracı filtresi kapatılır, iş
+    /// <c>CurrentTenant.Change(box.TenantId)</c> bloğunda yapılır. Filtre kapalıyken iş yapmak,
+    /// kiracıya ait ikincil okumaları (şube adı, BranchOperationState) yanlış kiracıdan getirirdi.
     /// </para>
     ///
     /// <para>
-    /// Bu servisin controller'ı kutunun HTTP beyaz listesine <b>girmez</b> (kabul kriteri 9):
-    /// host yönetimi şube LAN'ına açılacak bir yüzey değildir.
+    /// Controller'ı kutunun HTTP beyaz listesine <b>girmez</b>: host yönetimi şube LAN'ına açılmaz.
     /// </para>
     /// </summary>
     public class HostBranchBoxAppService : AppService, IHostBranchBoxAppService
@@ -67,7 +62,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// Bütün kiracıların kutuları (kabul kriteri 1). Kiracı filtresi burada <b>kontrollü</b>
+        /// Bütün kiracıların kutuları. Kiracı filtresi burada <b>kontrollü</b>
         /// biçimde kapatılır; her kutunun DTO'su kendi kiracı bağlamında kurulur.
         /// </summary>
         [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Default)]

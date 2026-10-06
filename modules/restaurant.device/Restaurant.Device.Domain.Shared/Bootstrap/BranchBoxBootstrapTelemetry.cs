@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Restaurant.Devices.Bootstrap
 {
     /// <summary>
-    /// bkz. REST-320 - kutunun heartbeat ile bildirdiği başlangıç aktarımı ilerlemesi.
+    /// Kutunun heartbeat ile bildirdiği başlangıç aktarımı ilerlemesi.
     ///
     /// <para>
     /// <b>Neden tek nesne:</b> <c>RecordHeartbeat</c> zincirinde zaten 23 konumsal parametre var;
@@ -20,8 +20,7 @@ namespace Restaurant.Devices.Bootstrap
     /// </para>
     ///
     /// <para>
-    /// Tip <c>Domain.Shared</c>'de: hem heartbeat DTO'su hem <c>BranchBox</c> entity'si aynı
-    /// şekli kullanıyor, ikisinin arasında ayrıca bir eşleme tutmanın karşılığı yok.
+    /// Tip <c>Domain.Shared</c>'dedir: heartbeat DTO'su ve <c>BranchBox</c> entity'si aynı şekli kullanır.
     /// </para>
     /// </summary>
     public class BranchBoxBootstrapTelemetry

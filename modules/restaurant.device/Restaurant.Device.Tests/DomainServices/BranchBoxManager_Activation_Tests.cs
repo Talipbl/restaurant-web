@@ -102,7 +102,7 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// Heartbeat artık Active'e bağlı değil: Syncing durumundaki kutu da ilerlemesini
+    /// Heartbeat Active'e bağlı değildir: Syncing durumundaki kutu da ilerlemesini
     /// bildirebilmeli, yoksa yönetim ekranı aktarım yapan bir kutuyu hiç göremez.
     /// </summary>
     [Fact]
