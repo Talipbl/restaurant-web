@@ -337,21 +337,17 @@ namespace Restaurant.Inventory.Services
 
             foreach (var organizationUnitId in targetOrganizationUnitIds)
             {
-                var stock = new Ingredient(
-                    GuidGenerator.Create(),
-                    definition.Id,
-                    input.UnitCost,
-                    input.Currency
-                );
+                // bkz. REST-345 - kart kimliği kutuyla aynı çıksın diye türetilir.
+                var stock = await _inventoryManager.CreateOrRestoreIngredientAsync(definition.Id, organizationUnitId);
 
-                stock.OrganizationUnitId = organizationUnitId;
+                stock.SetUnitCost(input.UnitCost, input.Currency);
                 stock.SetReorderPoint(input.ReorderPoint);
                 stock.SetTargetStockLevel(input.TargetStockLevel);
                 stock.SetPreferredSupplier(input.PreferredSupplierId);
                 stock.SetLeadTime(input.LeadTimeDays);
                 stock.SetWasteRate(wastePercentage);
 
-                await _ingredientRepository.InsertAsync(stock);
+                await _ingredientRepository.UpdateAsync(stock);
 
                 // Dönüş DTO'su için: mümkünse oluşturanın o anki şubesindeki kaydı tercih et,
                 // yoksa ilk oluşturulanı kullan.
@@ -456,16 +452,11 @@ namespace Restaurant.Inventory.Services
                 {
                     if (!existingByOrganizationUnit.TryGetValue(organizationUnitId, out var stock))
                     {
-                        stock = new Ingredient(
-                            GuidGenerator.Create(),
-                            definition.Id,
-                            input.UnitCost,
-                            input.Currency,
-                            wastePercentage)
-                        {
-                            OrganizationUnitId = organizationUnitId
-                        };
-                        await _ingredientRepository.InsertAsync(stock);
+                        // bkz. REST-345 - listeden çıkarılıp geri eklenen şubenin silinmiş kartı
+                        // aynı türetilmiş kimlikle canlanır. Maliyet burada yazılır: yeni açılan
+                        // kart aşağıda "maliyet değişti" sayılıp maliyet geçmişi üretmemeli.
+                        stock = await _inventoryManager.CreateOrRestoreIngredientAsync(definition.Id, organizationUnitId);
+                        stock.SetUnitCost(input.UnitCost, input.Currency);
                     }
 
                     targetStocks.Add(stock);

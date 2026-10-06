@@ -543,6 +543,51 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// bkz. REST-345 - şube listeden çıkarılıp geri eklenince kartı silinmiş satırın türetilmiş
+    /// kimliğiyle canlanır (yeni ekleme birincil anahtarda çakışırdı). Geri ekleme maliyet
+    /// değişikliği sayılmaz: maliyet geçmişi yazılmaz.
+    /// </summary>
+    [Fact]
+    public async Task Listeden_cikarilip_geri_eklenen_subenin_karti_ayni_kimlikle_canlanmali()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var created = await _ingredientAppService.CreateAsync(NewIngredient("Revived Ingredient", "ING-REVIVE"));
+            var secondOu = await CreateAdditionalOrganizationUnitAsync();
+            UpdateIngredientDto Scope(params Guid[] organizationUnitIds) => new()
+            {
+                Name = created.Name,
+                UnitCost = created.UnitCost,
+                Currency = created.Currency,
+                ReorderPoint = created.ReorderPoint,
+                WastePercentage = created.WastePercentage,
+                OrganizationUnitIds = organizationUnitIds.ToList()
+            };
+
+            await _ingredientAppService.UpdateAsync(created.Id, Scope(_currentOu.Id!.Value, secondOu.Id));
+            var secondCardId = (await _ingredientRepository.GetListAsync(stock =>
+                stock.IngredientDefinitionId == created.IngredientDefinitionId && stock.OrganizationUnitId == secondOu.Id))
+                .Single().Id;
+            await _ingredientAppService.UpdateAsync(created.Id, Scope(_currentOu.Id!.Value));
+            var costHistory = GetRequiredService<IRepository<IngredientCostHistory, Guid>>();
+            var costHistoryBefore = await costHistory.CountAsync(x => x.IngredientDefinitionId == created.IngredientDefinitionId);
+
+            await _ingredientAppService.UpdateAsync(created.Id, Scope(_currentOu.Id!.Value, secondOu.Id));
+
+            using (GetRequiredService<IDataFilter>().Disable<ISoftDelete>())
+            {
+                var secondCards = await _ingredientRepository.GetListAsync(stock =>
+                    stock.IngredientDefinitionId == created.IngredientDefinitionId && stock.OrganizationUnitId == secondOu.Id);
+                secondCards.Count.ShouldBe(1);
+                secondCards[0].Id.ShouldBe(secondCardId);
+                secondCards[0].IsDeleted.ShouldBeFalse();
+            }
+            (await costHistory.CountAsync(x => x.IngredientDefinitionId == created.IngredientDefinitionId))
+                .ShouldBe(costHistoryBefore);
+        });
+    }
+
     #endregion
 
     #region Delete / Activate / Deactivate
