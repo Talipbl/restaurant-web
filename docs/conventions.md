@@ -206,3 +206,5 @@ Definition of Done maddesidir.
   `CloudManagementRouteContract_Tests` (modül başına bulut yüzeyi), `BootstrapSectionRegistry_Tests`
   (başlangıç paketi kapsamı).
 - `scripts/doctor --strict`: spec/plan kapıları (PR açmadan önce yerelde).
+- `scripts/comment-audit`: kod yorumlarını "Kod yorumları" kurallarına (KY1–KY6) göre ölçer; zorlamaz,
+  `scripts/check` adımı değildir. `--diff <rev>` yalnız yorum ve boş satır değiştiğini doğrular.

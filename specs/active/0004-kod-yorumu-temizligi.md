@@ -1,6 +1,6 @@
 # Spec 0004 — Kod yorumlarının temizliği (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Source: kullanıcı isteği, 2026-10-06 (Jira kaydı yok; yalnız yorum değiştiren iş belge işi sayılır, `docs/git.md` → Branching)
