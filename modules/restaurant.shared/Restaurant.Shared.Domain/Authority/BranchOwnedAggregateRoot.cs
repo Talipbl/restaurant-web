@@ -5,18 +5,15 @@ using Volo.Abp.Domain.Entities.Auditing;
 namespace Restaurant.Shared.Authority;
 
 /// <summary>
-/// bkz. REST-295 - şube sahipliği alabilen aggregate'lerin ortak tabanı.
+/// Şube sahipliği alabilen aggregate'lerin ortak tabanı.
 ///
-/// Sahiplik alanları ve sürüm (fencing) mantığı entity başına kopyalanmaz: sipariş tarafındaki
-/// karşılığı (<c>Restaurant.Order.Entities.Order</c>) kendi hata kodlarını kullandığı için ayrı
-/// durur, ama Shared modülünün şube-yazarlı aggregate'leri aynı davranışı paylaşır. Kopyalanmış
-/// bir sürüm mantığı, iki aggregate'in fencing kurallarının sessizce ayrışması demek olurdu.
+/// Sahiplik alanları ve sürüm (fencing) mantığı kopyalanmaz: Shared'ın şube-yazarlı aggregate'leri
+/// bu tabanı paylaşır (sipariş tarafı, <c>Restaurant.Order.Entities.Order</c>, kendi hata kodlarıyla
+/// ayrı durur). Kopyalanmış sürüm mantığı fencing kurallarını sessizce ayrıştırırdı.
 ///
-/// <b>Manuel devir yoktur.</b> Sipariş merkezden düzeltilebilen bir belgedir ve bu yüzden açık
-/// devir akışı vardır; vardiya ve iş günü şubede açılıp şubede kapanır. Merkezin bunları
-/// devralması diye bir operasyonel akış tanımlı değil, dolayısıyla böyle bir yüzey de açılmaz —
-/// açılsaydı, kutu ağdan kopukken merkezin şubenin kasasını devralması mümkün olur ve tek yazar
-/// garantisi tam da en çok gerektiği anda bozulurdu.
+/// <b>Manuel devir yoktur:</b> vardiya ve iş günü şubede açılıp şubede kapanır. Merkezin devralma
+/// yüzeyi olsaydı, kutu ağdan kopukken merkez şubenin kasasını devralabilir ve tek yazar garantisi
+/// tam da en çok gerektiği anda bozulurdu.
 /// </summary>
 public abstract class BranchOwnedAggregateRoot<TKey> : FullAuditedAggregateRoot<TKey>, IBranchOwnedAggregate
 {

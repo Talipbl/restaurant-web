@@ -89,7 +89,7 @@ public class CashSessionAppService_Report_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-220 kuralı - fark İŞARETLİ: eksi = açık.</summary>
+    /// <summary>Fark İŞARETLİ: eksi = açık.</summary>
     [Fact]
     public async Task GetSessionReportAsync_Should_Report_Negative_Difference_For_Shortfall()
     {
@@ -115,7 +115,7 @@ public class CashSessionAppService_Report_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-220 kuralı - en az 2 kapanmış oturum VE yarısından fazlası açık verdiyse sistematik açık.</summary>
+    /// <summary>En az 2 kapanmış oturum VE yarısından fazlası açık verdiyse sistematik açık.</summary>
     [Fact]
     public async Task GetCashierComparisonAsync_Should_Flag_Systematic_Shortfall()
     {

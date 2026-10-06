@@ -203,8 +203,8 @@ public class TenantProfileTerms_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// Sürüm ilerlediğinde eski onay yeni sürüm için geçerli SAYILMAMALI - REST-270'teki
-    /// CompleteAsync ve ileride kurulacak "yeniden onay iste" mekanizması buna dayanacak.
+    /// Sürüm ilerlediğinde eski onay yeni sürüm için geçerli SAYILMAMALI; onboarding'in
+    /// CompleteAsync'i buna dayanır.
     /// </summary>
     [Fact]
     public void HasAcceptedTerms_Should_Not_Accept_An_Older_Acceptance_For_A_New_Version()

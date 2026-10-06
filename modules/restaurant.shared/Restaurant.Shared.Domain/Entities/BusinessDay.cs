@@ -8,17 +8,13 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// Bir şubenin bir takvim tarihi için iş günü kaydı. Her açılış yeni bir satır
-    /// oluşturur (BranchOperationState'in aksine 1-1 DEĞİL, şube başına tarihsel bir geçmiş
-    /// birikir) - "gün açma/kapama kim tarafından ne zaman yapıldı" denetimi bu satırların kendisi
-    /// üzerinden sağlanır, ayrı bir audit log'a gerek yoktur. Bir şube için en fazla BİR satır
-    /// Status=Open olabilir (bkz. BusinessDayManager.OpenDayAsync - önceki gün kapatılmadan yenisi
-    /// açılamaz kuralı bunu sağlar; DB tarafında da filtreli benzersiz indeksle korunur).
+    /// Bir şubenin bir takvim tarihi için iş günü kaydı. Her açılış yeni satır oluşturur (şube başına
+    /// tarihsel geçmiş); "kim ne zaman açtı/kapadı" denetimi bu satırlardan okunur. Şubede en fazla
+    /// BİR satır Status=Open olabilir (BusinessDayManager.OpenDayAsync ve filtreli benzersiz indeks).
     ///
-    /// bkz. REST-295 - iş günü ŞUBE-YAZARLI bir aggregate'tir: gün şubede açılır, şubede kapanır.
-    /// Kutuda açılan gün o şubenin sahipliğine geçer ve bulut ona yazamaz; bulutta açılan gün
-    /// (sahipsiz) yalnızca buluttan kapatılabilir. Aynı günü iki otoritenin kapatabilmesi, gün
-    /// sonu raporunun iki kez üretilmesi demek olurdu.
+    /// İş günü ŞUBE-YAZARLI bir aggregate'tir: kutuda açılan gün şubenin sahipliğine geçer ve bulut ona
+    /// yazamaz; bulutta açılan gün yalnız buluttan kapatılır. İki otoritenin aynı günü kapatabilmesi
+    /// gün sonu raporunu iki kez ürettirirdi.
     /// </summary>
     public class BusinessDay : BranchOwnedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {

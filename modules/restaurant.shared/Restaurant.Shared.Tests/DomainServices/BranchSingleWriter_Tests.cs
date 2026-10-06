@@ -17,7 +17,7 @@ namespace Restaurant.Shared.Tests.DomainServices;
 /// <para>
 /// Bu testlerin koruduğu asıl şey, kuralın <b>yazma otoritesine</b> bağlı olmasıdır. "Bulut
 /// kaynaklı yazmayı reddet" diye kurulsaydı replay de reddedilirdi — replay bulutta koşar — ve
-/// çevrimdışı satış buluta hiç giremezdi (kabul kriteri 4). Aynı seçim, başlangıç paketiyle
+/// çevrimdışı satış buluta hiç giremezdi. Aynı seçim, başlangıç paketiyle
 /// KOPYALANAN <see cref="BranchOperationState"/> satırının kutuyu kendi veritabanında kilitli
 /// bırakmasını da engelliyor.
 /// </para>

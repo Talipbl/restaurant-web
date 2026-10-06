@@ -41,8 +41,8 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
-    /// <summary>bkz. REST-263 kabul kriteri "Raporlar kapalı modülün verisini kısmen içermiyor - ya
-    /// doğru sonuç ya açık ret" - Order feature kapalıyken GetAsync/GetComboComponentBreakdownAsync/
+    /// <summary>Raporlar kapalı modülün verisini kısmen içermez: ya doğru sonuç ya açık ret.
+    /// Order feature kapalıyken GetAsync/GetComboComponentBreakdownAsync/
     /// ExportAsync (hepsi GetLineSalesAsync üzerinden) boş liste/genel hata yerine
     /// SharedErrorCodes.ReportRequiresDisabledModule fırlatmalı.</summary>
     [Fact]
@@ -109,8 +109,8 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         return (from, to);
     }
 
-    /// <summary>bkz. REST-263 kabul kriteri "veri kaybolmadı - modül yeniden açıldığında rapor tekrar
-    /// erişilebilir olacak" - Order feature kapatılıp AÇILDIĞINDA, önceden var olan satış verisi
+    /// <summary>Modül yeniden açıldığında rapor tekrar erişilebilir: Order feature kapatılıp
+    /// AÇILDIĞINDA, mevcut satış verisi
     /// SESSİZCE silinmemiş/bozulmamış, aynen erişilebilir olmalı (FakeOrderReportAppService/
     /// OrderReportQueryService hattı, aradaki feature toggle'dan BAĞIMSIZ, gerçek/sahte veri deposunu
     /// hiç DOKUNMAZ - bu test o varsayımı açıkça doğrular).</summary>

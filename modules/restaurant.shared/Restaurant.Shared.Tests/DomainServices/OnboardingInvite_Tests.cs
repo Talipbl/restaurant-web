@@ -137,8 +137,7 @@ public class OnboardingInvite_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// Kiracı linkin HOSTNAME'inden çözülür; linke __tenant eklenmesi REST-245'teki kiracı
-    /// sızıntısını geri getirirdi.
+    /// Kiracı linkin HOSTNAME'inden çözülür; linke __tenant eklemek kiracı sızıntısı açardı.
     /// </summary>
     [Fact]
     public void Build_Should_Never_Add_A_Tenant_Query_Parameter()

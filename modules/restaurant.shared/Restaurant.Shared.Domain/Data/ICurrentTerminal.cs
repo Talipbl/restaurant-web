@@ -3,11 +3,10 @@ using System;
 namespace Restaurant.Shared.Data
 {
     /// <summary>
-    /// bkz. REST-294 - siparişi FİİLEN açan satış terminali (kasa bilgisayarı, tablet).
+    /// Siparişi FİİLEN açan satış terminali (kasa bilgisayarı, tablet).
     ///
-    /// Şube ve terminal AYNI ŞEY DEĞİLDİR: bir şubede birden çok terminal vardır ve sipariş
-    /// numarasının çakışmaması için sayaç terminal başına tutulur. Şube bağlamı için
-    /// <see cref="ICurrentOrganizationUnit"/> kullanılır.
+    /// Şube ve terminal AYNI ŞEY DEĞİLDİR: sipariş numarası çakışmasın diye sayaç terminal başına
+    /// tutulur. Şube bağlamı için <see cref="ICurrentOrganizationUnit"/> kullanılır.
     ///
     /// <see cref="Code"/> numaranın okunabilir parçasıdır (ör. "KASA1"), <see cref="Id"/> ise
     /// sayaç satırının anahtarıdır. İkisi ayrı tutulur çünkü terminal yeniden adlandırılabilir

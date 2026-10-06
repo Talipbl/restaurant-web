@@ -102,7 +102,7 @@ public class DayEndReportManager_Tests : SharedIntegrationTestBase
             regenerated.GeneratedByUserId.ShouldBe(firstUserId);
         });
 
-        // bkz. REST-219 kabul kriteri - kaçıncı kez yeniden hesaplandığı her zaman görünür kalır.
+        // Kaçıncı kez yeniden hesaplandığı her zaman görünür kalır.
         await WithUnitOfWorkAsync(async () =>
         {
             var regeneratedAgain = await _manager.RegenerateAsync(businessDayId, BuildData(grossRevenue: 1600m), secondUserId, regeneratedAt.AddMinutes(5));

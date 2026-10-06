@@ -16,8 +16,7 @@ namespace Restaurant.Shared;
 /// Neden ayrı bir proje: bir modülü referanslamak o modülün TÜM controller'larını map'ler.
 /// Kutu, kiracı ve host yönetimi uç noktalarını (TenantDomain, TenantProfileAdmin, Onboarding,
 /// OrganizationUnit, UserPassword, raporlar) sunmamalıdır — şube ağı güvenilir bir ağ değildir.
-/// Önceden bu, çalışma zamanında <c>ApiAllowListMiddleware</c> ile perdeleniyordu; artık o
-/// controller'lar kutunun sürecine hiç girmiyor. Beyaz liste ikinci savunma hattı olarak duruyor.
+/// O controller'lar kutunun sürecine hiç girmez; <c>ApiAllowListMiddleware</c> ikinci savunma hattıdır.
 ///
 /// Bu projeye controller eklemek, o uç noktayı ŞUBE LAN'INA AÇMAK demektir. Yönetim uç noktaları
 /// <c>Restaurant.Shared.HttpApi</c>'de kalır.

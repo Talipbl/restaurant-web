@@ -9,13 +9,13 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Shared.Controllers
 {
     /// <summary>
-    /// Şube güvenlik ayarlarının YÖNETİM yüzeyi; yalnız bulut host'unda yayınlanır
-    /// (bkz. REST-325). Okuma <c>BranchSecuritySettingsController</c>'dadır ve kutu dilimindedir:
+    /// Şube güvenlik ayarlarının YÖNETİM yüzeyi; yalnız bulut host'unda yayınlanır.
+    /// Okuma <c>BranchSecuritySettingsController</c>'dadır ve kutu dilimindedir:
     /// hareketsizlik kilidi süresini kutunun da okuyabilmesi gerekiyor.
     ///
     /// <para>
-    /// Route öneki kasıtlı olarak aynı kaldı — istemci sözleşmesi değişmiyor; ayrılan şey
-    /// fiillerin hangi yüzeyde yayınlandığı. Ad eki yetki seviyesi değil, YÜZEY işaretidir.
+    /// Route öneki okuma ucuyla kasıtlı olarak aynıdır; ayrılan şey fiillerin hangi yüzeyde
+    /// yayınlandığıdır. Ad eki yetki seviyesi değil, YÜZEY işaretidir.
     /// </para>
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]

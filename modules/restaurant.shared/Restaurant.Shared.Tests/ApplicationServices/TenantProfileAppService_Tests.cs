@@ -105,7 +105,7 @@ public class TenantProfileAppService_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>REST-272 kabul kriteri: bölüm bazlı update'ler diğer bölümleri sıfırlamamalı.</summary>
+    /// <summary>Bölüm bazlı update'ler diğer bölümleri sıfırlamamalı.</summary>
     [Fact]
     public async Task Section_Updates_Should_Not_Reset_Other_Sections()
     {
@@ -283,7 +283,7 @@ public class TenantProfileAppService_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-272 kabul kriteri: "profili eksik kiracılar" filtresi. Filtre veritabanında
+    /// "Profili eksik kiracılar" filtresi. Filtre veritabanında
     /// çalışıyor (bkz. TenantProfileCompleteness), bellekte değil.
     /// </summary>
     [Fact]

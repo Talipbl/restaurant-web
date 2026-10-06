@@ -5,10 +5,10 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-269 - hangi yolların zorlamadan muaf olduğu kararı.
+/// Hangi yolların zorlamadan muaf olduğu kararı.
 ///
-/// Bu listeden bir yolun düşmesi kullanıcıyı wizard'ı BİTİREMEZ halde kilitler (FED-160'ta canlı
-/// olarak yaşanan tuzak), fazladan bir yolun eklenmesi ise kurulumu tamamlamamış bir oturuma
+/// Bu listeden bir yolun düşmesi kullanıcıyı wizard'ı BİTİREMEZ halde kilitler, fazladan bir yolun
+/// eklenmesi ise kurulumu tamamlamamış bir oturuma
 /// uygulamanın geri kalanını açar. İki hata da sessizdir; bu yüzden karar saf bir fonksiyona
 /// ayrıldı ve buradan test ediliyor.
 /// </summary>

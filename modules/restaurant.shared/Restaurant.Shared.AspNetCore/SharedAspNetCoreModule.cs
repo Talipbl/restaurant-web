@@ -6,17 +6,14 @@ using Volo.Abp.Security.Claims;
 namespace Restaurant.Shared;
 
 /// <summary>
-/// bkz. REST-297 - her iki host'un da kullandığı istek hattı ara katmanları.
+/// Her iki host'un da kullandığı istek hattı ara katmanları.
 ///
 /// <para>
 /// <b>Neden ayrı bir proje:</b> <see cref="Middlewares.RequirePinSetupMiddleware"/> ve
-/// <see cref="Middlewares.SessionLockEnforcementMiddleware"/> hem bulut host'unda hem şube
-/// kutusunda çalışmak zorunda, ama ikisi de domain servisine (<c>UserPinManager</c>) ve ASP.NET
-/// Core'a birlikte ihtiyaç duyuyor. <c>*.HttpApi</c> projelerine konsalardı HttpApi → Domain
-/// kenarı açılırdı (ABP'de HttpApi yalnız Application.Contracts'a bakar); host'ta bırakılsalardı
-/// kutuda kopyalanmaları gerekirdi ve iki kopyanın istisna listeleri zamanla ayrışırdı — bu
-/// listelerin ayrışması demek, bir host'ta auth bootstrap ucunun zorlamaya takılması ve sonsuz
-/// login döngüsü demektir (FED-160'ta canlıda yaşandı).
+/// <see cref="Middlewares.SessionLockEnforcementMiddleware"/> iki host'ta da çalışır ve domain
+/// servisine (<c>UserPinManager</c>) ihtiyaç duyar. <c>*.HttpApi</c>'ye konsalardı HttpApi → Domain
+/// kenarı açılırdı; host'ta kopyalansalardı istisna listeleri ayrışır, auth bootstrap ucu zorlamaya
+/// takılıp sonsuz login döngüsü doğardı.
 /// </para>
 ///
 /// <para>

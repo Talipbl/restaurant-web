@@ -78,7 +78,7 @@ namespace Restaurant.Shared.Organizations
             return new PagedResultDto<DayEndReportDto>(totalCount, await Task.WhenAll(reports.Select(MapToDtoAsync)));
         }
 
-        /// <summary>bkz. REST-219 kabul kriteri - yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
+        /// <summary>Yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
         [Authorize(Policy = SharedPermissions.DayEndReports.Regenerate)]
         public async Task<DayEndReportDto> RegenerateAsync(Guid id)
         {

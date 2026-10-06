@@ -7,7 +7,7 @@ namespace Restaurant.Shared.Dtos
     /// Host admin kiracı listesi için özet satır.
     ///
     /// Kiracının ADI burada YOKTUR: o bilgi AbpTenants'ta yaşıyor ve Shared modülü
-    /// TenantManagement'a bağımlı değil. Ön yüz (FED-176) bu listeyi kendi kiracı listesiyle
+    /// TenantManagement'a bağımlı değil. Ön yüz bu listeyi kendi kiracı listesiyle
     /// TenantId üzerinden birleştirir - yalnızca bir kolon için modüller arası yeni bir
     /// bağımlılık büyütmüyoruz.
     /// </summary>

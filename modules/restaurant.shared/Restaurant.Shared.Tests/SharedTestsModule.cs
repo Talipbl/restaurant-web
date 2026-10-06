@@ -88,14 +88,11 @@ public class SharedTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-215/216/220 - CashSessionAppService IOrderAppService'e bağımlı, ama bu test modülü
-    /// gerçek Order modülünü (Inventory.Tests İLE AYNI desen, REST-208) yüklemiyor - yalnızca
-    /// OrderApplicationContractsModule (arayüzler) yüklü, gerçek OrderAppService DEĞİL. Bu kayıt
-    /// olmadan CashSessionAppService DI'dan hiç ÇÖZÜLEMEZ.
-    /// bkz. REST-264 - BusinessDayAppService artık IOrderAppService yerine IOpenOrderCountProvider
-    /// enjekte ediyor; FakeOrderAppService İKİ arayüzü de karşıladığından (bkz. sınıf üstü açıklaması)
-    /// AYNI singleton örneğe yönlendirilir - iki ayrı sahte örnek olursa BusinessDayAppService_Tests'in
-    /// SetOpenOrderCount setter'ı, tüketicinin gördüğü örnekten sessizce ayrışırdı.
+    /// CashSessionAppService IOrderAppService'e bağımlı, ama bu test modülü gerçek Order modülünü
+    /// yüklemiyor (Inventory.Tests ile aynı desen); bu kayıt olmadan CashSessionAppService DI'dan
+    /// ÇÖZÜLEMEZ. BusinessDayAppService'in bağımlılığı IOpenOrderCountProvider da AYNI singleton
+    /// örneğe yönlendirilir; iki ayrı sahte örnek SetOpenOrderCount setter'ını tüketicinin gördüğü
+    /// örnekten sessizce ayrıştırırdı.
     /// </summary>
     private static void ConfigureFakeOrderAppService(ServiceConfigurationContext context)
     {
@@ -103,11 +100,9 @@ public class SharedTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton(sp => (IOpenOrderCountProvider)sp.GetRequiredService<IOrderAppService>()));
     }
 
-    /// <summary>bkz. ConfigureFakeOrderAppService İLE AYNI gerekçe - REST-215 sonrası refactor'da IOrderAppService'ten ayrışan IOrderReportAppService için.
-    /// bkz. REST-263 - FakeOrderReportAppService İKİ arayüzü de karşıladığından (bkz. sınıf üstü açıklaması), IOrderReportQueryService
-    /// AYNI singleton örneğe (fabrika ile IOrderReportAppService kaydından okunarak) yönlendirilir - iki ayrı sahte örnek OLURSA
-    /// testlerin Set*Async setter'ları (IOrderReportAppService üzerinden çağrılan) tüketicilerin gördüğü (IOrderReportQueryService
-    /// üzerinden) örnekten SESSİZCE ayrışırdı.</summary>
+    /// <summary>ConfigureFakeOrderAppService ile aynı gerekçe, IOrderReportAppService için. IOrderReportQueryService
+    /// AYNI singleton örneğe (fabrika ile IOrderReportAppService kaydından) yönlendirilir; iki ayrı sahte örnek
+    /// testlerin Set*Async setter'larını tüketicilerin gördüğü örnekten SESSİZCE ayrıştırırdı.</summary>
     private static void ConfigureFakeOrderReportAppService(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IOrderReportAppService, FakeOrderReportAppService>());

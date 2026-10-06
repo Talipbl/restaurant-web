@@ -25,7 +25,7 @@ namespace Restaurant.Shared.Middlewares
         // Bu uç nokta, kilitli kullanıcı için frontend'in auth bootstrap'ının çalışmasına izin verir ve kilitli kullanıcıya SessionLockOverlay'i render etme olanağı sağlar.
         private const string ApplicationConfigurationApiPath = "/api/abp/application-configuration";
 
-        // Kutunun yerel giriş/çıkış ucu (bkz. REST-297). Kilitli kullanıcı OTURUM KAPATABİLMELİ:
+        // Kutunun yerel giriş/çıkış ucu. Kilitli kullanıcı OTURUM KAPATABİLMELİ:
         // kapatamazsa kutu o kullanıcıda kilitli kalır ve vardiyayı devralacak kasiyer giriş
         // yapamaz. Bulutta böyle bir yol yok, sabit orada da zararsız.
         private const string BranchBoxAccountPathPrefix = "/api/branchbox/account";

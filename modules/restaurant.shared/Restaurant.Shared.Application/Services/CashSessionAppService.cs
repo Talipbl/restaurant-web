@@ -211,7 +211,7 @@ namespace Restaurant.Shared.Organizations
                         TotalDifference = differences.Sum(),
                         AverageDifference = differences.Average(),
                         NegativeSessionCount = negativeCount,
-                        // bkz. REST-220 kuralı - en az 2 kapanmış oturum VE bunların yarısından
+                        // En az 2 kapanmış oturum VE bunların yarısından
                         // fazlası açık verdiyse "sistematik açık" olarak öne çıkar (tek seferlik bir
                         // açık, sistematik bir sorunun kanıtı değildir).
                         IsSystematicShortfall = differences.Count >= 2 && negativeCount * 2 > differences.Count
@@ -267,8 +267,8 @@ namespace Restaurant.Shared.Organizations
                 return new List<CashSessionReportItemDto>();
             }
 
-            // REST-305 öncesi kapanmış kayıtlar için geriye dönük fallback korunur. Yeni
-            // kapanışlarda rapor, sonradan değişebilen Payment/CashMovement tablolarına bakmaz.
+            // Kapanış özeti saklanmadan kapanmış eski kayıtlar için geriye dönük fallback korunur.
+            // Yeni kapanışlarda rapor, sonradan değişebilen Payment/CashMovement tablolarına bakmaz.
             var legacySessionIds = sessions
                 .Where(s => s.GetClosingCalculation() == null)
                 .Select(s => s.Id)

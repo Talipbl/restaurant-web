@@ -31,8 +31,7 @@ public class OrganizationUnitAppService_Tests : SharedIntegrationTestBase
         _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
-    /// <summary>bkz. REST-265 kabul kriteri "yeni kayıt oluşturma kotayı aşıyorsa reddediliyor" +
-    /// "mevcut kayıtlar etkilenmiyor - silinmiyor, engellenmiyor".</summary>
+    /// <summary>Kotayı aşan yeni kayıt reddedilir; mevcut kayıtlar silinmez ve engellenmez.</summary>
     [Fact]
     public async Task CreateAsync_Should_Throw_QuotaExceeded_When_MaxOrganizationUnits_Reached()
     {
@@ -60,8 +59,8 @@ public class OrganizationUnitAppService_Tests : SharedIntegrationTestBase
                 exception.Data["CurrentCount"].ShouldBe(baselineCount + 1);
                 exception.Data["Limit"].ShouldBe(baselineCount + 1);
 
-                // bkz. REST-265 kabul kriteri "mevcut kayıtlar etkilenmiyor" - ilk şube reddedilen
-                // ikinci denemeden SONRA da hâlâ okunabilir olmalı.
+                // Mevcut kayıtlar etkilenmez: ilk şube reddedilen ikinci denemeden SONRA da
+                // okunabilir olmalı.
                 var stillThere = await _organizationUnitRepository.GetAsync(first.Id);
                 stillThere.ShouldNotBeNull();
             }

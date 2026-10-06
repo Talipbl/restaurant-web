@@ -46,7 +46,7 @@ public class BusinessDayManager_Tests : SharedIntegrationTestBase
     {
         var ouId = Guid.NewGuid();
         var openedByUserId = Guid.NewGuid();
-        // bkz. REST-215 Problem - varsayılan gün başlangıcı 06:00; 01:30'daki bir açılış bir
+        // Varsayılan gün başlangıcı 06:00; 01:30'daki bir açılış bir
         // önceki takvim gününün iş günü olmalı.
         var now = new DateTime(2026, 8, 23, 1, 30, 0, DateTimeKind.Utc);
 
@@ -134,7 +134,7 @@ public class BusinessDayManager_Tests : SharedIntegrationTestBase
             isOpen.ShouldBeFalse();
         });
 
-        // bkz. REST-215 kabul kriteri - önceki gün kapatıldıktan sonra yenisi açılabilmeli.
+        // Önceki gün kapatıldıktan sonra yenisi açılabilmeli.
         await WithUnitOfWorkAsync(async () =>
         {
             var reopened = await _manager.OpenDayAsync(ouId, userId, closedAt.AddHours(4));

@@ -5,21 +5,17 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Shared.Entities
 {
     /// <summary>
-    /// bkz. REST-297 - şube kutusunda yapılan giriş denemelerinin denetim izi.
+    /// Şube kutusunda yapılan giriş denemelerinin denetim izi.
     ///
     /// <para>
-    /// <b>Neden ayrı bir tablo:</b> <see cref="SessionLockAuditLog"/> oturum kilidi olaylarını
-    /// tutar ve olay türleri (kilitlendi/açıldı) giriş denemesine uymaz. Daha önemlisi, giriş
-    /// denemesi <b>kullanıcı bilinmeden</b> de kaydedilebilmelidir: yanlış bir kullanıcı adıyla
-    /// yapılan deneme, tam da görülmesi gereken şeydir ve <c>UserId</c> zorunlu bir tabloya
-    /// yazılamaz.
+    /// <b>Neden ayrı bir tablo:</b> <see cref="SessionLockAuditLog"/>'un olay türleri giriş
+    /// denemesine uymaz; üstelik deneme <b>kullanıcı bilinmeden</b> de kaydedilmelidir — yanlış
+    /// kullanıcı adıyla yapılan deneme tam da görülmesi gerekendir, <c>UserId</c> zorunlu tabloya yazılamaz.
     /// </para>
     ///
     /// <para>
-    /// <b>Kayıt kutuda oluşur ve kutuda kalır;</b> buluta taşınması komut replay altyapısıyla
-    /// yapılacak (bkz. REST-298/299). O gelene kadar iz yalnız şubede sorgulanabilir — bu bilinçli
-    /// bir eksiklik, çünkü kaydı şimdi buluta itmek için ikinci bir senkron kanalı açmak
-    /// gerekirdi.
+    /// <b>Kayıt kutuda oluşur ve kutuda kalır;</b> iz yalnız şubede sorgulanabilir. Buluta taşımak
+    /// ayrı bir senkron kanalı gerektirir (başlangıç paketi de bu tabloyu dışarıda bırakır).
     /// </para>
     /// </summary>
     public class BranchBoxLoginAuditLog : CreationAuditedEntity<Guid>, IMultiTenant

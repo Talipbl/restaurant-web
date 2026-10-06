@@ -4,26 +4,22 @@ using System.Threading;
 namespace Restaurant.Shared.Sync;
 
 /// <summary>
-/// bkz. REST-319 - kutunun başlangıç paketini uyguladığı bağlam.
+/// Kutunun başlangıç paketini uyguladığı bağlam.
 ///
 /// <para>
-/// Import, normal bir kullanıcı komutu gibi <b>fiziksel yan etki üretmemelidir</b>: geçmiş bir
-/// siparişi yazmak mutfağa fiş bastırmamalı, çekmece açmamalı, stok tüketmemeli veya buluta
-/// komut göndermemelidir. Bunlar zaten geçmişte olmuş şeylerdir.
+/// Import <b>fiziksel yan etki üretmez</b>: geçmiş siparişi yazmak fiş bastırmaz, çekmece açmaz,
+/// stok tüketmez ve buluta komut göndermez.
 /// </para>
 ///
 /// <para>
-/// Bunun için <b>ayrı bir sınıflandırma kurulmadı</b>: <see cref="ReplayBehaviorAttribute"/>
-/// aynı soruyu zaten cevaplıyor ("bu tüketici gecikmeli/yeniden kurulan bir yazımda çalışmalı
-/// mı") ve her event tüketicisi onunla sınıflandırılmadan host açılmıyor. İkinci bir
-/// sınıflandırma, aynı handler için iki farklı cevabın zamanla ayrışması demek olurdu.
-/// <see cref="ReplayEventInterceptor"/> bu iki bağlamı birlikte sorar.
+/// <b>Ayrı sınıflandırma yoktur:</b> <see cref="ReplayBehaviorAttribute"/> aynı soruyu cevaplar ve
+/// <see cref="ReplayEventInterceptor"/> iki bağlamı birlikte sorar; ikinci sınıflandırma aynı handler
+/// için iki cevabı zamanla ayrıştırırdı.
 /// </para>
 ///
 /// <para>
-/// <see cref="ReplayContext"/>'ten ayrı durmasının sebebi ise semantik: replay bir KOMUTU
-/// yeniden yürütür ve komut kimliği/zamanı taşır; bootstrap import ise komut değil, hazır
-/// satırların yazımıdır — taşıyacak bir komut kimliği yoktur.
+/// <see cref="ReplayContext"/>'ten ayrıdır, çünkü replay komut kimliği ve zamanı taşıyan bir KOMUTU
+/// yeniden yürütür; import ise hazır satırların yazımıdır.
 /// </para>
 /// </summary>
 public static class BootstrapImportScope

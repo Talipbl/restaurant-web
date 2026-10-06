@@ -137,7 +137,7 @@ public class DayEndReportAppService_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-219 kabul kriteri - yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
+    /// <summary>Yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
     [Fact]
     public async Task RegenerateAsync_Should_Throw_When_BusinessDay_Is_Still_Open()
     {

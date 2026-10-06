@@ -10,15 +10,12 @@ using Volo.Abp.Application.Dtos;
 namespace Restaurant.Shared.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-215/216/220 - SharedTestsModule, gerçek Order modülünü (+ kendi DbContext'ini) test
-    /// host'a eklemek yerine bu hafif test double'ı kullanır (Inventory.Tests.Fakes.FakeOrderAppService
-    /// İLE AYNI desen/gerekçe - REST-208). bkz. REST-215 sonrası refactor - raporlama uç noktaları
-    /// FakeOrderReportAppService'e taşındı, bu sınıfta yalnızca IOrderAppService'in (yaşam döngüsü +
-    /// ince cross-module sorgular) FİİLEN çağrılan üyeleri anlamlıdır.
-    /// bkz. REST-264 - BusinessDayAppService artık IOrderAppService'i DEĞİL, Shared'ın kendi
-    /// IOpenOrderCountProvider sözleşmesini enjekte ediyor; bu sınıf İKİ arayüzü de (GetOpenOrderCountAsync
-    /// imzası birebir aynı) TEK implementasyonla karşılar (bkz. REST-263'teki FakeOrderReportAppService
-    /// İLE AYNI desen), böylece testler AYNI SetOpenOrderCount setter'ını kullanmaya devam eder.
+    /// SharedTestsModule, gerçek Order modülünü (+ kendi DbContext'ini) test host'a eklemek yerine bu
+    /// hafif test double'ı kullanır (Inventory.Tests.Fakes.FakeOrderAppService ile aynı desen).
+    /// Raporlama uçları FakeOrderReportAppService'tedir; burada yalnız IOrderAppService'in FİİLEN
+    /// çağrılan üyeleri anlamlıdır.
+    /// Sınıf IOpenOrderCountProvider'ı da (BusinessDayAppService'in bağımlılığı; imza birebir aynı)
+    /// TEK implementasyonla karşılar, böylece testler AYNI SetOpenOrderCount setter'ını kullanır.
     /// </summary>
     public class FakeOrderAppService : IOrderAppService, IOpenOrderCountProvider
     {

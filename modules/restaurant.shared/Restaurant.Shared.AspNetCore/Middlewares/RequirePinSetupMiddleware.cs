@@ -29,7 +29,7 @@ namespace Restaurant.Shared.Middlewares
         // Onboarding uçları - aksi halde kullanıcı onboarding sürecine hiç ulaşamaz.
         private const string ExcludedOnboardingApiPath = "/api/onboarding";
 
-        // Kutunun yerel giriş/çıkış ucu (bkz. REST-297). PIN'i olmayan kullanıcının OTURUM
+        // Kutunun yerel giriş/çıkış ucu. PIN'i olmayan kullanıcının OTURUM
         // KAPATABİLMESİ gerekir; kapatamazsa kutuda kilitli kalır ve başka kimse giriş yapamaz.
         // Bulutta böyle bir yol yok, sabit orada da zararsız.
         private const string ExcludedBranchBoxAccountPathPrefix = "/api/branchbox/account";
