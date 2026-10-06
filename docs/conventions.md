@@ -14,10 +14,10 @@
 
 ## Writing rules (ASD-STE100'den uyarlanmış)
 
-> Kapsam: spec, plan, ADR ve ajanın kullanıcıyla yazışması. Saha runbook'ları kapsam dışıdır.
-> Bu kurallar STE uyumluluğu iddia etmez; STE yalnız İngilizce için tanımlıdır. Araç zorlamaz:
-> Analyst spec'i yazdıktan sonraki öz-eleştiride kontrol eder, insan onay noktasında kontrol eder.
-> Gerekçe: `docs/decisions/0008`.
+> Kapsam: spec, plan, ADR, kod yorumları ve ajanın kullanıcıyla yazışması. Saha runbook'ları
+> kapsam dışıdır. Bu kurallar STE uyumluluğu iddia etmez; STE yalnız İngilizce için tanımlıdır.
+> Araç zorlamaz: Analyst spec'i yazdıktan sonraki öz-eleştiride kontrol eder, insan onay noktasında
+> kontrol eder; kod yorumlarını inceleme kontrol eder. Gerekçe: `docs/decisions/0008`.
 
 ### Belgeler: spec, plan, ADR
 
@@ -38,6 +38,40 @@
   - Doğru: "`Restaurant BranchBox` servisini durdurun. `identity\enrollment-token.txt` dosyasını silin."
 - **Y5 — Önce öneri, sonra gerekçe.** Her soru, risk ve bulgu `Öneri:` satırıyla başlar. ADR'nin
   karar cümlesi etken çatıda yazılır ve kimin ne yaptığını söyler.
+
+### Kod yorumları
+
+> Kapsam: yeni ya da değiştirilen yorumlar (`//`, `///`, `#`, `<!-- -->`). Migration adı ve test
+> verisindeki sabitler kapsam dışıdır. Gerekçe: bir iş kaydının bakış açısıyla yazılan yorum, kayıt
+> kapanınca ya anlaşılmaz ya da yanlış olur. İş anahtarı commit mesajında ve dal adında zaten
+> durur; `git blame` satırın hangi işten geldiğini bulur.
+
+- **KY1 — Yorum kendi başına anlaşılır.** Okur Jira'yı, spec'i ya da ADR'yi açmadan cümleyi anlar.
+  Kuralı, kararı ya da formülü adıyla değil içeriğiyle yazın. Spec ve plan kodu (`CB-6b`, `K2`,
+  `Faz 3`, `kabul kriteri 9`) kullanmayın.
+  - Yanlış: "REST-162'nin tüketim formülü devre dışı kalmalı."
+  - Doğru: "Hedef stok tanımlıysa öneri yalnız hedef − mevcut stoktur; tüketime dayalı formül kullanılmaz."
+- **KY2 — Yorum nedeni anlatır.** Koddan okunan şeyi tekrar yazmayın.
+  - Yanlış: "Kullanıcıyı kilitle, sonra giriş yap."
+  - Doğru: "Kilit girişten önce kurulur: ABP dinamik claim'leri önbelleğe alır ve kilit bu önbelleği temizlemez."
+- **KY3 — Yorum bugünkü kodu anlatır, geçmişini değil.** "Eskiden", "artık", "regresyon: … yapmıyordu"
+  gibi anlatım commit mesajına gider. Eski sürümle uyum anlatılacaksa koşulu bir değerle yazın.
+  - Yanlış: "REST-330 öncesi kutu alanı göndermez."
+  - Doğru: "Kanal raporu üretmeyen eski kutu bu alanı göndermez; değer 0 gelir."
+- **KY4 — Kodun ya da projenin durumu zamana bağlı sözle anlatılmaz.** "Henüz yok", "bugün",
+  "şu an", "gelene kadar" iş bitince yanlış olur; bu sözler yalnız KY5'teki biçimde yazılır. Bir
+  nesnenin yaşam döngüsünü anlatan söz bu kurala girmez: "henüz aktive edilmemiş kutu" doğrudur.
+  - Yanlış: "Üretim emri henüz yok; maliyet elle veriliyor."
+  - Doğru: "Ara ürünün maliyeti elle veriliyor: test yalnız bu maliyetin reçeteye nasıl yansıdığını sınar."
+- **KY5 — Jira anahtarı yalnız açık bir işe bağlı geçici durum için yazılır.** Biçim:
+  "Geçici: <ne yapılıyor>. <anahtar> kapanınca <ne kaldırılır>." Satırın hangi işten geldiğini
+  göstermek için anahtar yazılmaz.
+  - Yanlış: `// bkz. REST-181` ya da "bkz. REST-325 - …" ön eki.
+  - Doğru: "Geçici: kanal raporu düz alanlardan türetiliyor. REST-NNN kapanınca bu dal kaldırılır."
+- **KY6 — Yorum kısadır.** İlk cümle ne yapıldığını ve nedenini en fazla 2 satırda söyler. Blok en
+  fazla 8 satır metin içerir; boş satırlar ve yalnız etiket taşıyan satırlar (`<summary>`,
+  `<para>`) sayılmaz. Gerekçe daha uzunsa `docs/pitfalls.md` dosyasına ya da bir ADR'ye taşıyın;
+  yorum oraya dosya yoluyla tek cümlede bağlanır.
 
 ### Kullanıcıyla iletişim
 
