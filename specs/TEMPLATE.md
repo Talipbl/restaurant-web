@@ -15,13 +15,17 @@
 what is deliberately NOT being done. Decisions from clarifying questions are folded in here. -->
 
 ## Requirements
-<!-- Behavior, not technical solutions. No endpoints, tables, or caches here — the plan owns "how". -->
+<!-- Behavior, not technical solutions. No endpoints, tables, or caches here — the plan owns "how".
+     Writing: docs/conventions.md "Writing rules" Y1 (one term, one meaning; domain.md names) and
+     Y3 (no unmeasurable qualifiers: "gerekirse", "uygun", "hızlı" → a number or a concrete condition). -->
 
 ## Constraints & out of scope
 <!-- Hard limits (performance targets, compliance) and conscious V1 exclusions. -->
 
 ## Acceptance criteria
-<!-- Each line independently testable. Cover the happy path, boundaries, empties, and error cases. -->
+<!-- Each line independently testable. Cover the happy path, boundaries, empties, and error cases.
+     Writing: Y2 — one condition per criterion; conditions joined by "ya da" become separate
+     criteria (AC-2a, AC-2b). Y3 — no unmeasurable qualifiers. -->
 - [ ] AC-1 —
 - [ ] AC-2 —
 - [ ] AC-3 —

@@ -6,8 +6,9 @@ Role: Developer (docs/roles/developer.md). Read specs/active/<NNNN>-<name>.md an
 specs/plans/TEMPLATE.md:
 
 - Files to change/add, path by path (this is the blast radius — be honest).
-- Ordered, commit-sized steps.
-- Risks and points you are NOT sure about — each with your recommendation and rationale.
+- Ordered, commit-sized steps. Each step names its object and place: a file path or a command
+  (docs/conventions.md "Writing rules" Y4).
+- Risks and points you are NOT sure about — each opens with "Öneri:", then the rationale (Y5).
 - Criterion ↔ test map: every acceptance criterion and the test that will prove it.
 
 WRITE NO CODE. Present the plan and stop for my approval. If the spec has a gap or conflicts

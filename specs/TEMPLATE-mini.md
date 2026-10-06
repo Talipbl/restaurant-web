@@ -12,7 +12,9 @@
 <!-- 2–3 sentences, business language: what changes, for whom, why now. -->
 
 ## Changed behavior
-<!-- 3–5 atomic, testable criteria describing the NEW behavior. -->
+<!-- 3–5 atomic, testable criteria describing the NEW behavior.
+     Writing: docs/conventions.md "Writing rules" Y2 (one condition per criterion) and Y3 (no
+     unmeasurable qualifiers). Same rules apply to Preserved behavior. -->
 - [ ] CB-1 —
 - [ ] CB-2 —
 - [ ] CB-3 —

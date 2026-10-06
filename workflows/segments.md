@@ -17,8 +17,11 @@ specific gate. In **strict**, each role runs its own segment command in its own 
    refuse with the exact message; soft checks warn and ask whether to proceed.
 2. **Work** — run the workflow steps with the referenced prompt as written.
 3. **Gate** — stop and wait for the human where marked. Nothing is applied without approval.
+   The approval request follows `docs/conventions.md` "Writing rules" İ1 and İ6–İ9:
+   recommendation first, one decision per item, asked by its consequence.
 4. **Handoff** — finish with a summary that names the artifact, its status, and the line
    `Next: <segment> — <who runs it>`. Then **stop**. Never start the next segment.
+   Every claim in the summary carries one label (İ3): Doğrulandı / Doğrulanmadı / Varsayım.
 
 Handoffs travel through files and status fields (`docs/roles/README.md`): the spec's `Status`
 (`specs/TEMPLATE.md`), the plan's `Approved by / on` line (`specs/plans/TEMPLATE.md`), the diff,

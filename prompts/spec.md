@@ -10,6 +10,8 @@ Acceptance criteria: each line independently testable; cover the happy path, bou
 empty states, invalid inputs, and authorization. Constraints include explicit OUT OF SCOPE items.
 
 Then run a SELF-CRITIQUE pass as a hostile reader: which questions would a developer still have?
-(ambiguous criteria, missing boundary values, undefined error behavior). List each gap with your
-recommendation; I will approve which ones get folded in. Do not write a plan or code.
+(ambiguous criteria, missing boundary values, undefined error behavior). Also check the writing
+rules in docs/conventions.md "Writing rules": Y1 (one term, one meaning), Y2 (one condition per
+criterion), Y3 (no unmeasurable qualifiers). List each gap with your recommendation first
+("Öneri:"), then the rationale; I will approve which ones get folded in. Do not write a plan or code.
 ```

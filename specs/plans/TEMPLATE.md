@@ -10,10 +10,13 @@
 <!-- Path by path. This list is the blast radius; silent additions are plan drift (R-07). -->
 
 ## Ordered steps
-<!-- Which layer/part first and why. Keep steps commit-sized. -->
+<!-- Which layer/part first and why. Keep steps commit-sized.
+     Writing: docs/conventions.md "Writing rules" Y4 — every step names its object and place
+     (file path or command); "kontrol et" / "düzelt" alone is not a step. -->
 
 ## Risks & open questions
-<!-- Each with YOUR recommendation and rationale (proposal rule). Unresolved questions block build. -->
+<!-- Each with YOUR recommendation and rationale (proposal rule). Unresolved questions block build.
+     Writing: Y5 — each item opens with an "Öneri:" line; the rationale follows it. -->
 
 ## Criterion ↔ test map
 | Acceptance criterion | Proven by |

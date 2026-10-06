@@ -8,7 +8,9 @@
 6 months can answer "why did they do it this way?" -->
 
 ## Decision
-<!-- The decision, in one or two active-voice sentences. -->
+<!-- The decision, in one or two active-voice sentences that say who does what.
+     Writing: docs/conventions.md "Writing rules" Y3 — no "gerekirse" / "uygun" / "makul";
+     state the concrete condition. Y5 — the decision comes first, the rationale follows. -->
 
 ## Consequences
 <!-- BOTH sides, honestly: what this buys us AND what it costs us. -->
