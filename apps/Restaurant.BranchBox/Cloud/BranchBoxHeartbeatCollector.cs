@@ -228,8 +228,8 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     }
 
     /// <summary>
-    /// bkz. REST-320 - aktarım ilerlemesi buluta bildirilir: bulut bugün yalnız kutunun
-    /// <c>Ready</c> raporunu ve hata kodunu görüyor, aktarım SÜRERKEN hiçbir ilerleme göremiyor.
+    /// Başlangıç aktarımının ilerlemesini heartbeat'e ekler; bulut aktarım sürerken ilerlemeyi
+    /// buradan görür.
     ///
     /// <para>
     /// <b>Kendi scope'unda okunuyor:</b> <c>BootstrapProgressProvider</c> repository'ye dokunuyor

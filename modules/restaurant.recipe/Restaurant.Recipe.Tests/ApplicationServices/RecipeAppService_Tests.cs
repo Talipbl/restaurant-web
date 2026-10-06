@@ -1073,8 +1073,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     {
         await WithUnitOfWorkAsync(async () =>
         {
-            // Ara ürünün kendi stok kartı - maliyeti REST-175 (üretim emri, henüz yok) yerine burada
-            // doğrudan elle set ediliyor, tıpkı canlıda manuel bir düzeltme/alışla dolacağı gibi.
+            // Ara ürünün stok kartı maliyeti elle veriliyor: test, maliyetin stok kartından okunduğunu
+            // sınar; kartı üretim emrinin ya da alışın doldurması bu testin konusu değil.
             var sauceIntermediate = await CreateTestIngredientAsync("Stocked Sauce", "ING-STOCKSAUCE", unitCost: 8m);
 
             // bkz. REST-202: sauceRecipe'nin çıktısı SADECE ara ürün - OutputProductVariantId BİLEREK

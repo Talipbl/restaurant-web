@@ -22,10 +22,10 @@ namespace Restaurant.Devices.ChannelHealth
         /// <summary>Kutudan buluta komut outbox'ı (REST-298/299) + buluttan kutuya envanter komutu inbox'ı (REST-329).</summary>
         StockCommands = 5,
 
-        /// <summary>REST-331 sözleşmesi gelene kadar kutu yalnız yetenek sürümü 0 bildirir.</summary>
+        /// <summary>Yazılım güncelleme kanalı. Yetenek sürümü 0 bildiren eski kutu yazılımını kendisi güncelleyemez; elle kurulur.</summary>
         SoftwareRollout = 6,
 
-        /// <summary>REST-331 sözleşmesi gelene kadar kutu yalnız yetenek sürümü 0 bildirir.</summary>
+        /// <summary>LAN sertifikası yenileme kanalı. Yetenek sürümü 0 bildiren eski kutu bu kanalda olgu üretmez; bulut kanalı Unknown gösterir.</summary>
         CertificateRotation = 7,
 
         BootstrapRecovery = 8
