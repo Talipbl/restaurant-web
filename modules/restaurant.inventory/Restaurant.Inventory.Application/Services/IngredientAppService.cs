@@ -397,6 +397,7 @@ namespace Restaurant.Inventory.Services
             // Unit conversions güncelle
             if (input.UnitConversions != null)
             {
+                var conversionsBefore = ConsumptionSignature(definition);
                 var existingConversions = definition.UnitConversions.ToList();
                 foreach (var existing in existingConversions)
                 {
@@ -413,6 +414,13 @@ namespace Restaurant.Inventory.Services
                         conversionDto.IsForPurchase,
                         conversionDto.IsForRecipe
                     );
+                }
+
+                // Form dönüşümleri her kaydedişte silip yeniden ekler; yalnız gerçekten değiştiyse
+                // işaretlenir, yoksa merkezdeki her form kaydı kutunun satışlarını reddettirirdi.
+                if (!conversionsBefore.SequenceEqual(ConsumptionSignature(definition)))
+                {
+                    definition.MarkConsumptionChanged(Clock.Now);
                 }
             }
 
@@ -564,6 +572,7 @@ namespace Restaurant.Inventory.Services
                 input.IsForPurchase,
                 input.IsForRecipe
             );
+            definition.MarkConsumptionChanged(Clock.Now);
 
             await _definitionRepository.UpdateAsync(definition);
 
@@ -576,7 +585,12 @@ namespace Restaurant.Inventory.Services
             var ingredient = await _ingredientRepository.GetAsync(id);
             var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
+            var conversionsBefore = ConsumptionSignature(definition);
             definition.RemoveUnitConversion(unitCode);
+            if (!conversionsBefore.SequenceEqual(ConsumptionSignature(definition)))
+            {
+                definition.MarkConsumptionChanged(Clock.Now);
+            }
 
             await _definitionRepository.UpdateAsync(definition);
 
@@ -584,6 +598,18 @@ namespace Restaurant.Inventory.Services
         }
 
         #region Private Helpers
+        /// <summary>
+        /// Tüketim hesabını etkileyen dönüşüm bilgisi (birim kodu ve katsayı); kullanım bayrakları
+        /// (alış/reçete) hesabı değiştirmediği için girmez (bkz. IngredientDefinition.ConsumptionChangedAt).
+        /// Katsayılar DEĞER olarak karşılaştırılır: veritabanı ondalığı kendi ölçeğiyle döndürür
+        /// (0.001 → 0.001000); metin karşılaştırması aynı dönüşümü "değişti" sayıp satışları reddettirirdi.
+        /// </summary>
+        private static List<(string Code, decimal Factor)> ConsumptionSignature(IngredientDefinition definition)
+            => definition.UnitConversions
+                .OrderBy(x => x.AlternativeUnit.Code, StringComparer.Ordinal)
+                .Select(x => (x.AlternativeUnit.Code, x.ConversionFactor))
+                .ToList();
+
         private IngredientDto MapToIngredientDto(Ingredient ingredient, IngredientDefinition definition)
         {
             var dto = ObjectMapper.Map<Ingredient, IngredientDto>(ingredient);

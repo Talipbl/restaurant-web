@@ -57,6 +57,28 @@ namespace Restaurant.Inventory.Entities
             UnitConversions = new List<IngredientUnitConversion>();
         }
 
+        /// <summary>
+        /// Satışın stok tüketim hesabını etkileyen son değişikliğin zamanı (birim dönüşümü eklendi,
+        /// silindi ya da katsayısı değişti). Boşsa tanım oluşturulduğundan beri değişmemiştir.
+        /// <para>
+        /// Replay koruması (<c>ReplayCatalogGuard</c>) buna bakar, <c>LastModificationTime</c>'a değil:
+        /// ABP stok kartı her değiştiğinde bağlı tanımın değişiklik zamanını da ilerletir; her satış
+        /// "merkezde tanım değişti" görünür ve şubenin sonraki siparişi kalıcı reddedilirdi (bkz.
+        /// REST-341, spec 0003 CB-8). Ad, açıklama, alerjen gibi hesabı etkilemeyen değişiklikler bunu
+        /// ilerletmez.
+        /// </para>
+        /// </summary>
+        public DateTime? ConsumptionChangedAt { get; private set; }
+
+        /// <summary>
+        /// Mevcut bir tanımın tüketim hesabını etkileyen bir değişikliğini kaydeder. Zamanı çağıran verir
+        /// (varlık saate bağımlı olamaz).
+        /// </summary>
+        public void MarkConsumptionChanged(DateTime changedAt)
+        {
+            ConsumptionChangedAt = changedAt;
+        }
+
         public void SetName(string name)
         {
             Name = Check.NotNullOrWhiteSpace(name, nameof(name), IngredientConsts.MaxNameLength);

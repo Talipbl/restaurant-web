@@ -182,6 +182,17 @@ namespace Restaurant.Sync.Dtos
         /// </summary>
         public ProductStockMode StockMode { get; set; }
 
+        /// <summary>
+        /// Stoğa doğrudan bağlı varyantın stok kalemi ve birim başına düşen miktarı. Kutu satışın
+        /// stok tüketimini kendisi hesaplar; bunlar inmezse "mutfağa gönder" kutuda çöker
+        /// (bkz. REST-341, spec 0003). Reçeteler ayrı kanaldan iner (tanım kanalı).
+        /// </summary>
+        public Guid? StockIngredientDefinitionId { get; set; }
+
+        public decimal? StockQuantity { get; set; }
+
+        public string? StockUnitCode { get; set; }
+
         public bool IsActive { get; set; }
 
         public int DisplayOrder { get; set; }

@@ -103,6 +103,10 @@ public class SyncTestsModule : AbpModule
         context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
 
+        // Yalnız günlüğe yazılan davranışları kanıtlamak için (bkz. CapturedLogs).
+        context.Services.AddSingleton<CapturedLogs>();
+        context.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider, CapturingLoggerProvider>();
+
         // bkz. REST-319 - bootstrap chunk'ları blob olarak yazılıyor. Üretimde veritabanı blob'u
         // kullanılıyor; testte dosya sistemi yeterli ve hızlı. Klasör her koşuda benzersiz:
         // paralel çalışan test sınıfları birbirinin chunk'ını okumamalı.

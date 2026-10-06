@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Sync;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -58,9 +60,53 @@ namespace Restaurant.Inventory.Services
             _businessDayGuard = businessDayGuard;
         }
 
-        private Task<bool> IsNegativeStockAllowedAsync()
+        /// <summary>
+        /// Bulut, kutunun verdiği bir stok kararını replay ediyor mu (spec 0003). Kutuda ve bulutun
+        /// kendi isteklerinde yanlıştır: <see cref="ReplayContext.Operation"/> yalnız doğrulanmış
+        /// bulut replay yürütücüsünde açılır.
+        /// </summary>
+        public static bool IsReplayingBranchDecision => ReplayContext.Operation != null;
+
+        /// <summary>
+        /// Stok eksiye düşebilir mi — kararın TEK yeri; ön kontrol yapan servisler de bunu çağırır.
+        /// Bulut replay'i sürerken her zaman evettir (bkz. REST-341, spec 0003): stok kararını
+        /// satışı yapan kutu verdi; bulut kendi, belki ayrışmış bakiyesine bakıp fiziksel olarak
+        /// gerçekleşmiş hareketi reddederse şubenin bütün senkron kuyruğu durur. Yalnız bu kural
+        /// atlanır; şube dondurma, sahiplik ve iş günü kontrolleri yerinde kalır.
+        /// </summary>
+        public Task<bool> IsNegativeStockAllowedAsync()
         {
+            if (IsReplayingBranchDecision)
+            {
+                return Task.FromResult(true);
+            }
+
             return _settingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock);
+        }
+
+        /// <summary>
+        /// Replay'de bakiyenin karşılayamadığı tüketimi günlüğe yazar (spec 0003, CB-5). Eksik miktar,
+        /// işlemden önceki bakiyenin karşılayamadığı kısımdır: bakiye 2, tüketim 5 → 3; bakiye zaten
+        /// eksiyse tüketimin tamamı.
+        /// </summary>
+        private void LogReplayShortfall(Ingredient ingredient, decimal stockBefore, decimal quantityInBase, string unitCode)
+        {
+            var operation = ReplayContext.Operation;
+            if (operation == null)
+            {
+                return;
+            }
+
+            var shortfall = quantityInBase - Math.Clamp(stockBefore, 0, quantityInBase);
+            if (shortfall <= 0)
+            {
+                return;
+            }
+
+            Logger.LogWarning(
+                "Replay stoğu eksiye düşürdü. OrganizationUnitId={OrganizationUnitId}, IngredientId={IngredientId}, " +
+                "Shortfall={Shortfall} {UnitCode}, CommandId={CommandId}",
+                ingredient.OrganizationUnitId, ingredient.Id, shortfall, unitCode, operation.CommandId);
         }
 
         /// <summary>
@@ -257,6 +303,7 @@ namespace Restaurant.Inventory.Services
 
             // Stok düşür (entity metodu kullan) - toplam üzerinden TEK seferde (partiler zaten
             // kendi payını yukarıda ayrı ayrı düşürdü).
+            LogReplayShortfall(ingredient, ingredient.CurrentStock, quantityInBase, definition.BaseUnit.Code);
             ingredient.AdjustStock(-quantityInBase, notes ?? $"Consumed via {type}", allowNegativeStock);
 
             await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
@@ -575,6 +622,7 @@ namespace Restaurant.Inventory.Services
                 lastBatchId = untrackedBatch.Id;
             }
 
+            LogReplayShortfall(ingredient, stockBeforeReturn, quantityInBase, definition.BaseUnit.Code);
             ingredient.AdjustStock(-quantityInBase, notes ?? "Supplier return", allowNegativeStock);
 
             await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);

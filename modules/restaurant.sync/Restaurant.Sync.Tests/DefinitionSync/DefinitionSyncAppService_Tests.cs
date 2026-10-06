@@ -87,6 +87,10 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
             Guid.NewGuid(), "Un", "REST327-UN", UnitOfMeasure.Kilogram);
         definition.AddUnitConversion(UnitOfMeasure.Gram, isForRecipe: true);
         definition.SetAllergenInfo(AllergenType.Gluten, 3m, 1m, 0m, 2m);
+        // REST-341: alan tanım kanalıyla kutuya aynalanır (korumayı bulut çalıştırır; kutunun kopyası
+        // bulutla aynı kalmalı).
+        var consumptionChangedAt = new DateTime(2026, 10, 6, 12, 30, 0);
+        definition.MarkConsumptionChanged(consumptionChangedAt);
 
         var applicable = new Recipe(
             Guid.NewGuid(), null, name: "Şube reçetesi",
@@ -119,6 +123,8 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
         var ingredientRow = RowsOf<IngredientDefinition>(ingredients).Single(x => IdOf(x) == definition.Id);
         ingredientRow.Values[nameof(IngredientDefinition.AllergenTags)].GetInt64()
             .ShouldBe((long)AllergenType.Gluten);
+        ingredientRow.Values[nameof(IngredientDefinition.ConsumptionChangedAt)].GetDateTime()
+            .ShouldBe(consumptionChangedAt);
         var conversionRow = ingredientRow.Owned[nameof(IngredientDefinition.UnitConversions)].Single();
         ingredientRow.Owned[nameof(IngredientDefinition.BaseUnit)].Single()
             .Values[nameof(UnitOfMeasure.Code)].GetString().ShouldBe("kg");

@@ -642,6 +642,9 @@ namespace Restaurant.Sync.Application.Services
                             Currency = v.Currency,
                             Unit = v.Unit,
                             StockMode = v.StockMode,
+                            StockIngredientDefinitionId = v.StockIngredientDefinitionId,
+                            StockQuantity = v.StockQuantity,
+                            StockUnitCode = v.StockUnitCode,
                             IsActive = v.IsActive,
                             DisplayOrder = v.DisplayOrder,
                             IsDefault = v.IsDefault,
@@ -649,8 +652,9 @@ namespace Restaurant.Sync.Application.Services
                                 ? v.DepartmentId
                                 : null,
                             // Maliyet (Cost/Currency) ve reçete izi (SourceRecipeId) BİLEREK
-                            // taşınmaz: şubede stok yeterliliği kontrol edilmiyor ve maliyet
-                            // verisinin şube ağına inmesi kapsam dışı (bkz. REST-296).
+                            // taşınmaz: maliyet verisinin şube ağına inmesi kapsam dışı
+                            // (bkz. REST-296). Stok bağlantısı ise taşınır: kutu satışın stok
+                            // tüketimini ve yeterlilik kontrolünü kendisi yapar (REST-341).
                             IsAvailableForSale = ou?.IsAvailableForSale ?? false,
                             Prices = prices
                                 .Where(x => x.ProductVariantId == v.Id)

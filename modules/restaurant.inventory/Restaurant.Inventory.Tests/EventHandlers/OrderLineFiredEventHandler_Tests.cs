@@ -455,6 +455,219 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         }
     }
 
+    /// <summary>
+    /// bkz. REST-341 (spec 0003, CB-6) - kutu satırı eklerken planı dondurur ve komuta ekler; merkez
+    /// reçeteyi sonra değiştirir; bulut replay'de reçeteyi yeniden çözmez, kutunun planını kullanır.
+    /// </summary>
+    [Fact]
+    public async Task Replay_Should_Use_The_Plan_Carried_From_The_Box_Not_The_Later_Recipe()
+    {
+        await SetFrozenPlanSettingsAsync("true");
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var branchId = Guid.NewGuid();
+                var orderId = Guid.NewGuid();
+                var productVariantId = await CreateProductAsync();
+                var definition = await CreateDefinitionAsync();
+                await CreateStockAsync(definition.Id, branchId, initialStock: 100m);
+                var recipe = await CreateRecipeAsync(productVariantId, definition.Id, quantityPerPortion: 2m);
+                var boxVersion = recipe.CurrentVersionNumber;
+
+                // KUTU: satır eklenir (kutunun satır kimliği 31), plan komuta eklenir.
+                IReadOnlyDictionary<string, System.Text.Json.JsonElement>? attachments;
+                using (Restaurant.Shared.Sync.ReplayContext.CaptureAttachments())
+                {
+                    await _addedHandler.HandleEventAsync(new OrderLineAddedEto
+                    {
+                        OrderId = orderId, OrganizationUnitId = branchId, OrderLineId = 31, ProductVariantId = productVariantId
+                    });
+                    attachments = Restaurant.Shared.Sync.ReplayContext.CapturedAttachmentsSnapshot;
+                }
+                attachments.ShouldNotBeNull();
+
+                // MERKEZ: satır açıldıktan sonra reçete 2 kg'dan 7 kg'a değişir.
+                recipe.UpdateItem(definition.Id, 7m);
+                await _recipeRepository.UpdateAsync(recipe, autoSave: true);
+
+                // BULUT: aynı satır replay edilir (bulutun satır kimliği 41).
+                using (ReplayScope(orderId, attachments))
+                {
+                    await _addedHandler.HandleEventAsync(new OrderLineAddedEto
+                    {
+                        OrderId = orderId, OrganizationUnitId = branchId, OrderLineId = 41, ProductVariantId = productVariantId
+                    });
+                }
+
+                var cloudPlan = (await _consumptionPlanRepository.GetListAsync(
+                    x => x.OrderId == orderId && x.OrderLineId == 41, includeDetails: true)).Single();
+                cloudPlan.RecipeBindings.ShouldContain(x => x.RecipeId == recipe.Id && x.VersionNumber == boxVersion);
+                cloudPlan.Requirements.Single().Quantity.ShouldBe(2m);
+
+                await _handler.HandleEventAsync(CreateEventData(orderId, branchId, new List<FiredOrderLineEto>
+                {
+                    new() { OrderLineId = 41, ProductVariantId = productVariantId, Quantity = 3m }
+                }));
+                (await _ingredientRepository.GetListAsync(x =>
+                        x.IngredientDefinitionId == definition.Id && x.OrganizationUnitId == branchId))
+                    .Single().CurrentStock.ShouldBe(94m); // 3 x kutunun 2 kg'ı; güncel 7 kg değil.
+            });
+        }
+        finally
+        {
+            await SetFrozenPlanSettingsAsync("false");
+        }
+    }
+
+    /// <summary>
+    /// bkz. REST-341 (spec 0003, CB-6b) - güncellenmemiş kutunun komutu eklenti taşımaz; replay
+    /// reddedilmez, plan bugünkü gibi bulutun o anki reçetesiyle çözülür.
+    /// </summary>
+    [Fact]
+    public async Task Replay_Without_A_Carried_Plan_Should_Resolve_The_Current_Recipe()
+    {
+        await SetFrozenPlanSettingsAsync("true");
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var branchId = Guid.NewGuid();
+                var orderId = Guid.NewGuid();
+                var productVariantId = await CreateProductAsync();
+                var definition = await CreateDefinitionAsync();
+                var recipe = await CreateRecipeAsync(productVariantId, definition.Id, quantityPerPortion: 2m);
+                recipe.UpdateItem(definition.Id, 7m);
+                await _recipeRepository.UpdateAsync(recipe, autoSave: true);
+
+                using (ReplayScope(orderId, attachments: null))
+                {
+                    await _addedHandler.HandleEventAsync(new OrderLineAddedEto
+                    {
+                        OrderId = orderId, OrganizationUnitId = branchId, OrderLineId = 51, ProductVariantId = productVariantId
+                    });
+                }
+
+                (await _consumptionPlanRepository.GetListAsync(
+                        x => x.OrderId == orderId && x.OrderLineId == 51, includeDetails: true))
+                    .Single().Requirements.Single().Quantity.ShouldBe(7m);
+            });
+        }
+        finally
+        {
+            await SetFrozenPlanSettingsAsync("false");
+        }
+    }
+
+    /// <summary>Kutudan gelen plan bulut satırının ürünüyle tutmazsa replay sessizce yanlış plana düşmez.</summary>
+    [Fact]
+    public async Task Replay_Should_Fail_When_The_Carried_Plan_Belongs_To_Another_Product()
+    {
+        await SetFrozenPlanSettingsAsync("true");
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var branchId = Guid.NewGuid();
+                var orderId = Guid.NewGuid();
+                var boxProductId = await CreateProductAsync();
+                var cloudProductId = await CreateProductAsync();
+                var definition = await CreateDefinitionAsync();
+                await CreateRecipeAsync(boxProductId, definition.Id, quantityPerPortion: 2m);
+
+                IReadOnlyDictionary<string, System.Text.Json.JsonElement>? attachments;
+                using (Restaurant.Shared.Sync.ReplayContext.CaptureAttachments())
+                {
+                    await _addedHandler.HandleEventAsync(new OrderLineAddedEto
+                    {
+                        OrderId = orderId, OrganizationUnitId = branchId, OrderLineId = 61, ProductVariantId = boxProductId
+                    });
+                    attachments = Restaurant.Shared.Sync.ReplayContext.CapturedAttachmentsSnapshot;
+                }
+
+                using (ReplayScope(orderId, attachments))
+                {
+                    var exception = await Should.ThrowAsync<BusinessException>(() => _addedHandler.HandleEventAsync(
+                        new OrderLineAddedEto
+                        {
+                            OrderId = orderId, OrganizationUnitId = branchId, OrderLineId = 71, ProductVariantId = cloudProductId
+                        }));
+                    exception.Code.ShouldBe(InventoryErrorCodes.ReplayConsumptionPlanMismatch);
+                }
+            });
+        }
+        finally
+        {
+            await SetFrozenPlanSettingsAsync("false");
+        }
+    }
+
+    /// <summary>
+    /// Plan artık kutudan geliyor; eksi miktarlı (stoğu "satış" adı altında artıracak) ya da birimi boş
+    /// bir plan replay'de kabul edilmez.
+    /// </summary>
+    [Theory]
+    [InlineData(-5, "kg", false, "NonPositiveQuantity")]
+    [InlineData(0, "kg", false, "NonPositiveQuantity")]
+    [InlineData(2, "", false, "EmptyUnit")]
+    [InlineData(2, "kg", true, "EmptyIngredientDefinition")]
+    public async Task Replay_Should_Reject_An_Invalid_Carried_Plan(decimal quantity, string unitCode, bool emptyDefinition, string reason)
+    {
+        await SetFrozenPlanSettingsAsync("true");
+        try
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var branchId = Guid.NewGuid();
+                var orderId = Guid.NewGuid();
+                var productVariantId = await CreateProductAsync();
+                var definition = await CreateDefinitionAsync();
+                var attachments = new Dictionary<string, System.Text.Json.JsonElement>
+                {
+                    [OrderLineAddedEventHandler.PlanAttachmentKey] = System.Text.Json.JsonSerializer.SerializeToElement(new[]
+                    {
+                        new
+                        {
+                            productVariantId,
+                            recipeBindings = Array.Empty<object>(),
+                            requirements = new[] { new { ingredientDefinitionId = emptyDefinition ? Guid.Empty : definition.Id, quantity, unitCode } }
+                        }
+                    })
+                };
+
+                using (ReplayScope(orderId, attachments))
+                {
+                    var exception = await Should.ThrowAsync<BusinessException>(() => _addedHandler.HandleEventAsync(
+                        new OrderLineAddedEto
+                        {
+                            OrderId = orderId, OrganizationUnitId = branchId, OrderLineId = 81, ProductVariantId = productVariantId
+                        }));
+                    exception.Code.ShouldBe(InventoryErrorCodes.ReplayConsumptionPlanInvalid);
+                    exception.Data["Reason"].ShouldBe(reason);
+                }
+
+                (await _consumptionPlanRepository.GetListAsync(x => x.OrderId == orderId)).ShouldBeEmpty();
+            });
+        }
+        finally
+        {
+            await SetFrozenPlanSettingsAsync("false");
+        }
+    }
+
+    private async Task SetFrozenPlanSettingsAsync(string value)
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _settingManager.SetForCurrentTenantAsync(InventorySettings.CaptureFrozenConsumptionPlans, value);
+            await _settingManager.SetForCurrentTenantAsync(InventorySettings.UseFrozenConsumptionPlans, value);
+        });
+    }
+
+    private IDisposable ReplayScope(Guid aggregateId, IReadOnlyDictionary<string, System.Text.Json.JsonElement>? attachments) =>
+        GetRequiredService<Restaurant.Shared.Sync.IReplayContext>().Change(new Restaurant.Shared.Sync.ReplayOperation(
+            Guid.NewGuid(), aggregateId, DateTime.Now, System.Text.Json.JsonSerializer.SerializeToElement(new { }), attachments));
+
     #endregion
 
     #region Alt reçeteler (REST-174)
@@ -889,6 +1102,79 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
                 x => x.IngredientDefinitionId == colaDefinition.Id && x.OrganizationUnitId == branchId)).Single();
 
             ingredient.CurrentStock.ShouldBe(95m); // 100 - 5
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-341 (spec 0003, CB-7) - kutunun katalog kopyasında stoğa doğrudan bağlı varyantın
+    /// stok kalemi boş gelebiliyordu; tüketim sunucu hatasıyla (null.Value) çöküyordu. Boş bağlantı
+    /// anlaşılır bir iş hatası vermeli.
+    /// </summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Return_Business_Error_When_DirectStockLink_Has_No_Stock_Item()
+    {
+        var branchId = Guid.NewGuid();
+        Guid pepsiVariantId = default;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync();
+            pepsiVariantId = await CreateDirectStockLinkProductAsync(definition.Id, quantity: 1m, unitCode: "kg");
+        });
+        await ClearStockLinkAsync(pepsiVariantId);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var exception = await Should.ThrowAsync<BusinessException>(() => _handler.HandleEventAsync(
+                CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+                {
+                    new() { OrderLineId = 1, ProductVariantId = pepsiVariantId, Quantity = 1m }
+                })));
+
+            exception.Code.ShouldBe("Inventory:ProductVariantStockLinkMissing");
+            exception.Data["ProductVariantId"].ShouldBe(pepsiVariantId);
+        });
+    }
+
+    /// <summary>bkz. REST-341 - sahadaki hata bir menünün bileşeninden geldi ("Pepsi 330 ml").</summary>
+    [Fact]
+    public async Task HandleEventAsync_Should_Return_Business_Error_When_Menu_Component_Has_No_Stock_Item()
+    {
+        var branchId = Guid.NewGuid();
+        Guid menuVariantId = default, pepsiVariantId = default;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync();
+            pepsiVariantId = await CreateDirectStockLinkProductAsync(definition.Id, quantity: 1m, unitCode: "kg");
+            menuVariantId = await CreateCompositeProductAsync();
+            await AddComponentAsync(menuVariantId, pepsiVariantId, quantity: 1m);
+        });
+        await ClearStockLinkAsync(pepsiVariantId);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var exception = await Should.ThrowAsync<BusinessException>(() => _handler.HandleEventAsync(
+                CreateEventData(Guid.NewGuid(), branchId, new List<FiredOrderLineEto>
+                {
+                    new() { OrderLineId = 1, ProductVariantId = menuVariantId, Quantity = 1m }
+                })));
+
+            exception.Code.ShouldBe("Inventory:ProductVariantStockLinkMissing");
+            exception.Data["ProductVariantId"].ShouldBe(pepsiVariantId);
+        });
+    }
+
+    /// <summary>Kutunun katalog kopyasındaki durumu taklit eder: mod doğrudan bağlı, stok kalemi yok.</summary>
+    private async Task ClearStockLinkAsync(Guid variantId)
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var query = await _productVariantRepository.GetQueryableAsync();
+            await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ExecuteUpdateAsync(
+                query.Where(v => v.Id == variantId),
+                update => update
+                    .SetProperty(v => v.StockIngredientDefinitionId, (Guid?)null)
+                    .SetProperty(v => v.StockQuantity, (decimal?)null)
+                    .SetProperty(v => v.StockUnitCode, (string?)null));
         });
     }
 
