@@ -176,7 +176,7 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
         using var authority = _services.GetRequiredService<IWriteAuthorityContext>().Change(
             WriteAuthority.Branch(input.OrganizationUnitId, payload.ExpectedOwnershipVersion));
         using var replay = _services.GetRequiredService<IReplayContext>().Change(
-            new ReplayOperation(input.CommandId, input.AggregateId, input.OccurredAt, payload.SourceResult));
+            new ReplayOperation(input.CommandId, input.AggregateId, input.OccurredAt, payload.SourceResult, payload.Attachments));
         if (input.AggregateType == "Order")
             await _services.GetRequiredService<ReplayCatalogGuard>().EnsureCompatibleAsync(input.CatalogVersion, input.OccurredAt);
         var previous = await (await repository.GetQueryableAsync())

@@ -197,6 +197,57 @@ public class SupplierReturnAppService_Tests : InventoryIntegrationTestBase
 
     #endregion
 
+    #region Replay'de stok kararı (REST-341, spec 0003)
+
+    /// <summary>
+    /// 20 kg kabul edilmiş, sonra bulutun bakiyesi kutudan ayrışıp 2 kg'a inmiş (ör. portaldan
+    /// kutuya yönlendirilmeden yazılan fire). Eksi stok ayarı kapalı.
+    /// </summary>
+    private async Task<(Guid GoodsReceiptId, int LineId, Guid DefinitionId)> SeedDivergedStockAsync(string prefix)
+    {
+        var (_, goodsReceiptId, lineId, definitionId) = await SeedGoodsReceiptAsync(prefix, orderedQuantity: 20, receivedQuantity: 20, unitPrice: 10);
+        var ingredient = (await _ingredientRepository.FirstOrDefaultAsync(i => i.IngredientDefinitionId == definitionId))!;
+        ingredient.AdjustStock(-18m, "Bulutta ayrışmış bakiye");
+        await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+        return (goodsReceiptId, lineId, definitionId);
+    }
+
+    /// <summary>CB-4d: kutunun onayladığı iade replay'de, bulut bakiyesi yetmese de kabul edilir.</summary>
+    [Fact]
+    public async Task Should_Accept_Return_With_Insufficient_Stock_During_Replay()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var (goodsReceiptId, lineId, definitionId) = await SeedDivergedStockAsync("RPL");
+
+            using (GetRequiredService<Restaurant.Shared.Sync.IReplayContext>().Change(new Restaurant.Shared.Sync.ReplayOperation(
+                       Guid.NewGuid(), Guid.NewGuid(), DateTime.Now, System.Text.Json.JsonSerializer.SerializeToElement(new { }))))
+            {
+                await _supplierReturnAppService.CreateAsync(NewReturn(goodsReceiptId, "SR-RPL", ReturnLine(lineId, 5)));
+            }
+
+            (await _ingredientRepository.FirstOrDefaultAsync(i => i.IngredientDefinitionId == definitionId))!
+                .CurrentStock.ShouldBe(-3m);
+        });
+    }
+
+    /// <summary>PB-7: replay dışında yetersiz stokta iade bugünkü gibi reddedilir.</summary>
+    [Fact]
+    public async Task Should_Reject_Return_With_Insufficient_Stock_Outside_Replay()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var (goodsReceiptId, lineId, _) = await SeedDivergedStockAsync("NRP");
+
+            var exception = await Should.ThrowAsync<BusinessException>(() =>
+                _supplierReturnAppService.CreateAsync(NewReturn(goodsReceiptId, "SR-NRP", ReturnLine(lineId, 5))));
+
+            exception.Code.ShouldBe(InventoryErrorCodes.InsufficientStock);
+        });
+    }
+
+    #endregion
+
     #region Başarılı iade ve değerleme (REST-196)
 
     [Fact]

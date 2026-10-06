@@ -190,8 +190,11 @@ namespace Restaurant.Inventory.Services
                 }
 
                 // Önce tüm satırların stoğu yeterli mi kontrol edilir; yetersizse hiçbir hareket oluşmaz
-                // ve belge Taslak'ta kalır.
-                var availability = await _inventoryManager.CheckStockAvailabilityAsync(requirements);
+                // ve belge Taslak'ta kalır. Transfer eksi stok ayarına bakmaz, kontrol her zaman yapılır;
+                // tek istisna bulut replay'i: gönderimi kutu kendi bakiyesiyle onayladı (spec 0003, CB-4c).
+                var availability = InventoryManager.IsReplayingBranchDecision
+                    ? new Dictionary<Guid, StockAvailabilityResult>()
+                    : await _inventoryManager.CheckStockAvailabilityAsync(requirements);
                 var insufficientIngredientIds = availability.Where(x => !x.Value.IsAvailable).Select(x => x.Key).ToList();
 
                 if (insufficientIngredientIds.Count > 0)

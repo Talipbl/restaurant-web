@@ -60,6 +60,15 @@ Güvenli rollout: önce plan üretimini aç, yeni satırların planlandığını
 önceki açık satırlar kalmayınca kullanım bayrağını aç. Böylece modüller arası doğrudan
 Order→Recipe bağımlılığı veya riskli bir cross-module backfill oluşmaz.
 
+**Replay'de plan yeniden çözülmez** (spec 0003, ADR 0010). Kutu satır eklerken dondurduğu planı
+komuta eklenti olarak yazar; bulut aynı planı kendi satır kimliğiyle kaydeder ve tüketimi ondan
+yapar. Böylece kesinti sırasında yayınlanan bir reçete sürümü kutunun satışını etkilemez (BR-7) ve
+iki tarafın düştüğü miktar eşit kalır. İki bayrak açıkken replay koruması (`ReplayCatalogGuard`)
+satıştan sonraki reçete/hammadde tanımı değişikliği yüzünden komutu reddetmez; bayraklar
+kapalıyken reçete değişikliğinde ve hammadde tanımının `ConsumptionChangedAt` alanı satıştan sonra
+ilerlediyse (birim dönüşümü eklendi, silindi, katsayısı değişti) reddeder. Alan tanım kanalıyla
+kutuya da iner.
+
 ## Gözlemlenebilirlik ve geri alma
 
 `DefinitionSyncState`, uygulanan hash/sürüm, son deneme/başarı, son hata ve ardışık hata

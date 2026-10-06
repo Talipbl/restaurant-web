@@ -792,6 +792,17 @@ Get-NetFirewallRule -Name RestaurantBranchBox-Https                      # Enabl
 - Terminal tarayıcısında `https://<kutu-adı>:8443/app` açılıyor mu?
 - Ürünler bulutta **bu şubede satışa açık** mı? Ürün tanımı kiracı genelindedir ama şubede satış
   ayrı bir kayıttır; yeni açılan şubenin POS'u aksi hâlde boş gelir.
+- Şubenin **açılış stoğu** girildi mi? Satışın stok kararını kutu verir: eksi stok ayarı
+  (`Inventory.AllowNegativeStock`) kapalıyken stok kartı olmayan ya da bakiyesi 0 olan bir ürün
+  mutfağa gönderilemez ("yetersiz stok"). Kutuyu aktive etmeden önce açılış sayımı yapın ya da
+  eksi stok ayarını açın (spec 0003).
+- **Dondurulmuş tüketim planı** ayarları açık mı? (`Inventory.CaptureFrozenConsumptionPlans` ve
+  `Inventory.UseFrozenConsumptionPlans`, ikisi de varsayılan kapalı.) Açıkken kutu satır eklerken
+  tüketimi dondurur ve buluta taşır; kapalıyken kesintide merkezde yapılan bir reçete ya da
+  hammadde tanımı değişikliği şubenin senkronunu durdurur (§8.3). Ayarları açtıktan sonra
+  kutunun ayarları aldığını (`GET /api/branchbox/status`, yapılandırma kanalı) doğrulamadan
+  reçete değiştirmeyin: ayarı henüz almamış kutu plan göndermez, bulut o satırı kendi güncel
+  reçetesiyle çözer ve iki tarafın düştüğü miktar sessizce ayrışır.
 - Kutunun hataları olay günlüğünde `.NET Runtime` kaynağındadır (bkz. runbook §1), `Restaurant
   BranchBox` kaynağı bootstrapper'ındır.
 
@@ -885,6 +896,24 @@ Sınıflar:
 
 Replay sırasında "fiziksel" etkiler (yazıcı çıktısı, ödeme cihazı) bastırılır. Olgusal etkiler
 (stok düşümü, muhasebe) korunur.
+
+**Stok kararını kutu verir** (ADR 0010, spec 0003). Satış, üretim, manuel satış/fire hareketi,
+transfer gönderimi ve tedarikçi iadesi kutuda eksi stok ayarına göre kabul ya da reddedilir. Bulut
+aynı komutu replay ederken kendi bakiyesi yetmese de reddetmez: bakiye eksiye düşer ve uygulama
+günlüğüne `Replay stoğu eksiye düşürdü` uyarısı yazılır (şube, stok kalemi, eksik miktar, komut
+kimliği). Şube dondurma, sahiplik ve iş günü kontrolleri replay'de de uygulanır. Uyarı yalnız
+günlüğe yazılır, kalıcı kayıt değildir: geri alınan bir deneme (eşzamanlılık çakışması, sonradan
+reddedilen komutun yeniden denenmesi) aynı satırı aynı komut kimliğiyle yeniden yazabilir.
+
+**Tüketim planı kutudan taşınır.** Dondurulmuş tüketim planı ayarları açıkken kutu satır eklerken
+dondurduğu planı komuta eklenti olarak yazar (`SyncInvocationPayload.Attachments`); bulut reçeteyi
+yeniden çözmez, aynı planı kendi satır kimliğiyle kaydeder. Bu ayarlar açıkken replay koruması
+(`ReplayCatalogGuard`) satıştan sonraki reçete ya da hammadde tanımı değişikliği yüzünden komutu
+reddetmez. Ayarlar kapalıyken koruma satıştan sonra reçete değiştiyse ya da hammadde tanımının
+**tüketimi etkileyen** bir bilgisi (birim dönüşümü) değiştiyse reddeder; ret kalıcıdır ve kuyruğu
+durdurur. Tanımın adı, açıklaması, alerjen bilgisi ve stok hareketleri reddettirmez
+(`IngredientDefinition.ConsumptionChangedAt`).
+Eklenti taşımayan (güncellenmemiş kutudan gelen) komutta bulut planı kendi reçetesiyle çözer.
 
 > **Dikkat — sürüm farkı:** Bulut replay sonucunu kutunun sonucuyla karşılaştırır. Tutarı
 > değiştiren bir kod düzeltmesi yapılırsa ve kutu ile bulut farklı sürümdeyse satış kalıcı

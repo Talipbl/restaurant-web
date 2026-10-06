@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Runtime;
@@ -58,6 +59,37 @@ public class CatalogSnapshotApplier_Tests : SyncIntegrationTestBase
             var variant = await _variantRepository.FindAsync(variantId);
             variant.ShouldNotBeNull();
             variant!.Price.ShouldBe(42m);
+        });
+    }
+
+    /// <summary>
+    /// bkz. REST-341 (spec 0003, CB-1) - kutu satışın stok tüketimini kendisi hesaplar; stoğa
+    /// doğrudan bağlı varyantın stok kalemi kutudaki kopyaya yazılmazsa "mutfağa gönder" çöker.
+    /// </summary>
+    [Fact]
+    public async Task Should_Write_The_Direct_Stock_Link_Of_The_Variant()
+    {
+        var definitionId = Guid.NewGuid();
+        var snapshot = SnapshotWithProduct(out _, out var variantId, name: "Pepsi 330 ml", price: 30m);
+        var variantDto = snapshot.Products[0].Variants[0];
+        variantDto.StockMode = ProductStockMode.DirectStockLink;
+        variantDto.StockIngredientDefinitionId = definitionId;
+        variantDto.StockQuantity = 1m;
+        variantDto.StockUnitCode = "adet";
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(_branchId);
+            await _applier.ApplyAsync(snapshot);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var variant = await _variantRepository.GetAsync(variantId);
+            variant.StockMode.ShouldBe(ProductStockMode.DirectStockLink);
+            variant.StockIngredientDefinitionId.ShouldBe(definitionId);
+            variant.StockQuantity.ShouldBe(1m);
+            variant.StockUnitCode.ShouldBe("adet");
         });
     }
 
