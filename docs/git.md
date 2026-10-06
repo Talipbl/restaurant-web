@@ -6,11 +6,14 @@
   (`master` GitHub'da varsayılan dal olarak durur ama güncel değildir.)
 - **Belge ve süreç işi `DEV`'e doğrudan commit edilebilir**, şu iki koşulun ikisi de sağlanırsa:
   1. Değişiklik ürün davranışını değiştirmez. Yalnız şunlara dokunur: `docs/`, `workflows/`,
-     `prompts/`, `specs/` ve `specs/plans/` altındaki şablonlar, `AGENTS.md`, `CLAUDE.md`, `.claude/commands/`.
+     `prompts/`, `specs/` ve `specs/plans/` altındaki şablonlar, `AGENTS.md`, `CLAUDE.md`, `.claude/commands/`
+     ya da kod dosyalarındaki yorumlar. Kod dosyasında değişen her satır bir yorum satırı ya da boş
+     satırdır ve `scripts/check` yeşildir.
   2. Kullanıcı bu commit'i sohbette açıkça onaylar. Onay o commit içindir, sonrakilere geçmez.
 
-  Bu işte Jira kaydı, iş dalı ve PR gerekmez. Kod, test, migration ya da yapılandırma değişikliği bu
-  istisnaya girmez; o işler Jira dalında ve spec ile yürür.
+  Bu işte Jira kaydı, iş dalı ve PR gerekmez. Yorum düzenlemesinin spec'i ve planı varsa onlar da bu
+  istisnayla `DEV`'e girer; `Source:` alanına kullanıcı isteğinin tarihi yazılır. Bunun dışında kod,
+  test, migration ya da yapılandırma değişikliği bu istisnaya girmez; o işler Jira dalında ve spec ile yürür.
 - **No branch without a spec** — iş kaydı (Jira) ve spec birlikte yürür; spec dosyasında dal adı geçmez.
 - Önemsiz değişiklik ve bug fix de kendi Jira anahtarının dalında yapılır.
 - Kirli çalışma ağacında güvenli dal değişimi mümkün değilse değişiklik yapma, uyumsuzluğu raporla.
