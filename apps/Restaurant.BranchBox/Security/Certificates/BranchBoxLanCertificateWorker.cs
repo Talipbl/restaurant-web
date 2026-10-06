@@ -6,7 +6,7 @@ using Restaurant.Devices.ChannelHealth;
 namespace Restaurant.BranchBox.Security.Certificates;
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - LAN sertifikası turunu periyodik çalıştırır. Heartbeat ve rollout'tan
+/// LAN sertifikası turunu periyodik çalıştırır. Heartbeat ve rollout'tan
 /// ayrı döngüdür: TLS el sıkışma sınaması ve anahtar üretimi onları bekletmemeli.
 /// </summary>
 public sealed class BranchBoxLanCertificateWorker : BackgroundService
@@ -81,8 +81,8 @@ public sealed class BranchBoxLanCertificateWorker : BackgroundService
 }
 
 /// <summary>
-/// bkz. REST-330 / REST-331 Faz 4 - heartbeat'in sertifika kanalı. REST-330'daki yetenek sürümü 0
-/// katkıcısının yerini alır.
+/// Heartbeat'in sertifika kanalı. Yetenek sürümü 0 bildiren eski kutunun kanalı bulutta
+/// <c>Unknown</c> görünür.
 ///
 /// <para>
 /// Uygulanan sürüm SUNULAN sertifikanın parmak izidir (yönetilen ya da elle kurulmuş); bulut
@@ -90,10 +90,10 @@ public sealed class BranchBoxLanCertificateWorker : BackgroundService
 /// </para>
 ///
 /// <para>
-/// bkz. REST-331 Faz 5/6 - hata kodu sunulan sertifikanın süresini de taşır: süresi dolmuşsa
-/// <c>Expired</c> (en acil), yoksa döngünün kendi hatası (yenilemenin NEDEN yürümediği), o da yoksa
-/// uyarı eşiğindeyse <c>ExpiringSoon</c>. Böylece elle kurulmuş sertifikası eskiyen, döngüye hiç
-/// girmemiş kutu da REST-330 görünümünde düşer.
+/// Hata kodu sunulan sertifikanın süresini de taşır: süresi dolmuşsa <c>Expired</c> (en acil),
+/// yoksa döngünün kendi hatası (yenilemenin NEDEN yürümediği), o da yoksa uyarı eşiğindeyse
+/// <c>ExpiringSoon</c>. Böylece elle kurulmuş sertifikası eskiyen, döngüye hiç girmemiş kutu da
+/// kanal sağlığı görünümünde düşer.
 /// </para>
 /// </summary>
 public sealed class CertificateRotationChannelContributor : IBranchBoxHeartbeatChannelContributor

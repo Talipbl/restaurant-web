@@ -145,7 +145,7 @@ public class BranchBoxStatusDto
     /// <summary>Yapılandırma eşiği aştı. UYARI üretir, satışı durdurmaz.</summary>
     public bool IsConfigurationStale { get; set; }
 
-    /// <summary>REST-327 uygulanmış reçete/tanım snapshot'ının üretim anı.</summary>
+    /// <summary>Uygulanmış reçete/tanım snapshot'ının üretim anı.</summary>
     public DateTime? DefinitionVersion { get; set; }
 
     /// <summary>Uygulanmış reçete/tanım snapshot'ının SHA-256 özeti.</summary>

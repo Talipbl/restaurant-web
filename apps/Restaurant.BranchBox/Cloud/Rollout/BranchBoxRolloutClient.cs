@@ -7,7 +7,7 @@ using Restaurant.Devices.Rollout;
 
 namespace Restaurant.BranchBox.Cloud.Rollout;
 
-/// <summary>bkz. REST-331 Faz 2 - kutunun rollout uçlarına istemcisi.</summary>
+/// <summary>Kutunun bulut rollout uçlarına istemcisi.</summary>
 public interface IBranchBoxRolloutClient
 {
     Task<BranchBoxDesiredStateResponseDto> GetDesiredStateAsync(

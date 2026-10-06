@@ -16,7 +16,7 @@ namespace Restaurant.BranchBox.Cloud;
 /// Heartbeat'in TEK bir kanal raporunu üreten katkıcı.
 /// <para>
 /// Toplayıcıyı (<see cref="BranchBoxHeartbeatCollector"/>) her kanal için büyütmek yerine
-/// kanal başına katkıcı: yeni kanal (ör. REST-331'in yazılım/sertifika hedefi) toplayıcıya
+/// kanal başına katkıcı: yeni kanal (ör. yazılım ya da sertifika kanalı) toplayıcıya
 /// dokunmadan eklenir. Katkıcı yalnız OLGU üretir; hata metnini maskeleme ve korelasyon
 /// kimliği toplayıcıda, tek yerde yapılır.
 /// </para>
@@ -163,10 +163,10 @@ public sealed class DefinitionsChannelContributor : IBranchBoxHeartbeatChannelCo
 }
 
 /// <summary>
-/// Stok komutları İKİ yönlü tek kanal olarak raporlanır: kutudan buluta outbox (REST-298/299)
-/// ve buluttan kutuya envanter komutu inbox'ı (REST-329). Operatörün sorusu "şubenin stok
-/// hareketleri akıyor mu"dur; yönü ayrı ayrı sormak ekranı ikiye bölerdi. Kendiliğinden
-/// düzelmeyen iş (outbox dead-letter + inbox elle müdahale) dead-letter olarak toplanır.
+/// Stok komutları İKİ yönlü tek kanal olarak raporlanır: kutudan buluta outbox ve buluttan
+/// kutuya envanter komutu inbox'ı. Operatörün sorusu "şubenin stok hareketleri akıyor mu"dur;
+/// yönü ayrı ayrı sormak ekranı ikiye bölerdi. Kendiliğinden düzelmeyen iş (outbox dead-letter
+/// + inbox elle müdahale) dead-letter olarak toplanır.
 /// </summary>
 public sealed class StockCommandsChannelContributor : IBranchBoxHeartbeatChannelContributor
 {

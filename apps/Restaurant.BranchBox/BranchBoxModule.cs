@@ -181,9 +181,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, ConfigurationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, DefinitionsChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, StockCommandsChannelContributor>();
-        // Yazılım kanalı artık gerçek olgu bildiriyor.
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, SoftwareRolloutChannelContributor>();
-        // Sertifika kanalı artık gerçek olgu bildiriyor.
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, Security.Certificates.CertificateRotationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, BootstrapRecoveryChannelContributor>();
         context.Services.AddTransient<IBranchBoxCloudClient, BranchBoxCloudClient>();
@@ -411,8 +409,8 @@ public class BranchBoxModule : AbpModule
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Lax;
 
-            // Şube LAN'ı HTTPS ile sunuluyor (bkz. REST-307); sertifika henüz inmemişken de
-            // giriş denenebilsin diye SameAsRequest.
+            // Şube LAN'ı HTTPS ile sunuluyor; sertifika henüz inmemişken de giriş denenebilsin diye
+            // SameAsRequest.
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 
             options.Events.OnRedirectToLogin = ctx =>

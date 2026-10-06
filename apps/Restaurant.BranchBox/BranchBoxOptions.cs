@@ -7,7 +7,7 @@ namespace Restaurant.BranchBox
     /// Kutunun kim olduğunu söyleyen yapılandırma. Kutu TEK KİRACI, TEK ŞUBE çalışır: kiracı ve
     /// şube istekten çözülmez, provizyonda sabitlenir (bkz. ADR.md → ŞUBE KUTUSU). Bu yüzden
     /// kutuda tenant resolver zinciri yoktur — `?__tenant=` gibi bir yolla kimlik doğrulamayı ezip
-    /// başka kiracıya geçme yüzeyi hiç oluşmaz (REST-245'in kutudaki karşılığı).
+    /// başka kiracıya geçme yüzeyi hiç oluşmaz.
     /// </summary>
     public class BranchBoxOptions
     {
@@ -23,35 +23,24 @@ namespace Restaurant.BranchBox
         public string? BoxId { get; set; }
 
         /// <summary>
-        /// bkz. REST-297 - kutu buluta ulaşamazken oturumların ne kadar süre geçerli kalacağı.
-        ///
+        /// Kutu buluta ulaşamazken oturumların geçerli kaldığı süre; güvenlik ile süreklilik
+        /// arasında bilinçli bir denge. Kısa süre, sıradan bir internet kesintisinde şubeyi durdurur.
+        /// Sonsuz süre, çalınıp ağdan koparılmış bir kutunun iptal edilmiş kullanıcılarla satışa
+        /// devam etmesine izin verir.
         /// <para>
-        /// Bu bir GÜVENLİK/SÜREKLİLİK dengesi ve bilinçli olarak yapılandırılabilir. Süre kısa
-        /// olursa normal bir internet kesintisi şubeyi durdurur — çevrimdışı çalışmayı mümkün
-        /// kılmak için verilen bütün emek geri alınır. Süre sonsuz olursa çalınıp ağdan koparılmış
-        /// bir kutu, iptal edilmiş kullanıcılarla süresiz satış yapmaya devam eder.
-        /// </para>
-        ///
-        /// <para>
-        /// Varsayılan 7 gün: tipik bir hat arızası birkaç günde çözülür, ama bir hafta boyunca
-        /// merkezle hiç konuşmamış bir kutunun kullanıcı listesine güvenilmez. Katalog bayatlığı
-        /// (varsayılan 24 saat) bundan ayrıdır ve satışı DURDURMAZ; bu süre dolduğunda ise
-        /// oturumlar düşer.
+        /// Varsayılan 7 gün: hat arızası çoğunlukla birkaç günde çözülür; bir hafta merkezle
+        /// konuşmamış kutunun kullanıcı listesine güvenilmez. Katalog bayatlığı (varsayılan 24 saat)
+        /// satışı durdurmaz; bu süre dolunca ise oturumlar düşer.
         /// </para>
         /// </summary>
         public TimeSpan OfflineSessionLifetime { get; set; } = TimeSpan.FromDays(7);
 
         /// <summary>
-        /// bkz. REST-307 - ELLE kurulmuş LAN sertifikası zinciri (`fullchain.pem`).
-        ///
-        /// <para>
-        /// bkz. REST-331 Faz 4 - yönetilen sertifika döngüsü açıksa bu yol YEDEKTİR: kutu anahtarını
-        /// kendisi üretir (<c>identity/lan-cert/</c>), buluta yalnız CSR gönderir ve bulutun ACME ile
-        /// aldığı sertifikayı etkinleştirir; sağlayıcı önce onu sunar. Kutuda ACME istemcisi ve DNS
-        /// API anahtarı yine bulunmaz.
-        /// </para>
-        ///
-        /// Sürüm dizinlerinin DIŞINDA durmalıdır (ör. `config/`), yoksa her güncellemede kaybolur.
+        /// Elle kurulmuş LAN sertifikası zinciri (`fullchain.pem`). Yönetilen sertifika döngüsü
+        /// açıksa bu yol yedektir: kutu anahtarını kendisi üretir (<c>identity/lan-cert/</c>), buluta
+        /// yalnız CSR gönderir ve bulutun ACME ile aldığı sertifikayı etkinleştirir; sağlayıcı önce
+        /// onu sunar. Kutuda ACME istemcisi ve DNS API anahtarı bulunmaz.
+        /// Sürüm dizinlerinin dışında durmalıdır (ör. `config/`), yoksa her güncellemede kaybolur.
         /// </summary>
         public string? CertificatePath { get; set; }
 
@@ -73,25 +62,21 @@ namespace Restaurant.BranchBox
         /// <summary>
         /// Kutunun LAN'a açtığı API ön ekleri. Beyaz listedir: burada olmayan `/api/...` yolu 404
         /// döner (bkz. ApiAllowListMiddleware).
-        ///
-        /// Bu liste artık BİRİNCİ savunma hattı değil, ikincisidir. REST-325 ile BEŞ modülün de
-        /// (Shared, Product, Order, Inventory, Recipe) yönetim controller'ları ayrı projelere
-        /// alındı; kutunun sürecine hiç girmiyorlar. Liste yine de duruyor, çünkü tek bir
-        /// `[HttpPost]`'un yanlış projeye yazılması yüzeyi sessizce açar — ara katman o hatayı
-        /// 404'e düşürür.
-        ///
-        /// Arıza yönü şudur: liste default-deny olduğu için yeni bir YÖNETİM uç noktası kazara
-        /// açılmaz — tersine, yeni bir SATIŞ uç noktası buraya eklenmezse kutuda sessizce 404 döner.
+        /// Bu liste ikinci savunma hattıdır. Birincisi: beş modülün (Shared, Product, Order,
+        /// Inventory, Recipe) yönetim controller'ları ayrı projelerdedir ve kutunun sürecine hiç
+        /// girmez. Liste, tek bir `[HttpPost]`'un yanlış projeye yazılıp yüzeyi sessizce açmasına
+        /// karşı durur. Arıza yönü: yeni bir yönetim ucu kazara açılmaz, ama buraya eklenmeyen yeni
+        /// bir satış ucu kutuda sessizce 404 döner.
         /// </summary>
         public List<string> AllowedApiPrefixes { get; set; } = new()
         {
             // Çerçeve
             "/api/abp/application-configuration",
 
-            // Yerel giriş (bkz. REST-297). Kutu kendi çerezini verir; bulut oturumu kullanılmaz.
+            // Yerel giriş. Kutu kendi çerezini verir; bulut oturumu kullanılmaz.
             "/api/branchbox/account",
 
-            // Kutu bağlantı ve senkron durumu (bkz. FED-180 & REST-312)
+            // Kutu bağlantı ve senkron durumu
             "/api/branchbox/status",
 
             // Satış
@@ -108,28 +93,22 @@ namespace Restaurant.BranchBox
         };
 
         /// <summary>
-        /// bkz. REST-319 - kutuya AKTARILAN geçmişin yerel ekranlarda okunabildiği uç ekler.
-        /// Bunlar için yalnız <c>GET</c> (ve <c>HEAD</c>) geçer; aynı controller'ların yazma
-        /// fiilleri 404 döner.
-        ///
+        /// Kutuya aktarılan geçmişin yerel ekranlarda okunduğu uç ekler. Bunlarda <c>GET</c> ve
+        /// <c>HEAD</c> geçer; yazma yalnız <see cref="AllowedApiOperations"/>'ta listeliyse geçer,
+        /// değilse 404 döner.
         /// <para>
-        /// Ayrı bir liste olmasının sebebi somut: bu controller'lar okuma ve yazmayı aynı yol
-        /// önekinde topluyor (ör. <c>/api/inventory/stock-counts</c> hem listeliyor hem sayım
-        /// açıyor). Önekleri <see cref="AllowedApiPrefixes"/>'a koymak, şubenin kutuda YENİ
-        /// belge üretmesine izin vermek olurdu — kapsam kararı ise "satış + salt okunur geçmiş"
-        /// (bkz. ADR.md). Fiil ayrımı yapılmasaydı, kutuda üretilen bir mal kabulü bulut hiç
-        /// görmeyecekti.
+        /// Ayrı liste olmasının sebebi: bu controller'lar okuma ve yazmayı aynı önekte topluyor (ör.
+        /// <c>/api/inventory/stock-counts</c> hem listeliyor hem sayım açıyor). Önekleri
+        /// <see cref="AllowedApiPrefixes"/>'a koymak bütün yazma fiillerini açardı.
         /// </para>
         /// </summary>
         public List<string> ReadOnlyApiPrefixes { get; set; } = new()
         {
-            // bkz. REST-325 - katalog. Bunlar ARTIK yalnız okumadır: yönetim controller'ları
-            // Product/Order modüllerinin BranchBox dilimine ayrıldığı için kutunun sürecine hiç
-            // girmiyor (bkz. ProductBranchBoxHttpApiModule, OrderBranchBoxHttpApiModule).
-            // Buradaki fiil kısıtı üçüncü kez aynı şeyi söylüyor ve bilinçli: ileride bu
-            // projelere kazara bir yazma ucu eklenirse ara katman onu yine de 404'e düşürür.
-            // Aynısı stok ve reçete için de geçerli (InventoryBranchBoxHttpApiModule,
-            // RecipeBranchBoxHttpApiModule).
+            // Katalog: yalnız okuma. Ürün, menü, kampanya ve masa yönetimi uçları kutunun yüklediği
+            // BranchBox dilimlerinde yoktur (ProductBranchBoxHttpApiModule, OrderBranchBoxHttpApiModule);
+            // stok ve reçete dilimleri de yönetim uçlarını taşımaz. Buradaki fiil kısıtı bilinçli bir
+            // üçüncü savunmadır: bu dilimlere kazara bir yönetim yazması eklenirse ara katman onu 404'e
+            // düşürür.
             "/api/products",
             "/api/menus",
             "/api/campaigns",
@@ -139,10 +118,10 @@ namespace Restaurant.BranchBox
             // PIN: kutuda yalnız DURUM sorgusu yayınlanır; mutasyon bulut otoritesindedir.
             "/api/shared/user-pin",
 
-            // Şube güvenlik ayarları: hareketsizlik kilidinin süresi buradan okunuyor. Uç
-            // yayınlanmadığında istemci zamanlayıcıyı hiç kurmuyor ve terminal başıboş kalınca
-            // OTOMATİK KİLİTLENMİYORDU - kilit ekranı ve zorlama ara katmanı çalıştığı için
-            // belirti sessizdi. Yazma bulut otoritesindedir (BranchSecuritySettingsAdminController).
+            // Şube güvenlik ayarları: hareketsizlik kilidinin süresi buradan okunur. Uç yayınlanmazsa
+            // istemci zamanlayıcıyı kurmaz ve başıboş kalan terminal otomatik kilitlenmez; kilit ekranı
+            // ve zorlama ara katmanı çalıştığı için belirti görünmez. Yazma bulut otoritesindedir
+            // (BranchSecuritySettingsAdminController).
             "/api/shared/branch-security-settings",
 
             // Stok geçmişi ve belgeler
@@ -160,20 +139,16 @@ namespace Restaurant.BranchBox
             "/api/recipes",
             "/api/inventory/cost-reports",
 
-            // Satış raporları
-            //
-            // bkz. REST-331 - "/api/shared/day-end-reports" buradan ÇIKARILDI. Önek beyaz
-            // listedeydi ama controller (DayEndReportController) yalnız bulut dilimindedir;
-            // kutuda route hiç map'lenmediği için istek zaten 404 dönüyordu. Beyaz listenin
-            // söylediği ile route tablosunun söylediği ayrışmış durumdaydı ve bu ayrışma,
-            // yüzeyin gerçekte ne olduğunu okunamaz hâle getiriyordu. Gün sonu raporu kutuda
-            // YAYINLANMAZ; ekran da kutu menüsünde gizlidir (bkz. navigation.ts → availableInBox).
+            // Satış raporları. Gün sonu raporu (/api/shared/day-end-reports) kutuda yayınlanmaz:
+            // controller (DayEndReportController) yalnız bulut dilimindedir, ekran da kutu menüsünde
+            // gizlidir (navigation.ts → availableInBox). Öneki buraya eklemeyin: route map'lenmediği
+            // için istek yine 404 döner, liste ise yüzeyi olduğundan geniş gösterir.
             "/api/order/reports"
         };
 
         /// <summary>
-        /// REST-329 operasyonel stok yazmaları. Önek bütünü açılmaz; yalnız burada tanımlı
-        /// HTTP yöntemi ve route şablonu ikinci savunma hattından geçer.
+        /// Kutuda izin verilen operasyonel stok yazmaları. Önek bütünü açılmaz; yalnız burada
+        /// tanımlı HTTP yöntemi ve route şablonu ikinci savunma hattından geçer.
         /// </summary>
         public List<BranchBoxApiOperation> AllowedApiOperations { get; set; } = new()
         {

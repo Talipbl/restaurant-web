@@ -23,19 +23,19 @@ public enum BranchBoxRolloutRunStatus
 }
 
 /// <summary>
-/// bkz. REST-331 Faz 2 - kutunun yazılım hedefini işleyen tur.
+/// Kutunun yazılım hedefini işleyen tur.
 ///
 /// <para>
 /// <b>Kutu kurmaz, hazırlar.</b> Kutu servisi LocalService'tir; release, pointer, servis ve
 /// veritabanı üzerinde yetkisi yoktur. Bu tur hedefi çeker, paketi indirir, özetini ve İMZASINI
-/// doğrular, çalışan sürümden yükseltilebilir olduğunu sınar ve yetkili UpdateAgent'a (Faz 3)
-/// bir istek bırakır. Agent imzayı kendisi yeniden doğrular; buradaki doğrulama, bozuk ya da
-/// uyumsuz bir paketi bakım penceresine kadar taşımamak içindir.
+/// doğrular, çalışan sürümden yükseltilebilir olduğunu sınar ve yetkili UpdateAgent'a bir istek
+/// bırakır. Agent imzayı kendisi yeniden doğrular; buradaki doğrulama, bozuk ya da uyumsuz bir
+/// paketi bakım penceresine kadar taşımamak içindir.
 /// </para>
 ///
 /// <para>
 /// <b>Sıra:</b> kutu, elindekinden KÜÇÜK sıralı bir hedefi yok sayar (eski bir cevabın yeniden
-/// oynatılması kutuyu geri götüremez); aynı sırayı ikinci kez hazırlamaz (kabul kriteri 9).
+/// oynatılması kutuyu geri götüremez) ve aynı sırayı ikinci kez hazırlamaz.
 /// </para>
 /// </summary>
 public sealed class BranchBoxRolloutService
@@ -373,7 +373,7 @@ public sealed class BranchBoxRolloutService
     }
 
     /// <summary>
-    /// Agent'ın (Faz 3) yazdığı sonucu okur. Yalnız GÜNCEL teslimata ait sonuç dikkate alınır.
+    /// UpdateAgent'ın yazdığı sonucu okur. Yalnız GÜNCEL teslimata ait sonuç dikkate alınır.
     /// </summary>
     /// <returns>Güncel teslimata ait bir sonuç işlendiyse true.</returns>
     private async Task<bool> ApplyAgentStatusAsync(BranchBoxRolloutLocalState state, CancellationToken cancellationToken)

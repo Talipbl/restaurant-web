@@ -70,8 +70,9 @@ public sealed class BranchBoxCloudAgent
                 identity.Credential,
                 cancellationToken);
             var heartbeatStartedAt = _timeProvider.GetTimestamp();
-            // bkz. REST-330 - v2: düz alanlar geçiş süresince AYRICA gönderilir (eski bulut
-            // yalnız onları okur). Gövde bulutun sert sınırına kutu tarafında sığdırılır.
+            // Sözleşme sürümü 2: kanal raporlarının yanında düz alanlar da gönderilir, çünkü kanal
+            // raporunu okumayan bulut (sözleşme sürümü 1) yalnız onları okur. Gövde bulutun sert
+            // sınırına kutu tarafında sığdırılır.
             var result = await _client.HeartbeatAsync(BranchBoxHeartbeatPayloadGuard.Fit(new BranchBoxHeartbeatDto
             {
                 ProtocolVersion = BranchBoxChannelHealthConsts.HeartbeatProtocolVersion,

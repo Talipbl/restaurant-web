@@ -8,7 +8,7 @@ using Restaurant.Devices.Certificates;
 
 namespace Restaurant.BranchBox.Security.Certificates;
 
-/// <summary>bkz. REST-331 Faz 4 - kutunun LAN sertifikası döngüsü (<c>BranchBox:Certificates</c>).</summary>
+/// <summary>Kutunun LAN sertifikası döngüsünün ayarları (<c>BranchBox:Certificates</c>).</summary>
 public sealed class BranchBoxLanCertificateOptions
 {
     public const string SectionName = "BranchBox:Certificates";

@@ -127,7 +127,7 @@ public class Program
         var loggerFactory = LoggerFactory
             .Create(logging => logging.AddConfiguration(builder.Configuration.GetSection("Logging")).AddConsole());
 
-        // bkz. REST-331 Faz 4 - yönetilen sertifika önce sunulur; elle kurulmuş yol yedektir.
+        // Yönetilen sertifika önce sunulur; elle kurulmuş yol yedektir.
         var managedStore = new BranchBoxLanCertificateStore(
             BranchBoxLanCertificateStore.PathFor(new BranchBoxPaths(Options.Create(cloudOptions))),
             loggerFactory.CreateLogger<BranchBoxLanCertificateStore>());

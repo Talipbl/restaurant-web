@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 namespace Restaurant.BranchBox.Cloud.Rollout;
 
 /// <summary>
-/// bkz. REST-331 Faz 2 - yazılım hedefini periyodik çeker. Heartbeat'ten AYRI döngüdür: paket
+/// Yazılım hedefini periyodik çeker. Heartbeat'ten AYRI döngüdür: paket
 /// indirmesi dakikalar sürebilir ve heartbeat'i bekletmemeli (kutu bulutta çevrimdışı görünürdü).
 /// </summary>
 public sealed class BranchBoxRolloutWorker : BackgroundService
