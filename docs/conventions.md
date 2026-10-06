@@ -157,6 +157,10 @@ Definition of Done maddesidir.
 - Framework tuzağı / canlıda doğrulanmış sürpriz → `docs/pitfalls.md`.
 - Çalışma tarzı kuralı → bu dosya ya da ilgili `docs/` dosyası.
 - Yalnız koddan okunabilen şey → hiçbir yere. Öğrenilen yoksa zorlama; "yeni bir şey yok" de.
+- **ANEW çekirdek dosyası değişti mi?** (`AGENTS.md`, `docs/conventions.md` → Writing rules,
+  `workflows/`, `prompts/`, şablonlar, `docs/git.md`.) Değiştiyse sor: şablona taşınmalı mı? Evet
+  ise şablon reposunda (`C:\Users\Talip\source\repos\ai-native-engineering-workspace`)
+  `docs/adoptions/restaurant-web.md` → "Additions" tablosuna aday olarak bir satır eklenir.
 
 ## Enforced by tooling
 - `scripts/check`: tek doğrulama komutu; adımları `scripts/check.conf`'tadır. Yalnız derlemeyi doğrular
