@@ -179,7 +179,7 @@ public class ReplayIngredientIdentity_Tests : SyncIntegrationTestBase
             await WithUow(async () =>
             {
                 using var authority = GetRequiredService<IWriteAuthorityContext>()
-                    .Change(WriteAuthority.Branch(branch.BranchId, 0));
+                    .Change(WriteAuthority.Branch(branch.BranchId));
                 using var actor = GetRequiredService<ICurrentPrincipalAccessor>().Change(new ClaimsPrincipal(
                     new ClaimsIdentity(new[] { new Claim(AbpClaimTypes.UserId, branch.UserId.ToString()) }, "box-pin")));
                 using var terminal = GetRequiredService<ICurrentTerminal>().Change(branch.TerminalId, null);

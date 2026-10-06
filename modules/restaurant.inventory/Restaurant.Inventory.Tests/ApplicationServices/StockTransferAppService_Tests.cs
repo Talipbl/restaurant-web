@@ -229,6 +229,30 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// bkz. REST-341 (spec 0003, CB-4c) - gönderimi kutu kendi bakiyesiyle onayladı; bulut replay'de
+    /// kendi (ayrışmış) bakiyesi yetmese de gönderimi kabul eder, kaynak eksiye düşer.
+    /// </summary>
+    [Fact]
+    public async Task Should_Accept_Send_With_Insufficient_Stock_During_Replay()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Un", "ING-TR-FLOUR");
+            var sourceIngredient = await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 5, unitCost: 10);
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 10);
+
+            var source = System.Text.Json.JsonSerializer.SerializeToElement(new { id = transfer.Id });
+            using (GetRequiredService<Restaurant.Shared.Sync.IReplayContext>().Change(
+                       new Restaurant.Shared.Sync.ReplayOperation(Guid.NewGuid(), transfer.Id, DateTime.Now, source)))
+            {
+                (await SendAsUserAsync(transfer.Id)).Status.ShouldBe(2); // Sent
+            }
+
+            (await _ingredientRepository.GetAsync(sourceIngredient.Id)).CurrentStock.ShouldBe(-5m);
+        });
+    }
+
     [Fact]
     public async Task Should_Not_Increase_Destination_Stock_Until_Received()
     {

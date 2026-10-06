@@ -110,8 +110,17 @@ namespace Restaurant.Inventory.Services
                     // Bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
                     // "bu varyanttan 1 adet satılınca ne kadar düşer" oranını taşır.
                     case ProductStockMode.DirectStockLink:
-                        var definitionId = variant.StockIngredientDefinitionId!.Value;
-                        var quantity = variant.StockQuantity!.Value * numberOfUnits;
+                        // bkz. REST-341 - kutunun katalog kopyasında bağlantı boş gelebiliyordu;
+                        // bozuk kayıt sunucu hatası değil, düzeltilebilir bir iş hatası vermeli.
+                        if (variant.StockIngredientDefinitionId == null || variant.StockQuantity == null ||
+                            string.IsNullOrWhiteSpace(variant.StockUnitCode))
+                        {
+                            throw new BusinessException(InventoryErrorCodes.ProductVariantStockLinkMissing)
+                                .WithData("ProductVariantId", variant.Id);
+                        }
+
+                        var definitionId = variant.StockIngredientDefinitionId.Value;
+                        var quantity = variant.StockQuantity.Value * numberOfUnits;
 
                         accumulator[definitionId] = accumulator.TryGetValue(definitionId, out var existingDirect)
                             ? (existingDirect.Quantity + quantity, variant.StockUnitCode!)

@@ -342,6 +342,38 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
+    /// bkz. REST-341 (spec 0003, CB-1) - kutu satışın stok tüketimini kendisi hesaplar; stoğa
+    /// doğrudan bağlı varyantın hangi stok kaleminden ne kadar düşeceği kutuya inmezse "mutfağa
+    /// gönder" kutuda sunucu hatası verir. Kutunun aldığı biçim (JSON) üzerinden doğrulanır.
+    /// </summary>
+    [Fact]
+    public async Task Direct_stock_link_of_the_variant_should_reach_the_box()
+    {
+        var branchId = Guid.NewGuid();
+        var definitionId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        var productId = await CreateProductAsync(branchId, "Pepsi 330 ml");
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var variant in await _variantRepository.GetListAsync(v => v.ProductId == productId))
+            {
+                variant.SetStockMode(ProductStockMode.DirectStockLink, definitionId, 1m, "adet");
+                await _variantRepository.UpdateAsync(variant, autoSave: true);
+            }
+        });
+
+        var result = await _sync.GetCatalogAsync(Request(boxId, credential));
+
+        var wire = System.Text.Json.JsonSerializer.SerializeToElement(
+            result.Products.Single(p => p.Id == productId).Variants.Single(),
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        wire.TryGetProperty("stockIngredientDefinitionId", out var stockDefinition).ShouldBeTrue();
+        stockDefinition.GetGuid().ShouldBe(definitionId);
+        wire.GetProperty("stockQuantity").GetDecimal().ShouldBe(1m);
+        wire.GetProperty("stockUnitCode").GetString().ShouldBe("adet");
+    }
+
+    /// <summary>
     /// Ürünü şubede satışa açmak ürün satırına dokunmaz; delta yalnız ürün damgasına baksaydı
     /// değişiklik kutuya hiç gitmezdi (VM kurulum testi, 30 Eylül 2026: açılan ürünler POS'a gelmedi).
     /// Ürün, örtüşme penceresinin dışında kalacak kadar eski olmalı; yoksa test düzeltmesiz de geçer.

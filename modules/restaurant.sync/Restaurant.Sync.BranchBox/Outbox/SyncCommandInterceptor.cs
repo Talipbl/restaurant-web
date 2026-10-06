@@ -31,6 +31,7 @@ public class SyncCommandInterceptor : AbpInterceptor, ITransientDependency
         }
 
         using var time = ReplayContext.CaptureTime(ToOperationTime(_clock.Now));
+        using var attachments = ReplayContext.CaptureAttachments();
         await invocation.ProceedAsync();
         await _recorder.RecordAsync(invocation, attribute);
     }

@@ -65,7 +65,8 @@ public class SyncCommandDescriptor : ISyncCommandDescriptor, ITransientDependenc
             arguments,
             JsonSerializer.SerializeToElement(invocation.ReturnValue, JsonOptions),
             previousCommittedSeq,
-            expectedVersion);
+            expectedVersion,
+            ReplayContext.CapturedAttachmentsSnapshot);
 
         return new SyncCommandDescription(
             aggregateId.Value,

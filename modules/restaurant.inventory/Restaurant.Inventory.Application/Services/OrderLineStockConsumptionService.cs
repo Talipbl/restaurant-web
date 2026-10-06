@@ -169,7 +169,8 @@ namespace Restaurant.Inventory.Services
 
         private async Task EnsureStockAvailableAsync(Dictionary<Guid, (decimal Quantity, string UnitCode)> combinedRequirements)
         {
-            if (await _settingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock))
+            // bkz. spec 0003 - karar tek yerde; replay'de kutunun kararı geri çevrilmez.
+            if (await _inventoryManager.IsNegativeStockAllowedAsync())
             {
                 return;
             }
