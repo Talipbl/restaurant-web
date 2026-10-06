@@ -103,9 +103,8 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Faz 4 regresyonu: sayaç DEĞERİYLE gelmeli. <c>LastNumber</c> private setter'lı; CLR
-    /// property serileştirmesi onu 0'lıyordu ve kutu buluttaki numaralarla çakışan numara
-    /// üretecekti.
+    /// Sayaç DEĞERİYLE gelmeli. <c>LastNumber</c> private setter'lıdır; CLR property serileştirmesi
+    /// onu 0'lar ve kutu buluttaki numaralarla çakışan numara üretirdi.
     /// </summary>
     [Fact]
     public async Task Import_should_preserve_the_order_number_counter()
@@ -211,7 +210,7 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Sayı tutmazsa bölüm uygulanmış SAYILMAZ (kabul kriteri 10). Grubun geri alındığı burada
+    /// Sayı tutmazsa bölüm uygulanmış SAYILMAZ. Grubun geri alındığı burada
     /// doğrulanamaz: test host'u transaction'ı kapatıyor (bkz. CLAUDE.md → UoW tuzağı).
     /// </summary>
     [Fact]
@@ -234,7 +233,7 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /* ========================================
-     * DAYANIKLILIK ve TEKRAR (kabul kriteri 6)
+     * DAYANIKLILIK ve TEKRAR
      * ======================================== */
 
     [Fact]

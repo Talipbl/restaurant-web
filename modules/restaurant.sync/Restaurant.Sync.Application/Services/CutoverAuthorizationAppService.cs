@@ -28,7 +28,7 @@ namespace Restaurant.Sync.Application.Services
     /// <b>İzin kiracı genelinde, yetki şube kapsamında:</b> ABP'nin izin modeli izni şubeye
     /// daraltamadığı için şube kontrolü domain'de yapılır
     /// (<see cref="CutoverAuthorizationManager.ApproveAsync"/>). Onayı veren, günü kapatan şube
-    /// müdürüdür ve başka şubenin kutusuna onay verememelidir (kabul kriteri 2).
+    /// müdürüdür ve başka şubenin kutusuna onay verememelidir.
     /// </para>
     /// </summary>
     public class CutoverAuthorizationAppService : AppService, ICutoverAuthorizationAppService
@@ -52,8 +52,7 @@ namespace Restaurant.Sync.Application.Services
 
         /// <summary>
         /// Şubesi için geçiş onayı verir. Şube kutunun KAYDINDAN okunur, istekten değil: aksi
-        /// hâlde erişilebilir bir şube adı verilerek başka şubenin kutusuna onay üretilebilirdi
-        /// (kabul kriteri 3).
+        /// hâlde erişilebilir bir şube adı verilerek başka şubenin kutusuna onay üretilebilirdi.
         /// </summary>
         [Authorize(Policy = DevicesPermissions.BranchBoxes.ApproveCutover)]
         public async Task<CutoverAuthorizationDto> ApproveAsync(ApproveCutoverDto input)

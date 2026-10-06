@@ -42,8 +42,8 @@ namespace Restaurant.Sync.Bootstrap
         }
 
         /// <summary>
-        /// Kiracı onayı verir. Onayı veren <b>o şubeye erişebilen</b> kişi olmak zorundadır
-        /// (kabul kriteri 2): kutu izinleri kiracı genelinde tanımlı olduğu için, şube kapsamı
+        /// Kiracı onayı verir. Onayı veren <b>o şubeye erişebilen</b> kişi olmak zorundadır:
+        /// kutu izinleri kiracı genelinde tanımlı olduğu için, şube kapsamı
         /// izinden değil OU erişiminden gelir. Bu kontrol olmasaydı bir şube müdürü başka şubenin
         /// kutusuna onay verebilirdi.
         /// </summary>
@@ -85,7 +85,7 @@ namespace Restaurant.Sync.Bootstrap
 
         /// <summary>
         /// Onayı geri alır. Tüketilmiş onay geri alınamaz; hâlihazırda kilitli bir şubenin çıkış
-        /// yolu REST-321'deki <c>abort-cutover</c>'dır.
+        /// yolu <c>abort-cutover</c>'dır.
         /// </summary>
         public virtual async Task<BranchBoxCutoverAuthorization> RevokeAsync(Guid authorizationId, string reason)
         {
@@ -106,7 +106,7 @@ namespace Restaurant.Sync.Bootstrap
         /// <c>prepare</c> yolunda: açık onayı bulur, kapsamını doğrular ve üretilen pakete bağlar.
         ///
         /// <para>
-        /// Teknik nedenle yeni paket üretilirse <b>aynı onay</b> yeniden bağlanır (kabul kriteri 7).
+        /// Teknik nedenle yeni paket üretilirse <b>aynı onay</b> yeniden bağlanır.
         /// Kiracıyı her denemede yeniden onaya çağırmak, ağ arızası olan bir kurulumda geçişi
         /// fiilen imkânsız kılardı.
         /// </para>
@@ -126,7 +126,7 @@ namespace Restaurant.Sync.Bootstrap
         /// <summary>
         /// <c>activate</c> yolunda: pakete bağlı onayı tüketir. <b>Aktivasyonla aynı iş biriminde</b>
         /// çağrılır; eşzamanlı iki aktivasyonda onay yalnız bir kez tüketilir çünkü kaydın
-        /// <c>ConcurrencyStamp</c>'i ikinci yazımı reddeder (kabul kriteri 6).
+        /// <c>ConcurrencyStamp</c>'i ikinci yazımı reddeder.
         /// </summary>
         public virtual async Task<BranchBoxCutoverAuthorization> ConsumeAsync(
             Guid organizationUnitId,

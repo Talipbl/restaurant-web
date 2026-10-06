@@ -6,15 +6,11 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Sync.Services
 {
     /// <summary>
-    /// bkz. REST-319 - başlangıç paketinin bulut ucu.
-    ///
-    /// İki farklı çağıran vardır ve yetkilendirmeleri farklıdır:
+    /// Başlangıç paketinin bulut ucu. İki çağıranın yetkilendirmesi farklıdır:
     /// <list type="bullet">
-    /// <item><b>Kiracı yöneticisi:</b> yalnız yarıda kalan geçişi iptal eder. bkz. REST-322 -
-    /// hazırlık sorgusu, paket üretimi ve aktivasyon host tarafına taşındı
-    /// (<see cref="IHostBranchBootstrapAppService"/>): kurulumu yapan ve arızayı çözen taraf
-    /// host'tur. Kiracının geçişe katkısı ONAY vermektir
-    /// (<see cref="ICutoverAuthorizationAppService"/>).</item>
+    /// <item><b>Kiracı yöneticisi:</b> yalnız yarıda kalan geçişi iptal eder. Hazırlık, paket
+    /// üretimi ve aktivasyon host'tadır (<see cref="IHostBranchBootstrapAppService"/>); kiracının
+    /// katkısı ONAY vermektir (<see cref="ICutoverAuthorizationAppService"/>).</item>
     /// <item><b>Kutunun kendisi</b> (makine): manifesti ve chunk'ları indirir. Kullanıcı oturumu
     /// yoktur; kutu kendini kimlik sırrıyla tanıtır ve <c>Connectable</c> seviyesi yeter —
     /// paketi indirdiği sırada tanım gereği henüz <c>Active</c> DEĞİLDİR.</item>

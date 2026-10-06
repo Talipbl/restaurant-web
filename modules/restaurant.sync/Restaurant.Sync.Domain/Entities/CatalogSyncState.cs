@@ -34,7 +34,7 @@ namespace Restaurant.Sync.Entities
         /// </summary>
         public DateTime? LastSyncedVersion { get; private set; }
 
-        /// <summary>REST-328 sequence feed nesli. Null ise kutu hâlâ legacy timestamp yolundadır.</summary>
+        /// <summary>Sequence feed nesli. Null ise kutu zaman damgası (legacy) yolundadır.</summary>
         public Guid? FeedGeneration { get; private set; }
 
         /// <summary>Projection ve inbox ile aynı transaction'da uygulanan son feed sırası.</summary>

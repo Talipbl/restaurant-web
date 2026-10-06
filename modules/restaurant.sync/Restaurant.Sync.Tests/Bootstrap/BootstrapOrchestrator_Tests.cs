@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kutunun aktarımı baştan sona yürütmesi.
+/// Kutunun aktarımı baştan sona yürütmesi.
 ///
 /// <para>
 /// Sınanan şey sıralama ve raporlama: kimlik kanalı SONUNA kadar koşuyor mu, paket uygulanıyor

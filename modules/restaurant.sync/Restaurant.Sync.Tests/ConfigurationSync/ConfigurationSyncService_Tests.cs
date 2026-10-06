@@ -58,7 +58,7 @@ public class ConfigurationSyncService_Tests : SyncIntegrationTestBase
 
     /// <summary>
     /// Kanalın var olma sebebi: bulutta değişen bir ayar, kutu yeniden bootstrap EDİLMEDEN
-    /// yerele iner (kabul kriteri 1).
+    /// yerele iner.
     /// </summary>
     [Fact]
     public async Task Should_Apply_A_Setting_Without_Re_Bootstrapping()

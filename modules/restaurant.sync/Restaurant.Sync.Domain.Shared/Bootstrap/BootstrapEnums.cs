@@ -30,7 +30,7 @@ public enum BootstrapSectionKind
     DependencyOnly = 3,
 
     /// <summary>
-    /// bkz. REST-319 karar (b) - kutuya ulaşması ZORUNLU ama pakete GİRMEZ: başka bir senkron
+    /// Kutuya ulaşması ZORUNLU ama pakete GİRMEZ: başka bir senkron
     /// kanalı taşır. Kimlik ailesi kimlik kanalıyla, katalog ailesi katalog kanalıyla tam
     /// snapshot olarak gelir. Kutu bu tipi pakette görürse reddeder; <c>Ready</c> kapısı ilgili
     /// kanalın tamamlandığını ister.

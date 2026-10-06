@@ -13,7 +13,7 @@ namespace Restaurant.Sync.Tests;
 public abstract class SyncIntegrationTestBase : AbpWebApplicationFactoryIntegratedTest<TestProgram>
 {
     /// <summary>
-    /// bkz. REST-322 - kiracının geçiş onayı. <c>prepare</c> artık onaysız çalışmadığı için
+    /// Kiracının geçiş onayı. <c>prepare</c> onaysız çalışmadığı için
     /// paket üreten her test bunu önce çağırmak zorunda; kurulum tek yerde durmalı ki onay
     /// sözleşmesi değiştiğinde testler tek noktadan güncellensin.
     /// </summary>
@@ -25,7 +25,7 @@ public abstract class SyncIntegrationTestBase : AbpWebApplicationFactoryIntegrat
 
         await WithUnitOfWorkAsync(async () =>
         {
-            // Onayı veren kişinin o şubeye erişebiliyor olması şart (kabul kriteri 2). Test
+            // Onayı veren kişinin o şubeye erişebiliyor olması şart. Test
             // host'unda gerçek bir OU ağacı kurulu olmadığı için kapsamı doğrudan yazıyoruz —
             // korunan davranış "erişimi olmayan onay veremez", kapsamın NASIL hesaplandığı
             // değil (onun testi OrganizationUnitScopeProvider'da).

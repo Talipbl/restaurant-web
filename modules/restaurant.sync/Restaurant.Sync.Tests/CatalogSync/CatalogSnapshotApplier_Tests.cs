@@ -14,7 +14,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.CatalogSync;
 
 /// <summary>
-/// bkz. REST-296 dilim 2 - snapshot'ın kutunun veritabanına uygulanması.
+/// Snapshot'ın kutunun veritabanına uygulanması.
 ///
 /// Katalog kutuda SALT KOPYADIR: domain metotlarından geçmez, alan alan yazılır. Bu testlerin
 /// doğruladığı şey de budur - merkezde geçerli sayılmış bir kayıt kutuda reddedilmemeli.
@@ -63,7 +63,7 @@ public class CatalogSnapshotApplier_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-1) - kutu satışın stok tüketimini kendisi hesaplar; stoğa
+    /// Kutu satışın stok tüketimini kendisi hesaplar; stoğa
     /// doğrudan bağlı varyantın stok kalemi kutudaki kopyaya yazılmazsa "mutfağa gönder" çöker.
     /// </summary>
     [Fact]
@@ -126,7 +126,7 @@ public class CatalogSnapshotApplier_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Kabul kriteri: merkezde silinen ürün kutuda FİZİKSEL olarak kaldırılmaz, "artık
+    /// Merkezde silinen ürün kutuda FİZİKSEL olarak kaldırılmaz, "artık
     /// satılamaz" işaretlenir. Açık adisyondaki satır silinmiş bir varyanta işaret ediyor
     /// olabilir ve o satırın bozulmaması gerekir.
     /// </summary>

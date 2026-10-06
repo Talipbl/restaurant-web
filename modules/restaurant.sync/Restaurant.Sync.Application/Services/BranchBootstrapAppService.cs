@@ -231,7 +231,7 @@ namespace Restaurant.Sync.Application.Services
                 return result;
             }
 
-            // 2) Her zorunlu bölüm manifestteki sayıyla uygulanmış olmalı (kabul kriteri 10).
+            // 2) Her zorunlu bölüm manifestteki sayıyla uygulanmış olmalı.
             foreach (var section in package.Sections.Where(x => x.IsRequired))
             {
                 if (!reported.TryGetValue(section.Name, out var applied) || applied != section.RecordCount)
@@ -241,8 +241,8 @@ namespace Restaurant.Sync.Application.Services
                 }
             }
 
-            // 3) Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı henüz yazılmamış
-            //    bölüm de buraya düşer: yarım kutu Ready olamaz.
+            // 3) Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı olmayan bölüm de
+            //    buraya düşer: yarım kutu Ready olamaz.
             if (result.MissingSections.Count > 0)
             {
                 result.FailureCode = SyncErrorCodes.BootstrapRequiredSectionMissing;
@@ -260,7 +260,7 @@ namespace Restaurant.Sync.Application.Services
         ///
         /// <para>
         /// Kiracı ve şube <b>kutunun kaydından</b> okunur, istekten değil. Bu, çalınmış bir
-        /// sırrın başka şubenin geçmişini indirmesini imkânsız kılar (kabul kriteri 3).
+        /// sırrın başka şubenin geçmişini indirmesini imkânsız kılar.
         /// </para>
         /// </summary>
         private async Task<(BranchBox Box, BranchBootstrapPackage Package)> ResolveDownloadAsync(

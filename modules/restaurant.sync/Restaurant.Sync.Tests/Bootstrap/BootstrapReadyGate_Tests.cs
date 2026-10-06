@@ -95,9 +95,9 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı henüz yazılmamış bölüm de
-    /// buraya düşer: yarım bir kutu Ready olamaz. Beklenen eksik küme registry'den HESAPLANIYOR —
-    /// bütün bölümlerin tanımı tamamlandığında küme boşalır ve test yine doğru kalır.
+    /// Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı olmayan bölüm de buraya düşer:
+    /// yarım bir kutu Ready olamaz. Beklenen eksik küme registry'den HESAPLANIR; bütün bölümler
+    /// tanımlıysa küme boştur ve test yine doğru kalır.
     /// </summary>
     [Fact]
     public async Task Every_required_registry_section_must_be_in_the_package()

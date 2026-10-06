@@ -37,7 +37,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Replay;
 
 /// <summary>
-/// bkz. REST-341 (spec 0003) - kutu satışın stok kararını verir; bulut aynı satışı replay ederken
+/// Kutu satışın stok kararını verir; bulut aynı satışı replay ederken
 /// kendi bakiyesine bakıp bu kararı geri çevirmez. Kutu ile bulutun bakiyesi ayrışabilir (ayar
 /// eşitleme gecikmesi, portaldan doğrudan stok yazma, hata); o durumda fiziksel olarak
 /// gerçekleşmiş satışı reddetmek şubenin bütün kuyruğunu durdurur.
@@ -51,7 +51,7 @@ namespace Restaurant.Sync.Tests.Replay;
 public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
 {
     /// <summary>
-    /// CB-1 + PB-3: kutuda stoğa doğrudan bağlı ürün mutfağa gönderilir ve kutuda satış hareketi
+    /// Kutuda stoğa doğrudan bağlı ürün mutfağa gönderilir ve kutuda satış hareketi
     /// oluşur; replay'de bulut aynı miktarı bir kez düşer.
     /// </summary>
     [Fact]
@@ -73,7 +73,7 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
         (await BalanceAsync(shop.PepsiCardId)).ShouldBe(6m);
     }
 
-    /// <summary>CB-2: kutuda menü ürünü mutfağa gönderilir; her bileşen için satış hareketi oluşur.</summary>
+    /// <summary>Kutuda menü ürünü mutfağa gönderilir; her bileşen için satış hareketi oluşur.</summary>
     [Fact]
     public async Task Kutuda_menu_mutfaga_gonderilir_ve_her_bilesen_icin_hareket_olusur()
     {
@@ -99,7 +99,7 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// CB-3 + CB-5: kutu stok varken sattı; bulutun bakiyesi ayrışıp 1 kg'a inmiş. Satış kabul edilir,
+    /// Kutu stok varken sattı; bulutun bakiyesi ayrışıp 1 kg'a inmiş. Satış kabul edilir,
     /// bakiye eksiye düşer, eksik miktar günlüğe yazılır. Eksi stok ayarı kapalı.
     /// </summary>
     [Fact]
@@ -116,7 +116,7 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
         }
         (await BalanceAsync(shop.PepsiCardId)).ShouldBe(-3m);
 
-        // CB-5: eksik miktar = 4 kg tüketim − 1 kg bakiye = 3 kg.
+        // Eksik miktar = 4 kg tüketim − 1 kg bakiye = 3 kg.
         var fireCommandId = sale.Commands.Single(x => x.CommandName == "FireLines").CommandId;
         var warning = GetRequiredService<CapturedLogs>().Entries.Where(x =>
             x.Level == Microsoft.Extensions.Logging.LogLevel.Warning &&
@@ -131,10 +131,9 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// CB-8: dondurulmuş plan ayarları kapalıyken (varsayılan) art arda iki satış. Bulut birinci
-    /// satışın stoğunu düşerken bağlı hammadde tanımının değişiklik zamanı ilerliyordu; replay koruması
-    /// bunu "satıştan sonra merkezde değişiklik" sanıp ikinci siparişin açılışını kalıcı reddediyor ve
-    /// şubenin senkronu duruyordu. Merkezde hiçbir değişiklik yok.
+    /// Dondurulmuş plan ayarları kapalıyken (varsayılan) art arda iki satış. Bulut birinci satışın
+    /// stoğunu düşerken bağlı hammadde tanımının değişiklik zamanı da ilerler; replay koruması bunu
+    /// "satıştan sonra merkezde değişiklik" sayarsa ikinci sipariş kalıcı reddedilir. Merkezde değişiklik yok.
     /// </summary>
     [Fact]
     public async Task Ayarlar_kapaliyken_art_arda_iki_satis_replay_de_kabul_edilmeli()
@@ -154,7 +153,7 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// PB-2: kararı kutu verir. Kutuda stok yetersizken eksi stok ayarı kapalıysa mutfağa gönderme
+    /// Kararı kutu verir. Kutuda stok yetersizken eksi stok ayarı kapalıysa mutfağa gönderme
     /// reddedilir; satış kutuda olmadığı için outbox'a komut yazılmaz.
     /// </summary>
     [Fact]
@@ -176,16 +175,12 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// CB-6 uçtan uca: kutu satırı eklerken dondurduğu tüketim planını komutun yüküne ekler; merkez
-    /// tüketim tanımlarını SONRA değiştirir; bulut planı yeniden çözmez, YÜKTEKİ planı kendi satır
-    /// kimliğiyle kaydeder. Yükteki miktar testte 2'den 3'e çevrilir: bulut planı yeniden çözseydi
-    /// 2 bulurdu, 3 bulması eklentiyi kullandığını kanıtlar. Bundan önce replay koruması
-    /// (<c>ReplayCatalogGuard</c>) satıştan sonraki her reçete/hammadde tanımı değişikliğinde komutu
-    /// kalıcı reddediyordu.
+    /// Uçtan uca: kutu satırı eklerken dondurduğu tüketim planını komutun yüküne ekler; merkez tüketim
+    /// tanımlarını SONRA değiştirir; bulut YÜKTEKİ planı kendi satır kimliğiyle kaydeder. Yükteki miktar
+    /// testte 2'den 3'e çevrilir: 3 bulması bulutun eklentiyi kullandığını kanıtlar.
     /// <para>
-    /// Değişiklik olarak hammadde tanımına birim dönüşümü eklenir, reçete değiştirilmez: bu test host'unda her modül
-    /// bağlamı tablolarını ayrı oluşturur ve tarif satırının yabancı anahtarı başka (boş) bir tanım
-    /// tablosuna gider; satırlı tarif kurulamaz. Koruma ikisine aynı kuralla bakar. Reçete sürümü
+    /// Değişiklik olarak hammadde tanımına birim dönüşümü eklenir: bu test host'unda tarif satırının
+    /// yabancı anahtarı başka (boş) bir tanım tablosuna gittiği için satırlı tarif kurulamaz. Reçete
     /// senaryosu <c>OrderLineFiredEventHandler_Tests.Replay_Should_Use_The_Plan_Carried_From_The_Box_Not_The_Later_Recipe</c>'dedir.
     /// </para>
     /// </summary>
@@ -230,7 +225,7 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
     /// <summary>
     /// Korunan davranış: dondurulmuş plan ayarları kapalıyken plan yoktur ve replay tüketimi yeniden
     /// çözer; satıştan sonra tüketimi etkileyen bir tanım değişikliği (birim dönüşümü) varsa sessizce
-    /// düşmek yerine koruma bugünkü gibi reddeder.
+    /// düşmek yerine koruma reddeder.
     /// </summary>
     [Fact]
     public async Task Ayarlar_kapaliyken_sonradan_degisen_tanim_replay_i_bugunku_gibi_reddetmeli()
@@ -254,8 +249,8 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// CB-8: tüketimi etkilemeyen bir merkez değişikliği (açıklama) ayarlar kapalıyken de replay'i
-    /// reddettirmez. Önceden koruma tanımın her değişikliğine bakıyordu.
+    /// Tüketimi etkilemeyen bir merkez değişikliği (açıklama) ayarlar kapalıyken de replay'i
+    /// reddettirmez.
     /// </summary>
     [Fact]
     public async Task Ayarlar_kapaliyken_yalniz_aciklama_degisirse_replay_kabul_edilmeli()

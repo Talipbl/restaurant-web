@@ -21,7 +21,7 @@ using Volo.Abp.Uow;
 
 namespace Restaurant.Sync.Runtime;
 
-/// <summary>REST-327 parçalı indirme, bütünlük doğrulaması ve atomik uygulama motoru.</summary>
+/// <summary>Tanım kanalının parçalı indirme, bütünlük doğrulaması ve atomik uygulama motoru.</summary>
 public class DefinitionSyncService : ISingletonDependency
 {
     private static readonly SemaphoreSlim ExecutionLock = new(1, 1);

@@ -16,14 +16,13 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Bootstrap
 {
     /// <summary>
-    /// bkz. REST-321 - hazırlanmış ama tamamlanmamış bir kutu geçişinden <b>tek işlemle</b> çıkış.
+    /// Hazırlanmış ama tamamlanmamış bir kutu geçişinden <b>tek işlemle</b> çıkış.
     ///
     /// <para>
-    /// <b>Neden bu iş Sync'te:</b> cutover kilidini koyan taraf <see cref="BranchBootstrapPackageBuilder"/>,
-    /// yani paket üretimi. Kilidi kaldıran tek yol REST-319'da aktivasyondu
-    /// (<c>BranchBoxManager.ActivateAsync</c>); aktarım kalıcı olarak başarısız olursa ya da kiracı
-    /// vazgeçerse şube satış yapamaz hâlde kalıyor ve tek çıkış veritabanına elle müdahale oluyordu.
-    /// Sahada en sık karşılaşılacak arıza buydu.
+    /// <b>Neden Sync'te:</b> cutover kilidini paket üretimi (<see cref="BranchBootstrapPackageBuilder"/>)
+    /// koyar. Bu yol olmasaydı kilidi yalnız aktivasyon (<c>BranchBoxManager.ActivateAsync</c>)
+    /// kaldırırdı; aktarım kalıcı olarak başarısız olursa ya da kiracı vazgeçerse şube satış
+    /// yapamaz kalır, tek çıkış veritabanına elle müdahale olurdu.
     /// </para>
     ///
     /// <para>

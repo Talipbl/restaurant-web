@@ -19,8 +19,8 @@ namespace Restaurant.Sync.Replay;
 /// Eski katalogla oluşan satış sessizce yeni fiyat/reçeteyle uygulanmaz.
 ///
 /// <para>
-/// Reçete kısmı yalnız dondurulmuş tüketim planı ayarlarından en az biri kapalıyken uygulanır (spec
-/// 0003, REST-341). Ayarlar açıkken satırın tüketimi satır eklenirken dondurulur ve kutudan buluta
+/// Reçete kısmı yalnız dondurulmuş tüketim planı ayarlarından en az biri kapalıyken uygulanır.
+/// Ayarlar açıkken satırın tüketimi satır eklenirken dondurulur ve kutudan buluta
 /// taşınır; sonraki reçete/hammadde tanımı değişikliği stok sonucunu etkilemez. O durumda reddetmek
 /// yalnız zarar verir: kontrol kiracı genelindedir ve ret kalıcıdır, kesintide merkezde yapılan tek bir
 /// reçete düzenlemesi şubenin bütün senkron kuyruğunu süresiz durdururdu.
@@ -56,8 +56,7 @@ public class ReplayCatalogGuard(IServiceProvider services, IDataFilter filter, I
     /// <summary>
     /// Hammadde tanımında tüketim hesabını etkileyen değişiklik (birim dönüşümü) ya da yeni/silinmiş
     /// tanım. <c>LastModificationTime</c>'a bakılmaz: ABP stok kartı her değiştiğinde onu da
-    /// ilerletir; her satış "tanım değişti" görünür ve şubenin sonraki siparişi kalıcı reddedilirdi
-    /// (REST-341, spec 0003 CB-8).
+    /// ilerletir; her satış "tanım değişti" görünür ve şubenin sonraki siparişi kalıcı reddedilirdi.
     /// </summary>
     private async Task<bool> ConsumptionChanged(DateTime occurredAt)
         => await (await services.GetRequiredService<IRepository<IngredientDefinition, Guid>>().GetQueryableAsync())

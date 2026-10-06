@@ -16,13 +16,11 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-321 - yarıda kalan geçişten çıkış.
+/// Yarıda kalan geçişten çıkış.
 ///
 /// <para>
-/// Korunan davranış tek cümle: <b>hazırlanmış ama tamamlanmamış bir geçişten tek işlemle
-/// çıkılabilmeli ve şube yeniden satış yapabilmeli</b> (kabul kriteri 1). REST-319'da kilidi
-/// kaldıran tek yol aktivasyondu; aktarım kalıcı olarak başarısız olursa ya da kiracı
-/// vazgeçerse tek çıkış veritabanına elle müdahaleydi.
+/// Korunan davranış: <b>hazırlanmış ama tamamlanmamış bir geçişten tek işlemle çıkılabilmeli ve
+/// şube yeniden satış yapabilmeli</b>. Bu yol olmasaydı kilidi yalnız aktivasyon kaldırırdı.
 /// </para>
 /// </summary>
 public class BranchCutoverAbort_Tests : SyncIntegrationTestBase

@@ -7,7 +7,7 @@ namespace Restaurant.Sync.Tests;
 
 /// <summary>
 /// Test host'unun yazdığı günlük satırlarını bellekte toplar; yalnız günlüğe yazılan bir davranışı
-/// (ör. replay'de eksiye düşüş uyarısı, spec 0003 CB-5) testle kanıtlamak için.
+/// (ör. replay'de eksiye düşüş uyarısı) testle kanıtlamak için.
 /// </summary>
 public sealed class CapturedLogs
 {

@@ -14,14 +14,13 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - satır serileştiricisinin round-trip regresyon testleri.
+/// Satır serileştiricisinin round-trip regresyon testleri.
 ///
 /// <para>
-/// Bu dosya bir hatanın mezar taşıdır: Faz 4'te entity'ler System.Text.Json ile CLR property
-/// üzerinden taşınıyordu ve <c>private set</c> alanlar SESSİZCE düşüyordu —
-/// <c>OrderSequence.LastNumber</c> 3 olarak gidip 0 olarak geliyor, kutu sipariş numarasını
-/// baştan üretip buluttakilerle çakışıyordu. Testler yakalamadı çünkü sayaçlar hep 0'dı.
-/// Buradaki testler tam olarak sıfır olmayan, private setter'lı durumu ölçüyor.
+/// System.Text.Json ile CLR property üzerinden taşımak <c>private set</c> alanları SESSİZCE düşürür:
+/// <c>OrderSequence.LastNumber</c> 3 gidip 0 gelir ve kutu buluttakilerle çakışan numara üretir
+/// (<c>docs/pitfalls.md</c> → "Senkron, replay ve replikasyon"). Bu yüzden testler sıfır olmayan,
+/// private setter'lı durumu ölçer.
 /// </para>
 /// </summary>
 public class BootstrapSerializationProbe_Tests : SyncIntegrationTestBase

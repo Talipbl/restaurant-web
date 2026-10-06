@@ -422,7 +422,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
         => Add<TEntity>("(excluded)", BootstrapSectionKind.Excluded, BootstrapScopeFilter.Manual, 0, 0, reason);
 
     /// <summary>
-    /// bkz. REST-319 karar (b) - kutuya ulaşması zorunlu ama başka bir kanalın (kimlik senkronu)
+    /// Kutuya ulaşması zorunlu ama başka bir kanalın (kimlik senkronu)
     /// taşıdığı tip. Bölüm adı korunur: kapsam belgesiyle eşleşsin ve kutu "bu tip neden pakette"
     /// sorusuna hangi kanalın sahibi olduğuyla cevap verebilsin.
     /// </summary>

@@ -22,15 +22,12 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-326 - aktif kutuya yapılandırma anlık görüntüsü veren servis.
+    /// Aktif kutuya yapılandırma anlık görüntüsü veren servis.
     ///
     /// <para>
-    /// <b>Neden bir kanal gerekti:</b> ayarlar, feature'lar ve şube politikaları yalnız
-    /// BAŞLANGIÇ PAKETİNDE taşınıyordu; <c>BootstrapOrchestrator</c> ise aktivasyon
-    /// beklenmediğinde <c>NotNeeded</c> dönüp hiç koşmuyor. Yani aktif bir kutuda merkezî bir
-    /// ayar değişikliğinin şubeye ulaşmasının HİÇBİR yolu yoktu: "negatif stok izni",
-    /// "reçetesiz satışı reddet", "azami PIN denemesi", "iş günü başlangıç saati" bulutta
-    /// değişiyor, şube eski kuralla satmaya devam ediyordu.
+    /// <b>Neden ayrı kanal:</b> başlangıç paketi yalnız aktivasyonda koşar. Bu kanal olmasaydı
+    /// aktif kutuda merkezî bir ayar değişikliği ("negatif stok izni", "azami PIN denemesi",
+    /// "iş günü başlangıç saati") şubeye hiç ulaşmaz, şube eski kuralla satardı.
     /// </para>
     ///
     /// <para>

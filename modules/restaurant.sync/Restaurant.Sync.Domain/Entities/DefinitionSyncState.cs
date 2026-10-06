@@ -6,7 +6,7 @@ using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Sync.Entities;
 
-/// <summary>REST-327 tam tanım aynasının kutu tarafındaki atomik watermark'ı.</summary>
+/// <summary>Tam tanım aynasının kutu tarafındaki atomik watermark'ı.</summary>
 public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
 {
     public Guid? TenantId { get; set; }

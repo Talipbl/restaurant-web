@@ -18,7 +18,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 K2 - Orders bölümü: kapsam, FK kapanışı ve satır kimliklerinin korunması.
+/// Orders bölümü: kapsam, FK kapanışı ve satır kimliklerinin korunması.
 ///
 /// <para>
 /// <b>SQLite neyi kanıtlamaz:</b> SQLite açıkça verilen integer anahtarı <c>IDENTITY_INSERT</c>
@@ -93,12 +93,12 @@ public class BootstrapOrdersSection_Tests : SyncIntegrationTestBase
     }
 
     /* ========================================
-     * KİMLİK KORUNUMU (K2)
+     * KİMLİK KORUNUMU
      * ======================================== */
 
     /// <summary>
-    /// Satırın int kimliği DEĞERİYLE gelmeli: StockTransaction.OrderLineId ve REST-299'un
-    /// lineMap'i ona başvuruyor. Satırlar silinip yeniden yazılıyor; kimlik korunmasaydı
+    /// Satırın int kimliği DEĞERİYLE gelmeli: StockTransaction.OrderLineId ve replay'in satır
+    /// eşlemesi (lineMap) ona başvuruyor. Satırlar silinip yeniden yazılıyor; kimlik korunmasaydı
     /// otomatik artan sayaç yeni (daha büyük) değerler verirdi.
     /// </summary>
     [Fact]

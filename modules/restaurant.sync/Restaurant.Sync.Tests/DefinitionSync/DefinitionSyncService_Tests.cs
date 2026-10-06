@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Restaurant.Sync.Tests.DefinitionSync;
 
-/// <summary>REST-327 kutu tarafının parça, bütünlük, watermark ve stok sahipliği testleri.</summary>
+/// <summary>Tanım kanalının kutu tarafı: parça, bütünlük, watermark ve stok sahipliği testleri.</summary>
 public class DefinitionSyncService_Tests : SyncIntegrationTestBase
 {
     private readonly DefinitionSyncService _service;

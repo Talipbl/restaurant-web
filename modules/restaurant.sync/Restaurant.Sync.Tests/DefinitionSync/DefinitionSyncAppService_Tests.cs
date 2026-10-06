@@ -19,7 +19,7 @@ using Xunit;
 
 namespace Restaurant.Sync.Tests.DefinitionSync;
 
-/// <summary>REST-327 bulut tanım aynasının kimlik, kapsam ve idempotentlik sözleşmesi.</summary>
+/// <summary>Bulut tanım aynasının kimlik, kapsam ve idempotentlik sözleşmesi.</summary>
 public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
 {
     private readonly IDefinitionSyncAppService _sync;
@@ -87,7 +87,7 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
             Guid.NewGuid(), "Un", "REST327-UN", UnitOfMeasure.Kilogram);
         definition.AddUnitConversion(UnitOfMeasure.Gram, isForRecipe: true);
         definition.SetAllergenInfo(AllergenType.Gluten, 3m, 1m, 0m, 2m);
-        // REST-341: alan tanım kanalıyla kutuya aynalanır (korumayı bulut çalıştırır; kutunun kopyası
+        // Alan tanım kanalıyla kutuya aynalanır (korumayı bulut çalıştırır; kutunun kopyası
         // bulutla aynı kalmalı).
         var consumptionChangedAt = new DateTime(2026, 10, 6, 12, 30, 0);
         definition.MarkConsumptionChanged(consumptionChangedAt);

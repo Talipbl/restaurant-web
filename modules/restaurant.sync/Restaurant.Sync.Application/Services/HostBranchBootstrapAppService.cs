@@ -31,7 +31,7 @@ namespace Restaurant.Sync.Application.Services
     ///
     /// <para>
     /// Controller'ı <c>api/host/sync/bootstrap</c> önekinde ve kutunun HTTP beyaz listesine
-    /// girmez (kabul kriteri 9).
+    /// girmez.
     /// </para>
     /// </summary>
     public class HostBranchBootstrapAppService : AppService, IHostBranchBootstrapAppService
@@ -91,7 +91,7 @@ namespace Restaurant.Sync.Application.Services
 
         /// <summary>
         /// Paket üretimi. Şube yazmalarını KAPATIR, yani aktivasyonla aynı ağırlıkta bir
-        /// operasyondur; geçerli kiracı onayı olmadan çalışmaz (kabul kriteri 4). Onayın
+        /// operasyondur; geçerli kiracı onayı olmadan çalışmaz. Onayın
         /// varlığı ve pakete bağlanması <see cref="BranchBootstrapPackageBuilder"/> içinde,
         /// yani kilidi koyan yerin yanında.
         /// </summary>
@@ -109,7 +109,7 @@ namespace Restaurant.Sync.Application.Services
         ///
         /// <para>
         /// Eşzamanlı iki aktivasyonda onay yalnız bir kez tüketilir: ikinci yazım onayın
-        /// <c>ConcurrencyStamp</c>'ine çarpar (kabul kriteri 6). Ayrı iş birimlerinde yapılsaydı
+        /// <c>ConcurrencyStamp</c>'ine çarpar. Ayrı iş birimlerinde yapılsaydı
         /// ya onay tüketilip aktivasyon geri alınır (kiracı yeniden onay vermek zorunda kalırdı)
         /// ya da kutu Active olup onay açık kalırdı.
         /// </para>

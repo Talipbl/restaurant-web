@@ -33,7 +33,7 @@ public class ReplayHttpContractTests
     [Fact]
     public void Kayit_listesi_tum_offline_satis_komutlarini_kapsamali()
     {
-        // 21 satış/kasa/iş günü komutu + REST-329'un 13 envanter komutu.
+        // 21 satış/kasa/iş günü komutu + 13 envanter komutu.
         var registry = new SyncReplayRegistry();
         registry.SupportedCommandCount.ShouldBe(34);
         registry.SupportedPolicies.Count.ShouldBe(34);

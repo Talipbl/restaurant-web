@@ -31,7 +31,7 @@
     <ProjectReference Include="..\..\restaurant.product\Restaurant.Product.EntityFrameworkCore\Restaurant.Product.EntityFrameworkCore.csproj" />
     <!-- Masa Order modülünde; snapshot onu da taşıyor. -->
     <ProjectReference Include="..\..\restaurant.order\Restaurant.Order.EntityFrameworkCore\Restaurant.Order.EntityFrameworkCore.csproj" />
-    <!-- REST-327 tanım aynası IngredientDefinition ve Recipe ailelerini EF seviyesinde yazar. -->
+    <!-- Tanım aynası IngredientDefinition ve Recipe ailelerini EF seviyesinde yazar. -->
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />

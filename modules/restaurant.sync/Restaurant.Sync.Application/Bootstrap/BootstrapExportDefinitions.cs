@@ -19,32 +19,28 @@ using Volo.Abp.TenantManagement;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bölüm tanımlarının kataloğu: bölüm adı → entity kümeleri ve kapsam filtreleri.
+/// Bölüm tanımlarının kataloğu: bölüm adı → entity kümeleri ve kapsam filtreleri.
 ///
 /// <para>
-/// <b>Filtreler kapsamın kendisidir.</b> Üretim sırasında global filtreler kapalıdır; burada
-/// yazılmayan şube/kiracı koşulu uygulanmaz. Her kümede şube ve kiracı AÇIKÇA yazılır —
-/// <c>TenantAndOu</c> tipler dâhil.
+/// <b>Filtreler kapsamın kendisidir.</b> Üretimde global filtreler kapalıdır; burada yazılmayan
+/// şube/kiracı koşulu uygulanmaz, o yüzden her kümede ikisi de AÇIKÇA yazılır.
 /// </para>
 ///
 /// <para>
-/// <b>Yarım bölüm yoktur.</b> Bir bölüm ya registry'deki bütün kök tipleriyle tanımlanır ya hiç
-/// tanımlanmaz (<c>BootstrapExportDefinitions_Tests</c> zorlar). Tanımı olmayan zorunlu bölüm
-/// manifestte eksik kalır ve Ready kapısı onu reddeder; yarım tanımlı bir bölüm ise manifestte
-/// "tamam" görünür ve bu tespit edilemezdi.
+/// <b>Yarım bölüm yoktur</b> (<c>BootstrapExportDefinitions_Tests</c> zorlar): tanımı olmayan
+/// zorunlu bölümü Ready kapısı reddeder, yarım tanımlı bölüm ise "tamam" görünüp fark edilmezdi.
 /// </para>
 ///
 /// <para>
-/// <b>"Yalnız kapanmış" filtresi yazılmadı.</b> Cutover önkoşulu açık sipariş, kasa ve gün
-/// olmadığını sunucuda garanti ediyor (<see cref="BootstrapCutoverPreconditionChecker"/>); aynı
-/// kuralı burada tekrarlamak iki doğruluk kaynağı yaratırdı.
+/// <b>"Yalnız kapanmış" filtresi yoktur:</b> açık sipariş, kasa ve gün olmadığını cutover önkoşulu
+/// sunucuda garanti eder (<see cref="BootstrapCutoverPreconditionChecker"/>).
 /// </para>
 /// </summary>
 public class BootstrapExportDefinitions : ITransientDependency
 {
     /// <summary>
-    /// <c>Settings</c> bölümüne girebilen setting grupları. Liste artık BURADA TANIMLI DEĞİL:
-    /// aynı küme sürekli yapılandırma kanalında da kullanılıyor (bkz. REST-326) ve iki yerde
+    /// <c>Settings</c> bölümüne girebilen setting grupları. Liste BURADA TANIMLI DEĞİL:
+    /// aynı küme sürekli yapılandırma kanalında da kullanılır ve iki yerde
     /// ayrı yazılsaydı ayrışırlardı — aktivasyondan sonraki ilk senkron, paketle gelmiş bir
     /// ayarı "fazlalık" sayıp silerdi. Kanonik tanım
     /// <see cref="ConfigurationSyncConsts.SettingNamePrefixes"/>.
@@ -203,7 +199,7 @@ public class BootstrapExportDefinitions : ITransientDependency
                 q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId))),
 
             /* ========================================
-             * SİPARİŞLER (K2)
+             * SİPARİŞLER
              * ======================================== */
 
             // Satırlar ve seçili modifiyeler owned: kökle birlikte serileşir, satırın int kimliği
@@ -256,7 +252,7 @@ public class BootstrapExportDefinitions : ITransientDependency
         where T : Volo.Abp.MultiTenancy.IMultiTenant
         => query.Where(x => x.TenantId == context.TenantId);
 
-    /// <summary>bkz. REST-319 K6 - operasyonel geçmiş penceresi; kesme yoksa (tam bölüm) filtre yok.</summary>
+    /// <summary>Operasyonel geçmiş penceresi; kesme yoksa (tam bölüm) filtre yok.</summary>
     private static IQueryable<T> Since<T>(IQueryable<T> query, BootstrapExportContext context)
         where T : IHasCreationTime
     {

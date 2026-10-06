@@ -3,11 +3,11 @@ using System;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - kutunun katalog senkron ayarları.
+    /// Kutunun katalog senkron ayarları.
     ///
     /// Kiracı ve şube burada da duruyor ama YAPILANDIRMADAN OKUNMAZ: host bunları
-    /// <c>BranchBoxOptions</c>'tan doldurur (aynı desen için bkz. <c>DeviceWorkerOptions</c>,
-    /// REST-310). Ayrı ayrı yazılabilseydi iki değerin ayrışması kutunun yanlış şubenin
+    /// <c>BranchBoxOptions</c>'tan doldurur (aynı desen için bkz. <c>DeviceWorkerOptions</c>).
+    /// Ayrı ayrı yazılabilseydi iki değerin ayrışması kutunun yanlış şubenin
     /// kataloğunu çekmesi demek olurdu.
     /// </summary>
     public class CatalogSyncOptions

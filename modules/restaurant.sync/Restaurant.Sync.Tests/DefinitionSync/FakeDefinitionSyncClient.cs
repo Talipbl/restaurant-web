@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Restaurant.Sync.Tests.DefinitionSync;
 
-/// <summary>REST-327 kutu tüketicisinin taşıma katmanı test ikizi.</summary>
+/// <summary>Tanım kanalı kutu tüketicisinin taşıma katmanı test ikizi.</summary>
 public sealed class FakeDefinitionSyncClient : IDefinitionSyncClient
 {
     private readonly Queue<DefinitionSyncBatchDto> _responses = new();

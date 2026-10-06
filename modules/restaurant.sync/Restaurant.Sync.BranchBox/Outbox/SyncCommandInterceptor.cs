@@ -38,7 +38,7 @@ public class SyncCommandInterceptor : AbpInterceptor, ITransientDependency
 
     /// <summary>
     /// Kutu saati (monoton, bulutla hizalı) UTC üretir; domain ve bulut ise ABP <see cref="IClock"/>
-    /// türünde (bugün yerel) çalışır. Yakalanan zaman <c>OpenedAt</c>, <c>OccurredAt</c> ve
+    /// türünde (yapılandırmada yerel) çalışır. Yakalanan zaman <c>OpenedAt</c>, <c>OccurredAt</c> ve
     /// oluşturma zamanı olarak yazıldığı için IClock türüne çevrilmezse kutu satırları saat dilimi
     /// kadar geride kalır, iş günü tarihi kayar ve replay sonucu bulutla eşleşmez.
     /// </summary>

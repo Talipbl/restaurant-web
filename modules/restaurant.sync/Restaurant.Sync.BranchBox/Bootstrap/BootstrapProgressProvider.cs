@@ -10,7 +10,7 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kutunun kurulum ekranına gösterdiği aktarım ilerlemesi.
+/// Kutunun kurulum ekranına gösterdiği aktarım ilerlemesi.
 ///
 /// <para>
 /// İlerleme <b>bellekte değil koşu kaydından</b> okunuyor: kutu aktarımın ortasında yeniden
@@ -98,8 +98,8 @@ public class BootstrapProgressDto
     public string? CurrentSectionName { get; set; }
 
     /// <summary>
-    /// bkz. REST-320 - paketin kapsadığı son an. Kutunun hangi ana kadar olan veriye sahip
-    /// olduğunu söyler; REST-320 öncesi açılmış koşularda <c>null</c>.
+    /// Paketin kapsadığı son an. Kutunun hangi ana kadar olan veriye sahip olduğunu söyler;
+    /// bu alan eklenmeden önce açılmış koşularda <c>null</c>.
     /// </summary>
     public DateTime? FinalWatermark { get; set; }
 

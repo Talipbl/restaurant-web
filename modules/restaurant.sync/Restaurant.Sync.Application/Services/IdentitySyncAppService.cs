@@ -26,14 +26,12 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-297 - kutuya yerel giriş için gereken kimlik verisini veren servis.
+    /// Kutuya yerel giriş için gereken kimlik verisini veren servis.
     ///
     /// <para>
-    /// <b>Kapsam şubenin kendisi ve ATALARI.</b> Bulutta bir kullanıcının eriştiği şubeler,
-    /// atandığı şube ve onun ALTLARIdır (bkz. <c>CurrentOrganizationUnitAccessor</c>). Kutunun
-    /// sorusu bunun tersidir: "bu şubede kim çalışabilir?" — cevap, bu şubeye ya da onun bir
-    /// üstüne atanmış herkestir. Yalnız şubenin kendisine bakılsaydı, bölge müdürü kendi
-    /// şubesinde giriş yapamazdı.
+    /// <b>Kapsam şubenin kendisi ve ATALARI.</b> Bulutta kullanıcı atandığı şubeye ve onun altlarına
+    /// erişir (<c>CurrentOrganizationUnitAccessor</c>); kutunun sorusu tersidir: "bu şubede kim
+    /// çalışabilir?" Yalnız şubenin kendisine bakılsaydı bölge müdürü şubede giriş yapamazdı.
     /// </para>
     ///
     /// <para>

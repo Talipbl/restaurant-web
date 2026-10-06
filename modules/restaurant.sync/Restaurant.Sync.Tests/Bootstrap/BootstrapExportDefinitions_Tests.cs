@@ -28,8 +28,8 @@ public class BootstrapExportDefinitions_Tests : SyncIntegrationTestBase
             var defined = definitions.TypesOf(sectionName).OrderBy(t => t.FullName).ToList();
 
             // Owned tipler (ör. OrderLine) kökleriyle birlikte gelir; tanımda ayrıca yer almaz. Ölçüt
-            // "aggregate root" DEĞİL, "kendi tablosu var": Payment kök değil ama owned da değil
-            // (REST-217) — ayrı kümeyle taşınmazsa sessizce kaybolurdu.
+            // "aggregate root" DEĞİL, "kendi tablosu var": Payment kök değil ama owned da değil;
+            // ayrı kümeyle taşınmazsa sessizce kaybolurdu.
             var expected = registry.Transferable
                 .Where(x => x.SectionName == sectionName
                             && !x.EntityType.IsDefined(typeof(Microsoft.EntityFrameworkCore.OwnedAttribute), inherit: false))
@@ -57,7 +57,7 @@ public class BootstrapExportDefinitions_Tests : SyncIntegrationTestBase
             .ShouldAllBe(name => transferable.Contains(name));
     }
 
-    /// <summary>Kimlik bölümleri pakete girmez; kimlik kanalı taşır (REST-319 karar b).</summary>
+    /// <summary>Kimlik bölümleri pakete girmez; kimlik kanalı taşır.</summary>
     [Theory]
     [InlineData(typeof(Volo.Abp.Identity.IdentityUser))]
     [InlineData(typeof(Volo.Abp.Identity.IdentityRole))]

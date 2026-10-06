@@ -11,7 +11,7 @@ namespace Restaurant.Sync.Dtos
         /// <summary>
         /// Paket sözleşmesinin sürümü. Kutu ile bulut aynı sürümde değilse import
         /// <b>başlamadan</b> reddedilir — yarım uygulanmış bir paket, yerel veriyi tanımsız
-        /// bir hâlde bırakır (kabul kriteri 8).
+        /// bir hâlde bırakır.
         /// </summary>
         public const int Version = 1;
 
@@ -89,7 +89,7 @@ namespace Restaurant.Sync.Dtos
 
     /// <summary>
     /// bkz. REST-319 - manifestteki tek bir bölümün iddiaları. Kutu her bölümü uyguladıktan sonra
-    /// bu değerleri YEREL sayımla karşılaştırır; tutmazsa <c>Ready</c> verilmez (kabul kriteri 10).
+    /// bu değerleri YEREL sayımla karşılaştırır; tutmazsa <c>Ready</c> verilmez.
     /// </summary>
     public class BranchBootstrapSectionManifestDto
     {
@@ -102,7 +102,7 @@ namespace Restaurant.Sync.Dtos
         /// <summary>
         /// Atomik uygulama birimi: aynı numarayı taşıyan bölümler TEK transaction'da uygulanır.
         /// Büyük geçmiş tek uzun transaction'a alınmaz; FK ile birbirine bağlı bölümler
-        /// gruplanır, gruplar arasında commit edilir (bkz. REST-319 → dayanıklı aktarım).
+        /// gruplanır, gruplar arasında commit edilir; kesilen aktarım son grubun sonundan sürer.
         /// </summary>
         public int AtomicGroup { get; set; }
 
@@ -122,12 +122,12 @@ namespace Restaurant.Sync.Dtos
 
         /// <summary>
         /// Bölümün kaç chunk'a bölündüğü. Chunk'lar ayrıca kendi özetleriyle doğrulanır;
-        /// bozuk veya sırası bozuk chunk uygulanmaz (kabul kriteri 7).
+        /// bozuk veya sırası bozuk chunk uygulanmaz.
         /// </summary>
         public int ChunkCount { get; set; }
 
         /// <summary>
-        /// bkz. REST-319 K6 - operasyonel geçmiş bölümlerinde bu tarihten eskisi taşınmaz
+        /// Operasyonel geçmiş bölümlerinde bu tarihten eskisi taşınmaz
         /// (varsayılan 12 ay). Katalog, reçete ve tanım bölümlerinde <c>null</c>'dır: tam taşınır,
         /// çünkü pencerelenirse eski sipariş çözülemez hâle gelir.
         /// </summary>

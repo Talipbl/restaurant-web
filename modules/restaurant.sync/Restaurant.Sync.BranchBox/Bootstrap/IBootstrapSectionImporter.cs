@@ -5,14 +5,12 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bir bölümü kutunun veritabanına uygulayan sağlayıcı.
+/// Bir bölümü kutunun veritabanına uygulayan sağlayıcı.
 ///
 /// <para>
-/// <b>Yazma EF seviyesinden yapılır, domain metotlarından değil</b> —
-/// <c>CatalogSnapshotApplier</c> ile aynı gerekçe (ADR 2026-09-05): invariant'lar bulutta
-/// zorlanır, kutuda ikinci kez zorlamak merkezde geçerli sayılmış bir kaydın şubede sessizce
-/// reddedilmesine yol açar. Bootstrap'ta buna bir de <b>kimlik korunumu</b> ekleniyor: PK/GUID
-/// değerleri, denetim alanları ve soft-delete durumu aynen yazılır, yeniden üretilmez.
+/// <b>Yazma EF seviyesinden yapılır, domain metotlarından değil</b> (<c>CatalogSnapshotApplier</c>
+/// ile aynı gerekçe, ADR.md 2026-09-05). Ayrıca <b>kimlik korunur</b>: PK/GUID değerleri, denetim
+/// alanları ve soft-delete durumu aynen yazılır.
 /// </para>
 ///
 /// <para>
@@ -31,7 +29,7 @@ public interface IBootstrapSectionImporter
 
     /// <summary>
     /// Bölümü uygular ve <b>fiilen yazılan kayıt sayısını</b> döner. Bu sayı manifestteki sayıyla
-    /// karşılaştırılır; tutmazsa koşu <c>Ready</c> veremez (kabul kriteri 10).
+    /// karşılaştırılır; tutmazsa koşu <c>Ready</c> veremez.
     /// </summary>
     Task<long> ImportAsync(
         BootstrapImportContext context,

@@ -3,7 +3,7 @@ using System;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kutunun başlangıç aktarımı döngüsünün ayarları.
+/// Kutunun başlangıç aktarımı döngüsünün ayarları.
 ///
 /// <para>
 /// Katalog ve kimlik kanallarından ayrı bir bölüm: bu döngü <b>bir kez</b> çalışır ve biter.

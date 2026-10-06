@@ -1,6 +1,6 @@
 namespace Restaurant.Sync.Definition;
 
-/// <summary>REST-327 reçete ve satış tanımı kanalının tel sözleşmesi.</summary>
+/// <summary>Reçete ve satış tanımı kanalının tel sözleşmesi.</summary>
 public static class DefinitionSyncConsts
 {
     public const int ProtocolVersion = 1;

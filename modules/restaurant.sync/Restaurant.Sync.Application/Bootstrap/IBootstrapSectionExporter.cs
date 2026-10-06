@@ -56,7 +56,7 @@ public sealed record BootstrapExportContext(
 ///
 /// <para>
 /// Sayı, içerikten türetilmez ve türetilmemelidir: kutu bu sayıyı uyguladığı satır sayısıyla
-/// karşılaştırarak bölümün eksiksiz uygulandığını doğrular (kabul kriteri 10). İkisini aynı
+/// karşılaştırarak bölümün eksiksiz uygulandığını doğrular. İkisini aynı
 /// yerden türetmek, doğrulamayı kendi kendini onaylayan bir işleme çevirirdi.
 /// </para>
 /// </summary>

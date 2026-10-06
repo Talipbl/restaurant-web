@@ -203,7 +203,7 @@ public class CutoverAuthorization_Tests : SyncIntegrationTestBase
         });
     }
 
-    /// <summary>Tüketilen onay bir daha kullanılamaz (kabul kriteri 6'nın entity tarafı).</summary>
+    /// <summary>Tüketilen onay bir daha kullanılamaz (entity tarafı).</summary>
     [Fact]
     public async Task Consumed_approval_should_not_be_consumed_twice()
     {

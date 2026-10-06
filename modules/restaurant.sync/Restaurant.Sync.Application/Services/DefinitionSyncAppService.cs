@@ -20,7 +20,7 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.Services;
 
 /// <summary>
-/// REST-327 reçete ve satışa etki eden tanımları, başlangıç paketinin denenmiş kapsam ve EF
+/// Reçete ve satışa etki eden tanımları, başlangıç paketinin denenmiş kapsam ve EF
 /// satır serileştirme kurallarını kullanarak aktif kutuya tam ayna olarak verir.
 /// </summary>
 public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService

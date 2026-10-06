@@ -8,7 +8,7 @@ namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
 /// bkz. REST-319 - geçiş kapalı dönem sınırında yapılır: açık sipariş/adisyon, açık kasa oturumu
-/// ve açık iş günü varken aktivasyon yapılmaz (kabul kriteri 5).
+/// ve açık iş günü varken aktivasyon yapılmaz.
 ///
 /// <para>
 /// Kontrol <b>sunucuda</b> yapılır, kutunun beyanına güvenilmez. Kutu ağdan kopukken açtığı bir

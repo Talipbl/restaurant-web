@@ -15,7 +15,7 @@ namespace Restaurant.Sync.Controllers
     /// <para>
     /// Önek bilinçli olarak <c>api/host/...</c>: kutunun LAN'a açtığı API beyaz listesi önek
     /// eşlemesiyle çalıştığından (<c>ApiAllowListMiddleware</c>), host yürütmesinin kutuda
-    /// açılması önek düzeyinde imkânsız olur (kabul kriteri 9).
+    /// açılması önek düzeyinde imkânsız olur.
     /// </para>
     /// </summary>
     [RemoteService(Name = SyncRemoteServiceConsts.RemoteServiceName)]

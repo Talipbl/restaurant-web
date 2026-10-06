@@ -9,7 +9,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 kabul kriteri 5 - açık sipariş, açık kasa oturumu veya açık iş günü varken
+/// Açık sipariş, açık kasa oturumu veya açık iş günü varken
 /// geçiş reddedilir ve hangi kayıtların engel olduğu güvenli biçimde raporlanır.
 ///
 /// <para>

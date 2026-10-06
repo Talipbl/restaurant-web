@@ -20,7 +20,7 @@ namespace Restaurant.Sync.Entities
     ///
     /// <para>
     /// Koşunun kalıcı olmasının tek sebebi <b>dayanıklılık</b>: ağ veya süreç kesintisinden sonra
-    /// işlem son doğrulanmış checkpoint'ten devam etmeli, baştan başlamamalıdır (kabul kriteri 6).
+    /// işlem son doğrulanmış checkpoint'ten devam etmeli, baştan başlamamalıdır.
     /// Bellekte tutulan bir ilerleme, tam da kurtarılması gereken durumda kaybolurdu.
     /// </para>
     /// </summary>
@@ -50,11 +50,11 @@ namespace Restaurant.Sync.Entities
         public string? FailureCode { get; private set; }
 
         /// <summary>
-        /// bkz. REST-320 - paketin kapsadığı son an (<c>manifest.FinalWatermark</c>). Kutu delta
+        /// Paketin kapsadığı son an (<c>manifest.FinalWatermark</c>). Kutu delta
         /// kanallarının <c>Since</c> damgasını buradan kurar; buluta da heartbeat ile bildirilir,
         /// çünkü "kutu hangi ana kadar olan veriye sahip" sorusunun tek cevabı budur. Manifestin
         /// kendisi diskteki chunk'larla birlikte silinebildiği için koşuda saklanıyor.
-        /// Eski koşularda (REST-320 öncesi) <c>null</c>.
+        /// Bu alan eklenmeden önce açılmış koşularda <c>null</c>.
         /// </summary>
         public DateTime? FinalWatermark { get; private set; }
 
@@ -126,7 +126,7 @@ namespace Restaurant.Sync.Entities
         }
 
         /// <summary>
-        /// bkz. REST-320 - koşu REST-320 öncesinde açılmışsa watermark boştur; paket aynı olduğu
+        /// Koşu bu alan eklenmeden önce açılmışsa watermark boştur; paket aynı olduğu
         /// için manifestteki değer sonradan doldurulabilir. Dolu bir değer <b>değiştirilmez</b>:
         /// koşunun kapsadığı an, koşuyu açan manifeste aittir.
         /// </summary>
@@ -176,7 +176,7 @@ namespace Restaurant.Sync.Entities
 
         /// <summary>
         /// Fiilen uygulanan kayıt sayısı. Manifestteki sayıyla karşılaştırılır; tutmazsa
-        /// <c>Ready</c> verilmez (kabul kriteri 10).
+        /// <c>Ready</c> verilmez.
         /// </summary>
         public long AppliedRecordCount { get; private set; }
 

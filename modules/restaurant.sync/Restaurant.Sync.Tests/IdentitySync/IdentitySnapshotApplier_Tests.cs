@@ -404,7 +404,7 @@ public class IdentitySnapshotApplier_Tests : SyncIntegrationTestBase
     /// <summary>
     /// <c>ContainsAuthorizationSet=false</c> gelen bir yanıtta yerel yetki kümesine DOKUNULMAZ.
     ///
-    /// Bugünkü sunucu her kabul edilen yanıtta bu kümeyi dolduruyor, yani bayrak pratikte hep
+    /// Sunucu her kabul edilen yanıtta bu kümeyi doldurur, yani bayrak pratikte hep
     /// true. Yine de savunma burada duruyor: boş bir kümeyi "aynalanacak liste" sanmak, tek bir
     /// eksik alan yüzünden şubedeki bütün rolleri ve izinleri silmek demektir.
     /// </summary>

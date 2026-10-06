@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kimlik kanalının test ikizi.
+/// Kimlik kanalının test ikizi.
 ///
 /// <para>
 /// Orkestratör için kritik olan tek şey <c>HasMore</c>: kimlik pakete girmediği için aktarımın

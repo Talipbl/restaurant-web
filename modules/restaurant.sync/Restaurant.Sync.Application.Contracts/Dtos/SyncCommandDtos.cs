@@ -50,7 +50,7 @@ public class SubmitSyncCommandDto
     public Guid? CausationCommandId { get; set; }
 }
 
-/// <summary>REST-299 replay uç noktasının tek komut için kabul sonucu.</summary>
+/// <summary>Replay uç noktasının tek komut için kabul sonucu.</summary>
 public class SubmitSyncCommandResultDto
 {
     public bool Accepted { get; set; }

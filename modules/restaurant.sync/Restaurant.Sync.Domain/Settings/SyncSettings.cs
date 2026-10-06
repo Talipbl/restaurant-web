@@ -20,15 +20,12 @@ namespace Restaurant.Sync
             GroupName + ".CutoverAuthorizationLifetimeInHours";
 
         /// <summary>
-        /// bkz. REST-326 - sürekli yapılandırma kanalı bu kiracıda açık mı. <b>Varsayılan
-        /// kapalı</b> (ana Story'nin 11. kabul kriteri: davranış değiştiren geçiş geri
-        /// alınabilir bir bayrakla ve kapalı başlar).
+        /// Sürekli yapılandırma kanalı bu kiracıda açık mı. <b>Varsayılan kapalı:</b> davranış
+        /// değiştiren yenilik geri alınabilir bir bayrakla ve kapalı başlar.
         ///
         /// <para>
-        /// <b>Bayrak BULUTTA değerlendirilir, kutuda değil.</b> Kutuda değerlendirilseydi
-        /// kilitlenirdi: bayrağın kendisi de kiracı ayarıdır, yani kanalı açmak için kanalın
-        /// çalışıyor olması gerekirdi. Bulut tarafında değerlendirmek ayrıca doğru operasyonel
-        /// yerdir — kanal merkezden, şubeye dokunmadan açılıp kapatılabilir.
+        /// <b>Bayrak BULUTTA değerlendirilir:</b> kendisi de kiracı ayarıdır, kutuda değerlendirilseydi
+        /// kanalı açmak için kanalın çalışıyor olması gerekirdi. Kanal merkezden açılıp kapatılır.
         /// </para>
         ///
         /// <para>
@@ -38,14 +35,14 @@ namespace Restaurant.Sync
         /// </summary>
         public const string ConfigurationSyncEnabled = GroupName + ".ConfigurationSyncEnabled";
 
-        /// <summary>REST-327 reçete ve satış tanımı kanalının kiracı bazlı rollout anahtarı.</summary>
+        /// <summary>Reçete ve satış tanımı kanalının kiracı bazlı açma anahtarı.</summary>
         public const string DefinitionSyncEnabled = GroupName + ".DefinitionSyncEnabled";
 
         public const string CatalogChangeFeedEnabled = GroupName + ".CatalogChangeFeedEnabled";
 
         public const string IdentityChangeFeedEnabled = GroupName + ".IdentityChangeFeedEnabled";
 
-        /// <summary>REST-329 buluttan BranchBox'a envanter komutu yönlendirme anahtarı.</summary>
+        /// <summary>Buluttan BranchBox'a envanter komutu yönlendirme anahtarı.</summary>
         public const string InventoryCommandRoutingEnabled = GroupName + ".InventoryCommandRoutingEnabled";
     }
 }

@@ -16,7 +16,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kutunun başlangıç aktarımını baştan sona yürüten orkestratör.
+/// Kutunun başlangıç aktarımını baştan sona yürüten orkestratör.
 ///
 /// <para>
 /// Sıra <b>zorunlu</b> ve gerekçesi kararlarda: kimlik ile katalog pakete girmez, kendi

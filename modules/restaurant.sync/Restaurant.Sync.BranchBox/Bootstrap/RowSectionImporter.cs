@@ -15,23 +15,19 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bölüm içeriğini kutuya uygulayan GENEL importer. Bölüme özel bir importer
-/// yoksa motor bunu kullanır; özel importer yalnız özel yazım gerektiren bölümler içindir
-/// (ör. int identity kimlikleri — K2).
+/// Bölüm içeriğini kutuya uygulayan GENEL importer; özel importer yalnız özel yazım gerektiren
+/// bölümler içindir.
 ///
 /// <para>
-/// <b>Kapsam kayıt defteri burada İZİN LİSTESİDİR.</b> Genel bir importer "gelen her tipi yaz"
-/// derse, bulut yanlışlıkla <c>BranchBox</c> (kimlik hash'i) ya da başka bölümün tipini gönderse
-/// onu da yazardı. Paketteki her tip: sınıflandırılmış, <c>Excluded</c> olmayan ve
-/// <b>bu bölüme ait</b> olmak zorunda — değilse bölüm hiç uygulanmaz.
+/// <b>Kapsam kayıt defteri İZİN LİSTESİDİR:</b> paketteki her tip sınıflandırılmış, <c>Excluded</c>
+/// olmayan ve <b>bu bölüme ait</b> olmak zorundadır, değilse bölüm uygulanmaz. Yoksa bulut yanlışlıkla
+/// <c>BranchBox</c> (kimlik hash'i) gönderse onu da yazardı.
 /// </para>
 ///
 /// <para>
-/// <b>Kapsam ikinci kez doğrulanır.</b> Paket şubeye daraltılmış üretiliyor, ama içerik tel
-/// üzerinden geldiği için burada bir daha bakılıyor: satırda <c>TenantId</c> ya da
-/// <c>OrganizationUnitId</c> sütunu varsa kutunun kapsamıyla eşleşmek zorunda. Sütuna bakılıyor,
-/// arayüze değil — <c>OrderSequence</c> gibi <c>IMultiOrganizationUnit</c> uygulamayan ama şube
-/// taşıyan tipler de böylece kapsanıyor.
+/// <b>Kapsam ikinci kez doğrulanır:</b> satırda <c>TenantId</c> ya da <c>OrganizationUnitId</c>
+/// sütunu varsa kutunun kapsamıyla eşleşmelidir. Arayüze değil sütuna bakılır ki
+/// <c>OrderSequence</c> gibi şube taşıyan ama <c>IMultiOrganizationUnit</c> olmayan tipler de kapsansın.
 /// </para>
 /// </summary>
 public class RowSectionImporter : ITransientDependency
@@ -108,7 +104,7 @@ public class RowSectionImporter : ITransientDependency
                     applied++;
                 }
 
-                // Identity anahtarlı tablo varsa (OrderLine, K2) yazım IDENTITY_INSERT açıkken yapılır.
+                // Identity anahtarlı tablo varsa (OrderLine) yazım IDENTITY_INSERT açıkken yapılır.
                 await BootstrapIdentityInsert.SaveAsync(
                     dbContext, entityType, () => dbContext.SaveChangesAsync(cancellationToken), cancellationToken);
             }

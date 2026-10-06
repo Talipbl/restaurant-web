@@ -71,7 +71,7 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
             package.ProtocolVersion.ShouldBe(BootstrapProtocol.Version);
             package.FinalWatermark.ShouldNotBeNull();
 
-            // Faz 3'te yalnız iki referans sağlayıcı var; kalan bölümler Faz 5'te eklenecek.
+            // İki referans bölüm; bütün bölümlerin kapsamı BootstrapSectionRegistry_Tests'te sınanır.
             package.Sections.ShouldContain(x => x.Name == "OrderSequences");
             package.Sections.ShouldContain(x => x.Name == "Terminals");
         });
@@ -220,7 +220,7 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
-        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz (kabul kriteri 4).
+        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz.
         await ApproveCutoverAsync(organizationUnitId, boxId);
 
         return boxId;

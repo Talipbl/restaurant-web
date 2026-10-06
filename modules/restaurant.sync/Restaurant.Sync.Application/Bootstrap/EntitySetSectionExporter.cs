@@ -89,7 +89,7 @@ public sealed class BootstrapEntitySet<TEntity> : IBootstrapEntitySet
 ///
 /// <para>
 /// <b>Global filtreler bilerek kapalı.</b> Soft-delete filtresi açık kalsaydı geçmiş siparişin
-/// gösterdiği silinmiş ürün pakete girmez, eski sipariş ekranı bozulurdu (kabul kriteri 9).
+/// gösterdiği silinmiş ürün pakete girmez, eski sipariş ekranı bozulurdu.
 /// Şube filtresi açık kalsaydı üretimi başlatan yöneticinin o anki şubesi satırları sessizce
 /// gizler ya da gösterirdi — kapsam çağıranın oturumuna değil pakete bağlı olmalı.
 /// </para>
@@ -129,9 +129,9 @@ public abstract class EntitySetSectionExporter : IBootstrapSectionExporter
 }
 
 /// <summary>
-/// bkz. REST-319 - <see cref="BootstrapExportDefinitions"/>'taki bir tanımı çalıştıran adaptör.
-/// Bölüm başına ayrı sınıf yazılmadı: yirmi küçük sınıfı tek dosyada toplamak, Faz 2'de
-/// mimari testin yakaladığı "tip başka tipin dosyasında" tuzağını (<c>Device</c>) yeniden kurardı.
+/// <see cref="BootstrapExportDefinitions"/>'taki bir tanımı çalıştıran adaptör. Bölüm başına ayrı
+/// sınıf yazılmadı: yirmi küçük sınıfı tek dosyada toplamak, mimari testin yakaladığı "tip başka
+/// tipin dosyasında" tuzağını yeniden kurardı.
 /// </summary>
 public sealed class DefinitionSectionExporter : EntitySetSectionExporter
 {

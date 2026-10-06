@@ -9,29 +9,22 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 K2 - veritabanının ürettiği int kimlikleri koruyarak yazmak.
+/// Veritabanının ürettiği int kimlikleri koruyarak yazmak.
 ///
 /// <para>
-/// <c>OrderLine.Id</c> bir SQL Server identity sütunu. Bulutun verdiği değer korunmalı: satır
-/// kimliğine REST-299'un <c>lineMap</c>'i ve kimlikle çağrılan komutlar
-/// (<c>VoidLineAsync(lineId)</c>) başvuruyor. EF açıkça atanmış anahtarı INSERT'e koyar, ama SQL
-/// Server bunu ancak <c>IDENTITY_INSERT</c> açıkken kabul eder.
+/// <c>OrderLine.Id</c> identity sütununun bulut değeri korunur, çünkü replay'in satır eşlemesi ve
+/// <c>VoidLineAsync(lineId)</c> ona başvurur; SQL Server bunu ancak <c>IDENTITY_INSERT</c> açıkken kabul eder.
 /// </para>
 ///
 /// <para>
-/// <b>Kural özel bir Orders importer'ına değil, genel yazım yoluna bağlandı.</b> Identity tablosu
-/// EF metadata'sından bulunuyor; yarın başka bir bölüme identity'li bir tip girerse aynı yol onu
-/// da kapsar. SQL Server bir oturumda yalnız <b>bir</b> tabloda <c>IDENTITY_INSERT</c> açık
-/// tutabildiği için bir kök tipin ağacında birden fazla identity tablosu olması tasarım hatasıdır —
-/// burada istisnayla, mimari testte de derleme sonrası ilk koşuda yakalanır.
+/// <b>Kural genel yazım yolundadır:</b> identity tablosu EF metadata'sından bulunur. SQL Server bir
+/// oturumda yalnız <b>bir</b> tabloda <c>IDENTITY_INSERT</c> açabildiği için bir kök tipin ağacında
+/// ikinci identity tablosu tasarım hatasıdır; burada istisnayla, mimari testte de yakalanır.
 /// </para>
 ///
 /// <para>
-/// <b>Reseed:</b> SQL Server, açıkça yazılan değer mevcut sayaçtan büyükse sayacı kendisi
-/// ilerletir. Yine de <c>DBCC CHECKIDENT (…, RESEED)</c> çalıştırılıyor: sayaç en büyük değerin
-/// altındaysa onu en büyük değere çeker, üstündeyse dokunmaz. Kutunun kendi açtığı ilk satırın
-/// buluttan gelen bir kimlikle çakışmaması bu adıma bağlı — sessiz kalırsa hata ancak kutu
-/// canlıyken, ilk siparişte PK ihlali olarak çıkar.
+/// <b>Reseed:</b> <c>DBCC CHECKIDENT (…, RESEED)</c> sayacı en az en büyük değere çeker. Atlanırsa
+/// kutunun kendi açtığı ilk satır buluttan gelen kimlikle çakışır ve ilk siparişte PK ihlali çıkar.
 /// </para>
 /// </summary>
 public static class BootstrapIdentityInsert

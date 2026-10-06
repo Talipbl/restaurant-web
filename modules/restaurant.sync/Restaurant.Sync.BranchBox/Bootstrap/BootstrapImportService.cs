@@ -28,7 +28,7 @@ namespace Restaurant.Sync.Bootstrap;
 /// </para>
 ///
 /// <para>
-/// <b>Dayanıklılık sözleşmesi</b> (kabul kriteri 6): işlem her zaman son DOĞRULANMIŞ
+/// <b>Dayanıklılık sözleşmesi</b>: işlem her zaman son DOĞRULANMIŞ
 /// checkpoint'ten devam eder. Uygulanmış bölüm tekrar uygulanmaz; yarım kalmış bölüm baştan
 /// uygulanır. Aynı paketin ikinci kez işlenmesi duplicate kayıt veya yan etki üretmez.
 /// </para>
@@ -86,7 +86,7 @@ public class BootstrapImportService : ITransientDependency
         var run = await GetOrCreateRunAsync(manifest, branchBoxId, organizationUnitId);
 
         // Tamamlanmış paket yeniden çalıştırılırsa hiçbir şey yapılmaz. "Aynı paketin ikinci kez
-        // uygulanması duplicate kayıt veya yan etki üretmez" (kabul kriteri 6) yalnız bölüm
+        // uygulanması duplicate kayıt veya yan etki üretmez" yalnız bölüm
         // atlamayla değil, koşunun kendisinin idempotent olmasıyla sağlanır — kutu yeniden
         // başladığında elindeki manifest hâlâ aynı pakete işaret ediyor olabilir.
         if (run.Status == BootstrapRunStatus.Completed)
@@ -117,7 +117,7 @@ public class BootstrapImportService : ITransientDependency
 
     /// <summary>
     /// Paket <b>uygulanmadan önce</b> reddedilir: yarım uygulanmış bir paket yerel veriyi
-    /// tanımsız bir hâlde bırakır (kabul kriteri 8).
+    /// tanımsız bir hâlde bırakır.
     /// </summary>
     private static void EnsureManifestIsApplicable(
         BranchBootstrapManifestDto manifest,
@@ -254,7 +254,7 @@ public class BootstrapImportService : ITransientDependency
     }
 
     /// <summary>
-    /// Manifestteki sayı ile fiilen yazılan sayı tutmalı (kabul kriteri 10). Tutmuyorsa grup
+    /// Manifestteki sayı ile fiilen yazılan sayı tutmalı. Tutmuyorsa grup
     /// transaction'ı geri alınır — eksik uygulanmış bir bölümle devam etmek, doğrulamayı
     /// sonraya erteleyip yanlış veriyle Ready vermek olurdu.
     /// </summary>
@@ -286,7 +286,7 @@ public class BootstrapImportService : ITransientDependency
             var chunk = await _client.GetChunkAsync(
                 context.PackageId, section.Name, index, cancellationToken);
 
-            // Sırası bozuk veya başka bölüme ait chunk uygulanmaz (kabul kriteri 7).
+            // Sırası bozuk veya başka bölüme ait chunk uygulanmaz.
             if (chunk.ChunkIndex != index
                 || !string.Equals(chunk.SectionName, section.Name, StringComparison.Ordinal)
                 || chunk.PackageId != context.PackageId)
@@ -332,8 +332,7 @@ public class BootstrapImportService : ITransientDependency
      * ======================================== */
 
     /// <summary>
-    /// Aynı paket için ikinci koşu AÇILMAZ; mevcut koşu devam eder. Bu, kabul kriteri 6'nın
-    /// ("son doğrulanmış checkpoint'ten devam") kalıcı tarafıdır.
+    /// Aynı paket için ikinci koşu AÇILMAZ; mevcut koşu son doğrulanmış checkpoint'ten devam eder.
     /// </summary>
     private async Task<BootstrapRun> GetOrCreateRunAsync(
         BranchBootstrapManifestDto manifest, Guid branchBoxId, Guid organizationUnitId)

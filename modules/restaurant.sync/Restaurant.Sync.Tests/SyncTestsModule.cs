@@ -194,7 +194,7 @@ public class SyncTestsModule : AbpModule
             options.TenantId = null;
             options.OrganizationUnitId = SyncTestData.BranchId;
 
-            // bkz. REST-319 Faz 6 - orkestratör kimlik kanalını SONUNA kadar koşturuyor; kanal
+            // Orkestratör kimlik kanalını SONUNA kadar koşturuyor; kanal
             // yapılandırılmamış sayılırsa tur hiç çalışmaz ve test yanlış sebeple yeşil olur.
             options.CloudBaseUrl = "https://sync.test";
         });

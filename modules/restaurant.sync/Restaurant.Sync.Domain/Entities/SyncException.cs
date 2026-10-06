@@ -5,7 +5,7 @@ using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Sync.Entities;
 
-/// <summary>REST-300 çözüm akışının başlangıcı; ham payload, bağlı silinmeyen inbox kaydındadır.</summary>
+/// <summary>Senkron hatası çözüm akışının başlangıcı; ham payload, bağlı silinmeyen inbox kaydındadır.</summary>
 public class SyncException : AggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
 {
     public Guid? TenantId { get; set; }

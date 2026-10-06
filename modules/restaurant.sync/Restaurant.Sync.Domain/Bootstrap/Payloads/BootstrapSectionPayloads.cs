@@ -7,10 +7,9 @@ namespace Restaurant.Sync.Bootstrap.Payloads;
 /// bkz. REST-319 - bir bölümün tel üzerindeki içeriği: entity tipi → satırlar.
 ///
 /// <para>
-/// Önceki tasarım bölüm başına tipli bir payload sınıfı tanımlıyor ve entity'leri CLR property
-/// üzerinden serileştiriyordu. Bu, <c>private set</c> alanları sessizce düşürüyordu
-/// (<c>OrderSequence.LastNumber</c> 3 → 0). Satırlar artık <see cref="BootstrapRow"/> olarak,
-/// EF metadata'sı üzerinden taşınıyor; bölüm başına ayrı bir payload sınıfına da gerek kalmadı.
+/// Satırlar <see cref="BootstrapRow"/> olarak, EF metadata'sı üzerinden taşınır; bölüm başına payload
+/// sınıfı yoktur. CLR property serileştirmesi <c>private set</c> alanları sessizce düşürürdü
+/// (<c>docs/pitfalls.md</c> → "Senkron, replay ve replikasyon").
 /// </para>
 ///
 /// <para>

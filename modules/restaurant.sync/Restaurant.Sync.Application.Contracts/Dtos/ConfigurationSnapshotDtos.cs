@@ -39,17 +39,14 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-326 - kutuya inen yapılandırma anlık görüntüsü.
+    /// Kutuya inen yapılandırma anlık görüntüsü.
     ///
     /// <para>
-    /// <b>Bu kanal DELTA DEĞİL, AYNA taşır</b> ve bu bilinçli bir karardır. Deltanın iki ön
-    /// koşulu da burada yok: (1) ABP bir ayarı varsayılan değerine döndürdüğünde satırı SİLER,
-    /// yani "değişti" sinyali üretecek bir satır kalmaz; (2) <c>Setting</c> ve
-    /// <c>FeatureValue</c> güvenilir bir değişiklik damgası taşımaz. Zaman damgasına dayalı bir
-    /// delta, tam da "ayar varsayılana döndürüldü" durumunu kaçırırdı — REST-328'de katalogda
-    /// tarif edilen tuzağın aynısı. Yapılandırma kümesi küçük olduğu için (birkaç düzine satır)
-    /// tamamını taşımanın bedeli yok; karşılığında tombstone, boşluk algılama ve full-resync
-    /// mekanizmalarının hiçbirine ihtiyaç kalmıyor: <b>her snapshot zaten tam kurtarmadır.</b>
+    /// <b>Bu kanal DELTA DEĞİL, AYNA taşır.</b> Deltanın iki ön koşulu da yok: ABP varsayılana
+    /// döndürülen ayarın satırını SİLER, yani "değişti" sinyali üretecek satır kalmaz; <c>Setting</c>
+    /// ve <c>FeatureValue</c> da değişiklik damgası taşımaz (<c>docs/pitfalls.md</c> → "ABP çatısı").
+    /// Küme birkaç düzine satır olduğu için tamamını taşımak ucuzdur; tombstone, boşluk algılama ve
+    /// tam yeniden eşitleme gerekmez: <b>her snapshot zaten tam kurtarmadır.</b>
     /// </para>
     /// </summary>
     public class ConfigurationSnapshotDto

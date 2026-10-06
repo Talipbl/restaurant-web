@@ -106,8 +106,7 @@ namespace Restaurant.Sync.Entities
 
         /// <summary>
         /// Kimlik verisi bayat mı. Bayatlık girişi DURDURMAZ; yönetici ekranında görünür olması
-        /// için ölçülür (bkz. REST-297 → "son bilinen durum geçerlidir ve bu durum yönetici
-        /// ekranında görünür").
+        /// için ölçülür: kesintide son bilinen kimlik durumu geçerli kalır.
         /// </summary>
         public bool IsStale(DateTime now, TimeSpan threshold)
         {

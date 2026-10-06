@@ -342,7 +342,7 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-1) - kutu satışın stok tüketimini kendisi hesaplar; stoğa
+    /// Kutu satışın stok tüketimini kendisi hesaplar; stoğa
     /// doğrudan bağlı varyantın hangi stok kaleminden ne kadar düşeceği kutuya inmezse "mutfağa
     /// gönder" kutuda sunucu hatası verir. Kutunun aldığı biçim (JSON) üzerinden doğrulanır.
     /// </summary>

@@ -118,7 +118,7 @@ namespace Restaurant.Sync.Dtos
 
     /// <summary>
     /// bkz. REST-321 - yarıda kalan geçişten çıkış isteği. Gerekçe <b>zorunludur</b>: şubeyi
-    /// kapatan ve açan kararın neden verildiği denetim izinde kalmalı (kabul kriteri 2).
+    /// kapatan ve açan kararın neden verildiği denetim izinde kalmalı.
     /// </summary>
     public class AbortCutoverDto
     {

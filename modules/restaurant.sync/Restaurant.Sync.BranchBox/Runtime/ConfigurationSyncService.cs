@@ -21,20 +21,17 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - bir yapılandırma senkron turunu baştan sona yürüten servis.
+    /// Bir yapılandırma senkron turunu baştan sona yürüten servis.
     ///
     /// <para>
-    /// Turun akışı: uygulanmış özeti oku → buluttan snapshot iste → ATOMİK uygula → özeti
-    /// doğrula → watermark'ı ilerlet. Watermark yalnızca uygulama commit edildikten SONRA
-    /// ilerler; yarım uygulanmış bir yapılandırmayla ilerletilseydi kutu "güncelim" der, oysa
-    /// ayarların bir kısmı eski kalırdı.
+    /// Akış: uygulanmış özeti oku → snapshot iste → ATOMİK uygula → özeti doğrula → watermark'ı
+    /// ilerlet. Watermark yalnız commit'ten SONRA ilerler; yoksa yarım uygulanmış yapılandırmayla
+    /// kutu kendini güncel sayardı.
     /// </para>
     ///
     /// <para>
-    /// <b>Sayfalama yok, boşluk algılama yok, full-resync yok</b> — ve bu bir eksiklik değil:
-    /// kanal her turda TAM yapılandırmayı taşıyor, yani her tur zaten bir full-resync. Delta
-    /// olmadığı için kaçırılacak bir olay, dolayısıyla kapatılacak bir boşluk da yok
-    /// (gerekçesi <see cref="ConfigurationSnapshotDto"/>'da).
+    /// <b>Sayfalama, boşluk algılama ve tam yeniden eşitleme yoktur:</b> her tur TAM yapılandırmayı
+    /// taşır (gerekçesi <see cref="ConfigurationSnapshotDto"/>'da).
     /// </para>
     /// </summary>
     public class ConfigurationSyncService : ISingletonDependency
@@ -188,25 +185,18 @@ namespace Restaurant.Sync.Runtime
         /// Uygular, özeti YERELDE yeniden hesaplar ve ancak tutarsa watermark'ı ilerletir.
         ///
         /// <para>
-        /// Özet doğrulaması ucuz bir bütünlük kontrolüdür: aktarımda bozulmuş ya da kırpılmış
-        /// bir gövde uygulanırsa kutu bunu fark eder ve kendini güncel saymaz — bir sonraki tur
-        /// tam gövdeyi yeniden çeker. Uyuşmazlıkta istisna atıyoruz ki iş birimi geri alınsın
-        /// ve yarım uygulama kalmasın.
+        /// Özet bozulmuş ya da kırpılmış gövdeyi yakalar; uyuşmazlıkta istisna atılır, iş birimi geri
+        /// alınır ve sonraki tur tam gövdeyi yeniden çeker.
         /// </para>
         ///
         /// <para>
-        /// <b>Geri almanın kapsamadığı tek şey ÖNBELLEKTİR.</b> <c>ISettingManager.SetAsync</c>
-        /// dağıtık önbellek girdisini yazma anında düşürür ve bu işlem transaction'a dâhil
-        /// değildir; iş birimi geri alınırsa veritabanı eski hâline döner ama önbellek boşalmış
-        /// olur. Sonuç zararsızdır — bir sonraki okuma önbelleği veritabanından, yani DOĞRU
-        /// değerle yeniden doldurur. Tehlikeli olan ters yön (önbellekte yeni, veritabanında
-        /// eski) bu sırayla mümkün değildir.
+        /// <b>Geri alma önbelleği kapsamaz:</b> <c>SetAsync</c> önbellek girdisini hemen düşürür. Bu
+        /// zararsızdır, sonraki okuma önbelleği veritabanındaki doğru değerle doldurur.
         /// </para>
         ///
         /// <para>
-        /// <b>Not:</b> test host'ları <c>AddAlwaysDisableUnitOfWorkTransaction()</c> kullandığı
-        /// için geri alma davranışı testlerle KANITLANMAZ (bkz. CLAUDE.md). Testler watermark'ın
-        /// ilerlemediğini ölçüyor; transaction sınırının kendisi kod okunarak doğrulandı.
+        /// <b>Not:</b> test host'larında transaction kapalı olduğu için geri alma testle kanıtlanmaz
+        /// (<c>docs/pitfalls.md</c> → "İş birimi, transaction ve arka plan işleri").
         /// </para>
         /// </summary>
         private async Task<int> ApplyAndAdvanceAsync(

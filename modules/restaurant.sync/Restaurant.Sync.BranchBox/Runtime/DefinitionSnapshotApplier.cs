@@ -18,7 +18,7 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Sync.Runtime;
 
 /// <summary>
-/// REST-327 tanım aynasını uygular. Yalnız IngredientDefinition ve Recipe ailelerine yazar;
+/// Tanım aynasını uygular. Yalnız IngredientDefinition ve Recipe ailelerine yazar;
 /// Ingredient bakiyesi, lotlar ve stok hareketleri bu sınıfın bağımlılıklarında dahi yoktur.
 /// </summary>
 public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientDependency

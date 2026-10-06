@@ -29,18 +29,18 @@ public class BootstrapRow
 }
 
 /// <summary>
-/// bkz. REST-319 - satırları EF model metadata'sı üzerinden okur ve yazar.
+/// Satırları EF model metadata'sı üzerinden okur ve yazar.
 ///
 /// <para>
 /// EF, backing field'lara doğrudan erişir: <c>private set</c>, <c>protected set</c> ya da hiç
 /// setter'ı olmayan bir alan da okunur ve yazılır. Bootstrap'ın "kimlik, denetim alanları ve
-/// soft-delete aynen korunur" sözü (ADR 2026-09-09) ancak bu yolla tutulabilir.
+/// soft-delete aynen korunur" sözü (ADR.md, 2026-09-09) ancak bu yolla tutulabilir.
 /// </para>
 ///
 /// <para>
 /// Owned çocukların <b>shadow</b> yabancı anahtarları serileştirilmez: kök üzerinden navigasyonla
 /// kurulduklarında EF onları kendisi doldurur. Owned tipin kendi anahtarı (ör. <c>OrderLine.Id</c>)
-/// shadow değildir ve taşınır — K2 kararı bunu gerektiriyor.
+/// shadow değildir ve taşınır: satır kimliği korunmak zorundadır.
 /// </para>
 /// </summary>
 public static class BootstrapRowSerializer

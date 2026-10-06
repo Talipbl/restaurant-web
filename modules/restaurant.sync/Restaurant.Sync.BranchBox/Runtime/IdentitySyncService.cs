@@ -20,19 +20,15 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-297 - kimlik senkronunun bir turunu koşar.
+    /// Kimlik senkronunun bir turunu koşar.
     ///
-    /// Katalog servisiyle aynı iskelet, iki farkla: reddedilme burada girişi de etkiler ve
-    /// bayatlık eşiği çok daha kısadır. Ortak bir tabana çıkarılmadı çünkü iki kanalın
-    /// "başarısızlıkta ne olur" cevabı farklı ve tek bir tabanda bu fark gizlenirdi.
+    /// Katalog servisiyle aynı iskelet, iki farkla: reddedilme girişi de etkiler ve bayatlık eşiği
+    /// daha kısadır. Ortak tabana çıkarılmadı; iki kanalın "başarısızlıkta ne olur" cevabı farklıdır.
     ///
     /// <para>
-    /// <b>Singleton ve tur başına kilitli.</b> Kutu açılışında <c>IdentitySyncWorker</c> ile
-    /// başlangıç aktarımı orkestratörü aynı turu eşzamanlı koşturur. İki tur aynı
-    /// <c>IdentitySyncState</c> satırını aynı <c>ConcurrencyStamp</c> ile okur ve ikincinin
-    /// güncellemesi sıfır satıra düşer (<c>AbpDbConcurrencyException</c>; VM'de yedekten geri
-    /// yüklemeden sonra gözlendi). Transient kalsaydı her tüketici kendi örneğini, dolayısıyla
-    /// kendi kilidini alırdı.
+    /// <b>Singleton ve tur başına kilitli:</b> açılışta <c>IdentitySyncWorker</c> ile aktarım
+    /// orkestratörü aynı turu eşzamanlı koşturur; ikinci tur aynı <c>ConcurrencyStamp</c> ile
+    /// <c>AbpDbConcurrencyException</c> alırdı. Transient olsaydı her tüketici kendi kilidini alırdı.
     /// </para>
     /// </summary>
     public class IdentitySyncService : ISingletonDependency

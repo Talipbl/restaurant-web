@@ -24,7 +24,7 @@ public interface IBootstrapClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// bkz. REST-319 Faz 6 - "paketi uyguladım" raporu. Kutu yalnız ne uyguladığını söyler;
+    /// "paketi uyguladım" raporu. Kutu yalnız ne uyguladığını söyler;
     /// <c>Ready</c> kararını bulut verir (bkz. <c>BranchBootstrapAppService.CompleteAsync</c>).
     /// </summary>
     Task<BootstrapCompletionResultDto> ReportCompletionAsync(
