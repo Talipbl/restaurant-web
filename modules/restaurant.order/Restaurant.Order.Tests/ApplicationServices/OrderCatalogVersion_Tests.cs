@@ -16,7 +16,7 @@ using OrganizationUnit = Volo.Abp.Identity.OrganizationUnit;
 namespace Restaurant.Order.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-296 dilim 3 - siparişin katalog sürümü damgası ve pasifleşen ürünün satışa
+/// Siparişin katalog sürümü damgası ve pasifleşen ürünün satışa
 /// kapanması.
 ///
 /// Bu testler BULUT tarafında koşuyor: burada katalog sürümü <c>null</c>'dır çünkü bulut

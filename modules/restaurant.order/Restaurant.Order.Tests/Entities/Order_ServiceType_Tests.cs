@@ -8,7 +8,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// Order.SetServiceType kurallarını (REST-127) doğruluyor: DineIn masa ister, diğer servis
+/// Order.SetServiceType kurallarını doğruluyor: DineIn masa ister, diğer servis
 /// tiplerinde masa set edilemez. Masa doluluk koordinasyonu (Occupy/Release) burada değil,
 /// OrderManager_Tests'te doğrulanıyor.
 /// </summary>

@@ -29,7 +29,7 @@ public class OrderEntityFrameworkCoreModule : AbpModule
             options.AddRepository<Table, EfCoreTableRepository>();
         });
 
-        // bkz. REST-217 - Payment artık [Owned] değil ama bağımsız aggregate root da DEĞİL (bkz.
+        // Payment [Owned] değil ama bağımsız aggregate root da DEĞİL (bkz.
         // Payment sınıf üstü açıklaması); IOrderDbContext'te BİLİNÇLİ olarak DbSet<Payment> YOK, bu
         // yüzden AddDefaultRepositories(includeAllEntities:true) onu OTOMATİK keşfedip yazılabilir
         // IRepository<Payment, Guid> kaydetmiyor - buradaki TEK kayıt, salt-okunur arayüze

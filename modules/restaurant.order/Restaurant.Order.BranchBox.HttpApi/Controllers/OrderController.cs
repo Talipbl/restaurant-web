@@ -134,7 +134,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Seçilen satırları mutfağa göndermeden doğrudan teslim eder (yalnızca reçetesiz ürünler, bkz. REST-200/201).
+        /// Seçilen satırları mutfağa göndermeden doğrudan teslim eder (yalnızca reçetesiz ürünler).
         /// </summary>
         [HttpPost("{id}/lines/deliver-directly")]
         public async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, [FromBody] OrderLineIdsDto input)
@@ -179,7 +179,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Sipariş toplamına indirim uygular (satırlara orantısal dağıtılır, bkz. REST-204).
+        /// Sipariş toplamına indirim uygular (satırlara orantısal dağıtılır).
         /// </summary>
         [HttpPost("{id}/discount")]
         public async Task<OrderDto> ApplyDiscountAsync(Guid id, [FromBody] ApplyDiscountDto input)

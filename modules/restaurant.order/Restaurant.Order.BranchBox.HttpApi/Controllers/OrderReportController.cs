@@ -72,21 +72,21 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetOrderReportListAsync(input);
         }
 
-        /// <summary>bkz. REST-221 kabul kriteri "Adisyon detayı".</summary>
+        /// <summary>Adisyon detayı.</summary>
         [HttpGet("orders/{id}")]
         public async Task<OrderReportDetailDto> GetReportDetailAsync(Guid id)
         {
             return await _orderReportAppService.GetReportDetailAsync(id);
         }
 
-        /// <summary>bkz. REST-221 kabul kriteri "Açık adisyon listesi".</summary>
+        /// <summary>Açık adisyon listesi.</summary>
         [HttpGet("orders/open")]
         public async Task<List<OpenOrderDto>> GetOpenOrdersAsync([FromQuery] GetOpenOrdersInput input)
         {
             return await _orderReportAppService.GetOpenOrdersAsync(input);
         }
 
-        /// <summary>bkz. REST-221 kabul kriteri "Yazdırma / dışa aktarım".</summary>
+        /// <summary>Yazdırma / dışa aktarım.</summary>
         [HttpGet("orders/export")]
         public async Task<FileContentResult> ExportOrderReportAsync([FromQuery] GetOrderReportListInput input)
         {

@@ -4,12 +4,9 @@ using Volo.Abp.Domain.Entities.Auditing;
 namespace Restaurant.Order.Entities
 {
     /// <summary>
-    /// bkz. REST-294 / REST-308 - şube + terminal + gün bazlı sipariş numarası sayacı.
-    ///
-    /// Bir (OrganizationUnitId, TerminalId, SequenceDate) üçlüsü için tek satır olur (bkz.
-    /// OrderDbContextModelCreatingExtensions'daki unique index). Terminal başına ayrı sayaç
-    /// tutulmasının sebebi offline çalışmadır: kutu, merkezî bir sayaca ulaşamadan numara
-    /// üretebilmelidir ve iki terminal aynı anda numara üretirken çakışmamalıdır.
+    /// Şube + terminal + gün bazlı sipariş numarası sayacı; her (OrganizationUnitId, TerminalId,
+    /// SequenceDate) için tek satır (unique index). Terminal başına sayaç offline çalışma içindir:
+    /// kutu merkezî sayaca ulaşmadan numara üretir ve iki terminal çakışmaz.
     ///
     /// <see cref="TerminalId"/> bulut tarafında <c>null</c>'dır — bulutta sipariş bir terminale
     /// bağlı değildir ve tek yazar zaten buluttur. Null'lar tek bir sayaç satırında toplanır.
@@ -39,9 +36,7 @@ namespace Restaurant.Order.Entities
             TerminalId = terminalId;
             SequenceDate = sequenceDate.Date;
 
-            // SIFIRDAN başlar: ilk GetNext() 1 döner. Önceki sürüm 1'den başlayıp GetNext()
-            // içinde önce artırdığı için günün ilk siparişi 2 numarasını alıyordu (REST-308'in
-            // yan bulgusu). Sayaç hiç kullanılmadığından veri düzeltmesi gerekmedi.
+            // SIFIRDAN başlar: GetNext() önce artırır, bu yüzden ilk GetNext() 1 döner.
             LastNumber = 0;
         }
 

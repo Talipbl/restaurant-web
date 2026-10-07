@@ -13,7 +13,7 @@ namespace Restaurant.Order.Dtos
         public Guid? TableId { get; set; }
 
         /// <summary>
-        /// SalesChannel enum değeri (InStore=1, Phone=2, OnlinePlatform=3) - bkz. REST-180.
+        /// SalesChannel enum değeri (InStore=1, Phone=2, OnlinePlatform=3).
         /// Sipariş oluşturulduktan SONRA değiştirilemez (satır fiyatları buna göre donuyor).
         /// </summary>
         [Required]

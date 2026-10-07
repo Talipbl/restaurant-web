@@ -4,13 +4,10 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-225 - İptal(Voided)/İkram(Comp)/Zayi(Waste) satırlarının yönetsel denetimi. Faz 1'in
-    /// üç ayrı stok-etkisi kararının (İptal: hareket yok, İkram/Zayi: stok geri gelmez) yönetsel
-    /// karşılığı - tek toplam rakama ASLA indirgenmez (bkz. sınıf altı ByType). "Kişi" HER YERDE
-    /// Order.CreatorId'dir (adisyonu AÇAN kullanıcı, REST-221) - satırı FİİLEN kim işaretledi
-    /// (buton tıklayan) AYRI bir alan olarak İZLENMİYOR; Jira'nın "bu garsonun adisyonlarının %8'i"
-    /// ifadesi zaten adisyon SAHİBİNİ kastediyor, bu yüzden BİLİNÇLİ olarak OrderLine'a yeni bir
-    /// alan/migration eklenmedi.
+    /// İptal(Voided)/İkram(Comp)/Zayi(Waste) satırlarının yönetsel denetimi; üç ayrı stok etkisinin
+    /// (İptal: hareket yok, İkram/Zayi: stok geri gelmez) karşılığıdır ve tek toplama ASLA indirgenmez
+    /// (bkz. ByType). "Kişi" HER YERDE Order.CreatorId'dir (adisyonu AÇAN): satırı fiilen kimin
+    /// işaretlediği ayrıca izlenmez, rapor adisyon sahibini sorar.
     /// </summary>
     public class VoidCompWasteReportDto
     {
@@ -86,7 +83,7 @@ namespace Restaurant.Order.Dtos
         public decimal Amount { get; set; }
     }
 
-    /// <summary>bkz. GetCashSessionReportInput (REST-220) İLE AYNI iş günü aralığı deseni.</summary>
+    /// <summary>bkz. GetCashSessionReportInput İLE AYNI iş günü aralığı deseni.</summary>
     public class GetVoidCompWasteReportInput
     {
         public Guid? OrganizationUnitId { get; set; }

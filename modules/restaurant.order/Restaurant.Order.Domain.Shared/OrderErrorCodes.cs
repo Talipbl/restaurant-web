@@ -64,7 +64,7 @@
         public const string OrderNotFullyPaid = "Order:OrderNotFullyPaid";
 
         /* ========================================
-         * DISCOUNT (REST-204) - sipariş toplamına uygulanan indirimin satırlara pro-rata dağıtımı
+         * DISCOUNT - sipariş toplamına uygulanan indirimin satırlara pro-rata dağıtımı
          * ======================================== */
         public const string DiscountAmountCannotBeNegative = "Order:DiscountAmountCannotBeNegative";
         public const string DiscountExceedsLineAmount = "Order:DiscountExceedsLineAmount";

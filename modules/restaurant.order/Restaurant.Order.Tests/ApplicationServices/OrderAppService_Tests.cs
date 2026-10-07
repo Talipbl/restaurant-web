@@ -23,7 +23,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.ApplicationServices;
 
 /// <summary>
-/// OrderAppService.CreateAsync'in ServiceType/TableId parametrelerini (REST-105) ve
+/// OrderAppService.CreateAsync'in ServiceType/TableId parametrelerini ve
 /// GetListAsync'in ServiceType filtresini doğrular.
 /// </summary>
 public class OrderAppService_Tests : OrderIntegrationTestBase
@@ -58,8 +58,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-216/217 - AddPaymentAsync artık CurrentUser.GetId() ile ödemeyi alan kullanıcıyı
-    /// damgalıyor; StockCountAppService_Tests.SetCurrentUser ile AYNI desen.
+    /// AddPaymentAsync ödemeyi alan kullanıcıyı CurrentUser.GetId() ile damgalar;
+    /// StockCountAppService_Tests.SetCurrentUser ile AYNI desen.
     /// </summary>
     private IDisposable SetCurrentUser(Guid userId)
     {
@@ -75,7 +75,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
     }
 
-    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; satılabilmesi için branch'te ProductOrganizationUnit.IsAvailableForSale=true gerekir (bkz. OrderAppService.EnsureProductAvailableForSaleAsync).</summary>
+    /// <summary>Product fiyatsız şemsiye kayıttır; satılabilmesi için şubede ProductOrganizationUnit.IsAvailableForSale=true gerekir (bkz. OrderAppService.EnsureProductAvailableForSaleAsync).</summary>
     private async Task<ProductVariant> CreateSellableProductAsync(Guid organizationUnitId, decimal price, decimal? cost = null)
     {
         var product = new Product(
@@ -222,8 +222,8 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
     #region Kampanya İndirimleri - Otomatik Orkestrasyon (REST-185)
 
     /// <summary>
-    /// bkz. REST-185 kullanıcı kararı - kampanya indirimleri OTOMATİK uygulanır: kasiyer/istemci
-    /// tarafında REST-204'ün manuel POST {id}/discount'u gibi AYRI bir çağrı GEREKMEZ.
+    /// Kampanya indirimleri OTOMATİK uygulanır: kasiyer/istemci tarafında manuel
+    /// POST {id}/discount gibi AYRI bir çağrı GEREKMEZ.
     /// OrderManager.RecalculateCampaignDiscountsAsync'in AddLineAsync'ten HEMEN SONRA
     /// OrderAppService orkestrasyonunda çağrıldığını uçtan uca (gerçek AppService.AddLineAsync
     /// üzerinden) doğrular - OrderManager_Tests.cs'teki testler bu metodu DOĞRUDAN çağırıyordu,
@@ -336,7 +336,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-210 kabul kriteri - donmuş şubede sipariş açma reddedilir AMA dondurulmadan ÖNCE
+    /// Donmuş şubede sipariş açma reddedilir AMA dondurulmadan ÖNCE
     /// açılmış bir siparişte ödeme alma ve adisyon kapatma engellenmez (stoğa dokunmuyorlar).
     /// </summary>
     [Fact]
@@ -387,7 +387,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-216/217 kabul kriteri - kasa oturumu açık değilken nakit ödeme alınamıyor.</summary>
+    /// <summary>Kasa oturumu açık değilken nakit ödeme alınamıyor.</summary>
     [Fact]
     public async Task AddPaymentAsync_Should_Throw_For_Cash_Payment_When_Cashier_Has_No_Open_Session()
     {
@@ -424,7 +424,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>Kart ödemesi, kasa oturumu olmasa da her zaman kabul edilir (bkz. REST-216 - yalnızca nakit için zorunlu).</summary>
+    /// <summary>Kart ödemesi, kasa oturumu olmasa da her zaman kabul edilir (oturum yalnızca nakit için zorunlu).</summary>
     [Fact]
     public async Task AddPaymentAsync_Should_Allow_Card_Payment_Without_An_Open_Cash_Session()
     {

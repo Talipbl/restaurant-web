@@ -7,7 +7,7 @@ using Xunit;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// Table saf domain mantığı (REST-126/128) - DB gerektirmiyor.
+/// Table saf domain mantığı - DB gerektirmiyor.
 /// </summary>
 public class Table_Tests
 {

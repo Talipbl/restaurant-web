@@ -95,7 +95,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     /// AppService'ten set edilemez) reflection ile geçmişe damgalar - bkz. CreateBranchAsync'teki
     /// OrganizationUnit.Code İLE AYNI teknik. İş günü aralığı testleri için gerekli. TÜM AppService
     /// çağrıları TEK bir WithUnitOfWorkAsync İÇİNDE (bkz. OrderAppService_Tests.SetCurrentUser
-    /// açıklaması) - Payment artık owned DEĞİL (REST-217), ayrı bir UOW'daki taze GetAsync onu
+    /// açıklaması) - Payment owned DEĞİLDİR, ayrı bir UOW'daki taze GetAsync onu
     /// Include etmeden döner; AYNI UOW içinde tracked entity kalması CloseAsync'in
     /// CalculateAmountPaid()'i doğru görmesini sağlar.
     /// </summary>
@@ -836,7 +836,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         return orderId;
     }
 
-    /// <summary>bkz. REST-226 kabul kriteri - iş günü sınırını doğru geçmeli: 23:30 açılıp 00:40 kapanan adisyon 70 dakikadır, ikiye bölünmez.</summary>
+    /// <summary>İş günü sınırını doğru geçmeli: 23:30 açılıp 00:40 kapanan adisyon 70 dakikadır, ikiye bölünmez.</summary>
     [Fact]
     public async Task GetTableTurnoverReportAsync_Should_Compute_Session_Duration_Correctly_Across_Midnight()
     {
@@ -1108,7 +1108,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-224 kabul kriteri - "01:00'deki satış önceki günün gecesine düşer" (gün İŞ GÜNÜNE göre kayar) AMA "saat, açılış anına göre gruplanır" (saat KAYMAZ).</summary>
+    /// <summary>01:00'deki satış önceki iş gününe düşer (gün İŞ GÜNÜNE göre kayar) AMA saat açılış anına göre gruplanır (saat KAYMAZ).</summary>
     [Fact]
     public async Task GetHourlyDensityFactsAsync_Should_Attribute_Early_Morning_Order_To_Previous_Business_Day_But_Keep_Raw_Hour()
     {
@@ -1260,7 +1260,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
             var staffBItem = report.ByStaff.Single(s => s.StaffUserId == staffB);
             staffBItem.OrderCount.ShouldBe(0); // StaffB HİÇ adisyon AÇMADI - yine de rapordadır (birleşim).
-            staffBItem.TipAmount.ShouldBe(8m); // bkz. Payment.ReceivedByUserId - REST-227 İLE AYNI kimlik.
+            staffBItem.TipAmount.ShouldBe(8m); // bkz. Payment.ReceivedByUserId - bahşiş raporuyla AYNI kimlik.
             staffBItem.CollectedPaymentAmount.ShouldBe(100m); // Order3'ün tutarını StaffB tahsil etti.
             staffBItem.TipToCollectedPaymentRatioPercent.ShouldBe(8m); // 8/100*100
 
@@ -1453,7 +1453,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. Jira kuralı "damgalar eklenmeden önceki satırlarda süre hesaplanamaz; rapor o dönem için boş döner, tahmin üretilmez" - geçmiş (REST-229 öncesi) bir Teslim satırını simüle eder.</summary>
+    /// <summary>Damga alanları eklenmeden önceki satırlarda süre hesaplanamaz; rapor o dönem için boş döner, tahmin üretmez. Damgasız eski bir Teslim satırını simüle eder.</summary>
     [Fact]
     public async Task GetKitchenPerformanceFactsAsync_Should_Exclude_Historical_Lines_Without_Timestamps()
     {

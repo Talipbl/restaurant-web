@@ -20,7 +20,7 @@ namespace Restaurant.Order.Entities
     public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit, IBranchOwnedAggregate
     {
         /// <summary>
-        /// Satır bazlı geçerli geçişler (bkz. REST-112). New -> Delivered (bkz. REST-200/201):
+        /// Satır bazlı geçerli geçişler. New -> Delivered:
         /// mutfak gerektirmeyen (StockMode≠Recipe, ör. kola) ürünler için InKitchen/Ready
         /// atlanabilir - hangi ürünlerin bu yola girebileceğinin doğrulanması cross-module
         /// olduğundan burada DEĞİL, OrderAppService.DeliverLinesDirectlyAsync'te yapılır.
@@ -69,14 +69,14 @@ namespace Restaurant.Order.Entities
         public long OwnershipVersion { get; private set; }
 
         /// <summary>
-        /// bkz. REST-296 - siparişin hangi katalog sürümüyle fiyatlandığı. Yalnızca şube
+        /// Siparişin hangi katalog sürümüyle fiyatlandığı. Yalnızca şube
         /// kutusunda dolar; bulutta açılan siparişte <c>null</c>'dır çünkü bulut zaten kataloğun
         /// kaynağıdır ve "hangi kopyayı kullandım" sorusu orada anlamsızdır.
         ///
         /// Damga sipariş AÇILIRKEN vurulur ve sonradan değişmez: kutu bu sırada elindeki
         /// kataloğa göre fiyatlıyor demektir. Senkron sonrasında merkezdeki fiyat farklıysa,
         /// hangi siparişin hangi sürümle işlendiği ancak bu alan sayesinde bilinebilir - aksi
-        /// hâlde fark sessizce ezilirdi (fark raporlaması REST-277'nin işi).
+        /// hâlde fark sessizce ezilirdi.
         /// </summary>
         public DateTime? CatalogVersion { get; private set; }
 
@@ -88,8 +88,8 @@ namespace Restaurant.Order.Entities
         public OrderStatus Status { get; private set; }
 
         /// <summary>
-        /// bkz. REST-221 - Close()/Cancel() anında damgalanır. BusinessDay/CashSession'daki (REST-215/
-        /// 216) AYNI desen: denetim amaçlı bir zaman damgası, AuditedEntity'nin LastModificationTime'ı
+        /// Close()/Cancel() anında damgalanır. BusinessDay/CashSession'daki AYNI desen: denetim
+        /// amaçlı bir zaman damgası, AuditedEntity'nin LastModificationTime'ı
         /// gibi DOLAYLI/tesadüfi bir alana DEĞİL, açıkça bu amaç için ayrılmış bir alana yazılır -
         /// ileride kapalı bir siparişe dokunan bir düzeltme akışı eklenirse (ör. yönetici notu)
         /// LastModificationTime kayması "kapanış saati" anlamını sessizce bozardı.
@@ -333,8 +333,8 @@ namespace Restaurant.Order.Entities
         #region Satır yaşam döngüsü (REST-98/192/193/194)
 
         /// <summary>
-        /// Verilen satırları Mutfakta'ya alır ve FiredAt damgalar (bkz. REST-104 sorumluluk
-        /// dağılımı - stok düşümü Inventory tarafında, event handler'da yapılır; damgayı Order
+        /// Verilen satırları Mutfakta'ya alır ve FiredAt damgalar (stok düşümü Inventory
+        /// tarafında, event handler'da yapılır; damgayı Order
         /// kendisi atar). Tümü ya da hiçbiri: herhangi bir satır Yeni durumda değilse hiçbiri
         /// geçmez.
         /// </summary>
@@ -411,7 +411,7 @@ namespace Restaurant.Order.Entities
 
         /// <summary>
         /// Mutfak gerektirmeyen (StockMode≠Recipe) satırları doğrudan Yeni'den Teslim'e geçirir -
-        /// InKitchen/Ready adımları atlanır (bkz. REST-200/201: "kolayı mutfağa gönderemem").
+        /// InKitchen/Ready adımları atlanır (ör. kola mutfağa gitmez).
         /// Hangi ürünlerin bu yola girebileceğinin doğrulanması cross-module olduğundan (Order,
         /// Product'ın StockMode'unu bilmez) burada DEĞİL, OrderAppService'te yapılır - bu metod
         /// yalnızca yapısal geçiş kuralını (New -> Delivered izinli mi) zorlar. FiredAt yine
@@ -508,7 +508,7 @@ namespace Restaurant.Order.Entities
         /// <summary>
         /// Tüm siparişi iptal eder. FiredAt=null (mutfağa gitmemiş) satırlar İptal'e; FiredAt dolu
         /// (yemek yapılmış) satırlar Zayi'ye çevrilir - stok geri gelmez, otomatik Return
-        /// YAPILMAZ (bkz. REST-137). Fired satır yoksa wasteReason gerekmez.
+        /// YAPILMAZ. Fired satır yoksa wasteReason gerekmez.
         /// </summary>
         /// <summary>bkz. Close - closedAt İLE AYNI gerekçe (İSTEĞE BAĞLI/en sonda, üretimde her zaman Clock.Now).</summary>
         public void Cancel(WasteReason? wasteReason, string? wasteReasonNote, DateTime? closedAt = null)
@@ -547,10 +547,8 @@ namespace Restaurant.Order.Entities
         /// <summary>
         /// Siparişe ödeme kaydeder (kısmi ödeme dahil). Toplam ödeme TotalAmount'ı aşarsa reddedilir
         /// (bahşiş bu kontrole dahil değil - ayrı alan, bkz. Payment.Tip). PaidAt çağıran taraftan
-        /// gelir (bkz. sınıf üstü açıklama). receivedByUserId/cashSessionId (bkz. REST-216/217)
-        /// SONRADAN eklendi ve BİLEREK opsiyonel/en sonda - mevcut çağrı yerlerinin (ör.
-        /// Order_Payment_Tests) değişmeden derlenmeye/geçmeye devam etmesi gerekiyordu (bkz.
-        /// REST-217 kabul kriteri "mevcut Order ödeme testleri değişmeden yeşil").
+        /// gelir (bkz. sınıf üstü açıklama). receivedByUserId/cashSessionId BİLEREK opsiyonel ve
+        /// en sondadır: bunları vermeyen çağrı yerleri (ör. Order_Payment_Tests) geçerli kalır.
         /// </summary>
         public Payment AddPayment(
             PaymentType paymentType,
@@ -587,17 +585,12 @@ namespace Restaurant.Order.Entities
         #region İndirim (REST-204)
 
         /// <summary>
-        /// Sipariş toplamına uygulanan indirim, TERMİNAL OLMAYAN (İptal/İkram/Zayi DIŞINDAKİ)
-        /// satırlara brüt tutarlarıyla (Quantity*UnitPrice) orantılı olarak dağıtılır - Order
-        /// üzerinde ayrı bir indirim alanı YOK, TotalAmount her zaman Lines.Sum(LineTotal)
-        /// değişmezini korur (bkz. sınıf üstü açıklama). Her çağrı, uygun satırların
-        /// DiscountAmount'ını SIFIRDAN yeniden hesaplar (önceki dağıtımın üstüne eklemez) -
-        /// idempotent, REST-185 (kampanya motoru) her yeniden hesaplamada bu metodu tekrar
-        /// çağırabilir. Terminal satırların ÖNCEDEN atanmış DiscountAmount'ına DOKUNULMAZ (bkz.
-        /// OrderLine.DiscountAmount - "ne kadar indirim verdik" ile "ne kadar ikram ettik" ayrı
-        /// sorulardır). Yuvarlama artığı (kuruş hassasiyetine yuvarlamadan kaynaklanan fark) en
-        /// büyük brüt tutarlı satıra eklenir - küçük tutarlı çok satırlı siparişlerde kuruş
-        /// farkının kaybolmaması için.
+        /// Sipariş toplamına uygulanan indirim, TERMİNAL OLMAYAN satırlara brüt tutarlarıyla
+        /// (Quantity*UnitPrice) orantılı dağıtılır; Order'da ayrı indirim alanı yoktur, TotalAmount
+        /// her zaman Lines.Sum(LineTotal)'dır. Her çağrı DiscountAmount'ı SIFIRDAN hesaplar
+        /// (idempotent), kampanya motoru tekrar çağırabilir. Terminal satırların daha önce atanmış
+        /// DiscountAmount'ına DOKUNULMAZ (bkz. OrderLine.DiscountAmount). Yuvarlama artığı en büyük
+        /// brüt tutarlı satıra eklenir, kuruş kaybolmaz.
         /// </summary>
         public void ApplyDiscount(decimal totalDiscountAmount)
         {
@@ -632,18 +625,11 @@ namespace Restaurant.Order.Entities
         }
 
         /// <summary>
-        /// bkz. REST-185 - kampanya motorunun ÖNCEDEN hesapladığı, HER SATIR için ayrı ayrı
-        /// (tutar, kampanya) çiftlerini idempotent uygular. Sözlükte OLMAYAN uygun (terminal
-        /// olmayan) satırların DiscountAmount'ı SIFIRLANIR (önceki hesaplamada bir kampanya
-        /// uygulanabilirken artık uygulanamıyorsa temizlenmeli - ör. satır Comp'a geçti ya da
-        /// hiçbir kampanya artık eşleşmiyor). Terminal satırlara (Voided/Comp/Waste) DOKUNULMAZ -
-        /// ApplyDiscount İLE AYNI gerekçe (REST-204). ApplyDiscount(decimal) (manuel, REST-204) ile
-        /// TAMAMEN BAĞIMSIZ bir yazma yoludur - ikisi de aynı alanı idempotent YENİDEN YAZAR, "son
-        /// çağrı kazanır" (bilinçli basitlik tercihi - REST-185 planına bkz). OrderLine.Id (int)
-        /// DEĞİL, OrderLine REFERANSI anahtar olarak kullanılır - Id DB tarafından üretildiğinden
-        /// (ValueGeneratedOnAdd), henüz kaydedilmemiş birden fazla satır aynı Id'yi (0) paylaşabilir;
-        /// referans anahtarlama bu çakışmadan tamamen bağışıktır (VoidLine/CompLine gibi diğer Order
-        /// metodlarının zaten OrderLine referansı almasıyla AYNI tutarlılık).
+        /// Kampanya motorunun satır başına hesapladığı (tutar, kampanya) çiftlerini idempotent uygular.
+        /// Sözlükte OLMAYAN terminal olmayan satırın DiscountAmount'ı SIFIRLANIR; terminal satırlara
+        /// DOKUNULMAZ (ApplyDiscount ile aynı gerekçe). Manuel ApplyDiscount(decimal) ile BAĞIMSIZ bir
+        /// yazma yoludur: ikisi de aynı alanı yeniden yazar, son çağrı kazanır. Anahtar OrderLine.Id
+        /// DEĞİL, REFERANSTIR: kaydedilmemiş satırlar aynı Id'yi (0) paylaşabilir.
         /// </summary>
         public void ApplyCampaignDiscounts(IReadOnlyDictionary<OrderLine, (decimal Amount, Guid CampaignId)> lineDiscounts)
         {
@@ -669,9 +655,9 @@ namespace Restaurant.Order.Entities
         }
 
         /// <summary>
-        /// bkz. REST-204 - toplam bir tutarı, verilen satırlara brüt (Quantity*UnitPrice)
+        /// Toplam bir tutarı, verilen satırlara brüt (Quantity*UnitPrice)
         /// tutarlarıyla orantılı dağıtır, yuvarlama artığını en büyük brüt tutarlı satıra ekler.
-        /// ApplyDiscount(decimal) VE REST-185 kampanya motorunun (FixedAmount kampanyaların havuz
+        /// ApplyDiscount(decimal) VE kampanya motorunun (FixedAmount kampanyaların havuz
         /// dağıtımı için, bkz. OrderManager.RecalculateCampaignDiscountsAsync) ORTAK kullandığı TEK
         /// algoritma - kopyalanmaz. totalAmount &lt;= lines.Sum(gross) OLMALIDIR (çağıran taraf
         /// garanti eder; bu metod kendi başına üst sınır kontrolü YAPMAZ). OrderLine REFERANSI

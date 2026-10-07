@@ -4,19 +4,14 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-223 - garson performans raporu. "Garson" kimliği HER YERDE (bahşiş hariç, bkz.
-    /// StaffPerformanceItemDto.TipAmount) Order.CreatorId'dir (adisyonu AÇAN kullanıcı) - bu
-    /// BİLİNÇLİ olarak bir YAKLAŞIKLIKTIR (bkz. StaffIdentityNote): adisyon vardiya değişiminde
-    /// devredilebilir, bir masaya birden fazla garson servis yapabilir. Order'a devredilebilir,
-    /// izlenebilir bir "sorumlu garson" alanı eklemek (Jira'nın önerdiği alternatif) adisyon devri
-    /// diye YENİ bir domain akışı gerektirir - bu raporun kapsamı BİLİNÇLİ olarak buna genişletilmedi
-    /// (REST-217 ile birlikte ayrı planlanmalı).
+    /// Garson performans raporu. "Garson" kimliği (bahşiş hariç) Order.CreatorId'dir, yani adisyonu
+    /// AÇAN kullanıcı; bu BİLİNÇLİ bir YAKLAŞIKLIKTIR (bkz. StaffIdentityNote): adisyon vardiyada
+    /// devredilebilir, bir masaya birden çok garson bakabilir. "Sorumlu garson" alanı adisyon devri
+    /// diye yeni bir domain akışı gerektirir.
     ///
-    /// "Kişi başı ortalama harcama" metriği BİLİNÇLİ olarak YOK - bu sistemde misafir/kuver sayısı
-    /// hiç takip edilmiyor (bkz. DayEndReportSalesSectionDto.AveragePerPerson İLE AYNI karar,
-    /// REST-219). "Üst satış" göstergesi de kategori bazlı "tatlı/içecek oranı" DEĞİL, genel
-    /// "adisyon başına ortalama modifier sayısı" olarak BASİTLEŞTİRİLDİ - ProductCategory'de
-    /// "tatlı/içecek" sınıflandırması yok.
+    /// "Kişi başı ortalama harcama" YOK: misafir/kuver sayısı tutulmaz. "Üst satış" göstergesi
+    /// "adisyon başına ortalama modifier sayısı"dır, çünkü ProductCategory'de "tatlı/içecek"
+    /// sınıflandırması yok.
     /// </summary>
     public class StaffPerformanceReportDto
     {
@@ -40,7 +35,7 @@ namespace Restaurant.Order.Dtos
         /// <summary>Açtığı (Order.CreatorId) kapanmış adisyon sayısı.</summary>
         public int OrderCount { get; set; }
 
-        /// <summary>KDV hariç net ciro (REST-181 kuralı).</summary>
+        /// <summary>KDV hariç net ciro.</summary>
         public decimal TotalRevenue { get; set; }
 
         public decimal AverageOrderAmount { get; set; }
@@ -48,15 +43,15 @@ namespace Restaurant.Order.Dtos
         /// <summary>bkz. sınıf üstü açıklaması - üst satış göstergesinin basitleştirilmiş hali.</summary>
         public decimal AverageModifiersPerOrder { get; set; }
 
-        /// <summary>Adisyonlarının yüzde kaçında en az bir İkram satırı var - MUTLAK SAYI DEĞİL (bkz. REST-225'teki AYNI oran ilkesi).</summary>
+        /// <summary>Adisyonlarının yüzde kaçında en az bir İkram satırı var - MUTLAK SAYI DEĞİL (iptal/ikram/zayi raporuyla aynı oran ilkesi).</summary>
         public decimal CompRatio { get; set; }
 
         public decimal VoidedRatio { get; set; }
 
-        /// <summary>Adisyonlarının yüzde kaçında en az bir indirimli satır var (kampanya + manuel, ayrım REST-228'dedir).</summary>
+        /// <summary>Adisyonlarının yüzde kaçında en az bir indirimli satır var (kampanya + manuel; ayrım kampanya kullanım raporundadır).</summary>
         public decimal DiscountRatio { get; set; }
 
-        /// <summary>bkz. Payment.ReceivedByUserId (REST-227 İLE AYNI kimlik) - Order.CreatorId'den FARKLI bir popülasyon olabilir.</summary>
+        /// <summary>bkz. Payment.ReceivedByUserId (bahşiş raporuyla AYNI kimlik) - Order.CreatorId'den FARKLI bir popülasyon olabilir.</summary>
         public decimal TipAmount { get; set; }
 
         /// <summary>Tahsil ettiği (ReceivedByUserId) ödemelerin toplam tutarı - TipAmount'ın AYNI popülasyonu, oranın paydası.</summary>
@@ -74,7 +69,7 @@ namespace Restaurant.Order.Dtos
         public int OrderCount { get; set; }
     }
 
-    /// <summary>bkz. GetCashSessionReportInput (REST-220) İLE AYNI iş günü aralığı deseni.</summary>
+    /// <summary>bkz. GetCashSessionReportInput İLE AYNI iş günü aralığı deseni.</summary>
     public class GetStaffPerformanceReportInput
     {
         public Guid? OrganizationUnitId { get; set; }
@@ -83,7 +78,7 @@ namespace Restaurant.Order.Dtos
 
         public DateOnly ToBusinessDate { get; set; }
 
-        /// <summary>bkz. Jira "vardiya filtresi" - bu sistemde ayrı bir Vardiya (Shift) kavramı YOK; CashSession (REST-216) en yakın karşılık. Verilirse yalnızca o oturumda ÖDEMESİ olan adisyonlar dahil edilir.</summary>
+        /// <summary>Vardiya filtresi: ayrı bir Vardiya (Shift) kavramı YOK, CashSession en yakın karşılıktır. Verilirse yalnızca o oturumda ÖDEMESİ olan adisyonlar dahil edilir.</summary>
         public Guid? CashSessionId { get; set; }
 
         public Guid? StaffUserId { get; set; }

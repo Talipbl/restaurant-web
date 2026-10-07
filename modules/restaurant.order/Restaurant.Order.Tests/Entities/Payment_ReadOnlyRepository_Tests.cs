@@ -8,8 +8,8 @@ using Xunit;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-217 kabul kriteri - "yazılabilir repository hiçbir yerde enjekte edilmiyor". Payment
-/// artık [Owned] değil ama IOrderDbContext'te BİLİNÇLİ olarak DbSet&lt;Payment&gt; yok, bu yüzden
+/// Yazılabilir Payment repository'si hiçbir yerde enjekte edilmez. Payment
+/// [Owned] değil ama IOrderDbContext'te BİLİNÇLİ olarak DbSet&lt;Payment&gt; yok, bu yüzden
 /// ABP'nin AddDefaultRepositories(includeAllEntities:true) konvansiyonu onu otomatik keşfedip
 /// yazılabilir IRepository&lt;Payment, Guid&gt; kaydetmiyor - OrderEntityFrameworkCoreModule yalnızca
 /// IReadOnlyRepository&lt;Payment, Guid&gt;'i elle kaydediyor. Bu test o tasarım kararını gerçek DI

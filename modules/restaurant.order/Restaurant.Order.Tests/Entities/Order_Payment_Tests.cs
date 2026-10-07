@@ -8,7 +8,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// Order.AddPayment/Close'daki ödeme kurallarını (REST-101/124) doğruluyor - DB gerektirmiyor.
+/// Order.AddPayment/Close'daki ödeme kurallarını doğruluyor - DB gerektirmiyor.
 /// </summary>
 public class Order_Payment_Tests
 {

@@ -54,13 +54,10 @@ namespace Restaurant.Order
             public const string ViewStaffPerformanceReport = Default + ".ViewStaffPerformanceReport";
 
             /// <summary>
-            /// Elle stok iadesi tetikleme yetkisi (bkz. REST-137). Order modülünde bu yetkiyi
-            /// kontrol eden bir uç nokta HENÜZ yok - elle Return kaydı bugün Inventory'nin genel
-            /// amaçlı StockTransactionAppService.CreateAsync'i (Type=Return,
-            /// InventoryPermissions.StockTransactions.Create ile korunur) üzerinden, sipariş
-            /// numarası referans olarak girilerek yapılıyor. Bu izin, Order tarafında BU aksiyona
-            /// özel, olay tabanlı (Order→Inventory event) bir uç nokta eklendiğinde kullanılmak
-            /// üzere tanımlandı.
+            /// Elle stok iadesi tetikleme yetkisi. Order modülünde bu yetkiyi kontrol eden uç nokta
+            /// yoktur: elle Return kaydı Inventory'nin StockTransactionAppService.CreateAsync'i
+            /// (Type=Return, InventoryPermissions.StockTransactions.Create) ile, sipariş numarası
+            /// referans girilerek yapılır. İzin, Order tarafına bu aksiyona özel bir uç eklenirse içindir.
             /// </summary>
             public const string ManualReturn = Default + ".ManualReturn";
         }

@@ -1,9 +1,9 @@
 namespace Restaurant.Order
 {
     /// <summary>
-    /// Sipariş bazında türetilmiş durum (bkz. Order.Status - artık elle set edilemez,
+    /// Sipariş bazında türetilmiş durum (bkz. Order.Status - elle set edilemez,
     /// OrderLine.Status'lardan ve ödeme durumundan hesaplanır). Asıl yaşam döngüsü
-    /// OrderLineStatus'ta tutulur - bkz. REST-98.
+    /// OrderLineStatus'ta tutulur.
     /// </summary>
     public enum OrderStatus
     {

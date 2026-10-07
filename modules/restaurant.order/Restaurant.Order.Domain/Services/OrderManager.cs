@@ -109,7 +109,7 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// DineIn siparişte masayı doldurulmuş işaretler (zaten doluysa reddeder) - REST-128.
+        /// DineIn siparişte masayı doldurulmuş işaretler (zaten doluysa reddeder).
         /// Diğer servis tiplerinde tableId null olmalı (bkz. Order.SetServiceType).
         /// </summary>
         public virtual async Task<Entities.Order> CreateOrderAsync(
@@ -248,11 +248,11 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-180 - siparişe satır ekler; birim FİYAT artık istemciden GELMEZ, siparişin
+        /// Siparişe satır ekler; birim FİYAT istemciden GELMEZ, siparişin
         /// kendi şube+kanalından (ProductVariantPrice fallback zinciri: varyant+şube+kanal →
         /// varyant+şube → varyant varsayılanı) sunucu tarafından çözülüp donduğu gibi, birim maliyet
         /// de siparişin açıldığı şubenin ProductOrganizationUnit.Cost'undan otomatik okunup satıra
-        /// donuk olarak yazılır (REST-99). Şube için kayıt yoksa veya Cost hesaplanmamışsa (null),
+        /// donuk olarak yazılır. Şube için kayıt yoksa veya Cost hesaplanmamışsa (null),
         /// satır yine oluşur - maliyet null kalır, 0 ile karıştırılmaz.
         /// </summary>
         public virtual async Task<OrderLine> AddLineAsync(
@@ -311,7 +311,7 @@ namespace Restaurant.Order.Services
         /// çözer, her satır için EN İYİ (tek) kampanyanın indirim tutarını hesaplar ve
         /// Order.ApplyCampaignDiscounts ile idempotent uygular (additif/stacking DEĞİL - kullanıcı
         /// kararı). Ödeme ALINMIŞSA (kısmi dahi olsa) SESSİZCE HİÇBİR ŞEY YAPMADAN döner -
-        /// Order.AddLine bugün EnsureNoPaymentReceived KONTROLÜ YAPMADIĞINDAN (yalnızca EnsureOpen),
+        /// Order.AddLine EnsureNoPaymentReceived KONTROLÜ YAPMADIĞINDAN (yalnızca EnsureOpen),
         /// kısmi ödemeli açık bir siparişe hâlâ satır eklenebiliyor; bu durumda
         /// ApplyCampaignDiscounts'u çağırmak DiscountCannotBeChangedAfterPayment fırlatıp
         /// AddLineAsync/VoidLineAsync/... akışlarını KIRARDI - bu yüzden burada ÖNCEDEN guard'lanır.
@@ -406,13 +406,13 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-183 - seçili modifier opsiyonlarını ürüne atanmış AKTİF gruplara/opsiyonlara
+        /// Seçili modifier opsiyonlarını ürüne atanmış AKTİF gruplara/opsiyonlara
         /// göre doğrular (listede KOPYA varsa/zorunlu grup atlanmışsa/single-select grupta birden fazla seçim varsa/
         /// opsiyon bu ürüne ait değilse ya da BU ŞUBEDE satışa açık değilse hata) ve Name+ExtraCharge'ı
         /// O ANDAKİ değerlerinden DONDURUP OrderLineModifierSelection listesi olarak döner (UnitPrice/
         /// UnitCost/TaxRate ile AYNI freeze-at-add-time deseni).
         ///
-        /// bkz. REST-183b - ExtraCharge ve satış uygunluğu artık ModifierOption'ın kendi alanı DEĞİL,
+        /// ExtraCharge ve satış uygunluğu ModifierOption'ın kendi alanı DEĞİL,
         /// ŞUBEYE ÖZEL (ModifierOptionOrganizationUnit) - GetProductCostAsync İLE AYNI şekilde ambient
         /// OU filtresi devre dışı bırakılıp organizationUnitId AÇIKÇA sorguya verilir.
         /// </summary>
@@ -564,15 +564,14 @@ namespace Restaurant.Order.Services
         #region Satır yaşam döngüsü (REST-104/119/192/193/194)
 
         /// <summary>
-        /// Seçili satırları Mutfakta'ya alır; FiredAt damgasını Order kendisi atar (bkz. REST-104
-        /// sorumluluk dağılımı - Order, Inventory'nin stok düşümünün gerçekten başarılı olup
+        /// Seçili satırları Mutfakta'ya alır; FiredAt damgasını Order kendisi atar (Order,
+        /// Inventory'nin stok düşümünün gerçekten başarılı olup
         /// olmadığını bilemeyeceğinden, damga "mutfağa gönderildi" anlamına gelir, "stok düşüldü"
         /// anlamına gelmez). Geriye dönen liste, OrderAppService'in OrderLineFiredEto yayınlaması
         /// için kullanılır.
         ///
-        /// bkz. REST-210 - mutfağa geçiş asıl stok hareketini TETİKLEYEN adım olduğundan guard
-        /// burada da uygulanır (bu yüzden metot async'e çevrildi - tek çağıran yer
-        /// OrderAppService.FireLinesAsync).
+        /// Mutfağa geçiş stok hareketini TETİKLEYEN adım olduğundan şube dondurma guard'ı burada da
+        /// uygulanır (tek çağıran yer OrderAppService.FireLinesAsync).
         /// </summary>
         public virtual async Task<IReadOnlyList<OrderLine>> FireLinesAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
@@ -609,15 +608,14 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-200/201: mutfak gerektirmeyen satırları doğrudan Teslim'e geçirir. Hangi
+        /// Mutfak gerektirmeyen satırları doğrudan Teslim'e geçirir. Hangi
         /// ürünlerin bu yola girebileceğinin (StockMode) doğrulanması OrderAppService'te (cross-module)
         /// yapılır - bu metod çağrıldığında zaten doğrulanmış olduğunu varsayar. Geriye dönen liste,
         /// OrderAppService'in OrderLineDeliveredEto yayınlaması için kullanılır.
         ///
-        /// bkz. REST-210 - mutfaksız ürünler için bu, FireLinesAsync'in TAM fonksiyonel eşdeğeri
-        /// (stok hareketini tetikleyen adım burası) - aynı guard, aynı gerekçeyle uygulanır. Guard
-        /// olmadan Order satırı "Teslim Edildi" işaretlerdi ama Inventory'nin event handler'ı
-        /// REST-209 guard'ına takılıp stok hiç düşmezdi - sessiz bir tutarsızlık.
+        /// Mutfaksız ürünler için FireLinesAsync'in eşdeğeridir (stok hareketini bu adım tetikler),
+        /// aynı guard uygulanır. Guard olmasaydı satır "Teslim Edildi" olur ama Inventory'nin
+        /// handler'ı dondurma guard'ına takılıp stok düşmezdi - sessiz bir tutarsızlık.
         /// </summary>
         public virtual async Task<IReadOnlyList<OrderLine>> DeliverLinesDirectlyAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
@@ -680,15 +678,9 @@ namespace Restaurant.Order.Services
         #endregion
 
         /// <summary>
-        /// bkz. REST-294 / REST-308 - sipariş numarasını şube + terminal + gün sayacından üretir.
-        ///
-        /// Önceki uygulama 4 haneli RASTGELE bir son ek kullanıyordu ve numarada saat bileşeni
-        /// yoktu; bir şubenin o günkü tüm siparişleri 65.536'lık tek havuzu paylaşıyordu. Doğum
-        /// günü paradoksu gereği günde 200 siparişte çakışma olasılığı %26'ya çıkıyor, çakışma
-        /// anında unique index ihlali fırlıyor ve <b>sipariş hiç açılamıyordu</b> (REST-308).
-        ///
-        /// Sayaç deterministik olduğu için çakışma artık imkânsızdır — olasılık düşürülmedi,
-        /// ortadan kaldırıldı.
+        /// Sipariş numarasını şube + terminal + gün sayacından üretir. Sayaç deterministik olduğu için
+        /// çakışma imkânsızdır; rastgele son ek doğum günü paradoksu yüzünden günde 200 siparişte %26
+        /// olasılıkla çakışır ve unique index ihlaliyle siparişi açtırmazdı.
         /// </summary>
         public virtual async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {

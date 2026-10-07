@@ -21,7 +21,7 @@ namespace Restaurant.Order.Dtos
         /// <summary>ServiceType enum değeri (DineIn=1, Takeaway=2, PickUp=3).</summary>
         public int ServiceType { get; set; }
 
-        /// <summary>SalesChannel enum değeri (InStore=1, Phone=2, OnlinePlatform=3) - bkz. REST-180.</summary>
+        /// <summary>SalesChannel enum değeri (InStore=1, Phone=2, OnlinePlatform=3).</summary>
         public int SalesChannel { get; set; }
 
         public Guid? TableId { get; set; }

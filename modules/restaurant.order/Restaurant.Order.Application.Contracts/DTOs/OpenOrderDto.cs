@@ -3,8 +3,8 @@ using System;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-221 kabul kriteri - "hangi masalarda açık adisyon var, ne kadar süredir açık, tutarı
-    /// ne". Gün sonu (REST-219) ve tam sayım (REST-208/215) "gün kapatılamıyor" uyarısında müdürün
+    /// "Hangi masalarda açık adisyon var, ne kadar süredir açık, tutarı ne". Gün sonu ve tam sayımın
+    /// "gün kapatılamıyor" uyarısında müdürün
     /// bakacağı liste budur.
     /// </summary>
     public class OpenOrderDto

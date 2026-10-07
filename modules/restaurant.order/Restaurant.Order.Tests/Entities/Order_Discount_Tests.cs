@@ -172,7 +172,7 @@ public class Order_Discount_Tests
         var order = CreateOrderWithLines(60m, 40m);
 
         order.ApplyDiscount(10m);
-        order.ApplyDiscount(20m); // aynı sipariş üzerinde YENİDEN hesaplama (bkz. REST-185 senaryosu)
+        order.ApplyDiscount(20m); // aynı sipariş üzerinde YENİDEN hesaplama (kampanya motoru böyle çağırır)
 
         var lines = order.Lines.ToList();
         lines[0].DiscountAmount.ShouldBe(12m); // 60/100 * 20

@@ -54,8 +54,7 @@ public class OrderAppService_Authorization_Tests
     [InlineData(nameof(OrderAppService.CloseAsync), OrderPermissions.Orders.Close)]
     [InlineData(nameof(OrderAppService.CancelAsync), OrderPermissions.Orders.Cancel)]
     [InlineData(nameof(OrderAppService.TransferOwnershipAsync), OrderPermissions.Orders.TransferOwnership)]
-    // bkz. REST-264 - GetOpenOrderCountAsync'in önceden [Authorize] YOKTU (OrderController'ın
-    // open-count endpoint'i de korumasızdı); OrderOpenOrderCountProvider'a delege edilirken eklendi.
+    // GetOpenOrderCountAsync de korunur; yoksa OrderController'ın open-count ucu izinsiz kalırdı.
     [InlineData(nameof(OrderAppService.GetOpenOrderCountAsync), OrderPermissions.Orders.View)]
     public void OrderAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
@@ -73,7 +72,7 @@ public class OrderAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-215 sonrası refactor - REST-219→229 arasında IOrderAppService'e biriken raporlama uç noktaları OrderReportAppService'e taşındı; bu sınıf o taşınan metotların [Authorize] denetimini üstlenir.</summary>
+/// <summary>OrderReportAppService'teki raporlama metotlarının [Authorize] denetimi.</summary>
 public class OrderReportAppService_Authorization_Tests
 {
     [Theory]
@@ -84,9 +83,8 @@ public class OrderReportAppService_Authorization_Tests
     [InlineData(nameof(OrderReportAppService.GetReportDetailAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetOpenOrdersAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.ExportOrderReportAsync), OrderPermissions.Orders.ViewOrderReport)]
-    // bkz. REST-219/222/224/229 + REST-263 - bu 4 metodun ["cross-module ham veri kaynağı"]
-    // [Authorize] EKSİĞİ canlıda doğrulanan gerçek bir yetkilendirme açığıydı (OrderReportController
-    // üzerinden HTTP'den hiçbir izin kontrolü olmadan erişilebiliyordu) - bu regresyon testi olmasaydı sessizce tekrar açılabilirdi.
+    // Bu 4 metot cross-module ham veri kaynağıdır; [Authorize] eksik olursa OrderReportController
+    // üzerinden HTTP'den izin kontrolü olmadan erişilir.
     [InlineData(nameof(OrderReportAppService.GetBusinessDaySalesSummaryAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetBusinessDayLineSalesAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetHourlyDensityFactsAsync), OrderPermissions.Orders.ViewOrderReport)]

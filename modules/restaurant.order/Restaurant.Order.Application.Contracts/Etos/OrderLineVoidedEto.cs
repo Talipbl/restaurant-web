@@ -3,11 +3,11 @@ using System;
 namespace Restaurant.Order.Etos
 {
     /// <summary>
-    /// Bir sipariş satırı İkram veya Zayi olarak işaretlendiğinde yayınlanır (bkz. REST-130/137).
+    /// Bir sipariş satırı İkram veya Zayi olarak işaretlendiğinde yayınlanır.
     /// İptal (Void - mutfağa hiç gitmemiş satır) için YAYINLANMAZ, çünkü o durumda hiç stok
     /// hareketi olmamıştır - Inventory'nin tepki vermesi gereken bir şey yoktur.
-    /// Type=Comp iken Inventory tarafında no-op (stok geri alınmaz, bkz. REST-193); Type=Waste
-    /// iken ilgili Sale hareketi ters kayıt çiftiyle nötralize edilir (bkz. REST-137).
+    /// Type=Comp iken Inventory tarafında no-op (stok geri alınmaz); Type=Waste
+    /// iken ilgili Sale hareketi ters kayıt çiftiyle nötralize edilir.
     /// </summary>
     public class OrderLineVoidedEto
     {

@@ -12,7 +12,7 @@ namespace Restaurant.Order.Dtos
     /// </summary>
     public class BusinessDaySalesSummaryDto
     {
-        /// <summary>KDV DAHİL brüt ciro (indirimden ÖNCE) - bkz. REST-181, UnitPrice her zaman KDV dahildir.</summary>
+        /// <summary>KDV DAHİL brüt ciro (indirimden ÖNCE) - UnitPrice her zaman KDV dahildir.</summary>
         public decimal GrossRevenue { get; set; }
 
         public decimal VatAmount { get; set; }
@@ -33,7 +33,7 @@ namespace Restaurant.Order.Dtos
         /// <summary>İndirim SONRASI, KDV DAHİL net ciro - "ortalama adisyon tutarı" bu üzerinden hesaplanır.</summary>
         public decimal NetRevenueAfterDiscount { get; set; }
 
-        /// <summary>bkz. REST-219 kuralı - tutarlar KDV HARİÇ net ciro üzerinden raporlanır (asıl gösterge).</summary>
+        /// <summary>Tutarlar KDV HARİÇ net ciro üzerinden raporlanır (asıl gösterge).</summary>
         public decimal NetRevenueExcludingVat { get; set; }
 
         /// <summary>Kapanmış (Status=Closed) sipariş sayısı - iptal edilenler DAHİL DEĞİL.</summary>

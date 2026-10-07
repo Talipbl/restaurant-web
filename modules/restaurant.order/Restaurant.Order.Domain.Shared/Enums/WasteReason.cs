@@ -1,7 +1,7 @@
 namespace Restaurant.Order
 {
     /// <summary>
-    /// Zayi (Waste) işaretlemesinde zorunlu sebep (bkz. REST-111/194). Other seçilirse
+    /// Zayi (Waste) işaretlemesinde zorunlu sebep. Other seçilirse
     /// OrderLine.WasteReasonNote serbest metin alanı da zorunlu hale gelir.
     /// </summary>
     public enum WasteReason

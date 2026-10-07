@@ -238,7 +238,7 @@ public static class OrderDbContextModelCreatingExtensions
             });
 
             /* ========================================
-             * Payments: normal one-to-many (REST-217 - artık [Owned] DEĞİL, bkz. Payment sınıf
+             * Payments: normal one-to-many ([Owned] DEĞİL, bkz. Payment sınıf
              * üstü açıklaması). IOrderDbContext'te BİLİNÇLİ olarak DbSet<Payment> YOK; yalnızca
              * OrderEntityFrameworkCoreModule'de manuel IReadOnlyRepository<Payment, Guid> olarak
              * kaydedilir.
@@ -345,16 +345,13 @@ public static class OrderDbContextModelCreatingExtensions
              * INDEXES
              * ======================================== */
 
-            // bkz. REST-294 - şube + TERMİNAL + gün başına tek sayaç satırı. Terminal boyutu
-            // eklenmeseydi kutudaki iki terminal aynı sayaç satırı için yarışırdı; ayrı satır,
-            // yarışı ortadan kaldırır.
+            // Şube + TERMİNAL + gün başına tek sayaç satırı; terminal boyutu olmasaydı kutudaki iki
+            // terminal aynı satır için yarışırdı.
             //
-            // HasFilter(null) ŞART: EF, nullable bir kolon unique index'e girdiğinde varsayılan
-            // olarak "[TerminalId] IS NOT NULL" filtresi üretir. O filtreyle BULUT satırları
-            // (TerminalId = null) benzersizlik korumasının DIŞINDA kalır ve aynı şube/gün için
-            // birden çok sayaç satırı oluşabilirdi — yani REST-308 bulut tarafında açık kalırdı.
-            // SQL Server unique index'te NULL'ları birbirine eşit sayar; filtre kaldırılınca
-            // (şube, null, gün) için de tek satır garantisi doğar.
+            // HasFilter(null) ŞART: EF nullable kolonlu unique index'e "[TerminalId] IS NOT NULL"
+            // filtresi ekler ve bulut satırları (TerminalId = null) korumasız kalır
+            // (docs/pitfalls.md → "EF Core, DbContext ve migration"). SQL Server NULL'ları eşit
+            // sayar; filtre kalkınca (şube, null, gün) için de tek satır garanti olur.
             b.HasIndex(x => new { x.OrganizationUnitId, x.TerminalId, x.SequenceDate })
                 .IsUnique()
                 .HasFilter(null)

@@ -25,9 +25,8 @@ namespace Restaurant.Order.Tests.ApplicationServices;
 /// <summary>
 /// OrderAppService'in satır yaşam döngüsü Etos'larını (OrderLineFiredEto/OrderLineVoidedEto/
 /// OrderCancelledEto) gerçekten yayınladığını ve bu yayınlamanın onUnitOfWorkComplete:false ile
-/// SENKRON olduğunu (UOW commit'ini beklemeden hemen dispatch edildiğini) doğrular (bkz.
-/// REST-103/104/130/137). Close() artık hiçbir event yayınlamaz - stok düşümü mutfağa gönderme
-/// anında (Fire) zaten yapılmış olur.
+/// SENKRON olduğunu (UOW commit'ini beklemeden hemen dispatch edildiğini) doğrular. Close() event
+/// yayınlamaz: stok düşümü mutfağa gönderme anında (Fire) yapılmıştır.
 /// </summary>
 public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
 {
@@ -59,7 +58,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         return await _organizationUnitRepository.InsertAsync(branch, autoSave: true);
     }
 
-    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; Order.AddLine artık bir ProductVariantId bekler.</summary>
+    /// <summary>Product fiyatsız şemsiye kayıttır; Order.AddLine bir ProductVariantId bekler.</summary>
     private async Task<Guid> CreateProductAsync(ProductStockMode stockMode = ProductStockMode.Recipe)
     {
         var product = new Product(
@@ -298,8 +297,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
 
     /// <summary>
     /// onUnitOfWorkComplete:false ile event, ambient UOW commit olmadan (hatta hiç edilmese bile)
-    /// SENKRON dispatch edilir - REST-103'ün asıl kanıtladığı davranış budur. Eski (default:true)
-    /// davranışta event, uow.CompleteAsync() çağrılana kadar kuyrukta beklerdi.
+    /// SENKRON dispatch edilir. Varsayılan (true) değerde event uow.CompleteAsync()'e kadar beklerdi.
     /// </summary>
     [Fact]
     public async Task Event_Should_Be_Published_Synchronously_Before_UnitOfWork_Completes()
@@ -331,25 +329,14 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-103/131'in çekirdek iddiası: "Handler hata fırlatırsa satır geçişi de geri alınır."
-    /// Bunun GEREK koşulu, handler'ın fırlattığı istisnanın FireLinesAsync'e kadar SIZMASIDIR -
-    /// sızmazsa ambient UOW sorunsuz commit olur ve geri alma hiç tetiklenmez. Bu test tam olarak
-    /// bunu, GERÇEK OrderLineFiredEventHandler'ı (mock değil - OrderTestsModule artık Inventory.
-    /// Application/EntityFrameworkCore + Recipe.EntityFrameworkCore'a da bağımlı) yetersiz stokla
-    /// tetikleyerek kanıtlıyor.
+    /// "Handler hata fırlatırsa satır geçişi de geri alınır" iddiasının GEREK koşulu: handler'ın
+    /// istisnası FireLinesAsync'e kadar SIZMALI, yoksa ambient UOW commit olur. Test bunu GERÇEK
+    /// OrderLineFiredEventHandler'ı yetersiz stokla tetikleyerek kanıtlar.
     ///
-    /// ⚠️ KAPSAM SINIRI: Bu test yalnızca istisnanın yukarı sızdığını doğrular - satırın DB'de
-    /// gerçekten "Yeni" durumuna geri döndüğünü DOĞRULAMAZ. Bu modül (Order.Tests) - tıpkı
-    /// Inventory/Recipe/Shared.Tests gibi - aynı SQLite bağlantısını paylaşan birden fazla
-    /// DbContext (Order/Inventory/Recipe/Shared/Product) içerdiğinden, SqliteConnection iç içe
-    /// transaction desteklemediği için TransactionBehavior=Disabled ile çalışıyor (bkz.
-    /// ConfigureDatabaseTransactions - AddAlwaysDisableUnitOfWorkTransaction manuel açılan UOW'lar
-    /// için de bunu zorluyor). Bu yüzden DB-seviyesi geri alma burada TEKNİK OLARAK test
-    /// edilemiyor. Production'da (Restaurant.Web) Order ve Inventory TEK bir WebDbContext ve
-    /// dolayısıyla TEK bir gerçek DB transaction'ı paylaştığından bu kısıt geçerli değildir; ancak
-    /// bunu otomatik testle kanıtlamak, gerçek bir ilişkisel DB test container'ı veya tüm
-    /// modülleri WebDbContext gibi birleştiren ayrı bir entegrasyon test host'u gerektirir - bu
-    /// oturumun kapsamı dışında bırakıldı.
+    /// ⚠️ KAPSAM SINIRI: satırın DB'de "Yeni"ye döndüğü DOĞRULANMAZ. Test host'u SQLite'ı birden çok
+    /// DbContext'le paylaşır ve transaction kapalıdır (<c>docs/pitfalls.md</c> → "İş birimi,
+    /// transaction ve arka plan işleri"). Production'da Order ve Inventory tek WebDbContext ve tek
+    /// transaction paylaşır; bunu kanıtlamak gerçek bir ilişkisel DB'li entegrasyon host'u ister.
     /// </summary>
     [Fact]
     public async Task FireLinesAsync_Should_Propagate_Exception_When_Inventory_Handler_Fails()

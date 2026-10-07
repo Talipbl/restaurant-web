@@ -14,16 +14,10 @@ namespace Restaurant.Order;
 /// (<c>/api/order/orders</c>), masaların OKUNMASI ve aktarılan geçmişin raporları.
 ///
 /// <para>
-/// Neden ayrı bir proje (bkz. REST-325, emsal <c>SharedBranchBoxHttpApiModule</c>): kutu
-/// <c>OrderHttpApiModule</c>'ü bütün olarak referanslarken masa TANIMLAMA uçları
-/// (<c>POST/PUT/DELETE /api/order/tables</c>) de şube LAN'ına açılıyordu. Masa bulut
-/// otoritesindeki katalog verisidir ve kutuya katalog snapshot'ıyla iner; kutuda açılan bir masa
-/// buluta hiç gitmez, üstelik bir sonraki snapshot onu ezer.
-/// </para>
-///
-/// <para>
-/// <b>Bu projeye controller eklemek, o uç noktayı ŞUBE LAN'INA AÇMAK demektir.</b> Yönetim uç
-/// noktaları <c>Restaurant.Order.HttpApi</c>'de kalır.
+/// Neden ayrı bir proje (emsal <c>SharedBranchBoxHttpApiModule</c>): <c>OrderHttpApiModule</c>'ü
+/// referanslamak masa TANIMLAMA uçlarını (<c>POST/PUT/DELETE /api/order/tables</c>) şube LAN'ına
+/// açardı. Masa bulut otoritesindeki katalog verisidir; kutuda açılan masa buluta gitmez ve sonraki
+/// snapshot onu ezer. <b>Bu projeye controller eklemek, o ucu ŞUBE LAN'INA AÇMAK demektir.</b>
 /// </para>
 /// </summary>
 [DependsOn(
@@ -51,7 +45,7 @@ public class OrderBranchBoxHttpApiModule : AbpModule
 
         // Tek-yazar ihlali bir yetki sorunu değil ÇAKIŞMADIR; istemci yeniden denemez, sahibi
         // olan tarafa yönlendirir. Eşleme kutuda da geçerli olmak zorunda: 409'u üreten
-        // OrderController artık bu projede.
+        // OrderController bu projededir.
         Configure<AbpExceptionHttpStatusCodeOptions>(options =>
         {
             options.Map(OrderErrorCodes.OrderWriteAuthorityMismatch, HttpStatusCode.Conflict);

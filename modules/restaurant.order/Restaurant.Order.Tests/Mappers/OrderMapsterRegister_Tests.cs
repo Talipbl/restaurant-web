@@ -9,7 +9,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Mappers;
 
 /// <summary>
-/// OrderAppService artık DTO'ları elle değil ObjectMapper/Mapster üzerinden üretiyor
+/// OrderAppService DTO'ları elle değil ObjectMapper/Mapster üzerinden üretir
 /// (bkz. OrderMapsterRegister). Burada asıl risk taşıyan iki nokta doğrulanıyor: enum Status'un
 /// int'e dönüşümü ve Lines koleksiyonundaki nullable UnitCost'un (0 ile karışmadan) doğru
 /// taşınması - ikisi de convention-based eşlemeye bırakılmayıp derleme zamanında değil çalışma
