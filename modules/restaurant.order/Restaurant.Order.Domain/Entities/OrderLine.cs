@@ -259,8 +259,7 @@ namespace Restaurant.Order.Entities
         }
 
         /// <summary>
-        /// Mutfakta/Hazır/Teslim -> Zayi. Sebep zorunlu; Diğer seçilirse serbest metin de zorunlu
-        /// .
+        /// Mutfakta/Hazır/Teslim -> Zayi. Sebep zorunlu; Diğer seçilirse serbest metin de zorunlu.
         /// </summary>
         internal void MarkWaste(WasteReason reason, string? note)
         {

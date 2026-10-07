@@ -61,7 +61,7 @@ public class WebRateLimitPolicy_Tests
     /// <summary>
     /// KARAKTERİZASYON: bu test önek LİSTESİNİ sabitler, gerçek rotaları değil. Listedeki
     /// "/api/product" ve "/api/recipe" önekleri segment sınırı yüzünden gerçek rotalarla
-    /// ("api/products", "api/recipes") eşleşmez; onlar ve başka uçlar bugün kotasızdır (tam liste:
+    /// ("api/products", "api/recipes") eşleşmez; onlar ve başka uçlar kotasızdır (tam liste:
     /// docs/security.md "Input and output"). Bu bilinen ayrı bir açıktır; burada bilerek "doğru
     /// davranış" diye sabitlenmedi.
     /// </summary>

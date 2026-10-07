@@ -22,7 +22,7 @@
     <PackageReference Include="Volo.Abp.FeatureManagement.Domain" Version="10.0.*" />
     <!-- IdentityUser'ın rol ve şube atamaları OwnsMany DEĞİL, ayrı navigasyon;
          EF onları kendiliğinden getirmiyor ve Include gerekiyor. Katalog tarafında bu ihtiyaç
-         yoktu çünkü oradaki koleksiyonlar kökün parçası olarak map'lenmiş. -->
+         yok, çünkü oradaki koleksiyonlar kökün parçası olarak map'lenmiş. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
     <!-- Başlangıç paketinin chunk'ları BlobStoring'de durur; manifest satırı
          yalnız özet ve sayı taşır. -->

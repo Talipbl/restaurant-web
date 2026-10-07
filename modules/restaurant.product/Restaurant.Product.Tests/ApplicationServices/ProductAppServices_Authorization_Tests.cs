@@ -9,15 +9,10 @@ using Xunit;
 namespace Restaurant.Products.Tests.ApplicationServices;
 
 /// <summary>
-/// ProductPermissions içinde Products/ProductCategories için Create/Update/Delete izinleri
-/// tanımlı, ancak ProductsAppService ve ProductCategoryAppService'teki mutasyon metotlarının
-/// büyük kısmında [Authorize] hiç uygulanmamış durumda (tek istisna: ProductCategoryAppService.CreateAsync).
-/// Bu testler izin tanımlarının gerçekten AppService metotlarına bağlandığını doğruluyor.
-/// Activate/Deactivate için ayrı bir izin tanımlanmadığından, konvansiyon olarak
-/// "Update" izniyle korunmaları bekleniyor.
-///
-/// Şu anki kodda bu testlerin çoğu FAIL verir; bu, önceki kod incelemesinde tespit edilen
-/// "yetkilendirme neredeyse hiç uygulanmamış" bulgusunu somutlaştırıyor.
+/// ProductPermissions içindeki Products/ProductCategories Create/Update/Delete izinlerinin
+/// ProductsAppService ve ProductCategoryAppService'in mutasyon metotlarına [Authorize] ile
+/// bağlandığını doğrular. Activate/Deactivate için ayrı izin tanımlı değil; konvansiyon gereği
+/// "Update" izniyle korunurlar.
 /// </summary>
 public class ProductAppServices_Authorization_Tests
 {

@@ -47,7 +47,7 @@ public class OrganizationUnitContextAppService_Tests : SharedIntegrationTestBase
     public async Task Should_Persist_Current_OrganizationUnit_Setting_When_Accessible_To_User()
     {
         // Not: kurulum (OU oluşturma + kullanıcıyı üye yapma) AYRI bir WithUnitOfWorkAsync'te commit
-        // ediliyor. OrganizationUnitScopeProvider artık erişilebilir OU listesini TAZE bir
+        // ediliyor. OrganizationUnitScopeProvider erişilebilir OU listesini TAZE bir
         // IServiceScopeFactory scope'unda (dolayısıyla ayrı bir DbContext/transaction'da) yüklüyor;
         // aynı (henüz commit edilmemiş) transaction içindeki üyelik değişikliği bu yeni scope'a
         // görünmez olurdu - production'da bu senaryo zaten iki ayrı istek arasında gerçekleşir.

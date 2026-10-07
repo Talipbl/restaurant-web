@@ -55,11 +55,10 @@ public sealed class BranchBoxIdentityStore_Tests : IDisposable
     }
 
     /// <summary>
-    /// <b>Regresyon.</b> Aktivasyon bekleme bayrağı dosyada saklanmıyordu; her
-    /// okuma <c>false</c> dönüyordu. Görünür iki sonucu vardı: kurulum ekranı hiç açılmıyor
-    /// (satış ekranı aktarım bitmeden geliyor) ve <c>BootstrapOrchestrator</c> aktarımı hiç
-    /// başlatmıyordu — kutu sonsuza dek "aktivasyon bekliyorum ama indirmiyorum" hâlinde
-    /// kalıyordu. Hata sessizdi: yazma başarıyla dönüyor, değer sessizce düşüyordu.
+    /// Aktivasyon bekleme bayrağı dosyada saklanmalı. Saklanmazsa her okuma <c>false</c> döner:
+    /// kurulum ekranı hiç açılmaz (satış ekranı aktarım bitmeden gelir) ve
+    /// <c>BootstrapOrchestrator</c> aktarımı hiç başlatmaz — kutu sonsuza dek "aktivasyon
+    /// bekliyorum ama indirmiyorum" hâlinde kalır. Hata sessizdir: yazma başarıyla döner, değer düşer.
     /// </summary>
     [Fact]
     public async Task Activation_Pending_Should_Survive_Reopen()

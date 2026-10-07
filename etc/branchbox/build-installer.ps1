@@ -123,7 +123,7 @@ $calisma = Join-Path ([System.IO.Path]::GetTempPath()) ("branchbox-installer-" +
 $derlemeCiktisi = Join-Path $calisma "derleme"
 $paketKoku = Join-Path $calisma $paketAdi
 try {
-    # --- [2/4] Sürüm paketi: bugünkü üretim hattı aynen (UI kutu build'i, self-contained yayın, imza).
+    # --- [2/4] Sürüm paketi: sürüm üretim hattının aynısı (UI kutu build'i, self-contained yayın, imza).
     Write-KurulumAdimi -No 2 -Toplam $toplam -Baslik "Sürüm paketi derleniyor (UI, kutu, updater, bootstrapper, agent; birkaç dakika sürer)"
     $derlemeParametreleri = @{
         Version          = $surum

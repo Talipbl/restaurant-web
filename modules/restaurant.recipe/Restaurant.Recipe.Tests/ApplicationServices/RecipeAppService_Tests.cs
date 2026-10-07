@@ -212,7 +212,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// Madde 1: Karışık para birimi kontrolü bir maliyet hesaplama kuralı - reçete oluşturmayı
+    /// Karışık para birimi kontrolü bir maliyet hesaplama kuralı - reçete oluşturmayı
     /// engellemez, yalnızca CalculateCostAsync sırasında tetiklenir.
     /// </summary>
     [Fact]
@@ -714,7 +714,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             dto.OrganizationUnitIds.ShouldBe(new List<Guid> { branch.Id });
 
-            // Reçete oluşturma hâlâ maliyet hesaplamıyor/yazmıyor (bkz. Madde 1).
+            // Reçete oluşturma maliyet hesaplamaz/yazmaz; maliyet CalculateCostAsync ile hesaplanır.
             var cost = await GetProductCostAsync(product.Id, branch.Id);
             cost.ShouldBeNull();
 

@@ -161,7 +161,7 @@ public static class SyncErrorCodes
 
     /// <summary>
     /// Ready kapısı: kimlik kanalı (kullanıcı, rol, izin, şube ağacı, PIN) tam snapshot'ı
-    /// bitirmedi. Bu bölümler pakete girmez, ama kutuya ulaşmaları zorunludur (karar b).
+    /// bitirmedi. Bu bölümler pakete girmez, ama kutuya ulaşmaları zorunludur.
     /// </summary>
     public const string BootstrapIdentityIncomplete = "Sync:Bootstrap:IdentityIncomplete";
 

@@ -30,12 +30,10 @@ public class SharedAspNetCoreModule : AbpModule
     /// Oturum kilidi claim'ini üreten katkı sağlayıcı burada kaydedilir.
     ///
     /// <para>
-    /// Kayıt önceden yalnızca bulut host'undaydı. Ara katmanı kutuya taşımak tek başına
-    /// YETMİYORDU: kutu <c>UseDynamicClaims()</c> çağırıyor ama katkı sağlayıcı kayıtlı
-    /// olmadığı için claim hiç oluşmuyor ve <see cref="Middlewares.SessionLockEnforcementMiddleware"/>
-    /// sessizce etkisiz kalıyordu — kilitli kullanıcı kutuda her yere erişebiliyordu. Testte
-    /// korumalı uç 423 yerine 204 dönünce görüldü. Zorlamayla onu besleyen claim'in aynı yerde
-    /// durması, ikisinin bir daha ayrışmamasını sağlıyor.
+    /// Ara katman tek başına yetmez: katkı sağlayıcı kayıtlı değilse <c>UseDynamicClaims()</c>
+    /// çağrılsa da claim oluşmaz ve <see cref="Middlewares.SessionLockEnforcementMiddleware"/>
+    /// sessizce etkisiz kalır — kilitli kullanıcı her yere erişir (korumalı uç 423 yerine 204
+    /// döner). Zorlama ile onu besleyen claim bu yüzden aynı modülde, iki host için birlikte kaydedilir.
     /// </para>
     /// </summary>
     public override void ConfigureServices(ServiceConfigurationContext context)

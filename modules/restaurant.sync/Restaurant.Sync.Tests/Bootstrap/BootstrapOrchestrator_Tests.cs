@@ -80,7 +80,7 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
      * ======================================== */
 
     /// <summary>
-    /// Kimlik pakete girmez (karar b). Başarılı bir kimlik turu BİTMİŞ bir snapshot demek
+    /// Kimlik pakete girmez. Başarılı bir kimlik turu BİTMİŞ bir snapshot demek
     /// değildir: tur sayfa sınırına takılmış olabilir. Orkestratör snapshot'ın sonuna gelene
     /// kadar koşturmalı, yoksa kutu "veri tamam" görünürken kimse giriş yapamaz.
     /// </summary>

@@ -8,10 +8,10 @@ namespace Restaurant.BranchBox.Tests;
 /// Kod yazılmadan da geçerli olan iki kabul kriterini BAĞLAYAN testler.
 ///
 /// <para>
-/// Kutu bugün zaten tenant resolver zinciri taşımıyor ve kendi Data Protection anahtarlarını
-/// kullanıyor; yani iki kriter de fiilen karşılanıyordu ama hiçbir test onları tutmuyordu.
-/// Test yoksa garanti de yok: birisi ileride kutuya <c>UseMultiTenancy()</c> eklediğinde ya da
-/// anahtarları bulutla paylaştırdığında hiçbir şey kırılmaz, sızıntı sessizce açılır.
+/// Kutu tenant resolver zinciri taşımaz ve kendi Data Protection anahtarlarını kullanır; iki
+/// kriter bu yüzden ayrı kod gerektirmez. Testler bu durumu sabitler: kutuya
+/// <c>UseMultiTenancy()</c> eklenirse ya da anahtarlar bulutla paylaştırılırsa başka hiçbir şey
+/// kırılmaz, sızıntı sessizce açılır.
 /// </para>
 /// </summary>
 public class BranchBoxTenantAndCookieIsolation_Tests : BranchBoxIntegrationTestBase

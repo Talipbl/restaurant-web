@@ -77,7 +77,7 @@ namespace Restaurant.Sync.Dtos
 
         /// <summary>
         /// Kimlik kanalı tam snapshot'ı bitirdi mi (sayfa sınırına takılmadan). Kullanıcı, rol,
-        /// izin, şube ağacı ve PIN pakete girmez, bu kanalla gelir (karar b).
+        /// izin, şube ağacı ve PIN pakete girmez, bu kanalla gelir.
         /// </summary>
         public bool IsIdentityComplete { get; set; }
 

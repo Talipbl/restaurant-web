@@ -29,7 +29,7 @@ public class Program
         // LAN sertifikası. Kestrel'e sabit bir sertifika VERİLMEZ; her TLS el
         // sıkışmasında dosyaya bakan bir seçici verilir. Sertifika bulutta yenilenip kutuya dosya
         // olarak indiği için, sabit sertifika yenilemenin ancak servis yeniden başlatılınca
-        // etkili olması demekti — şube gece yarısı yeniden başlatılmaz.
+        // etkili olması demek olurdu — şube gece yarısı yeniden başlatılmaz.
         var certificateProvider = ConfigureLanCertificate(builder);
 
         // Kutu, oturum açmış bir kullanıcı olmadan çalışmak zorundadır: şube bilgisayarı açıldığında

@@ -49,7 +49,7 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
 
     /// <summary>
     /// Kimlik kanalı bitmeden kutu Ready olamaz: kullanıcı, rol, izin ve PIN pakete girmiyor
-    /// (karar b), ama kutuya ulaşmaları zorunlu.
+    /// ama kutuya ulaşmaları zorunlu.
     /// </summary>
     [Fact]
     public async Task Incomplete_identity_channel_should_fail_the_box()

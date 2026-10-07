@@ -11,8 +11,7 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Kampanyaların POS yüzeyi (yalnız okuma). Yönetim fiilleri
-    /// <c>CampaignAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır
-    /// .
+    /// <c>CampaignAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]

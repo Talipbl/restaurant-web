@@ -77,8 +77,8 @@ public class BranchBoxHeartbeatCollector_Tests : BranchBoxIntegrationTestBase
     }
 
     /// <summary>
-    /// Başarısız koşunun maskelenmiş kodu buluta gider — bulut bugün kutunun yeniden denerken
-    /// takılıp takılmadığını başka hiçbir kanaldan göremiyor.
+    /// Başarısız koşunun maskelenmiş kodu buluta gider; bulut, kutunun yeniden denerken
+    /// takılıp takılmadığını başka hiçbir kanaldan göremez.
     /// </summary>
     [Fact]
     public async Task Collect_Should_Report_Masked_Failure_Code()

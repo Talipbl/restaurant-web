@@ -10,11 +10,10 @@ namespace Restaurant.Shared.Controllers
 {
     /// <summary>
     /// PIN'in şube kutusunda yayınlanan yüzeyi: yalnız DURUM sorgusu. Mutasyon fiilleri
-    /// <c>UserPinAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır
-    /// .
+    /// <c>UserPinAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır.
     ///
     /// <para>
-    /// Sınıf artık <c>IUserPinAppService</c>'i uygulamıyor: arayüz yüzeyin tamamını tarif ediyor,
+    /// Sınıf <c>IUserPinAppService</c>'i uygulamaz: arayüz yüzeyin tamamını tarif ediyor,
     /// bu controller ise bilinçli olarak onun bir alt kümesini yayınlıyor.
     /// </para>
     /// </summary>

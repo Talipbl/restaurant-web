@@ -679,10 +679,9 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     #region Bilinen hatalar (RED - şu anki kodda başarısız olması beklenir)
 
     /// <summary>
-    /// CreateIngredientDto.WastePercentage [Range(0, 100)] ile 100 dahil kabul ediyor, ancak
-    /// Ingredient.SetWasteRate wasteRate &gt;= 100 durumunda yakalanmamış bir ArgumentException
-    /// fırlatıyor (temiz bir BusinessException yerine) - istemciye 500 olarak yansır.
-    /// Bu test şu anki kodda BAŞARISIZ olması beklenir.
+    /// CreateIngredientDto.WastePercentage [Range(0, 100)] ile 100'ü kabul eder; reddi
+    /// Ingredient.SetWasteRate verir. Ret BusinessException olmalı: başka bir istisna istemciye
+    /// 500 olarak yansır.
     /// </summary>
     [Fact]
     public async Task Should_Throw_BusinessException_Not_Unhandled_Exception_When_WastePercentage_Is_100()
@@ -703,11 +702,9 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// IngredientAppService.CreateAsync hiçbir yerde ingredient.OrganizationUnitId set etmiyor
-    /// (ICurrentOrganizationUnit enjekte edilmemiş); oluşturulan tüm ingredient'lar Guid.Empty
-    /// OU ile kaydediliyor. Bu, WebDbContext'teki OU filtresi devredeyken ingredient'ların
-    /// hiçbir şubede görünmemesine yol açar.
-    /// Bu test şu anki kodda BAŞARISIZ olması beklenir.
+    /// IngredientAppService.CreateAsync stok kaydının OrganizationUnitId'sini o anki şubeden
+    /// almalı. Guid.Empty ile kaydedilen malzeme, WebDbContext'teki OU filtresi devredeyken
+    /// hiçbir şubede görünmez.
     /// </summary>
     [Fact]
     public async Task Should_Set_OrganizationUnitId_From_Current_Organization_Unit_On_Create()

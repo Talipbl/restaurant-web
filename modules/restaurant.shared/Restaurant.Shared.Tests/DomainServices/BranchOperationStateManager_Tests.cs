@@ -123,8 +123,8 @@ public class BranchOperationStateManager_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// Enum bugün tek değerli (StockCount); ileride eklenecek sebebi (bakım/geçici kapanış) taklit
-    /// etmek için tanımsız bir değer kullanılıyor - asıl korunan senaryo bu: başka bir akışın
+    /// Enum'ın StockCount dışındaki bir sebebini (ör. bakım/geçici kapanış) taklit etmek için
+    /// tanımsız bir değer kullanılıyor - asıl korunan senaryo bu: başka bir akışın
     /// koyduğu dondurmayı sayım onayı sessizce kaldırmamalı.
     /// </summary>
     [Fact]

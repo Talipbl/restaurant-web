@@ -50,7 +50,7 @@ public class BootstrapSyncOptions
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Kimlik kanalının bitmesi için azami tur. Kimlik pakete girmez (karar b); aktarımın
+    /// Kimlik kanalının bitmesi için azami tur. Kimlik pakete girmez; aktarımın
     /// "tamam" sayılması kimlik snapshot'ının SONUNA gelmesine bağlı ve her tur sayfa sınırı
     /// kadar ilerler. Sonsuz döngüye karşı üst sınır.
     /// </summary>

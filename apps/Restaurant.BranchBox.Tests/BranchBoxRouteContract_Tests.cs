@@ -131,9 +131,9 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
         InventoryOperationalWrites.Select(x => new object[] { x.Template, x.Method });
 
     /// <summary>
-    /// Tamamı buluta ait kaynaklar kutuda hiç map'lenmez — okuma dahil. Bunlar için beyaz liste
-    /// zaten sessizdi (hiçbir öneki yoktu), yani tek koruma "map'lenmiş ama 404" idi; artık
-    /// controller kutunun sürecine hiç girmiyor.
+    /// Tamamı buluta ait kaynaklar kutuda hiç map'lenmez — okuma dahil; controller kutunun
+    /// sürecine hiç girmez. Beyaz listede bu kaynakların öneki yoktur, bu yüzden liste tek
+    /// başına koruma sağlamaz.
     /// </summary>
     [Fact]
     public void BranchBox_Should_Not_Publish_Cloud_Only_Resources_At_All()

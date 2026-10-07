@@ -59,7 +59,7 @@ public abstract class BranchOwnedAggregateRoot<TKey> : FullAuditedAggregateRoot<
 
     /// <summary>
     /// Sahipliği buluta geri bırakır. Yalnızca aggregate kapandıktan SONRA çağrılabilir
-    /// (<see cref="IsOwnershipReleasable"/>) ve bugün yalnızca senkron uygulayıcısı çağırır —
+    /// (<see cref="IsOwnershipReleasable"/>) ve yalnızca senkron uygulayıcısı çağırır —
     /// açık bir vardiyanın sahipliğini bırakmak, kutu hâlâ ona yazarken buluta yazma izni
     /// vermek demek olurdu.
     /// </summary>

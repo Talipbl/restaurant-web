@@ -110,10 +110,10 @@ namespace Restaurant.Sync.Application.Services
                 }
 
                 // Seviye AÇIKÇA Connectable: kimlik snapshot'ı aktivasyondan
-                // ÖNCE gelir (karar b — kullanıcı/rol/izin pakete girmez, kendi kanalıyla taşınır)
-                // ve bootstrap orkestratörü onu paketten önce sonuna kadar koşturur. Varsayılan
-                // (Active) seviyesiyle kanal, tam da ihtiyaç duyulduğu anda reddediliyordu: kutu
-                // o sırada tanım gereği Enrolled/Syncing'dir.
+                // ÖNCE gelir (kullanıcı/rol/izin pakete girmez, kendi kanalıyla taşınır) ve
+                // bootstrap orkestratörü onu paketten önce sonuna kadar koşturur. Varsayılan
+                // (Active) seviyesi kanalı tam da ihtiyaç duyulduğu anda reddeder: kutu o sırada
+                // tanım gereği Enrolled/Syncing'dir.
                 if (!await _boxManager.ValidateCredentialAsync(
                         input.BoxId, input.Credential, BranchBoxAccessLevel.Connectable))
                 {
