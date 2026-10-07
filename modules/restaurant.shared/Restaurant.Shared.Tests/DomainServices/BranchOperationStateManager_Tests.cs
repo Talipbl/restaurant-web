@@ -244,7 +244,7 @@ public class BranchOperationStateManager_Tests : SharedIntegrationTestBase
 
             exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
 
-            // bkz. REST-209 - "hangi şube, hangi sayım, kim ne zaman başlattı" kabul kriteri
+            // "hangi şube, hangi sayım, kim ne zaman başlattı" kabul kriteri
             exception.Data["FrozenReferenceId"].ShouldBe(referenceId);
             exception.Data["FrozenByUserId"].ShouldBe(frozenByUserId);
             exception.Data["FrozenAt"].ShouldNotBeNull();

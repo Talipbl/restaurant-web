@@ -13,7 +13,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - yapılandırma snapshot'ını buluttan HTTP ile çeker.
+    /// Yapılandırma snapshot'ını buluttan HTTP ile çeker.
     ///
     /// Katalog istemcisiyle aynı sözleşme: <b>POST</b> (sır gövdede gider, query string'e
     /// konmaz) ve kullanıcı oturumu YOK (çalınan bir kutuda parola materyali bulunmaz).

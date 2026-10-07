@@ -10,7 +10,7 @@ namespace Restaurant.Order.Dtos
 
         public decimal TotalAmount { get; set; }
 
-        /// <summary>bkz. REST-181 - Lines.Sum(TaxAmount); TotalAmount BRÜT kalmaya devam eder.</summary>
+        /// <summary>Lines.Sum(TaxAmount); TotalAmount BRÜT kalmaya devam eder.</summary>
         public decimal TotalTaxAmount { get; set; }
 
         /// <summary>

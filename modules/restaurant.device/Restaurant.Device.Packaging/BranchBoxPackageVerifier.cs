@@ -10,7 +10,7 @@ public interface IBranchBoxPackageVerifier
 }
 
 /// <summary>
-/// bkz. REST-331 - bulut, host'un yüklediği paketi diske yazmadan updater'la AYNI kurallarla
+/// Bulut, host'un yüklediği paketi diske yazmadan updater'la AYNI kurallarla
 /// doğrular. Akış aranabilir (seekable) olmalı; ZIP içindekiler dizinden okunur.
 /// </summary>
 public interface IBranchBoxPackageStreamVerifier

@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-261 - InventoryPermissionDefinitionProvider/ProcurementPermissionDefinitionProvider'daki
+/// InventoryPermissionDefinitionProvider/ProcurementPermissionDefinitionProvider'daki
 /// RequireFeatures bağının fiilen çalıştığını doğrular: iznin kendisi feature kapalıyken devre dışı
 /// kalıyor mu (ABP dokümantasyonu bunu garanti etmiyor, tek tek her izne uygulanmış olmalı).
 /// </summary>

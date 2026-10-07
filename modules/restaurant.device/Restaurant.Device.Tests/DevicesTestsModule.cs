@@ -29,7 +29,7 @@ namespace Restaurant.Devices.Tests;
 
 [DependsOn(
     typeof(DevicesApplicationModule),
-    // bkz. REST-330 - route sözleşme testleri fiilî route tablosunu okur; uygulama parçası
+    // Route sözleşme testleri fiilî route tablosunu okur; uygulama parçası
     // kaydı bu modülün PreConfigureServices'inde (yoksa uçlar test host'unda hiç görünmez).
     typeof(DevicesHttpApiModule),
     typeof(DevicesBranchBoxModule),
@@ -62,7 +62,7 @@ public class DevicesTestsModule : AbpModule
     private SqliteConnection? _keepAliveConnection;
 
     /// <summary>
-    /// bkz. REST-331 - release paketlerinin blob'ları ve paket doğrulama anahtarları için uygulama
+    /// Release paketlerinin blob'ları ve paket doğrulama anahtarları için uygulama
     /// başına geçici klasör. Testler anahtarı <see cref="BranchBoxReleaseOptions.SigningKeysPath"/>
     /// altına kendileri yazar.
     /// </summary>
@@ -118,7 +118,7 @@ public class DevicesTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-310 - worker'ın kapsamı testte de yapılandırmadan gelir; kutu host'unda bunu
+    /// Worker'ın kapsamı testte de yapılandırmadan gelir; kutu host'unda bunu
     /// <c>BranchBoxModule</c> yapar.
     ///
     /// <see cref="DeviceCommandWorker"/> BİLEREK kaydedilmez: arka planda dönen bir döngü,

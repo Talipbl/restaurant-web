@@ -9,7 +9,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-204 - Order.ApplyDiscount'un pro-rata dağıtımını, yuvarlama artığı kuralını,
+/// Order.ApplyDiscount'un pro-rata dağıtımını, yuvarlama artığı kuralını,
 /// TotalAmount değişmezini, Comp/Waste/Void sonrası DiscountAmount'ın korunduğunu ve ödeme
 /// başladıktan sonra kilitlendiğini doğruluyor - DB gerektirmiyor (bkz. Order_Payment_Tests.cs
 /// ile aynı desen).

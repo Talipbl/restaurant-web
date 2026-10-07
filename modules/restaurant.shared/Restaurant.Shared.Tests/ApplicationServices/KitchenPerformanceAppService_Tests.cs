@@ -17,7 +17,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-229 - mutfak hazırlık süresi raporu: genel/departman/varyant/saat kırılımı ve eşik aşımı işaretlemesi.</summary>
+/// <summary>Mutfak hazırlık süresi raporu: genel/departman/varyant/saat kırılımı ve eşik aşımı işaretlemesi.</summary>
 public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
 {
     private readonly IKitchenPerformanceAppService _kitchenPerformanceAppService;
@@ -35,7 +35,7 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
         _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
-    /// <summary>bkz. SalesReportAppService_Tests.GetAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled İLE AYNI gerekçe (bkz. REST-263).</summary>
+    /// <summary>bkz. SalesReportAppService_Tests.GetAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled İLE AYNI gerekçe.</summary>
     [Fact]
     public async Task GetAsync_Should_Throw_ReportRequiresDisabledModule_When_Order_Feature_Disabled()
     {
@@ -87,7 +87,7 @@ public class KitchenPerformanceAppService_Tests : SharedIntegrationTestBase
         var departmentId = Guid.NewGuid();
 
         _fakeDepartmentAppService.SetVariantDepartment(variantA, departmentId, "Mutfak");
-        // bkz. REST-218 - departman atanmamış varyant senaryosu, variantB için BİLEREK set edilmiyor.
+        // Departman atanmamış varyant senaryosu, variantB için BİLEREK set edilmiyor.
 
         _fakeOrderReportAppService.SetKitchenPerformanceFacts(ouId, from, to, new KitchenPerformanceFactsDto
         {

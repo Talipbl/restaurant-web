@@ -114,7 +114,7 @@ namespace Restaurant.Shared.Organizations
             var businessDay = new BusinessDay(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, businessDate, now, openedByUserId);
             if (Sync.ReplayContext.Operation != null) businessDay.CreationTime = now;
 
-            // bkz. REST-295 - günü açan otorite sahibi olur; kutuda açılan gün buluttan kapatılamaz.
+            // Günü açan otorite sahibi olur; kutuda açılan gün buluttan kapatılamaz.
             await _writeGuard.AcquireIfBranchAuthorityAsync(businessDay, organizationUnitId, now);
 
             await _businessDayRepository.InsertAsync(businessDay, autoSave: true);
@@ -160,7 +160,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. REST-295 - kapanmış günün sahipliğini buluta geri bırakır. HTTP yüzeyine açılmaz:
+        /// Kapanmış günün sahipliğini buluta geri bırakır. HTTP yüzeyine açılmaz:
         /// senkron uygulayıcısı, kapanış replay'iyle AYNI Unit of Work içinde çağırır. Ayrı bir
         /// işlemde çağrılsaydı, sahiplik bırakılmış ama kapanış henüz buluta ulaşmamış bir aralık
         /// doğar ve merkez eksik veriyle düzeltme yapabilirdi.

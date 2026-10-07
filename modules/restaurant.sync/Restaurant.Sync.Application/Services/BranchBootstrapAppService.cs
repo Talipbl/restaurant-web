@@ -21,7 +21,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-319 - başlangıç paketinin bulut ucu. İş kuralları
+    /// Başlangıç paketinin bulut ucu. İş kuralları
     /// <see cref="BranchBootstrapPackageBuilder"/> ve <see cref="BootstrapCutoverPreconditionChecker"/>
     /// içinde; bu servis ince kalır.
     /// </summary>
@@ -67,7 +67,7 @@ namespace Restaurant.Sync.Application.Services
          * ======================================== */
 
         /// <summary>
-        /// bkz. REST-321 - yarıda kalan geçişten çıkış. <see cref="DevicesPermissions.BranchBoxes.AbortCutover"/>
+        /// Yarıda kalan geçişten çıkış. <see cref="DevicesPermissions.BranchBoxes.AbortCutover"/>
         /// ile korunuyor ve bu izin bilinçli olarak <c>Activate</c>'ten AYRI: geçişi başlatamayan
         /// bir kiracı bile kendi dükkânını yeniden açabilmelidir, aksi hâlde kilitli kalma süresi
         /// host'un müsaitliğine bağlanırdı.
@@ -150,7 +150,7 @@ namespace Restaurant.Sync.Application.Services
         }
 
         /// <summary>
-        /// bkz. REST-319 - Ready kapısı. Kutunun raporu manifestle ve kapsam kayıt defteriyle
+        /// Ready kapısı. Kutunun raporu manifestle ve kapsam kayıt defteriyle
         /// karşılaştırılır; kutunun "hazırım" demesi tek başına hiçbir şey ifade etmez.
         ///
         /// <para>

@@ -52,7 +52,6 @@ public class ProductAppServices_Authorization_Tests
         AssertMethodIsAuthorized(typeof(ProductSettingsAppService), methodName, expectedPolicy);
     }
 
-    /// <summary>bkz. REST-218</summary>
     [Theory]
     [InlineData(nameof(DepartmentAppService.CreateAsync), ProductPermissions.Departments.Create)]
     [InlineData(nameof(DepartmentAppService.UpdateAsync), ProductPermissions.Departments.Update)]

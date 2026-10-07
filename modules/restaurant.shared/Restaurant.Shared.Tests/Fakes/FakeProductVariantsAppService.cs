@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Restaurant.Shared.Tests.Fakes
 {
-    /// <summary>bkz. REST-222 - FakeDepartmentAppService İLE AYNI desen/gerekçe. Yalnızca GetComponentsAsync (kombo bileşen dağılımı) anlamlıdır.</summary>
+    /// <summary>FakeDepartmentAppService İLE AYNI desen/gerekçe. Yalnızca GetComponentsAsync (kombo bileşen dağılımı) anlamlıdır.</summary>
     public class FakeProductVariantsAppService : IProductVariantsAppService
     {
         private readonly Dictionary<Guid, List<ProductComponentDto>> _componentsByCompositeVariant = new();

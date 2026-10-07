@@ -13,7 +13,7 @@ public static class WebPermissions
     }
 
     /// <summary>
-    /// bkz. REST-268 - kiracının ilk giriş davetini yeniden üretme/gönderme. Host-only:
+    /// Kiracının ilk giriş davetini yeniden üretme/gönderme. Host-only:
     /// bu izin bir kiracıya verilebilseydi, o kiracı kendi hesabına sınırsız yeni giriş linki
     /// üretebilirdi.
     /// </summary>

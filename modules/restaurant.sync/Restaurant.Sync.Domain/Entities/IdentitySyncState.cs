@@ -7,7 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-297 - kutunun kimlik senkron durumu. Şube başına TEK satır.
+    /// Kutunun kimlik senkron durumu. Şube başına TEK satır.
     ///
     /// <para>
     /// Katalog durumundan (<see cref="CatalogSyncState"/>) AYRI tutulur, aynı satıra bir kanal

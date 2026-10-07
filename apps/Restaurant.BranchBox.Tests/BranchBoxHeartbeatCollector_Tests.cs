@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-320 - kutunun buluta bildirdiği aktarım telemetrisi.
+/// Kutunun buluta bildirdiği aktarım telemetrisi.
 ///
 /// <para>
 /// Test <b>entegrasyon</b> olmak zorunda: doğrulanan asıl şey, heartbeat'in arka plan

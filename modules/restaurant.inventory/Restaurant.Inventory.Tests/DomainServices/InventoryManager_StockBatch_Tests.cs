@@ -14,7 +14,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-176 - parti/lot takibi ve SKT. FEFO tüketim sırası, çoklu partiye bölünme, izlenmeyen
+/// Parti/lot takibi ve SKT. FEFO tüketim sırası, çoklu partiye bölünme, izlenmeyen
 /// kova (parti bilgisi olmayan stok) ve otomatik zayi'ye dönüşüm (süresi geçen parti) davranışlarını
 /// doğrular; ayrıca her senaryodan sonra SUM(StockBatch.Quantity) == Ingredient.CurrentStock
 /// değişmezinin korunduğunu (tutarlılık testi - ticket'ın açıkça istediği).

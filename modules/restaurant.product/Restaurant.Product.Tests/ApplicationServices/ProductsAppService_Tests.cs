@@ -1157,7 +1157,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-200: link her zaman tek kalemlidir - hedef tanım için tanımsız bir birim kabul edilemez.</summary>
+    /// <summary>Link her zaman tek kalemlidir - hedef tanım için tanımsız bir birim kabul edilemez.</summary>
     [Fact]
     public async Task Should_Reject_DirectStockLink_When_UnitCode_Incompatible()
     {

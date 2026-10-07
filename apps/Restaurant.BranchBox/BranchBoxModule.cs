@@ -303,7 +303,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHttpClient(HttpIdentitySyncClient.HttpClientName);
         context.Services.AddHostedService<IdentitySyncWorker>();
 
-        // bkz. REST-326 - sürekli yapılandırma kanalı. Katalog/kimlikle aynı kalıp; kanalın
+        // Sürekli yapılandırma kanalı. Katalog/kimlikle aynı kalıp; kanalın
         // AÇIK olup olmadığına bulut karar verir (SyncSettings.ConfigurationSyncEnabled),
         // kutu her hâlükârda yoklar.
         context.Services.Configure<ConfigurationSyncOptions>(configurationOptions =>
@@ -318,7 +318,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHttpClient(HttpConfigurationSyncClient.HttpClientName);
         context.Services.AddHostedService<ConfigurationSyncWorker>();
 
-        // bkz. REST-327 - hammadde tanımı ve reçete ailelerinin sürekli tam aynası.
+        // Hammadde tanımı ve reçete ailelerinin sürekli tam aynası.
         context.Services.Configure<DefinitionSyncOptions>(definitionOptions =>
         {
             configuration.GetSection(DefinitionSyncOptions.SectionName).Bind(definitionOptions);

@@ -9,7 +9,7 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - kanal projeksiyonunu mevcut kutuların düz heartbeat alanlarından doldurur.
+    /// Kanal projeksiyonunu mevcut kutuların düz heartbeat alanlarından doldurur.
     ///
     /// <para>
     /// <b>İdempotent:</b> kanal satırı olan kutuya dokunmaz, yani seed tekrar çalıştırılınca

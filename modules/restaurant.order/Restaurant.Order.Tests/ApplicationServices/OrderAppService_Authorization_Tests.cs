@@ -76,9 +76,7 @@ public class OrderAppService_Authorization_Tests
 public class OrderReportAppService_Authorization_Tests
 {
     [Theory]
-    // bkz. REST-185
     [InlineData(nameof(OrderReportAppService.GetDiscountMarginReportAsync), OrderPermissions.Orders.ViewDiscountMarginReport)]
-    // bkz. REST-221
     [InlineData(nameof(OrderReportAppService.GetOrderReportListAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetReportDetailAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetOpenOrdersAsync), OrderPermissions.Orders.ViewOrderReport)]
@@ -89,19 +87,14 @@ public class OrderReportAppService_Authorization_Tests
     [InlineData(nameof(OrderReportAppService.GetBusinessDayLineSalesAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetHourlyDensityFactsAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetKitchenPerformanceFactsAsync), OrderPermissions.Orders.ViewOrderReport)]
-    // bkz. REST-228
     [InlineData(nameof(OrderReportAppService.GetCampaignUsageReportAsync), OrderPermissions.Orders.ViewCampaignUsageReport)]
     [InlineData(nameof(OrderReportAppService.ExportCampaignUsageReportAsync), OrderPermissions.Orders.ViewCampaignUsageReport)]
-    // bkz. REST-225
     [InlineData(nameof(OrderReportAppService.GetVoidCompWasteReportAsync), OrderPermissions.Orders.ViewVoidCompWasteReport)]
     [InlineData(nameof(OrderReportAppService.ExportVoidCompWasteReportAsync), OrderPermissions.Orders.ViewVoidCompWasteReport)]
-    // bkz. REST-226
     [InlineData(nameof(OrderReportAppService.GetTableTurnoverReportAsync), OrderPermissions.Orders.ViewTableTurnoverReport)]
     [InlineData(nameof(OrderReportAppService.ExportTableTurnoverReportAsync), OrderPermissions.Orders.ViewTableTurnoverReport)]
-    // bkz. REST-227
     [InlineData(nameof(OrderReportAppService.GetTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
     [InlineData(nameof(OrderReportAppService.ExportTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
-    // bkz. REST-223
     [InlineData(nameof(OrderReportAppService.GetStaffPerformanceReportAsync), OrderPermissions.Orders.ViewStaffPerformanceReport)]
     [InlineData(nameof(OrderReportAppService.ExportStaffPerformanceReportAsync), OrderPermissions.Orders.ViewStaffPerformanceReport)]
     public void OrderReportAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)

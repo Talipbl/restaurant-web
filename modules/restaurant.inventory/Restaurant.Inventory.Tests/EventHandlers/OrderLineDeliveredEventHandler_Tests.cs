@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.EventHandlers;
 
 /// <summary>
-/// bkz. REST-200/201: "kolayı mutfağa gönderemem" - mutfak gerektirmeyen (StockMode≠Recipe)
+/// "kolayı mutfağa gönderemem" - mutfak gerektirmeyen (StockMode≠Recipe)
 /// ürünler mutfak atlanarak doğrudan Teslim'e geçtiğinde de stoktan düşmeli. Bu handler,
 /// OrderLineFiredEventHandler ile AYNI OrderLineStockConsumptionService'i paylaştığından (bkz. o
 /// servisin ve OrderLineFiredEventHandler_Tests'in kapsamlı testleri), burada yalnızca "olay

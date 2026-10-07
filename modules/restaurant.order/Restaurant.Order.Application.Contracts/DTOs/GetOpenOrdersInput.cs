@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Order.Dtos
 {
-    /// <summary>bkz. REST-221 - açık adisyon listesi; ANLIK görünüm olduğundan (bkz. Jira) tarih aralığı YOKTUR.</summary>
+    /// <summary>Açık adisyon listesi; ANLIK görünüm olduğundan (bkz. Jira) tarih aralığı YOKTUR.</summary>
     public class GetOpenOrdersInput
     {
         public Guid? OrganizationUnitId { get; set; }

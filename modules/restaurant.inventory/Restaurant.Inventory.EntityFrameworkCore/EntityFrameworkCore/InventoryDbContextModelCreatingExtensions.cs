@@ -35,7 +35,7 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.Description)
                 .HasMaxLength(IngredientConsts.MaxDescriptionLength);
 
-            // bkz. REST-179 - AllergenTags bitmask, nutrisyon "per base unit" (UnitCost ile aynı hassasiyet).
+            // AllergenTags bitmask, nutrisyon "per base unit" (UnitCost ile aynı hassasiyet).
             b.Property(x => x.AllergenTags)
                 .HasDefaultValue(AllergenType.None);
 
@@ -248,7 +248,7 @@ public static class InventoryDbContextModelCreatingExtensions
 
             // StockTransaction -> Ingredient (many-to-one)
             //
-            // bkz. REST-320 - ters navigasyon AÇIKÇA veriliyor. Parametresiz WithMany() "ters
+            // Ters navigasyon AÇIKÇA veriliyor. Parametresiz WithMany() "ters
             // navigasyon yok" demek; Ingredient.StockTransactions koleksiyonu o zaman İKİNCİ bir
             // ilişki olarak keşfediliyor ve EF modele gölge bir IngredientId1 yabancı anahtarı
             // ekliyordu. Kolonu hiçbir migration üretmediği için model ile şema ayrışıyor:
@@ -280,7 +280,7 @@ public static class InventoryDbContextModelCreatingExtensions
             b.HasIndex(x => x.OrderLineId)
                 .HasDatabaseName("IX_StockTransactions_OrderLineId");
 
-            // Bir partiye ait tüm hareketleri bulmak için (bkz. REST-176)
+            // Bir partiye ait tüm hareketleri bulmak için
             b.HasIndex(x => x.BatchId)
                 .HasDatabaseName("IX_StockTransactions_BatchId");
 
@@ -596,7 +596,7 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(18, 2)
                     .IsRequired();
 
-                // bkz. REST-158 - mal kabul edilen miktarın satır bazında takibi. Quantity ile
+                // Mal kabul edilen miktarın satır bazında takibi. Quantity ile
                 // aynı hassasiyette (18,4) olmalı, aksi halde varsayılan (18,2) hassasiyet
                 // RemainingQuantity karşılaştırmalarında sessiz yuvarlama hatasına yol açar.
                 line.Property(x => x.ReceivedQuantity)
@@ -725,7 +725,7 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(9, 2)
                     .IsRequired(false);
 
-                // bkz. REST-176 - opsiyonel parti no/SKT (InventoryManager.AddStockAsync'e geçirilir).
+                // Opsiyonel parti no/SKT (InventoryManager.AddStockAsync'e geçirilir).
                 line.Property(x => x.BatchNumber)
                     .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
                     .IsRequired(false);
@@ -915,7 +915,7 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.ApprovedAt)
                 .IsRequired(false);
 
-            // bkz. REST-208 - private property, EF Core'a string-tabanlı Property() ile mapleniyor
+            // Private property, EF Core'a string-tabanlı Property() ile mapleniyor
             // (ConfigureByConvention yalnızca public property'leri otomatik yakalar). Yalnızca kısmi
             // sayımda dolu; sorgulanmaz, tek okuyucusu StockCountAppService.StartAsync.
             b.Property<string>("ScopeIngredientIdsCsv")
@@ -1087,7 +1087,7 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .HasDefaultValue(0);
 
-                // bkz. REST-176 - StockBatchAllocationSnapshot listesinin JSON serileştirmesi
+                // StockBatchAllocationSnapshot listesinin JSON serileştirmesi
                 // (SourceBatchAllocations, [NotMapped] olduğundan burada haritalanmaz). Açık bir
                 // HasColumnType VERİLMEZ - "nvarchar(max)" SQL Server'a özgüdür ve SQLite (test
                 // host'u) bunu "(max)" kısmında sözdizimi hatasıyla reddeder; sınırsız uzunluk

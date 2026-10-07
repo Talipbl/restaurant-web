@@ -10,7 +10,7 @@ namespace Restaurant.Shared.Entities
     /// <summary>
     /// Kasiyerin açtığı ve kapattığı nakit oturumunu temsil eder. Açılışta kasada fiilen bulunan nakit miktarı (OpeningFloat) kaydedilir. Kapanışta kasada fiilen sayılan nakit (CountedCash) ile beklenen nakit (ExpectedCash) karşılaştırılır ve fark (Difference) hesaplanır. Bu fark, kasa açığı veya fazlasını gösterir.
     ///
-    /// bkz. REST-295 - kasa oturumu ŞUBE-YAZARLI bir aggregate'tir. Oturumu açan otorite dışında
+    /// Kasa oturumu ŞUBE-YAZARLI bir aggregate'tir. Oturumu açan otorite dışında
     /// kimse ona yazamaz: kutuda açılmış bir oturumu buluttan kapatmak, kasa farkının (Difference)
     /// iki farklı ExpectedCash hesabıyla iki kez yazılması demek olurdu.
     /// </summary>

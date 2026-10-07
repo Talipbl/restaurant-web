@@ -12,10 +12,10 @@ public interface ISyncDbContext : IEfCoreDbContext
 
     DbSet<IdentitySyncState> IdentitySyncStates { get; }
 
-    /// <summary>bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
+    /// <summary>Yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
     DbSet<ConfigurationSyncState> ConfigurationSyncStates { get; }
 
-    /// <summary>bkz. REST-327 - reçete/tanım kanalının kutu tarafı durumu.</summary>
+    /// <summary>Reçete/tanım kanalının kutu tarafı durumu.</summary>
     DbSet<DefinitionSyncState> DefinitionSyncStates { get; }
 
     DbSet<SyncCommand> SyncCommands { get; }
@@ -29,12 +29,12 @@ public interface ISyncDbContext : IEfCoreDbContext
     DbSet<SyncChangeFeedInbox> SyncChangeFeedInboxes { get; }
     DbSet<SyncException> SyncExceptions { get; }
 
-    /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>
+    /// <summary>Üretilmiş başlangıç paketlerinin manifestleri.</summary>
     DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; }
 
-    /// <summary>bkz. REST-322 - kiracının verdiği cutover onayı.</summary>
+    /// <summary>Kiracının verdiği cutover onayı.</summary>
     DbSet<BranchBoxCutoverAuthorization> BranchBoxCutoverAuthorizations { get; }
 
-    /// <summary>bkz. REST-319 - kutunun paket uygulama koşuları; bulutta boş kalır.</summary>
+    /// <summary>Kutunun paket uygulama koşuları; bulutta boş kalır.</summary>
     DbSet<BootstrapRun> BootstrapRuns { get; }
 }

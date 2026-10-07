@@ -11,7 +11,7 @@ using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bir entity tipinin yaşadığı <see cref="DbContext"/>'i bulur.
+/// Bir entity tipinin yaşadığı <see cref="DbContext"/>'i bulur.
 ///
 /// <para>
 /// Bulutta ve kutuda bütün modül context'leri <c>WebDbContext</c>'e yönlendirilir; test

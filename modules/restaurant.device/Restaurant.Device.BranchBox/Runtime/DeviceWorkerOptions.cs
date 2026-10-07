@@ -3,7 +3,7 @@ using System;
 namespace Restaurant.Devices.Runtime
 {
     /// <summary>
-    /// bkz. REST-310 - worker'ın çalışma zamanı ayarları.
+    /// Worker'ın çalışma zamanı ayarları.
     ///
     /// Kiracı ve şube burada duruyor çünkü worker bir HTTP isteğinin içinde koşmaz:
     /// <c>SiteScopeMiddleware</c> kapsamı istek başına sabitler, worker'ın böyle bir isteği

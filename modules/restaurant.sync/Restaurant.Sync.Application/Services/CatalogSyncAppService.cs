@@ -148,7 +148,7 @@ namespace Restaurant.Sync.Application.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                // bkz. REST-331 - seviye AÇIKÇA Connectable: katalog pakete girmez ve bootstrap
+                // Seviye AÇIKÇA Connectable: katalog pakete girmez ve bootstrap
                 // orkestratörü onu Ready'den ÖNCE sonuna kadar koşturur (kimlik kanalıyla aynı
                 // sebep, bkz. IdentitySyncAppService). Varsayılan (Active) seviyesiyle Enrolled
                 // kutu kataloğu hiç alamıyor, bulut da Sync:Bootstrap:CatalogIncomplete diyerek

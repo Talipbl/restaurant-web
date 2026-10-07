@@ -109,7 +109,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /* ========================================
-         * KUTU GEÇİŞ KİLİDİ (bkz. REST-319)
+         * KUTU GEÇİŞ KİLİDİ
          * ======================================== */
 
         /// <summary>
@@ -157,7 +157,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /* ========================================
-         * ŞUBENİN SAHİBİ ve KURTARMA (bkz. REST-321)
+         * ŞUBENİN SAHİBİ ve KURTARMA
          * ======================================== */
 
         /// <summary>

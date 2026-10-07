@@ -113,7 +113,7 @@ namespace Restaurant.Sync.Application.Services
                 {
                     var snapshot = await BuildSnapshotAsync(box.TenantId, box.OrganizationUnitId, input.KnownHash);
 
-                    // bkz. REST-330 - sunulan özet kanalın HEDEFİdir. Kutunun "elimde şu var"
+                    // Sunulan özet kanalın HEDEFİdir. Kutunun "elimde şu var"
                     // dediği özet ancak bununla karşılaştırılınca anlam kazanır; hedefi kutudan
                     // almak, geride kalmış bir kutunun kendini güncel ilan etmesine izin verirdi.
                     if (snapshot.IsEnabled)

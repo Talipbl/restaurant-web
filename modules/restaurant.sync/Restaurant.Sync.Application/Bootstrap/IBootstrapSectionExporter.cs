@@ -5,7 +5,7 @@ using Volo.Abp.BlobStoring;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - başlangıç paketinin chunk'larının durduğu blob container'ı.
+/// Başlangıç paketinin chunk'larının durduğu blob container'ı.
 ///
 /// <para>
 /// Paket veritabanı satırında DEĞİL burada durur: bir yıllık sipariş ve stok geçmişi tek bir
@@ -18,7 +18,7 @@ public class BootstrapPackageContainer
 }
 
 /// <summary>
-/// bkz. REST-319 - bir bölümü üreten sağlayıcı. Her bölüm kendi sorgusunu ve kapsam filtresini
+/// Bir bölümü üreten sağlayıcı. Her bölüm kendi sorgusunu ve kapsam filtresini
 /// bilir; motor yalnız sırayı, sıkıştırmayı, özetlemeyi ve chunk'lamayı yapar.
 ///
 /// <para>
@@ -41,7 +41,7 @@ public interface IBootstrapSectionExporter
 }
 
 /// <summary>
-/// bkz. REST-319 - bir bölüm üretilirken geçerli olan kapsam ve zaman sınırları.
+/// Bir bölüm üretilirken geçerli olan kapsam ve zaman sınırları.
 /// </summary>
 public sealed record BootstrapExportContext(
     Guid PackageId,
@@ -52,7 +52,7 @@ public sealed record BootstrapExportContext(
     DateTime? HistoryCutoffUtc);
 
 /// <summary>
-/// bkz. REST-319 - bir bölümün ham (sıkıştırılmamış) içeriği ve kayıt sayısı.
+/// Bir bölümün ham (sıkıştırılmamış) içeriği ve kayıt sayısı.
 ///
 /// <para>
 /// Sayı, içerikten türetilmez ve türetilmemelidir: kutu bu sayıyı uyguladığı satır sayısıyla

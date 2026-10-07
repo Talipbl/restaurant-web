@@ -11,7 +11,7 @@ using Volo.Abp.DependencyInjection;
 
 namespace Restaurant.Sync.Runtime
 {
-    /// <summary>bkz. REST-297 - kimlik snapshot'ını buluttan çeker.</summary>
+    /// <summary>Kimlik snapshot'ını buluttan çeker.</summary>
     public interface IIdentitySyncClient
     {
         Task<IdentitySnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken = default);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Restaurant.Sync.Configuration
 {
     /// <summary>
-    /// bkz. REST-326 - yapılandırma kanalının iki tarafın da paylaştığı sabitleri.
+    /// Yapılandırma kanalının iki tarafın da paylaştığı sabitleri.
     ///
     /// <para>
     /// Domain.Shared'de durmalarının sebebi somut: kapsam listesi hem BULUTTA (hangi satırlar

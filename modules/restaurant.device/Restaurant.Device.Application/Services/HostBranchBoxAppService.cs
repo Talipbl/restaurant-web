@@ -177,7 +177,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-319/321/322 - şubenin yazma otoritesini kutuya devreder.
+        /// Şubenin yazma otoritesini kutuya devreder.
         ///
         /// <para>
         /// Aktivasyonun kendisi <see cref="BranchBoxManager"/>'da; <b>kiracı onayının
@@ -195,7 +195,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-321 - acil iptal: onaysız müdahale, ayrı izin, zorunlu gerekçe. Şubeyi
+        /// Acil iptal: onaysız müdahale, ayrı izin, zorunlu gerekçe. Şubeyi
         /// kurtarma bekler hâle getirir ama <b>tek başına şubeyi durdurmaz</b>.
         /// </summary>
         [Authorize(Policy = DevicesPermissions.HostBranchBoxes.EmergencyRevoke)]
@@ -217,7 +217,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi; reddedilen
+        /// Şubenin sahipliğini değiştiren operasyonların izi; reddedilen
         /// denemeler dâhil.
         /// </summary>
         [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Default)]

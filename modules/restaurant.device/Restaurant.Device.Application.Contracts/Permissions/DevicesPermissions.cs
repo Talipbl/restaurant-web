@@ -28,7 +28,7 @@ public static class DevicesPermissions
         public const string Default = GroupName + ".BranchBoxes";
 
         /// <summary>
-        /// bkz. REST-322 - şubesi için cutover onayı verme.
+        /// Şubesi için cutover onayı verme.
         ///
         /// <para>
         /// İzin kiracı genelinde tanımlıdır ama <b>şube kapsamı ayrıca sorulur</b>
@@ -43,7 +43,7 @@ public static class DevicesPermissions
         public const string RevokeCutoverApproval = Default + ".RevokeCutoverApproval";
 
         /// <summary>
-        /// bkz. REST-321 - hazırlanmış ama tamamlanmamış geçişi iptal etme.
+        /// Hazırlanmış ama tamamlanmamış geçişi iptal etme.
         ///
         /// <para>
         /// Kiracıda da host'ta da (<see cref="HostBranchBoxes.AbortCutover"/>) var ve bu
@@ -71,7 +71,7 @@ public static class DevicesPermissions
         public const string ManageCredentials = Default + ".ManageCredentials";
 
         /// <summary>
-        /// bkz. REST-322 - başlangıç paketi üretme. <see cref="Activate"/>'ten ayrı çünkü
+        /// Başlangıç paketi üretme. <see cref="Activate"/>'ten ayrı çünkü
         /// üretim şube yazmalarını KAPATIR; ikisi aynı ağırlıkta ama aynı eylem değil.
         /// </summary>
         public const string Prepare = Default + ".Prepare";
@@ -83,7 +83,7 @@ public static class DevicesPermissions
         public const string Revoke = Default + ".Revoke";
 
         /// <summary>
-        /// bkz. REST-321 - AKTİF kutunun acil iptali; onaysız müdahale. Ayrı izin ve zorunlu
+        /// AKTİF kutunun acil iptali; onaysız müdahale. Ayrı izin ve zorunlu
         /// gerekçe ister: şubeyi kurtarma bekler hâle getirir ve kutu bir süre daha satabilir.
         /// </summary>
         public const string EmergencyRevoke = Default + ".EmergencyRevoke";
@@ -91,12 +91,12 @@ public static class DevicesPermissions
         /// <summary>Kurtarmayı tamamlama; şubenin bulut yazmasını yeniden açar.</summary>
         public const string CompleteRecovery = Default + ".CompleteRecovery";
 
-        /// <summary>bkz. REST-321 - yarıda kalan geçişi host tarafından iptal etme.</summary>
+        /// <summary>Yarıda kalan geçişi host tarafından iptal etme.</summary>
         public const string AbortCutover = Default + ".AbortCutover";
     }
 
     /// <summary>
-    /// bkz. REST-331 - filo yazılım rollout'u (host). Kiracının bu alanda yazma yetkisi yoktur:
+    /// Filo yazılım rollout'u (host). Kiracının bu alanda yazma yetkisi yoktur:
     /// sürüm dağıtımı platformun işidir.
     /// </summary>
     public static class HostBranchBoxRollouts

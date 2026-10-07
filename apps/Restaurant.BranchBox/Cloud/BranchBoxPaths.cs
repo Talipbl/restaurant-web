@@ -73,7 +73,7 @@ public sealed class BranchBoxPaths
     public string? LegacyClockStatePath { get; }
 
     /// <summary>
-    /// bkz. REST-331 - rollout durumu, indirilen paketler ve UpdateAgent istek/durum dosyaları.
+    /// Rollout durumu, indirilen paketler ve UpdateAgent istek/durum dosyaları.
     /// <c>data/</c> altında: kurulum betiği LocalService'e yalnız <c>data</c>, <c>identity</c> ve
     /// <c>logs</c> için yazma izni verir; updater'ın <c>state/</c> dizini kutuya kapalıdır.
     /// </summary>

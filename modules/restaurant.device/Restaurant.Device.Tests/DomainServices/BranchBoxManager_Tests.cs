@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-281 - şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon, rotasyon,
+/// Şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon, rotasyon,
 /// iptal ve heartbeat.
 /// </summary>
 public class BranchBoxManager_Tests : DevicesIntegrationTestBase
@@ -265,7 +265,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - aktarım ilerlemesi buluta yazılır: yönetici ekranı "Syncing" rozetinin
+    /// Aktarım ilerlemesi buluta yazılır: yönetici ekranı "Syncing" rozetinin
     /// ötesinde bölüm/kayıt ilerlemesini buradan görür.
     /// </summary>
     [Fact]
@@ -355,7 +355,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - kutunun bildirdiği metin kolon sınırını aşarsa KESİLİR, heartbeat
+    /// Kutunun bildirdiği metin kolon sınırını aşarsa KESİLİR, heartbeat
     /// reddedilmez: uzun bir bölüm adı yüzünden bildirimi düşürmek kutuyu bulutun gözünde
     /// sessizce çevrimdışı yapardı.
     /// </summary>
@@ -409,7 +409,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
             var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
             await _manager.EnrollAsync(box.Id, token);
-            // bkz. REST-321 - aktif kutunun iptal yolu acil iptaldir.
+            // Aktif kutunun iptal yolu acil iptaldir.
             await _manager.EmergencyRevokeAsync(box.Id, "şube kapandı");
 
             var exception = await Assert.ThrowsAsync<BusinessException>(

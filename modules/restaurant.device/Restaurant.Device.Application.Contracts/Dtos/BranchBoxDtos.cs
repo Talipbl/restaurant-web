@@ -9,7 +9,7 @@ using Volo.Abp.Auditing;
 
 namespace Restaurant.Devices.Dtos
 {
-    /// <summary>bkz. REST-281 - kutunun bulut kaydı ve son bilinen sağlığı.</summary>
+    /// <summary>Kutunun bulut kaydı ve son bilinen sağlığı.</summary>
     public class BranchBoxDto : EntityDto<Guid>
     {
         public Guid OrganizationUnitId { get; set; }
@@ -20,20 +20,20 @@ namespace Restaurant.Devices.Dtos
 
         public BranchBoxStatus Status { get; set; }
 
-        /// <summary>bkz. REST-331 - kademeli dağıtım halkası.</summary>
+        /// <summary>Kademeli dağıtım halkası.</summary>
         public Rollout.BranchBoxRing Ring { get; set; }
 
-        /// <summary>bkz. REST-319 - şubenin yazma otoritesinin kutuya geçtiği an; aktive edilmediyse null.</summary>
+        /// <summary>Şubenin yazma otoritesinin kutuya geçtiği an; aktive edilmediyse null.</summary>
         public DateTime? ActivatedAt { get; set; }
 
-        /// <summary>bkz. REST-319 - son başlangıç aktarımı denemesinin maskelenmiş hata kodu.</summary>
+        /// <summary>Son başlangıç aktarımı denemesinin maskelenmiş hata kodu.</summary>
         public string? BootstrapFailureCode { get; set; }
 
-        /// <summary>bkz. REST-319 - durumun en son değiştiği an ("ne zamandır bu durumda").</summary>
+        /// <summary>Durumun en son değiştiği an ("ne zamandır bu durumda").</summary>
         public DateTime? BootstrapStateChangedAt { get; set; }
 
         /* ----------------------------------------
-         * bkz. REST-320 - kutunun heartbeat ile bildirdiği aktarım ilerlemesi.
+         * Kutunun heartbeat ile bildirdiği aktarım ilerlemesi.
          * Kutu bu alanları hiç göndermediyse (eski sürüm) hepsi boş/sıfırdır.
          * ---------------------------------------- */
 
@@ -116,11 +116,11 @@ namespace Restaurant.Devices.Dtos
 
         public string? RevokeReason { get; set; }
 
-        /// <summary>bkz. REST-321 - iptal acil yoldan mı yapıldı (aktif kutu kapatıldı mı).</summary>
+        /// <summary>İptal acil yoldan mı yapıldı (aktif kutu kapatıldı mı).</summary>
         public bool IsEmergencyRevoked { get; set; }
 
         /* ----------------------------------------
-         * bkz. REST-321 - ŞUBENİN durumu; kutu kaydından DEĞİL BranchOperationState'ten gelir.
+         * ŞUBENİN durumu; kutu kaydından DEĞİL BranchOperationState'ten gelir.
          * Ayrı okunmalarının sebebi: "kutu Active" ile "şubenin sahibi bu kutu" iki ayrı
          * kayıttır ve yönetim ekranı ikisinin ayrıştığı anı (kurtarma bekleyen şube) görmelidir.
          * ---------------------------------------- */
@@ -140,7 +140,7 @@ namespace Restaurant.Devices.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-321 - şubenin sahipliğini değiştiren bir operasyonun izi. Sır taşımaz:
+    /// Şubenin sahipliğini değiştiren bir operasyonun izi. Sır taşımaz:
     /// ne enrollment token'ı ne kimlik sırrı ne de hash'leri.
     /// </summary>
     public class BranchBoxLifecycleAuditLogDto : EntityDto<Guid>
@@ -159,7 +159,7 @@ namespace Restaurant.Devices.Dtos
         public string? Reason { get; set; }
 
         /// <summary>
-        /// bkz. REST-322 - eylemi host mu kiracı mı yaptı. <see cref="CreatorId"/>'den
+        /// Eylemi host mu kiracı mı yaptı. <see cref="CreatorId"/>'den
         /// çıkarılamaz: iki taraf da aynı kullanıcı tablosunda yaşar.
         /// </summary>
         public BranchBoxActorSide ActorSide { get; set; }
@@ -186,7 +186,7 @@ namespace Restaurant.Devices.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-322 - host kutu kaydını açarken kiracıyı AÇIKÇA belirtir. Host kullanıcısının
+    /// Host kutu kaydını açarken kiracıyı AÇIKÇA belirtir. Host kullanıcısının
     /// <c>TenantId</c>'si null olduğu için ambient kiracıdan çözülemez; belirtilmezse kayıt
     /// host'a ait doğar ve hiçbir kiracı onu göremez.
     /// </summary>
@@ -275,7 +275,7 @@ namespace Restaurant.Devices.Dtos
         public string Credential { get; set; }
 
         /// <summary>
-        /// bkz. REST-319 - enrollment SONRASI kutunun durumu. <c>Active</c> ise yazma otoritesi
+        /// Enrollment SONRASI kutunun durumu. <c>Active</c> ise yazma otoritesi
         /// kutuya geçmiştir; <c>Enrolled</c> ise kutu yalnızca bağlanabilir durumdadır ve satışa
         /// açılmadan önce başlangıç aktarımını tamamlamalıdır. Kutu bu ayrımı bilmek zorunda:
         /// enrollment cevabını "artık satabilirim" diye okumak, aktarım bitmeden şubeyi açardı.
@@ -356,7 +356,7 @@ namespace Restaurant.Devices.Dtos
         public string? LastErrorSummary { get; set; }
 
         /// <summary>
-        /// bkz. REST-320 - başlangıç aktarımı ilerlemesi. <b>Eski sürüm kutu bunu göndermez</b>;
+        /// Başlangıç aktarımı ilerlemesi. <b>Eski sürüm kutu bunu göndermez</b>;
         /// null gelmesi geçerli bir durumdur ve bulut bunu hataya çevirmez.
         /// </summary>
         public BranchBoxBootstrapTelemetry? Bootstrap { get; set; }
@@ -369,7 +369,7 @@ namespace Restaurant.Devices.Dtos
         public int ProtocolVersion { get; set; }
 
         /// <summary>
-        /// bkz. REST-330 - kanal bazlı raporlar. Düz alanlar geçiş süresince AYRICA gönderilir:
+        /// Kanal bazlı raporlar. Düz alanlar geçiş süresince AYRICA gönderilir:
         /// eski bulut yalnız onları okur. <c>null</c> "kanal bilgisi yok" demektir, "kanal yok" değil.
         /// </summary>
         [MaxLength(BranchBoxChannelHealthConsts.MaxChannelCount)]
@@ -390,7 +390,7 @@ namespace Restaurant.Devices.Dtos
         public DateTime ServerTime { get; set; }
 
         /// <summary>
-        /// bkz. REST-319 - kutunun buluttaki güncel durumu. Aktivasyonu yönetici bulutta yapar;
+        /// Kutunun buluttaki güncel durumu. Aktivasyonu yönetici bulutta yapar;
         /// kutunun bunu öğrenebileceği tek düzenli kanal heartbeat'tir. Alan olmasaydı kutu,
         /// aktive edildikten sonra da kendini "aktarım bekliyor" sayıp satışı kapalı tutardı.
         /// </summary>

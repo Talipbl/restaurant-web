@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Restaurant.Sync.Dtos
 {
     /// <summary>
-    /// bkz. REST-319 - kutunun paket isteği.
+    /// Kutunun paket isteği.
     ///
     /// <para>
     /// Kiracı ve şube istekte <b>TAŞINMAZ</b>: kutunun bulut kaydından okunur (katalog/kimlik
@@ -23,7 +23,7 @@ namespace Restaurant.Sync.Dtos
         public string Credential { get; set; } = string.Empty;
     }
 
-    /// <summary>bkz. REST-319 - tek bir chunk'ın istenmesi.</summary>
+    /// <summary>Tek bir chunk'ın istenmesi.</summary>
     public class BootstrapChunkRequestDto : BootstrapPackageRequestDto
     {
         /// <summary>
@@ -41,7 +41,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-319 - indirilen chunk. Gövde ayrıca <b>bölüm</b> seviyesinde manifestteki
+    /// İndirilen chunk. Gövde ayrıca <b>bölüm</b> seviyesinde manifestteki
     /// özetle doğrulanır; chunk tek başına doğru olsa bile bölüm eksikse uygulanmaz.
     /// </summary>
     public class BootstrapChunkDto
@@ -59,7 +59,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-319 - kutunun "paketi uyguladım" raporu; Ready kapısının girdisi.
+    /// Kutunun "paketi uyguladım" raporu; Ready kapısının girdisi.
     ///
     /// <para>
     /// Kutu yalnız <b>ne uyguladığını</b> söyler; neyin yeterli olduğuna bulut karar verir. Rapor
@@ -96,7 +96,7 @@ namespace Restaurant.Sync.Dtos
         public long AppliedRecordCount { get; set; }
     }
 
-    /// <summary>bkz. REST-319 - Ready kapısının kararı.</summary>
+    /// <summary>Ready kapısının kararı.</summary>
     public class BootstrapCompletionResultDto
     {
         /// <summary>Kutu <c>Ready</c> oldu mu (ya da zaten öyleydi).</summary>
@@ -109,7 +109,7 @@ namespace Restaurant.Sync.Dtos
         public List<string> MissingSections { get; set; } = new();
     }
 
-    /// <summary>bkz. REST-319 - yöneticinin paket üretim isteği.</summary>
+    /// <summary>Yöneticinin paket üretim isteği.</summary>
     public class PrepareBootstrapPackageDto
     {
         [Required]
@@ -117,7 +117,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-321 - yarıda kalan geçişten çıkış isteği. Gerekçe <b>zorunludur</b>: şubeyi
+    /// Yarıda kalan geçişten çıkış isteği. Gerekçe <b>zorunludur</b>: şubeyi
     /// kapatan ve açan kararın neden verildiği denetim izinde kalmalı.
     /// </summary>
     public class AbortCutoverDto
@@ -131,7 +131,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-319 - geçiş önkoşullarının durumu. Yönetim ekranı "neyi kapatmam gerekiyor"
+    /// Geçiş önkoşullarının durumu. Yönetim ekranı "neyi kapatmam gerekiyor"
     /// sorusunu buradan cevaplar; kayıt kimliği veya adisyon içeriği taşımaz.
     /// </summary>
     public class BootstrapCutoverReadinessDto

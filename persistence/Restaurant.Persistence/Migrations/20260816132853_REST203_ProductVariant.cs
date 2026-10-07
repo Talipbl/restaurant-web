@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Restaurant.Persistence.Migrations
 {
     /// <summary>
-    /// bkz. REST-203 - Product'ı satılabilir birimden (Price/Unit/StockMode) şemsiye kataloğa
+    /// Product'ı satılabilir birimden (Price/Unit/StockMode) şemsiye kataloğa
     /// indirger; bu alanlar yeni ProductVariant entity'sine taşınıyor. Bu bir GERÇEK veri
     /// migration'ı (bu repo'daki önceki migration'ların çoğu additive/backfill'siz oldu) - mevcut
     /// her Product için IsDefault=true bir ProductVariant açılır ve ProductOrganizationUnit/

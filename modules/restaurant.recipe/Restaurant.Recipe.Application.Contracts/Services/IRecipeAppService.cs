@@ -41,7 +41,7 @@ namespace Restaurant.Recipes.Services
         /// </summary>
         Task<RecipeDto> SetOrganizationUnitsAsync(Guid id, List<Guid> organizationUnitIds);
 
-        /// <summary>bkz. REST-177 - bir reçetenin KAPANMIŞ versiyonlarının geçmişi, en yeni önce.</summary>
+        /// <summary>Bir reçetenin KAPANMIŞ versiyonlarının geçmişi, en yeni önce.</summary>
         Task<List<RecipeVersionSummaryDto>> GetVersionListAsync(Guid id);
 
         /// <summary>Verilen tarihte geçerli olan reçete içeriği (canlı ya da kapanmış bir versiyon).</summary>

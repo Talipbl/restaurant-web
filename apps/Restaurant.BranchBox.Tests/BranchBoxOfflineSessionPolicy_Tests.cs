@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - çevrimdışı oturum ömrü ve iptal edilmiş kullanıcı.
+/// Çevrimdışı oturum ömrü ve iptal edilmiş kullanıcı.
 ///
 /// <para>
 /// Story'nin iki kabul kriteri burada: "iptal edilen kullanıcı kutuda oturum açamaz" ve

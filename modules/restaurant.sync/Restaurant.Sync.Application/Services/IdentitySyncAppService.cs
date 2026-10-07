@@ -109,7 +109,7 @@ namespace Restaurant.Sync.Application.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                // bkz. REST-320 - seviye AÇIKÇA Connectable: kimlik snapshot'ı aktivasyondan
+                // Seviye AÇIKÇA Connectable: kimlik snapshot'ı aktivasyondan
                 // ÖNCE gelir (karar b — kullanıcı/rol/izin pakete girmez, kendi kanalıyla taşınır)
                 // ve bootstrap orkestratörü onu paketten önce sonuna kadar koşturur. Varsayılan
                 // (Active) seviyesiyle kanal, tam da ihtiyaç duyulduğu anda reddediliyordu: kutu

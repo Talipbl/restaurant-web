@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Restaurant.Devices.Packaging;
 
 /// <summary>
-/// bkz. REST-331 - kutunun (LocalService) yetkili UpdateAgent'a bıraktığı kurulum İSTEĞİ.
+/// Kutunun (LocalService) yetkili UpdateAgent'a bıraktığı kurulum İSTEĞİ.
 ///
 /// <para>
 /// <b>Güven sınırı:</b> dosya kutunun yazabildiği dizindedir; yani içeriği ele geçirilmiş bir
@@ -86,7 +86,7 @@ public static class UpdateAgentErrorCodes
     public const string UpdaterFailed = "Updater:Failed";
 }
 
-/// <summary>bkz. REST-331 - agent'ın istek için yazdığı sonuç; kutu bunu buluta bildirir.</summary>
+/// <summary>Agent'ın istek için yazdığı sonuç; kutu bunu buluta bildirir.</summary>
 public sealed record UpdateAgentStatus
 {
     public required long Sequence { get; init; }

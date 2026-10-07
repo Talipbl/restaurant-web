@@ -20,7 +20,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - kutunun başlangıç paketini uygulayan motor.
+/// Kutunun başlangıç paketini uygulayan motor.
 ///
 /// <para>
 /// Motor <b>bölüm-agnostiktir</b>: neyin nasıl yazılacağını bölüm importer'ları bilir, motor
@@ -146,7 +146,7 @@ public class BootstrapImportService : ITransientDependency
 
     private async Task EnsureSchemaMatchesAsync(BranchBootstrapManifestDto manifest)
     {
-        // bkz. REST-320 - şema sürümü EF migration geçmişinden, yani bir DbContext üzerinden
+        // Şema sürümü EF migration geçmişinden, yani bir DbContext üzerinden
         // okunuyor; ABP DbContext'i iş birimi DIŞINDA kurmayı reddediyor. Import, arka plan
         // worker'ının turundan çağrıldığı için ortamda iş birimi YOKTUR: kontrol
         // "A DbContext can only be created inside a unit of work!" ile düşüyor ve aktarım daha
@@ -349,7 +349,7 @@ public class BootstrapImportService : ITransientDependency
             {
                 existing.Resume(_clock.Now);
 
-                // bkz. REST-320 - koşu bu alan eklenmeden önce açılmış olabilir; paket aynı
+                // Koşu bu alan eklenmeden önce açılmış olabilir; paket aynı
                 // olduğu için manifestteki watermark burada doldurulur.
                 existing.EnsureFinalWatermark(manifest.FinalWatermark);
                 await _runRepository.UpdateAsync(existing, autoSave: true);

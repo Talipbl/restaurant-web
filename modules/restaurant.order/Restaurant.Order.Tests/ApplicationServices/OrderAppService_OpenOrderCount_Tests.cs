@@ -13,7 +13,7 @@ using Xunit;
 namespace Restaurant.Order.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-208 - GetOpenOrderCountAsync, Inventory'nin StockCountAppService.StartAsync'i
+/// GetOpenOrderCountAsync, Inventory'nin StockCountAppService.StartAsync'i
 /// tarafından tam sayım başlatılmadan önce "açık adisyon var mı" kontrolünde kullanılır. Ambient
 /// IMultiOrganizationUnit filtresini bilinçli olarak devre dışı bırakıp AÇIKÇA verilen şubeye göre
 /// sayar (bkz. GetDiscountMarginReportAsync'teki aynı desen).

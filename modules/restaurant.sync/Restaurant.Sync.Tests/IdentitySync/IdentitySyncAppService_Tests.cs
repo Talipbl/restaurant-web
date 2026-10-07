@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.IdentitySync;
 
 /// <summary>
-/// bkz. REST-297 - kimlik anlık görüntüsünün SUNUCU ucu.
+/// Kimlik anlık görüntüsünün SUNUCU ucu.
 ///
 /// Bu kanalın kataloğa göre ayırt edici riski sızıntıdır: yanlış kapsam, başka şubenin (hatta
 /// başka kiracının) kullanıcı listesini ve PIN hash'lerini bir şube ağına indirir. Testlerin

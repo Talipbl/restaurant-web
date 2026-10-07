@@ -38,7 +38,7 @@ public interface IBootstrapSectionImporter
 }
 
 /// <summary>
-/// bkz. REST-319 - bir bölüm uygulanırken geçerli olan kapsam bilgisi.
+/// Bir bölüm uygulanırken geçerli olan kapsam bilgisi.
 /// </summary>
 public sealed record BootstrapImportContext(
     Guid RunId,

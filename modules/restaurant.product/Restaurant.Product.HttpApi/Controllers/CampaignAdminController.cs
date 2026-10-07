@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Products.Controllers
 {
     /// <summary>
-    /// bkz. REST-185 - kampanyaların YÖNETİMİ; yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Kampanyaların YÖNETİMİ; yalnız bulut host'unda yayınlanır.
     /// POS'un okuma yüzeyi <see cref="CampaignController"/>'dadır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]

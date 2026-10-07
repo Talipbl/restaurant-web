@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-236 - Türkçe görünen addan DNS-safe subdomain slug'ı üretimi.</summary>
+/// <summary>Türkçe görünen addan DNS-safe subdomain slug'ı üretimi.</summary>
 public class TenantSlugGenerator_Tests
 {
     [Theory]

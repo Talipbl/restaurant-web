@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-268 - davet üretme politikası ve link kurulumu.
+/// Davet üretme politikası ve link kurulumu.
 ///
 /// E-posta gönderimi ve kiracı oluşturma kancası Restaurant.Web'de yaşıyor ve o projenin test
 /// altyapısı yok; burada davranışın test edilebilir çekirdeği doğrulanıyor.

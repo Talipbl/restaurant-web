@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.HttpApi;
 
 /// <summary>
-/// bkz. REST-325 - stok yazma uçları şube kutusundan çıkarıldı; bu test onların BULUTTA
+/// Stok yazma uçları şube kutusundan çıkarıldı; bu test onların BULUTTA
 /// geriye uyumlu biçimde durduğunu ölçer.
 ///
 /// <para>

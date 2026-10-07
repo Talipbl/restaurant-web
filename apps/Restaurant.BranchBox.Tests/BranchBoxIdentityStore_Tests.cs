@@ -55,7 +55,7 @@ public sealed class BranchBoxIdentityStore_Tests : IDisposable
     }
 
     /// <summary>
-    /// bkz. REST-320 - <b>regresyon.</b> Aktivasyon bekleme bayrağı dosyada saklanmıyordu; her
+    /// <b>Regresyon.</b> Aktivasyon bekleme bayrağı dosyada saklanmıyordu; her
     /// okuma <c>false</c> dönüyordu. Görünür iki sonucu vardı: kurulum ekranı hiç açılmıyor
     /// (satış ekranı aktarım bitmeden geliyor) ve <c>BootstrapOrchestrator</c> aktarımı hiç
     /// başlatmıyordu — kutu sonsuza dek "aktivasyon bekliyorum ama indirmiyorum" hâlinde

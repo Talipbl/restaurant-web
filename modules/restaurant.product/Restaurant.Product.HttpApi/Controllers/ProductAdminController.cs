@@ -127,7 +127,7 @@ namespace Restaurant.Products.Controllers
             return await _productBarcodesAppService.DeactivateAsync(barcodeId);
         }
 
-        /// <summary>bkz. REST-182 - var olan bir ürüne EK (varsayılan olmayan) bir varyant ekler</summary>
+        /// <summary>Var olan bir ürüne EK (varsayılan olmayan) bir varyant ekler</summary>
         [HttpPost("{productId}/variants")]
         public async Task<ProductVariantDto> CreateVariantAsync(Guid productId, [FromBody] CreateProductVariantDto input)
         {

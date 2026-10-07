@@ -104,7 +104,7 @@ public class BootstrapProgressDto
     public DateTime? FinalWatermark { get; set; }
 
     /// <summary>
-    /// bkz. REST-320 - en son bölümün uygulandığı an. "Aktarım ilerliyor mu, takıldı mı"
+    /// En son bölümün uygulandığı an. "Aktarım ilerliyor mu, takıldı mı"
     /// sorusunu bu cevaplar: <see cref="StartedAt"/> eski ve bu değer de ilerlemiyorsa koşu
     /// duruyordur.
     /// </summary>

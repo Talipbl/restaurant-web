@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Restaurant.Sync.Bootstrap.Payloads;
 
 /// <summary>
-/// bkz. REST-319 - bir bölümün tel üzerindeki içeriği: entity tipi → satırlar.
+/// Bir bölümün tel üzerindeki içeriği: entity tipi → satırlar.
 ///
 /// <para>
 /// Satırlar <see cref="BootstrapRow"/> olarak, EF metadata'sı üzerinden taşınır; bölüm başına payload

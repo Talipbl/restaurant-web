@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Products.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-183 - ProductsAppService.GetModifierGroupIdsAsync/SetModifierGroupsAsync: ürüne
+/// ProductsAppService.GetModifierGroupIdsAsync/SetModifierGroupsAsync: ürüne
 /// modifier grubu atama, ProductVariantsAppService.SetOrganizationUnitsAsync testleriyle AYNI
 /// diff-based-set desenini doğrular.
 /// </summary>

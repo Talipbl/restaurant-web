@@ -148,7 +148,7 @@ namespace Restaurant.Devices.Certificates
                 await _certificateRepository.UpdateAsync(certificate, autoSave: true);
             }
 
-            // bkz. REST-330 - kanalın hedefi verilmiş son sertifikadır; kutu etkin sertifikasının
+            // Kanalın hedefi verilmiş son sertifikadır; kutu etkin sertifikasının
             // parmak izini bildirir. Verilmiş ama etkinleşmemiş sertifika böylece gecikme olarak görünür.
             await _channelHealthManager.RecordServedTargetAsync(
                 box, BranchBoxChannel.CertificateRotation, certificate.Thumbprint);

@@ -8,7 +8,7 @@ namespace Restaurant.Products.Entities
     /// Bir seçeneğin reçetedeki malzeme tüketimine etkisini temsil eder. Pozitif değerler malzeme eklerken, negatif değerler malzeme azaltır veya çıkarır.
     ///
     /// <para>
-    /// bkz. REST-319 - <c>ModifierOption.OwnsMany</c> ile taşınan owned tip. <c>[Owned]</c> şart:
+    /// <c>ModifierOption.OwnsMany</c> ile taşınan owned tip. <c>[Owned]</c> şart:
     /// EF'in convention keşfi tipi bir context'te "owned değil" sayabiliyor ve <c>OwnsMany</c> o
     /// context'i kurarken patlıyor (bkz. CLAUDE.md). Öznitelik ayrıca "bu tip köküyle taşınır"
     /// bilgisini koddan okunur kılıyor.

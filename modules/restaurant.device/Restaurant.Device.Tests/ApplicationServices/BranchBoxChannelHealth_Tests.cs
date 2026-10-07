@@ -19,7 +19,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-330 - heartbeat → kanal projeksiyonu → kiracı/host yüzeyi. Test uygulama
+/// Heartbeat → kanal projeksiyonu → kiracı/host yüzeyi. Test uygulama
 /// katmanında: kimlik kapısı, filtreler ve Mapster eşlemesi ancak uçtan çağrılınca sınanır
 /// (Mapster runtime'da derlendiği için yeşil build eşlemeyi kanıtlamaz).
 /// </summary>

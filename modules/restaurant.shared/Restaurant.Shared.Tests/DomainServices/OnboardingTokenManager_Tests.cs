@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-267 - davet token'ının üretilmesi, doğrulanması, tüketilmesi ve iptali.</summary>
+/// <summary>Davet token'ının üretilmesi, doğrulanması, tüketilmesi ve iptali.</summary>
 public class OnboardingTokenManager_Tests : SharedIntegrationTestBase
 {
     private readonly OnboardingTokenManager _manager;

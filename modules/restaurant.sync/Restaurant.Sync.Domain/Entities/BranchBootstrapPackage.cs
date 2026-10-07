@@ -11,7 +11,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-319 - bir kutu için üretilmiş başlangıç paketinin bulut tarafındaki kaydı.
+    /// Bir kutu için üretilmiş başlangıç paketinin bulut tarafındaki kaydı.
     ///
     /// <para>
     /// Entity <b>manifesti</b> tutar, payload'ı değil: bölümlerin sıkıştırılmış içeriği ABP
@@ -162,7 +162,7 @@ namespace Restaurant.Sync.Entities
     }
 
     /// <summary>
-    /// bkz. REST-319 - paketteki tek bir bölümün manifesti. Kutu her bölümü uyguladıktan sonra
+    /// Paketteki tek bir bölümün manifesti. Kutu her bölümü uyguladıktan sonra
     /// bu değerleri YEREL sayımla karşılaştırır; tutmazsa <c>Ready</c> verilmez.
     ///
     /// <para>

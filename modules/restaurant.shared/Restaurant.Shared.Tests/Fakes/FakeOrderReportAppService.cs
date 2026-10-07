@@ -21,20 +21,20 @@ namespace Restaurant.Shared.Tests.Fakes
         private readonly Dictionary<(Guid OrganizationUnitId, DateTime From, DateTime To), HourlyDensityFactsDto> _densityFactsByRange = new();
         private readonly Dictionary<(Guid OrganizationUnitId, DateTime From, DateTime To), KitchenPerformanceFactsDto> _kitchenPerformanceFactsByRange = new();
 
-        /// <summary>bkz. REST-219 - test double, tarih aralığını YOK SAYAR; şube başına TEK bir sabit özet döner.</summary>
+        /// <summary>Test double, tarih aralığını YOK SAYAR; şube başına TEK bir sabit özet döner.</summary>
         public void SetBusinessDaySalesSummary(Guid organizationUnitId, BusinessDaySalesSummaryDto summary)
         {
             _salesSummariesByOu[organizationUnitId] = summary;
         }
 
-        /// <summary>bkz. REST-222 - SetBusinessDaySalesSummary İLE AYNI desen, tarih aralığını YOK SAYAR.</summary>
+        /// <summary>SetBusinessDaySalesSummary İLE AYNI desen, tarih aralığını YOK SAYAR.</summary>
         public void SetBusinessDayLineSales(Guid organizationUnitId, BusinessDayLineSalesDto lineSales)
         {
             _lineSalesByOu[organizationUnitId] = lineSales;
         }
 
         /// <summary>
-        /// bkz. REST-224 - diğer test double setter'larının AKSİNE tarih aralığını YOK SAYMAZ, TAM
+        /// Diğer test double setter'larının AKSİNE tarih aralığını YOK SAYMAZ, TAM
         /// eşleşme arar: SalesReportAppService.GetHourlyDensityReportAsync AYNI OU için "mevcut
         /// dönem" ve "önceki dönem" olmak üzere GetHourlyDensityFactsAsync'i İKİ FARKLI aralıkla
         /// çağırır - testin ikisini de AYRI AYRI kontrol edebilmesi gerekir.
@@ -44,7 +44,7 @@ namespace Restaurant.Shared.Tests.Fakes
             _densityFactsByRange[(organizationUnitId, fromDateTime, toDateTime)] = facts;
         }
 
-        /// <summary>bkz. REST-229 - SetHourlyDensityFacts İLE AYNI desen, TAM aralık eşleşmesi arar.</summary>
+        /// <summary>SetHourlyDensityFacts İLE AYNI desen, TAM aralık eşleşmesi arar.</summary>
         public void SetKitchenPerformanceFacts(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime, KitchenPerformanceFactsDto facts)
         {
             _kitchenPerformanceFactsByRange[(organizationUnitId, fromDateTime, toDateTime)] = facts;

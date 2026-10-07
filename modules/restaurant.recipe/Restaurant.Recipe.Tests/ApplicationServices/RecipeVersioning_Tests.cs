@@ -62,7 +62,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-201: GetVersionListAsync canlı sürümü de (ValidTo == null) ilk satır olarak döner.
+    /// GetVersionListAsync canlı sürümü de (ValidTo == null) ilk satır olarak döner.
     /// Buradaki testler KAPANMIŞ sürümleri (RecipeVersion satırlarını) sayar; canlı satırın varlığı
     /// burada doğrulanır, sayımın dışında tutulur.
     /// </summary>

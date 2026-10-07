@@ -16,7 +16,7 @@ namespace Restaurant.Order.Entities
         public string Number { get; private set; }
 
         /// <summary>
-        /// bkz. REST-226 - opsiyonel gruplama etiketi (ör. "Teras", "Salon", "VIP"); masa devir
+        /// Opsiyonel gruplama etiketi (ör. "Teras", "Salon", "VIP"); masa devir
         /// hızı/doluluk raporunun "masa/bölge karşılaştırması" kabul kriteri için. Boş bırakılırsa
         /// (Department'ın atanmamış varyantları İLE AYNI ilke) rapor bu masayı "Atanmamış" grubunda
         /// toplar - sessizce bir varsayılana düşürülmez.

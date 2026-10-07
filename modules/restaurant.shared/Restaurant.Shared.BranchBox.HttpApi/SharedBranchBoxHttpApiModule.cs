@@ -44,7 +44,7 @@ public class SharedBranchBoxHttpApiModule : AbpModule
                 .AddBaseTypes(typeof(AbpUiResource));
         });
 
-        // bkz. REST-295 - tek-yazar ihlali bir yetki sorunu değil, bir ÇAKIŞMADIR: kayıt vardır,
+        // Tek-yazar ihlali bir yetki sorunu değil, bir ÇAKIŞMADIR: kayıt vardır,
         // çağıran da yetkilidir, ama şu anda başka bir otorite ona yazmaktadır. İstemci bunu
         // gördüğünde yeniden denemez, sahibi olan tarafa yönlendirir.
         Configure<AbpExceptionHttpStatusCodeOptions>(options =>

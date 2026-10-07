@@ -79,7 +79,7 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
             {
                 var batch = await BuildBatchAsync(box, input);
 
-                // bkz. REST-330 - sunulan özet kanalın hedefidir (bkz. ConfigurationSyncAppService).
+                // Sunulan özet kanalın hedefidir (bkz. ConfigurationSyncAppService).
                 if (batch.IsEnabled && !string.IsNullOrEmpty(batch.Hash))
                 {
                     await _channelHealthManager.RecordServedTargetAsync(

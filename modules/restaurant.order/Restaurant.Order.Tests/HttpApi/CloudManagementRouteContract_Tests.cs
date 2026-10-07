@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.Order.Tests.HttpApi;
 
 /// <summary>
-/// bkz. REST-325 - masa TANIMLAMA uçları kutudan çıkarıldı; bu test onların bulutta geriye
+/// Masa TANIMLAMA uçları kutudan çıkarıldı; bu test onların bulutta geriye
 /// uyumlu biçimde durduğunu ölçer. Route öneki bilinçli olarak değişmedi: değişen yalnız
 /// fiillerin hangi assembly'de yayınlandığıdır.
 /// </summary>

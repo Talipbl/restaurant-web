@@ -155,7 +155,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         captured.Lines[0].Quantity.ShouldBe(1m);
     }
 
-    /// <summary>bkz. REST-200/201: mutfak gerektirmeyen (StockMode=None) satır doğrudan Teslim'e geçip stok tüketim event'ini yayınlar.</summary>
+    /// <summary>Mutfak gerektirmeyen (StockMode=None) satır doğrudan Teslim'e geçip stok tüketim event'ini yayınlar.</summary>
     [Fact]
     public async Task DeliverLinesDirectlyAsync_Should_Publish_OrderLineDeliveredEto_For_None_Mode_Product()
     {
@@ -182,7 +182,7 @@ public class OrderAppService_EventPublishing_Tests : OrderIntegrationTestBase
         captured!.Lines.Count.ShouldBe(1);
     }
 
-    /// <summary>bkz. REST-200/201: "kolayı mutfağa gönderemem" - StockMode=Recipe (kitchen prep gerektiren) ürünler doğrudan teslim edilemez.</summary>
+    /// <summary>"kolayı mutfağa gönderemem" - StockMode=Recipe (kitchen prep gerektiren) ürünler doğrudan teslim edilemez.</summary>
     [Fact]
     public async Task DeliverLinesDirectlyAsync_Should_Throw_When_Product_Requires_Kitchen_Preparation()
     {

@@ -89,7 +89,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             dto.ShouldNotBeNull();
             dto.Id.ShouldNotBe(Guid.Empty);
             dto.OutputProductVariantId.ShouldBe(product.Id);
-            dto.OutputProductName.ShouldBe("Test Product"); // bkz. REST-203 - varsayılan varyantın Name'i null, gösterilen isim sahibi Product'ın adı
+            dto.OutputProductName.ShouldBe("Test Product"); // Varsayılan varyantın Name'i null, gösterilen isim sahibi Product'ın adı
             dto.Items.Count.ShouldBe(1);
             dto.Items[0].IngredientName.ShouldBe("Flour");
             dto.IsActive.ShouldBeTrue();
@@ -334,7 +334,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
 
             var fetched = await _recipeAppService.GetAsync(created.Id);
 
-            fetched.OutputProductName.ShouldBe("Test Product"); // bkz. REST-203 - varsayılan varyantın Name'i null, gösterilen isim sahibi Product'ın adı
+            fetched.OutputProductName.ShouldBe("Test Product"); // Varsayılan varyantın Name'i null, gösterilen isim sahibi Product'ın adı
             fetched.Items.Single().IngredientName.ShouldBe(ingredient.Name);
             fetched.Items.Single().IngredientCode.ShouldBe(ingredient.Code);
         });
@@ -1066,7 +1066,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             // sınar; kartı üretim emrinin ya da alışın doldurması bu testin konusu değil.
             var sauceIntermediate = await CreateTestIngredientAsync("Stocked Sauce", "ING-STOCKSAUCE", unitCost: 8m);
 
-            // bkz. REST-202: sauceRecipe'nin çıktısı SADECE ara ürün - OutputProductVariantId BİLEREK
+            // SauceRecipe'nin çıktısı SADECE ara ürün - OutputProductVariantId BİLEREK
             // verilmiyor (bir reçete aynı anda hem Product hem IngredientDefinition çıktısına sahip olamaz).
             var sauceRecipe = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
@@ -1076,7 +1076,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 {
                     new() { IngredientDefinitionId = sauceIntermediate.Id, Quantity = 1, UnitCode = "g" } // Items zorunlu (MinLength(1)) - maliyete katkısı önemsiz
                 },
-                // bkz. REST-175: bir alt reçetenin IsStockTracked=true olarak referans verilebilmesi
+                // Bir alt reçetenin IsStockTracked=true olarak referans verilebilmesi
                 // için önce KENDİSİNİN bir üretim çıktısı (OutputIngredientDefinitionId) tanımlaması gerekiyor.
                 OutputIngredientDefinitionId = sauceIntermediate.Id
             });
@@ -1202,7 +1202,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var ingredient = await CreateTestIngredientAsync("Output Ingredient", "ING-OUTPUT", unitCost: 1m);
             var output = await CreateTestIngredientAsync("Sauce Output", "ING-SAUCEOUT", unitCost: 1m);
 
-            // bkz. REST-202: bu reçetenin çıktısı SADECE ara ürün - OutputProductVariantId BİLEREK verilmiyor.
+            // Bu reçetenin çıktısı SADECE ara ürün - OutputProductVariantId BİLEREK verilmiyor.
             var dto = await _recipeAppService.CreateAsync(new CreateRecipeDto
             {
                 Name = "Output Recipe",
@@ -1247,7 +1247,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     // yüzden eski "IngredientDefinitionId eşleşmiyor" tutarsızlığı yapısal olarak imkansız hale
     // geldi (eski Should_Reject_StockTracked_SubRecipe_When_* testleri bu nedenle kaldırıldı).
 
-    /// <summary>bkz. REST-202: bir reçetenin çıktısı en fazla bir türden olabilir.</summary>
+    /// <summary>Bir reçetenin çıktısı en fazla bir türden olabilir.</summary>
     [Fact]
     public async Task Should_Reject_Creating_Recipe_With_Both_OutputProductId_And_OutputIngredientDefinitionId()
     {

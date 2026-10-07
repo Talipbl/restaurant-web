@@ -20,7 +20,7 @@ using Xunit;
 namespace Restaurant.Products.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-182 - var olan bir ürüne EK varyant eklemek ve varyantları doğrudan variantId
+/// Var olan bir ürüne EK varyant eklemek ve varyantları doğrudan variantId
 /// üzerinden (varsayılan varyanta çözümleme OLMADAN) yönetmek. ProductsAppService_Tests.cs
 /// ile AYNI entegrasyon test deseni (WithUnitOfWorkAsync).
 /// </summary>

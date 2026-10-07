@@ -31,7 +31,7 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsRequired()
                 .HasMaxLength(OrderConsts.MaxOrderNumberLength);
 
-            // bkz. REST-294 - siparişi açan terminal. FK yok: terminal kavramı device modülünde
+            // Siparişi açan terminal. FK yok: terminal kavramı device modülünde
             // ve Order onu tanımaz.
             b.Property(x => x.TerminalId)
                 .IsRequired(false);
@@ -51,7 +51,6 @@ public static class OrderDbContextModelCreatingExtensions
                 .HasPrecision(18, 4)
                 .HasDefaultValue(0);
 
-            // bkz. REST-181
             b.Property(x => x.TotalTaxAmount)
                 .HasPrecision(18, 4)
                 .HasDefaultValue(0);
@@ -69,11 +68,9 @@ public static class OrderDbContextModelCreatingExtensions
             b.Property(x => x.TableId)
                 .IsRequired(false);
 
-            // bkz. REST-221
             b.Property(x => x.ClosedAt)
                 .IsRequired(false);
 
-            // bkz. REST-180
             b.Property(x => x.SalesChannel)
                 .HasConversion<int>()
                 .HasDefaultValue(SalesChannel.InStore)
@@ -140,7 +137,7 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasDefaultValue(0)
                     .IsRequired();
 
-                // bkz. REST-185 - bu satıra uygulanmış kampanyanın Id'si (manuel indirimde null).
+                // Bu satıra uygulanmış kampanyanın Id'si (manuel indirimde null).
                 line.Property(x => x.CampaignId)
                     .IsRequired(false);
 
@@ -148,7 +145,6 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .IsRequired();
 
-                // bkz. REST-181
                 line.Property(x => x.TaxRate)
                     .HasPrecision(5, 2)
                     .IsRequired();
@@ -169,7 +165,6 @@ public static class OrderDbContextModelCreatingExtensions
                 line.Property(x => x.PreparationStartedAt)
                     .IsRequired(false);
 
-                // bkz. REST-229
                 line.Property(x => x.ReadyAt)
                     .IsRequired(false);
 
@@ -184,7 +179,6 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasMaxLength(OrderLineConsts.MaxWasteReasonNoteLength)
                     .IsRequired(false);
 
-                // bkz. REST-183
                 line.Property(x => x.ModifierChargeAmount)
                     .HasPrecision(18, 4)
                     .HasDefaultValue(0)
@@ -200,7 +194,7 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasDatabaseName("IX_OrderLines_Status");
 
                 /* ========================================
-                 * OWNED COLLECTION (Lines İÇİNDE nested): SelectedModifiers (bkz. REST-183)
+                 * OWNED COLLECTION (Lines İÇİNDE nested): SelectedModifiers
                  * ======================================== */
 
                 line.OwnsMany(x => x.SelectedModifiers, sel =>
@@ -212,7 +206,7 @@ public static class OrderDbContextModelCreatingExtensions
 
                     sel.WithOwner().HasForeignKey("OrderLineId");
 
-                    // bkz. REST-319 - value object: veritabanının ürettiği identity YOK. Anahtar
+                    // Value object: veritabanının ürettiği identity YOK. Anahtar
                     // satır + satırdaki sıra; sırayı OrderLine atar. İkinci bir identity tablosu,
                     // kutuya geçmişi aktarırken satır kimliklerini korumayı imkânsız kılıyordu
                     // (SQL Server bir oturumda yalnız BİR tabloda IDENTITY_INSERT açık tutar).
@@ -312,7 +306,7 @@ public static class OrderDbContextModelCreatingExtensions
             b.HasIndex(x => x.OrderId)
                 .HasDatabaseName("IX_Payments_OrderId");
 
-            // bkz. REST-216/217 - kasa oturumu raporlarının gruplandırdığı alanlar.
+            // Kasa oturumu raporlarının gruplandırdığı alanlar.
             b.HasIndex(x => x.CashSessionId)
                 .HasDatabaseName("IX_Payments_CashSessionId");
 
@@ -373,7 +367,6 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsRequired()
                 .HasMaxLength(TableConsts.MaxNumberLength);
 
-            // bkz. REST-226
             b.Property(x => x.Zone)
                 .IsRequired(false)
                 .HasMaxLength(TableConsts.MaxZoneLength);

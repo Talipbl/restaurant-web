@@ -6,7 +6,7 @@ using Volo.Abp.Domain.Entities.Auditing;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-331 - filoya dağıtılabilir bir BranchBox sürümü.
+    /// Filoya dağıtılabilir bir BranchBox sürümü.
     ///
     /// <para>
     /// <b>Host'a aittir</b> (kiracısızdır): sürüm bütün filonun ortak yazılımıdır. Kayıt yalnız

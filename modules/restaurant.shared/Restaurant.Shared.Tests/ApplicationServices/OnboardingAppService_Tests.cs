@@ -17,7 +17,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-270 - wizard'ın uçtan uca akışı, adım sırası ve idempotenlik.
+/// Wizard'ın uçtan uca akışı, adım sırası ve idempotenlik.
 ///
 /// Testler kimliği doğrulanmış bir kullanıcı gerektiriyor; test host'u
 /// AddAlwaysAllowAuthorization kullandığı için yetkilendirme değil, CurrentUser'ın KİMLİĞİ

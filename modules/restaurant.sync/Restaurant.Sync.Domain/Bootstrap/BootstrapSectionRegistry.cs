@@ -26,7 +26,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - başlangıç paketinin kapsam kayıt defteri.
+/// Başlangıç paketinin kapsam kayıt defteri.
 ///
 /// <para>
 /// <b>Default-deny.</b> Bir entity burada sınıflandırılmamışsa pakete giremez ve
@@ -276,7 +276,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<IdentitySyncState>(
             "CatalogSyncState ile aynı gerekçe.");
 
-        // bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu. Pakete girmemesinin ayrıca
+        // Yapılandırma kanalının kutu tarafı durumu. Pakete girmemesinin ayrıca
         // KENDİNE ÖZGÜ bir gerekçesi var: satır UYGULANMIŞ ÖZETİ taşıyor ve paketle gelen ayar
         // kümesi ile sürekli kanalın ürettiği küme bire bir aynı olmayabilir (paket üretildiği
         // andaki hâli taşır). Kopyalanan bir özet, kutunun aslında uygulamadığı bir yapılandırmayı
@@ -513,7 +513,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
     }
 }
 
-/// <summary>bkz. REST-319 - tek bir entity'nin kapsam sınıflandırması.</summary>
+/// <summary>Tek bir entity'nin kapsam sınıflandırması.</summary>
 public sealed record BootstrapEntityRegistration(
     Type EntityType,
     string SectionName,
@@ -523,7 +523,7 @@ public sealed record BootstrapEntityRegistration(
     int AtomicGroup,
     string Reason);
 
-/// <summary>bkz. REST-319 - manifest bölümüne karşılık gelen gruplanmış görünüm.</summary>
+/// <summary>Manifest bölümüne karşılık gelen gruplanmış görünüm.</summary>
 public sealed record BootstrapSectionView(
     string Name,
     int Sequence,

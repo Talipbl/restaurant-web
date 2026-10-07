@@ -107,7 +107,7 @@ namespace Restaurant.Sync.Dtos
     {
         public Guid Id { get; set; }
 
-        /// <summary>Merkezde silinmiş. Kutu satırı kaldırmaz, "artık satılamaz" işaretler (REST-296).</summary>
+        /// <summary>Merkezde silinmiş. Kutu satırı kaldırmaz, "artık satılamaz" işaretler.</summary>
         public bool IsDeleted { get; set; }
     }
 

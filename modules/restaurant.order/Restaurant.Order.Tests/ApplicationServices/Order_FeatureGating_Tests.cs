@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Order.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-261 - OrderPermissionDefinitionProvider'daki RequireFeatures bağının fiilen çalıştığını
+/// OrderPermissionDefinitionProvider'daki RequireFeatures bağının fiilen çalıştığını
 /// doğrular (Inventory_FeatureGating_Tests İLE AYNI desen).
 /// </summary>
 public class Order_FeatureGating_Tests : OrderIntegrationTestBase

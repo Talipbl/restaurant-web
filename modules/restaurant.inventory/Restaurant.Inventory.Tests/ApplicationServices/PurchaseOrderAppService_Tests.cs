@@ -294,7 +294,7 @@ public class PurchaseOrderAppService_Tests : InventoryIntegrationTestBase
             var reverted = await _purchaseOrderAppService.RevertToDraftAsync(order.Id);
 
             reverted.Status.ShouldBe(1); // Draft
-            reverted.ApprovedByUserId.ShouldBe(approverId); // bkz. REST-153 - audit izi korunur
+            reverted.ApprovedByUserId.ShouldBe(approverId); // Audit izi korunur
             reverted.ApprovedAt.ShouldNotBeNull();
         });
     }

@@ -6,7 +6,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Sync.Dtos
 {
     /// <summary>
-    /// bkz. REST-326 - kutunun yapılandırma anlık görüntüsünü istediği gövde.
+    /// Kutunun yapılandırma anlık görüntüsünü istediği gövde.
     ///
     /// <para>
     /// Kiracı ve şube İSTEKTE TAŞINMAZ; bulut onları kutunun kaydından çözer. Taşınsaydı

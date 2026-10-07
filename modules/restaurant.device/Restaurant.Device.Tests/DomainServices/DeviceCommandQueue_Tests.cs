@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-281 - kutu içi cihaz komut kuyruğu. Kuyruk davranışının veritabanına dokunan
+/// Kutu içi cihaz komut kuyruğu. Kuyruk davranışının veritabanına dokunan
 /// tarafı: tekilleştirme, kiralama ve kira sahipliği kontrolü.
 /// </summary>
 public class DeviceCommandQueue_Tests : DevicesIntegrationTestBase

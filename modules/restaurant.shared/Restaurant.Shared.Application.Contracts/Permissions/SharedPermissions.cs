@@ -49,7 +49,7 @@ public class SharedPermissions
         public const string Default = GroupName + ".SalesReport";
         public const string View = Default + ".View";
 
-        /// <summary>bkz. REST-224 - saatlik satış yoğunluğu (gün×saat ısı haritası).</summary>
+        /// <summary>Saatlik satış yoğunluğu (gün×saat ısı haritası).</summary>
         public const string ViewDensity = Default + ".ViewDensity";
     }
 
@@ -92,7 +92,7 @@ public class SharedPermissions
         public const string Delete = Default + ".Delete";
     }
 
-    /// <summary>bkz. REST-272 - kiracının kendi işletme profili.</summary>
+    /// <summary>Kiracının kendi işletme profili.</summary>
     public static class TenantProfiles
     {
         public const string Default = GroupName + ".TenantProfiles";

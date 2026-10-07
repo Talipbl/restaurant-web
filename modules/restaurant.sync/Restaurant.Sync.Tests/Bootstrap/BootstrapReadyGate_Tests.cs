@@ -17,7 +17,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - Ready kapısı: kutunun "paketi uyguladım" raporu manifestle ve kapsam kayıt
+/// Ready kapısı: kutunun "paketi uyguladım" raporu manifestle ve kapsam kayıt
 /// defteriyle karşılaştırılır. Kutunun "hazırım" demesi tek başına hiçbir şey ifade etmez.
 /// </summary>
 public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
@@ -186,7 +186,7 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
-        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz.
+        // Paket üretimi kiracı onayı olmadan çalışmaz.
         await ApproveCutoverAsync(organizationUnitId, boxId);
 
         await WithUnitOfWorkAsync(() => _builder.BuildAsync(boxId));

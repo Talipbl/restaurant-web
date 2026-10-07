@@ -26,7 +26,7 @@ public class Program
                 reloadOnChange: true);
         }
 
-        // bkz. REST-307 - LAN sertifikası. Kestrel'e sabit bir sertifika VERİLMEZ; her TLS el
+        // LAN sertifikası. Kestrel'e sabit bir sertifika VERİLMEZ; her TLS el
         // sıkışmasında dosyaya bakan bir seçici verilir. Sertifika bulutta yenilenip kutuya dosya
         // olarak indiği için, sabit sertifika yenilemenin ancak servis yeniden başlatılınca
         // etkili olması demekti — şube gece yarısı yeniden başlatılmaz.
@@ -110,7 +110,7 @@ public class Program
     }
 
     /// <summary>
-    /// bkz. REST-307 - sertifika seçicisini Kestrel'e bağlar ve sağlayıcıyı konteynere verir.
+    /// Sertifika seçicisini Kestrel'e bağlar ve sağlayıcıyı konteynere verir.
     ///
     /// Sertifika yoksa süreç yine de ayağa kalkar; seçici <c>null</c> döner ve TLS el sıkışması
     /// başarısız olur. Açılışta patlamak kilitlenme üretirdi: sertifikayı indirecek olan senkron,

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-229 - mutfak hazırlık süresi raporunun ham veri kaynağı. YALNIZCA FiredAt/ReadyAt/
+    /// Mutfak hazırlık süresi raporunun ham veri kaynağı. YALNIZCA FiredAt/ReadyAt/
     /// DeliveredAt'ının ÜÇÜ DE dolu olan satırlar döner - bkz. Jira kuralı "damgalar eklenmeden
     /// önceki satırlarda süre hesaplanamaz; rapor o dönem için boş döner, tahmin üretilmez" VE
     /// OrderLine.ReadyAt sınıf üstü açıklaması "MarkDeliveredDirectly (mutfak atlanan yol)

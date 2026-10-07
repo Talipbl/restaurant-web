@@ -260,7 +260,7 @@ public class CashSessionManager_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-220 - kasa raporunun N oturumu tek seferde raporlamak için kullandığı toplu sürüm.</summary>
+    /// <summary>Kasa raporunun N oturumu tek seferde raporlamak için kullandığı toplu sürüm.</summary>
     [Fact]
     public async Task GetMovementTotalsBulkAsync_Should_Group_Totals_Per_Session()
     {

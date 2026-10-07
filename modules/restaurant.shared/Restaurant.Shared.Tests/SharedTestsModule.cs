@@ -81,7 +81,7 @@ public class SharedTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<IFeatureChecker, FakeFeatureChecker>());
     }
 
-    /// <summary>bkz. REST-242 - testlerde gerçek DNS sorgusu yapılmasın diye. Singleton: testler DI'dan çözüp ResultFactory'yi konfigüre edebilsin.</summary>
+    /// <summary>Testlerde gerçek DNS sorgusu yapılmasın diye. Singleton: testler DI'dan çözüp ResultFactory'yi konfigüre edebilsin.</summary>
     private static void ConfigureFakeTenantDomainDnsVerifier(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<ITenantDomainDnsVerifier, FakeTenantDomainDnsVerifier>());
@@ -110,7 +110,7 @@ public class SharedTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-219 - ConfigureFakeOrderAppService İLE AYNI gerekçe: DayEndReportGenerator
+    /// ConfigureFakeOrderAppService İLE AYNI gerekçe: DayEndReportGenerator
     /// IDepartmentAppService'e bağımlı, ama gerçek Product modülü bu test host'unda yüklü değil.
     /// </summary>
     private static void ConfigureFakeDepartmentAppService(ServiceConfigurationContext context)
@@ -118,13 +118,13 @@ public class SharedTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<IDepartmentAppService, FakeDepartmentAppService>());
     }
 
-    /// <summary>bkz. REST-222 - ConfigureFakeDepartmentAppService İLE AYNI gerekçe: SalesReportAppService IProductCategoryAppService'e bağımlı.</summary>
+    /// <summary>ConfigureFakeDepartmentAppService İLE AYNI gerekçe: SalesReportAppService IProductCategoryAppService'e bağımlı.</summary>
     private static void ConfigureFakeProductCategoryAppService(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IProductCategoryAppService, FakeProductCategoryAppService>());
     }
 
-    /// <summary>bkz. REST-222 - ConfigureFakeDepartmentAppService İLE AYNI gerekçe: SalesReportAppService (kombo bileşen dağılımı) IProductVariantsAppService'e bağımlı.</summary>
+    /// <summary>ConfigureFakeDepartmentAppService İLE AYNI gerekçe: SalesReportAppService (kombo bileşen dağılımı) IProductVariantsAppService'e bağımlı.</summary>
     private static void ConfigureFakeProductVariantsAppService(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IProductVariantsAppService, FakeProductVariantsAppService>());

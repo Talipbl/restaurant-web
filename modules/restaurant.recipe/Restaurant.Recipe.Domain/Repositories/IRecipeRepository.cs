@@ -26,7 +26,7 @@ namespace Restaurant.Recipes.Repositories
 
         /// <summary>
         /// Verilen IngredientDefinition'ı (RecipeItem.IngredientDefinitionId üzerinden) kullanan reçeteleri
-        /// getirir - malzeme silinmeden önce referans bütünlüğü kontrolü için (bkz. REST-77).
+        /// getirir - malzeme silinmeden önce referans bütünlüğü kontrolü için.
         /// </summary>
         Task<List<Recipe>> GetListByIngredientDefinitionIdAsync(
             Guid ingredientDefinitionId,

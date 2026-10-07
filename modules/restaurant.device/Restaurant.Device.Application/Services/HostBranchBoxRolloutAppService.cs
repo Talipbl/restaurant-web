@@ -19,7 +19,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-331 - filo sürümlerinin host yüzeyi. Kural manager'da
+    /// Filo sürümlerinin host yüzeyi. Kural manager'da
     /// (<see cref="BranchBoxRolloutManager"/>); burası paketi okur, doğrular ve saklar.
     /// </summary>
     [Authorize(Policy = DevicesPermissions.HostBranchBoxRollouts.Default)]
@@ -116,7 +116,7 @@ namespace Restaurant.Devices.Services
     }
 
     /// <summary>
-    /// bkz. REST-331 - rollout planları ve kutu hedefleri (host). Kutu okumaları filo kapsamındadır;
+    /// Rollout planları ve kutu hedefleri (host). Kutu okumaları filo kapsamındadır;
     /// kiracı/şube filtresi burada kontrollü kapatılır (bkz. <see cref="HostBranchBoxAppService"/>).
     /// </summary>
     [Authorize(Policy = DevicesPermissions.HostBranchBoxRollouts.Default)]

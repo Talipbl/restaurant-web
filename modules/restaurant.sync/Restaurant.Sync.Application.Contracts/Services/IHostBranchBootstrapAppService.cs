@@ -6,7 +6,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Sync.Services
 {
     /// <summary>
-    /// bkz. REST-322 - geçişin host ucu. Bütün uçlar host-only izinle korunur ve paket
+    /// Geçişin host ucu. Bütün uçlar host-only izinle korunur ve paket
     /// üretimi/aktivasyon geçerli bir kiracı onayı ister.
     /// </summary>
     public interface IHostBranchBootstrapAppService : IApplicationService
@@ -29,7 +29,7 @@ namespace Restaurant.Sync.Services
         /// </summary>
         Task ActivateAsync(ActivateBranchBoxDto input);
 
-        /// <summary>bkz. REST-321 - yarıda kalan geçişten çıkış, host tarafı.</summary>
+        /// <summary>Yarıda kalan geçişten çıkış, host tarafı.</summary>
         Task AbortCutoverAsync(AbortCutoverDto input);
     }
 }

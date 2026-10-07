@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-307 - LAN sertifikasının diskten yüklenmesi ve durumunun raporlanması.
+/// LAN sertifikasının diskten yüklenmesi ve durumunun raporlanması.
 ///
 /// Testler GERÇEK PEM dosyaları üretir ve gerçek bir <see cref="X509Certificate2"/> yükler;
 /// sağlayıcıyı taklit etmek, tam da doğrulanması gereken şeyi (dosyadan yükleme ve yenileme

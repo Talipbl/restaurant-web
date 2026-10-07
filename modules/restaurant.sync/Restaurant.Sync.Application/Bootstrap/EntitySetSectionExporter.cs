@@ -13,7 +13,7 @@ using Volo.Abp.Domain.Entities;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bölümü oluşturan tek bir entity kümesi: tip + kapsam filtresi.
+/// Bölümü oluşturan tek bir entity kümesi: tip + kapsam filtresi.
 /// </summary>
 public interface IBootstrapEntitySet
 {
@@ -23,7 +23,7 @@ public interface IBootstrapEntitySet
 }
 
 /// <summary>
-/// bkz. REST-319 - tipli entity kümesi. Filtre <b>kapsamın kendisidir</b>: global query
+/// Tipli entity kümesi. Filtre <b>kapsamın kendisidir</b>: global query
 /// filtreleri bölüm üretimi sırasında kapalıdır (bkz. <see cref="EntitySetSectionExporter"/>),
 /// yani burada yazılmayan bir şube/kiracı koşulu hiç uygulanmaz.
 ///
@@ -85,7 +85,7 @@ public sealed class BootstrapEntitySet<TEntity> : IBootstrapEntitySet
 }
 
 /// <summary>
-/// bkz. REST-319 - bölümü entity kümelerinden üreten ortak taban.
+/// Bölümü entity kümelerinden üreten ortak taban.
 ///
 /// <para>
 /// <b>Global filtreler bilerek kapalı.</b> Soft-delete filtresi açık kalsaydı geçmiş siparişin

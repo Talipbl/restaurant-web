@@ -143,7 +143,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-330 - bulutun bu kutuya sunduğu ayna içeriğin özeti. Kutunun "hedefim şu"
+        /// Bulutun bu kutuya sunduğu ayna içeriğin özeti. Kutunun "hedefim şu"
         /// demesine güvenilmez; hedefi yalnız sunan taraf yazar.
         /// </summary>
         public void RecordServedTarget(string version, DateTime now)
@@ -152,7 +152,7 @@ namespace Restaurant.Devices.Entities
             ServedTargetAt = now;
         }
 
-        /// <summary>bkz. REST-331 - hedef geri çekildi; kanalın yetişeceği bir sürüm yok.</summary>
+        /// <summary>Hedef geri çekildi; kanalın yetişeceği bir sürüm yok.</summary>
         public void ClearServedTarget(DateTime now)
         {
             ServedTargetVersion = null;
@@ -176,7 +176,7 @@ namespace Restaurant.Devices.Entities
     }
 
     /// <summary>
-    /// bkz. REST-330 - kanalın hata/blokaj/yeniden eşitleme koşulundaki değişimlerin izi.
+    /// Kanalın hata/blokaj/yeniden eşitleme koşulundaki değişimlerin izi.
     /// Kutu + kanal başına <see cref="BranchBoxChannelHealthConsts.MaxHistoryPerChannel"/> kayıtla
     /// sınırlıdır: bu bir denetim günlüğü değil, "bu kanal son zamanlarda ne yaşadı" cevabıdır.
     /// </summary>

@@ -85,7 +85,7 @@ public class ReplayContractTests
         Should.NotThrow(() => SyncReplayRegistry.ValidateResult(source, cloud, new()));
     }
 
-    // bkz. REST-343 - kutu ödeme zamanını Kind=Local (saat dilimi ekiyle), bulut zarftaki
+    // Kutu ödeme zamanını Kind=Local (saat dilimi ekiyle), bulut zarftaki
     // OccurredAt'ten eksiz yazar. Aynı an; ödemeler alan alan ve tarih toleransıyla karşılaştırılmalı.
     [Fact]
     public void Odeme_zamani_saat_dilimi_ekiyle_gelse_de_eslesmeli()

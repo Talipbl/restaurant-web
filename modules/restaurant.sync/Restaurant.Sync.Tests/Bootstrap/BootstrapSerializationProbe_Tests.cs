@@ -127,7 +127,7 @@ public class BootstrapSerializationProbe_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - <b>owned TEKİL referans</b> (table splitting): <c>TenantProfile</c>'ın iki
+    /// <b>Owned TEKİL referans</b> (table splitting): <c>TenantProfile</c>'ın iki
     /// adresi sahibiyle AYNI satıra, önekli sütunlara yazılır.
     ///
     /// <para>

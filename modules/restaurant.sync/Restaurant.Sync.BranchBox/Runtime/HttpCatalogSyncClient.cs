@@ -12,7 +12,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - katalog snapshot'ını buluttan HTTP ile çeker.
+    /// Katalog snapshot'ını buluttan HTTP ile çeker.
     ///
     /// <b>POST kullanılıyor, GET değil:</b> istek kutunun kimlik sırrını taşıyor ve sır bir query
     /// string'e konursa sunucu erişim loglarına, ters vekil loglarına ve ara yığınlara düz metin

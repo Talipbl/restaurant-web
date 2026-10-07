@@ -499,7 +499,7 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-296 - merkezde pasifleştirilen (ya da kaldırılan) ürün YENİ satışa eklenemez.
+        /// Merkezde pasifleştirilen (ya da kaldırılan) ürün YENİ satışa eklenemez.
         ///
         /// Bu kontrol şube uygunluğundan ayrıdır: uygunluk "bu şube bu ürünü satıyor mu", aktiflik
         /// ise "bu ürün hâlâ satılıyor mu" sorusudur ve ikincisi merkezin kararıdır. Kutuya inen
@@ -546,7 +546,7 @@ namespace Restaurant.Order.Services
                 return;
             }
 
-            // bkz. REST-296 - soft delete filtresi KAPALI okunur. Merkezde kaldırılan bir ürün
+            // Soft delete filtresi KAPALI okunur. Merkezde kaldırılan bir ürün
             // kutuya "silinmiş" olarak iner; filtre açık kalsaydı açık adisyondaki satırın adı ve
             // stok modu çözülemez, kasiyer masada duran hesabı okuyamazdı. Satırın kendisi zaten
             // korunuyor; onu OKUNAMAZ hâle getirmek de bozmakla aynı kapıya çıkar.

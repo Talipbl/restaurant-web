@@ -7,7 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-326 - kutunun yapılandırma senkron durumu. Şube başına TEK satır.
+    /// Kutunun yapılandırma senkron durumu. Şube başına TEK satır.
     ///
     /// <para>
     /// <see cref="CatalogSyncState"/> ile aynı gerekçe ve aynı yerleşim: tablo ortak şemadadır
@@ -94,7 +94,7 @@ namespace Restaurant.Sync.Entities
         }
 
         /// <summary>
-        /// bkz. REST-331 - kanal kiracıda KAPALI. Bu ne başarıdır ne hata: <see cref="LastSuccessAt"/>'e
+        /// Kanal kiracıda KAPALI. Bu ne başarıdır ne hata: <see cref="LastSuccessAt"/>'e
         /// dokunulmaz (uygulanmış bir yapılandırma yok), ama daha önce biriken hata temizlenir.
         /// Temizlenmezse aktivasyondan ÖNCE (kutu henüz Active değilken) alınan "Kutu tanınmadı"
         /// hataları kapalı kanalda sonsuza dek kalır ve kutu bulutta "bağlı değil" görünür.

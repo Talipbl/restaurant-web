@@ -52,7 +52,7 @@ public static class WebRateLimitPolicy
             return WebRateLimitScope.OnboardingWizard;
         }
 
-        // bkz. REST-332: davet kotası, linkin gerçekten tüketildiği adrese uygulanır. Önek, linki
+        // Davet kotası, linkin gerçekten tüketildiği adrese uygulanır. Önek, linki
         // ÜRETEN sabitle aynıdır. Sayfanın kendi rotası (OnboardingInvite.cshtml, @page) hâlâ ayrı bir
         // yazıdır; o değişirse bu sabit de değişmeli.
         if (path.StartsWithSegments(OnboardingInviteLinkBuilder.PathPrefix))

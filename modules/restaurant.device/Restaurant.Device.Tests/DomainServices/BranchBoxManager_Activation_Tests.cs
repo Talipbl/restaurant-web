@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-319 - enrollment ile aktivasyonun ayrılması:
+/// Enrollment ile aktivasyonun ayrılması:
 /// <c>Pending → Enrolled → Syncing → Ready → Active</c> (yan dal <c>Failed</c>).
 ///
 /// <para>
@@ -176,7 +176,7 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-331 - yeniden deneme manifest isteğiyle başlar; manifest ucu Connectable ister.
+    /// Yeniden deneme manifest isteğiyle başlar; manifest ucu Connectable ister.
     /// <c>Failed</c> Connectable sayılmazsa kutu ne manifesti ne kimlik snapshot'ını alabilir,
     /// yeniden deneme ilk adımda 403/"Kutu tanınmadı" ile ölür. Aynı zamanda yazma otoritesi
     /// devredilmemiştir: Active seviyesini karşılamaz.

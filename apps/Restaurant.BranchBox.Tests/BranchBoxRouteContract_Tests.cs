@@ -168,7 +168,7 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
     [InlineData("api/order/tables")]
     [InlineData("api/shared/user-pin/status")]
     [InlineData("api/shared/business-days/settings")]
-    // Aktarılan stok ve reçete geçmişi (bkz. REST-319)
+    // Aktarılan stok ve reçete geçmişi
     [InlineData("api/inventory/stock-transactions")]
     [InlineData("api/inventory/goods-receipts")]
     [InlineData("api/inventory/goods-receipts/{id}")]

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Devices.Runtime
 {
     /// <summary>
-    /// bkz. REST-310 - kuyruğu sürekli boşaltan döngü. Kutuda TEK örnek koşar: cihazlar paralel
+    /// Kuyruğu sürekli boşaltan döngü. Kutuda TEK örnek koşar: cihazlar paralel
     /// sürülebilir şeyler değildir (aynı yazıcıya iki iş aynı anda gönderilemez) ve tek worker,
     /// kira sahipliğini de basit tutar.
     ///

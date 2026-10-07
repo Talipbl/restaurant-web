@@ -13,18 +13,18 @@
   <ItemGroup>
     <PackageReference Include="Volo.Abp.Ddd.Application" Version="10.0.*" />
     <PackageReference Include="Microsoft.AspNetCore.Authorization" Version="10.0.*" />
-    <!-- bkz. REST-297 - kutuya inen izin kayıtları (PermissionGrant) buradan okunuyor. -->
+    <!-- Kutuya inen izin kayıtları (PermissionGrant) buradan okunuyor. -->
     <PackageReference Include="Volo.Abp.PermissionManagement.Domain" Version="10.0.*" />
-    <!-- bkz. REST-319 - başlangıç paketi kiracı kaydını, ayarları ve feature değerlerini de
+    <!-- Başlangıç paketi kiracı kaydını, ayarları ve feature değerlerini de
          taşır; kapsam kayıt defteri bu tipleri typeof ile sınıflandırır. -->
     <PackageReference Include="Volo.Abp.TenantManagement.Domain" Version="10.0.*" />
     <PackageReference Include="Volo.Abp.SettingManagement.Domain" Version="10.0.*" />
     <PackageReference Include="Volo.Abp.FeatureManagement.Domain" Version="10.0.*" />
-    <!-- bkz. REST-297 - IdentityUser'ın rol ve şube atamaları OwnsMany DEĞİL, ayrı navigasyon;
+    <!-- IdentityUser'ın rol ve şube atamaları OwnsMany DEĞİL, ayrı navigasyon;
          EF onları kendiliğinden getirmiyor ve Include gerekiyor. Katalog tarafında bu ihtiyaç
          yoktu çünkü oradaki koleksiyonlar kökün parçası olarak map'lenmiş. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
-    <!-- bkz. REST-319 - başlangıç paketinin chunk'ları BlobStoring'de durur; manifest satırı
+    <!-- Başlangıç paketinin chunk'ları BlobStoring'de durur; manifest satırı
          yalnız özet ve sayı taşır. -->
     <PackageReference Include="Volo.Abp.BlobStoring" Version="10.0.*" />
   </ItemGroup>
@@ -43,7 +43,7 @@
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application.Contracts\Restaurant.Inventory.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />
     <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.Domain\Restaurant.Device.Domain.csproj" />
-    <!-- bkz. REST-319 - bootstrap uçları DevicesPermissions.BranchBoxes.Activate ile korunuyor. -->
+    <!-- Bootstrap uçları DevicesPermissions.BranchBoxes.Activate ile korunuyor. -->
     <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.Application.Contracts\Restaurant.Device.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
   </ItemGroup>

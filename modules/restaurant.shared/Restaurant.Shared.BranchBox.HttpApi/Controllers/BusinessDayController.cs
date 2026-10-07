@@ -11,7 +11,7 @@ namespace Restaurant.Shared.Controllers
     /// <summary>
     /// Seçili şube için iş günü açma, kapama ve başlangıç saati ayarının OKUNMASI. Ayarın
     /// güncellenmesi <c>BusinessDayAdminController</c>'dadır ve yalnız bulut host'unda
-    /// yayınlanır (bkz. REST-325).
+    /// yayınlanır.
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]

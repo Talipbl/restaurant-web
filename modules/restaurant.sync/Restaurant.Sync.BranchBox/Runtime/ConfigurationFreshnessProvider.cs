@@ -14,7 +14,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - "yapılandırmam ne kadar eski ve hangi sürümdeyim" sorusunun cevabı.
+    /// "yapılandırmam ne kadar eski ve hangi sürümdeyim" sorusunun cevabı.
     ///
     /// <para>
     /// <see cref="CatalogFreshnessProvider"/> ile aynı kalıp; tek farkı UYGULANMIŞ ÖZETİ de

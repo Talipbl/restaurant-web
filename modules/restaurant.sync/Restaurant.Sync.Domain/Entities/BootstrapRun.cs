@@ -11,7 +11,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-319 - kutunun başlangıç paketini uygulama koşusu.
+    /// Kutunun başlangıç paketini uygulama koşusu.
     ///
     /// <para>
     /// Tablo ortak şemadadır ama <b>bulut veritabanında boş kalır</b>: koşu kutunun kendi
@@ -151,7 +151,7 @@ namespace Restaurant.Sync.Entities
     }
 
     /// <summary>
-    /// bkz. REST-319 - tek bir bölümün uygulanma ilerlemesi.
+    /// Tek bir bölümün uygulanma ilerlemesi.
     ///
     /// <para>
     /// <c>[Owned]</c>: EF Core'un convention keşfi bu tipi non-deterministik biçimde "owned

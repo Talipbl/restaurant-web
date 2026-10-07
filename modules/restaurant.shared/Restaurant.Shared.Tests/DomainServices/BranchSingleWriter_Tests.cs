@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-321 - şubede tek yazar garantisi ve acil iptal sonrası kurtarma.
+/// Şubede tek yazar garantisi ve acil iptal sonrası kurtarma.
 ///
 /// <para>
 /// Bu testlerin koruduğu asıl şey, kuralın <b>yazma otoritesine</b> bağlı olmasıdır. "Bulut

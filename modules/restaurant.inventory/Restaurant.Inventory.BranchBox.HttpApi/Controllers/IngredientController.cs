@@ -13,7 +13,7 @@ namespace Restaurant.Inventory.Controllers
     /// <summary>
     /// Hammadde tanımlarının, birim dönüşümlerinin ve stok durumlarının OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
     /// için. Yazma fiilleri <c>IngredientAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
+    /// host'unda yayınlanır.
     ///
     /// <para>
     /// Hammadde tanımı bulut otoritesindedir ve kutuya başlangıç paketiyle iner;
@@ -79,7 +79,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Aktif şubede son kullanma tarihi yaklaşan veya geçmiş malzeme partilerini (lot/batch) getirir (bkz. REST-176).
+        /// Aktif şubede son kullanma tarihi yaklaşan veya geçmiş malzeme partilerini (lot/batch) getirir.
         /// </summary>
         [HttpGet("expiring-batches")]
         public async Task<List<ExpiringBatchDto>> GetExpiringBatchesAsync([FromQuery] int? withinDays)

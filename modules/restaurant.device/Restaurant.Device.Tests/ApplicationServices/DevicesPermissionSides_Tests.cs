@@ -65,7 +65,7 @@ public class DevicesPermissionSides_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-322 - kiracı tarafında YÜRÜTME izni kalmadığının kapısı. Eski adlar host'a
+    /// Kiracı tarafında YÜRÜTME izni kalmadığının kapısı. Eski adlar host'a
     /// çevrilmedi, kaldırıldı: kalıcı izin atamalarının anlamı sessizce değişmemeli, ama
     /// kiracıda duran bir "Activate" da kalmamalı.
     /// </summary>

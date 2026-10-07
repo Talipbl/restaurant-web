@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - heartbeat'in kanal bazlı raporlarının SABİT kimlikleri.
+    /// Heartbeat'in kanal bazlı raporlarının SABİT kimlikleri.
     ///
     /// <para>
     /// Değerler kalıcıdır: hem tel üzerinde (kutu → bulut) hem veritabanında sayı olarak taşınır.
@@ -32,7 +32,7 @@ namespace Restaurant.Devices.ChannelHealth
     }
 
     /// <summary>
-    /// bkz. REST-330 - bulutun HESAPLADIĞI kanal durumu. Kutu durum bildirmez; yalnız olguları
+    /// Bulutun HESAPLADIĞI kanal durumu. Kutu durum bildirmez; yalnız olguları
     /// (uygulanan sürüm, deneme/başarı zamanı, hata kodu, kuyruk sayıları) bildirir.
     ///
     /// <para>
@@ -96,7 +96,7 @@ namespace Restaurant.Devices.ChannelHealth
     }
 
     /// <summary>
-    /// bkz. REST-330 - kutunun tek bir kanal için bildirdiği olgular. Hem heartbeat DTO'su hem
+    /// Kutunun tek bir kanal için bildirdiği olgular. Hem heartbeat DTO'su hem
     /// bulut projeksiyonu bu şekli kullanır (<c>BranchBoxBootstrapTelemetry</c> ile aynı gerekçe).
     ///
     /// <para>

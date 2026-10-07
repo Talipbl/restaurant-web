@@ -337,7 +337,7 @@ namespace Restaurant.Inventory.Services
 
             foreach (var organizationUnitId in targetOrganizationUnitIds)
             {
-                // bkz. REST-345 - kart kimliği kutuyla aynı çıksın diye türetilir.
+                // Kart kimliği kutuyla aynı çıksın diye türetilir.
                 var stock = await _inventoryManager.CreateOrRestoreIngredientAsync(definition.Id, organizationUnitId);
 
                 stock.SetUnitCost(input.UnitCost, input.Currency);
@@ -460,7 +460,7 @@ namespace Restaurant.Inventory.Services
                 {
                     if (!existingByOrganizationUnit.TryGetValue(organizationUnitId, out var stock))
                     {
-                        // bkz. REST-345 - listeden çıkarılıp geri eklenen şubenin silinmiş kartı
+                        // Listeden çıkarılıp geri eklenen şubenin silinmiş kartı
                         // aynı türetilmiş kimlikle canlanır. Maliyet burada yazılır: yeni açılan
                         // kart aşağıda "maliyet değişti" sayılıp maliyet geçmişi üretmemeli.
                         stock = await _inventoryManager.CreateOrRestoreIngredientAsync(definition.Id, organizationUnitId);

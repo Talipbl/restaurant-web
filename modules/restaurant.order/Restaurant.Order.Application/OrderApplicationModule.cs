@@ -26,7 +26,7 @@ namespace Restaurant.Order
             // taranarak otomatik uygulanır, bire bir eşlemeler için tanım gerekmez.
             context.Services.AddMapsterObjectMapper<OrderApplicationModule>();
 
-            // bkz. REST-264 - Shared'ın DefaultOpenOrderCountProvider'ını (bkz. IOpenOrderCountProvider
+            // Shared'ın DefaultOpenOrderCountProvider'ını (bkz. IOpenOrderCountProvider
             // sınıf üstü açıklaması) gerçek implementasyonla değiştirir - Inventory/Shared bu sözleşmeyi
             // Order'ı hiç tanımadan kullanabilsin diye.
             context.Services.Replace(ServiceDescriptor.Transient<IOpenOrderCountProvider, OrderOpenOrderCountProvider>());

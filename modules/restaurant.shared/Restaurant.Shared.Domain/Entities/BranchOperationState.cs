@@ -88,7 +88,7 @@ namespace Restaurant.Shared.Entities
         }
 
         /* ========================================
-         * KUTU GEÇİŞ KİLİDİ (bkz. REST-319)
+         * KUTU GEÇİŞ KİLİDİ
          * ======================================== */
 
         /// <summary>
@@ -151,7 +151,7 @@ namespace Restaurant.Shared.Entities
         }
 
         /* ========================================
-         * ŞUBENİN SAHİBİ ve KURTARMA (bkz. REST-321)
+         * ŞUBENİN SAHİBİ ve KURTARMA
          * ======================================== */
 
         /// <summary>

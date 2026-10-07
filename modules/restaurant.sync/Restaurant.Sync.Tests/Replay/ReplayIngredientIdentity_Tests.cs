@@ -31,7 +31,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Replay;
 
 /// <summary>
-/// bkz. REST-345 - şube stok kartı (<see cref="Ingredient"/>) ilk hareket anında oluşur. Kutu ve
+/// Şube stok kartı (<see cref="Ingredient"/>) ilk hareket anında oluşur. Kutu ve
 /// bulut replay'i aynı kodu ayrı veritabanlarında çalıştırır; kartın kimliği iki tarafta aynı
 /// çıkmazsa kartı kimliğiyle taşıyan komutun sonucu bulutta tutmaz ve replay kalıcı reddedilir.
 ///

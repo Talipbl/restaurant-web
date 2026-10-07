@@ -51,7 +51,7 @@ namespace Restaurant.Devices.Entities
         public string? Reason { get; private set; }
 
         /// <summary>
-        /// bkz. REST-322 - eylemi HANGİ TARAFIN yaptığı: host mu, kiracı mı.
+        /// Eylemi HANGİ TARAFIN yaptığı: host mu, kiracı mı.
         ///
         /// <para>
         /// <c>CreatorId</c>'den çıkarılamaz: host ve kiracı kullanıcıları aynı kullanıcı
@@ -62,10 +62,10 @@ namespace Restaurant.Devices.Entities
         /// </summary>
         public BranchBoxActorSide ActorSide { get; private set; }
 
-        /// <summary>bkz. REST-322 - eylemin dayandığı kiracı onayı; onaysız yollarda null.</summary>
+        /// <summary>Eylemin dayandığı kiracı onayı; onaysız yollarda null.</summary>
         public Guid? CutoverAuthorizationId { get; private set; }
 
-        /// <summary>bkz. REST-322 - eylemin dayandığı başlangıç paketi; ilgisiz yollarda null.</summary>
+        /// <summary>Eylemin dayandığı başlangıç paketi; ilgisiz yollarda null.</summary>
         public Guid? BootstrapPackageId { get; private set; }
 
         protected BranchBoxLifecycleAuditLog()

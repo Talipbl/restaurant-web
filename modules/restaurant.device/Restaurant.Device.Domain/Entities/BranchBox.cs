@@ -10,7 +10,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-281 - bir şubede çalışan kutunun (Site Controller) bulut tarafındaki kaydı.
+    /// Bir şubede çalışan kutunun (Site Controller) bulut tarafındaki kaydı.
     ///
     /// Sınıf adı bilerek <c>BranchBox</c>'tır, <c>BranchBox</c> değil: kutu host'unun
     /// kök ad alanı <c>Restaurant.BranchBox</c> olduğu için aynı adlı bir tip, kutunun kendi
@@ -40,7 +40,7 @@ namespace Restaurant.Devices.Entities
          * HEARTBEAT ile bildirilen alanlar
          * ======================================== */
 
-        /// <summary>Kutunun çalışan sürümü; asgari desteklenen sürüm kontrolü buna bakar (bkz. REST-309).</summary>
+        /// <summary>Kutunun çalışan sürümü; asgari desteklenen sürüm kontrolü buna bakar.</summary>
         public string? ReportedVersion { get; private set; }
 
         public string? OperatingSystem { get; private set; }
@@ -93,14 +93,14 @@ namespace Restaurant.Devices.Entities
         public string? RevokeReason { get; private set; }
 
         /// <summary>
-        /// bkz. REST-321 - iptal ACİL yoldan mı yapıldı. Normal iptal yalnızca aktive edilmemiş
+        /// İptal ACİL yoldan mı yapıldı. Normal iptal yalnızca aktive edilmemiş
         /// kutuyu kapatır; acil iptal aktif bir kutuyu kapatır ve şubeyi kurtarma bekler hâle
         /// getirir. Yönetim ekranının "şube neden kurtarma bekliyor" sorusu buradan cevaplanır.
         /// </summary>
         public bool IsEmergencyRevoked { get; private set; }
 
         /* ========================================
-         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON (bkz. REST-319)
+         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON
          * ======================================== */
 
         /// <summary>Şubenin yazma otoritesinin kutuya geçtiği an. Aktivasyon yapılmadıysa null.</summary>
@@ -117,7 +117,7 @@ namespace Restaurant.Devices.Entities
         public DateTime? BootstrapStateChangedAt { get; private set; }
 
         /* ----------------------------------------
-         * KUTUNUN BİLDİRDİĞİ AKTARIM İLERLEMESİ (bkz. REST-320)
+         * KUTUNUN BİLDİRDİĞİ AKTARIM İLERLEMESİ
          *
          * Yukarıdaki BootstrapFailureCode/BootstrapStateChangedAt bulutun KENDİ durum
          * makinesinden yazılır; buradakiler kutunun heartbeat'iyle gelir. Ayrı tutulmalarının
@@ -148,7 +148,7 @@ namespace Restaurant.Devices.Entities
         public string? BootstrapRunFailureCode { get; private set; }
 
         /// <summary>
-        /// bkz. REST-331 - kademeli dağıtım halkası. Yeni kutu <see cref="BranchBoxRing.General"/>
+        /// Kademeli dağıtım halkası. Yeni kutu <see cref="BranchBoxRing.General"/>
         /// doğar: erken halkaya almak (pilot/test şubesi) host'un bilinçli kararıdır.
         /// </summary>
         public BranchBoxRing Ring { get; private set; } = BranchBoxRing.General;
@@ -300,7 +300,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-321 - acil iptal: <c>Active</c> kutu dâhil her durumdan çağrılabilir.
+        /// Acil iptal: <c>Active</c> kutu dâhil her durumdan çağrılabilir.
         ///
         /// <para>
         /// <b>Bu tek başına şubeyi durdurmaz.</b> Kutu açık iş gününü kapatana kadar satmaya
@@ -356,7 +356,7 @@ namespace Restaurant.Devices.Entities
             int terminalClockWarningCount = 0,
             BranchBoxBootstrapTelemetry? bootstrap = null)
         {
-            // bkz. REST-319 - heartbeat Active'e bağlı DEĞİLDİR: bootstrap sırasındaki kutu da
+            // Heartbeat Active'e bağlı DEĞİLDİR: bootstrap sırasındaki kutu da
             // sağlığını ve ilerlemesini bildirmek zorundadır, yoksa yönetim ekranı Syncing/Failed
             // durumundaki bir kutuyu hiç göremez.
             EnsureConnectable();
@@ -385,7 +385,7 @@ namespace Restaurant.Devices.Entities
             ClockLastBackwardJumpAt = clockLastBackwardJumpAt;
             TerminalClockWarningCount = terminalClockWarningCount;
 
-            // bkz. REST-320 - eski sürüm kutu bu bölümü hiç göndermez. Null gelmesi "ilerleme
+            // Eski sürüm kutu bu bölümü hiç göndermez. Null gelmesi "ilerleme
             // yok" DEĞİL "bilgi yok" demektir; en son bilinen ilerlemeyi silmiyoruz, çünkü
             // silmek ekranda aktarımı başa dönmüş gibi gösterirdi.
             if (bootstrap == null)
@@ -432,7 +432,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-319 - şubenin yazma otoritesi kutuda mı. Satış ve komut gönderimi bunu ister.
+        /// Şubenin yazma otoritesi kutuda mı. Satış ve komut gönderimi bunu ister.
         /// </summary>
         private void EnsureActive()
         {
@@ -445,7 +445,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-319 - kutu kimliği geçerli ve buluta bağlanabilir mi. Heartbeat, bootstrap
+        /// Kutu kimliği geçerli ve buluta bağlanabilir mi. Heartbeat, bootstrap
         /// paketi ve sır rotasyonu bunu ister; yazma otoritesi ARANMAZ.
         /// </summary>
         private void EnsureConnectable()
@@ -523,11 +523,11 @@ namespace Restaurant.Devices.Entities
 
         public const int MaxErrorSummaryLength = 1024;
 
-        /// <summary>Maskelenmiş bootstrap hata kodu; serbest metin için değil (bkz. REST-319).</summary>
+        /// <summary>Maskelenmiş bootstrap hata kodu; serbest metin için değil.</summary>
         public const int MaxFailureCodeLength = 128;
 
         /// <summary>
-        /// bkz. REST-320 - kutunun bildirdiği bölüm adı. Sync tarafındaki
+        /// Kutunun bildirdiği bölüm adı. Sync tarafındaki
         /// <c>BootstrapRunConsts.MaxSectionNameLength</c> ile aynı; iki modül birbirini bilmediği
         /// için sabit burada da tanımlı.
         /// </summary>

@@ -7,7 +7,7 @@ namespace Restaurant.Recipes.Dtos
     public class CreateRecipeDto
     {
         /// <summary>
-        /// bkz. REST-202/203: reçetenin çıktısı satılan bir ürün varyantıysa dolu. OutputIngredientDefinitionId
+        /// Reçetenin çıktısı satılan bir ürün varyantıysa dolu. OutputIngredientDefinitionId
         /// ile en fazla biri dolu olabilir; ikisi de null ise bu reçete phantom bir demettir, yalnızca
         /// başka bir reçetede alt reçete olarak kullanılabilir.
         /// </summary>

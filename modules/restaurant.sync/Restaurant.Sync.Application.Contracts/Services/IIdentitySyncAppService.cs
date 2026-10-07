@@ -5,7 +5,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Sync.Services
 {
     /// <summary>
-    /// bkz. REST-297 - kutuya yerel giriş için gereken kimlik verisini veren servis.
+    /// Kutuya yerel giriş için gereken kimlik verisini veren servis.
     /// Katalogdan AYRI bir kanaldır; gerekçe <see cref="IIdentitySyncAppService.GetIdentityAsync"/>'de.
     /// </summary>
     public interface IIdentitySyncAppService : IApplicationService

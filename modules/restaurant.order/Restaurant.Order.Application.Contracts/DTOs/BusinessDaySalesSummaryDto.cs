@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-219 - gün sonu (Z) raporunun Satış bölümü için Order modülünden istenen TEK
+    /// Gün sonu (Z) raporunun Satış bölümü için Order modülünden istenen TEK
     /// toplu sorgu (DayEndReportGenerator.GenerateAsync tarafından çağrılır). Departman kırılımı
     /// BURADA HESAPLANMAZ - Order, Product'ın Department kavramını bilmiyor (bkz. mevcut mimari
     /// sınır); bunun yerine VariantSales (varyant başına ciro) döner, çağıran taraf (Shared) bunu
@@ -17,7 +17,7 @@ namespace Restaurant.Order.Dtos
 
         public decimal VatAmount { get; set; }
 
-        /// <summary>bkz. REST-204 - manuel/kampanya indirimi toplamı.</summary>
+        /// <summary>Manuel/kampanya indirimi toplamı.</summary>
         public decimal DiscountAmount { get; set; }
 
         /// <summary>İkram edilen satırların (Status=Comp) İNDİRİMSİZ brüt tutarı toplamı (LineTotal zaten 0'landığından ayrıca hesaplanır).</summary>

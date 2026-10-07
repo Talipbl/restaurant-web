@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-330 - kutunun kanal raporları. Entegrasyon testi: katkıcılar arka plan
+/// Kutunun kanal raporları. Entegrasyon testi: katkıcılar arka plan
 /// worker'ından çağrılır ve kayıtlar şube filtresine tabidir; kiracı/şube bağlamını kurmayan
 /// bir katkıcı sessizce "hiç senkron olmamış" raporlardı.
 /// </summary>

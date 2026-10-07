@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Devices.Tests;
 
 /// <summary>
-/// bkz. REST-331 - release hattının ürettiği biçimde paket (<c>manifest.json</c> + <c>manifest.sig</c>
+/// Release hattının ürettiği biçimde paket (<c>manifest.json</c> + <c>manifest.sig</c>
 /// + <c>payload/</c>), GERÇEK RSA-PSS imzasıyla. Doğrulama updater'la aynı koddan geçtiği için
 /// sahte bir doğrulayıcı tam da kırılabilecek yeri atlardı.
 /// </summary>

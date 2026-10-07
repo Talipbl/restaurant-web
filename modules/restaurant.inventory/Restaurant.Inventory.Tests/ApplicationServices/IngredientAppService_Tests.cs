@@ -543,7 +543,7 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-345 - şube listeden çıkarılıp geri eklenince kartı silinmiş satırın türetilmiş
+    /// Şube listeden çıkarılıp geri eklenince kartı silinmiş satırın türetilmiş
     /// kimliğiyle canlanır (yeni ekleme birincil anahtarda çakışırdı). Geri ekleme maliyet
     /// değişikliği sayılmaz: maliyet geçmişi yazılmaz.
     /// </summary>

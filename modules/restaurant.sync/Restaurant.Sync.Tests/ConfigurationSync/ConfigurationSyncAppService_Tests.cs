@@ -16,7 +16,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.ConfigurationSync;
 
 /// <summary>
-/// bkz. REST-326 - yapılandırma kanalının BULUT ucu. Kabul kriterlerinden bu dilime düşenler:
+/// Yapılandırma kanalının BULUT ucu. Kabul kriterlerinden bu dilime düşenler:
 /// kimlik, kapsam, kiracı/şube izolasyonu, özellik bayrağı, sözleşme sürümü ve "değişmedi"
 /// kısayolu.
 /// </summary>
@@ -304,7 +304,7 @@ public class ConfigurationSyncAppService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-330 - sunulan özet kanalın HEDEFİ olarak kaydedilir; kutunun "elimde şu var"
+    /// Sunulan özet kanalın HEDEFİ olarak kaydedilir; kutunun "elimde şu var"
     /// dediği özet bununla karşılaştırılır. Aynı özet tekrar sunulunca satır çoğalmaz.
     /// </summary>
     [Fact]

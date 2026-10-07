@@ -23,7 +23,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 
 namespace Restaurant.Order.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-221 - adisyon raporu (liste/detay), açık adisyon listesi ve dışa aktarım.</summary>
+/// <summary>Adisyon raporu (liste/detay), açık adisyon listesi ve dışa aktarım.</summary>
 public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 {
     private readonly IOrderAppService _orderAppService;
@@ -433,7 +433,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-222 - SalesReportAppService'in (Shared modülü) ham veri kaynağı.</summary>
+    /// <summary>SalesReportAppService'in (Shared modülü) ham veri kaynağı.</summary>
     [Fact]
     public async Task GetBusinessDayLineSalesAsync_Should_Categorize_Lines_As_Sold_Or_Comp()
     {
@@ -506,7 +506,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-228 - kampanya otomatik uygulanır (OrderManager.RecalculateCampaignDiscountsAsync), kullanım/indirim/marj kırılımı doğrulanır.</summary>
+    /// <summary>Kampanya otomatik uygulanır (OrderManager.RecalculateCampaignDiscountsAsync), kullanım/indirim/marj kırılımı doğrulanır.</summary>
     [Fact]
     public async Task GetCampaignUsageReportAsync_Should_Report_Campaign_Usage_With_Margin()
     {
@@ -645,7 +645,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-225 - üç tür ayrı ayrı, zayi sebebi dağılımı, ürün kırılımı ve kişi bazında ORAN
+    /// Üç tür ayrı ayrı, zayi sebebi dağılımı, ürün kırılımı ve kişi bazında ORAN
     /// (mutlak sayı değil) + sıra dışı davranış vurgusu (ortalama + 1 std sapma).
     /// </summary>
     [Fact]
@@ -986,7 +986,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-227 - bahşiş ölçümü: ödeme tipi/personel/saat kırılımı ve nakit bahşişin kasa etkisi.</summary>
+    /// <summary>Bahşiş ölçümü: ödeme tipi/personel/saat kırılımı ve nakit bahşişin kasa etkisi.</summary>
     [Fact]
     public async Task GetTipReportAsync_Should_Summarize_By_PaymentType_Staff_And_Reflect_Cash_Setting()
     {
@@ -1175,7 +1175,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-223 - garson performansı: adisyon sayısı/ciro/ortalama, İkram/İptal/İndirim
+    /// Garson performansı: adisyon sayısı/ciro/ortalama, İkram/İptal/İndirim
     /// ORANLARI (mutlak sayı değil) ve bahşişin FARKLI bir kimliğe (Payment.ReceivedByUserId)
     /// bağlanabildiği (adisyonu açan StaffA, ödemeyi StaffB tahsil ediyor) senaryosu.
     /// </summary>
@@ -1358,7 +1358,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-229 - mutfak hazırlık süresi ham verisi: normal akış (Fire -> Ready -> Deliver)
+    /// Mutfak hazırlık süresi ham verisi: normal akış (Fire -> Ready -> Deliver)
     /// FiredAt/ReadyAt/DeliveredAt'ın ÜÇÜNÜ DE damgalar; PrepMinutes/ServiceDelayMinutes/
     /// TotalMinutes bu üç damgadan hesaplanır. CreationTime İLE AYNI reflection tekniği (AppService
     /// üzerinden erişilemeyen alanlar) burada FiredAt/ReadyAt/DeliveredAt için kullanılıyor.

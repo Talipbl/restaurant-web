@@ -135,7 +135,7 @@ public class SyncReplayRegistry : ISingletonDependency
                     p.GetProperty("id").GetGuid() == payment.GetProperty("id").GetGuid()).ToList();
                 if (matching.Count != 1)
                     throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
-                // bkz. REST-343 - alan alan: kutu paidAt'i saat dilimi ekiyle (Kind=Local), bulut
+                // Alan alan: kutu paidAt'i saat dilimi ekiyle (Kind=Local), bulut
                 // zarftaki OccurredAt'ten eksiz yazar; DeepEquals aynı anı "uyuşmuyor" sayıyordu.
                 // Alan kümesi aynı kalmak zorunda: bulutta eksik ya da fazla alan da uyuşmazlıktır.
                 if (payment.EnumerateObject().Count() != matching[0].EnumerateObject().Count())
@@ -175,7 +175,7 @@ public class SyncReplayRegistry : ISingletonDependency
             throw new BusinessException(SyncErrorCodes.ReplayResultMismatch).WithData("Field", field);
         // Duvar saati karşılaştırılır (DateTimeOffset.DateTime): kutu ve bulut aynı anı aynı saatle,
         // farklı ekle (Z / +03:00 / eksiz) yazabilir. TryGetDateTime eki MAKİNENİN saat dilimine
-        // çevirirdi; bulut UTC'de çalışsa aynı an 3 saat farklı okunurdu (REST-343).
+        // çevirirdi; bulut UTC'de çalışsa aynı an 3 saat farklı okunurdu.
         if (IsDateTimeField(field) && expected.ValueKind == JsonValueKind.String &&
             actual.ValueKind == JsonValueKind.String && expected.TryGetDateTimeOffset(out var expectedTime) &&
             actual.TryGetDateTimeOffset(out var actualTime) && expectedTime.DateTime.Ticks == actualTime.DateTime.Ticks)

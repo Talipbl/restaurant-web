@@ -18,7 +18,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DeviceRuntime;
 
 /// <summary>
-/// bkz. REST-310 - kuyruğu fiilen ÇALIŞTIRAN katmanın testleri. Story'nin kabul kriterleri
+/// Kuyruğu fiilen ÇALIŞTIRAN katmanın testleri. Story'nin kabul kriterleri
 /// birebir buradadır.
 ///
 /// Simülatör adaptörleri konteynerde singleton olduğu için testler onların biriktirdiği duruma

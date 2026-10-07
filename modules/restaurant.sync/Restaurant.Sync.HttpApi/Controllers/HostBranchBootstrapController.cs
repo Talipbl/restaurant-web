@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Sync.Controllers
 {
     /// <summary>
-    /// bkz. REST-322 - geçişin <b>host</b> uçları: hazırlık durumu, paket üretimi, aktivasyon
+    /// Geçişin <b>host</b> uçları: hazırlık durumu, paket üretimi, aktivasyon
     /// ve geçişi iptal.
     ///
     /// <para>
@@ -58,7 +58,7 @@ namespace Restaurant.Sync.Controllers
             return _hostBootstrapAppService.ActivateAsync(input);
         }
 
-        /// <summary>bkz. REST-321 - yarıda kalan geçişten çıkış, host tarafı. Gerekçe zorunludur.</summary>
+        /// <summary>Yarıda kalan geçişten çıkış, host tarafı. Gerekçe zorunludur.</summary>
         [HttpPost("abort-cutover")]
         public Task AbortCutoverAsync([FromBody] AbortCutoverDto input)
         {

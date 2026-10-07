@@ -406,7 +406,7 @@ namespace Restaurant.Inventory.Services
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
 
-            // bkz. REST-209 - ConsumeStockOnceAsync'teki aynı merkezi guard, aynı gerekçeyle.
+            // ConsumeStockOnceAsync'teki aynı merkezi guard, aynı gerekçeyle.
             if (!overrideBranchFreeze)
             {
                 await _branchOperationStateManager.EnsureStockOperationsAllowedAsync(ingredient.OrganizationUnitId);
@@ -414,7 +414,7 @@ namespace Restaurant.Inventory.Services
             }
             else
             {
-                // bkz. REST-321 - bayrak yalnız stok dondurmayı atlar; geçiş kilidi ve şubenin
+                // Bayrak yalnız stok dondurmayı atlar; geçiş kilidi ve şubenin
                 // sahipliği her hâlükârda sorulur (ConsumeStockOnceAsync ile aynı gerekçe).
                 await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(ingredient.OrganizationUnitId);
             }
@@ -545,7 +545,7 @@ namespace Restaurant.Inventory.Services
             }
             else
             {
-                // bkz. REST-321 - bayrak yalnız stok dondurmayı atlar (aynı gerekçe).
+                // Bayrak yalnız stok dondurmayı atlar (aynı gerekçe).
                 await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(ingredient.OrganizationUnitId);
             }
 

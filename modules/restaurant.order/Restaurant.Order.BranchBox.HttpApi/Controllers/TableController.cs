@@ -11,7 +11,7 @@ namespace Restaurant.Order.Controllers
 {
     /// <summary>
     /// Masaların POS yüzeyi. Masa TANIMLAMA fiilleri <c>TableAdminController</c>'dadır ve
-    /// yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// yalnız bulut host'unda yayınlanır.
     ///
     /// <para>
     /// Masa, katalog snapshot'ıyla kutuya inen bulut verisidir

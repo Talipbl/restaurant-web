@@ -115,7 +115,7 @@ namespace Restaurant.Inventory.Services
             var goodsReceipt = await _goodsReceiptRepository.GetAsync(input.GoodsReceiptId);
             var purchaseOrder = await _purchaseOrderRepository.GetAsync(goodsReceipt.PurchaseOrderId);
 
-            // bkz. REST-321 - iade belgesi şubeye yazılır; stok hareketinden ÖNCE sor.
+            // İade belgesi şubeye yazılır; stok hareketinden ÖNCE sor.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(goodsReceipt.OrganizationUnitId);
 
             var resolvedLines = new List<(CreateSupplierReturnLineDto Input, GoodsReceiptLine ReceiptLine)>();

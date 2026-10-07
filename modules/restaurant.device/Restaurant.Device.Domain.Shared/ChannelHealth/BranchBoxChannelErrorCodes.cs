@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - kanal raporlarındaki güvenli hata KODLARI. Kutu ve bulut aynı kodları
+    /// Kanal raporlarındaki güvenli hata KODLARI. Kutu ve bulut aynı kodları
     /// kullanır; serbest metin hata mesajı buluta kod yerine taşınmaz.
     /// </summary>
     public static class BranchBoxChannelErrorCodes

@@ -15,7 +15,7 @@ namespace Restaurant.Order.Entities
     /// edilemez. Asıl yaşam döngüsü satır bazında (OrderLine.Status) tutulur; Order.Status
     /// (Açık/Kapalı/İptal) satırlardan ve ödeme durumundan TÜRETİLİR - elle set edilemez, yalnızca
     /// Close()/Cancel() (her ikisi de koşulları kendi içinde doğrulayıp Status'u değiştirir)
-    /// üzerinden değişir (bkz. REST-98).
+    /// üzerinden değişir.
     /// </summary>
     public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit, IBranchOwnedAggregate
     {
@@ -44,7 +44,7 @@ namespace Restaurant.Order.Entities
         public string OrderNumber { get; private set; }
 
         /// <summary>
-        /// bkz. REST-294 - siparişi açan satış terminali. Bulutta <c>null</c>'dır (sipariş bir
+        /// Siparişi açan satış terminali. Bulutta <c>null</c>'dır (sipariş bir
         /// terminale bağlı değildir); şube kutusunda zorunludur, çünkü sipariş numarası sayacı
         /// terminal başına tutulur.
         ///
@@ -82,7 +82,7 @@ namespace Restaurant.Order.Entities
 
         public decimal TotalAmount { get; private set; }
 
-        /// <summary>bkz. REST-181 - Lines.Sum(TaxAmount); LineTotal/TotalAmount BRÜT kalmaya devam eder, bu yalnızca içindeki KDV payının toplamı.</summary>
+        /// <summary>Lines.Sum(TaxAmount); LineTotal/TotalAmount BRÜT kalmaya devam eder, bu yalnızca içindeki KDV payının toplamı.</summary>
         public decimal TotalTaxAmount { get; private set; }
 
         public OrderStatus Status { get; private set; }
@@ -102,7 +102,7 @@ namespace Restaurant.Order.Entities
         public Guid? TableId { get; private set; }
 
         /// <summary>
-        /// bkz. REST-180 - Order.ServiceType'tan (teslimat biçimi) TAMAMEN bağımsız: hangi SATIŞ
+        /// Order.ServiceType'tan (teslimat biçimi) TAMAMEN bağımsız: hangi SATIŞ
         /// PLATFORMU üzerinden geldiği. Satır fiyatları bu alan üzerinden çözülüp donduğundan
         /// (bkz. OrderManager.AddLineAsync), sipariş oluşturulduktan SONRA DEĞİŞTİRİLEMEZ - kanal,
         /// ServiceType/TableId gibi lojistik bir ayrıntı değil, siparişin KÖKENİdir.
@@ -148,7 +148,7 @@ namespace Restaurant.Order.Entities
         }
 
         /// <summary>
-        /// bkz. REST-296 - siparişi, açıldığı andaki katalog sürümüyle damgalar. Yalnızca bir kez
+        /// Siparişi, açıldığı andaki katalog sürümüyle damgalar. Yalnızca bir kez
         /// yazılır: ikinci kez damgalamak "bu sipariş şu sürümle fiyatlandı" ifadesini geçersiz
         /// kılardı, çünkü fiyatlar zaten hesaplanmış olur.
         /// </summary>
@@ -247,7 +247,7 @@ namespace Restaurant.Order.Entities
         /// <summary>
         /// Salon (DineIn) siparişte masa zorunlu; diğer servis tiplerinde (Takeaway/PickUp)
         /// masa set edilemez. Masa doluluk takibi (Occupy/Release) burada değil, ayrı bir
-        /// aggregate olan Table üzerinde, OrderManager tarafından koordine edilir (REST-128).
+        /// aggregate olan Table üzerinde, OrderManager tarafından koordine edilir.
         /// </summary>
         private void SetServiceType(ServiceType serviceType, Guid? tableId)
         {
@@ -389,7 +389,7 @@ namespace Restaurant.Order.Entities
             }
         }
 
-        /// <summary>bkz. REST-229 - readyAt İSTEĞE BAĞLI/en sonda (AddPayment/Close'daki AYNI gerekçe - mevcut çağrı yerlerinin değişmeden derlenmesi gerekiyordu). Üretim akışı (OrderManager.MarkLinesReady) HER ZAMAN Clock.Now'ı açıkça geçer.</summary>
+        /// <summary>ReadyAt İSTEĞE BAĞLI/en sonda (AddPayment/Close'daki AYNI gerekçe - mevcut çağrı yerlerinin değişmeden derlenmesi gerekiyordu). Üretim akışı (OrderManager.MarkLinesReady) HER ZAMAN Clock.Now'ı açıkça geçer.</summary>
         public void MarkLineReady(OrderLine line, DateTime? readyAt = null)
         {
             EnsureOpen();
@@ -485,7 +485,7 @@ namespace Restaurant.Order.Entities
         /// satır var) VE tahsilat tamam (toplam ödeme = TotalAmount).
         /// </summary>
         /// <summary>
-        /// bkz. REST-221 - closedAt İSTEĞE BAĞLI/en sonda eklendi (bkz. AddPayment'taki AYNI
+        /// ClosedAt İSTEĞE BAĞLI/en sonda eklendi (bkz. AddPayment'taki AYNI
         /// gerekçe - mevcut çağrı yerlerinin değişmeden derlenmeye devam etmesi gerekiyordu).
         /// Verilmezse DateTime.UtcNow kullanılır; üretim akışı (OrderManager.CloseOrderAsync)
         /// HER ZAMAN Clock.Now'ı açıkça geçer - varsayılan yalnızca eski/doğrudan-entity testleri içindir.

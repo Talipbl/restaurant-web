@@ -79,7 +79,7 @@ namespace Restaurant.Shared.Organizations
             var session = new CashSession(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, cashierUserId, openingFloat, now, openedByUserId);
             if (Sync.ReplayContext.Operation != null) session.CreationTime = now;
 
-            // bkz. REST-295 - oturumu açan otorite sahibi olur; kutuda açılan kasa buluttan kapatılamaz.
+            // Oturumu açan otorite sahibi olur; kutuda açılan kasa buluttan kapatılamaz.
             await _writeGuard.AcquireIfBranchAuthorityAsync(session, organizationUnitId, now);
 
             await _cashSessionRepository.InsertAsync(session, autoSave: true);
@@ -124,7 +124,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. REST-295 - kapanmış oturumun sahipliğini buluta geri bırakır. HTTP yüzeyine
+        /// Kapanmış oturumun sahipliğini buluta geri bırakır. HTTP yüzeyine
         /// açılmaz: senkron uygulayıcısı, kapanış replay'iyle AYNI Unit of Work içinde çağırır.
         /// Ayrı bir işlemde çağrılsaydı, sahiplik bırakılmış ama kapanış henüz buluta ulaşmamış
         /// bir aralık doğar ve merkez eksik veriyle düzeltme yapabilirdi.

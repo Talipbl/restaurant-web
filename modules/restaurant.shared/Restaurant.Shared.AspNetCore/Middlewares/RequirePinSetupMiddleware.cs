@@ -12,7 +12,7 @@ namespace Restaurant.Shared.Middlewares
     /// PIN kurulumu gerektiren uçlar için bir ara yazılım. Kullanıcı PIN belirlemediyse, 428 yanıtı döndürür.
     ///
     /// <para>
-    /// bkz. REST-297 - bu sınıf bulut host'undan buraya taşındı; şube kutusunun da aynı zorlamayı
+    /// Bu sınıf bulut host'undan buraya taşındı; şube kutusunun da aynı zorlamayı
     /// uygulaması gerekiyor. Kutuda tetiklenme yolu farklı: kutuya giriş zaten PIN ile yapıldığı
     /// için PIN'siz giriş olamaz, ama PIN merkezde SİLİNİRSE kimlik senkronu yerel kaydı kaldırır
     /// ve sonraki istek buradan 428 alır.

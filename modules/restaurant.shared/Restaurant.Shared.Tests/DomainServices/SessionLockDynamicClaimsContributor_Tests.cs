@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-231 - dinamik claim contributor'ının "kilitliyse claim ekler, değilse kaldırır"
+/// Dinamik claim contributor'ının "kilitliyse claim ekler, değilse kaldırır"
 /// davranışı. Gerçek HTTP pipeline'ı (AbpDynamicClaimsMiddleware) burada YOK - contributor'ın
 /// kendisi doğrudan çağrılıyor; bu, WebModule.cs'teki DynamicContributors kaydının ayrı bir
 /// (derleme zamanı) endişe olduğunu, burada test EDİLMEDİĞİNİ göz önünde bulundurur.

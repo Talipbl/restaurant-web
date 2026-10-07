@@ -3,7 +3,7 @@ using System;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-297 - kimlik senkron kanalının ayarları.
+    /// Kimlik senkron kanalının ayarları.
     ///
     /// Kataloğunkinden ayrı bir bölümde durur çünkü <see cref="Interval"/>'in anlamı farklıdır:
     /// katalogda gecikme yanlış fiyat, burada iptal edilmiş bir kullanıcının hâlâ giriş

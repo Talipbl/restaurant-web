@@ -371,7 +371,7 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
             var lineId = sent.Lines.Single().Id;
 
             // Gönderim SONRASI kaynağın maliyeti değişiyor - teslim alma bu YENİ maliyeti DEĞİL,
-            // gönderim anında dondurulmuş (50) maliyeti kullanmalı (bkz. REST-172).
+            // gönderim anında dondurulmuş (50) maliyeti kullanmalı.
             var reloadedSource = await _ingredientRepository.GetAsync(sourceIngredient.Id);
             reloadedSource.SetUnitCost(200, reloadedSource.Currency);
             await _ingredientRepository.UpdateAsync(reloadedSource, autoSave: true);

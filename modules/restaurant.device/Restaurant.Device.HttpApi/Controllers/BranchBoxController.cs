@@ -67,7 +67,7 @@ namespace Restaurant.Devices.Controllers
         /// </summary>
         [HttpPost("heartbeat")]
         [DisableAuditing]
-        // bkz. REST-330 - v2 gövdenin sert sınırı. Kutu sınıra kendi tarafında uyar
+        // V2 gövdenin sert sınırı. Kutu sınıra kendi tarafında uyar
         // (BranchBoxHeartbeatPayloadGuard); sınır hatalı/kötü niyetli bir istemcinin kanal
         // listesiyle bulutu şişirmesini engeller.
         [RequestSizeLimit(BranchBoxChannelHealthConsts.MaxHeartbeatPayloadBytes)]

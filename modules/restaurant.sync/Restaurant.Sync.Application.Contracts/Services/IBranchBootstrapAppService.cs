@@ -19,7 +19,7 @@ namespace Restaurant.Sync.Services
     public interface IBranchBootstrapAppService : IApplicationService
     {
         /// <summary>
-        /// bkz. REST-321 - hazırlanmış ama tamamlanmamış geçişten tek işlemle çıkar: cutover
+        /// Hazırlanmış ama tamamlanmamış geçişten tek işlemle çıkar: cutover
         /// kilidini kaldırır, paketi iptal eder ve şube yeniden satış yapabilir hâle gelir.
         /// Gerekçe zorunludur; host da kiracı da çağırabilir.
         /// </summary>

@@ -18,7 +18,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - kutu tarafı import motoru: sözleşme doğrulaması, özet kontrolü, izin listesi,
+/// Kutu tarafı import motoru: sözleşme doğrulaması, özet kontrolü, izin listesi,
 /// dayanıklılık ve tekrar teslim.
 ///
 /// <para>
@@ -71,7 +71,7 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - koşu, paketin kapsadığı son anı saklar. Manifest diskteki chunk'larla
+    /// Koşu, paketin kapsadığı son anı saklar. Manifest diskteki chunk'larla
     /// birlikte silinebildiği için bu bilgi başka hiçbir yerde kalıcı değil; bulut da kutunun
     /// "hangi ana kadar olan veriye sahip" olduğunu heartbeat'te buradan öğrenir.
     /// </summary>

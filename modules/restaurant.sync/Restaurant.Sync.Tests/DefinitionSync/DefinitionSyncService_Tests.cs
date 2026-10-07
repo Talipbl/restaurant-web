@@ -189,7 +189,7 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-331 - aktivasyon öncesi alınan "Kutu tanınmadı" hataları, kanal kiracıda kapalı
+    /// Aktivasyon öncesi alınan "Kutu tanınmadı" hataları, kanal kiracıda kapalı
     /// çıkınca temizlenmeli (bkz. ConfigurationSyncService_Tests). Başarı sayılmaz: LastSuccessAt boş.
     /// </summary>
     [Fact]

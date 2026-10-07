@@ -71,7 +71,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         return await _definitionRepository.InsertAsync(definition, autoSave: true);
     }
 
-    /// <summary>bkz. REST-201/203: ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
+    /// <summary>ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
     private async Task<Guid> CreateProductAsync()
     {
         var product = new Product(
@@ -105,7 +105,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     /// <summary>portionSize=1, portionUnit="kg" - tek bir bileşenli, stoklanan (üretilebilir) reçete.</summary>
     private async Task<Recipe> CreateProducibleRecipeAsync(Guid componentDefinitionId, decimal quantityPerPortion, Guid outputDefinitionId)
     {
-        // bkz. REST-202: çıktısı ara ürün olan bir reçete aynı anda Product çıktısına sahip OLAMAZ.
+        // Çıktısı ara ürün olan bir reçete aynı anda Product çıktısına sahip OLAMAZ.
         var recipe = new Recipe(Guid.NewGuid(), outputProductVariantId: null, portionSize: 1, portionUnit: "kg");
         recipe.AddItem(componentDefinitionId, quantityPerPortion, "kg");
         recipe.SetOutputIngredientDefinition(outputDefinitionId);
@@ -306,7 +306,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             var tomatoAfterProduction = await GetIngredientAsync(tomato.Id);
             tomatoAfterProduction.CurrentStock.ShouldBe(90m); // 100 - 10
 
-            // Pizza reçetesi: sosu STOKLANAN alt reçete olarak kullanır (bkz. REST-174).
+            // Pizza reçetesi: sosu STOKLANAN alt reçete olarak kullanır.
             var pizzaProductId = await CreateProductAsync();
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
             // Stoklanan/phantom ayrımı sauceRecipe'nin KENDİ
@@ -336,7 +336,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-209 - üretim emri (hem bileşen tüketimi hem çıktı girişi) şube "Sayımda" iken reddedilir.</summary>
+    /// <summary>Üretim emri (hem bileşen tüketimi hem çıktı girişi) şube "Sayımda" iken reddedilir.</summary>
     [Fact]
     public async Task CreateAsync_Should_Reject_When_Branch_Is_Frozen()
     {

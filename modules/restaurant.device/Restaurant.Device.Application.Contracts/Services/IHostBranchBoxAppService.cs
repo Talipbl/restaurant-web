@@ -7,7 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-322 - şube kutusunun <b>host</b> yüzeyi: envanter, provizyon, teşhis ve geçişin
+    /// Şube kutusunun <b>host</b> yüzeyi: envanter, provizyon, teşhis ve geçişin
     /// yürütülmesi.
     ///
     /// <para>
@@ -45,13 +45,13 @@ namespace Restaurant.Devices.Services
         /// </summary>
         Task<BranchBoxDto> ActivateAsync(Guid id);
 
-        /// <summary>bkz. REST-321 - AKTİF kutunun acil iptali; şube kurtarma bekler hâle gelir.</summary>
+        /// <summary>AKTİF kutunun acil iptali; şube kurtarma bekler hâle gelir.</summary>
         Task<BranchBoxDto> EmergencyRevokeAsync(Guid id, RevokeBranchBoxDto input);
 
-        /// <summary>bkz. REST-321 - kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır.</summary>
+        /// <summary>Kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır.</summary>
         Task<BranchBoxDto> CompleteRecoveryAsync(Guid id, RevokeBranchBoxDto input);
 
-        /// <summary>bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi.</summary>
+        /// <summary>Şubenin sahipliğini değiştiren operasyonların izi.</summary>
         Task<List<BranchBoxLifecycleAuditLogDto>> GetLifecycleAuditLogsAsync(Guid id);
     }
 }

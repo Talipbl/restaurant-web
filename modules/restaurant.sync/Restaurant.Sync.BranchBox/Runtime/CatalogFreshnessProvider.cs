@@ -14,7 +14,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - "katalogum ne kadar eski" sorusunun cevabı.
+    /// "katalogum ne kadar eski" sorusunun cevabı.
     ///
     /// Bayatlık satışı DURDURMAZ, uyarı üretir: internet kesikken şube çalışmaya devam eder ve
     /// kasiyerin yapabileceği bir şey yoktur. Kutuyu durdurmak, çevrimdışı çalışmayı mümkün
@@ -108,10 +108,10 @@ namespace Restaurant.Sync.Runtime
 
         public DateTime? CatalogVersion { get; set; }
 
-        /// <summary>bkz. REST-330 - change-feed nesli; kanal zaman damgası yolundaysa null.</summary>
+        /// <summary>Change-feed nesli; kanal zaman damgası yolundaysa null.</summary>
         public Guid? FeedGeneration { get; set; }
 
-        /// <summary>bkz. REST-330 - uygulanan son feed sırası; kanal zaman damgası yolundaysa null.</summary>
+        /// <summary>Uygulanan son feed sırası; kanal zaman damgası yolundaysa null.</summary>
         public long? LastAppliedSequence { get; set; }
     }
 }

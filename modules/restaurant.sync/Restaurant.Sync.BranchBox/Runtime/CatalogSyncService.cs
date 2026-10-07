@@ -20,7 +20,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - bir senkron turunu baştan sona yürüten servis.
+    /// Bir senkron turunu baştan sona yürüten servis.
     ///
     /// Turun akışı: durumu oku → buluttan delta iste → ATOMİK uygula → durumu ilerlet. Sürüm
     /// yalnızca uygulama başarıyla commit edildikten sonra ilerler; yarım uygulanmış katalogla

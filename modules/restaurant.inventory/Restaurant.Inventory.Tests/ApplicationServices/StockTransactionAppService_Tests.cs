@@ -84,7 +84,7 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-209 - manuel stok girişi/çıkışı, şube "Sayımda" iken (admin dahil, izin bazlı
+    /// Manuel stok girişi/çıkışı, şube "Sayımda" iken (admin dahil, izin bazlı
     /// bypass olmadan) reddedilir. Adjustment tipiyle de aynı sonuç: guard type'a göre değil, açık
     /// overrideBranchFreeze parametresine göre çalışır (bkz. InventoryManager) - manuel ekran bunu
     /// hiç geçmediğinden Adjustment seçilerek freeze bypass EDİLEMEZ.

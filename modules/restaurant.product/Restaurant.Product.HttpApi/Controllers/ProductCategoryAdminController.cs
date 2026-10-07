@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Products.Controllers
 {
     /// <summary>
-    /// Ürün kategorilerinin YÖNETİMİ — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Ürün kategorilerinin YÖNETİMİ — yalnız bulut host'unda yayınlanır.
     /// Okuma yüzeyi <see cref="ProductCategoryController"/>'dadır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]

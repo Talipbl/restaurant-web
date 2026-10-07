@@ -79,7 +79,7 @@ public class Table_Tests
         Assert.Throws<ArgumentException>(() => table.SetNumber("  "));
     }
 
-    /// <summary>bkz. REST-226 - Zone opsiyonel; boş/whitespace verilirse "atanmamış" anlamına gelen null'a düşürülür, sahte bir değer üretilmez.</summary>
+    /// <summary>Zone opsiyonel; boş/whitespace verilirse "atanmamış" anlamına gelen null'a düşürülür, sahte bir değer üretilmez.</summary>
     [Fact]
     public void SetZone_Should_Normalize_Blank_Value_To_Null()
     {

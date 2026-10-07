@@ -13,7 +13,7 @@ namespace Restaurant.Recipes.Controllers
     /// <summary>
     /// Reçetelerin, sürümlerinin ve maliyetlerinin OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
     /// için. Yazma fiilleri <c>RecipeAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
+    /// host'unda yayınlanır.
     ///
     /// <para>
     /// Reçete bulut otoritesindedir. Kutuda değiştirilseydi aynı satışın tüketim
@@ -60,14 +60,14 @@ namespace Restaurant.Recipes.Controllers
             return await _recipeAppService.CalculateCostAsync(id);
         }
 
-        /// <summary>bkz. REST-177 - reçetenin kapanmış versiyonlarının geçmişi, en yeni önce.</summary>
+        /// <summary>Reçetenin kapanmış versiyonlarının geçmişi, en yeni önce.</summary>
         [HttpGet("{id}/versions")]
         public async Task<List<RecipeVersionSummaryDto>> GetVersionListAsync(Guid id)
         {
             return await _recipeAppService.GetVersionListAsync(id);
         }
 
-        /// <summary>bkz. REST-177 - verilen tarihte geçerli olan reçete içeriği (canlı ya da kapanmış bir versiyon).</summary>
+        /// <summary>Verilen tarihte geçerli olan reçete içeriği (canlı ya da kapanmış bir versiyon).</summary>
         [HttpGet("{id}/versions/at-date")]
         public async Task<RecipeVersionDetailDto> GetVersionAtDateAsync(Guid id, [FromQuery] DateTime asOf)
         {

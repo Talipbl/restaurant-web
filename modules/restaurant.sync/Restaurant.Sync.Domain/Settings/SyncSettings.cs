@@ -5,7 +5,7 @@ namespace Restaurant.Sync
         public const string GroupName = "Sync";
 
         /// <summary>
-        /// bkz. REST-322 - kiracının verdiği cutover onayının, <b>yeni bir geçiş başlatma</b>
+        /// Kiracının verdiği cutover onayının, <b>yeni bir geçiş başlatma</b>
         /// süresi (saat).
         ///
         /// <para>

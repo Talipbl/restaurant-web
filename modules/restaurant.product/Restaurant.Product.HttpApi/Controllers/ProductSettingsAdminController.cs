@@ -8,7 +8,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Products.Controllers
 {
     /// <summary>
-    /// Ürün modülü ayarlarının YÖNETİMİ — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Ürün modülü ayarlarının YÖNETİMİ — yalnız bulut host'unda yayınlanır.
     /// Okuma yüzeyi <see cref="ProductSettingsController"/>'dadır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]

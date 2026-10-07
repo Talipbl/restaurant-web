@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-231 - kilitleme/PIN ile açma/N deneme eşiği/çıkışta kilit temizleme akışları.</summary>
+/// <summary>Kilitleme/PIN ile açma/N deneme eşiği/çıkışta kilit temizleme akışları.</summary>
 public class UserSessionLockManager_Tests : SharedIntegrationTestBase
 {
     private readonly UserSessionLockManager _sessionLockManager;
@@ -171,7 +171,7 @@ public class UserSessionLockManager_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-234 - kilitleme/açma/başarısız deneme denetim kaydına yazılır: kim, ne zaman, hangi terminal (IP).</summary>
+    /// <summary>Kilitleme/açma/başarısız deneme denetim kaydına yazılır: kim, ne zaman, hangi terminal (IP).</summary>
     [Fact]
     public async Task LockAsync_Should_Write_An_Audit_Log_Entry()
     {
@@ -261,7 +261,7 @@ public class UserSessionLockManager_Tests : SharedIntegrationTestBase
 
             (await _sessionLockManager.IsLockedAsync(userId)).ShouldBeFalse();
 
-            // bkz. REST-234 - koşulsuz açma (logout) yalnızca gerçekten kilitliyken loglanır;
+            // Koşulsuz açma (logout) yalnızca gerçekten kilitliyken loglanır;
             // ikinci (zaten kilitsiz) çağrı ikinci bir kayıt YAZMAZ.
             var unlockLogs = (await _auditLogRepository.GetListAsync(x => x.UserId == userId))
                 .Where(x => x.EventType == SessionLockEventType.Unlocked)

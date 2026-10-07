@@ -7,7 +7,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-330 - kanal durumunun tek tanımı. Öncelik:
+/// Kanal durumunun tek tanımı. Öncelik:
 /// <c>Unknown → Blocked → Failed → Stale → CatchingUp → Healthy</c>.
 /// </summary>
 public class BranchBoxChannelHealthEvaluator_Tests

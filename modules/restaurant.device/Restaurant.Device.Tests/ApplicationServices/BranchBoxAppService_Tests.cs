@@ -14,7 +14,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-281 - kutu kayıt defterinin uygulama katmanı. Ağırlık, kutunun kendi çağırdığı
+/// Kutu kayıt defterinin uygulama katmanı. Ağırlık, kutunun kendi çağırdığı
 /// uç noktalarda: provizyon ve heartbeat.
 /// </summary>
 public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
@@ -22,7 +22,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     private readonly IBranchBoxAppService _appService;
 
     /// <summary>
-    /// bkz. REST-322 - kurulum, provizyon ve geçişin yürütülmesi host yüzeyine taşındı; kiracı
+    /// Kurulum, provizyon ve geçişin yürütülmesi host yüzeyine taşındı; kiracı
     /// yüzeyinde görme ve kutunun kendi çağırdığı uçlar kaldı.
     /// </summary>
     private readonly IHostBranchBoxAppService _hostAppService;
@@ -309,7 +309,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 EnrollmentToken = token.Secret
             });
 
-            // bkz. REST-321 - enrollment kutuyu doğrudan Active yaptığı için (bayrak kapalı)
+            // Enrollment kutuyu doğrudan Active yaptığı için (bayrak kapalı)
             // normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
             await _hostAppService.EmergencyRevokeAsync(box.Id, new RevokeBranchBoxDto { Reason = "kutu çalındı" });
 

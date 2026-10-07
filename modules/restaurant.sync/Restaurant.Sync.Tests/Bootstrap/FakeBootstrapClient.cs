@@ -11,7 +11,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bulut ucunun test ikizi. Motor'un KARAR mantığını sınamak için var:
+/// Bulut ucunun test ikizi. Motor'un KARAR mantığını sınamak için var:
 /// neyi reddediyor, nereden devam ediyor, aynı paketi ikinci kez görünce ne yapıyor.
 ///
 /// <para>

@@ -128,7 +128,7 @@ namespace Restaurant.Shared.Organizations
                     NetRevenueAfterDiscount = report.NetRevenueAfterDiscount,
                     NetRevenueExcludingVat = report.NetRevenueExcludingVat,
                     OrderCount = report.OrderCount,
-                    // bkz. REST-219 - misafir/kuver sayısı bu sistemde takip edilmiyor; sahte bir
+                    // Misafir/kuver sayısı bu sistemde takip edilmiyor; sahte bir
                     // değer üretmek yerine BİLEREK null bırakılır (bkz. DayEndReportSalesSectionDto
                     // sınıf üstü açıklaması).
                     AveragePerPerson = null,

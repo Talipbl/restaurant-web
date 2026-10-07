@@ -13,7 +13,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-331 - filo sürümleri. Önek <c>api/host/...</c>: rollout yönetimi şube LAN'ına
+    /// Filo sürümleri. Önek <c>api/host/...</c>: rollout yönetimi şube LAN'ına
     /// açılacak bir yüzey değildir ve kutunun önek bazlı beyaz listesi bu önekin hiçbir yolunu
     /// geçirmez (bkz. <see cref="HostBranchBoxController"/>).
     /// </summary>
@@ -68,7 +68,7 @@ namespace Restaurant.Devices.Controllers
         }
     }
 
-    /// <summary>bkz. REST-331 - rollout planları ve denetim izi (host).</summary>
+    /// <summary>Rollout planları ve denetim izi (host).</summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = DevicesRemoteServiceConsts.RemoteServiceName)]
     [Route("api/host/devices/branch-box-rollouts")]
@@ -152,7 +152,7 @@ namespace Restaurant.Devices.Controllers
         }
     }
 
-    /// <summary>bkz. REST-331 - tek kutunun yazılım hedefi ve halkası (host).</summary>
+    /// <summary>Tek kutunun yazılım hedefi ve halkası (host).</summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = DevicesRemoteServiceConsts.RemoteServiceName)]
     [Route("api/host/devices/branch-boxes")]

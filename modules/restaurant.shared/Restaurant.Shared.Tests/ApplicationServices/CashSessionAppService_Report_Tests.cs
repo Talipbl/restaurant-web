@@ -17,7 +17,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-220 - kasa raporu/kasiyer karşılaştırması/dışa aktarım.</summary>
+/// <summary>Kasa raporu/kasiyer karşılaştırması/dışa aktarım.</summary>
 public class CashSessionAppService_Report_Tests : SharedIntegrationTestBase
 {
     private readonly ICashSessionAppService _cashSessionAppService;

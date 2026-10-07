@@ -123,7 +123,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         return variant.Id;
     }
 
-    /// <summary>bkz. REST-200/201/203 - doğrudan stok bağlantılı bir ürün varyantı (reçetesiz, ör. kola/su).</summary>
+    /// <summary>Doğrudan stok bağlantılı bir ürün varyantı (reçetesiz, ör. kola/su).</summary>
     private async Task<Guid> CreateDirectStockLinkProductAsync(Guid ingredientDefinitionId, decimal quantity, string unitCode)
     {
         var product = new Product(
@@ -142,7 +142,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         return variant.Id;
     }
 
-    /// <summary>bkz. REST-200/201/203 - stok hareketi olmayan bir ürün varyantı (ör. kuver, servis ücreti).</summary>
+    /// <summary>Stok hareketi olmayan bir ürün varyantı (ör. kuver, servis ücreti).</summary>
     private async Task<Guid> CreateNoneModeProductAsync()
     {
         var product = new Product(
@@ -811,7 +811,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         }
     }
 
-    /// <summary>bkz. REST-262 - ProductConsumptionResolver, Recipe feature kapalıyken reçete
+    /// <summary>ProductConsumptionResolver, Recipe feature kapalıyken reçete
     /// sorgulamak yerine "aktif reçete bulunamadı" ile AYNI karara (HandleMissingRecipeAsync)
     /// yönlendiriyor - bunu, YUKARIDAKİ testle AYNI hata kodunu üreterek kanıtlar (yeni bir
     /// davranış dalı DEĞİL, RejectSaleWithoutRecipe ayarı burada da aynen geçerli).</summary>
@@ -922,7 +922,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 
     #region Modifier Grupları (REST-183)
 
-    /// <summary>bkz. REST-183 - tek opsiyonlu bir grup oluşturup opsiyonun Id'sini döner (grubun ürüne atanmış olması burada ÖNEMLİ DEĞİL - resolver yalnızca SelectedModifierOptionIds ile eşleşen opsiyonu arar, ürün ataması OrderManager'ın seçim DOĞRULAMASI için gerekli, resolver'ın KENDİSİ için değil).</summary>
+    /// <summary>Tek opsiyonlu bir grup oluşturup opsiyonun Id'sini döner (grubun ürüne atanmış olması burada ÖNEMLİ DEĞİL - resolver yalnızca SelectedModifierOptionIds ile eşleşen opsiyonu arar, ürün ataması OrderManager'ın seçim DOĞRULAMASI için gerekli, resolver'ın KENDİSİ için değil).</summary>
     private async Task<Guid> CreateModifierOptionAsync(params (Guid IngredientDefinitionId, decimal DeltaQuantity, string UnitCode)[] deltas)
     {
         var group = new ModifierGroup(
@@ -1076,7 +1076,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 
     #region Doğrudan stok bağlantısı / stok hareketi yok (REST-200/201)
 
-    /// <summary>bkz. REST-200/201: DirectStockLink bir ürün reçetesiz doğrudan kendi stok kaleminden düşer.</summary>
+    /// <summary>DirectStockLink bir ürün reçetesiz doğrudan kendi stok kaleminden düşer.</summary>
     [Fact]
     public async Task HandleEventAsync_Should_Consume_DirectStockLink_Product_Without_Recipe()
     {
@@ -1131,7 +1131,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-341 - sahadaki hata bir menünün bileşeninden geldi ("Pepsi 330 ml").</summary>
+    /// <summary>Sahadaki hata bir menünün bileşeninden geldi ("Pepsi 330 ml").</summary>
     [Fact]
     public async Task HandleEventAsync_Should_Return_Business_Error_When_Menu_Component_Has_No_Stock_Item()
     {
@@ -1174,7 +1174,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-200/201: None modundaki bir ürün satıldığında hiçbir stok hareketi oluşmamalı ve uyarı da loglanmamalı (bilinçli bir tercih, hata DEĞİL).</summary>
+    /// <summary>None modundaki bir ürün satıldığında hiçbir stok hareketi oluşmamalı ve uyarı da loglanmamalı (bilinçli bir tercih, hata DEĞİL).</summary>
     [Fact]
     public async Task HandleEventAsync_Should_Not_Create_Any_StockTransaction_For_None_Mode_Product()
     {
@@ -1319,7 +1319,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-184 - ProductVariantsAppService.SetComponentsAsync yazma-zamanında dairesel
+    /// ProductVariantsAppService.SetComponentsAsync yazma-zamanında dairesel
     /// referansı reddeder; bu test resolver'ın KENDİ (runtime) korumasını, doğrulamayı BYPASS
     /// EDEREK repository'ye DOĞRUDAN dairesel veri yazıp izole doğrular - Recipe'nin "sessiz son
     /// savunma hattı, satış akışını bloke etme" felsefesiyle AYNI.

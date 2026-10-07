@@ -15,7 +15,7 @@ using Volo.Abp.Timing;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-330 - kiracı ve host yüzeylerinin ORTAK okuma yolu. İki yüzey yalnız
+    /// Kiracı ve host yüzeylerinin ORTAK okuma yolu. İki yüzey yalnız
     /// filtre/yetki bakımından ayrılır; kutu sayfalama, değerlendirme ve DTO kurulumu tek yerde
     /// (<see cref="BranchBoxDtoFactory"/> ile aynı gerekçe: iki ekran aynı kanalı farklı
     /// göstermemeli).

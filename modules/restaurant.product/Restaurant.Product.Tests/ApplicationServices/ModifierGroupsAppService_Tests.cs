@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Products.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-183 - modifier gruplarının CRUD'u. Options TAM liste olarak gönderilir ve AppService
+/// Modifier gruplarının CRUD'u. Options TAM liste olarak gönderilir ve AppService
 /// var olanla diff'ler (ekle/güncelle/sil) - testler bu diff davranışını doğrular.
 /// </summary>
 public class ModifierGroupsAppService_Tests : ProductIntegrationTestBase

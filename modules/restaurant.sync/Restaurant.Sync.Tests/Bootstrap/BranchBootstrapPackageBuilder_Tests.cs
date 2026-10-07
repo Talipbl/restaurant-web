@@ -20,7 +20,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - paket üretim motorunun uçtan uca davranışı: cutover kilidi, manifest,
+/// Paket üretim motorunun uçtan uca davranışı: cutover kilidi, manifest,
 /// özet ve chunk'lar.
 /// </summary>
 public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
@@ -220,7 +220,7 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
-        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz.
+        // Paket üretimi kiracı onayı olmadan çalışmaz.
         await ApproveCutoverAsync(organizationUnitId, boxId);
 
         return boxId;

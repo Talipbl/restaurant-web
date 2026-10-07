@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.DomainServices
 {
     /// <summary>
-    /// bkz. REST-211 - gerçek StockVisibilityGuard sınıfı DOĞRUDAN (DI konteynerinden değil,
+    /// Gerçek StockVisibilityGuard sınıfı DOĞRUDAN (DI konteynerinden değil,
     /// elle) örneklenir: InventoryTestsModule test host'ta IStockVisibilityGuard'ı
     /// FakeStockVisibilityGuard ile DEĞİŞTİRDİğinden (bkz. AppService testleri), gerçek sınıf
     /// buradan resolve edilemez. Ayrıca AddAlwaysAllowAuthorization() TÜM izin kontrollerini

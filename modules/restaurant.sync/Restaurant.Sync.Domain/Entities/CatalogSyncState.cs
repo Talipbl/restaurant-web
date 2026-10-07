@@ -7,7 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-296 - kutunun katalog senkron durumu. Şube başına TEK satır.
+    /// Kutunun katalog senkron durumu. Şube başına TEK satır.
     ///
     /// Tablo ortak şemada durur ama <b>bulut veritabanında boş kalır</b>: senkron durumu kutunun
     /// kendi bilgisidir, bulut onu heartbeat'ten öğrenir (aynı desen için bkz. ADR.md → Cihaz ve

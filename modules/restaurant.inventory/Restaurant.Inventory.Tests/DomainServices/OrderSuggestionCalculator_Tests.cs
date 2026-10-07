@@ -40,7 +40,7 @@ public class OrderSuggestionCalculator_Tests
 
         // Tüketim hızı/tedarik süresi/emniyet günü ne olursa olsun (bilerek anlamsız değerler
         // verildi) TargetStockLevel tanımlıysa yalnızca Ingredient.CalculateSuggestedOrderQuantity()
-        // ile TUTARLI kalınmalı - iki farklı mantık üretilmemeli (bkz. REST-162).
+        // ile TUTARLI kalınmalı - iki farklı mantık üretilmemeli.
         var result = OrderSuggestionCalculator.CalculateBaseSuggestedQuantity(
             ingredient, dailyConsumptionRate: 999, effectiveLeadTimeDays: 999, safetyStockDays: 999);
 

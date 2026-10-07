@@ -118,7 +118,7 @@ namespace Restaurant.Inventory.Services
 
             var purchaseOrder = await _purchaseOrderRepository.GetAsync(input.PurchaseOrderId);
 
-            // bkz. REST-321 - mal kabul şubeye yazılan bir BELGEdir. Stok hareketi guard'ı
+            // Mal kabul şubeye yazılan bir BELGEdir. Stok hareketi guard'ı
             // InventoryManager'da zaten var, ama belge başlığı ve satın alma siparişinin
             // güncellenmesi ondan önce oluyor; guard'ı burada, yazmadan ÖNCE soruyoruz.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(purchaseOrder.OrganizationUnitId);

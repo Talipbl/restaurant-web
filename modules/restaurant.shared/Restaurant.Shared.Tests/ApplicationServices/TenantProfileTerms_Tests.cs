@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-273 - versiyonlu sözleşme / KVKK onayı.</summary>
+/// <summary>Versiyonlu sözleşme / KVKK onayı.</summary>
 public class TenantProfileTerms_Tests : SharedIntegrationTestBase
 {
     private readonly ITenantProfileAppService _appService;

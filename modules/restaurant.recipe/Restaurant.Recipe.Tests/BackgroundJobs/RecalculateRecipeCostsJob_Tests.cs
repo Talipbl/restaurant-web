@@ -21,7 +21,7 @@ using Xunit;
 namespace Restaurant.Recipes.Tests.BackgroundJobs;
 
 /// <summary>
-/// bkz. REST-178 - RecalculateRecipeCostsJob'ın doğrudan/dolaylı (alt-reçete zinciri) etkilenen
+/// RecalculateRecipeCostsJob'ın doğrudan/dolaylı (alt-reçete zinciri) etkilenen
 /// reçeteleri doğru bulup ProductOrganizationUnit.Cost'u yeniden hesapladığını ve tenant geneli
 /// bir reçete silindiğinde ÇOK ŞUBELİ maliyet temizliğinin (SourceRecipeId üzerinden, eski
 /// IsTenantWide dallanmasının aksine) doğru çalıştığını doğrular.
@@ -110,7 +110,7 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-262 - KARAR: sessizce atla. Recipe feature kapalıyken job hiçbir şeyi
+    /// <summary>KARAR: sessizce atla. Recipe feature kapalıyken job hiçbir şeyi
     /// yeniden hesaplamamalı (kimse bu türetilmiş veriyi görmeyecek).</summary>
     [Fact]
     public async Task ExecuteAsync_Should_Not_Recalculate_When_Recipe_Feature_Disabled()

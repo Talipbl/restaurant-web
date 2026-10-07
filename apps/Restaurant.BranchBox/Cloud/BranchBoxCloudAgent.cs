@@ -144,7 +144,7 @@ public sealed class BranchBoxCloudAgent
     }
 
     /// <summary>
-    /// bkz. REST-319 - aktivasyon bulutta yapılır, kutu onu heartbeat'ten öğrenir ve kalıcı
+    /// Aktivasyon bulutta yapılır, kutu onu heartbeat'ten öğrenir ve kalıcı
     /// kimlik dosyasına yazar.
     ///
     /// <para>

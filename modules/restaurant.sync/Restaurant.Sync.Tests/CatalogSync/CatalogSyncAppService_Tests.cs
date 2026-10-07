@@ -18,7 +18,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.CatalogSync;
 
 /// <summary>
-/// bkz. REST-296 - katalog senkronunun sunucu ucu. Story'nin kabul kriterlerinden bu dilime
+/// Katalog senkronunun sunucu ucu. Story'nin kabul kriterlerinden bu dilime
 /// düşenler burada doğrulanıyor: kimlik, şube/kiracı daraltması, delta ve silme yayılımı.
 /// </summary>
 public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
@@ -85,7 +85,7 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-331 - bootstrap bayrağı AÇIKKEN kutu Enrolled'dır ve orkestratör kataloğu Ready'den
+    /// Bootstrap bayrağı AÇIKKEN kutu Enrolled'dır ve orkestratör kataloğu Ready'den
     /// önce çeker. Katalog ucu Active isteseydi kanal tam ihtiyaç anında reddedilir, bulut
     /// CatalogIncomplete deyip aktarımı geri çevirirdi. Bu test kutuyu Enrolled bırakıp doğrular.
     /// </summary>
@@ -119,7 +119,7 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
         {
-            // bkz. REST-321 - provizyon kutuyu doğrudan Active yaptığı için (bootstrap bayrağı
+            // Provizyon kutuyu doğrudan Active yaptığı için (bootstrap bayrağı
             // kapalı) normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
             await _boxManager.EmergencyRevokeAsync(boxId, "Kutu değiştirildi");
         });

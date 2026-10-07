@@ -15,7 +15,7 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Bootstrap
 {
     /// <summary>
-    /// bkz. REST-322 - cutover onayının tek yazma/okuma yolu.
+    /// Cutover onayının tek yazma/okuma yolu.
     ///
     /// <para>
     /// Onayın yaşam döngüsü: <c>Approve → (prepare) Bind → (activate) Consume</c>, yan dal

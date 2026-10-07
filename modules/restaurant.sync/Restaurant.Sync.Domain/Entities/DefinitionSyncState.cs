@@ -51,7 +51,7 @@ public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant,
     }
 
     /// <summary>
-    /// bkz. REST-331 - kanal kiracıda KAPALI: başarı değil (<see cref="LastSuccessAt"/> değişmez),
+    /// Kanal kiracıda KAPALI: başarı değil (<see cref="LastSuccessAt"/> değişmez),
     /// ama aktivasyondan önce biriken hata temizlenir; yoksa kapalı kanal "arızalı" kalır.
     /// </summary>
     /// <returns>Temizlenecek bir hata vardı mı.</returns>

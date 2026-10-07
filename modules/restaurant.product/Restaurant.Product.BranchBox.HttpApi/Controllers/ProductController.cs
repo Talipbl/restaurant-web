@@ -13,7 +13,7 @@ namespace Restaurant.Products.Controllers
     /// <summary>
     /// Ürün, varyant, barkod, fiyat ve modifiye atamalarının POS yüzeyi (yalnız okuma).
     /// Yönetim fiilleri <c>ProductAdminController</c>'dadır ve yalnız bulut host'unda
-    /// yayınlanır (bkz. REST-325).
+    /// yayınlanır.
     ///
     /// <para>
     /// Katalog bulut otoritesindedir ve kutuya <c>CatalogSyncWorker</c> ile iner. Kutuda yapılan
@@ -80,7 +80,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// Ürünün belirtilen tarih aralığında ve aktif şubedeki maliyet geçmişini getirir (bkz. REST-201).
+        /// Ürünün belirtilen tarih aralığında ve aktif şubedeki maliyet geçmişini getirir.
         /// </summary>
         [HttpGet("{id}/cost-history")]
         public async Task<List<ProductCostSnapshotDto>> GetCostHistoryAsync(Guid id, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
@@ -89,7 +89,7 @@ namespace Restaurant.Products.Controllers
         }
 
         /// <summary>
-        /// bkz. REST-282 - okutulan/yazılan barkoddan satılabilir varyantı çözer. Barkod
+        /// Okutulan/yazılan barkoddan satılabilir varyantı çözer. Barkod
         /// bulunamazsa ProductVariant.Code'a düşülür; hiçbiri tutmazsa 204 döner (bulunamayan
         /// barkod bir HATA DEĞİLDİR, POS kendi mesajını gösterir).
         /// </summary>
@@ -100,14 +100,14 @@ namespace Restaurant.Products.Controllers
             return result == null ? NoContent() : Ok(result);
         }
 
-        /// <summary>bkz. REST-282 - bir varyantın tüm barkodları (asıl barkod başta).</summary>
+        /// <summary>Bir varyantın tüm barkodları (asıl barkod başta).</summary>
         [HttpGet("variants/{id}/barcodes")]
         public async Task<List<ProductBarcodeDto>> GetVariantBarcodesAsync(Guid id)
         {
             return await _productBarcodesAppService.GetListAsync(id);
         }
 
-        /// <summary>bkz. REST-182 - bir ürünün tüm varyantlarını (varsayılan dahil) listeler</summary>
+        /// <summary>Bir ürünün tüm varyantlarını (varsayılan dahil) listeler</summary>
         [HttpGet("{productId}/variants")]
         public async Task<List<ProductVariantDto>> GetVariantListAsync(Guid productId)
         {
@@ -128,21 +128,21 @@ namespace Restaurant.Products.Controllers
             return await _productVariantsAppService.GetCostHistoryAsync(id, fromDate, toDate);
         }
 
-        /// <summary>bkz. REST-180 - varyantın tanımlı tüm şube+kanal fiyat override'ları</summary>
+        /// <summary>Varyantın tanımlı tüm şube+kanal fiyat override'ları</summary>
         [HttpGet("variants/{id}/prices")]
         public async Task<List<ProductVariantPriceDto>> GetVariantPricesAsync(Guid id)
         {
             return await _productVariantsAppService.GetPricesAsync(id);
         }
 
-        /// <summary>bkz. REST-184 - kombo/set menü varyantının (StockMode=Composite) tüm bileşenleri</summary>
+        /// <summary>Kombo/set menü varyantının (StockMode=Composite) tüm bileşenleri</summary>
         [HttpGet("variants/{id}/components")]
         public async Task<List<ProductComponentDto>> GetVariantComponentsAsync(Guid id, [FromQuery] Guid? organizationUnitId = null)
         {
             return await _productVariantsAppService.GetComponentsAsync(id, organizationUnitId);
         }
 
-        /// <summary>bkz. REST-183 - ürüne atanmış modifier grubu ID'leri</summary>
+        /// <summary>Ürüne atanmış modifier grubu ID'leri</summary>
         [HttpGet("{id}/modifier-groups")]
         public async Task<List<Guid>> GetModifierGroupIdsAsync(Guid id)
         {

@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.Rollout
 {
     /// <summary>
-    /// bkz. REST-331 - kutunun kademeli dağıtım halkası. Sıra önemlidir: plan halkaları
+    /// Kutunun kademeli dağıtım halkası. Sıra önemlidir: plan halkaları
     /// küçükten büyüğe açar. Yeni kutu <see cref="General"/> doğar; host kutuyu erken halkaya
     /// bilinçli olarak alır (pilot/test şubeleri).
     /// </summary>
@@ -21,7 +21,7 @@ namespace Restaurant.Devices.Rollout
     }
 
     /// <summary>
-    /// bkz. REST-331 - rollout planının yaşam döngüsü.
+    /// Rollout planının yaşam döngüsü.
     /// <c>Halted</c> ile <c>Paused</c> ayrıdır: duraklatmayı host ister, durdurmayı başarısızlık
     /// eşiği tetikler ve host'un gerekçeyle devam ettirmesi gerekir.
     /// </summary>

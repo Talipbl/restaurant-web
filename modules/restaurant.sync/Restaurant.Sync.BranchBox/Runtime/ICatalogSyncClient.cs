@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - kutunun buluttan katalog çekme sözleşmesi.
+    /// Kutunun buluttan katalog çekme sözleşmesi.
     ///
     /// Arayüz olarak durmasının sebebi test edilebilirlik değil sadece: kutu ile bulut arasındaki
     /// TEK dış bağımlılık burasıdır ve senkron mantığının (durum yönetimi, atomik uygulama,

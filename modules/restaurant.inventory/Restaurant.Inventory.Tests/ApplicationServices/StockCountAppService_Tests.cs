@@ -516,7 +516,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // Dondurmadan SONRA maliyet değişiyor (ör. araya giren bir alış) - fark tutarı yine de
-            // dondurulmuş (10) maliyetle hesaplanmalı, yeni (15) maliyetle DEĞİL (bkz. REST-166).
+            // dondurulmuş (10) maliyetle hesaplanmalı, yeni (15) maliyetle DEĞİL.
             var reloadedIngredient = await _ingredientRepository.GetAsync(ingredient.Id);
             reloadedIngredient.SetUnitCost(15, reloadedIngredient.Currency);
             await _ingredientRepository.UpdateAsync(reloadedIngredient, autoSave: true);
@@ -583,7 +583,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Somon", "ING-SC-SALMON");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 5, unitCost: 50);
 
-            // bkz. REST-209 - kısmi sayım kasıtlı, bkz. Should_Apply_Delta_Not_Absolute_Assignment_On_Approve'daki gerekçe.
+            // Kısmi sayım kasıtlı, bkz. Should_Apply_Delta_Not_Absolute_Assignment_On_Approve'daki gerekçe.
             var stockCount = await CreateAndStartAsync(new CreateStockCountDto
             {
                 IsFullCount = false,
@@ -836,7 +836,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-212 - bir satır SAYILDIKTAN SONRA (kendi CountedAt'inden sonra) oluşan bir hareket
+    /// Bir satır SAYILDIKTAN SONRA (kendi CountedAt'inden sonra) oluşan bir hareket
     /// hâlâ uyarı göstermeli - bu, sayım sonucunun artık yansıtmadığı GERÇEK bir sonradan-değişim.
     /// </summary>
     [Fact]

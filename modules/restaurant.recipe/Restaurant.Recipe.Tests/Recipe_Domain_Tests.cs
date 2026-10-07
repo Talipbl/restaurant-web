@@ -53,7 +53,7 @@ public class Recipe_Domain_Tests
     }
 
     /// <summary>
-    /// bkz. REST-202: bir reçetenin çıktısı en fazla bir türden olabilir - hem satılan bir ürün
+    /// Bir reçetenin çıktısı en fazla bir türden olabilir - hem satılan bir ürün
     /// hem stoklanan bir ara ürün OLAMAZ. OutputProductVariantId constructor'da set edildikten sonra
     /// SetOutputIngredientDefinition çağrısı bunu reddetmeli.
     /// </summary>

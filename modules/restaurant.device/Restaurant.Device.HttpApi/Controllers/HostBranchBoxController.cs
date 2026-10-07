@@ -11,7 +11,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-322 - şube kutusunun <b>host</b> uçları: envanter, provizyon, teşhis ve geçişin
+    /// Şube kutusunun <b>host</b> uçları: envanter, provizyon, teşhis ve geçişin
     /// yürütülmesi.
     ///
     /// <para>
@@ -99,21 +99,21 @@ namespace Restaurant.Devices.Controllers
             return _hostBranchBoxAppService.ActivateAsync(id);
         }
 
-        /// <summary>bkz. REST-321 - AKTİF kutunun acil iptali; zorunlu gerekçe.</summary>
+        /// <summary>AKTİF kutunun acil iptali; zorunlu gerekçe.</summary>
         [HttpPost("{id}/emergency-revoke")]
         public Task<BranchBoxDto> EmergencyRevokeAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
         {
             return _hostBranchBoxAppService.EmergencyRevokeAsync(id, input);
         }
 
-        /// <summary>bkz. REST-321 - kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır.</summary>
+        /// <summary>Kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır.</summary>
         [HttpPost("{id}/complete-recovery")]
         public Task<BranchBoxDto> CompleteRecoveryAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
         {
             return _hostBranchBoxAppService.CompleteRecoveryAsync(id, input);
         }
 
-        /// <summary>bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi (reddedilenler dâhil).</summary>
+        /// <summary>Şubenin sahipliğini değiştiren operasyonların izi (reddedilenler dâhil).</summary>
         [HttpGet("{id}/lifecycle-audit-logs")]
         public Task<List<BranchBoxLifecycleAuditLogDto>> GetLifecycleAuditLogsAsync(Guid id)
         {

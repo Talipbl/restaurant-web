@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Restaurant.Recipes.Dtos
 {
-    /// <summary>bkz. REST-177 - iki reçete versiyonu (veya versiyon + canlı) arasındaki içerik ve maliyet farkı - GÜNCEL malzeme fiyatlarıyla hesaplanır (bkz. RecipeAppService.CompareVersionsAsync dokümanı).</summary>
+    /// <summary>İki reçete versiyonu (veya versiyon + canlı) arasındaki içerik ve maliyet farkı - GÜNCEL malzeme fiyatlarıyla hesaplanır (bkz. RecipeAppService.CompareVersionsAsync dokümanı).</summary>
     public class RecipeVersionCompareDto
     {
         public Guid RecipeId { get; set; }

@@ -120,7 +120,7 @@ namespace Restaurant.Sync.Runtime
                 // kapalı kanal zamanla "arızalı" görünürdü.
                 Logger.LogDebug("Yapılandırma kanalı bu kiracıda kapalı; uygulanacak bir şey yok.");
 
-                // bkz. REST-331 - aktivasyondan önce biriken hata (kutu henüz Active değilken
+                // Aktivasyondan önce biriken hata (kutu henüz Active değilken
                 // "Kutu tanınmadı") burada temizlenmezse kapalı kanal sonsuza dek arızalı kalır.
                 await ClearFailureAsync();
 

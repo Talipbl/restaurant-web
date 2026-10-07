@@ -5,7 +5,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - kod yazılmadan da geçerli olan iki kabul kriterini BAĞLAYAN testler.
+/// Kod yazılmadan da geçerli olan iki kabul kriterini BAĞLAYAN testler.
 ///
 /// <para>
 /// Kutu bugün zaten tenant resolver zinciri taşımıyor ve kendi Data Protection anahtarlarını

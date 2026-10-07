@@ -13,7 +13,7 @@ using Volo.Abp.Timing;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-322 - kutu DTO'sunun tek kurulum yeri.
+    /// Kutu DTO'sunun tek kurulum yeri.
     ///
     /// <para>
     /// Kiracı ve host yüzeyleri AYRI uygulama servisleridir (yetkilendirmeleri farklı), ama
@@ -50,7 +50,7 @@ namespace Restaurant.Devices.Services
             var organizationUnit = await _organizationUnitRepository.FindAsync(box.OrganizationUnitId);
             dto.OrganizationUnitName = organizationUnit?.DisplayName;
 
-            // bkz. REST-321 - şubenin durumu kutu kaydında DEĞİL BranchOperationState'te. İkisi
+            // Şubenin durumu kutu kaydında DEĞİL BranchOperationState'te. İkisi
             // ayrışabilir (kurtarma bekleyen şube, sahipsiz aktif kutu) ve yönetim ekranı tam da
             // o ayrışmayı görmek zorunda.
             var state = await _branchOperationStateManager.FindAsync(box.OrganizationUnitId);

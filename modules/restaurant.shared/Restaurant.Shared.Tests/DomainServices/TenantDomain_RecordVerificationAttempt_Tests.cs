@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-242 - TenantDomain.RecordVerificationAttempt durum geçişleri (pure, entegrasyon gerektirmez).</summary>
+/// <summary>TenantDomain.RecordVerificationAttempt durum geçişleri (pure, entegrasyon gerektirmez).</summary>
 public class TenantDomain_RecordVerificationAttempt_Tests
 {
     [Fact]

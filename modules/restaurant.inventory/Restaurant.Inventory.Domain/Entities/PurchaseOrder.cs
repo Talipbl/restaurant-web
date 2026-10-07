@@ -13,7 +13,7 @@ namespace Restaurant.Inventory.Entities
     /// </summary>
     public class PurchaseOrder : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
-        /// <summary>Geçerli durum geçişleri (bkz. REST-153).</summary>
+        /// <summary>Geçerli durum geçişleri.</summary>
         private static readonly Dictionary<PurchaseOrderStatus, PurchaseOrderStatus[]> AllowedTransitions = new()
         {
             [PurchaseOrderStatus.Draft] = new[] { PurchaseOrderStatus.PendingApproval, PurchaseOrderStatus.Cancelled },

@@ -106,7 +106,7 @@ namespace Restaurant.Devices.Services
                     TenantId = box.TenantId,
                     OrganizationUnitId = box.OrganizationUnitId,
                     Credential = credential,
-                    // bkz. REST-319 - kutu "provizyonlandım" ile "satabilirim"i ayırt edebilmeli.
+                    // Kutu "provizyonlandım" ile "satabilirim"i ayırt edebilmeli.
                     Status = box.Status
                 };
             }
@@ -137,7 +137,7 @@ namespace Restaurant.Devices.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                // bkz. REST-320 - seviye AÇIKÇA Connectable. Varsayılan (Active) bırakılırsa
+                // Seviye AÇIKÇA Connectable. Varsayılan (Active) bırakılırsa
                 // bootstrap bekleyen kutu (Enrolled/Syncing/Failed) hiç heartbeat gönderemez:
                 // entity RecordHeartbeat'te bilerek yalnız EnsureConnectable() istiyor, ama istek
                 // entity'ye ulaşmadan burada reddediliyordu. Sonucu iki katmanlı ve sessizdi —
@@ -178,7 +178,7 @@ namespace Restaurant.Devices.Services
                     // bir durumdur ve heartbeat yine kabul edilir.
                     input.Bootstrap);
 
-                // bkz. REST-330 - kanal projeksiyonu AYNI iş biriminde yazılır: düz alanlar
+                // Kanal projeksiyonu AYNI iş biriminde yazılır: düz alanlar
                 // kaydedilip kanal satırları kaydedilmeseydi iki görünüm birbirini tutmazdı.
                 // Raporsuz (eski sürüm) heartbeat düz alanlardan türetilir.
                 await _channelHealthManager.RecordHeartbeatAsync(
@@ -190,7 +190,7 @@ namespace Restaurant.Devices.Services
                     IsRevoked = false,
                     ServerTime = Clock.Now,
 
-                    // bkz. REST-319 - aktivasyon bulutta yapılır; kutunun bunu öğrendiği düzenli
+                    // Aktivasyon bulutta yapılır; kutunun bunu öğrendiği düzenli
                     // kanal budur. Heartbeat durumu DEĞİŞTİRMEZ, yalnız bildirir.
                     Status = box.Status
                 };

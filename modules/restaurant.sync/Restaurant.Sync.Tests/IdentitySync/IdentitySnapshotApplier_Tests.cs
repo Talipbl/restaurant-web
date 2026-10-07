@@ -16,7 +16,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.IdentitySync;
 
 /// <summary>
-/// bkz. REST-297 - kimlik snapshot'ının KUTU ucu.
+/// Kimlik snapshot'ının KUTU ucu.
 ///
 /// Buradaki asıl mesele silme yayılımı: merkezde geri alınan bir izin ya da şubeden çıkarılan
 /// bir kullanıcı kutuya "yok" olarak ulaşmak zorunda. Ulaşmazsa iptal işlemi sessizce etkisiz

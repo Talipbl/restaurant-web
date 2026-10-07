@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - kutunun başlangıç paketini buluttan çektiği sözleşme.
+/// Kutunun başlangıç paketini buluttan çektiği sözleşme.
 ///
 /// <para>
 /// İstemci <b>yalnız taşır</b>: doğrulama (özet, kapsam, sürüm) çağıranın işidir. Bu ayrım

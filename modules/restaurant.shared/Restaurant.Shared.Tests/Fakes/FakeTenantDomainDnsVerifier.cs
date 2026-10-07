@@ -5,7 +5,7 @@ using Restaurant.Shared.MultiTenancy;
 namespace Restaurant.Shared.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-242 - testlerde gerçek DNS sorgusu yapılmasın diye SharedTestsModule bu test
+    /// Testlerde gerçek DNS sorgusu yapılmasın diye SharedTestsModule bu test
     /// double'ını kaydeder. Testler ResultFactory'yi değiştirerek istedikleri senaryoyu simüle eder.
     /// </summary>
     public class FakeTenantDomainDnsVerifier : ITenantDomainDnsVerifier

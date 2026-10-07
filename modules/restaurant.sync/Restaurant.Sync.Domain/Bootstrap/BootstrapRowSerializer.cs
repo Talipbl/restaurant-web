@@ -10,7 +10,7 @@ using System.Text.Json;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bir entity satırının (ve owned çocuklarının) tel üzerindeki şekli.
+/// Bir entity satırının (ve owned çocuklarının) tel üzerindeki şekli.
 ///
 /// <para>
 /// Değerler <b>EF sütun adıyla</b> tutulur, CLR property'siyle değil. Sebep somut ve pahalı
@@ -90,7 +90,7 @@ public static class BootstrapRowSerializer
     /// </summary>
     public static object Insert(DbContext dbContext, IEntityType entityType, BootstrapRow row)
     {
-        // bkz. REST-320 - anahtar, nesne İZLEMEYE ALINMADAN önce yazılır. Sonradan yazmak
+        // Anahtar, nesne İZLEMEYE ALINMADAN önce yazılır. Sonradan yazmak
         // (Add → ApplyValues) owned çocukların yabancı anahtarını kökün o anki GEÇİCİ anahtarına
         // bağlıyor; anahtar sonradan değişince çocuklar başka bir sahibi gösterir hâle geliyor.
         // Sahibiyle aynı satıra yazılan owned tekil referansta (table splitting, ör.
@@ -243,7 +243,7 @@ public static class BootstrapRowSerializer
 
                 ApplyValues(ownedEntry, children[0]);
 
-                // bkz. REST-320 - owned tekil referans sahibiyle AYNI satıra yazılır (table
+                // Owned tekil referans sahibiyle AYNI satıra yazılır (table
                 // splitting, ör. TenantProfile.BillingAddress → BillingAddress_* sütunları).
                 // Sahibi yeni ekleniyorsa çocuk da "eklenen" olmalıdır: değer yazmak onu
                 // Modified'a düşürüyor ve EF aynı tabloya hem UPDATE hem INSERT planlıyor.

@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Sync.Dtos
 {
-    /// <summary>bkz. REST-319 - başlangıç paketi sözleşmesinin sürüm sabitleri.</summary>
+    /// <summary>Başlangıç paketi sözleşmesinin sürüm sabitleri.</summary>
     public static class BootstrapProtocol
     {
         /// <summary>
@@ -20,7 +20,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-319 - başlangıç paketinin manifesti: kutunun paketi uygulamadan ÖNCE
+    /// Başlangıç paketinin manifesti: kutunun paketi uygulamadan ÖNCE
     /// doğrulayabilmesi için gereken her şey.
     ///
     /// <para>
@@ -88,7 +88,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-319 - manifestteki tek bir bölümün iddiaları. Kutu her bölümü uyguladıktan sonra
+    /// Manifestteki tek bir bölümün iddiaları. Kutu her bölümü uyguladıktan sonra
     /// bu değerleri YEREL sayımla karşılaştırır; tutmazsa <c>Ready</c> verilmez.
     /// </summary>
     public class BranchBootstrapSectionManifestDto

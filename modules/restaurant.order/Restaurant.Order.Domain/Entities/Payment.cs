@@ -34,7 +34,7 @@ namespace Restaurant.Order.Entities
         public DateTime PaidAt { get; private set; }
 
         /// <summary>
-        /// bkz. REST-217 - ödemeyi FİİLEN ALAN kullanıcı (garson açabilir, kasiyer tahsil edebilir -
+        /// Ödemeyi FİİLEN ALAN kullanıcı (garson açabilir, kasiyer tahsil edebilir -
         /// Order.CreatorId'den TÜRETİLEMEZ). Geçmiş ödemelerde null - "bilinmiyor" anlamına gelir,
         /// sahte bir değer (ör. Order.CreatorId) ATANMAZ (bkz. ProductOrganizationUnit.Cost null
         /// semantiğiyle AYNI gerekçe).
@@ -42,7 +42,7 @@ namespace Restaurant.Order.Entities
         public Guid? ReceivedByUserId { get; private set; }
 
         /// <summary>
-        /// bkz. REST-216 - ödeme anında açık olan kasa oturumu. Yalnızca PaymentType.Cash için
+        /// Ödeme anında açık olan kasa oturumu. Yalnızca PaymentType.Cash için
         /// ZORUNLU (bkz. OrderAppService.AddPaymentAsync - ICashSessionGuard); diğer tiplerde açık
         /// bir oturum varsa POS mutabakatı için yine de damgalanır, yoksa null kalır.
         /// </summary>

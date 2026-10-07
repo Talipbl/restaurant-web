@@ -20,7 +20,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-322 - geçişin <b>host</b> ucu: hazırlık durumu, paket üretimi, aktivasyon ve
+    /// Geçişin <b>host</b> ucu: hazırlık durumu, paket üretimi, aktivasyon ve
     /// geçişi iptal.
     ///
     /// <para>
@@ -104,7 +104,7 @@ namespace Restaurant.Sync.Application.Services
         }
 
         /// <summary>
-        /// bkz. REST-322 - şubenin yazma otoritesini kutuya devreder ve <b>kiracı onayını
+        /// Şubenin yazma otoritesini kutuya devreder ve <b>kiracı onayını
         /// tüketir</b>; ikisi AYNI iş biriminde.
         ///
         /// <para>
@@ -134,7 +134,7 @@ namespace Restaurant.Sync.Application.Services
         }
 
         /// <summary>
-        /// bkz. REST-321 - yarıda kalan geçişten çıkış, host tarafı. Kiracı tarafındaki eşi
+        /// Yarıda kalan geçişten çıkış, host tarafı. Kiracı tarafındaki eşi
         /// <c>IBranchBootstrapAppService.AbortCutoverAsync</c>; ikisinin de bulunması bilinçli
         /// (host teknik arızada, kiracı fikir değişikliğinde iptal eder).
         /// </summary>

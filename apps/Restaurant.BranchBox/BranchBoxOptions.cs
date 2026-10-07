@@ -19,7 +19,7 @@ namespace Restaurant.BranchBox
         /// <summary>Kutunun hizmet verdiği şube (OrganizationUnit). Boş bırakılamaz.</summary>
         public Guid OrganizationUnitId { get; set; }
 
-        /// <summary>Bu kutunun bulut tarafındaki kimliği; heartbeat ve senkron bunu kullanır (REST-281).</summary>
+        /// <summary>Bu kutunun bulut tarafındaki kimliği; heartbeat ve senkron bunu kullanır.</summary>
         public string? BoxId { get; set; }
 
         /// <summary>

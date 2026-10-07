@@ -45,7 +45,7 @@ public class ApiAllowListMiddleware_Tests
     }
 
     /// <summary>
-    /// bkz. REST-319 - kutuya aktarılan geçmiş yerel ekranlarda OKUNABİLİR.
+    /// Kutuya aktarılan geçmiş yerel ekranlarda OKUNABİLİR.
     /// </summary>
     [Fact]
     public async Task Transferred_History_Should_Be_Readable_On_BranchBox()
@@ -119,7 +119,7 @@ public class ApiAllowListMiddleware_Tests
     }
 
     /// <summary>
-    /// bkz. REST-322 - geçiş ONAYI da kutudan verilemez. Kiracı önekinde olması onu beyaz
+    /// Geçiş ONAYI da kutudan verilemez. Kiracı önekinde olması onu beyaz
     /// listeye sokmaz; onay bulut portalından verilir. Kutunun kendi ekranından şubenin yazmaya
     /// kapanmasına izin verilebilmesi, onaylayan ile yürüten tarafın ayrımını anlamsız kılardı.
     /// </summary>

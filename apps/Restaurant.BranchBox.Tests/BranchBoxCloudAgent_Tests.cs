@@ -49,12 +49,12 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         fixture.Store.Identity!.Credential.ShouldBe(credential);
         File.Exists(fixture.Paths.EnrollmentTokenPath).ShouldBeFalse();
 
-        // bkz. REST-319 - bulut Active döndüyse yazma otoritesi kutuya geçmiştir.
+        // Bulut Active döndüyse yazma otoritesi kutuya geçmiştir.
         fixture.Store.Identity.ActivationPending.ShouldBeFalse();
     }
 
     /// <summary>
-    /// bkz. REST-319 - bulut <c>Enrolled</c> döndüğünde kutu kimliğini SAKLAR ama kendini satışa
+    /// Bulut <c>Enrolled</c> döndüğünde kutu kimliğini SAKLAR ama kendini satışa
     /// hazır saymaz. Enrollment cevabını "artık satabilirim" diye okumak, başlangıç aktarımı
     /// bitmeden şubeyi açardı.
     /// </summary>
@@ -268,7 +268,7 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
         ProvisionedAt = DateTime.UtcNow
     };
 
-    /// <summary>bkz. REST-319 - provizyonlanmış ama henüz aktive edilmemiş kutu.</summary>
+    /// <summary>Provizyonlanmış ama henüz aktive edilmemiş kutu.</summary>
     private static BranchBoxIdentity CreatePendingIdentity(Fixture fixture) => new()
     {
         BoxId = fixture.BoxId,

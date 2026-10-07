@@ -92,7 +92,7 @@ public class BootstrapOrchestrator : ITransientDependency
             return BootstrapOrchestrationResult.NotNeeded();
         }
 
-        // bkz. REST-320 - tur, kutunun kiracı ve şube bağlamında koşmak ZORUNDA. Arka plan
+        // Tur, kutunun kiracı ve şube bağlamında koşmak ZORUNDA. Arka plan
         // worker'ında ortamda ne kiracı ne şube var; bağlam kurulmazsa koşu kaydının kendisi
         // IMultiOrganizationUnit filtresine takılıp GÖRÜNMEZ oluyor. Belirti yanıltıcıydı:
         // "aynı paket için ikinci koşu açılmaz" kuralı sessizce çalışmıyor, her tur yeni koşu

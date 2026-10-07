@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-219 - DayEndReport'un TEK yazma yolu: bir BusinessDay'e en fazla bir rapor, değişiklik yalnızca Regenerate ile.</summary>
+/// <summary>DayEndReport'un TEK yazma yolu: bir BusinessDay'e en fazla bir rapor, değişiklik yalnızca Regenerate ile.</summary>
 public class DayEndReportManager_Tests : SharedIntegrationTestBase
 {
     private readonly DayEndReportManager _manager;

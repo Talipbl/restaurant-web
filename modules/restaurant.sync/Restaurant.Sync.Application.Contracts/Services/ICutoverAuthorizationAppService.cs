@@ -7,7 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Sync.Services
 {
     /// <summary>
-    /// bkz. REST-322 - cutover onayının kiracı ucu. Kiracının geçiş akışındaki tek yazma
+    /// Cutover onayının kiracı ucu. Kiracının geçiş akışındaki tek yazma
     /// yetkisi; yürütme host tarafındadır.
     /// </summary>
     public interface ICutoverAuthorizationAppService : IApplicationService

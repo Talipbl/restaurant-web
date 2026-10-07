@@ -68,7 +68,7 @@ namespace Restaurant.Inventory.EntityFrameworkCore.Repositories
         }
 
         /// <summary>
-        /// bkz. REST-209 - PurchaseOrder IMultiOrganizationUnit uyguladığından ambient global filtre
+        /// PurchaseOrder IMultiOrganizationUnit uyguladığından ambient global filtre
         /// yalnızca o anki (current) OU'yu görür; burada AÇIKÇA verilen (muhtemelen ambient'ten
         /// farklı) bir OU sorgulanması gerektiğinden filtre bilinçli olarak devre dışı bırakılır
         /// (bkz. OrderManager.GetProductCostAsync - aynı desen).

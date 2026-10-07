@@ -9,7 +9,7 @@ using Volo.Abp.Content;
 namespace Restaurant.Devices.Dtos
 {
     /* ========================================
-     * SÜRÜMLER (bkz. REST-331)
+     * SÜRÜMLER
      * ======================================== */
 
     public class BranchBoxReleaseDto : EntityDto<Guid>

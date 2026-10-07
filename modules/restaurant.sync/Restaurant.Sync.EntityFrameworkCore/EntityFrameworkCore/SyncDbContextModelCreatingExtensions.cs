@@ -33,7 +33,7 @@ public static class SyncDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.AggregateId, x.Seq });
         });
 
-        // bkz. REST-319 - başlangıç paketinin manifesti. Payload BURADA DEĞİL, BlobStoring'de;
+        // Başlangıç paketinin manifesti. Payload BURADA DEĞİL, BlobStoring'de;
         // satır yalnızca içerik hakkındaki iddiaları ve özetleri taşır.
         builder.Entity<BranchBootstrapPackage>(b =>
         {
@@ -59,7 +59,7 @@ public static class SyncDbContextModelCreatingExtensions
             });
         });
 
-        // bkz. REST-322 - kiracının verdiği cutover onayı.
+        // Kiracının verdiği cutover onayı.
         builder.Entity<BranchBoxCutoverAuthorization>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "BranchBoxCutoverAuthorizations", SyncDbProperties.DbSchema);
@@ -83,7 +83,7 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Sync_BranchBoxCutoverAuthorizations_OrganizationUnitId_ApprovedAt");
         });
 
-        // bkz. REST-319 - kutunun paket uygulama koşusu. Bulut veritabanında boş kalır.
+        // Kutunun paket uygulama koşusu. Bulut veritabanında boş kalır.
         builder.Entity<BootstrapRun>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "BootstrapRuns", SyncDbProperties.DbSchema);
@@ -125,7 +125,7 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Sync_CatalogSyncStates_TenantId_OrganizationUnitId");
         });
 
-        // bkz. REST-297 - kimlik kanalının durumu; katalogla aynı şekil, ayrı satır.
+        // Kimlik kanalının durumu; katalogla aynı şekil, ayrı satır.
         builder.Entity<IdentitySyncState>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "IdentitySyncStates", SyncDbProperties.DbSchema);
@@ -140,7 +140,7 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Sync_IdentitySyncStates_TenantId_OrganizationUnitId");
         });
 
-        // bkz. REST-326 - yapılandırma kanalının durumu; katalog/kimlikle aynı şekil, ayrı satır.
+        // Yapılandırma kanalının durumu; katalog/kimlikle aynı şekil, ayrı satır.
         // Tek farkı AppliedHash: bu kanal delta değil AYNA taşıdığı için "elimde ne var"
         // sorusunun cevabı bir damga değil, içeriğin özetidir.
         builder.Entity<ConfigurationSyncState>(b =>

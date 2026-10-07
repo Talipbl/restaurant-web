@@ -6,7 +6,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-281 - kutunun ilk provizyonunda kullanılan **tek kullanımlık** enrollment token'ı.
+    /// Kutunun ilk provizyonunda kullanılan **tek kullanımlık** enrollment token'ı.
     ///
     /// Token'ın kendisi saklanmaz, yalnızca hash'i (<see cref="TokenHash"/>). Düz metin yalnızca
     /// üretildiği anda bir kez gösterilir; veritabanını okuyabilen birinin sahadaki bir kutuyu

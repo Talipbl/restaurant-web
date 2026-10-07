@@ -121,7 +121,7 @@ namespace Restaurant.Inventory.Services
 
             var sourceOuId = _currentOu.Id.Value;
 
-            // bkz. REST-321 - transfer belgesi kaynak şubeye yazılır.
+            // Transfer belgesi kaynak şubeye yazılır.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(sourceOuId);
 
             // Hedef şubenin var olduğunu doğrula - yoksa GetAsync EntityNotFoundException fırlatır.
@@ -168,7 +168,7 @@ namespace Restaurant.Inventory.Services
             // şubenin üzerinde artık hiçbir kontrolü kalmaz (bkz. ReceiveAsync/CancelAsync).
             EnsureCurrentBranchIs(stockTransfer.SourceOrganizationUnitId, InventoryErrorCodes.StockTransferOnlySourceBranchCanSend);
 
-            // bkz. REST-321 - satırsız bir transferde stok hareketi hiç oluşmaz ve guard
+            // Satırsız bir transferde stok hareketi hiç oluşmaz ve guard
             // InventoryManager'a HİÇ uğramazdı; belgenin durumu yine de değişirdi.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(stockTransfer.SourceOrganizationUnitId);
 

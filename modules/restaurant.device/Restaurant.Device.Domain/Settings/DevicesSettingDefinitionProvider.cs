@@ -10,7 +10,7 @@ namespace Restaurant.Devices
     public class DevicesSettingDefinitionProvider : SettingDefinitionProvider
     {
         /// <summary>
-        /// bkz. REST-330 - kanal bayatlık eşiklerinin varsayılanları (dakika). Senkron kanallarında
+        /// Kanal bayatlık eşiklerinin varsayılanları (dakika). Senkron kanallarında
         /// kutunun kendi bayatlık eşiğiyle (<c>*SyncOptions.StaleThreshold</c>) aynı tutuldu; iki
         /// taraf farklı eşik kullansaydı kasiyer "güncel" görürken merkez "bayat" görürdü.
         /// </summary>
@@ -29,7 +29,7 @@ namespace Restaurant.Devices
 
         public override void Define(ISettingDefinitionContext context)
         {
-            // bkz. REST-319 - davranış değiştiren yenilik varsayılan KAPALI gelir; önce backfill,
+            // Davranış değiştiren yenilik varsayılan KAPALI gelir; önce backfill,
             // sonra bayrak (bkz. CLAUDE.md). İstemciye açılmaz: bu bir kurulum/rollout anahtarıdır,
             // POS ekranının davranışını belirlemez.
             context.Add(
@@ -41,7 +41,7 @@ namespace Restaurant.Devices
                 )
             );
 
-            // bkz. REST-330 - görünüm bayrağı; yazma her durumda yapılır (bkz. DevicesSettings).
+            // Görünüm bayrağı; yazma her durumda yapılır (bkz. DevicesSettings).
             context.Add(
                 new SettingDefinition(
                     DevicesSettings.ChannelHealthEnabled,
@@ -51,7 +51,7 @@ namespace Restaurant.Devices
                 )
             );
 
-            // bkz. REST-331 - davranış değiştiren kanal: varsayılan kapalı.
+            // Davranış değiştiren kanal: varsayılan kapalı.
             context.Add(
                 new SettingDefinition(
                     DevicesSettings.RolloutEnabled,

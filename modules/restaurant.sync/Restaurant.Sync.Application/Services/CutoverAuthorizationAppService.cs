@@ -16,7 +16,7 @@ using Volo.Abp.Users;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-322 - cutover onayının <b>kiracı</b> ucu.
+    /// Cutover onayının <b>kiracı</b> ucu.
     ///
     /// <para>
     /// Kiracının geçiş akışındaki tek yazma yetkisi budur: şubesinin yazmaya kapanmasına ve
@@ -72,7 +72,7 @@ namespace Restaurant.Sync.Application.Services
 
         /// <summary>
         /// Verilmiş onayı geri alır. Tüketilmiş onay geri alınamaz; hâlihazırda kilitli bir
-        /// şubenin çıkış yolu <c>abort-cutover</c>'dır (bkz. REST-321).
+        /// şubenin çıkış yolu <c>abort-cutover</c>'dır.
         /// </summary>
         [Authorize(Policy = DevicesPermissions.BranchBoxes.RevokeCutoverApproval)]
         public async Task<CutoverAuthorizationDto> RevokeAsync(Guid id, RevokeCutoverApprovalDto input)

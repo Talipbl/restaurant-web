@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-331 - rollout kuralları gerçek veritabanıyla: halka halka hedefleme, kapsam,
+/// Rollout kuralları gerçek veritabanıyla: halka halka hedefleme, kapsam,
 /// doğrudan atamanın önceliği, eşikte otomatik durdurma ve geri çekme.
 /// </summary>
 public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase

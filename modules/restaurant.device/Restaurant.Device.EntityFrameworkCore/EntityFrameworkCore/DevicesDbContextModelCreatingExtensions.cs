@@ -24,7 +24,7 @@ public static class DevicesDbContextModelCreatingExtensions
             b.Property(x => x.Status).HasConversion<int>().IsRequired();
             b.Property(x => x.ClockStatus).HasConversion<int>().IsRequired();
 
-            // bkz. REST-331 - mevcut kutular genel halkaya düşer; erken halkaya alma bilinçli karar.
+            // Mevcut kutular genel halkaya düşer; erken halkaya alma bilinçli karar.
             b.Property(x => x.Ring).HasConversion<int>().IsRequired().HasDefaultValue(BranchBoxRing.General);
             b.Property(x => x.ReportedVersion).HasMaxLength(BranchBoxConsts.MaxVersionLength);
             b.Property(x => x.OperatingSystem).HasMaxLength(BranchBoxConsts.MaxOperatingSystemLength);
@@ -32,10 +32,10 @@ public static class DevicesDbContextModelCreatingExtensions
             b.Property(x => x.RevokeReason).HasMaxLength(BranchBoxConsts.MaxReasonLength);
             b.Property(x => x.IsEmergencyRevoked).IsRequired();
 
-            // bkz. REST-319 - maskelenmiş hata kodu; serbest metin için değil.
+            // Maskelenmiş hata kodu; serbest metin için değil.
             b.Property(x => x.BootstrapFailureCode).HasMaxLength(BranchBoxConsts.MaxFailureCodeLength);
 
-            // bkz. REST-320 - kutunun heartbeat ile bildirdiği aktarım ilerlemesi.
+            // Kutunun heartbeat ile bildirdiği aktarım ilerlemesi.
             b.Property(x => x.BootstrapRunStatus).HasConversion<int?>();
             b.Property(x => x.BootstrapRunCurrentSectionName)
                 .HasMaxLength(BranchBoxConsts.MaxSectionNameLength);
@@ -62,7 +62,7 @@ public static class DevicesDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Devices_BranchBoxEnrollmentTokens_BoxId");
         });
 
-        // bkz. REST-321 - şubenin sahipliğini değiştiren (ya da değiştirmeye çalışan)
+        // Şubenin sahipliğini değiştiren (ya da değiştirmeye çalışan)
         // operasyonların izi. Reddedilen denemeler de burada.
         builder.Entity<BranchBoxLifecycleAuditLog>(b =>
         {
@@ -83,7 +83,7 @@ public static class DevicesDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Devices_BranchBoxLifecycleAuditLogs_BranchBoxId_CreationTime");
         });
 
-        // bkz. REST-330 - kanal bazlı sağlık projeksiyonu; kutu + kanal başına tek satır.
+        // Kanal bazlı sağlık projeksiyonu; kutu + kanal başına tek satır.
         builder.Entity<BranchBoxChannelHealth>(b =>
         {
             b.ToTable(DevicesDbProperties.DbTablePrefix + "BranchBoxChannelHealths", DevicesDbProperties.DbSchema);
@@ -126,7 +126,7 @@ public static class DevicesDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Devices_BranchBoxChannelHealthHistories_Box_Channel_OccurredAt");
         });
 
-        // bkz. REST-331 - yazılım rollout'u. Sürüm, plan ve denetim host'a aittir (kiracısız);
+        // Yazılım rollout'u. Sürüm, plan ve denetim host'a aittir (kiracısız);
         // hedef durum kutunun kiracı/şubesine aittir.
         builder.Entity<BranchBoxRelease>(b =>
         {

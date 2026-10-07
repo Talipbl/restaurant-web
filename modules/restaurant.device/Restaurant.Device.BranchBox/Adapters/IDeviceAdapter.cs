@@ -22,7 +22,7 @@ namespace Restaurant.Devices.Adapters
         /// Cihaz türü. Kutu ile bulut AYNI enum'u kullanır (<see cref="DeviceKind"/>): adaptörün
         /// kendi türü olsaydı, kutuya yeni bir cihaz sınıfı eklemek iki yerde eşlenmesi gereken
         /// ikinci bir liste doğururdu ve iki listenin ayrışması sessiz bir yönlendirme hatası
-        /// olurdu (bkz. REST-310).
+        /// olurdu.
         /// </summary>
         DeviceKind Kind { get; }
 

@@ -124,8 +124,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<SessionLockAuditLog> SessionLockAuditLogs { get; set; }
 
     /// <summary>
-    /// bkz. REST-297 - kutuda yapılan giriş denemeleri. Kayıt kutuda oluşur; buluta taşınması
-    /// komut replay altyapısına bağlı (REST-298/299).
+    /// Kutuda yapılan giriş denemeleri. Kayıt kutuda oluşur; buluta taşınması
+    /// komut replay altyapısına bağlı.
     /// </summary>
     public DbSet<BranchBoxLoginAuditLog> BranchBoxLoginAuditLogs { get; set; }
     public DbSet<UserSecurityAuditLog> UserSecurityAuditLogs { get; set; }
@@ -134,21 +134,21 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<TenantProfile> TenantProfiles { get; set; }
 
     /// <summary>
-    /// bkz. REST-296 - kutunun katalog senkron durumu. Tablo ortak şemada durur ama BULUT
+    /// Kutunun katalog senkron durumu. Tablo ortak şemada durur ama BULUT
     /// veritabanında boş kalır; senkron durumu kutunun kendi bilgisidir.
     /// </summary>
     public DbSet<CatalogSyncState> CatalogSyncStates { get; set; }
 
     /// <summary>
-    /// bkz. REST-297 - kutunun kimlik senkron durumu. Katalogla aynı gerekçe: tablo ortak şemada,
+    /// Kutunun kimlik senkron durumu. Katalogla aynı gerekçe: tablo ortak şemada,
     /// veri yalnız kutuda.
     /// </summary>
     public DbSet<IdentitySyncState> IdentitySyncStates { get; set; }
 
-    /// <summary>bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
+    /// <summary>Yapılandırma kanalının kutu tarafı durumu; bulutta boş kalır.</summary>
     public DbSet<ConfigurationSyncState> ConfigurationSyncStates { get; set; }
 
-    /// <summary>bkz. REST-327 - reçete/tanım kanalının kutu tarafı durumu.</summary>
+    /// <summary>Reçete/tanım kanalının kutu tarafı durumu.</summary>
     public DbSet<DefinitionSyncState> DefinitionSyncStates { get; set; }
 
     /// <summary>Şube satış mutasyonlarının atomik komut outbox'ı; bulut veritabanında boş kalır.</summary>
@@ -163,11 +163,11 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<SyncChangeFeedInbox> SyncChangeFeedInboxes { get; set; }
     public DbSet<SyncException> SyncExceptions { get; set; }
 
-    /// <summary>bkz. REST-319 - üretilmiş başlangıç paketlerinin manifestleri.</summary>
+    /// <summary>Üretilmiş başlangıç paketlerinin manifestleri.</summary>
     public DbSet<BranchBootstrapPackage> BranchBootstrapPackages { get; set; }
     public DbSet<BranchBoxCutoverAuthorization> BranchBoxCutoverAuthorizations { get; set; }
 
-    /// <summary>bkz. REST-319 - kutunun paket uygulama koşuları; bulut veritabanında boş kalır.</summary>
+    /// <summary>Kutunun paket uygulama koşuları; bulut veritabanında boş kalır.</summary>
     public DbSet<BootstrapRun> BootstrapRuns { get; set; }
 
     public WebDbContext(DbContextOptions<WebDbContext> options)

@@ -95,7 +95,7 @@ public class InventoryTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-211 - AddAlwaysAllowAuthorization() gercek StockVisibilityGuard'in "izinsiz"
+    /// AddAlwaysAllowAuthorization() gercek StockVisibilityGuard'in "izinsiz"
     /// dalini bu test host'unda tetiklenemez kildigindan, AppService testleri gizleme senaryosunu
     /// bu sahte uzerinden kurar (bkz. FakeStockVisibilityGuard).
     /// </summary>

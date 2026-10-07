@@ -6,7 +6,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Sync.Dtos
 {
     /// <summary>
-    /// bkz. REST-297 - kutunun kimlik anlık görüntüsü isteği. Katalogla AYNI kimlik sözleşmesi:
+    /// Kutunun kimlik anlık görüntüsü isteği. Katalogla AYNI kimlik sözleşmesi:
     /// kutu sırrıyla doğrulanır, kullanıcı oturumu yoktur.
     ///
     /// Kiracı ve şube istekte TAŞINMAZ; kutunun bulut kaydından okunur. İstemcinin söylediğine
@@ -36,7 +36,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-297 - kutuda yerel giriş için gereken kimlik verisi.
+    /// Kutuda yerel giriş için gereken kimlik verisi.
     ///
     /// <para>
     /// <b>Parola hash'i TAŞINMAZ.</b> ADR gereği kutuda giriş PIN iledir; parola ile tam giriş

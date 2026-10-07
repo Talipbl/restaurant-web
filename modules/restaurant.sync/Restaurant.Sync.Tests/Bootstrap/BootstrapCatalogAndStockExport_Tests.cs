@@ -16,7 +16,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - paket bölümlerinin kapsam testleri: reçete uygulanabilirliği, owned şube
+/// Paket bölümlerinin kapsam testleri: reçete uygulanabilirliği, owned şube
 /// listesinin daraltılması, iki şubeli belgeler ve FK kapanışı.
 ///
 /// <para>

@@ -17,7 +17,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-281 - şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon
+    /// Şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon
     /// (enrollment), sır rotasyonu, iptal ve heartbeat.
     ///
     /// Sırlar ve token'lar **düz metin saklanmaz**; yalnızca SHA-256 hash'leri tutulur ve
@@ -135,7 +135,7 @@ namespace Restaurant.Devices.Services
             matched.MarkUsed(now);
             await _tokenRepository.UpdateAsync(matched, autoSave: true);
 
-            // bkz. REST-319 - bayrak AÇIKSA kutu Enrolled'da kalır ve yazma otoritesini ancak
+            // Bayrak AÇIKSA kutu Enrolled'da kalır ve yazma otoritesini ancak
             // doğrulanmış bir bootstrap'tan sonra devralır. Ayar enrollment anında okunur:
             // sonradan açılan bayrak, hâlihazırda Active olan sahadaki kutuları etkilemez.
             var requireBootstrap = await _settingProvider.IsTrueAsync(
@@ -174,7 +174,7 @@ namespace Restaurant.Devices.Services
         }
 
         /* ========================================
-         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON (bkz. REST-319)
+         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON
          * ======================================== */
 
         /// <summary>Başlangıç paketinin indirilmesi/uygulanması başladı veya kesintiden sonra devam ediyor.</summary>
@@ -256,7 +256,7 @@ namespace Restaurant.Devices.Services
 
             box.Activate(Clock.Now);
 
-            // bkz. REST-319 - yazma otoritesi kutuya geçtiği anda cutover kilidi kalkar; ikisi aynı
+            // Yazma otoritesi kutuya geçtiği anda cutover kilidi kalkar; ikisi aynı
             // iş biriminde. Ayrı yapılsaydı ya kutu Active iken şube kilitli kalır (bulut replay'i
             // dâhil hiçbir yazım geçmez) ya da kilit kalkar ama aktivasyon geri alınır ve şube iki
             // yazarlı bir ara duruma düşerdi. Kilit başka bir kutuya aitse aktivasyon reddedilir.
@@ -275,7 +275,7 @@ namespace Restaurant.Devices.Services
 
             var activated = await _boxRepository.UpdateAsync(box, autoSave: true);
 
-            // bkz. REST-322 - iz, eylemin DAYANDIĞI onayı ve paketi de taşır: "bu geçişe kim,
+            // İz, eylemin DAYANDIĞI onayı ve paketi de taşır: "bu geçişe kim,
             // hangi izinle karar verdi" sorusu tek satırdan cevaplanabilmeli.
             await _lifecycleAuditor.RecordSuccessAsync(
                 box.TenantId,
@@ -290,7 +290,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-321 - kurtarmayı tamamlar: şubenin bulut yazması yeniden açılır ve yeni bir
+        /// Kurtarmayı tamamlar: şubenin bulut yazması yeniden açılır ve yeni bir
         /// kutu aktive edilebilir hâle gelir.
         ///
         /// <para>
@@ -344,7 +344,7 @@ namespace Restaurant.Devices.Services
 
             try
             {
-                // bkz. REST-321 - Active kutu bu yoldan geçemez; acil iptal ayrı izin ister.
+                // Active kutu bu yoldan geçemez; acil iptal ayrı izin ister.
                 box.Revoke(reason, Clock.Now);
             }
             catch (BusinessException exception)

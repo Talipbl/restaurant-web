@@ -7,7 +7,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - tanım kataloğunun kapsam kayıt defteriyle tutarlılığı (mimari test).
+/// Tanım kataloğunun kapsam kayıt defteriyle tutarlılığı (mimari test).
 ///
 /// <para>
 /// Katalog ile registry iki ayrı dosya; ayrışırlarsa ya bir tip yanlış bölümde taşınır ya da bir

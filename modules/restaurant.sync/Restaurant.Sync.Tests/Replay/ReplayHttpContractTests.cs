@@ -44,7 +44,7 @@ public class ReplayHttpContractTests
     public void Kutuya_yonlendirilen_her_envanter_komutu_bulutta_replay_edilebilmeli()
     {
         // Kutuda çalışan komut outbox'a aynı adla düşer; bulut kaydında yoksa replay kalıcı reddedilir
-        // ve bulut tarafındaki BranchCommand hiç tamamlanmaz (REST-329).
+        // ve bulut tarafındaki BranchCommand hiç tamamlanmaz.
         var inventoryCommands = typeof(InventoryBranchCommandNames)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(x => ((string)x.GetRawConstantValue()!)["Inventory.".Length..])

@@ -26,7 +26,7 @@ namespace Restaurant.Shared.Organizations
         Task EnsureStockOperationsAllowedAsync(Guid organizationUnitId);
 
         /// <summary>
-        /// bkz. REST-319 - şube kutu geçişi için kilitliyse <see cref="Volo.Abp.BusinessException"/>
+        /// Şube kutu geçişi için kilitliyse <see cref="Volo.Abp.BusinessException"/>
         /// fırlatır.
         ///
         /// <para>

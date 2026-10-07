@@ -68,7 +68,7 @@ public class BranchBoxTestsModule : AbpModule
             options.Configure<InventoryDbContext>(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
             options.Configure<RecipeDbContext>(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
             options.Configure<SharedDbContext>(opts => opts.DbContextOptions.UseSqlite(_sqliteConnection!));
-            // bkz. REST-296 - katalog sürümü sağlayıcısı CatalogSyncState'i SyncDbContext
+            // Katalog sürümü sağlayıcısı CatalogSyncState'i SyncDbContext
             // üzerinden okuyor; [ReplaceDbContext] yalnızca ISyncDbContext ARAYÜZÜNÜ WebDbContext'e
             // yönlendirir, somut tipi değil. Bu satır olmadan kutu smoke testi sipariş açarken
             // gerçek SQL Server'a bağlanmayı deniyor.

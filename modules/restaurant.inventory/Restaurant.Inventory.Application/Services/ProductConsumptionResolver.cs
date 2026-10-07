@@ -110,7 +110,7 @@ namespace Restaurant.Inventory.Services
                     // Bağlantı her zaman tek kalemlidir - StockQuantity/StockUnitCode
                     // "bu varyanttan 1 adet satılınca ne kadar düşer" oranını taşır.
                     case ProductStockMode.DirectStockLink:
-                        // bkz. REST-341 - kutunun katalog kopyasında bağlantı boş gelebiliyordu;
+                        // Kutunun katalog kopyasında bağlantı boş gelebiliyordu;
                         // bozuk kayıt sunucu hatası değil, düzeltilebilir bir iş hatası vermeli.
                         if (variant.StockIngredientDefinitionId == null || variant.StockQuantity == null ||
                             string.IsNullOrWhiteSpace(variant.StockUnitCode))

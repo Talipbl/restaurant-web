@@ -58,7 +58,7 @@ namespace Restaurant.Recipes
         /// </summary>
         public List<RecipeItem> Items { get; private set; }
 
-        /// <summary>Bu reçetenin alt bileşen olarak kullandığı başka reçetelere bağlantıları (bkz. REST-174).</summary>
+        /// <summary>Bu reçetenin alt bileşen olarak kullandığı başka reçetelere bağlantıları.</summary>
         public List<RecipeSubRecipe> SubRecipes { get; private set; }
 
         public Guid? TenantId {  get; private set; }
@@ -89,7 +89,7 @@ namespace Restaurant.Recipes
         public Guid? OutputIngredientDefinitionId { get; private set; }
 
         /// <summary>
-        /// bkz. REST-177 - "canlı" (bu satırın kendi Items/SubRecipes/PortionSize/PortionUnit/
+        /// "canlı" (bu satırın kendi Items/SubRecipes/PortionSize/PortionUnit/
         /// OutputIngredientDefinitionId'sinin) hangi versiyon numarasında olduğu. 1'den başlar;
         /// yapısal bir değişiklik (yalnızca Name/Description DEĞİL) her UpdateAsync'te önceki hal
         /// bir RecipeVersion'a donup ArtırılIr (bkz. AdvanceVersion).
@@ -120,7 +120,7 @@ namespace Restaurant.Recipes
             SetPortionSize(portionSize, portionUnit);
             Name = name;
             CurrentVersionNumber = 1;
-            // bkz. REST-177 - domain entity IClock'a bağımlı olamaz; çağıran (RecipeAppService)
+            // Domain entity IClock'a bağımlı olamaz; çağıran (RecipeAppService)
             // Clock.Now geçirir. createdAt verilmezse (ör. eski test fixture'ları) UtcNow'a düşer -
             // yalnızca "ilk versiyon ne zamandan beri geçerli" bilgisidir, kritik bir iş kuralı
             // DEĞİLDİR.
@@ -324,7 +324,7 @@ namespace Restaurant.Recipes
         }
 
         /// <summary>
-        /// bkz. REST-177 - yapısal bir değişiklik onaylandığında (RecipeAppService.UpdateAsync
+        /// Yapısal bir değişiklik onaylandığında (RecipeAppService.UpdateAsync
         /// önce ESKİ hali bir RecipeVersion'a dondurduktan SONRA) çağrılır: canlı versiyon
         /// numarasını artırır ve "ne zamandan beri geçerli" damgasını yeniler. Bu, kapanan
         /// RecipeVersion'ın ValidTo'suyla (=asOf) birebir aynı olduğundan geçerlilik aralığı

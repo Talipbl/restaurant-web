@@ -11,7 +11,7 @@ namespace Restaurant.Products.Repositories
     public interface IProductVariantPriceRepository : IRepository<ProductVariantPrice, Guid>
     {
         /// <summary>
-        /// bkz. REST-180 - varyant+şube+kanal → varyant+şube (SalesChannel=null) zincirini iki
+        /// Varyant+şube+kanal → varyant+şube (SalesChannel=null) zincirini iki
         /// adımda arar; ikisi de yoksa null döner (çağıran taraf ProductVariant.Price'a düşer).
         /// organizationUnitId açıkça verildiğinden ambient/current-OU filtresi devre dışı bırakılır
         /// (bkz. ProductOrganizationUnit repository'sindeki AYNI desen).

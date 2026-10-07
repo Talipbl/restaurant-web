@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-241 - hostname → kiracı önbelleği: yalnızca Verified kayıtlar çözülür, negatif sonuçlar da önbelleklenir.</summary>
+/// <summary>Hostname → kiracı önbelleği: yalnızca Verified kayıtlar çözülür, negatif sonuçlar da önbelleklenir.</summary>
 public class VerifiedTenantDomainLookup_Tests : SharedIntegrationTestBase
 {
     private readonly VerifiedTenantDomainLookup _lookup;

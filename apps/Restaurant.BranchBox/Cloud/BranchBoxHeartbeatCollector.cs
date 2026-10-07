@@ -153,7 +153,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     }
 
     /// <summary>
-    /// bkz. REST-330 - kanal raporlarını toplar. Bir katkıcının istisnası öteki kanalları
+    /// Kanal raporlarını toplar. Bir katkıcının istisnası öteki kanalları
     /// DÜŞÜRMEZ: o kanal "okunamadı" koduyla raporlanır, geri kalanlar normal gider.
     ///
     /// <para>
@@ -357,10 +357,10 @@ public sealed class BranchBoxHeartbeatSnapshot
     public DateTime? ClockLastBackwardJumpAt { get; init; }
     public int TerminalClockWarningCount { get; init; }
 
-    /// <summary>bkz. REST-320 - kutuda hiç aktarım koşusu yoksa <c>null</c>.</summary>
+    /// <summary>Kutuda hiç aktarım koşusu yoksa <c>null</c>.</summary>
     public BranchBoxBootstrapTelemetry? Bootstrap { get; init; }
 
-    /// <summary>bkz. REST-330 - kanal raporları; hata özetleri maskelenmiş.</summary>
+    /// <summary>Kanal raporları; hata özetleri maskelenmiş.</summary>
     public IReadOnlyList<BranchBoxChannelReport> Channels { get; init; } = [];
 
     public string? LastErrorSummary { get; init; }

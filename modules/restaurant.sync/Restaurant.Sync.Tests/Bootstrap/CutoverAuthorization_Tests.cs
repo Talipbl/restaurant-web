@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-322 - cutover onayının yaşam döngüsü: <c>Approve → Bind → Consume</c>, yan dal
+/// Cutover onayının yaşam döngüsü: <c>Approve → Bind → Consume</c>, yan dal
 /// <c>Revoke</c>.
 ///
 /// <para>

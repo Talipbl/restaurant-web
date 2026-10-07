@@ -46,7 +46,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-322 - eylemi yapan taraf.
+        /// Eylemi yapan taraf.
         ///
         /// <para>
         /// Kaynak <see cref="ICurrentUser"/>'ın KENDİ kiracı talebidir, <see cref="ICurrentTenant"/>

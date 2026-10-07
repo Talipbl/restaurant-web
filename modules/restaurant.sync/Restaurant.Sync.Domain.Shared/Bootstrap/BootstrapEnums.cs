@@ -1,7 +1,7 @@
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bir entity'nin başlangıç paketindeki yeri.
+/// Bir entity'nin başlangıç paketindeki yeri.
 ///
 /// <para>
 /// Kapsam <b>default-deny</b>'dir: burada sınıflandırılmamış bir entity pakete giremez ve
@@ -39,7 +39,7 @@ public enum BootstrapSectionKind
 }
 
 /// <summary>
-/// bkz. REST-319 - bir bölümün kutunun kiracı/şube kapsamına nasıl daraltıldığı.
+/// Bir bölümün kutunun kiracı/şube kapsamına nasıl daraltıldığı.
 ///
 /// <para>
 /// Bu alan yalnız bilgi değil, <b>uyarıdır</b>: <see cref="Manual"/> yazan yerlerde entity'nin
@@ -69,7 +69,7 @@ public enum BootstrapScopeFilter
 }
 
 /// <summary>
-/// bkz. REST-319 - kutunun paket uygulama koşusunun durumu.
+/// Kutunun paket uygulama koşusunun durumu.
 ///
 /// <para>
 /// Kutunun <c>BranchBoxStatus</c>'ünden AYRIDIR: o şubenin yazma otoritesinin nerede olduğunu
@@ -89,7 +89,7 @@ public enum BootstrapRunStatus
     Failed = 3
 }
 
-/// <summary>bkz. REST-319 - üretilen bir başlangıç paketinin bulut tarafındaki durumu.</summary>
+/// <summary>Üretilen bir başlangıç paketinin bulut tarafındaki durumu.</summary>
 public enum BootstrapPackageStatus
 {
     /// <summary>Baseline hazırlanıyor; paket indirilemez.</summary>

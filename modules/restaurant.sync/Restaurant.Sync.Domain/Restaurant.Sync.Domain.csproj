@@ -10,15 +10,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- bkz. REST-319 - BranchBootstrapPackageSection'a [Owned] yazabilmek icin. EF'in
+    <!-- BranchBootstrapPackageSection'a [Owned] yazabilmek icin. EF'in
          convention keşfi owned tipi non-owned sayabiliyor (aynı tuzak: OrderLine, Payment). -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="10.0.3" />
-    <!-- bkz. REST-319 - bootstrap satır serileştiricisi EF model metadata'sını okur: entity'lerin
+    <!-- Bootstrap satır serileştiricisi EF model metadata'sını okur: entity'lerin
          private/protected setter'lı alanları (sayaç, denetim, soft-delete) CLR property üzerinden
          serileştirilince SESSİZCE kayboluyordu. Emsal: Order.Domain aynı paketi kullanıyor. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.3" />
     <PackageReference Include="Volo.Abp.EntityFrameworkCore" Version="10.0.3" />
-    <!-- bkz. REST-319 - kapsam kayıt defteri Sync.Domain'e taşındı: kutu da onu İZİN LİSTESİ
+    <!-- Kapsam kayıt defteri Sync.Domain'e taşındı: kutu da onu İZİN LİSTESİ
          olarak kullanıyor (bulut yanlışlıkla dışlanmış bir tip gönderse bile kutu yazmaz).
          Registry ABP'nin kimlik/ayar/feature tiplerini typeof ile sınıflandırıyor. -->
     <PackageReference Include="Volo.Abp.Identity.Domain" Version="10.0.*" />
@@ -32,7 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.Sync.Domain.Shared\Restaurant.Sync.Domain.Shared.csproj" />
     <ProjectReference Include="..\..\restaurant.shared\Restaurant.Shared.Domain\Restaurant.Shared.Domain.csproj" />
-    <!-- bkz. REST-319 - bootstrap satır serileştiricisi ve kapsam kayıt defteri bu modüllerin
+    <!-- Bootstrap satır serileştiricisi ve kapsam kayıt defteri bu modüllerin
          entity tiplerini tanımak zorunda: satırlar EF metadata'sıyla okunup yazılıyor ve kutu
          paketteki her tipi defterle karşılaştırıyor (izin listesi). -->
     <ProjectReference Include="..\..\restaurant.device\Restaurant.Device.Domain\Restaurant.Device.Domain.csproj" />

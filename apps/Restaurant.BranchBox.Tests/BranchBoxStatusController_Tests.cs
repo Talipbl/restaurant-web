@@ -35,7 +35,7 @@ public class BranchBoxStatusController_Tests
         }
     }
 
-    /// <summary>bkz. REST-326 - yapılandırma kanalının tazelik/sürüm bilgisi.</summary>
+    /// <summary>Yapılandırma kanalının tazelik/sürüm bilgisi.</summary>
     private class FakeConfigurationFreshnessProvider : IConfigurationFreshnessProvider
     {
         public ConfigurationFreshnessDto Result { get; set; } = new();
@@ -54,7 +54,7 @@ public class BranchBoxStatusController_Tests
     }
 
     /// <summary>
-    /// bkz. REST-319 - varsayılan olarak aktive edilmiş bir kutuyu taklit eder; aktivasyon
+    /// Varsayılan olarak aktive edilmiş bir kutuyu taklit eder; aktivasyon
     /// bekleyen hâli <see cref="Identity"/> değiştirilerek kurulur, provizyonlanmamış kutu için
     /// <c>null</c> bırakılır.
     /// </summary>
@@ -144,7 +144,7 @@ public class BranchBoxStatusController_Tests
                 LastBackwardJumpAt: null)
         };
 
-        // bkz. REST-326 - yapılandırma kanalı da durum ucunda raporlanıyor.
+        // Yapılandırma kanalı da durum ucunda raporlanıyor.
         var configurationFreshnessProvider = new FakeConfigurationFreshnessProvider
         {
             Result = new ConfigurationFreshnessDto
@@ -188,7 +188,7 @@ public class BranchBoxStatusController_Tests
         result.ShouldNotBeNull();
         result.IsCloudConnected.ShouldBeTrue();
 
-        // bkz. REST-326 - yapılandırma sürümü ve özeti durum ucunda görünür.
+        // Yapılandırma sürümü ve özeti durum ucunda görünür.
         result.ConfigurationHash.ShouldBe("abc123");
         result.ConfigurationVersion.ShouldBe(now.AddMinutes(-2));
         result.IsConfigurationStale.ShouldBeFalse();
@@ -242,7 +242,7 @@ public class BranchBoxStatusController_Tests
                 LastBackwardJumpAt: null)
         };
 
-        // bkz. REST-326 - yapılandırma kanalı da durum ucunda raporlanıyor.
+        // Yapılandırma kanalı da durum ucunda raporlanıyor.
         var configurationFreshnessProvider = new FakeConfigurationFreshnessProvider
         {
             Result = new ConfigurationFreshnessDto
@@ -304,7 +304,7 @@ public class BranchBoxStatusController_Tests
     }
 
     /// <summary>
-    /// bkz. REST-319 - SPA satış ekranını açmadan önce kutunun yazma otoritesini devralıp
+    /// SPA satış ekranını açmadan önce kutunun yazma otoritesini devralıp
     /// almadığını bilmeli. Provizyonlanmamış kutu da "hazır değil" sayılır: kimlik dosyası
     /// yokken satış ekranı göstermek, kurulumu yarım kalmış bir kutuyu çalışıyormuş gibi
     /// gösterirdi.

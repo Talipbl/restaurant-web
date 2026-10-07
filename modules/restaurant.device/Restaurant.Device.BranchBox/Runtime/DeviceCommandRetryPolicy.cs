@@ -4,7 +4,7 @@ using Restaurant.Devices.Enums;
 namespace Restaurant.Devices.Runtime
 {
     /// <summary>
-    /// bkz. REST-310 - cihazın verdiği sonucun kuyruktaki karşılığını belirleyen TEK yer.
+    /// Cihazın verdiği sonucun kuyruktaki karşılığını belirleyen TEK yer.
     ///
     /// Bu tablonun tek bir sınıfta durması bilinçlidir. Kural komut TÜRÜNE bağlıdır ve worker'ın
     /// içine dağılmış <c>if (type == StartPayment)</c> kontrolleri hâlinde yazılırsa, ileride

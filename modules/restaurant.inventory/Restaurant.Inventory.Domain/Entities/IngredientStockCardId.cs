@@ -6,7 +6,7 @@ namespace Restaurant.Inventory.Entities
     /// <summary>
     /// Şube stok kartının (<see cref="Ingredient"/>) kimliği. Kart ilk hareketle kutuda ve bulut
     /// replay'inde AYRI AYRI oluşur; kimlik rastgele olsaydı iki taraf farklı kart üretir, kartı
-    /// kimliğiyle taşıyan komut bulutta tutmaz ve replay kalıcı reddedilirdi (bkz. REST-345).
+    /// kimliğiyle taşıyan komut bulutta tutmaz ve replay kalıcı reddedilirdi.
     /// Kimlik bu yüzden (kiracı, tanım, şube) üçlüsünden RFC 4122 sürüm 5 ile türetilir.
     /// </summary>
     public static class IngredientStockCardId

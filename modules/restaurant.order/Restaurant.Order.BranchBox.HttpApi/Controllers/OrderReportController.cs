@@ -25,7 +25,7 @@ namespace Restaurant.Order.Controllers
             _orderReportAppService = orderReportAppService;
         }
 
-        /// <summary>bkz. REST-185 - indirimin kâr marjına etkisini (net fiyat üzerinden) raporlar.</summary>
+        /// <summary>İndirimin kâr marjına etkisini (net fiyat üzerinden) raporlar.</summary>
         [HttpGet("discount-margin")]
         public async Task<DiscountMarginReportDto> GetDiscountMarginReportAsync(
             [FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, [FromQuery] Guid? organizationUnitId = null)
@@ -33,7 +33,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetDiscountMarginReportAsync(fromDate, toDate, organizationUnitId);
         }
 
-        /// <summary>bkz. REST-219 - gün sonu (Z) raporunun Satış bölümü için tek toplu sorgu (cross-module, DayEndReportGenerator tüketir).</summary>
+        /// <summary>Gün sonu (Z) raporunun Satış bölümü için tek toplu sorgu (cross-module, DayEndReportGenerator tüketir).</summary>
         [HttpGet("business-day-sales-summary")]
         public async Task<BusinessDaySalesSummaryDto> GetBusinessDaySalesSummaryAsync(
             [FromQuery] Guid organizationUnitId, [FromQuery] DateTime fromDateTime, [FromQuery] DateTime toDateTime)
@@ -41,7 +41,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetBusinessDaySalesSummaryAsync(organizationUnitId, fromDateTime, toDateTime);
         }
 
-        /// <summary>bkz. REST-222 - satış raporunun ham veri kaynağı (cross-module, Shared.SalesReportAppService tüketir).</summary>
+        /// <summary>Satış raporunun ham veri kaynağı (cross-module, Shared.SalesReportAppService tüketir).</summary>
         [HttpGet("business-day-line-sales")]
         public async Task<BusinessDayLineSalesDto> GetBusinessDayLineSalesAsync(
             [FromQuery] Guid organizationUnitId, [FromQuery] DateTime fromDateTime, [FromQuery] DateTime toDateTime)
@@ -49,7 +49,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetBusinessDayLineSalesAsync(organizationUnitId, fromDateTime, toDateTime);
         }
 
-        /// <summary>bkz. REST-224 - saatlik satış yoğunluğu raporunun ham veri kaynağı (cross-module, Shared.SalesReportAppService tüketir).</summary>
+        /// <summary>Saatlik satış yoğunluğu raporunun ham veri kaynağı (cross-module, Shared.SalesReportAppService tüketir).</summary>
         [HttpGet("hourly-density-facts")]
         public async Task<HourlyDensityFactsDto> GetHourlyDensityFactsAsync(
             [FromQuery] Guid organizationUnitId, [FromQuery] DateTime fromDateTime, [FromQuery] DateTime toDateTime)
@@ -57,7 +57,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetHourlyDensityFactsAsync(organizationUnitId, fromDateTime, toDateTime);
         }
 
-        /// <summary>bkz. REST-229 - mutfak hazırlık süresi raporunun ham veri kaynağı (cross-module, Shared.KitchenPerformanceAppService tüketir).</summary>
+        /// <summary>Mutfak hazırlık süresi raporunun ham veri kaynağı (cross-module, Shared.KitchenPerformanceAppService tüketir).</summary>
         [HttpGet("kitchen-performance-facts")]
         public async Task<KitchenPerformanceFactsDto> GetKitchenPerformanceFactsAsync(
             [FromQuery] Guid organizationUnitId, [FromQuery] DateTime fromDateTime, [FromQuery] DateTime toDateTime)
@@ -65,7 +65,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.GetKitchenPerformanceFactsAsync(organizationUnitId, fromDateTime, toDateTime);
         }
 
-        /// <summary>bkz. REST-221 - iş günü bazlı adisyon (denetim) raporu.</summary>
+        /// <summary>İş günü bazlı adisyon (denetim) raporu.</summary>
         [HttpGet("orders")]
         public async Task<PagedResultDto<OrderReportListItemDto>> GetOrderReportListAsync([FromQuery] GetOrderReportListInput input)
         {
@@ -94,7 +94,7 @@ namespace Restaurant.Order.Controllers
             return File(bytes, "text/csv; charset=utf-8", $"adisyon-raporu-{input.FromBusinessDate:yyyy-MM-dd}-{input.ToBusinessDate:yyyy-MM-dd}.csv");
         }
 
-        /// <summary>bkz. REST-228 - kampanya bazında kullanım/indirim/marj kırılımı.</summary>
+        /// <summary>Kampanya bazında kullanım/indirim/marj kırılımı.</summary>
         [HttpGet("campaign-usage")]
         public async Task<CampaignUsageReportDto> GetCampaignUsageReportAsync([FromQuery] GetCampaignUsageReportInput input)
         {
@@ -110,7 +110,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.ExportCampaignUsageReportAsync(input);
         }
 
-        /// <summary>bkz. REST-225 - İptal/İkram/Zayi denetim raporu.</summary>
+        /// <summary>İptal/İkram/Zayi denetim raporu.</summary>
         [HttpGet("void-comp-waste")]
         public async Task<VoidCompWasteReportDto> GetVoidCompWasteReportAsync([FromQuery] GetVoidCompWasteReportInput input)
         {
@@ -126,7 +126,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.ExportVoidCompWasteReportAsync(input);
         }
 
-        /// <summary>bkz. REST-226 - masa devir hızı ve doluluk raporu.</summary>
+        /// <summary>Masa devir hızı ve doluluk raporu.</summary>
         [HttpGet("table-turnover")]
         public async Task<TableTurnoverReportDto> GetTableTurnoverReportAsync([FromQuery] GetTableTurnoverReportInput input)
         {
@@ -142,7 +142,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.ExportTableTurnoverReportAsync(input);
         }
 
-        /// <summary>bkz. REST-227 - bahşiş ölçüm/raporlama.</summary>
+        /// <summary>Bahşiş ölçüm/raporlama.</summary>
         [HttpGet("tip")]
         public async Task<TipReportDto> GetTipReportAsync([FromQuery] GetTipReportInput input)
         {
@@ -158,7 +158,7 @@ namespace Restaurant.Order.Controllers
             return await _orderReportAppService.ExportTipReportAsync(input);
         }
 
-        /// <summary>bkz. REST-223 - garson performans raporu.</summary>
+        /// <summary>Garson performans raporu.</summary>
         [HttpGet("staff-performance")]
         public async Task<StaffPerformanceReportDto> GetStaffPerformanceReportAsync([FromQuery] GetStaffPerformanceReportInput input)
         {

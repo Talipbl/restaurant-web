@@ -24,7 +24,7 @@ public sealed class BranchBoxIdentity
     public bool IsRevoked => RevokedAt.HasValue;
 
     /// <summary>
-    /// bkz. REST-319 - kutu provizyonlandı ama şubenin yazma otoritesi HENÜZ kutuda değil:
+    /// Kutu provizyonlandı ama şubenin yazma otoritesi HENÜZ kutuda değil:
     /// başlangıç paketi uygulanıp doğrulanmadan satış açılmaz.
     ///
     /// <para>

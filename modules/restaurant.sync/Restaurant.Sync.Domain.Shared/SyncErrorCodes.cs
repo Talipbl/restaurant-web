@@ -59,7 +59,7 @@ public static class SyncErrorCodes
     public const string CatalogFeedGap = "Sync:Catalog:FeedGap";
 
     /* ========================================
-     * KİMLİK KANALI (bkz. REST-297)
+     * KİMLİK KANALI
      * ======================================== */
 
     /// <summary>Buluttan gelen kullanıcı sürümü kutunun elindekinden eski; saat sıçraması işareti.</summary>
@@ -73,7 +73,7 @@ public static class SyncErrorCodes
     public const string IdentityFeedGap = "Sync:Identity:FeedGap";
 
     /* ========================================
-     * YAPILANDIRMA KANALI (bkz. REST-326)
+     * YAPILANDIRMA KANALI
      * ======================================== */
 
     /// <summary>Buluttan gelen sürüm kutunun elindekinden eski; saat sıçraması işareti.</summary>
@@ -95,7 +95,7 @@ public static class SyncErrorCodes
     public const string ConfigurationHashMismatch = "Sync:Configuration:HashMismatch";
 
     /* ========================================
-     * REÇETE ve SATIŞ TANIMLARI (bkz. REST-327)
+     * REÇETE ve SATIŞ TANIMLARI
      * ======================================== */
 
     public const string DefinitionSyncRejected = "Sync:Definition:Rejected";
@@ -105,7 +105,7 @@ public static class SyncErrorCodes
     public const string DefinitionSectionMissing = "Sync:Definition:SectionMissing";
 
     /* ========================================
-     * BAŞLANGIÇ PAKETİ (bkz. REST-319)
+     * BAŞLANGIÇ PAKETİ
      * ======================================== */
 
     /// <summary>
@@ -172,7 +172,7 @@ public static class SyncErrorCodes
     public const string BootstrapCatalogIncomplete = "Sync:Bootstrap:CatalogIncomplete";
 
     /* ========================================
-     * CUTOVER ONAYI (bkz. REST-322)
+     * CUTOVER ONAYI
      * ======================================== */
 
     /// <summary>Şube/kutu için geçerli bir kiracı onayı yok; host geçişi başlatamaz.</summary>

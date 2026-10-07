@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.Enums
 {
     /// <summary>
-    /// bkz. REST-321 - şubenin yazma otoritesini değiştiren operasyonlar. Denetim izi bu kümeyi
+    /// Şubenin yazma otoritesini değiştiren operasyonlar. Denetim izi bu kümeyi
     /// kaydeder; <b>reddedilen denemeler de</b>.
     ///
     /// <para>

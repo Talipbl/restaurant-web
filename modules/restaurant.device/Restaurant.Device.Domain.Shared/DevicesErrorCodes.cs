@@ -1,7 +1,7 @@
 namespace Restaurant.Devices;
 
 /// <summary>
-/// bkz. REST-281 - cihaz kuyruğu ve şube kutusu kayıt defterinin hata kodları.
+/// Cihaz kuyruğu ve şube kutusu kayıt defterinin hata kodları.
 /// Ön ek <c>Devices:</c>; <see cref="DevicesDomainSharedModule"/> bu ad alanını
 /// <see cref="Localization.DevicesResource"/>'a bağlar.
 /// </summary>
@@ -19,7 +19,7 @@ public static class DevicesErrorCodes
     public const string DeviceCommandNotReleasable = "Devices:DeviceCommand:NotReleasable";
 
     /* ========================================
-     * KUTU İÇİ ÇALIŞMA ZAMANI (bkz. REST-310)
+     * KUTU İÇİ ÇALIŞMA ZAMANI
      * ======================================== */
 
     /// <summary>Komutun hedeflediği cihaz kutunun kayıtlarında yok.</summary>
@@ -39,31 +39,31 @@ public static class DevicesErrorCodes
     public const string BranchBoxRevoked = "Devices:BranchBox:Revoked";
 
     /// <summary>
-    /// bkz. REST-319 - kutu buluta bağlanabilir durumda değil (henüz provizyonlanmamış veya
+    /// Kutu buluta bağlanabilir durumda değil (henüz provizyonlanmamış veya
     /// iptal edilmiş). <see cref="BranchBoxNotActive"/>'den AYRI: o "yazma otoritesi kutuda
     /// değil" der, bu "kimlik geçerli değil" der.
     /// </summary>
     public const string BranchBoxNotConnectable = "Devices:BranchBox:NotConnectable";
 
-    /// <summary>bkz. REST-319 - istenen durum geçişi yaşam döngüsünde geçerli değil.</summary>
+    /// <summary>İstenen durum geçişi yaşam döngüsünde geçerli değil.</summary>
     public const string BranchBoxInvalidStateTransition = "Devices:BranchBox:InvalidStateTransition";
 
     /// <summary>
-    /// bkz. REST-319 - aktivasyon istendi ama kutu <c>Ready</c> değil; başlangıç paketi
+    /// Aktivasyon istendi ama kutu <c>Ready</c> değil; başlangıç paketi
     /// uygulanıp doğrulanmadan şubenin yazma otoritesi devredilmez.
     /// </summary>
     public const string BranchBoxNotReadyForActivation = "Devices:BranchBox:NotReadyForActivation";
 
     /// <summary>
-    /// bkz. REST-321 - aktif kutu normal iptal yoluyla kapatılamaz; acil iptal ayrı izin ve
+    /// Aktif kutu normal iptal yoluyla kapatılamaz; acil iptal ayrı izin ve
     /// kurtarma prosedürü ister.
     /// </summary>
     public const string BranchBoxActiveRequiresEmergencyRevoke = "Devices:BranchBox:ActiveRequiresEmergencyRevoke";
 
-    /// <summary>bkz. REST-321 - iptal/geçiş iptali gerekçesizdir; gerekçe zorunludur.</summary>
+    /// <summary>İptal/geçiş iptali gerekçesizdir; gerekçe zorunludur.</summary>
     public const string BranchBoxReasonRequired = "Devices:BranchBox:ReasonRequired";
 
-    /// <summary>bkz. REST-321 - şubede iptal edilecek hazırlanmış bir geçiş yok.</summary>
+    /// <summary>Şubede iptal edilecek hazırlanmış bir geçiş yok.</summary>
     public const string BranchBoxNoCutoverInProgress = "Devices:BranchBox:NoCutoverInProgress";
     public const string BranchBoxAlreadyExistsForBranch = "Devices:BranchBox:AlreadyExistsForBranch";
     public const string EnrollmentTokenAlreadyUsed = "Devices:EnrollmentToken:AlreadyUsed";
@@ -72,7 +72,7 @@ public static class DevicesErrorCodes
     public const string TerminalInvalid = "Devices:Terminal:Invalid";
 
     /* ========================================
-     * YAZILIM ROLLOUT'U (bkz. REST-331)
+     * YAZILIM ROLLOUT'U
      * ======================================== */
 
     /// <summary>Aynı sürüm ikinci kez kaydedilemez; sürüm kutuda release klasörünün adıdır.</summary>

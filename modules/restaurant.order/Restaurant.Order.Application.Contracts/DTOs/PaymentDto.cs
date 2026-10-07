@@ -14,7 +14,7 @@ namespace Restaurant.Order.Dtos
 
         public DateTime PaidAt { get; set; }
 
-        /// <summary>bkz. REST-217 - geçmiş ödemelerde null ("bilinmiyor"), sahte değer atanmaz.</summary>
+        /// <summary>Geçmiş ödemelerde null ("bilinmiyor"), sahte değer atanmaz.</summary>
         public Guid? ReceivedByUserId { get; set; }
 
         public Guid? CashSessionId { get; set; }

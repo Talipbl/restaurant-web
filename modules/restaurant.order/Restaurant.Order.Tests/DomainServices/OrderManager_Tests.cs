@@ -188,7 +188,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-294 - iki terminal AYNI sıra numarasını üretebilir ama sipariş numaraları
+    /// İki terminal AYNI sıra numarasını üretebilir ama sipariş numaraları
     /// terminal segmenti sayesinde asla eşit olamaz. Offline'da bu, iki kutu terminalinin
     /// merkezî sayaç olmadan çakışmadan çalışabilmesinin tek sebebidir.
     /// </summary>
@@ -830,7 +830,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-183 - kullanıcı kararı: modifier ek ücreti ADET BAŞINA uygulanır (LineTotal = Quantity*(UnitPrice+ModifierChargeAmount)-Discount).</summary>
+    /// <summary>Kullanıcı kararı: modifier ek ücreti ADET BAŞINA uygulanır (LineTotal = Quantity*(UnitPrice+ModifierChargeAmount)-Discount).</summary>
     [Fact]
     public async Task AddLineAsync_Should_Apply_ModifierChargeAmount_Per_Unit_To_LineTotal()
     {
@@ -1292,7 +1292,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await _orderManager.RecalculateCampaignDiscountsAsync(order);
 
             line1.Status.ShouldBe(OrderLineStatus.Voided);
-            line1.DiscountAmount.ShouldBe(10m); // bkz. REST-204 - terminal satırda korunur
+            line1.DiscountAmount.ShouldBe(10m); // Terminal satırda korunur
             line2.DiscountAmount.ShouldBe(10m); // hâlâ uygun, korunmaya devam eder
         });
     }
@@ -1585,7 +1585,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-229 - DeliverLinesDirectlyAsync (mutfak atlanan yol) DeliveredAt'i damgalar ama ReadyAt'i HİÇ doldurmaz.</summary>
+    /// <summary>DeliverLinesDirectlyAsync (mutfak atlanan yol) DeliveredAt'i damgalar ama ReadyAt'i HİÇ doldurmaz.</summary>
     [Fact]
     public async Task DeliverLinesDirectlyAsync_Should_Stamp_DeliveredAt_But_Not_ReadyAt()
     {

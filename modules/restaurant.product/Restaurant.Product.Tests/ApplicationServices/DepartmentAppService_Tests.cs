@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-218 - departman (gelir merkezi) CRUD'u. ProductCategoryAppService_Tests İLE AYNI desen, ama OU-scoped (her testte _currentOu.Change gerekir).</summary>
+/// <summary>Departman (gelir merkezi) CRUD'u. ProductCategoryAppService_Tests İLE AYNI desen, ama OU-scoped (her testte _currentOu.Change gerekir).</summary>
 public class DepartmentAppService_Tests : ProductIntegrationTestBase
 {
     private readonly IDepartmentAppService _departmentAppService;

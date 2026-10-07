@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-239 - TenantDomain oluşturma/silme/birincil yapma akışları.</summary>
+/// <summary>TenantDomain oluşturma/silme/birincil yapma akışları.</summary>
 public class TenantDomainManager_Tests : SharedIntegrationTestBase
 {
     private readonly TenantDomainManager _manager;

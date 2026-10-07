@@ -151,7 +151,7 @@ namespace Restaurant.Inventory.Services
                 throw new BusinessException(RecipeErrorCodes.NoItems);
             }
 
-            // bkz. REST-321 - üretim emri şubeye yazılan bir belgedir; stok hareketinden ÖNCE sor.
+            // Üretim emri şubeye yazılan bir belgedir; stok hareketinden ÖNCE sor.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(organizationUnitId);
 
             await EnsureStockAvailableAsync(accumulator);

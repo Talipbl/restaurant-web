@@ -18,7 +18,7 @@ namespace Restaurant.Order.Dtos
         [Range(0.0001, double.MaxValue)]
         public decimal Quantity { get; set; }
 
-        /// <summary>bkz. REST-183 - seçili modifier opsiyonları (opsiyonel). Doğrulama/fiyat/reçete etkisi sunucuda çözülür.</summary>
+        /// <summary>Seçili modifier opsiyonları (opsiyonel). Doğrulama/fiyat/reçete etkisi sunucuda çözülür.</summary>
         public List<Guid> SelectedModifierOptionIds { get; set; } = new();
     }
 }

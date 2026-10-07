@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Devices.HttpApi;
 
 /// <summary>
-/// bkz. REST-330 - kanal sağlığı uçları fiilî route tablosunda. Reflection yetmez: controller'ın
+/// Kanal sağlığı uçları fiilî route tablosunda. Reflection yetmez: controller'ın
 /// assembly'si MVC uygulama parçası değilse yol sessizce 404 döner (bkz. CLAUDE.md).
 /// Host uçları <c>api/host/...</c> önekinde kalmalı: kutunun önek bazlı beyaz listesi host
 /// yönetimini bu sayede şube LAN'ına hiç açamaz.
@@ -36,7 +36,7 @@ public class BranchBoxChannelHealthRouteContract_Tests : DevicesIntegrationTestB
     }
 
     /// <summary>
-    /// bkz. REST-331 - rollout yönetiminin HER ucu host önekinde ve fiilen map'lenmiş olmalı.
+    /// Rollout yönetiminin HER ucu host önekinde ve fiilen map'lenmiş olmalı.
     /// Boş liste "hepsi host önekinde" diye yeşil geçmesin diye sayı da sınanır.
     /// </summary>
     [Theory]

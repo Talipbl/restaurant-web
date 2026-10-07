@@ -129,7 +129,7 @@ namespace Restaurant.Devices.Services
                         response.ApplyDeadline = desired.ApplyDeadline;
                     }
 
-                    // bkz. REST-330 - sunulan hedef, yazılım kanalının hedefidir; hedef yoksa temizlenir.
+                    // Sunulan hedef, yazılım kanalının hedefidir; hedef yoksa temizlenir.
                     await _channelHealthManager.RecordServedTargetAsync(
                         box, BranchBoxChannel.SoftwareRollout, response.HasTarget ? response.TargetVersion : null);
 

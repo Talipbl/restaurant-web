@@ -16,7 +16,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - kutuda yerel giriş.
+/// Kutuda yerel giriş.
 ///
 /// Kabul kriterinin özü: internet olmadan da giriş yapılabilmeli. Test host'u zaten ulaşılamaz
 /// bir bulut adresiyle koşuyor (bkz. TestProgram), yani buradaki her başarılı giriş fiilen

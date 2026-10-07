@@ -15,7 +15,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-330 - kiracı yüzeyi. <b>Kiracı filtresi AÇIK kalır</b>; yalnız şube filtresi
+    /// Kiracı yüzeyi. <b>Kiracı filtresi AÇIK kalır</b>; yalnız şube filtresi
     /// kapatılır ki yönetici aktif şubesini değiştirmeden bütün şubelerini görebilsin
     /// (<see cref="BranchBoxAppService.GetListAsync"/> ile aynı kapsam).
     /// </summary>
@@ -81,7 +81,7 @@ namespace Restaurant.Devices.Services
     }
 
     /// <summary>
-    /// bkz. REST-330 - host yüzeyi. Kiracı filtresi <b>kontrollü</b> kapatılır; kiracıya ait
+    /// Host yüzeyi. Kiracı filtresi <b>kontrollü</b> kapatılır; kiracıya ait
     /// ikincil okumalar (eşik ayarları, hedefler) değerlendirmede o kutunun kiracı bağlamında
     /// yapılır (bkz. <see cref="BranchBoxChannelHealthManager"/>).
     /// </summary>

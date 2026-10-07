@@ -24,7 +24,7 @@ public class DevicesApplicationModule : AbpModule
         // Eşlemeler bire bir; Mapster convention'ına güveniliyor, tanım yazılmıyor.
         context.Services.AddMapsterObjectMapper<DevicesApplicationModule>();
 
-        // bkz. REST-331 - doğrulama anahtarlarının yeri yapılandırmadan gelir.
+        // Doğrulama anahtarlarının yeri yapılandırmadan gelir.
         Configure<BranchBoxReleaseOptions>(
             context.Services.GetConfiguration().GetSection(BranchBoxReleaseOptions.SectionName));
 

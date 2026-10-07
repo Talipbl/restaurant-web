@@ -11,7 +11,7 @@ public static class ProductErrorCodes
     public const string ProductHasActiveRecipe = "Product:ProductHasActiveRecipe";
 
     /* ========================================
-     * PRODUCT VARIANT (REST-203)
+     * PRODUCT VARIANT
      * ======================================== */
     public const string DuplicateVariantCode = "Product:DuplicateVariantCode";
     public const string CannotDeleteLastVariant = "Product:CannotDeleteLastVariant";

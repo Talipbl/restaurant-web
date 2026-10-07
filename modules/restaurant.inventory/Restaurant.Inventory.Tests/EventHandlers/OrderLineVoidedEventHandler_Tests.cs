@@ -48,7 +48,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
-    /// <summary>bkz. REST-201/203: ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
+    /// <summary>ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
     private async Task<Guid> CreateProductAsync()
     {
         var product = new Product(

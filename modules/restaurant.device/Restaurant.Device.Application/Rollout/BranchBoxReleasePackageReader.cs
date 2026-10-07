@@ -12,7 +12,7 @@ using Volo.Abp.DependencyInjection;
 
 namespace Restaurant.Devices.Rollout
 {
-    /// <summary>bkz. REST-331 - release paketlerinin blob kabı. Host'a aittir, kiracı yolu yoktur.</summary>
+    /// <summary>Release paketlerinin blob kabı. Host'a aittir, kiracı yolu yoktur.</summary>
     [BlobContainerName("branch-box-releases")]
     public class BranchBoxReleaseContainer
     {
@@ -31,7 +31,7 @@ namespace Restaurant.Devices.Rollout
     }
 
     /// <summary>
-    /// bkz. REST-331 - yüklenen paketi okur ve updater'la AYNI doğrulayıcıdan geçirir
+    /// Yüklenen paketi okur ve updater'la AYNI doğrulayıcıdan geçirir
     /// (<see cref="BranchBoxPackageVerifier"/>, <c>Restaurant.Device.Packaging</c>).
     ///
     /// <para>

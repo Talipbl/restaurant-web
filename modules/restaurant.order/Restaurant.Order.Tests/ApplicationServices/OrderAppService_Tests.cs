@@ -464,7 +464,7 @@ public class OrderAppService_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-216 - açık bir oturum varken alınan nakit ödeme o oturuma damgalanır (POS mutabakatı için).</summary>
+    /// <summary>Açık bir oturum varken alınan nakit ödeme o oturuma damgalanır (POS mutabakatı için).</summary>
     [Fact]
     public async Task AddPaymentAsync_Should_Stamp_CashSessionId_When_Cashier_Has_An_Open_Session()
     {

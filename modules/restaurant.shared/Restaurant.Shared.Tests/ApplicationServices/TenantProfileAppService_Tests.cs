@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-272 - işletme profilinin okuma/yazma yüzeyi.</summary>
+/// <summary>İşletme profilinin okuma/yazma yüzeyi.</summary>
 public class TenantProfileAppService_Tests : SharedIntegrationTestBase
 {
     private readonly ITenantProfileAppService _appService;

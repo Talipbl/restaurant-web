@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-184 - menülerin CRUD'u ve branch/kanal/ürün tam-replace diff davranışı.</summary>
+/// <summary>Menülerin CRUD'u ve branch/kanal/ürün tam-replace diff davranışı.</summary>
 public class MenusAppService_Tests : ProductIntegrationTestBase
 {
     private readonly IMenusAppService _menusAppService;

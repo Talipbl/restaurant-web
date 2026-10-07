@@ -19,7 +19,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.ConfigurationSync;
 
 /// <summary>
-/// bkz. REST-326 - yapılandırma kanalının KUTU ucu: ayna semantiği, idempotentlik, watermark
+/// Yapılandırma kanalının KUTU ucu: ayna semantiği, idempotentlik, watermark
 /// disiplini ve hata yolunda elde kalan yapılandırmanın korunması.
 /// </summary>
 public class ConfigurationSyncService_Tests : SyncIntegrationTestBase
@@ -317,7 +317,7 @@ public class ConfigurationSyncService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-331 - aktivasyondan ÖNCE kutu Active değildir ve bu ucu çağırınca "Kutu tanınmadı"
+    /// Aktivasyondan ÖNCE kutu Active değildir ve bu ucu çağırınca "Kutu tanınmadı"
     /// alır (hata sayacı artar). Kutu Active olunca kanal kiracıda kapalı çıkıyorsa birikmiş hata
     /// temizlenmeli; yoksa kapalı kanal bulutta ve kutuda sonsuza dek "arızalı" kalır.
     /// Temizlik başarı DEĞİLDİR: uygulanmış yapılandırma olmadığı için LastSuccessAt boş kalır.

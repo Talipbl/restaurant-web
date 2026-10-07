@@ -44,7 +44,7 @@ using Restaurant.Sync.Tests.Outbox;
 namespace Restaurant.Sync.Tests;
 
 /// <summary>
-/// bkz. REST-296 - katalog senkronu testlerinin host'u.
+/// Katalog senkronu testlerinin host'u.
 ///
 /// Snapshot dört modülün verisini birleştirdiği için testin dördünün de şemasını kurması
 /// gerekiyor: katalog Product'ta, masa Order'da, kutu kaydı Device'ta, şube Shared'da.
@@ -63,11 +63,11 @@ namespace Restaurant.Sync.Tests;
     typeof(InventoryApplicationModule),
     typeof(InventoryEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
-    // bkz. REST-297 - kimlik kanalı kullanıcı, rol, şube ataması ve izin kaydı okuyup yazıyor;
+    // Kimlik kanalı kullanıcı, rol, şube ataması ve izin kaydı okuyup yazıyor;
     // bunların şeması ABP'nin kendi modüllerinde.
     typeof(AbpIdentityEntityFrameworkCoreModule),
     typeof(AbpPermissionManagementEntityFrameworkCoreModule),
-    // bkz. REST-319 - Tenant/Settings/Features bölümleri ABP tablolarından üretiliyor.
+    // Tenant/Settings/Features bölümleri ABP tablolarından üretiliyor.
     typeof(AbpSettingManagementEntityFrameworkCoreModule),
     typeof(AbpFeatureManagementEntityFrameworkCoreModule),
     typeof(AbpTenantManagementEntityFrameworkCoreModule),
@@ -107,7 +107,7 @@ public class SyncTestsModule : AbpModule
         context.Services.AddSingleton<CapturedLogs>();
         context.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider, CapturingLoggerProvider>();
 
-        // bkz. REST-319 - bootstrap chunk'ları blob olarak yazılıyor. Üretimde veritabanı blob'u
+        // Bootstrap chunk'ları blob olarak yazılıyor. Üretimde veritabanı blob'u
         // kullanılıyor; testte dosya sistemi yeterli ve hızlı. Klasör her koşuda benzersiz:
         // paralel çalışan test sınıfları birbirinin chunk'ını okumamalı.
         _blobDirectory = Path.Combine(Path.GetTempPath(), "restaurant-sync-tests", Guid.NewGuid().ToString("N"));
@@ -222,7 +222,7 @@ public class SyncTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<Runtime.ICatalogSyncClient>(
             serviceProvider => serviceProvider.GetRequiredService<Bootstrap.FakeCatalogSyncClient>()));
 
-        // bkz. REST-326 - yapılandırma kanalı; kutu tarafı ayna davranışı burada doğrulanıyor.
+        // Yapılandırma kanalı; kutu tarafı ayna davranışı burada doğrulanıyor.
         Configure<Runtime.ConfigurationSyncOptions>(options =>
         {
             options.TenantId = null;
@@ -234,7 +234,7 @@ public class SyncTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IConfigurationSyncClient>(
             serviceProvider => serviceProvider.GetRequiredService<ConfigurationSync.FakeConfigurationSyncClient>()));
 
-        // bkz. REST-327 - reçete/tanım kanalı; HTTP yerine kontrollü parça cevapları kullanılır.
+        // Reçete/tanım kanalı; HTTP yerine kontrollü parça cevapları kullanılır.
         Configure<Runtime.DefinitionSyncOptions>(options =>
         {
             options.TenantId = null;

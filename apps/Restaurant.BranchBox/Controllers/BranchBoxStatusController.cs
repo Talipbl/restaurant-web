@@ -131,7 +131,7 @@ public class BranchBoxStatusDto
     /// <summary>Kataloğun son başarılı senkron zamanı.</summary>
     public DateTime? CatalogLastSuccessAt { get; set; }
 
-    /// <summary>bkz. REST-326 - uygulanmış yapılandırma snapshot'ının üretim anı.</summary>
+    /// <summary>Uygulanmış yapılandırma snapshot'ının üretim anı.</summary>
     public DateTime? ConfigurationVersion { get; set; }
 
     /// <summary>
@@ -170,7 +170,7 @@ public class BranchBoxStatusDto
     public bool ActivationPending { get; set; }
 
     /// <summary>
-    /// bkz. REST-319 - başlangıç aktarımının ilerlemesi. Kurulum ekranı "ne kadar kaldı"
+    /// Başlangıç aktarımının ilerlemesi. Kurulum ekranı "ne kadar kaldı"
     /// sorusunu buradan cevaplar; aktarım bitmişse alanlar tamamlanmış koşuyu gösterir.
     /// </summary>
     public BootstrapProgressDto Bootstrap { get; set; } = new();

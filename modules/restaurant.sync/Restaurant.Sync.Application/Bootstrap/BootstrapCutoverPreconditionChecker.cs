@@ -7,7 +7,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - geçiş kapalı dönem sınırında yapılır: açık sipariş/adisyon, açık kasa oturumu
+/// Geçiş kapalı dönem sınırında yapılır: açık sipariş/adisyon, açık kasa oturumu
 /// ve açık iş günü varken aktivasyon yapılmaz.
 ///
 /// <para>
@@ -71,7 +71,7 @@ public class BootstrapCutoverPreconditionChecker : ITransientDependency
 }
 
 /// <summary>
-/// bkz. REST-319 - geçiş önkoşullarının sonucu. Sayılar operatöre "neyi kapatmam gerekiyor"
+/// Geçiş önkoşullarının sonucu. Sayılar operatöre "neyi kapatmam gerekiyor"
 /// sorusunu cevaplar; kayıt kimliği taşımaz.
 /// </summary>
 public sealed record BootstrapCutoverPreconditionResult(

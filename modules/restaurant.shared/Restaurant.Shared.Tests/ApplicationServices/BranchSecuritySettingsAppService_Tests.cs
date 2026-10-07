@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-232 - o anki (ambient) şubenin hareketsizlik kilidi süresi.</summary>
+/// <summary>O anki (ambient) şubenin hareketsizlik kilidi süresi.</summary>
 public class BranchSecuritySettingsAppService_Tests : SharedIntegrationTestBase
 {
     private readonly IBranchSecuritySettingsAppService _appService;

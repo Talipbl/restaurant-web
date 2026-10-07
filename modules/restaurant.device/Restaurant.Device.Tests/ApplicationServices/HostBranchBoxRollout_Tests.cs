@@ -21,7 +21,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-331 - paket yükleme ve plan uçları. Paket GERÇEK RSA-PSS imzasıyla üretilir:
+/// Paket yükleme ve plan uçları. Paket GERÇEK RSA-PSS imzasıyla üretilir:
 /// doğrulama updater'la aynı koddan geçtiği için sahte bir doğrulayıcıyla yazılmış test tam da
 /// kırılabilecek yeri (imza, payload hash'i) atlardı.
 /// </summary>

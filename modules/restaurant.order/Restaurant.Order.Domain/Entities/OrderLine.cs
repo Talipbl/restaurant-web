@@ -42,7 +42,7 @@ namespace Restaurant.Order.Entities
         public decimal DiscountAmount { get; private set; }
 
         /// <summary>
-        /// bkz. REST-185 - bu satıra o an uygulanmış kampanyanın Id'si (varsa). Manuel indirim
+        /// Bu satıra o an uygulanmış kampanyanın Id'si (varsa). Manuel indirim
         /// (Order.ApplyDiscount) tek-parametreli SetDiscount(decimal) overload'unu çağırdığında
         /// null'a döner - "kampanya kaynaklı değil" anlamına gelir. DiscountAmount GİBİ, terminal
         /// duruma geçtikten SONRA da KORUNUR.
@@ -50,7 +50,7 @@ namespace Restaurant.Order.Entities
         public Guid? CampaignId { get; private set; }
 
         /// <summary>
-        /// bkz. REST-183 - seçili modifier opsiyonlarının (adet başına) ExtraCharge toplamı, satır
+        /// Seçili modifier opsiyonlarının (adet başına) ExtraCharge toplamı, satır
         /// eklenirken DONDURULMUŞ (bkz. OrderManager.AddLineAsync/ResolveModifierSelectionsAsync).
         /// UnitPrice'a EKLENMEZ - ayrı bir alan olarak tutulur (fiyat/modifier ayrımı denetlenebilir
         /// kalsın diye), ancak LineTotal hesabına adet başına yansır (bkz. RecalculateLineTotal).
@@ -75,7 +75,7 @@ namespace Restaurant.Order.Entities
         public decimal TaxRate { get; private set; }
 
         /// <summary>
-        /// bkz. REST-181 - LineTotal'ın (yani indirim/terminal-durum sonrası GERÇEK brüt tutarın)
+        /// LineTotal'ın (yani indirim/terminal-durum sonrası GERÇEK brüt tutarın)
         /// İÇİNDEN AYRIŞTIRILAN KDV payı - LineTotal/TotalAmount BRÜT kalmaya devam eder, bu alan
         /// yalnızca bilgi amaçlı ayrıştırma. LineTotal 0 ise TaxAmount da otomatik 0 olur (ayrı bir
         /// dallanma gerekmiyor).
@@ -140,7 +140,7 @@ namespace Restaurant.Order.Entities
             SetUnitPriceCore(unitPrice);
             SetTaxRateCore(taxRate);
             UnitCost = unitCost;
-            // bkz. REST-319 - seçimin satırdaki yeri depolama anahtarının parçası (OrderLineId +
+            // Seçimin satırdaki yeri depolama anahtarının parçası (OrderLineId +
             // Position); sırayı seçimlerin YARATILDIĞI tek yer olan burası atar.
             SelectedModifiers = (selectedModifiers ?? Enumerable.Empty<OrderLineModifierSelection>())
                 .Select((selection, index) => selection.AtPosition(index))
@@ -163,7 +163,7 @@ namespace Restaurant.Order.Entities
         }
 
         /// <summary>
-        /// bkz. REST-204 - Order.ApplyDiscount (manuel indirim) tarafından çağrılır, kampanya
+        /// Order.ApplyDiscount (manuel indirim) tarafından çağrılır, kampanya
         /// atıfını (CampaignId) null'a çeker - manuel indirim bir kampanyadan kaynaklanmaz.
         /// </summary>
         internal void SetDiscount(decimal discountAmount)
@@ -172,7 +172,7 @@ namespace Restaurant.Order.Entities
         }
 
         /// <summary>
-        /// bkz. REST-185 - Order.ApplyCampaignDiscounts tarafından çağrılır; campaignId, indirimin
+        /// Order.ApplyCampaignDiscounts tarafından çağrılır; campaignId, indirimin
         /// hangi kampanyadan geldiğini işaretler (manuel indirim için null). Doğrudan çağıran kod
         /// bu satırın brüt tutarını (Quantity*UnitPrice+ModifierChargeAmount) aşan bir indirim
         /// atayamaz - iki overload da AYNI doğrulamayı paylaşır.
@@ -213,14 +213,14 @@ namespace Restaurant.Order.Entities
             PreparationStartedAt ??= preparationStartedAt;
         }
 
-        /// <summary>bkz. REST-229 - Mutfakta -> Hazır, ReadyAt damgalanır.</summary>
+        /// <summary>Mutfakta -> Hazır, ReadyAt damgalanır.</summary>
         internal void MarkReady(DateTime readyAt)
         {
             Status = OrderLineStatus.Ready;
             ReadyAt = readyAt;
         }
 
-        /// <summary>bkz. REST-229 - Hazır -> Teslim, DeliveredAt damgalanır.</summary>
+        /// <summary>Hazır -> Teslim, DeliveredAt damgalanır.</summary>
         internal void MarkDelivered(DateTime deliveredAt)
         {
             Status = OrderLineStatus.Delivered;
@@ -239,7 +239,7 @@ namespace Restaurant.Order.Entities
             Status = OrderLineStatus.Delivered;
             FiredAt = deliveredAt;
 
-            // bkz. REST-229 - bu yol da Teslim'e gider, DeliveredAt yine damgalanır (ReadyAt İSE
+            // Bu yol da Teslim'e gider, DeliveredAt yine damgalanır (ReadyAt İSE
             // BİLEREK boş kalır - mutfaktan hiç geçmedi, bkz. ReadyAt sınıf üstü açıklaması).
             DeliveredAt = deliveredAt;
         }
@@ -260,7 +260,7 @@ namespace Restaurant.Order.Entities
 
         /// <summary>
         /// Mutfakta/Hazır/Teslim -> Zayi. Sebep zorunlu; Diğer seçilirse serbest metin de zorunlu
-        /// (bkz. REST-111/194).
+        /// .
         /// </summary>
         internal void MarkWaste(WasteReason reason, string? note)
         {
@@ -323,14 +323,14 @@ namespace Restaurant.Order.Entities
 
         private void RecalculateLineTotal()
         {
-            // bkz. REST-204 - Max(0, ...): bir satırın miktarı/fiyatı DiscountAmount atandıktan
+            // Max(0, ...): bir satırın miktarı/fiyatı DiscountAmount atandıktan
             // SONRA düşürülürse (UpdateLineQuantity/UpdateLineUnitPrice) LineTotal negatife
             // düşmesin - DiscountAmount o durumda BİLEREK yeniden dağıtılmaz, ciro asla eksi olamaz.
             LineTotal = Status is OrderLineStatus.Voided or OrderLineStatus.Comp or OrderLineStatus.Waste
                 ? 0
                 : Math.Max(0, (Quantity * (UnitPrice + ModifierChargeAmount)) - DiscountAmount);
 
-            // bkz. REST-181 - LineTotal (brüt) İÇİNDEKİ KDV payı: TaxAmount = LineTotal * TaxRate / (100 + TaxRate).
+            // LineTotal (brüt) İÇİNDEKİ KDV payı: TaxAmount = LineTotal * TaxRate / (100 + TaxRate).
             TaxAmount = Math.Round(LineTotal * TaxRate / (100 + TaxRate), 2, MidpointRounding.AwayFromZero);
         }
     }

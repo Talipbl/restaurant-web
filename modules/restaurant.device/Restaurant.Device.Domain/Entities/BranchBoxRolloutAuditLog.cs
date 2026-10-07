@@ -6,7 +6,7 @@ using Volo.Abp.Domain.Entities.Auditing;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-331 - sürüm, plan ve kutu hedefi üzerindeki host eylemlerinin izi.
+    /// Sürüm, plan ve kutu hedefi üzerindeki host eylemlerinin izi.
     ///
     /// <para>
     /// Host'a aittir; <see cref="BoxTenantId"/> sahiplik değil bilgi alanıdır (tip

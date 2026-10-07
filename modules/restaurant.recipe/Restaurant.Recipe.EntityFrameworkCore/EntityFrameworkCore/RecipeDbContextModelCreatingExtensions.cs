@@ -51,7 +51,7 @@ public static class RecipeDbContextModelCreatingExtensions
             b.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 
-            // bkz. REST-177 - canlı içeriğin hangi versiyon numarasında/ne zamandan beri geçerli
+            // Canlı içeriğin hangi versiyon numarasında/ne zamandan beri geçerli
             // olduğu. Mevcut satırlar için migration'da CreationTime'a doldurulur (bkz. Up metodu).
             b.Property(x => x.CurrentVersionNumber)
                 .HasDefaultValue(1);
@@ -85,7 +85,7 @@ public static class RecipeDbContextModelCreatingExtensions
                 item.Property(i => i.Id)
                     .ValueGeneratedNever();
 
-                // bkz. REST-199 - property IngredientDefinitionId olarak yeniden adlandırıldı
+                // Property IngredientDefinitionId olarak yeniden adlandırıldı
                 // (tenant geneli IngredientDefinition'a işaret ettiğini yansıtır), ama fiziksel
                 // kolon adı HasColumnName ile korunuyor - migration'a gerek kalmaz, veri kaybı yok.
                 item.Property(i => i.IngredientDefinitionId)
@@ -299,7 +299,7 @@ public static class RecipeDbContextModelCreatingExtensions
                 item.HasKey(i => i.Id);
                 item.Property(i => i.Id).ValueGeneratedNever();
 
-                // bkz. REST-199 - RecipeItem ile AYNI rename/HasColumnName deseni.
+                // RecipeItem ile AYNI rename/HasColumnName deseni.
                 item.Property(i => i.IngredientDefinitionId)
                     .HasColumnName("IngredientId")
                     .IsRequired();

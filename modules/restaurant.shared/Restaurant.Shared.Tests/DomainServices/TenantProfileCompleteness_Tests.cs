@@ -8,7 +8,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-272 - tamlık kuralı iki kez yazılmış durumda: bellekte
+/// Tamlık kuralı iki kez yazılmış durumda: bellekte
 /// <see cref="TenantProfile.CompletionPercentage"/>, veritabanı için
 /// <see cref="TenantProfileCompleteness"/> ifade ağacı. Bu test ikisinin ayrışmasını yakalar;
 /// olmasaydı "profili eksik kiracılar" filtresi sessizce yanlış sonuç verirdi.

@@ -96,7 +96,7 @@ public class DefinitionSyncService : ISingletonDependency
 
                 if (!first.IsEnabled)
                 {
-                    // bkz. REST-331 - aktivasyondan önce biriken hata temizlenmezse kapalı kanal
+                    // Aktivasyondan önce biriken hata temizlenmezse kapalı kanal
                     // sonsuza dek arızalı kalır (bkz. ConfigurationSyncService).
                     await ClearFailureAsync();
 

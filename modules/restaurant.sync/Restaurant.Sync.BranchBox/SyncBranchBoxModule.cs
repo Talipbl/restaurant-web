@@ -18,7 +18,7 @@ using Restaurant.Recipes.EntityFrameworkCore;
 namespace Restaurant.Sync;
 
 /// <summary>
-/// bkz. REST-296 - katalog senkronunun KUTU tarafı: bulut istemcisi, atomik uygulama, senkron
+/// Katalog senkronunun KUTU tarafı: bulut istemcisi, atomik uygulama, senkron
 /// döngüsü ve katalog yaşı.
 ///
 /// Ayrı bir proje olmasının gerekçesi <c>Restaurant.Device.BranchBox</c> ile aynı: bu kod
@@ -38,7 +38,7 @@ namespace Restaurant.Sync;
     typeof(OrderEntityFrameworkCoreModule),
     typeof(InventoryEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
-    // bkz. REST-326 - yapılandırma aynası ayar ve feature değerlerini ISettingManager /
+    // Yapılandırma aynası ayar ve feature değerlerini ISettingManager /
     // IFeatureManager üzerinden yazar (önbellek düşsün diye). Bağımlılık burada AÇIKÇA
     // yazılıyor: kutu host'u bu modülleri zaten alıyor, ama ayna bu projede yaşadığı için
     // sözleşmeyi burada ilan etmek gerek — aksi hâlde başka bir host'ta sessizce çözülemezdi.

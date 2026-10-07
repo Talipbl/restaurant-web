@@ -9,7 +9,7 @@ namespace Restaurant.Order.Dtos
         /// <summary>Sum(Quantity*(UnitPrice+ModifierChargeAmount)) - indirim ÖNCESİ brüt ciro.</summary>
         public decimal GrossRevenue { get; set; }
 
-        /// <summary>Sum(DiscountAmount) - terminal satırlarda KORUNAN indirim dahil (bkz. REST-204).</summary>
+        /// <summary>Sum(DiscountAmount) - terminal satırlarda KORUNAN indirim dahil.</summary>
         public decimal TotalDiscountAmount { get; set; }
 
         /// <summary>Sum(LineTotal) - indirim sonrası brüt (KDV dahil) ciro.</summary>

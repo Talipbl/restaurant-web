@@ -422,7 +422,6 @@ namespace Restaurant.Products.Services
             dto.StockQuantity = defaultVariant.StockQuantity;
             dto.StockUnitCode = defaultVariant.StockUnitCode;
 
-            // bkz. REST-181
             dto.EffectiveTaxRate = await _productManager.GetEffectiveTaxRateAsync(product);
 
             // Maliyet, stok modunun gerçek kaynağından aktif şube için çözülür.
@@ -435,7 +434,7 @@ namespace Restaurant.Products.Services
                 ApplyCost(dto, netPrice, resolvedCost?.Cost);
             }
 
-            // bkz. REST-200: StockIngredientDefinitionId doluysa (DirectStockLink) cross-module isim gösterimi.
+            // StockIngredientDefinitionId doluysa (DirectStockLink) cross-module isim gösterimi.
             if (defaultVariant.StockIngredientDefinitionId.HasValue)
             {
                 var definition = await _ingredientDefinitionRepository.FindAsync(defaultVariant.StockIngredientDefinitionId.Value);

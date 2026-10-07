@@ -65,7 +65,7 @@ public class RowSectionImporter : ITransientDependency
             targets.Add((ResolveAllowedType(sectionName, typeName), rows));
         }
 
-        // bkz. REST-320 - tipler paketteki sırayla DEĞİL, yabancı anahtar bağımlılığına göre
+        // Tipler paketteki sırayla DEĞİL, yabancı anahtar bağımlılığına göre
         // yazılır. Her tip kendi SaveChanges'inde yazıldığı için (IDENTITY_INSERT bir oturumda
         // tek tabloda açık kalabiliyor) EF'in kendi komut sıralaması devreye giremiyor: kapsam
         // tanımında Department listenin sonundaydı ve ona FK veren ProductVariant önce yazılıp
@@ -114,7 +114,7 @@ public class RowSectionImporter : ITransientDependency
     }
 
     /// <summary>
-    /// bkz. REST-320 - bölümdeki tipleri yabancı anahtar bağımlılığına göre sıralar: bir tipin
+    /// Bölümdeki tipleri yabancı anahtar bağımlılığına göre sıralar: bir tipin
     /// FK verdiği tip ondan ÖNCE yazılır. Owned çocukların yabancı anahtarları da köke sayılır
     /// (ör. <c>OrderLine</c> → <c>ProductVariant</c>).
     ///

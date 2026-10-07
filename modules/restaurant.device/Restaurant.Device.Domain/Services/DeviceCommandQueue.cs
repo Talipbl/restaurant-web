@@ -14,7 +14,7 @@ using Volo.Abp.Timing;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-281 - kutu içi cihaz komut kuyruğunun domain servisi. Kuyruk kutuda yaşar ve
+    /// Kutu içi cihaz komut kuyruğunun domain servisi. Kuyruk kutuda yaşar ve
     /// buluttan bağımsız çalışır: internet kesikken de yazdırma ve çekmece işler.
     ///
     /// Zaman <see cref="IClock"/>'tan alınır, <c>DateTime.Now</c>'dan değil — zaman damgasını kutu
@@ -99,7 +99,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-310 - çalışmakta olan bir işin kirasını uzatır. Deneme hakkı tüketmez.
+        /// Çalışmakta olan bir işin kirasını uzatır. Deneme hakkı tüketmez.
         /// Uzun süren komut (ÖKC onayı bekleyen ödeme) kira süresini aşarsa iş, hâlâ çalışırken
         /// başka bir çalışana açılır; yenileme bunu önler.
         /// </summary>
@@ -114,7 +114,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-310 - işi sonuçlandırmadan kuyruğa geri koyar (kutu kapanıyor). Başarısızlık
+        /// İşi sonuçlandırmadan kuyruğa geri koyar (kutu kapanıyor). Başarısızlık
         /// DEĞİLDİR: deneme hakkı geri verilir ve iş hemen alınabilir hâle gelir.
         /// </summary>
         public async Task<DeviceCommand> ReleaseAsync(Guid commandId, string leaseOwner)
@@ -127,7 +127,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-310 - açılışta çağrılır: önceki kutu sürecinden kalmış kiralı işleri serbest
+        /// Açılışta çağrılır: önceki kutu sürecinden kalmış kiralı işleri serbest
         /// bırakır ve kaçının toparlandığını döndürür. Kutuda tek worker koştuğu için, önek benim
         /// ama sahibi ben değilsem o iş sahipsizdir — kiranın kendiliğinden düşmesini beklemek
         /// yeniden başlatmayı iki dakika yavaşlatırdı.

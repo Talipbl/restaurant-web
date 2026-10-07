@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Tests.ConfigurationSync;
 
 /// <summary>
-/// bkz. REST-326 - bulut ucunun test ikizi. Gerçeği HTTP ister; burada ölçmek istediğimiz şey
+/// Bulut ucunun test ikizi. Gerçeği HTTP ister; burada ölçmek istediğimiz şey
 /// taşıma değil, kutunun gelen snapshot'a nasıl davrandığı.
 /// </summary>
 public sealed class FakeConfigurationSyncClient : IConfigurationSyncClient

@@ -22,7 +22,7 @@ namespace Restaurant.Inventory.Entities
         /// <summary>Fiili sayım miktarı (base unit). Null = sayılmadı.</summary>
         public decimal? ActualQuantity { get; private set; }
 
-        /// <summary>bkz. REST-212 - bu satırın fiilen SAYILDIĞI an. Null = hiç sayılmadı/geri alındı.</summary>
+        /// <summary>Bu satırın fiilen SAYILDIĞI an. Null = hiç sayılmadı/geri alındı.</summary>
         public DateTime? CountedAt { get; private set; }
 
         /// <summary>Oturum açılışında dondurulmuş birim maliyet (base unit başına) - bkz. sınıf XML doc'u.</summary>

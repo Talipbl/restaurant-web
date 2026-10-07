@@ -821,7 +821,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-209 - istisna StockTransactionType.Adjustment'a göre DEĞİL, açık
+    /// İstisna StockTransactionType.Adjustment'a göre DEĞİL, açık
     /// overrideBranchFreeze parametresine göre çalışır; bu yüzden Purchase/Sale gibi ADJUSTMENT
     /// OLMAYAN tiplerle de override:true verildiğinde geçmeli (StockCountAppService.ApproveAsync
     /// zaten Adjustment ile çağırıyor ama guard'ın kendisi type'tan tamamen bağımsız).

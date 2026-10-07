@@ -328,7 +328,7 @@ namespace Restaurant.Sync.Runtime
         public string? Error { get; private init; }
 
         /// <summary>
-        /// bkz. REST-319 - tur sayfa sınırına (<c>MaxPagesPerRun</c>) takıldı ve bulutta hâlâ
+        /// Tur sayfa sınırına (<c>MaxPagesPerRun</c>) takıldı ve bulutta hâlâ
         /// kayıt var. Periyodik senkron için önemsiz (bir sonraki tur devam eder), ama bootstrap
         /// "kimlik tamam mı" sorusunu buna bakarak cevaplar: başarılı bir tur, BİTMİŞ bir snapshot
         /// demek değildir.
