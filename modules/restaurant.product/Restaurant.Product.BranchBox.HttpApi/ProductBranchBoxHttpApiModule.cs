@@ -11,24 +11,16 @@ namespace Restaurant.Products;
 /// Product modülünün şube kutusunda sunulabilen HTTP yüzeyi: POS'un kataloğu OKUMASI.
 ///
 /// <para>
-/// Neden ayrı bir proje (bkz. REST-325, emsal <c>SharedBranchBoxHttpApiModule</c>): bir modülü
-/// referanslamak o modülün TÜM controller'larını map'ler. Kutu <c>ProductHttpApiModule</c>'ü
-/// bütün olarak referanslarken ürün, varyant, fiyat, barkod, şube uygunluğu, kategori, departman,
-/// menü, kampanya ve modifiye YAZMA uçları da şube LAN'ına açılıyordu. Bu uçların hiçbiri
-/// <c>[SyncCommand]</c> taşımadığı için kutuda yapılan bir yazma buluta HİÇ gitmiyor; iki
-/// veritabanı kalıcı olarak ayrışıyordu. <c>ApiAllowListMiddleware</c> önek bazlı olduğu için
-/// bunu perdelemiyordu bile — <c>/api/products</c> beyaz listedeydi ve altındaki her fiil geçiyordu.
+/// Neden ayrı bir proje (emsal <c>SharedBranchBoxHttpApiModule</c>): modülü referanslamak TÜM
+/// controller'larını map'ler; <c>ProductHttpApiModule</c> ürün, fiyat, kategori, menü, kampanya
+/// ve modifiye YAZMA uçlarını şube LAN'ına açardı. Bunlar <c>[SyncCommand]</c> taşımaz, kutuda
+/// yazılan buluta gitmez. Önek bazlı beyaz liste de bunu perdelemez (<c>/api/products</c> altındaki
+/// her fiil geçer; <c>docs/pitfalls.md</c> → "Kiracı/şube izolasyonu ve HTTP yüzeyi").
 /// </para>
 ///
 /// <para>
-/// Katalog bulut otoritesindedir ve kutuya <c>CatalogSyncWorker</c> ile iner
-/// (bkz. ADR.md → ŞUBE KUTUSU). Kutuda katalog yazması olmamalıdır; olsaydı bir sonraki
-/// snapshot onu zaten ezerdi.
-/// </para>
-///
-/// <para>
-/// <b>Bu projeye controller eklemek, o uç noktayı ŞUBE LAN'INA AÇMAK demektir.</b> Yönetim uç
-/// noktaları <c>Restaurant.Product.HttpApi</c>'de kalır ve oradan kutuya sızmaz.
+/// Katalog bulut otoritesindedir ve kutuya <c>CatalogSyncWorker</c> ile iner (bkz. ADR.md →
+/// ŞUBE KUTUSU). <b>Bu projeye controller eklemek, o uç noktayı ŞUBE LAN'INA AÇMAK demektir.</b>
 /// </para>
 /// </summary>
 [DependsOn(

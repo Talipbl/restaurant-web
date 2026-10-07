@@ -59,7 +59,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
             }
         }
 
-        /// <summary>bkz. REST-203 - satışa açık kaydı artık ProductVariant'a bağlı; sahibi Product'ın filtre alanlarına göre süzülür.</summary>
+        /// <summary>Satışa açık kaydı ProductVariant'a bağlıdır; sahibi Product'ın filtre alanlarına göre süzülür.</summary>
         private async Task<IQueryable<ProductVariant>> BuildQueryAsync(
             Guid organizationUnitId,
             List<Guid>? categoryIds,

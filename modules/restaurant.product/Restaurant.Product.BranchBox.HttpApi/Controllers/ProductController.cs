@@ -121,7 +121,7 @@ namespace Restaurant.Products.Controllers
             return await _productVariantsAppService.GetOrganizationUnitIdsAsync(id);
         }
 
-        /// <summary>Varyantın (o anki şubede) maliyet geçmişi - bkz. REST-201</summary>
+        /// <summary>Varyantın (o anki şubede) maliyet geçmişi</summary>
         [HttpGet("variants/{id}/cost-history")]
         public async Task<List<ProductCostSnapshotDto>> GetVariantCostHistoryAsync(Guid id, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
         {
@@ -149,7 +149,7 @@ namespace Restaurant.Products.Controllers
             return await _productAppService.GetModifierGroupIdsAsync(id);
         }
 
-        /// <summary>bkz. REST-183b - sipariş satırı eklerken kullanılan, ŞUBEYE göre çözümlenmiş modifier grupları.</summary>
+        /// <summary>Sipariş satırı eklerken kullanılan, ŞUBEYE göre çözümlenmiş modifier grupları.</summary>
         [HttpGet("{id}/modifier-groups-for-branch")]
         public async Task<List<ModifierGroupDto>> GetModifierGroupsForBranchAsync(Guid id, [FromQuery] Guid organizationUnitId)
         {

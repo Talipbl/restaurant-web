@@ -9,8 +9,8 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Products.Controllers
 {
     /// <summary>
-    /// bkz. REST-183 - modifiye gruplarının, seçeneklerinin ve şube bazlı ek ücretlerinin
-    /// YÖNETİMİ; yalnız bulut host'unda yayınlanır (bkz. REST-325). POS'un okuma yüzeyi
+    /// Modifiye gruplarının, seçeneklerinin ve şube bazlı ek ücretlerinin
+    /// YÖNETİMİ; yalnız bulut host'unda yayınlanır. POS'un okuma yüzeyi
     /// <see cref="ModifierGroupController"/>'dadır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]

@@ -227,7 +227,7 @@ public class ModifierGroupsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-183b - fiyat/satış uygunluğu artık şubeye özel (ModifierOptionOrganizationUnit),
+    /// Fiyat/satış uygunluğu şubeye özeldir (ModifierOptionOrganizationUnit);
     /// SetOptionBranchSettingAsync upsert davranışı ProductVariantsAppService.SetPriceAsync İLE AYNI desen.
     /// </summary>
     [Fact]

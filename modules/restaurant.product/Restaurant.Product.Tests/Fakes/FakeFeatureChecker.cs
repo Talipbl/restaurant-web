@@ -7,8 +7,8 @@ namespace Restaurant.Products.Tests.Fakes
 {
     /// <summary>
     /// bkz. Restaurant.Shared.Tests.Fakes.FakeFeatureChecker İLE AYNI gerekçe/tasarım - bu test
-    /// host'unda tam ABP Feature Management modülü yüklü değil. bkz. REST-265 -
-    /// ProductsAppService.CreateAsync artık FeatureChecker.GetAsync&lt;int&gt; (ürün kotası)
+    /// host'unda tam ABP Feature Management modülü yüklü değil.
+    /// ProductsAppService.CreateAsync FeatureChecker.GetAsync&lt;int&gt; (ürün kotası)
     /// çağırdığından, bu Fake OLMADAN Product.Tests'teki TÜM ürün oluşturma testleri patlardı.
     /// </summary>
     public class FakeFeatureChecker : IFeatureChecker

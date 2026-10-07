@@ -303,7 +303,7 @@ namespace Restaurant.Products.Tests.Repositories
         }
 
         /// <summary>
-        /// Maliyet artık Product üzerinde değil, şubeye özel ProductOrganizationUnit üzerinde
+        /// Maliyet Product üzerinde değil, şubeye özel ProductOrganizationUnit üzerinde
         /// tutuluyor (bkz. RecipeAppService.UpdateProductCostFromRecipeAsync).
         /// </summary>
         [Fact]

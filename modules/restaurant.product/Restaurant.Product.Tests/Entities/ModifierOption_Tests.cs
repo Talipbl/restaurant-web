@@ -7,9 +7,9 @@ using Xunit;
 namespace Restaurant.Products.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-183 - ModifierOption artık BAĞIMSIZ bir aggregate (ModifierGroupId FK'sı ile,
-/// ProductVariantPrice İLE AYNI desen - bkz. sınıf üstü açıklaması) - saf domain testleri.
-/// bkz. REST-183b - ExtraCharge/IsActive artık BURADA DEĞİL, şubeye özel (bkz. ModifierOptionOrganizationUnit_Tests).
+/// ModifierOption BAĞIMSIZ bir aggregate'tir (ModifierGroupId FK'sı ile, ProductVariantPrice İLE
+/// AYNI desen) - saf domain testleri. ExtraCharge/IsActive burada değil, şubeye özeldir
+/// (bkz. ModifierOptionOrganizationUnit_Tests).
 /// </summary>
 public class ModifierOption_Tests
 {

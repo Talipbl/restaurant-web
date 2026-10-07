@@ -194,7 +194,7 @@ public class DepartmentAppService_Tests : ProductIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-218 kabul kriteri - "Departman silinirken bağlı varyant varsa engelleniyor".</summary>
+    /// <summary>Departman silinirken bağlı varyant varsa engellenir.</summary>
     [Fact]
     public async Task Should_Throw_When_Deleting_Department_With_Assigned_Variant()
     {

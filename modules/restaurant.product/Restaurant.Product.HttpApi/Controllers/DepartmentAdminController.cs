@@ -10,7 +10,7 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Departmanların (gelir merkezi) YÖNETİMİ — yalnız bulut host'unda yayınlanır
-    /// (bkz. REST-325). Okuma yüzeyi <see cref="DepartmentController"/>'dadır.
+    /// Okuma yüzeyi <see cref="DepartmentController"/>'dadır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]

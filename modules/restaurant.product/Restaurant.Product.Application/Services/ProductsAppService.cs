@@ -430,7 +430,7 @@ namespace Restaurant.Products.Services
             {
                 var resolvedCost = await _productVariantCostResolver.ResolveAsync(defaultVariant, _currentOu.Id.Value);
 
-                // bkz. REST-181 - kâr marjı/tutarı NET fiyat üzerinden (Price artık BRÜT, Cost hep NET'ti).
+                // Kâr marjı/tutarı NET fiyat üzerinden hesaplanır: Price BRÜT (KDV dahil), Cost NET'tir.
                 var netPrice = defaultVariant.Price / (1 + dto.EffectiveTaxRate / 100m);
                 ApplyCost(dto, netPrice, resolvedCost?.Cost);
             }

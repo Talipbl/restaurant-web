@@ -9,12 +9,11 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Ürün modülü ayarlarının POS yüzeyi (yalnız okuma). Güncelleme
-    /// <c>ProductSettingsAdminController</c>'dadır (bkz. REST-325).
+    /// <c>ProductSettingsAdminController</c>'dadır.
     ///
     /// <para>
-    /// Ayarın kutuda yazılabilir olması, bulutta yönetilen bir davranış ayarının şubede sessizce
-    /// çatallanması demekti: yazma buluta hiç gitmiyor, üstelik ayarı kutuya indiren sürekli bir
-    /// kanal da yok (ayarlar yalnız başlangıç paketinde taşınıyor - bkz. REST-326).
+    /// Ayar bulutta yönetilir ve kutuya yapılandırma kanalıyla iner. Kutuda yazılabilseydi yazma
+    /// buluta gitmez ve bir sonraki yapılandırma aynasında ezilirdi.
     /// </para>
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]

@@ -11,12 +11,12 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Ürünlerin, varyantların, barkodların, fiyatlandırmanın ve kompozit bileşenlerin YÖNETİMİ —
-    /// yalnız bulut host'unda yayınlanır (bkz. REST-325). POS'un okuma yüzeyi
+    /// yalnız bulut host'unda yayınlanır. POS'un okuma yüzeyi
     /// <see cref="ProductController"/>'dadır ve şube kutusunda da yayınlanır.
     ///
     /// <para>
-    /// Route öneki bilinçli olarak aynıdır (<c>api/products</c>): istemci sözleşmesi değişmez,
-    /// değişen yalnız hangi fiilin hangi assembly'de yayınlandığıdır. Şablon+fiil çiftleri
+    /// Route öneki bilinçli olarak aynıdır (<c>api/products</c>): ayrılan yalnız hangi fiilin hangi
+    /// assembly'de yayınlandığıdır. Şablon+fiil çiftleri
     /// çakışmadığı için iki controller aynı öneki paylaşabilir.
     /// </para>
     /// </summary>

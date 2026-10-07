@@ -232,7 +232,7 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-218 kabul kriteri - departmanı olmayan varyant "atanmamış" kalır, sessizce bir varsayılana düşmez.</summary>
+    /// <summary>Departmanı olmayan varyant "atanmamış" kalır, sessizce bir varsayılana düşmez.</summary>
     [Fact]
     public async Task CreateAsync_Should_Leave_DepartmentId_Null_When_Not_Provided()
     {
@@ -285,7 +285,7 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-218 kabul kriteri - kombo kendi departmanına yazılır, bileşenlerin
+    /// Kombo kendi departmanına yazılır, bileşenlerin
     /// departmanlarından TÜRETİLMEZ (ProductComponent'ler ayrı bir kavramdır).
     /// </summary>
     [Fact]
@@ -642,7 +642,7 @@ public class ProductVariantsAppService_Tests : ProductIntegrationTestBase
         return await _categoryRepository.InsertAsync(category, autoSave: true);
     }
 
-    /// <summary>bkz. REST-218 - çağıran taraf ÖNCEDEN _currentOu.Change ile bir OU seçmiş olmalı.</summary>
+    /// <summary>Çağıran taraf önce _currentOu.Change ile bir OU seçmiş olmalı.</summary>
     private async Task<Department> CreateTestDepartmentAsync(string name = "Test Department")
     {
         var department = new Department(Guid.NewGuid(), _currentOu.Id!.Value, name);
