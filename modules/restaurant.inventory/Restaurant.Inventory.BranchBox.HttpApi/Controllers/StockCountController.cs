@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Stok sayımı geçmişini ve REST-329 operasyonel sayım yaşam döngüsünü yayınlar.
+    /// Stok sayımı geçmişini ve kutudaki operasyonel sayım yaşam döngüsünü yayınlar.
     /// Yazmalar aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

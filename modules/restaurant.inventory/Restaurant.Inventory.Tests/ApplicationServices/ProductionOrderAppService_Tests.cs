@@ -20,11 +20,11 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// ProductionOrderAppService (bkz. REST-175): fire-brütlenmiş bileşen tüketimi, gerçek maliyetten
+/// ProductionOrderAppService: fire-brütlenmiş bileşen tüketimi, gerçek maliyetten
 /// ağırlıklı ortalama ile güncellenen ara ürün birim maliyeti ve üretim verimi kaybı (teorik -
 /// fiili fark) davranışlarını doğrular. Ayrıca ÇİFT DÜŞÜM regresyon testi: üretilen ara ürün
 /// başka bir reçetede stoklanan alt reçete olarak satıldığında, bileşenlerin İKİNCİ KEZ
-/// düşmediğini kanıtlar (bkz. OrderLineFiredEventHandler_Tests - REST-174).
+/// düşmediğini kanıtlar (bkz. OrderLineFiredEventHandler_Tests).
 /// </summary>
 public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
 {
@@ -246,7 +246,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-4a) - bulut, kutunun onayladığı üretimi replay ederken kendi
+    /// Bulut, kutunun onayladığı üretimi replay ederken kendi
     /// (ayrışmış) bakiyesi yetmese de kabul eder; bileşen eksiye düşer. Eksi stok ayarı kapalı.
     /// </summary>
     [Fact]
@@ -277,7 +277,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// ÇİFT DÜŞÜM REGRESYONU (REST-174/175): bir ara ürün üretilip stoğa girdikten sonra, onu
+    /// ÇİFT DÜŞÜM: bir ara ürün üretilip stoğa girdikten sonra, onu
     /// stoklanan alt reçete olarak kullanan bir ürün satıldığında yalnızca ara ürünün KENDİ stoğu
     /// düşmeli - üretimde tüketilen bileşenler (domates) satışta İKİNCİ KEZ düşmemeli.
     /// </summary>
@@ -309,7 +309,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             // Pizza reçetesi: sosu STOKLANAN alt reçete olarak kullanır (bkz. REST-174).
             var pizzaProductId = await CreateProductAsync();
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
-            // bkz. REST-202: stoklanan/phantom ayrımı artık sauceRecipe'nin KENDİ
+            // Stoklanan/phantom ayrımı sauceRecipe'nin KENDİ
             // OutputIngredientDefinitionId'sinden türetiliyor (CreateProducibleRecipeAsync zaten ayarladı).
             pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 2m);
             await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);

@@ -16,13 +16,13 @@ using Volo.Abp.Settings;
 namespace Restaurant.Inventory.EventHandlers;
 
 /// <summary>
-/// REST-327 açık satırın tüketim tanımlarını sipariş UoW'si içinde dondurur.
+/// Açık satırın tüketim tanımlarını sipariş UoW'si içinde dondurur.
 ///
 /// <para>
-/// Replay (spec 0003, CB-6): plan bulutta yeniden çözülmez. Kutu dondurduğu planı komuta eklenti
-/// olarak yazar; bulut aynı planı kendi satır kimliğiyle kaydeder. Yeniden çözseydi, kesinti sırasında
-/// yayınlanan reçete sürümüyle düşerdi (BR-7 ihlali) ve iki tarafın düştüğü miktar ayrışırdı.
-/// Eklenti taşımayan (güncellenmemiş kutudan gelen) komutta bugünkü gibi çözülür (CB-6b).
+/// Replay'de plan bulutta yeniden çözülmez: kutu dondurduğu planı komuta eklenti olarak yazar, bulut
+/// aynı planı kendi satır kimliğiyle kaydeder. Yeniden çözseydi kesinti sırasında yayınlanan reçete
+/// sürümüyle düşer ve iki tarafın düştüğü miktar ayrışırdı. Eklenti taşımayan (güncellenmemiş kutudan
+/// gelen) komutta plan bulutun o anki reçetesiyle çözülür.
 /// </para>
 /// </summary>
 [Restaurant.Shared.Sync.ReplayBehaviorAttribute(Restaurant.Shared.Sync.ReplayBehavior.Preserve)]
@@ -123,7 +123,7 @@ public class OrderLineAddedEventHandler : ILocalEventHandler<OrderLineAddedEto>,
                 .WithData("CarriedProductVariantId", carried.ProductVariantId);
         }
 
-        // Plan artık bulutun kendi kataloğundan değil kutudan geliyor: hatalı ya da ele geçirilmiş bir
+        // Plan bulutun kendi kataloğundan değil kutudan gelir: hatalı ya da ele geçirilmiş bir
         // kutunun eksi miktarla stoğu "satış" adı altında artırmasına izin verilmez.
         var reason = carried.Requirements == null || carried.RecipeBindings == null ? "MissingList"
             : carried.Requirements.Any(x => x.IngredientDefinitionId == Guid.Empty) ? "EmptyIngredientDefinition"

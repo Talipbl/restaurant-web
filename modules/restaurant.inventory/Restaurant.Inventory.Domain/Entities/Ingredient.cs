@@ -9,7 +9,7 @@ namespace Restaurant.Inventory.Entities
 {
     /// <summary>
     /// Bir <see cref="IngredientDefinition"/>'ın belirli bir şubedeki stok/maliyet kaydı.
-    /// İsim/kod/temel birim/birim dönüşümleri gibi tanım bilgileri artık burada değil,
+    /// İsim/kod/temel birim/birim dönüşümleri gibi tanım bilgileri burada değil,
     /// <see cref="IngredientDefinition"/> üzerinde tutulur.
     /// </summary>
     public class Ingredient : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit

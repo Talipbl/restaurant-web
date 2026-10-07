@@ -7,7 +7,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.DomainServices;
 
 /// <summary>
-/// OrderSuggestionCalculator saf/durumsuz bir yardımcı sınıf (bkz. REST-162) - DB/DI gerektirmez,
+/// OrderSuggestionCalculator saf/durumsuz bir yardımcı sınıf - DB/DI gerektirmez,
 /// bu yüzden InventoryIntegrationTestBase'e ihtiyaç duymadan doğrudan test edilir.
 /// </summary>
 public class OrderSuggestionCalculator_Tests
@@ -76,7 +76,7 @@ public class OrderSuggestionCalculator_Tests
     {
         var definition = CreateDefinitionWithSackPurchaseUnit();
 
-        // 7.3 kg / 25 kg-çuval = 0.292 çuval -> yukarı yuvarlanınca 1 çuval (bkz. REST-162 örneği)
+        // 7.3 kg / 25 kg-çuval = 0.292 çuval -> yukarı yuvarlanınca 1 çuval
         var (purchaseQuantity, baseEquivalent) = OrderSuggestionCalculator.RoundToPurchaseUnit(
             definition, baseQuantity: 7.3m, purchaseUnitCode: "sack", minimumOrderQuantity: null);
 

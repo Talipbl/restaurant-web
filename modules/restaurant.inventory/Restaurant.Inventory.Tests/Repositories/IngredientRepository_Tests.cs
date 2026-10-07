@@ -9,7 +9,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.Repositories
 {
     /// <summary>
-    /// Ingredient artık bir IngredientDefinition'ın şubeye özel stok/maliyet kaydı.
+    /// Ingredient bir IngredientDefinition'ın şubeye özel stok/maliyet kaydıdır.
     /// İsim/kod/temel birim/birim dönüşümü ile ilgili senaryolar için bkz.
     /// IngredientDefinitionRepository_Tests.
     /// </summary>
@@ -370,7 +370,7 @@ namespace Restaurant.Inventory.Tests.Repositories
                 var ingredient = await _ingredientRepository.GetAsync(ingredientId);
                 var definition = await _definitionRepository.GetAsync(ingredient.IngredientDefinitionId);
 
-                // Add 2000g (2kg) - dönüşüm artık IngredientDefinition üzerinden yapılıyor
+                // Add 2000g (2kg) - dönüşüm IngredientDefinition üzerinden yapılır
                 var quantityInBase = definition.ConvertToBaseUnit(2000, "g");
                 ingredient.AdjustStock(quantityInBase, "Purchase");
                 await _ingredientRepository.UpdateAsync(ingredient);

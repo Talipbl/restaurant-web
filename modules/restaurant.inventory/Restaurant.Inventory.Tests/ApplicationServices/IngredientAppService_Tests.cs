@@ -45,9 +45,8 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
         _dataFilter = GetRequiredService<IDataFilter>();
         _stockVisibilityGuard = (FakeStockVisibilityGuard)GetRequiredService<IStockVisibilityGuard>();
 
-        // CreateAsync artık tenant'a ait TÜM OrganizationUnit'lar için stok kaydı açıyor (Faz B);
-        // bu yüzden testlerde gerçek bir OrganizationUnit satırı olması gerekiyor (eskiden
-        // rastgele bir Guid yeterliydi, çünkü OU varlığı hiç kontrol edilmiyordu).
+        // CreateAsync tenant'a ait TÜM OrganizationUnit'lar için stok kaydı açar; bu yüzden
+        // testlerde gerçek bir OrganizationUnit satırı olması gerekir.
         var defaultOu = CreateOrganizationUnitInstance("Test Branch", "1");
         _organizationUnitRepository.InsertAsync(defaultOu, autoSave: true).GetAwaiter().GetResult();
 
@@ -168,7 +167,7 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-179 kabul kriteri - IngredientDefinition üzerinde alerjen etiketleri/nutrisyon tanımlanabiliyor.</summary>
+    /// <summary>IngredientDefinition üzerinde alerjen etiketleri/nutrisyon tanımlanabiliyor.</summary>
     [Fact]
     public async Task Should_Create_Ingredient_With_Allergens_And_Nutrition()
     {
@@ -622,7 +621,7 @@ public class IngredientAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-77: RecipeItem.IngredientDefinitionId aslında IngredientDefinition.Id'ye işaret ediyor - bu
+    /// RecipeItem.IngredientDefinitionId IngredientDefinition.Id'ye işaret eder - bu
     /// tanımı kullanan aktif bir reçete varsa, o tanımın bu şubedeki stok kaydı (Ingredient)
     /// silinemez; aksi halde reçete daha sonra IngredientDefinitionNotFound ile açılamaz hale gelir.
     /// </summary>

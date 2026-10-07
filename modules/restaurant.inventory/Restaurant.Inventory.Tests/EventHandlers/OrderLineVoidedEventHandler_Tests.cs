@@ -20,7 +20,7 @@ namespace Restaurant.Inventory.Tests.EventHandlers;
 /// <summary>
 /// OrderLineVoidedEventHandler'ın İkram'da (Comp) no-op kaldığını, Zayi'de (Waste) ise daha önce
 /// (mutfağa gönderilirken) düşülen Sale hareketini TERS KAYIT ÇİFTİ ile telafi ettiğini doğrular
-/// (bkz. REST-137/193/194). Orijinal Sale kaydı hiçbir zaman mutasyona uğramaz - yalnızca YENİ
+/// Orijinal Sale kaydı hiçbir zaman mutasyona uğramaz - yalnızca YENİ
 /// kayıtlar eklenir.
 /// </summary>
 public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
@@ -189,7 +189,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-259/REST-260 - Inventory feature kapalıyken Zayi telafisi de ÇALIŞMAMALI
+    /// <summary>Inventory feature kapalıyken Zayi telafisi de ÇALIŞMAMALI
     /// (OrderLineFiredEventHandler_Tests.HandleEventAsync_Should_Not_Consume_Stock_When_Inventory_Feature_Disabled
     /// ile AYNI guard, ConsumeAsync değil doğrudan handler içinde kontrol edilir).</summary>
     [Fact]

@@ -6,10 +6,9 @@ using System.Threading.Tasks;
 namespace Restaurant.Inventory.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-264 - StockCountAppService artık koca (30 üyeli) IOrderAppService'i DEĞİL,
-    /// Shared'ın tek metotluk IOpenOrderCountProvider sözleşmesini enjekte ediyor; bu, eski
-    /// FakeOrderAppService'in (29 NotImplementedException stub'ı) YERİNİ alır - Inventory.Tests'in
-    /// "yalnızca Order.Contracts'a bağımlı" mimari sınırı burada da tek bir metotla korunur.
+    /// StockCountAppService koca IOrderAppService'i DEĞİL, Shared'ın tek metotluk
+    /// IOpenOrderCountProvider sözleşmesini kullanır; Inventory.Tests'in "yalnızca Order.Contracts'a
+    /// bağımlı" mimari sınırı tek bir metotla korunur.
     /// </summary>
     public class FakeOpenOrderCountProvider : IOpenOrderCountProvider
     {

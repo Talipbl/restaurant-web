@@ -63,8 +63,8 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Birim tüketimiyle birlikte kullanılan bütün reçete sürümlerini döner. REST-327'de
-        /// sipariş satırı eklenirken bu sonuç dondurulur; fire anında güncel reçete tekrar çözülmez.
+        /// Birim tüketimiyle birlikte kullanılan bütün reçete sürümlerini döner. Sipariş satırı
+        /// eklenirken bu sonuç dondurulur; fire anında güncel reçete tekrar çözülmez.
         /// </summary>
         public async Task<ProductConsumptionPlan> ResolvePlanAsync(ProductConsumptionRequest request)
         {
@@ -253,17 +253,14 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Bir reçetenin (numberOfUnits kadarının) malzeme ihtiyacını
-        /// accumulator'a ÖZYİNELEMELİ olarak ekler, IngredientDefinitionId bazında (henüz hiçbir
-        /// Ingredient stok kaydı oluşturulmaz - bkz. sınıf dokümanı). Phantom alt reçeteler kendi
-        /// bileşenlerine PATLATILIR; stoklanan alt reçeteler (referans verilen reçetenin KENDİ
-        /// OutputIngredientDefinitionId'si dolu) bileşenlerine DOKUNMAZ - yalnızca ara ürünün
-        /// kendi tanımı düşürülür.
+        /// Bir reçetenin (numberOfUnits kadarının) malzeme ihtiyacını accumulator'a ÖZYİNELEMELİ olarak,
+        /// IngredientDefinitionId bazında ekler; bu aşamada stok kaydı oluşturulmaz. Phantom alt reçete
+        /// bileşenlerine PATLATILIR; stoklanan alt reçetede (kendi OutputIngredientDefinitionId'si dolu)
+        /// yalnız ara ürünün tanımı düşer.
         ///
-        /// ancestorPath/depth, RecipeAppService.CalculateCostRecursiveAsync ile AYNI desendir -
-        /// Create/Update zaten dairesel/aşırı derin referansları yapısal olarak reddettiğinden
-        /// burası veri tutarsızlığına karşı SESSİZ bir son savunma hattıdır (satış akışını BLOKE
-        /// ETMEMELİ - bir üretim hatasında müşteri siparişi satış anında patlamamalı).
+        /// ancestorPath/depth, RecipeAppService.CalculateCostRecursiveAsync ile aynı desendir: dairesel
+        /// referansı Create/Update zaten reddeder; burası veri tutarsızlığına karşı SESSİZ son savunmadır
+        /// ve satışı patlatmaz.
         /// </summary>
         private async Task ExpandRecipeRequirementsAsync(
             Recipe recipe,

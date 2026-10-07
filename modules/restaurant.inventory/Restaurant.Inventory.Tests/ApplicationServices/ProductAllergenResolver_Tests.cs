@@ -11,8 +11,8 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-179 - ProductAllergenResolver'ın reçetesiz üründe "bilinmiyor" döndüğünü, Items'tan
-/// doğrudan türetim yaptığını, stoklanan alt reçetede RECURSE ETMEDEN (bkz. REST-174/202) doğrudan
+/// ProductAllergenResolver'ın reçetesiz üründe "bilinmiyor" döndüğünü, Items'tan
+/// doğrudan türetim yaptığını, stoklanan alt reçetede RECURSE ETMEDEN doğrudan
 /// hedef tanımdan okuduğunu ve elle eklenen (ProductOrganizationUnit) alerjenlerin türetilen
 /// "bilinmiyor" durumunda BİLE kaybolmadığını doğrular.
 /// </summary>

@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Mal kabul geçmişini ve REST-329 ile kutu otoritesine alınan oluşturma işlemini yayınlar.
+    /// Mal kabul geçmişini ve kutu otoritesindeki oluşturma işlemini yayınlar.
     /// Uygulama servisi yazmayı aynı transaction'da sync outbox'a kaydeder.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

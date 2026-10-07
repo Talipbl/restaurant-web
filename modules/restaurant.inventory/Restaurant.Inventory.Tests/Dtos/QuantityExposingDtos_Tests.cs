@@ -12,11 +12,10 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.Dtos
 {
     /// <summary>
-    /// bkz. REST-211 kabul kriteri - "pinning" testi: stok miktarı taşıyan DTO'ların alan adı+tipi
-    /// sabit bir listeye karşı doğrulanır. Biri değişirse veya yeni bir alan eklenirse bu test
-    /// KIRILIR ve geliştirici, yeni/değişen alanın da IStockVisibilityGuard üzerinden maskeleme
-    /// gerektirip gerektirmediğini BİLİNÇLİ olarak değerlendirmeye zorlanır - REST-211'den önce bu
-    /// beş+bir yüzeyin sessizce genişleyip yeni bir sızıntı açması mümkündü.
+    /// "Pinning" testi: stok miktarı taşıyan DTO'ların alan adı+tipi sabit bir listeye karşı
+    /// doğrulanır. Alan değişirse ya da eklenirse test KIRILIR ve geliştirici, alanın
+    /// IStockVisibilityGuard ile maskelenmesi gerekip gerekmediğine BİLİNÇLİ karar vermeye zorlanır;
+    /// yoksa yüzey sessizce genişleyip sızıntı açabilirdi.
     /// </summary>
     public class QuantityExposingDtos_Tests
     {

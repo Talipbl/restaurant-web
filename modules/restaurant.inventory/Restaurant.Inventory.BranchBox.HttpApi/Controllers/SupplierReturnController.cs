@@ -11,7 +11,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Tedarikçi iade geçmişini, özetleri ve REST-329 ile kutu otoritesine alınan iade
+    /// Tedarikçi iade geçmişini, özetleri ve kutu otoritesindeki iade
     /// oluşturmayı yayınlar. Yazma aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

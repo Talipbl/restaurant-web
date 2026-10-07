@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 namespace Restaurant.Inventory.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-211 - InventoryTestsModule.ConfigureAuthorization AddAlwaysAllowAuthorization()
-    /// cagirdigindan (bkz. REST-208), gercek StockVisibilityGuard'in "izinsiz" dali test host'unda
+    /// InventoryTestsModule.ConfigureAuthorization AddAlwaysAllowAuthorization()
+    /// cagirdigindan gercek StockVisibilityGuard'in "izinsiz" dali test host'unda
     /// hic tetiklenemez. Bu sahte, gercek izin sistemiyle ugrasmadan testlerin dogrudan
     /// "su OU su an gizli" senaryosunu kurmasini saglar.
     /// </summary>

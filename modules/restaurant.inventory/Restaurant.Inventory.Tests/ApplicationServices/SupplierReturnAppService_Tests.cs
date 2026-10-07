@@ -22,7 +22,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// SupplierReturnAppService (bkz. REST-196): tedarikçiye iade akışının GoodsReceipt'in tek adımlı
+/// SupplierReturnAppService: tedarikçiye iade akışının GoodsReceipt'in tek adımlı
 /// deseniyle (Draft/Approve yok) çalıştığını, kabul edilen miktarı aşamadığını, iade nedeninin
 /// zorunlu olduğunu ve en kritik noktayı - değerlemenin İADE ANINDAKİ ağırlıklı ortalama DEĞİL,
 /// malın KABUL EDİLDİĞİ fiyat üzerinden yapıldığını, Ingredient.UnitCost'un buna göre YENİDEN
@@ -212,7 +212,7 @@ public class SupplierReturnAppService_Tests : InventoryIntegrationTestBase
         return (goodsReceiptId, lineId, definitionId);
     }
 
-    /// <summary>CB-4d: kutunun onayladığı iade replay'de, bulut bakiyesi yetmese de kabul edilir.</summary>
+    /// <summary>Kutunun onayladığı iade replay'de, bulut bakiyesi yetmese de kabul edilir.</summary>
     [Fact]
     public async Task Should_Accept_Return_With_Insufficient_Stock_During_Replay()
     {
@@ -231,7 +231,7 @@ public class SupplierReturnAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>PB-7: replay dışında yetersiz stokta iade bugünkü gibi reddedilir.</summary>
+    /// <summary>Replay dışında yetersiz stokta iade reddedilir.</summary>
     [Fact]
     public async Task Should_Reject_Return_With_Insufficient_Stock_Outside_Replay()
     {

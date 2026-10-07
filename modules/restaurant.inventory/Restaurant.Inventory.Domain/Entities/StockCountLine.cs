@@ -25,7 +25,7 @@ namespace Restaurant.Inventory.Entities
         /// <summary>bkz. REST-212 - bu satırın fiilen SAYILDIĞI an. Null = hiç sayılmadı/geri alındı.</summary>
         public DateTime? CountedAt { get; private set; }
 
-        /// <summary>Oturum açılışında dondurulmuş birim maliyet (base unit başına) - bkz. sınıf XML doc'u, REST-212'de değişmedi.</summary>
+        /// <summary>Oturum açılışında dondurulmuş birim maliyet (base unit başına) - bkz. sınıf XML doc'u.</summary>
         public decimal UnitCostAtSnapshot { get; private set; }
 
         /// <summary>ActualQuantity - TheoreticalQuantity. Sayılmamış satır için null.</summary>

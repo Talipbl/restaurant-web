@@ -10,7 +10,7 @@ namespace Restaurant.Inventory.Tests.Repositories
 {
     /// <summary>
     /// IngredientDefinition, isim/kod/temel birim/birim dönüşümü gibi tenant geneli tanım
-    /// bilgilerini taşır (eskiden Ingredient üzerindeydi). Şubeye özel stok/maliyet
+    /// bilgilerini taşır. Şubeye özel stok/maliyet
     /// senaryoları için bkz. IngredientRepository_Tests.
     /// </summary>
     public class IngredientDefinitionRepository_Tests : InventoryIntegrationTestBase

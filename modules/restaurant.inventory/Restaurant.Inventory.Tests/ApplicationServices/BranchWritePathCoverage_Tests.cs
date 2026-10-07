@@ -10,14 +10,13 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-321, kabul kriteri 9 - <b>guard kullanmayan şube yazma yolu kalmadığının kapısı.</b>
+/// <b>Guard kullanmayan şube yazma yolu kalmadığının kapısı.</b>
 ///
 /// <para>
-/// Bu bir davranış testi değil, <b>sınıflandırma kapısıdır</b> (aynı desen:
-/// <c>BootstrapSectionRegistry_Tests.Every_entity_must_be_classified</c>). Sebebi, guard'ın
-/// unutulmasının SESSİZ olması: yeni bir belge metodunda guard yoksa hiçbir test kırılmaz,
-/// hata yalnızca sahada — aktif kutulu bir şubeye buluttan yazıldığında — ortaya çıkar.
-/// Burada yeni metot eklemek bir karar vermeyi zorunlu kılıyor.
+/// Davranış testi değil, <b>sınıflandırma kapısıdır</b> (aynı desen:
+/// <c>BootstrapSectionRegistry_Tests.Every_entity_must_be_classified</c>): guard'ın unutulması
+/// SESSİZDİR ve yalnız sahada, aktif kutulu şubeye buluttan yazılınca görünür. Yeni metot eklemek
+/// burada bir karar vermeyi zorunlu kılar.
 /// </para>
 ///
 /// <para>

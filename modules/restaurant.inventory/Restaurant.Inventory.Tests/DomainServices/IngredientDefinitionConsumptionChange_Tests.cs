@@ -12,10 +12,10 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-341 (spec 0003, CB-8) - replay koruması hammadde tanımında yalnız tüketim hesabını
-/// etkileyen değişikliğe (<see cref="IngredientDefinition.ConsumptionChangedAt"/>) bakar.
-/// <c>LastModificationTime</c> stok kartı her değiştiğinde ABP tarafından ilerletildiği için her satış
-/// "merkezde tanım değişti" görünüyor ve şubenin sonraki siparişi kalıcı reddediliyordu.
+/// Replay koruması hammadde tanımında yalnız tüketim hesabını etkileyen değişikliğe
+/// (<see cref="IngredientDefinition.ConsumptionChangedAt"/>) bakar. <c>LastModificationTime</c>'ı ABP
+/// stok kartı her değiştiğinde ilerletir; ona bakılsaydı her satış "merkezde tanım değişti" görünür
+/// ve şubenin sonraki siparişi kalıcı reddedilirdi.
 /// </summary>
 public class IngredientDefinitionConsumptionChange_Tests : InventoryIntegrationTestBase
 {

@@ -61,7 +61,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Bulut, kutunun verdiği bir stok kararını replay ediyor mu (spec 0003). Kutuda ve bulutun
+        /// Bulut, kutunun verdiği bir stok kararını replay ediyor mu. Kutuda ve bulutun
         /// kendi isteklerinde yanlıştır: <see cref="ReplayContext.Operation"/> yalnız doğrulanmış
         /// bulut replay yürütücüsünde açılır.
         /// </summary>
@@ -69,7 +69,7 @@ namespace Restaurant.Inventory.Services
 
         /// <summary>
         /// Stok eksiye düşebilir mi — kararın TEK yeri; ön kontrol yapan servisler de bunu çağırır.
-        /// Bulut replay'i sürerken her zaman evettir (bkz. REST-341, spec 0003): stok kararını
+        /// Bulut replay'i sürerken her zaman evettir: stok kararını
         /// satışı yapan kutu verdi; bulut kendi, belki ayrışmış bakiyesine bakıp fiziksel olarak
         /// gerçekleşmiş hareketi reddederse şubenin bütün senkron kuyruğu durur. Yalnız bu kural
         /// atlanır; şube dondurma, sahiplik ve iş günü kontrolleri yerinde kalır.
@@ -85,7 +85,7 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Replay'de bakiyenin karşılayamadığı tüketimi günlüğe yazar (spec 0003, CB-5). Eksik miktar,
+        /// Replay'de bakiyenin karşılayamadığı tüketimi günlüğe yazar. Eksik miktar,
         /// işlemden önceki bakiyenin karşılayamadığı kısımdır: bakiye 2, tüketim 5 → 3; bakiye zaten
         /// eksiyse tüketimin tamamı.
         /// </summary>
@@ -183,12 +183,8 @@ namespace Restaurant.Inventory.Services
         /// <summary>
         /// Stok düşümü (tüketim, fire, satış, mutfak gönderimi vb.)
         /// </summary>
-        /// <param name="ingredientId">Ingredient (stok) ID</param>
         /// <param name="quantity">Miktar (pozitif değer - düşüm için)</param>
-        /// <param name="unitCode">Birim kodu</param>
-        /// <param name="type">Transaction tipi</param>
         /// <param name="referenceNumber">Referans numara (örn: sipariş no)</param>
-        /// <param name="notes">Notlar</param>
         /// <param name="orderLineId"> Sipariş satırı ID'si (bkz. StockTransaction.OrderLineId) - sipariş dışı hareketlerde null</param>
         /// <param name="overrideAllowNegative"> Negatif stok izni geçersiz kılınır.</param>
         /// <returns>
@@ -231,10 +227,9 @@ namespace Restaurant.Inventory.Services
             }
             else
             {
-                // bkz. REST-321 - atlanabilen şey YALNIZCA stok dondurmadır. Geçiş kilidi ve
-                // şubenin sahipliği atlanamaz: sayım onayı da bir yazmadır ve cutover sırasında
-                // paketin kapsamadığı bir stok hareketi üretir, aktif kutulu şubede ise stoğu
-                // kutuyla ayrıştırırdı. Eskiden tek bayrak üçünü birden kapatıyordu.
+                // Atlanabilen şey YALNIZCA stok dondurmadır. Geçiş kilidi ve şubenin sahipliği
+                // atlanamaz: sayım onayı da bir yazmadır ve cutover sırasında paketin kapsamadığı
+                // bir stok hareketi üretir, aktif kutulu şubede ise stoğu kutuyla ayrıştırırdı.
                 await _branchOperationStateManager.EnsureBranchWritesAllowedAsync(ingredient.OrganizationUnitId);
             }
 
@@ -808,7 +803,7 @@ namespace Restaurant.Inventory.Services
         /// <summary>
         /// Şubenin stok kartını türetilmiş kimlikle (<see cref="IngredientStockCardId"/>) açar. Aynı
         /// kimlikte silinmiş bir kart varsa yenisi eklenmez, o kart canlandırılır; yoksa birincil
-        /// anahtar çakışırdı (bkz. REST-345). Tanımın varlığını çağıran doğrular.
+        /// anahtar çakışırdı. Tanımın varlığını çağıran doğrular.
         ///
         /// <para>
         /// Canlanan kartın bakiyesi, partileri, geçmişi ve ayarları korunur: hepsi bu karta bağlıdır,

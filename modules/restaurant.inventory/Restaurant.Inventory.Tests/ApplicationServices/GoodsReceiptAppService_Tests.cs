@@ -89,7 +89,7 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
 
     /// <summary>
     /// Base unit'i gram olan, alış birimi kilogram olan (1kg=1000g, otomatik hesaplanan standart
-    /// metrik dönüşüm) bir tanım - REST-159'un base-unit maliyet dönüşümü testleri için.
+    /// metrik dönüşüm) bir tanım - base-unit maliyet dönüşümü testleri için.
     /// </summary>
     private async Task<IngredientDefinition> CreateDefinitionWithKgPurchaseUnitOnGramBaseAsync(string name, string code)
     {

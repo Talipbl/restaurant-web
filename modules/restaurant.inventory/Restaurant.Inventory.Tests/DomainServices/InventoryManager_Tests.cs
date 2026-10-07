@@ -55,7 +55,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
         _branchOperationStateManager = GetRequiredService<BranchOperationStateManager>();
     }
 
-    /// <summary>Bir ingredient için, geçmişte belirli bir günde oluşmuş bir stok hareketi üretir (bkz. REST-161 testleri).</summary>
+    /// <summary>Bir ingredient için, geçmişte belirli bir günde oluşmuş bir stok hareketi üretir (tüketim hızı testleri için).</summary>
     private async Task SeedTransactionAsync(Ingredient ingredient, decimal quantity, StockTransactionType type, int daysAgo)
     {
         var transaction = new StockTransaction(
@@ -67,7 +67,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-76 eşzamanlılık testleri, entity'nin izlenen ConcurrencyStamp/OriginalValues'ını elle
+    /// Eşzamanlılık testleri, entity'nin izlenen ConcurrencyStamp/OriginalValues'ını elle
     /// bozabilmek için ambient Unit of Work'ün kullandığı gerçek InventoryDbContext'e erişmeli.
     /// </summary>
     private async Task<InventoryDbContext> GetDbContextAsync()
@@ -130,9 +130,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-197(1): Notes parametresi StockTransaction'a kalıcı olarak yazılmalı - önceden
-    /// yalnızca Ingredient.AdjustStock'un (kalıcı olmayan) reason argümanı olarak kullanılıp
-    /// atılıyordu, StockTransaction.Notes her zaman NULL kalıyordu.
+    /// Notes parametresi StockTransaction.Notes'a kalıcı olarak yazılmalı; yalnız
+    /// Ingredient.AdjustStock'un (kalıcı olmayan) reason argümanına gitmemeli.
     /// </summary>
     [Fact]
     public async Task Should_Persist_Notes_On_Both_Add_And_Consume()
@@ -177,7 +176,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-167/197(3): sayım onayı otoritedir, AllowNegativeStock ayarına tabi olamaz -
+    /// Sayım onayı otoritedir, AllowNegativeStock ayarına tabi olamaz -
     /// overrideAllowNegative:true, ayar kapalıyken (varsayılan) bile InsufficientStock
     /// fırlatılmasını engellemeli ve stoğun negatife düşmesine izin vermeli.
     /// </summary>
@@ -200,11 +199,9 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-197(3): overrideAllowNegative TRI-STATE'tir (bool? overrideAllowNegative), bool
-    /// DEĞİL - null iken ayardan okunur ama false/true verilirse ayarı TAMAMEN geçersiz kılar.
-    /// Burada AllowNegativeStock ayarı AÇIKKEN bile overrideAllowNegative:false ile tüketim
-    /// reddedilebilmeli - eski bool bypassStockSufficiencyCheck (yalnızca zorla-izin-ver) bunu
-    /// hiç ifade edemiyordu.
+    /// overrideAllowNegative TRI-STATE'tir (bool?): null iken ayardan okunur, false/true verilirse
+    /// ayarı TAMAMEN geçersiz kılar. AllowNegativeStock AÇIKKEN bile overrideAllowNegative:false ile
+    /// tüketim reddedilebilmeli.
     /// </summary>
     [Fact]
     public async Task Should_Override_To_Disallow_Negative_Stock_Even_When_Setting_Allows_It()
@@ -243,10 +240,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-197(3): AddStockAsync tarafında da aynı tri-state override desteklenmeli.
-    /// AllowNegativeStock ayarı AÇIK olsa dahi overrideAllowNegative:false, ayarı geçersiz kılıp
-    /// (stok hâlâ negatif kalacaksa) reddi zorlayabilmeli - eski bool bypassStockSufficiencyCheck
-    /// bu yönde (zorla-reddet) hiç kullanılamıyordu, yalnızca AddStockAsync'te hiç yoktu.
+    /// AddStockAsync de aynı tri-state override'ı destekler: AllowNegativeStock AÇIK olsa dahi
+    /// overrideAllowNegative:false, stok hâlâ negatif kalacaksa reddi zorlayabilmeli.
     /// </summary>
     [Fact]
     public async Task Should_Override_AllowNegative_On_AddStockAsync_Too()
@@ -288,8 +283,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-74: InventorySettings.AllowNegativeStock "true" iken ConsumeStockAsync artık
-    /// InsufficientStock fırlatmıyor, stok negatife düşebiliyor.
+    /// InventorySettings.AllowNegativeStock "true" iken ConsumeStockAsync InsufficientStock
+    /// fırlatmaz, stok negatife düşebilir.
     /// </summary>
     [Fact]
     public async Task Should_Allow_Negative_Stock_When_Setting_Enabled()
@@ -361,10 +356,8 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-197(2): unitCost, quantity ile AYNI unitCode'a göre verilir - "10 koli @ 250 TL/koli"
-    /// girildiğinde (1 koli = 25 kg), gerçek birim maliyet 250/25 = 10 TL/kg olmalı, 250 TL/kg
-    /// DEĞİL (eski hatalı davranış, unitCost'u hiç çevirmeden doğrudan base-unit-başına kabul
-    /// ederdi - dönüşüm katsayısı kadar yanlış sonuç verirdi).
+    /// unitCost, quantity ile AYNI unitCode'a göre verilir: "10 koli @ 250 TL/koli" girildiğinde
+    /// (1 koli = 25 kg) birim maliyet 250/25 = 10 TL/kg olmalı, 250 TL/kg DEĞİL.
     /// </summary>
     [Fact]
     public async Task Should_Convert_UnitCost_From_Purchase_Unit_To_Base_Unit_On_Purchase()
@@ -392,7 +385,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-159: negatif başlangıç stoğunda ağırlıklı ortalama formülü anlamsız bir maliyet
+    /// Negatif başlangıç stoğunda ağırlıklı ortalama formülü anlamsız bir maliyet
     /// üretebileceğinden (hatta negatif çıkabilir), bu durumda ortalama ALINMAZ - doğrudan yeni
     /// alış fiyatı maliyet kabul edilir.
     /// </summary>
@@ -472,7 +465,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
 
             await SeedTransactionAsync(ingredient, -100, StockTransactionType.Sale, daysAgo: 10);
             await SeedTransactionAsync(ingredient, -50, StockTransactionType.Waste, daysAgo: 5);
-            // Purchase ve Adjustment tüketim SAYILMAMALI (bkz. REST-161 - açık beyaz liste)
+            // Purchase ve Adjustment tüketim SAYILMAMALI (tüketim tipleri açık beyaz listedir)
             await SeedTransactionAsync(ingredient, 500, StockTransactionType.Purchase, daysAgo: 3);
             await SeedTransactionAsync(ingredient, -20, StockTransactionType.Adjustment, daysAgo: 2);
 
@@ -513,7 +506,7 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// KRİTİK REGRESYON (bkz. REST-161 açıklaması): Zayi yeniden sınıflandırması (REST-137)
+    /// KRİTİK: Zayi yeniden sınıflandırması
     /// append-only ters kayıt çifti oluşturur - aynı 250 birimlik tüketim için üç hareket:
     /// Sale -250 (orijinal), Sale +250 (ters kayıt), Waste -250 (yeniden sınıflandırma). Mutlak
     /// değer toplansaydı 750 çıkardı (gerçeğin 3 katı); işaretli toplam doğru sonucu (250) verir.

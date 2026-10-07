@@ -63,8 +63,8 @@ namespace Restaurant.Inventory.Entities
         /// <para>
         /// Replay koruması (<c>ReplayCatalogGuard</c>) buna bakar, <c>LastModificationTime</c>'a değil:
         /// ABP stok kartı her değiştiğinde bağlı tanımın değişiklik zamanını da ilerletir; her satış
-        /// "merkezde tanım değişti" görünür ve şubenin sonraki siparişi kalıcı reddedilirdi (bkz.
-        /// REST-341, spec 0003 CB-8). Ad, açıklama, alerjen gibi hesabı etkilemeyen değişiklikler bunu
+        /// "merkezde tanım değişti" görünür ve şubenin sonraki siparişi kalıcı reddedilirdi
+        /// (<c>docs/pitfalls.md</c> → "ABP çatısı"). Ad, açıklama, alerjen gibi hesabı etkilemeyen değişiklikler bunu
         /// ilerletmez.
         /// </para>
         /// </summary>

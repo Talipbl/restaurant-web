@@ -17,8 +17,8 @@ namespace Restaurant.Inventory;
     typeof(AbpDddApplicationModule),
     typeof(AbpIdentityDomainModule),
     typeof(AbpEventBusModule),
-    // StockCountAppService artık IOrderAppService yerine Shared sözleşmesini kullanır.
-    // Bu satır yalnızca OrderFeatures.GroupName sabiti için kalır; bu tur kapsam dışı bırakıldı.
+    // Order.Contracts yalnız OrderFeatures.GroupName sabiti için referanslanır; açık adisyon sayısı
+    // Shared'ın IOpenOrderCountProvider sözleşmesinden okunur.
     typeof(OrderApplicationContractsModule)
 )]
 public class InventoryApplicationModule : AbpModule

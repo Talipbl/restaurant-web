@@ -260,7 +260,7 @@ public static class InventoryDbContextModelCreatingExtensions
                 .HasForeignKey(x => x.IngredientId)
                 .OnDelete(DeleteBehavior.Restrict); // Ingredient silinirse transaction silinmesin
 
-            // StockTransaction -> StockBatch (many-to-one, bkz. REST-176) - batch silinmez ama
+            // StockTransaction -> StockBatch (many-to-one) - batch silinmez ama
             // yine de Restrict, StockTransaction gibi geçmişe dönük kayıtlar hiçbir zaman cascade
             // ile silinmemeli.
             b.HasOne<StockBatch>()
@@ -276,8 +276,7 @@ public static class InventoryDbContextModelCreatingExtensions
             b.HasIndex(x => x.IngredientId)
                 .HasDatabaseName("IX_StockTransactions_IngredientId");
 
-            // Bir sipariş satırına ait tüm hareketleri bulmak için (bkz. REST-137 - Comp/Waste
-            // reversal handler'ları)
+            // Bir sipariş satırına ait tüm hareketleri bulmak için (Comp/Waste ters kayıt handler'ları)
             b.HasIndex(x => x.OrderLineId)
                 .HasDatabaseName("IX_StockTransactions_OrderLineId");
 
@@ -1172,16 +1171,11 @@ public static class InventoryDbContextModelCreatingExtensions
              * RELATIONSHIPS
              * ======================================== */
 
-            // RecipeId'ye KASITLI OLARAK DB-seviyesi FK YOK: Recipe, Recipe modülüne ait ve
-            // InventoryDbContext'in KENDİ modeli (bkz. bu dosyanın ConfigureInventory'si) yalnızca
-            // production'da WebDbContext üzerinden Recipe'nin de dahil olduğu BİRLEŞİK modelle bir
-            // araya geliyor - ama test modülleri (RecipeTestsModule/InventoryTestsModule) InventoryDbContext'i
-            // TEK BAŞINA (Recipe'nin kendi ConfigureByConvention/owned-collection config'i UYGULANMADAN)
-            // örnekleyip tablo oluşturduğundan, burada bir HasOne&lt;Recipe&gt;() ekleyip Recipe'yi
-            // örtük/eksik biçimde modele dahil etmek EF'in modeli doğrulayamamasına (ExtraPropertyDictionary
-            // için PK bulunamıyor) yol açar. Referans bütünlüğü bu yüzden yalnızca Application katmanında
-            // (ProductionOrderAppService, _recipeRepository.GetAsync ile) sağlanıyor - RecipeSubRecipe.SubRecipeId
-            // (Recipe modülü İÇİNDE, cross-context olmayan) ile KARIŞTIRILMAMALI.
+            // RecipeId'ye KASITLI OLARAK DB-seviyesi FK YOK: Recipe başka modülün tipidir ve iki model
+            // yalnız production'daki WebDbContext'te birleşir. Test modülleri InventoryDbContext'i TEK
+            // BAŞINA kurduğu için HasOne<Recipe>() Recipe'yi eksik yapılandırmayla modele sokar ve EF
+            // modeli doğrulayamaz (ExtraPropertyDictionary için PK bulunamaz). Referans bütünlüğünü
+            // ProductionOrderAppService (_recipeRepository.GetAsync) sağlar.
             b.HasOne<IngredientDefinition>()
                 .WithMany()
                 .HasForeignKey(x => x.OutputIngredientDefinitionId)

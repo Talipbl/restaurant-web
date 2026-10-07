@@ -230,7 +230,7 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-4c) - gönderimi kutu kendi bakiyesiyle onayladı; bulut replay'de
+    /// Gönderimi kutu kendi bakiyesiyle onayladı; bulut replay'de
     /// kendi (ayrışmış) bakiyesi yetmese de gönderimi kabul eder, kaynak eksiye düşer.
     /// </summary>
     [Fact]
@@ -308,7 +308,7 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
     [Fact]
     public async Task Should_Not_Create_Duplicate_Ingredient_At_Destination_When_Already_Exists()
     {
-        // OU filtresi regresyon testi (bkz. REST-172 madde 1): hedef şubede tanım için zaten bir
+        // OU filtresi testi: hedef şubede tanım için zaten bir
         // Ingredient kaydı varsa, GetOrCreateIngredientAsync(definitionId, destinationOuId) global
         // OU filtresine takılıp onu BULAMAYIP yeni bir kayıt açmaya kalkarsa, IX_Ingredients_
         // IngredientDefinitionId_OrganizationUnitId unique index'i duplicate key hatası fırlatır.
@@ -457,7 +457,7 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-176 kabul kriteri: "transferde parti hedef şubeye taşınır."</summary>
+    /// <summary>Transferde parti hedef şubeye taşınır.</summary>
     [Fact]
     public async Task Should_Carry_Batch_Identity_To_Destination_On_Full_Receive()
     {

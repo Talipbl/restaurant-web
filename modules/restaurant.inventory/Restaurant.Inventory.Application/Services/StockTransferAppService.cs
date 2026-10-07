@@ -191,7 +191,7 @@ namespace Restaurant.Inventory.Services
 
                 // Önce tüm satırların stoğu yeterli mi kontrol edilir; yetersizse hiçbir hareket oluşmaz
                 // ve belge Taslak'ta kalır. Transfer eksi stok ayarına bakmaz, kontrol her zaman yapılır;
-                // tek istisna bulut replay'i: gönderimi kutu kendi bakiyesiyle onayladı (spec 0003, CB-4c).
+                // tek istisna bulut replay'i: gönderimi kutu kendi bakiyesiyle onayladı.
                 var availability = InventoryManager.IsReplayingBranchDecision
                     ? new Dictionary<Guid, StockAvailabilityResult>()
                     : await _inventoryManager.CheckStockAvailabilityAsync(requirements);

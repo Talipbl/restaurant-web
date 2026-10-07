@@ -23,10 +23,9 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.EventHandlers;
 
 /// <summary>
-/// OrderLineFiredEventHandler'ın reçete bazlı stok düşümünü (REST-104/134/135/136) ve satır
-/// bazlı iz sürülebilirliğini (StockTransaction.OrderLineId - REST-135/195) doğrular. Ayrı bir
-/// idempotency tablosu artık yok (bkz. sınıf üstü açıklama, OrderLineFiredEventHandler) - senkron
-/// (onUnitOfWorkComplete:false) çağrı deseninde yeniden teslimat söz konusu değil.
+/// OrderLineFiredEventHandler'ın reçete bazlı stok düşümünü ve satır bazlı iz sürülebilirliğini
+/// (StockTransaction.OrderLineId) doğrular. Ayrı bir idempotency tablosu yoktur (bkz.
+/// OrderLineFiredEventHandler): senkron (onUnitOfWorkComplete:false) çağrıda yeniden teslimat olmaz.
 /// </summary>
 public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
 {
@@ -103,12 +102,10 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-201: ProductConsumptionResolver artık gerçek bir Product satırı üzerinden
-    /// StockMode okuyor - eskiden testler productId'yi opak bir Guid olarak kullanıp hiç Product
-    /// satırı oluşturmuyordu, bu artık EntityNotFoundException'a yol açar. Varsayılan StockMode
-    /// (Recipe) - reçete bazlı testlerin çoğu bunu kullanır.
+    /// ProductConsumptionResolver StockMode'u gerçek bir ürün satırından okur; opak bir Guid
+    /// EntityNotFoundException verir. Varsayılan StockMode Recipe'dir. Product fiyatsız şemsiye
+    /// kayıttır, StockMode/Price varsayılan ProductVariant'tadır; dönen Guid o varyantın Id'sidir.
     /// </summary>
-    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; StockMode/Price artık varsayılan ProductVariant'ta - dönen Guid, o varyantın Id'sidir.</summary>
     private async Task<Guid> CreateProductAsync()
     {
         var product = new Product(
@@ -199,7 +196,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-259/REST-260 - Inventory feature kapalıyken Order'ın olay dinleyicisi
+    /// <summary>Inventory feature kapalıyken Order'ın olay dinleyicisi
     /// sessizce çalışmaya devam ETMEMELİ (bkz. OrderLineStockConsumptionService.ConsumeAsync guard'ı).</summary>
     [Fact]
     public async Task HandleEventAsync_Should_Not_Consume_Stock_When_Inventory_Feature_Disabled()
@@ -294,7 +291,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     /// <summary>
     /// Ön kontrol TÜM satırların toplam ihtiyacına göre TEK seferde yapılsa da, gerçek düşüm
     /// SATIR BAZINDA ayrı StockTransaction kayıtları üretmeli - her biri kendi OrderLineId'sini
-    /// taşımalı (bkz. REST-135/195). Aynı malzemeyi kullanan iki satır, TEK birleşik kayıt yerine
+    /// taşımalı. Aynı malzemeyi kullanan iki satır, TEK birleşik kayıt yerine
     /// İKİ ayrı kayıt bırakmalı.
     /// </summary>
     [Fact]
@@ -456,7 +453,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-6) - kutu satırı eklerken planı dondurur ve komuta ekler; merkez
+    /// Kutu satırı eklerken planı dondurur ve komuta ekler; merkez
     /// reçeteyi sonra değiştirir; bulut replay'de reçeteyi yeniden çözmez, kutunun planını kullanır.
     /// </summary>
     [Fact]
@@ -521,8 +518,8 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-6b) - güncellenmemiş kutunun komutu eklenti taşımaz; replay
-    /// reddedilmez, plan bugünkü gibi bulutun o anki reçetesiyle çözülür.
+    /// Güncellenmemiş kutunun komutu eklenti taşımaz; replay reddedilmez, plan bulutun o anki
+    /// reçetesiyle çözülür.
     /// </summary>
     [Fact]
     public async Task Replay_Without_A_Carried_Plan_Should_Resolve_The_Current_Recipe()
@@ -603,7 +600,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// Plan artık kutudan geliyor; eksi miktarlı (stoğu "satış" adı altında artıracak) ya da birimi boş
+    /// Plan kutudan gelir; eksi miktarlı (stoğu "satış" adı altında artıracak) ya da birimi boş
     /// bir plan replay'de kabul edilmez.
     /// </summary>
     [Theory]
@@ -695,7 +692,7 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
             await _recipeRepository.InsertAsync(sauceRecipe, autoSave: true);
 
             // Pizza reçetesi: pizza başına yarım sos partisi (phantom - sauceRecipe'nin
-            // OutputIngredientDefinitionId'si yok, bileşenine patlar - bkz. REST-202).
+            // OutputIngredientDefinitionId'si yok, bileşenine patlar).
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
             pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 0.5m);
             await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
@@ -729,11 +726,11 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
             var tomatoDefinition = await CreateDefinitionAsync();
             await CreateStockAsync(tomatoDefinition.Id, branchId, initialStock: 100);
 
-            // Ara ürünün kendi stok kartı (bkz. REST-175 - üretim emriyle doldurulacak, burada elle).
+            // Ara ürünün kendi stok kartı (sahada üretim emri doldurur, burada elle).
             var sauceIntermediateDefinition = await CreateDefinitionAsync();
             await CreateStockAsync(sauceIntermediateDefinition.Id, branchId, initialStock: 50);
 
-            // bkz. REST-202: stoklanan alt reçete artık ayrı bir sauceProductId taşımaz - reçetenin
+            // Stoklanan alt reçete ayrı bir sauceProductId taşımaz - reçetenin
             // ÇIKTISI doğrudan ara ürün tanımıdır (OutputProductId ile aynı anda dolu olamaz).
             var sauceRecipe = new Recipe(Guid.NewGuid(), outputProductVariantId: null, portionSize: 1, portionUnit: "kg");
             sauceRecipe.AddItem(tomatoDefinition.Id, 2m, "kg");
@@ -1106,9 +1103,8 @@ public class OrderLineFiredEventHandler_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-7) - kutunun katalog kopyasında stoğa doğrudan bağlı varyantın
-    /// stok kalemi boş gelebiliyordu; tüketim sunucu hatasıyla (null.Value) çöküyordu. Boş bağlantı
-    /// anlaşılır bir iş hatası vermeli.
+    /// Kutunun katalog kopyasında stoğa doğrudan bağlı varyantın stok kalemi boş gelebilir; boş
+    /// bağlantı sunucu hatası (null.Value) değil, anlaşılır bir iş hatası vermeli.
     /// </summary>
     [Fact]
     public async Task HandleEventAsync_Should_Return_Business_Error_When_DirectStockLink_Has_No_Stock_Item()

@@ -56,9 +56,9 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-170 kabul kriteri: serbest tek yönlü bir Transfer fişi StockTransactionAppService
+    /// Serbest tek yönlü bir Transfer fişi StockTransactionAppService
     /// üzerinden kesilemez - karşı taraf hareketsiz kalan bir çıkış/giriş oluşurdu. Transfer
-    /// hareketleri yalnızca StockTransferAppService (bkz. REST-172) üzerinden, birbirine belge/
+    /// hareketleri yalnızca StockTransferAppService üzerinden, birbirine belge/
     /// transfer numarasıyla bağlı ÇİFT hareket olarak oluşur (bkz. StockTransferAppService_Tests).
     /// </summary>
     [Fact]
@@ -115,7 +115,7 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-341 (spec 0003, CB-4b) - kutunun onayladığı fire replay'de, bulutun bakiyesi
+    /// Kutunun onayladığı fire replay'de, bulutun bakiyesi
     /// yetmese de kabul edilir; bakiye eksiye düşer. Eksi stok ayarı kapalı.
     /// </summary>
     [Fact]

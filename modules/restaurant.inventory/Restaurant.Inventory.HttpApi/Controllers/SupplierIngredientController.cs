@@ -66,7 +66,7 @@ namespace Restaurant.Inventory.Controllers
         }
 
         /// <summary>
-        /// Belirtilen tedarikçi ve malzeme tanımı ikilisi için geçerli güncel fiyatı getirir (satınalma sipariş satırı önerisi için, bkz. REST-154).
+        /// Belirtilen tedarikçi ve malzeme tanımı ikilisi için geçerli güncel fiyatı getirir (satınalma sipariş satırı önerisi için).
         /// </summary>
         [HttpGet("current")]
         public async Task<SupplierIngredientDto?> GetCurrentPriceAsync(

@@ -176,8 +176,7 @@ public class PurchaseOrderAppService_Tests : InventoryIntegrationTestBase
             var afterSecond = await _purchaseOrderAppService.AddLineAsync(order.Id, NewLine(definition.Id, 1, 10.005m, 0));
 
             // Toplam, satır bazında yuvarlanmış değerlerin toplamı olmalı: 30.02 + 10.01 = 40.03
-            // (ham toplamın yuvarlanması 3*10.005 + 1*10.005 = 40.02 verirdi - REST-152'nin
-            // yasakladığı tam olarak bu).
+            // (ham toplamı yuvarlamak 3*10.005 + 1*10.005 = 40.02 verirdi; kural satır bazında yuvarlamaktır).
             afterSecond.TotalNetAmount.ShouldBe(40.03m);
         });
     }
