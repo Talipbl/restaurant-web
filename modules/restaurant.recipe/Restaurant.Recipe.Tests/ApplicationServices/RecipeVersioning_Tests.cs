@@ -18,9 +18,9 @@ using Xunit;
 namespace Restaurant.Recipes.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-177 - reçete versiyonlama: versiyon üretim tetikleyicisi, boşluksuz/çakışmasız
-/// versiyon aralıkları, GetVersionAtDateAsync/CompareVersionsAsync doğruluğu ve REST-202'nin
-/// tek-aktif-reçete kuralının (her iki çıktı türü için) versiyonlama sonrası bozulmadığı.
+/// Reçete versiyonlama: versiyon üretim tetikleyicisi, boşluksuz/çakışmasız versiyon aralıkları,
+/// GetVersionAtDateAsync/CompareVersionsAsync doğruluğu ve tek-aktif-reçete kuralının (her iki
+/// çıktı türü için) versiyonlama sonrası bozulmadığı.
 /// </summary>
 public class RecipeVersioning_Tests : RecipeIntegrationTestBase
 {
@@ -522,7 +522,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
     #region REST-202 regresyonu: versiyonlama sonrası tek aktif reçete kuralı bozulmamalı
 
     /// <summary>
-    /// bkz. REST-202 notu (REST-177'yi bloke eden açıklama): ProductConsumptionResolver.
+    /// ProductConsumptionResolver.
     /// FindApplicableRecipeAsync `OutputProductVariantId == productId &amp;&amp; IsActive` filtresiyle aday
     /// çekip FirstOrDefault alıyor - versiyonlama Recipe.Id'yi hiç değiştirmediği (RecipeVersion
     /// AYRI bir aggregate) sürece bu sorgu her zaman tek bir satır bulmalı.
@@ -572,7 +572,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
         });
     }
 
-    /// <summary>Aynı regresyon, REST-202'nin ikinci çıktı türü (ara ürün) için.</summary>
+    /// <summary>Aynı kural, ikinci çıktı türü (ara ürün) için.</summary>
     [Fact]
     public async Task Should_Keep_Single_Active_Recipe_Row_Per_IntermediateIngredient_Across_Multiple_Structural_Updates()
     {
@@ -627,7 +627,7 @@ public class RecipeVersioning_Tests : RecipeIntegrationTestBase
         return await _categoryRepository.InsertAsync(category, autoSave: true);
     }
 
-    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; dönen ProductVariant, Recipe.OutputProductVariantId'nin referans aldığı asıl birim.</summary>
+    /// <summary>Product fiyatsız şemsiye kayıttır; dönen ProductVariant, Recipe.OutputProductVariantId'nin referans aldığı asıl birimdir.</summary>
     private async Task<ProductVariant> CreateTestProductAsync(string name = "Test Product", string code = null)
     {
         var category = await CreateTestCategoryAsync();

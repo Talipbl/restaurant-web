@@ -15,9 +15,9 @@ namespace Restaurant.Recipes
     {
         /// <summary>
         /// Reçetenin çıktısı satılan bir menü öğesiyse (Product modülünden referans) o ürünün
-        /// SATILABİLİR BİRİMİ, yani ProductVariant (bkz. REST-203 - Product artık şemsiye katalog,
-        /// gerçek fiyat/stok/reçete bağlantısı varyant seviyesinde). bkz. REST-202 -
-        /// OutputIngredientDefinitionId ile en fazla biri dolu olabilir; ikisi de null ise bu
+        /// SATILABİLİR BİRİMİ, yani ProductVariant (Product şemsiye katalog kaydıdır, fiyat/stok/reçete
+        /// bağlantısı varyant seviyesindedir). OutputIngredientDefinitionId ile en fazla biri dolu
+        /// olabilir; ikisi de null ise bu
         /// reçete phantom bir demettir, yalnızca başka bir reçetede alt reçete olarak
         /// kullanılabilir (üretilebilir/satılabilir DEĞİLDİR).
         /// </summary>
@@ -49,9 +49,7 @@ namespace Restaurant.Recipes
         public bool IsActive { get; private set; }
 
         /// <summary>
-        /// Bu reçete başka reçete(ler)i alt bileşen olarak kullanıyor mu? (bkz. REST-174 - eski
-        /// implementasyon bir JSON string alanı üzerinden çalışıyordu ve "Subrecipes is null"
-        /// kontrolü girdiden bağımsız her zaman false dönüyordu; artık gerçek bir koleksiyon.)
+        /// Bu reçete başka reçete(ler)i alt bileşen olarak kullanıyor mu?
         /// </summary>
         public bool IsSubRecipe => SubRecipes.Any();
 
@@ -79,11 +77,11 @@ namespace Restaurant.Recipes
         public IReadOnlyList<Guid> OrganizationUnitIds => OrganizationUnits.Select(x => x.OrganizationUnitId).ToList();
 
         /// <summary>
-        /// Reçetenin çıktısı stoklanan bir ara ürünse (bkz. REST-175 - Üretim/Prep hareketi) hangi
+        /// Reçetenin çıktısı stoklanan bir ara ürünse (üretim emriyle) hangi
         /// Inventory.IngredientDefinition'a stok olarak girer. Doluysa bu reçete üretim emrine konu
         /// olabilir VE başka bir reçetede alt reçete olarak kullanıldığında "stoklanan" sayılır -
-        /// ayrım artık ayrı bir bayrakla değil, bu alanın dolu olup olmamasından TÜRETİLİR (bkz.
-        /// REST-202). OutputProductVariantId ile en fazla biri dolu olabilir (bkz. AssertSingleOutput).
+        /// ayrım ayrı bir bayrakla değil, bu alanın dolu olup olmamasından TÜRETİLİR.
+        /// OutputProductVariantId ile en fazla biri dolu olabilir (bkz. AssertSingleOutput).
         /// Tanımın var olup olmadığı ve birim uyumu (PortionUnit, bu tanımın GetRecipeUnits()
         /// listesinde olmalı) cross-module olduğundan Application katmanında doğrulanır, burada
         /// yalnızca opak bir Guid olarak tutulur.
@@ -289,11 +287,11 @@ namespace Restaurant.Recipes
         }
 
         /// <summary>
-        /// Reçeteye alt reçete bağlantısı ekler (bkz. REST-174). Kendine referans (doğrudan
+        /// Reçeteye alt reçete bağlantısı ekler. Kendine referans (doğrudan
         /// döngü) ve içindeki tekrarlar burada ANINDA reddedilir; TRANSİTİF döngüler (A -> B ->
         /// A) başka reçetelerin verisine ihtiyaç duyduğundan burada DEĞİL, RecipeAppService'te
         /// (repository erişimi olan katman) tespit edilir.
-        /// Phantom/stoklanan ayrımı artık burada bir bayrakla belirtilmez (bkz. REST-202) - alt
+        /// Phantom/stoklanan ayrımı burada bir bayrakla belirtilmez - alt
         /// reçetenin KENDİ OutputIngredientDefinitionId'sinden türetilir; quantity her zaman alt
         /// reçetenin KENDİ PortionUnit'i cinsindendir.
         /// </summary>

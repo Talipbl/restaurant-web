@@ -229,9 +229,8 @@ public class RecalculateRecipeCostsJob_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-178 kabul kriteri - tenant geneli bir reçete silindiğinde, o reçeteden GERÇEKTEN
-    /// maliyet almış TÜM şubeler (birden fazla olsa bile) doğru temizlenir. Eski davranışta
-    /// (IsTenantWide dallanması) bu senaryoda HİÇBİR şube temizlenmiyordu - bu testin regresyonu.
+    /// Tenant geneli bir reçete silindiğinde, o reçeteden GERÇEKTEN maliyet almış TÜM şubeler
+    /// (birden fazla olsa bile) temizlenir.
     /// </summary>
     [Fact]
     public async Task Should_Clear_Cost_On_All_Branches_When_TenantWide_Recipe_Is_Deleted()

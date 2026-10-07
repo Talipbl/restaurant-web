@@ -34,7 +34,7 @@ namespace Restaurant.Recipes.Dtos
 
         public List<RecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
-        /// <summary>bkz. REST-175/REST-202 - null ise bu reçete üretim emrine konu olamaz / stoklanan alt reçete olarak kullanılamaz. OutputProductVariantId ile en fazla biri dolu olabilir.</summary>
+        /// <summary>Null ise bu reçete üretim emrine konu olamaz / stoklanan alt reçete olarak kullanılamaz. OutputProductVariantId ile en fazla biri dolu olabilir.</summary>
         public Guid? OutputIngredientDefinitionId { get; set; }
 
         /// <summary>Cross-module (Inventory) - OutputIngredientDefinitionId doluysa tanımın adı.</summary>

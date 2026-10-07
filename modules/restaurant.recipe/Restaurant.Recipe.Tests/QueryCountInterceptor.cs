@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace Restaurant.Recipes.Tests;
 
 /// <summary>
-/// REST-75: N+1 regresyon testleri için - bu bağlantıya bağlı DbContext'lerin çalıştırdığı
+/// N+1 testleri için - bu bağlantıya bağlı DbContext'lerin çalıştırdığı
 /// SELECT sorgusu sayısını sayar. Birden fazla DbContext (Recipe/Product/Inventory/Shared)
 /// aynı paylaşılan SQLite bağlantısını kullandığından, tek bir örnek TÜM modüllerdeki sorguları
 /// toplu olarak sayabilmek için hepsine AddInterceptors ile eklenir.

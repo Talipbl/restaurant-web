@@ -33,7 +33,7 @@ namespace Restaurant.Recipes.Dtos
         public List<CreateRecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
         /// <summary>
-        /// bkz. REST-175/REST-202: bu reçete üretildiğinde stoğa girecek Inventory.IngredientDefinition.
+        /// Bu reçete üretildiğinde stoğa girecek Inventory.IngredientDefinition.
         /// OutputProductVariantId ile en fazla biri dolu olabilir. Yalnızca bu reçete başka bir reçetede
         /// stoklanan alt reçete olarak kullanılacaksa veya doğrudan üretim emrine konu olacaksa
         /// gereklidir; diğer durumlarda null bırakılabilir.

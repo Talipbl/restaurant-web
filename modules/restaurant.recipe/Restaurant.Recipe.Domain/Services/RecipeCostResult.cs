@@ -7,7 +7,7 @@ namespace Restaurant.Recipes.Services
     /// </summary>
     public class RecipeCostResult
     {
-        /// <summary>Items + SubRecipeCosts toplamı (bkz. REST-174 - RecipeAppService.CalculateCostRecursiveAsync).</summary>
+        /// <summary>Items + SubRecipeCosts toplamı (bkz. RecipeAppService.CalculateCostRecursiveAsync).</summary>
         public decimal TotalCost { get; set; }
         public decimal CostPerPortion { get; set; }
         public string Currency { get; set; }

@@ -36,7 +36,7 @@ namespace Restaurant.Recipes.Services
 
         public override async Task ExecuteAsync(RecalculateIngredientAllergenInfoJobArgs args)
         {
-            // bkz. RecalculateRecipeCostsJob İLE AYNI gerekçe (REST-262) - sessizce atla.
+            // bkz. RecalculateRecipeCostsJob İLE AYNI gerekçe - sessizce atla.
             if (!await _featureChecker.IsEnabledAsync(RecipeFeatures.GroupName))
             {
                 return;

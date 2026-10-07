@@ -36,7 +36,7 @@ namespace Restaurant.Recipes.Repositories
 
         /// <summary>
         /// Verilen reçeteyi alt reçete olarak kullanan reçeteleri getirir - bir reçete silinmeden
-        /// önce referans bütünlüğü kontrolü için (bkz. REST-174, GoodsReceiptLine ile aynı gerekçe).
+        /// önce referans bütünlüğü kontrolü için (GoodsReceiptLine ile aynı gerekçe).
         /// </summary>
         Task<List<Recipe>> GetListBySubRecipeIdAsync(
             Guid subRecipeId,

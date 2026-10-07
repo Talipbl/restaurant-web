@@ -22,7 +22,7 @@ public static class RecipeErrorCodes
     public const string RecipeUsedAsSubRecipe = "Recipe:RecipeUsedAsSubRecipe";
 
     /* ========================================
-     * OUTPUT POLYMORPHISM (REST-202 - reçete çıktısı: Product / IngredientDefinition / hiçbiri)
+     * OUTPUT POLYMORPHISM (reçete çıktısı: Product / IngredientDefinition / hiçbiri)
      * ======================================== */
     public const string OutputIngredientDefinitionNotFound = "Recipe:OutputIngredientDefinitionNotFound";
     public const string OutputUnitIncompatible = "Recipe:OutputUnitIncompatible";

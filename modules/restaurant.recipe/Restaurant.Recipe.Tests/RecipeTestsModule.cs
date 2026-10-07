@@ -32,8 +32,8 @@ namespace Restaurant.Recipes.Tests;
 /// ProductEntityFrameworkCoreModule'e (ve onun transitif bağımlılığı olan
 /// InventoryEntityFrameworkCoreModule'e) DependsOn eklendi - böylece bu modüllerin
 /// gerçek AppService/repository davranışları izole modül testinde çalıştırılabiliyor.
-/// SharedEntityFrameworkCoreModule ise RecipeAppService'in artık kullandığı
-/// IRepository&lt;OrganizationUnit, Guid&gt; için gerekli (bkz. Faz C, Inventory.Tests'teki aynı desen).
+/// SharedEntityFrameworkCoreModule ise RecipeAppService'in kullandığı
+/// IRepository&lt;OrganizationUnit, Guid&gt; için gerekli (Inventory.Tests'teki aynı desen).
 /// </summary>
 [DependsOn(
     typeof(RecipeApplicationModule),

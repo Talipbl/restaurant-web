@@ -54,7 +54,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         _dataFilter = GetRequiredService<IDataFilter>();
         _queryCounter = GetRequiredService<QueryCountInterceptor>();
 
-        // CreateAsync artık (ApplyToAllOrganizationUnits=false iken) bir OU seçili olmasını VE bu
+        // CreateAsync (ApplyToAllOrganizationUnits=false iken) bir OU seçili olmasını VE bu
         // OU'nun gerçekten var olmasını zorunlu kılıyor (bkz. ValidateRecipeScopeAsync); rastgele
         // bir Guid yeterli değil, OrganizationUnit tablosunda gerçekten kayıtlı olmalı. OU
         // izolasyonunu özel olarak test etmeyen testler için varsayılan bir şube burada oluşturulup
@@ -148,8 +148,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// Madde 1: Reçete oluşturma yalnızca IngredientDefinition üzerinden yapısal doğrulama
-    /// yapar, şube stok kaydının aktif/pasif durumuna bakmaz - bu artık yalnızca maliyet
+    /// Reçete oluşturma yalnızca IngredientDefinition üzerinden yapısal doğrulama
+    /// yapar, şube stok kaydının aktif/pasif durumuna bakmaz - bu yalnızca maliyet
     /// hesaplanırken (CalculateCostAsync) kontrol edilir.
     /// </summary>
     [Fact]
@@ -281,7 +281,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// Madde 1: Reçete oluşturma artık Product.Cost'u OTOMATİK güncellemiyor - maliyet
+    /// Reçete oluşturma Product.Cost'u OTOMATİK güncellemez - maliyet
     /// hesaplama/senkronizasyon açıkça CalculateCostAsync/UpdateProductCostFromRecipeAsync
     /// ile tetiklenmeli (bkz. Should_Update_Product_Cost_From_Recipe_Endpoint).
     /// </summary>
@@ -395,8 +395,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-75: GetListAsync artık her reçete için ayrı ayrı Product/IngredientDefinition/
-    /// OrganizationUnit/ProductOrganizationUnit sorgusu atmıyor - sayfa başına sorgu sayısı
+    /// GetListAsync her reçete için ayrı ayrı Product/IngredientDefinition/
+    /// OrganizationUnit/ProductOrganizationUnit sorgusu atmaz (N+1 yok) - sayfa başına sorgu sayısı
     /// reçete sayısından bağımsız (sabit) olmalı.
     /// </summary>
     [Fact]
@@ -433,8 +433,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     #region Update
 
     /// <summary>
-    /// Madde 1: Reçete güncelleme de tıpkı oluşturma gibi artık Product.Cost'u otomatik
-    /// hesaplamıyor/güncellemiyor - bkz. Should_Not_Update_Product_Cost_When_Creating_Recipe.
+    /// Reçete güncelleme de tıpkı oluşturma gibi Product.Cost'u otomatik
+    /// hesaplamaz/güncellemez - bkz. Should_Not_Update_Product_Cost_When_Creating_Recipe.
     /// </summary>
     [Fact]
     public async Task Should_Update_Recipe_Fields_Without_Touching_Product_Cost()
@@ -557,10 +557,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     #region Bilinen hatalar (RED - şu anki kodda başarısız olması beklenir)
 
     /// <summary>
-    /// bkz. REST-174: UpdateRecipeDto.SubRecipes nullable, ama RecipeAppService.UpdateAsync
-    /// artık `input.SubRecipes ?? new List&lt;CreateRecipeSubRecipeDto&gt;()` ile null'a karşı
-    /// açıkça korunuyor - eski JSON-tabanlı implementasyonun null-crash hatası (bkz. git geçmişi)
-    /// artık yapısal olarak imkansız.
+    /// UpdateRecipeDto.SubRecipes nullable'dır; RecipeAppService.UpdateAsync
+    /// `input.SubRecipes ?? new List&lt;CreateRecipeSubRecipeDto&gt;()` ile null'a karşı korunur.
     /// </summary>
     [Fact]
     public async Task Should_Not_Throw_When_Updating_Recipe_With_Null_SubRecipes()
@@ -592,8 +590,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// Madde 3: DeleteAsync artık şubeye özel reçetenin kendi şubesindeki
-    /// ProductOrganizationUnit.Cost'unu temizliyor.
+    /// DeleteAsync şubeye özel reçetenin kendi şubesindeki
+    /// ProductOrganizationUnit.Cost'unu temizler.
     /// </summary>
     [Fact]
     public async Task Should_Reset_Product_Cost_When_Branch_Specific_Recipe_Is_Deleted()
@@ -629,16 +627,10 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     #region Çapraz-şube reçete/stok senaryosu (regresyon)
 
     /// <summary>
-    /// Kök sorun: Recipe tenant geneli (OU filtresiz), ama RecipeItem.IngredientDefinitionId eskiden
-    /// doğrudan şubeye özel bir Ingredient.Id'ye işaret ediyordu. Product çok şubeli hale
-    /// gelince (bkz. ProductOrganizationUnit), aynı ürün/reçete başka bir şubeden açılabilir
-    /// olacak ve bu, Ingredient'ın ambient OU filtresiyle çözülemediği durumlarda
-    /// KeyNotFoundException/InvalidOperationException'a yol açıyordu.
-    ///
-    /// Çözüm: RecipeItem.IngredientDefinitionId artık tenant geneli IngredientDefinition'ı işaret ediyor
-    /// (her zaman çözülür, şube bağlamından bağımsız); sadece MALİYET hesaplaması o anki OU'nun
-    /// stok kaydını arıyor ve bulunamazsa ham exception yerine anlamlı bir BusinessException
-    /// fırlatıyor.
+    /// Recipe tenant genelidir (OU filtresiz) ve başka bir şubeden açılabilir. RecipeItem
+    /// tenant geneli IngredientDefinition'ı işaret ettiği için isim her şubede çözülür; yalnız
+    /// MALİYET o anki şubenin stok kaydını arar ve bulamazsa ham exception yerine anlamlı bir
+    /// BusinessException fırlatır.
     /// </summary>
     [Fact]
     public async Task Should_Resolve_Recipe_Details_From_Other_Branch_But_Give_Clear_Error_When_Not_Stocked_There()
@@ -670,13 +662,11 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                 // Şube 2 bağlamına geç - burada bu ingredient hiç stoklanmıyor.
                 _currentOu.Change(ou2);
 
-                // Reçete/ürün bilgisi hâlâ görünür ve isim/kod tenant geneli tanımdan çözülür
-                // (eskiden bu noktada KeyNotFoundException fırlardı).
+                // Reçete/ürün bilgisi görünür ve isim/kod tenant geneli tanımdan çözülür.
                 var fetched = await _recipeAppService.GetAsync(recipe.Id);
                 fetched.Items.Single().IngredientName.ShouldBe("Cross Branch Ingredient");
 
-                // Maliyet hesaplama ise OU2'de stok olmadığı için anlamlı bir hata vermeli
-                // (eskiden InvalidOperationException: "Sequence contains no matching element").
+                // Maliyet hesaplama ise OU2'de stok olmadığı için anlamlı bir iş hatası vermeli.
                 var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
                 {
                     await _recipeAppService.CalculateCostAsync(recipe.Id);
@@ -706,7 +696,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var branch = await CreateTestOrganizationUnitAsync();
             var product = await CreateTestProductAsync();
 
-            // Maliyet artık reçetenin kendi şubesinden (ambient'ten değil) açıkça okunuyor - stok
+            // Maliyet reçetenin kendi şubesinden (ambient'ten değil) okunur - stok
             // bu yüzden branch.Id'ye geçildikten SONRA oluşturulmalı.
             _currentOu.Change(branch.Id);
             var ingredient = await CreateTestIngredientAsync("Branch Recipe Ingredient", "ING-BRANCH", unitCost: 5m);
@@ -971,9 +961,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// Madde 3: Maliyet artık şubeye özel (ProductOrganizationUnit) olduğundan, şubeye özel bir
-    /// reçetenin maliyetini kendi şubesine senkronize etmek artık güvenli - eskiden tek bir
-    /// paylaşılan Product.Cost'u yanlışlıkla ezme riski vardı, o risk artık yok.
+    /// Maliyet şubeye özel (ProductOrganizationUnit) olduğundan, şubeye özel bir reçetenin
+    /// maliyetini kendi şubesine senkronize etmek başka şubenin maliyetini ezmez.
     /// </summary>
     [Fact]
     public async Task Should_Sync_BranchSpecific_Recipe_Cost_To_Its_Own_Branch_Only()
@@ -984,7 +973,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
             var otherBranch = await CreateTestOrganizationUnitAsync();
             var product = await CreateTestProductAsync();
 
-            // Maliyet artık reçetenin kendi şubesinden (ambient'ten değil) açıkça okunuyor - stok
+            // Maliyet reçetenin kendi şubesinden (ambient'ten değil) okunur - stok
             // bu yüzden branch.Id'ye geçildikten SONRA oluşturulmalı.
             _currentOu.Change(branch.Id);
             var ingredient = await CreateTestIngredientAsync("Sync Guard Ingredient", "ING-SYNCGUARD", unitCost: 1m);
@@ -1110,7 +1099,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
                     {
                         SubRecipeId = sauceRecipe.Id,
                         Quantity = 50
-                    } // 50g * 8 TRY/g = 400 TRY (ara ürünün KENDİ stok maliyetinden - sauceRecipe'nin Items'ından DEĞİL; sauceRecipe.OutputIngredientDefinitionId'den türetilir - bkz. REST-202)
+                    } // 50g * 8 TRY/g = 400 TRY (ara ürünün KENDİ stok maliyetinden - sauceRecipe'nin Items'ından DEĞİL; sauceRecipe.OutputIngredientDefinitionId'den türetilir)
                 }
             });
 
@@ -1165,7 +1154,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-174 madde 2: artık gerçek bir FK var - alt reçete olarak kullanılan bir reçete silinemez.</summary>
+    /// <summary>Alt reçete olarak kullanılan bir reçete silinemez (gerçek FK).</summary>
     [Fact]
     public async Task Should_Reject_Deleting_Recipe_Used_As_SubRecipe()
     {
@@ -1253,8 +1242,8 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         });
     }
 
-    // bkz. REST-202: alt reçetenin stoklanan/phantom ayrımı artık girdi olarak alınmıyor,
-    // referans verilen reçetenin KENDİ OutputIngredientDefinitionId'sinden türetiliyor - bu
+    // Alt reçetenin stoklanan/phantom ayrımı girdi olarak alınmaz,
+    // referans verilen reçetenin KENDİ OutputIngredientDefinitionId'sinden türetilir - bu
     // yüzden eski "IngredientDefinitionId eşleşmiyor" tutarsızlığı yapısal olarak imkansız hale
     // geldi (eski Should_Reject_StockTracked_SubRecipe_When_* testleri bu nedenle kaldırıldı).
 
@@ -1285,8 +1274,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-202: ara ürün için artık sahte bir Product açmaya gerek yok - bu, bu ticket'ın
-    /// çözdüğü asıl UX sorunu (bkz. "ürünü neden açıyorum?" tartışması).
+    /// Ara ürün reçetesi için sahte bir Product açmak gerekmez; çıktı doğrudan IngredientDefinition'dır.
     /// </summary>
     [Fact]
     public async Task Should_Create_Intermediate_Only_Recipe_Without_Any_Product()
@@ -1352,7 +1340,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
         return await _categoryRepository.InsertAsync(category, autoSave: true);
     }
 
-    /// <summary>bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; dönen ProductVariant, Recipe.OutputProductVariantId/ProductOrganizationUnit'in referans aldığı asıl birim.</summary>
+    /// <summary>Product fiyatsız şemsiye kayıttır; dönen ProductVariant, Recipe.OutputProductVariantId/ProductOrganizationUnit'in referans aldığı asıl birimdir.</summary>
     private async Task<ProductVariant> CreateTestProductAsync(string name = "Test Product", string code = null, decimal price = 100m)
     {
         var category = await CreateTestCategoryAsync();
@@ -1365,7 +1353,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     }
 
     /// <summary>
-    /// Madde 3: Maliyet artık Product üzerinde değil, şubeye özel ProductOrganizationUnit
+    /// Maliyet Product üzerinde değil, şubeye özel ProductOrganizationUnit
     /// üzerinde (bkz. RecipeAppService.UpdateProductCostFromRecipeAsync).
     /// </summary>
     private async Task<decimal?> GetProductCostAsync(Guid productVariantId, Guid organizationUnitId)
@@ -1378,7 +1366,7 @@ public class RecipeAppService_Tests : RecipeIntegrationTestBase
     /// <summary>
     /// Tenant geneli IngredientDefinition (isim/kod/temel birim) + o anki (current) OU
     /// bağlamı için bir stok kaydı (Ingredient) birlikte oluşturur. RecipeItem.IngredientDefinitionId
-    /// artık Definition'ı işaret ettiği için testler bu metodun döndürdüğü Definition.Id'yi kullanır.
+    /// Definition'ı işaret ettiği için testler bu metodun döndürdüğü Definition.Id'yi kullanır.
     /// </summary>
     private async Task<IngredientDefinition> CreateTestIngredientAsync(
         string name,

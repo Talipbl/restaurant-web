@@ -44,10 +44,10 @@ namespace Restaurant.Recipes.Services
         /// <summary>bkz. REST-177 - bir reçetenin KAPANMIŞ versiyonlarının geçmişi, en yeni önce.</summary>
         Task<List<RecipeVersionSummaryDto>> GetVersionListAsync(Guid id);
 
-        /// <summary>bkz. REST-177 kabul kriteri #3 - verilen tarihte geçerli olan reçete içeriği (canlı ya da kapanmış bir versiyon).</summary>
+        /// <summary>Verilen tarihte geçerli olan reçete içeriği (canlı ya da kapanmış bir versiyon).</summary>
         Task<RecipeVersionDetailDto> GetVersionAtDateAsync(Guid id, DateTime asOf);
 
-        /// <summary>bkz. REST-177 kabul kriteri #4 - iki versiyon (veya versiyon + canlı, null=canlı) arasındaki eklenen/çıkarılan/değişen kalemler ve maliyet farkı.</summary>
+        /// <summary>İki versiyon (veya versiyon + canlı, null=canlı) arasındaki eklenen/çıkarılan/değişen kalemler ve maliyet farkı.</summary>
         Task<RecipeVersionCompareDto> CompareVersionsAsync(Guid id, CompareRecipeVersionsDto input);
     }
 }
