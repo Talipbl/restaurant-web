@@ -188,7 +188,7 @@ public class BranchBoxStatusController_Tests
         result.ShouldNotBeNull();
         result.IsCloudConnected.ShouldBeTrue();
 
-        // bkz. REST-326 - yapılandırma sürümü ve özeti durum ucunda görünür (kabul kriteri 7).
+        // bkz. REST-326 - yapılandırma sürümü ve özeti durum ucunda görünür.
         result.ConfigurationHash.ShouldBe("abc123");
         result.ConfigurationVersion.ShouldBe(now.AddMinutes(-2));
         result.IsConfigurationStale.ShouldBeFalse();
@@ -345,7 +345,7 @@ public class BranchBoxStatusController_Tests
     }
 
     /// <summary>
-    /// bkz. REST-319 Faz 6 - kurulum ekranı aktarımın ilerlemesini de okuyor. İlerleme koşu
+    /// Kurulum ekranı aktarımın ilerlemesini de okuyor. İlerleme koşu
     /// kaydından geliyor; controller testinde veritabanı yok, bu yüzden ikizle veriliyor.
     /// </summary>
     [Fact]

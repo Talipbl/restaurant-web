@@ -112,7 +112,7 @@ public sealed class UpdateCoordinatorTests
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 3 - durdurmadan sonra yakalanan açık kasa eski sürümü geri açar ama
+    /// Durdurmadan sonra yakalanan açık kasa eski sürümü geri açar ama
     /// hatanın TİPİ korunur: Program bunu "ertelendi" (çıkış 3) olarak bildirir, "geri alındı"
     /// (4) olarak değil. Aksi hâlde kasası açık her kutu dağıtım planını durdururdu.
     /// </summary>

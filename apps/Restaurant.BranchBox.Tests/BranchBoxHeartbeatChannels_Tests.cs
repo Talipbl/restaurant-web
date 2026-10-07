@@ -23,7 +23,7 @@ public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
 {
     /// <summary>
     /// Bütün bilinen kanallar raporlanır. Hiç yoklama yapılmamış yazılım ve sertifika kanalları
-    /// (REST-331 Faz 2/4 — ikisi de kendi döngüsünde çalışır) ve hiç aktarım koşusu olmayan aktarım
+    /// (ikisi de kendi döngüsünde çalışır) ve hiç aktarım koşusu olmayan aktarım
     /// kanalı HİÇ gönderilmez ("bilgi yok", "başarısız" değil).
     /// </summary>
     [Fact]

@@ -29,7 +29,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// Kutu host'unun smoke testi (REST-278 kabul kriteri). Doğruladığı şey iş kuralları DEĞİL —
+/// Kutu host'unun smoke testi. Doğruladığı şey iş kuralları DEĞİL —
 /// onların testi kendi modüllerinde. Buradaki soru şu: <b>modüller kutunun içinde doğru
 /// yükleniyor mu ve kutuya özgü davranışlar çalışıyor mu?</b>
 ///
@@ -126,7 +126,7 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
 
     /// <summary>
     /// Kiracı istekten çözülmez, yapılandırmadan sabitlenir. Bu, kutuda "?__tenant=" ile kimlik
-    /// doğrulamayı ezme yüzeyinin hiç oluşmamasının sebebidir (REST-245'in kutudaki karşılığı).
+    /// doğrulamayı ezme yüzeyinin hiç oluşmamasının sebebidir.
     /// </summary>
     [Fact]
     public void Box_Should_Fix_Tenant_And_Branch_From_Configuration()
@@ -168,7 +168,7 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
      * ======================================== */
 
     /// <summary>
-    /// REST-278'in kabul kriteri. Order, Product ve Shared modüllerinin kutu içinde birlikte
+    /// Order, Product ve Shared modüllerinin kutu içinde birlikte
     /// çalıştığını uçtan uca gösterir: sipariş açılıyor, ürün varyantı çözülüp satır ekleniyor,
     /// ödeme alınıp sipariş kapanıyor.
     /// </summary>

@@ -36,14 +36,12 @@ public sealed record UpdateAgentJournal
 }
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - kutunun bıraktığı kurulum isteğini işleyen tur.
+/// Kutunun bıraktığı kurulum isteğini işleyen tur.
 ///
 /// <para>
-/// <b>İsteğe güvenilmez.</b> İstek kutunun yazabildiği dizindedir. Agent ondan yalnız "hangi
-/// dosya, hangi sıra, hangi koşul" bilgisini alır; paketi KENDİ dizinine kopyalar ve özetini,
-/// imzasını, sürümünü ve çalışan sürümden yükseltilebilirliğini o kopya üzerinde, kendi güvendiği
-/// anahtarlarla yeniden doğrular. Doğrulama ile kurulum arasında kutunun dosyayı değiştirmesi
-/// böylece etkisizdir.
+/// <b>İsteğe güvenilmez:</b> istek kutunun yazabildiği dizindedir. Agent paketi KENDİ dizinine
+/// kopyalar ve özetini, imzasını, sürümünü ve yükseltilebilirliğini o kopya üzerinde kendi
+/// anahtarlarıyla yeniden doğrular; kutunun dosyayı sonradan değiştirmesi etkisizdir.
 /// </para>
 ///
 /// <para>
@@ -98,7 +96,7 @@ public sealed partial class UpdateAgentProcessor
 
         if (journal != null && request.Sequence == journal.Sequence && IsTerminal(journal.Outcome))
         {
-            // Aynı teslimat ikinci kez uygulanmaz (kabul kriteri 9). Sonuç dosyası yalnız eksik ya da
+            // Aynı teslimat ikinci kez uygulanmaz. Sonuç dosyası yalnız eksik ya da
             // farklıysa yeniden yazılır; her turda yazmak dakikada bir gereksiz disk yazımı olurdu.
             var status = await TryReadAsync<UpdateAgentStatus>(_options.StatusPath, cancellationToken);
             if (status == null || status.Sequence != journal.Sequence || status.Outcome != journal.Outcome)

@@ -3,7 +3,7 @@ using Restaurant.Devices.Packaging;
 namespace Restaurant.BranchBox.UpdateAgent;
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - agent'ın yolları. Bütün yollar kurulum kökünden türetilir; istek
+/// Agent'ın yolları. Bütün yollar kurulum kökünden türetilir; istek
 /// dosyasından hiçbir YOL okunmaz (istek kutunun yazabildiği yerdedir).
 /// </summary>
 public sealed class UpdateAgentOptions

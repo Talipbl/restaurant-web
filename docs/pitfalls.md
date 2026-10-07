@@ -406,6 +406,15 @@
 - **curl, `*.localhost` adlarını `hosts` dosyasına bakmadan loopback'e çözer.** Kutu (.NET) ve
   `Test-NetConnection` Windows çözümünü kullanır. VM'den geliştirme bulutuna bağlantıyı
   `Invoke-WebRequest` ile sına; curl `HTTP 000` verir.
+- **Kutu ile bulutun `MvcOptions`'ı ayrışırsa aynı istek bulutta 200, kutuda 400 döner.**
+  `SuppressImplicitRequiredAttributeForNonNullableReferenceTypes` yalnız bir host'ta kayıtlıysa,
+  `<Nullable>enable</Nullable>` olan projede non-nullable query parametreleri (`string Filter`)
+  örtük `[Required]` sayılır ve opsiyonel filtre göndermeyen istek 400 alır. Derleme ve modül
+  grafiği bunu yakalamaz; `BranchBoxOptionalQueryBinding_Tests` etkisini ölçer.
+- **Beyaz listede olup kutuda map'lenmeyen önek de 404 döner.** Listede olmayan yol ile
+  controller'ı yalnız bulut diliminde olan yol dışarıdan ayırt edilemez; UI'da "Kayıt Bulunamadı"
+  olarak görünür. Beyaz liste "bu uç kutuda var" demenin kanıtı değildir;
+  `BranchBoxRouteContract_Tests` listeyi fiilî route tablosuyla karşılaştırır.
 
 ## Build, test ve depo
 

@@ -97,7 +97,7 @@ public static class Program
         }
         catch (BranchBoxNotQuiescentException exception)
         {
-            // bkz. REST-331 Faz 3 - erteleme, arıza değil. Kontrol servis durdurulduktan sonra
+            // Erteleme, arıza değil. Kontrol servis durdurulduktan sonra
             // tutmadıysa coordinator eski sürümü zaten geri açtı; o dönüş de arıza sayılmaz.
             Console.Error.WriteLine(exception.Message);
             return UpdaterExitCodes.Deferred;

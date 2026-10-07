@@ -90,7 +90,7 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     public DbSet<StockBatch> StockBatches { get; set; }
     public DbSet<IngredientCostHistory> IngredientCostHistories { get; set; }
 
-    /// <summary>REST-327 açık sipariş satırlarının dondurulmuş tüketim planları.</summary>
+    /// <summary>Açık sipariş satırlarının dondurulmuş tüketim planları.</summary>
     public DbSet<OrderLineConsumptionPlan> OrderLineConsumptionPlans { get; set; }
 
     public DbSet<OrderEntity> Orders { get; set; }

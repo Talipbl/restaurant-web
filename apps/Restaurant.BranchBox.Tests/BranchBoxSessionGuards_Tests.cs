@@ -14,13 +14,12 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - PIN kurulumu ve oturum kilidi zorlamalarının KUTUDA da çalışması.
+/// PIN kurulumu ve oturum kilidi zorlamalarının KUTUDA da çalışması.
 ///
 /// <para>
-/// Bu testlerin en kritik olanı istisna testleridir: <c>/api/abp/application-configuration</c>
-/// zorlamalara takılırsa React istemci auth bootstrap'ını hiç tamamlayamaz, kilidi açacağı
-/// ekranı da render edemez ve sonsuz login döngüsüne girer. FED-160'ta bu canlıda yaşandı;
-/// bulut hattında test yoktu, kutuda olsun.
+/// En kritikleri istisna testleridir: <c>/api/abp/application-configuration</c> zorlamalara
+/// takılırsa React istemci auth bootstrap'ını tamamlayamaz, kilit ekranını render edemez ve
+/// sonsuz login döngüsüne girer.
 /// </para>
 /// </summary>
 public class BranchBoxSessionGuards_Tests : BranchBoxIntegrationTestBase
@@ -36,11 +35,9 @@ public class BranchBoxSessionGuards_Tests : BranchBoxIntegrationTestBase
     /// <summary>
     /// Kilit, giriş ÖNCESİNDE kuruluyor.
     ///
-    /// Sebep gözlemlenmiş bir davranış: ABP dinamik claim'leri kullanıcı başına önbelleğe alıyor
-    /// ve <c>UserSessionLockManager.LockAsync</c> bu önbelleği temizlemiyor. Açık bir oturum
-    /// kilitlendiğinde claim bir sonraki istekte HENÜZ görünmüyor; testi o sırayla yazdığımda
-    /// korumalı uç 423 değil 204 döndü. Bu, ara katmanın değil kilit özelliğinin bir açığı ve
-    /// bulut host'unda da geçerli — REST-297'nin taşıma dilimine dahil değil, ayrıca ele alınmalı.
+    /// Sebep gözlemlenmiş bir davranış: ABP dinamik claim'leri kullanıcı başına önbelleğe alır ve
+    /// <c>UserSessionLockManager.LockAsync</c> bu önbelleği temizlemez; açık oturum kilitlenince
+    /// sonraki istek 423 değil 204 alır. Bu, kilit özelliğinin iki host'ta da geçerli bilinen bir açığıdır.
     /// </summary>
     [Fact]
     public async Task Locked_Session_Should_Block_Protected_Endpoint_With_423()
@@ -74,8 +71,8 @@ public class BranchBoxSessionGuards_Tests : BranchBoxIntegrationTestBase
     /// Kilitli kullanıcı oturumunu KAPATABİLMELİ; kapatamazsa vardiyayı devralacak kasiyer
     /// giriş yapamaz ve kutu fiilen kilitlenir.
     ///
-    /// Test aynı zamanda REST-297'nin "antiforgery akışı offline'da çalışır; yazma istekleri
-    /// 400/419 almaz" kriterini kanıtlıyor: <c>XSRF-TOKEN</c> çerezi kutunun kendi bootstrap
+    /// Test aynı zamanda antiforgery akışının offline'da çalıştığını (yazma istekleri 400/419
+    /// almaz) kanıtlar: <c>XSRF-TOKEN</c> çerezi kutunun kendi bootstrap
     /// ucundan alınıyor ve <c>RequestVerificationToken</c> başlığıyla geri gönderiliyor.
     /// Başlıksız aynı çağrı 400 dönüyor.
     /// </summary>
@@ -138,7 +135,7 @@ public class BranchBoxSessionGuards_Tests : BranchBoxIntegrationTestBase
     /// </summary>
     private async Task<Guid> CreateUserAsync()
     {
-        // bkz. REST-297 → P4: hiç senkron olmamış kutuda giriş reddediliyor.
+        // Çevrimdışı oturum ömrü politikası: hiç senkron olmamış kutuda giriş reddedilir.
         await MarkIdentitySyncedAsync();
 
         var userId = Guid.NewGuid();

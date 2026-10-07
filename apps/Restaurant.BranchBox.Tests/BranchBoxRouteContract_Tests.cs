@@ -11,21 +11,17 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-325 - kutunun HTTP yüzeyinin SÖZLEŞME testi.
+/// Kutunun HTTP yüzeyinin SÖZLEŞME testi.
 ///
 /// <para>
-/// Bu test route tablosunu kutunun kendi sürecinden okur; yani ölçtüğü şey "beyaz liste ne
-/// diyor" değil, <b>hangi uç noktalar fiilen yayınlanmış</b>. Aradaki fark REST-325'in bütün
-/// gerekçesidir: <c>ApiAllowListMiddleware</c> önek bazlıydı ve <c>/api/products</c> beyaz
-/// listede olduğu için altındaki 19 yazma fiili de LAN'a açıktı. Bu yazmaların hiçbiri
-/// <c>[SyncCommand]</c> taşımadığından buluta hiç gitmiyor, iki veritabanı kalıcı olarak
-/// ayrışıyordu.
+/// Route tablosunu kutunun kendi sürecinden okur; ölçtüğü şey "beyaz liste ne diyor" değil,
+/// <b>hangi uç noktalar fiilen yayınlanmış</b>. Önek bazlı beyaz liste bir önekin altındaki bütün
+/// fiilleri açar; <c>[SyncCommand]</c>'siz yazmalar buluta gitmez ve iki veritabanı ayrışır.
 /// </para>
 ///
 /// <para>
-/// Test projesi yalnız <c>Restaurant.BranchBox</c>'ı referanslar; bu bilinçlidir. Yönetim
-/// controller'ları artık kutunun sürecine hiç girmediği için buradan görünmezler — testin
-/// bakış açısı şubedeki bir istemcininkiyle aynıdır.
+/// Test projesi bilinçli olarak yalnız <c>Restaurant.BranchBox</c>'ı referanslar: bakış açısı
+/// şubedeki bir istemcininkiyle aynıdır, kutuya girmeyen yönetim controller'ları görünmez.
 /// </para>
 /// </summary>
 public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
@@ -45,8 +41,8 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
         "api/shared/user-pin",
         "api/shared/business-days/settings",
 
-        // Stok ve reçete: REST-329 ile açıkça listelenen operasyonlar dışında yönetim
-        // yazmaları hâlâ kapalıdır.
+        // Stok ve reçete: izinli işlem listesindeki operasyonlar dışında yönetim
+        // yazmaları kapalıdır.
         "api/inventory/stock-transactions",
         "api/inventory/goods-receipts",
         "api/inventory/purchase-orders",
@@ -221,26 +217,17 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-331 - beyaz liste ile FİİLÎ route tablosunun aynı şeyi söylemesi.
+    /// Beyaz liste ile FİİLÎ route tablosunun aynı şeyi söylemesi.
     ///
     /// <para>
-    /// <c>ApiAllowListMiddleware</c> listede olmayan yolu 404'e düşürür; listede OLAN ama
-    /// controller'ı kutuda map'lenmemiş bir yol da 404 döner. İki 404 dışarıdan ayırt edilemez,
-    /// dolayısıyla beyaz liste tek başına "bu uç kutuda var" demenin kanıtı DEĞİLDİR ve zamanla
-    /// niyet ile gerçek sessizce ayrışır.
+    /// Listede olmayan yol da, listede olup kutuda map'lenmemiş yol da 404 döner; ikisi dışarıdan
+    /// ayırt edilemez ve niyet ile gerçek sessizce ayrışır (<c>docs/pitfalls.md</c> → "Şube kutusu:
+    /// çalışma zamanı, kurulum ve betikler"). UI'da bu "Kayıt Bulunamadı" olarak görünür.
     /// </para>
     ///
     /// <para>
-    /// Sahadaki iki örnek: <c>/api/shared/day-end-reports</c> listedeydi ama
-    /// <c>DayEndReportController</c> yalnız bulut dilimindeydi; <c>/api/shared/cash-sessions</c>
-    /// önekinin altındaki <c>report</c> uçları da aynı durumdaydı. İkisi de UI'da "Kayıt
-    /// Bulunamadı" olarak göründü ve ancak ekran ekran gezilerek bulundu. Bu test ikisini de
-    /// ilk gün yakalardı.
-    /// </para>
-    ///
-    /// <para>
-    /// Dikkat: burada ölçülen şey önekin <b>bir şey kapsadığı</b>dır, tüm alt yollarının
-    /// yayınlandığı değil. Önek bazlı bir listenin doğal sınırı budur.
+    /// Ölçülen şey önekin <b>bir şey kapsadığı</b>dır, tüm alt yollarının yayınlandığı değil;
+    /// önek bazlı listenin doğal sınırı budur.
     /// </para>
     /// </summary>
     [Fact]

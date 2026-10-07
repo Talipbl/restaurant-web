@@ -6,14 +6,14 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Restaurant.Persistence.Migrations
 {
     /// <summary>
-    /// bkz. REST-320 - kutunun heartbeat ile bildirdiği başlangıç aktarımı ilerlemesi.
+    /// Kutunun heartbeat ile bildirdiği başlangıç aktarımı ilerlemesi.
     ///
     /// <para>
     /// İki tablo: <c>Sync_BootstrapRuns.FinalWatermark</c> kutunun koşusuna paketin kapsadığı
     /// son anı yazar (manifest diskteki chunk'larla birlikte silinebiliyor);
     /// <c>Devices_BranchBoxes.BootstrapRun*</c> kolonları bulutun gördüğü son ilerlemedir.
-    /// Hepsi nullable veya sıfır varsayılanlı: mevcut satırlar ve REST-320 öncesi sürüm çalıştıran
-    /// kutular bu alanları hiç göndermez.
+    /// Hepsi nullable veya sıfır varsayılanlı: mevcut satırlar ve aktarım telemetrisi göndermeyen
+    /// eski kutular bu alanları doldurmaz.
     /// </para>
     /// </summary>
     public partial class REST320_BranchBox_Bootstrap_Telemetry : Migration

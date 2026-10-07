@@ -56,7 +56,7 @@ public class ApiAllowListMiddleware_Tests
     }
 
     /// <summary>
-    /// REST-329 listesinde bulunmayan yönetim yazmaları kapalı kalır.
+    /// İzinli işlem listesinde bulunmayan yönetim yazmaları kapalı kalır.
     /// </summary>
     [Theory]
     [InlineData("/api/recipes")]
@@ -95,7 +95,7 @@ public class ApiAllowListMiddleware_Tests
     }
 
     /// <summary>
-    /// bkz. REST-322 kabul kriteri 9 - <b>host uçları kutu beyaz listesinde bulunmaz.</b>
+    /// <b>Host uçları kutu beyaz listesinde bulunmaz.</b>
     ///
     /// <para>
     /// Host yürütmesi (kutu envanteri, provizyon, paket üretimi, aktivasyon, acil iptal) şube

@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-331 Faz 2 - kutunun yazılım hedefini hazırlama turu: çekme, kaldığı yerden indirme,
+/// Kutunun yazılım hedefini hazırlama turu: çekme, kaldığı yerden indirme,
 /// özet + imza + uyumluluk doğrulaması, agent isteği ve bir kez bildirim. Paket GERÇEK RSA-PSS
 /// imzasıyla üretilir; doğrulama updater'la aynı koddan geçer.
 /// </summary>

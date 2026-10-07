@@ -135,7 +135,7 @@ public sealed class BranchBoxCloudAgent_Tests : IDisposable
     }
 
     /// <summary>
-    /// bkz. REST-319 Faz 6 - aktivasyon bulutta yapılır; kutu onu heartbeat'ten öğrenir ve
+    /// Aktivasyon bulutta yapılır; kutu onu heartbeat'ten öğrenir ve
     /// kalıcı kimlik dosyasına YAZAR. Yalnız bellekte tutulsaydı kutu her yeniden başlatmada
     /// kendini "aktarım bekliyor" sayar ve satış bir sonraki heartbeat'e kadar kapalı kalırdı.
     /// </summary>

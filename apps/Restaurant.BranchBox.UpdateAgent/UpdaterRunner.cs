@@ -9,7 +9,7 @@ public interface IUpdaterRunner
 }
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - updater'ı ayrı süreç olarak çalıştırır. Updater kendi kilidini, imza
+/// Updater'ı ayrı süreç olarak çalıştırır. Updater kendi kilidini, imza
 /// doğrulamasını, yedeğini ve geri dönüşünü zaten yapıyor; agent onun yerine geçmez, onu
 /// güvenli koşullarda tetikler.
 /// </summary>

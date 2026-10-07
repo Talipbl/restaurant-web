@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Restaurant.BranchBox.UpdateAgent.Tests;
 
-/// <summary>bkz. REST-331 Faz 3 - bakım penceresi kiracının saat diliminde hesaplanır.</summary>
+/// <summary>Bakım penceresi kiracının saat diliminde hesaplanır.</summary>
 public sealed class MaintenanceWindowTests
 {
     [Theory]

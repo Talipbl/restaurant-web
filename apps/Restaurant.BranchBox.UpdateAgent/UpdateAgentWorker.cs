@@ -1,6 +1,6 @@
 namespace Restaurant.BranchBox.UpdateAgent;
 
-/// <summary>bkz. REST-331 Faz 3 - agent turunu periyodik çalıştırır. Tur hatası döngüyü düşürmez.</summary>
+/// <summary>Agent turunu periyodik çalıştırır. Tur hatası döngüyü düşürmez.</summary>
 public sealed class UpdateAgentWorker : BackgroundService
 {
     private readonly UpdateAgentProcessor _processor;

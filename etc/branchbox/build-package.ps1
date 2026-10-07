@@ -119,7 +119,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Bootstrapper publish başarısız oldu." }
     Assert-SelfContainedPublish -PublishPath $bootstrapperOutputPath -ExecutableName "Restaurant.BranchBox.Bootstrapper.exe" -ComponentName "Bootstrapper"
 
-    # bkz. REST-331 Faz 3 - yetkili güncelleme servisi; updater gibi release DIŞINDA, tools altında.
+    # Yetkili güncelleme servisi; updater gibi release DIŞINDA, tools altında.
     $updateAgentOutputPath = Join-Path $OutputDirectory "tools/update-agent"
     if (Test-Path -LiteralPath $updateAgentOutputPath) {
         Remove-Item -LiteralPath $updateAgentOutputPath -Recurse -Force

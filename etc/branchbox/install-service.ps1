@@ -95,7 +95,7 @@ $toolsPath = Join-Path $InstallRoot "tools"
 $configPath = Join-Path $InstallRoot "config"
 $bootstrapperToolsPath = Join-Path $toolsPath "bootstrapper"
 $updaterToolsPath = Join-Path $toolsPath "updater"
-# bkz. REST-331 Faz 3 - yetkili güncelleme servisi (LocalSystem, ağa açılmaz).
+# Yetkili güncelleme servisi (LocalSystem, ağa açılmaz).
 $updateAgentToolsPath = Join-Path $toolsPath "update-agent"
 $updateAgentServiceName = "Restaurant BranchBox UpdateAgent"
 $writableServicePaths = @((Join-Path $InstallRoot "data"), (Join-Path $InstallRoot "identity"), (Join-Path $InstallRoot "logs"))
@@ -243,7 +243,7 @@ if ((Get-Service -Name $ServiceName).Status -ne "Running") {
     Start-Service -Name $ServiceName
 }
 
-# bkz. REST-331 Faz 3 - yetkili güncelleme servisi. LocalSystem çalışır çünkü updater servisi
+# Yetkili güncelleme servisi. LocalSystem çalışır çünkü updater servisi
 # durdurur, release/pointer yazar ve veritabanını geri yükler; kutu servisi (LocalService) bunları
 # yapamaz. Ağa açılmaz, bulutla konuşmaz: yalnız data/rollout altındaki isteği okur, paketi kendi
 # dizinine (state/update-agent) kopyalayıp imzasını config/update-keys ile yeniden doğrular.

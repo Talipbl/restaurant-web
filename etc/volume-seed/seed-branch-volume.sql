@@ -1,17 +1,16 @@
 /*
-    bkz. REST-320 Faz 3 - şube hacim üreteci (YALNIZ GELİŞTİRME/ÖLÇÜM).
+    Şube hacim üreteci (YALNIZ GELİŞTİRME/ÖLÇÜM). KAPALI siparişleri şablon alıp geçmişe doğru
+    çoğaltır ve bir yıllık sipariş geçmişi üretir; amaç başlangıç paketinin boyutunu ve
+    hazırlama/indirme/uygulama sürelerini ölçmektir.
 
-    Ne yapar: veritabanındaki KAPALI siparişleri şablon alıp geçmişe doğru çoğaltır ve
-    bir yıllık gerçekçi bir sipariş geçmişi üretir. Amaç bootstrap paketinin boyutunu ve
-    hazırlama/indirme/uygulama sürelerini ölçebilmek; üretim verisi taklit etmek değil.
+    Domain üzerinden seeder değildir: ~55.000 siparişi OrderManager ile üretmek saatler sürer ve
+    kasa/iş günü/stok kurallarına takılır. Şablon çoğaltması ölçüm için gereken DAĞILIMI ve HACMİ
+    korur (satır/sipariş, modifiye/satır, ödeme/sipariş oranları sabit kalır).
+*/
 
-    Neden domain üzerinden bir seeder değil: 12 ay x 150 sipariş ~ 55.000 sipariş demek.
-    OrderManager üzerinden üretmek hem saatler sürer hem de kasa/iş günü/stok kurallarına
-    takılır. Ölçüm için gereken şey satırların DAĞILIMI ve HACMİ; ikisini de şablon
-    çoğaltması koruyor (satır/sipariş, modifiye/satır, ödeme/sipariş oranları sabit kalır).
-
-    ÇALIŞTIRMADAN ÖNCE: bunu üretim veritabanında ÇALIŞTIRMA. Ölçüm için veritabanının
-    bir kopyasını al (BACKUP/RESTORE) ve kopyada çalıştır.
+/*
+    ÇALIŞTIRMADAN ÖNCE: üretim veritabanında ÇALIŞTIRMA; veritabanının kopyasını al
+    (BACKUP/RESTORE) ve kopyada çalıştır.
 
     Kullanım (sqlcmd):
         sqlcmd -S localhost -E -C -I -d <KopyaVeritabani> \

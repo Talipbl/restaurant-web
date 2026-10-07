@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Updater.Tests;
 
 /// <summary>
-/// Health probe'un TLS davranışı. Kutunun sertifikası kendi DNS adına verilir (bkz. REST-307);
+/// Health probe'un TLS davranışı. Kutunun sertifikası kendi DNS adına verilir;
 /// probe ise makinenin kendi üzerinden 127.0.0.1'e bağlanır. Bu ikisi tanım gereği uyuşmaz ve
 /// uyuşmazlık sessizce "sağlıksız" olarak okunursa SAĞLIKLI bir sürüm rollback edilir.
 ///

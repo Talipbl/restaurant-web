@@ -11,8 +11,8 @@ namespace Restaurant.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // bkz. REST-217 kabul kriteri - "mevcut ödeme satırları taşınır, yeni Guid'ler
-            // üretilir, veri kaybı yok". EF'in otomatik ürettiği AlterColumn<Guid> (int -> Guid)
+            // Mevcut ödeme satırları taşınır, yeni Guid'ler üretilir, veri kaybı olmaz.
+            // EF'in otomatik ürettiği AlterColumn<Guid> (int -> Guid)
             // SQL Server'da int değerlerini uniqueidentifier'a DOĞRUDAN DÖNÜŞTÜREMEZ (geçersiz
             // dönüşüm, mevcut satır varsa migration hata verirdi) - bunun yerine: yeni bir Guid
             // sütunu DEFAULT NEWID() ile eklenir (bu, var olan HER satırı otomatik olarak taze bir

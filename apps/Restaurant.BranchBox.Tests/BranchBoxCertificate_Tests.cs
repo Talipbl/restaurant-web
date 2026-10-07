@@ -16,8 +16,8 @@ namespace Restaurant.BranchBox.Tests;
 ///
 /// Testler GERÇEK PEM dosyaları üretir ve gerçek bir <see cref="X509Certificate2"/> yükler;
 /// sağlayıcıyı taklit etmek, tam da doğrulanması gereken şeyi (dosyadan yükleme ve yenileme
-/// algılama) taklit etmek olurdu. Bu projede daha önce `curl -k` yeşil verirken tarayıcının
-/// reddettiği bir sertifika hatası yaşandı (FED-163); sertifika işlerinde taklit güvenilmez.
+/// algılama) taklit etmek olurdu. Sertifika işlerinde taklit güvenilmez: `curl -k` yeşil verirken
+/// tarayıcı sertifikayı reddedebilir.
 /// </summary>
 public sealed class BranchBoxCertificate_Tests
 {

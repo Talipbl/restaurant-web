@@ -45,7 +45,7 @@ if (Test-Path $wwwrootAppFolder) {
 New-Item -ItemType Directory -Path $wwwrootAppFolder -Force | Out-Null
 Copy-Item (Join-Path $UiRepoPath "dist/*") $wwwrootAppFolder -Recurse -Force
 
-# bkz. FED-159 kabul kriteri - hangi UI commit'inin hangi backend commit'iyle deploy edildiği
+# Hangi UI commit'inin hangi backend commit'iyle deploy edildiği
 # çalışma zamanında izlenebilir olmalı. /app/version.json üzerinden okunabilir.
 $backendCommit = (git -C $slnFolder rev-parse --short HEAD).Trim()
 [ordered]@{
