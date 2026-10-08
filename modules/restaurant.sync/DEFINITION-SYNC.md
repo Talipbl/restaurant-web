@@ -1,7 +1,8 @@
 # Reçete ve tanım senkron kanalı (REST-327)
 
-Aktif BranchBox'ın satış ve stok tüketimi için gereken hammadde/reçete tanımlarını yeniden
-bootstrap olmadan güncel tutar.
+Aktif BranchBox'ın satış ve stok tüketimi için gereken hammadde/reçete tanımlarını, mal kabul
+için gereken tedarikçileri ve gönderilmiş satınalma siparişlerini (REST-344) yeniden bootstrap
+olmadan güncel tutar.
 
 ## Kapsam ve sahiplik
 
@@ -9,6 +10,18 @@ bootstrap olmadan güncel tutar.
 | --- | --- | --- |
 | `Ingredients` | `IngredientDefinition`, temel birim, dönüşümler, alerjen ve besin değerleri | Kiracı geneli |
 | `Recipes` | `Recipe`, owned kalem/alt reçete/OU bağları ve bütün `RecipeVersion` geçmişi | Tenant-wide veya kutunun şubesinde uygulanabilir |
+| `Suppliers` | `Supplier` ve `SupplierIngredient` (fiyat); silinmişler `IsDeleted` ile | Kiracı geneli |
+| `PurchaseOrders` | Gönderilmiş (`Sent`) `PurchaseOrder` ve owned satırları; satır kimlikleri korunur | Yalnız kutunun şubesi |
+
+Bölüm adları bootstrap kayıt defterindekilerle aynıdır, kapsamları farklıdır
+(`DefinitionChannelSections`): paket yalnız belgelerin gösterdiği tedarikçileri ve geçmiş
+penceresindeki siparişleri taşır.
+
+**Sipariş yalnız eklenir.** Gönderimden sonra siparişin yazarı şubedir: mal kabul teslim
+miktarını yazar, tam teslimde sipariş kapanır, kapatma ve iptal şube komutu olarak kutuda
+çalışır (`INVENTORY-AUTHORITY.md`). Kutu bu bölümde mevcut siparişe dokunmaz
+(`RowImportMode.InsertOnly`), aynadan çıkan siparişi de silmez. Bulutta hâlâ açık görünen ama
+kutuda kapanmış sipariş, kapanış replay'i gelene kadar içerikte kalır ve kutuda kapalı kalır.
 
 Kanal özellikle `Ingredient`, stok bakiyesi, lot, mali hareket veya `StockTransaction`
 taşımaz. Bunların yazarı şubedir. Ürün/modifier ilişkileri katalog aggregate'larına aittir ve
@@ -38,10 +51,15 @@ boşluğu, kaçırılmış silme ve uzun çevrimdışılık için kendiliğinden
 
 ## Atomiklik ve silme
 
-`Ingredients` önce, `Recipes` sonra aynı Unit of Work içinde uygulanır; `DefinitionSyncState`
-watermark'ı aynı committe ilerler. Eksik/zorunlu bölüm, satır sayısı veya hash hatasında
-watermark değişmez. Tam aynadan çıkan kökler fiziksel silinmez, soft-delete edilir; tarihsel
-`RecipeVersion` kayıtları korunur.
+`Ingredients`, `Recipes`, `Suppliers`, `PurchaseOrders` bu sırayla aynı Unit of Work içinde
+uygulanır (tedarikçi fiyatı hammadde tanımına, sipariş tedarikçiye yabancı anahtarla bağlı);
+`DefinitionSyncState` watermark'ı aynı committe ilerler. Eksik/zorunlu bölüm, satır sayısı veya
+hash hatasında watermark değişmez. Tam aynadan çıkan hammadde ve reçete kökleri fiziksel
+silinmez, soft-delete edilir; tarihsel `RecipeVersion` kayıtları korunur.
+
+Satınalma bölümleri kutuda zorunlu değildir: eski bulut sürümü onları göndermez ve kutu yalnız
+hammadde/reçete aynasını uygular. Eski kutu ise yeni bölümleri yok sayar. Bu yüzden protokol
+sürümü değişmedi; dağıtım sırası önce bulut, sonra kutulardır.
 
 ## Açık sipariş kararlılığı
 
