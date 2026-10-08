@@ -50,7 +50,8 @@ public class RowSectionImporter : ITransientDependency
         string sectionName,
         BootstrapImportContext context,
         byte[] content,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        RowImportMode mode = RowImportMode.Upsert)
     {
         var section = JsonSerializer.Deserialize<BootstrapSectionContent>(content, BootstrapJson.Options)
             ?? throw new BusinessException(SyncErrorCodes.BootstrapHashMismatch)
@@ -96,11 +97,12 @@ public class RowSectionImporter : ITransientDependency
                     {
                         BootstrapRowSerializer.Insert(dbContext, entityType, row);
                     }
-                    else
+                    else if (mode == RowImportMode.Upsert)
                     {
                         BootstrapRowSerializer.Update(dbContext, dbContext.Entry(existing), row);
                     }
 
+                    // Atlanan satır da sayılır: bölümün kayıt sayısı doğrulaması gelen satırı ölçer.
                     applied++;
                 }
 
@@ -268,4 +270,17 @@ public class RowSectionImporter : ITransientDependency
         value = (T?)BootstrapRowSerializer.ReadValue(property, element);
         return true;
     }
+}
+
+/// <summary>Bölümdeki bir satır kutuda zaten varsa ne yapılacağı.</summary>
+public enum RowImportMode
+{
+    /// <summary>Gelen satır mevcut kaydın yerine yazılır.</summary>
+    Upsert,
+
+    /// <summary>
+    /// Mevcut kayda dokunulmaz, yalnız eksik olan eklenir. Kopyalandıktan sonra yazarı şube olan
+    /// kayıtlar içindir: gönderilmiş satınalma siparişinin teslim miktarı ve kapanışı.
+    /// </summary>
+    InsertOnly
 }
