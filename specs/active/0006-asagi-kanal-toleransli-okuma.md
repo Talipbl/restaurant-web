@@ -1,6 +1,6 @@
 # Spec 0006 — Eski kutu yeni buluttan veri alırken durmaz
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Jira: REST-349 `[E7-2]` (epic REST-347) · Karar: `docs/decisions/0012-senkron-olgu-outbox-toleransli-okuma.md`
