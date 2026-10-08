@@ -1,6 +1,6 @@
 # ADR 0010 — Bulut, kutunun stok kararını replay'de geri çevirmez
 
-- Status: Accepted
+- Status: Superseded by ADR-0012
 - Date: 2026-10-06
 
 ## Context
