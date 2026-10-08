@@ -43,6 +43,7 @@ namespace Restaurant.Sync.Runtime
         private readonly IBranchBoxIdentityStore _identityStore;
         private readonly IClock _clock;
         private readonly DownstreamChannelStatus _channelStatus;
+        private readonly IBranchBoxSoftwareVersionProvider _softwareVersion;
 
         public ILogger<ConfigurationSyncService> Logger { get; set; }
 
@@ -51,13 +52,15 @@ namespace Restaurant.Sync.Runtime
             IOptions<ConfigurationSyncOptions> options,
             IBranchBoxIdentityStore identityStore,
             IClock clock,
-            DownstreamChannelStatus channelStatus)
+            DownstreamChannelStatus channelStatus,
+            IBranchBoxSoftwareVersionProvider softwareVersion)
         {
             _scopeFactory = scopeFactory;
             _options = options.Value;
             _identityStore = identityStore;
             _clock = clock;
             _channelStatus = channelStatus;
+            _softwareVersion = softwareVersion;
 
             Logger = NullLogger<ConfigurationSyncService>.Instance;
         }
@@ -243,6 +246,7 @@ namespace Restaurant.Sync.Runtime
                     }
 
                     state.RecordSuccess(clock.Now, snapshot.Version, localHash);
+                    state.RecordSoftwareVersion(_softwareVersion.Version);
 
                     var repository = provider.GetRequiredService<IRepository<ConfigurationSyncState, Guid>>();
                     await repository.UpdateAsync(state, autoSave: true);
@@ -265,7 +269,11 @@ namespace Restaurant.Sync.Runtime
             {
                 var state = await FindStateAsync(provider);
 
-                return state?.AppliedHash;
+                // Kutunun yazılım sürümü değiştiyse "bilinen özet yok" gider: bulut tam gövdeyi gönderir,
+                // "değişmedi" kısayoluna girilmez.
+                return state == null || state.IsSoftwareVersionChanged(_softwareVersion.Version)
+                    ? null
+                    : state.AppliedHash;
             });
         }
 

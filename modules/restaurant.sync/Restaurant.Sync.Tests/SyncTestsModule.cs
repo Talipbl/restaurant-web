@@ -251,6 +251,11 @@ public class SyncTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IDefinitionSyncClient>(
             serviceProvider => serviceProvider.GetRequiredService<DefinitionSync.FakeDefinitionSyncClient>()));
 
+        // Kutunun yazılım sürümü testte kontrol edilir: sürüm değişince tam eşitleme sınanır.
+        context.Services.AddSingleton<Protocol.FakeBranchBoxSoftwareVersionProvider>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Runtime.IBranchBoxSoftwareVersionProvider>(
+            serviceProvider => serviceProvider.GetRequiredService<Protocol.FakeBranchBoxSoftwareVersionProvider>()));
+
         Configure<SyncCommandOptions>(options =>
         {
             options.Enabled = true;

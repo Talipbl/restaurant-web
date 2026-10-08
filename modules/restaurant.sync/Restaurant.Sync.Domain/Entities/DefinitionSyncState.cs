@@ -31,6 +31,15 @@ public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant,
         OrganizationUnitId = organizationUnitId;
     }
 
+    /// <summary>Kutunun yazılım sürümü son başarılı turdakinden farklı mı (hiç kaydedilmemişse de farklıdır).</summary>
+    public bool IsSoftwareVersionChanged(string? currentVersion) =>
+        SyncSoftwareVersion.IsChanged(
+            LastSyncedSoftwareVersion, currentVersion, DefinitionSyncStateConsts.MaxSoftwareVersionLength);
+
+    public void RecordSoftwareVersion(string? currentVersion) =>
+        LastSyncedSoftwareVersion = SyncSoftwareVersion.Normalize(
+            currentVersion, DefinitionSyncStateConsts.MaxSoftwareVersionLength);
+
     public void RecordSuccess(DateTime now, DateTime version, string hash)
     {
         if (LastSyncedVersion.HasValue && version < LastSyncedVersion.Value)

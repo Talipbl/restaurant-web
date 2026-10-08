@@ -31,6 +31,7 @@ public class DefinitionSyncService : ISingletonDependency
     private readonly IDefinitionSyncClient _client;
     private readonly IBranchBoxIdentityStore _identityStore;
     private readonly DownstreamChannelStatus _channelStatus;
+    private readonly IBranchBoxSoftwareVersionProvider _softwareVersion;
     public ILogger<DefinitionSyncService> Logger { get; set; } = NullLogger<DefinitionSyncService>.Instance;
 
     public DefinitionSyncService(
@@ -38,13 +39,15 @@ public class DefinitionSyncService : ISingletonDependency
         IOptions<DefinitionSyncOptions> options,
         IDefinitionSyncClient client,
         IBranchBoxIdentityStore identityStore,
-        DownstreamChannelStatus channelStatus)
+        DownstreamChannelStatus channelStatus,
+        IBranchBoxSoftwareVersionProvider softwareVersion)
     {
         _scopeFactory = scopeFactory;
         _options = options.Value;
         _client = client;
         _identityStore = identityStore;
         _channelStatus = channelStatus;
+        _softwareVersion = softwareVersion;
     }
 
     public async Task<DefinitionSyncResult> RunOnceAsync(CancellationToken cancellationToken = default)
@@ -73,7 +76,12 @@ public class DefinitionSyncService : ISingletonDependency
                 var knownHash = await InScopeAsync(async provider =>
                 {
                     var state = await FindStateAsync(provider);
-                    return state?.AppliedHash;
+
+                    // Kutunun yazılım sürümü değiştiyse "bilinen özet yok" gider: bulut tam veriyi gönderir,
+                    // önceki sürümün tanımayıp atladığı kayıtlar bu turla gelir.
+                    return state == null || state.IsSoftwareVersionChanged(_softwareVersion.Version)
+                        ? null
+                        : state.AppliedHash;
                 });
 
                 var first = await _client.FetchAsync(knownHash, null, 0, cancellationToken);
@@ -182,6 +190,7 @@ public class DefinitionSyncService : ISingletonDependency
             var state = await GetOrCreateStateAsync(provider);
             var applied = await applier.ApplyAsync(content, branchBoxId, cancellationToken);
             state.RecordSuccess(clock.Now, version, hash);
+            state.RecordSoftwareVersion(_softwareVersion.Version);
             await provider.GetRequiredService<IRepository<DefinitionSyncState, Guid>>()
                 .UpdateAsync(state, autoSave: true, cancellationToken);
             return applied;

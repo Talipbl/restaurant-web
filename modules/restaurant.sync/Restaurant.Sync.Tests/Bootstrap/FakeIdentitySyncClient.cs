@@ -22,6 +22,13 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
 
     public int FetchCount { get; private set; }
 
+    /// <summary>Servisin son istekte gönderdiği imleç; "bilinen imleç yok" davranışını sınamak için.</summary>
+    public DateTime? LastSince { get; private set; }
+
+    public Guid? LastFeedGeneration { get; private set; }
+
+    public long? LastAfterSequence { get; private set; }
+
     /// <summary>Bulut erişilemez taklidi.</summary>
     public bool FailNextFetch { get; set; }
 
@@ -32,6 +39,9 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
     {
         _pages.Clear();
         FetchCount = 0;
+        LastSince = null;
+        LastFeedGeneration = null;
+        LastAfterSequence = null;
         FailNextFetch = false;
         RejectNextFetch = false;
         FetchGate = null;
@@ -69,8 +79,19 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
     private int _waitingAtGate;
     private int _maxConcurrentFetches;
 
+    public Task<IdentitySnapshotDto> FetchAsync(DateTime? since, Guid? feedGeneration,
+        long? afterSequence, CancellationToken cancellationToken = default)
+    {
+        LastFeedGeneration = feedGeneration;
+        LastAfterSequence = afterSequence;
+
+        return FetchAsync(since, cancellationToken);
+    }
+
     public async Task<IdentitySnapshotDto> FetchAsync(DateTime? since, CancellationToken cancellationToken = default)
     {
+        LastSince = since;
+
         var inFlight = Interlocked.Increment(ref _inFlight);
         InterlockedMax(ref _maxConcurrentFetches, inFlight);
 

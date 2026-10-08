@@ -171,6 +171,8 @@ public class BranchBoxModule : AbpModule
         context.Services.TryAddSingleton(TimeProvider.System);
         context.Services.Replace(ServiceDescriptor.Singleton<IBranchBoxClock, BranchBoxClock>());
         context.Services.AddSingleton<BranchBoxRuntimeInfo>();
+        context.Services.Replace(
+            ServiceDescriptor.Singleton<IBranchBoxSoftwareVersionProvider, BranchBoxSoftwareVersionProvider>());
         context.Services.AddTransient<IBranchBoxHeartbeatCollector, BranchBoxHeartbeatCollector>();
 
         // heartbeat kanal katkıcıları; kayıt sırası rapor sırasıdır. Açık kayıt

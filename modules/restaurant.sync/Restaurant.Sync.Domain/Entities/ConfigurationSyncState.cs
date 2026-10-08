@@ -65,6 +65,15 @@ namespace Restaurant.Sync.Entities
             OrganizationUnitId = organizationUnitId;
         }
 
+        /// <summary>Kutunun yazılım sürümü son başarılı turdakinden farklı mı (hiç kaydedilmemişse de farklıdır).</summary>
+        public bool IsSoftwareVersionChanged(string? currentVersion) =>
+            SyncSoftwareVersion.IsChanged(
+                LastSyncedSoftwareVersion, currentVersion, ConfigurationSyncStateConsts.MaxSoftwareVersionLength);
+
+        public void RecordSoftwareVersion(string? currentVersion) =>
+            LastSyncedSoftwareVersion = SyncSoftwareVersion.Normalize(
+                currentVersion, ConfigurationSyncStateConsts.MaxSoftwareVersionLength);
+
         /// <summary>
         /// Başarılı uygulamayı kaydeder. Sürüm GERİYE ALINMAZ: bulutun saati sıçrasa bile kutu
         /// elindekinden eski bir sürüme dönmemelidir (katalogla aynı kural).

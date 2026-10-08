@@ -16,11 +16,21 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
 
     public bool FailNextFetch { get; set; }
 
+    /// <summary>Servisin son istekte gönderdiği imleç; "bilinen imleç yok" davranışını sınamak için.</summary>
+    public DateTime? LastSince { get; private set; }
+
+    public Guid? LastFeedGeneration { get; private set; }
+
+    public long? LastAfterSequence { get; private set; }
+
     public void Reset()
     {
         _pages.Clear();
         FetchCount = 0;
         FailNextFetch = false;
+        LastSince = null;
+        LastFeedGeneration = null;
+        LastAfterSequence = null;
     }
 
     public void EnqueuePage(bool hasMore)
@@ -35,9 +45,22 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
 
     public Task<CatalogSnapshotDto> FetchAsync(
         DateTime? since,
+        Guid? feedGeneration,
+        long? afterSequence,
+        CancellationToken cancellationToken = default)
+    {
+        LastFeedGeneration = feedGeneration;
+        LastAfterSequence = afterSequence;
+
+        return FetchAsync(since, cancellationToken);
+    }
+
+    public Task<CatalogSnapshotDto> FetchAsync(
+        DateTime? since,
         CancellationToken cancellationToken = default)
     {
         FetchCount++;
+        LastSince = since;
 
         if (FailNextFetch)
         {
