@@ -49,6 +49,34 @@ Kanal delta yerine tam ayna kullanır. Bu veri aileleri tam ve sınırlı büyü
 `RecipeVersion` geçmişi de bilinçli olarak tam tutulur. Böylece her başarılı snapshot sıra
 boşluğu, kaçırılmış silme ve uzun çevrimdışılık için kendiliğinden full-resync'tir.
 
+## Protokol aralığı ve eski kutu toleransı
+
+Bulut kutunun protokol sürümünü eşitlikle değil, `[MinSupported, Current]` aralığıyla kontrol eder
+(`SyncProtocolOptions`, kanal adı `Definition`; varsayılan 1/1). Aralıktaki kutu **kendi sürümüyle**
+yanıtlanır; böylece kutunun kendi eşitlik kontrolleri değişmeden geçer. Aralığın dışındaki kutuya
+`Accepted=false` döner ve yanıt bulutun `Current` sürümünü taşır. Kutu bulutun sürümünü kendi
+sürümünden büyük görürse `Sync:Protocol:BoxOutdated` hata kodunu kanal raporuna yazar
+(`DownstreamChannelStatus`); yerel veri ve `AppliedHash` değişmez. Küçük görürse bulut eskidir ve
+kutu yalnız sürüm uyuşmazlığı kaydeder.
+
+Kutu, bulutun yeni sürümde eklediği veriyi şöyle karşılar:
+
+- **Bilinmeyen kayıt türü:** CLR tipi kutuda hiç bulunmayan tür atlanır (`RowSectionImporter` toleranslı
+  modu). Atlanan satır sayısı kanal raporunda `SkippedRecordCount` olur. Bölümün kayıt sayısı
+  doğrulaması atlananları sayar: `uygulanan + atlanan = bölüm kayıt sayısı`. Kutunun bildiği türde
+  uygulanamayan bir satır bu toplamı düşürür ve tur hata verir. Başlangıç paketi bu toleransı
+  kullanmaz; bilinmeyen tür orada bölümü reddeder.
+- **Bilinmeyen alan:** satırdaki ya da JSON'daki tanımadığı alan yok sayılır.
+- **Tanımsız enum değeri:** kayıt değer olduğu gibi yazılır ve `UnknownEnumRecordCount` ile sayılır.
+  `[Flags]` enum'da tanımlı bitlerin birleşimi tanımlıdır; kutunun bilmediği bit tanımsızdır. Kayıt
+  atlanmaz: atlanan bir kayıt ona bağlı kayıtların uygulanamamasına ve turun düşmesine yol açardı.
+  O değeri işleyen kod yalnız o kayıtta hata verebilir.
+
+Sayılar kutuda bellekte, kutu başladığından beri birikimli tutulur ve her heartbeat'te gider; kutu
+yeniden başlarsa sıfırlanır. Kutunun yazılım sürümü değişince kanalın ilk turu `KnownHash` olmadan
+gider ve bulut tam veriyi gönderir; sürüm tam eşitleme bittikten sonra `DefinitionSyncState`'e
+yazılır.
+
 ## Atomiklik ve silme
 
 `Ingredients`, `Recipes`, `Suppliers`, `PurchaseOrders` bu sırayla aynı Unit of Work içinde

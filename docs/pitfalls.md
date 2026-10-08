@@ -442,3 +442,10 @@
   metniyle aşılır ve istek reddedilir — heartbeat reddi kutuyu bulutta çevrimdışı gösterir.
   Sınırı gönderen tarafta `JsonSerializer.SerializeToUtf8Bytes(..., JsonSerializerOptions.Web)`
   ile ölç ve önce serbest metni at (bkz. `BranchBoxHeartbeatPayloadGuard`).
+- **Konteynerdeki test ikizine kendi arayüzü tipinde genel setter'lı özellik eklemek test host'unu
+  stack overflow ile öldürür.** ABP/Autofac özellik enjeksiyonu genel setter'lı her özelliği doldurur.
+  `FakeDefinitionSyncClient` (`IDefinitionSyncClient`'ı karşılayan tek singleton) üzerine
+  `IDefinitionSyncClient? Delegate { get; set; }` eklenince ikiz kendi kendini enjekte etmeye çalıştı;
+  hata yalnız `Stack overflow` ve Autofac çerçeveleri olarak göründü, ikize hiç dokunmayan **bütün**
+  test sınıfları düştü. İkize başka bir istemciye yönlendirme gibi bir bağ eklerken yöntem
+  (`ForwardTo(...)`) ve `private set` kullan. Aynı kural konteynerden çözülen her sınıf için geçerli.
