@@ -141,6 +141,74 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
             .ShouldBe(new[] { branchId });
     }
 
+    /// <summary>
+    /// Kanal kiracının bütün tedarikçilerini (silinmiş dâhil) ve yalnız kutunun şubesinin
+    /// gönderilmiş siparişlerini taşır. Komşu şubenin siparişi içerikte bulunmaz (izolasyon).
+    /// </summary>
+    [Fact]
+    public async Task Snapshot_Should_Carry_All_Suppliers_And_Only_Own_Sent_Purchase_Orders()
+    {
+        var branchId = Guid.NewGuid();
+        var otherBranchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        await EnableChannelAsync();
+
+        var definition = new IngredientDefinition(
+            Guid.NewGuid(), "Domates", "REST344-DOMATES", UnitOfMeasure.Kilogram);
+        var supplier = new Supplier(Guid.NewGuid(), "Kullanılmayan tedarikçi", "1234500001", "REST344-S1");
+        var deletedSupplier = new Supplier(Guid.NewGuid(), "Silinen tedarikçi", "1234500002", "REST344-S2");
+        var price = new SupplierIngredient(
+            Guid.NewGuid(), supplier.Id, definition.Id, 12m, 1m, "TRY", "kg", new DateTime(2026, 1, 1));
+
+        var ownSent = SentOrder(branchId, supplier.Id, definition.Id, "REST344-OWN-SENT");
+        var ownDraft = new PurchaseOrder(Guid.NewGuid(), branchId, supplier.Id, "REST344-OWN-DRAFT", DateTime.UtcNow, "TRY");
+        var foreignSent = SentOrder(otherBranchId, supplier.Id, definition.Id, "REST344-FOREIGN-SENT");
+
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>()
+                .InsertAsync(definition, autoSave: true));
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var suppliers = GetRequiredService<IRepository<Supplier, Guid>>();
+            await suppliers.InsertAsync(supplier, autoSave: true);
+            await suppliers.InsertAsync(deletedSupplier, autoSave: true);
+            await GetRequiredService<IRepository<SupplierIngredient, Guid>>().InsertAsync(price, autoSave: true);
+        });
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await GetRequiredService<IRepository<Supplier, Guid>>().DeleteAsync(deletedSupplier.Id, autoSave: true);
+            var orders = GetRequiredService<IRepository<PurchaseOrder, Guid>>();
+            await orders.InsertAsync(ownSent, autoSave: true);
+            await orders.InsertAsync(ownDraft, autoSave: true);
+            await orders.InsertAsync(foreignSent, autoSave: true);
+        });
+
+        var result = await _sync.GetDefinitionsAsync(Request(boxId, credential));
+        var snapshot = DefinitionSnapshotSerializer.Deserialize(result.Content);
+
+        var suppliersSection = Section(snapshot, DefinitionSyncConsts.SuppliersSection);
+        var supplierRows = RowsOf<Supplier>(suppliersSection);
+        supplierRows.Select(IdOf).ShouldContain(supplier.Id);
+        supplierRows.Single(x => IdOf(x) == deletedSupplier.Id)
+            .Values[nameof(Supplier.IsDeleted)].GetBoolean().ShouldBeTrue();
+        RowsOf<SupplierIngredient>(suppliersSection).Select(IdOf).ShouldContain(price.Id);
+
+        var orderRows = RowsOf<PurchaseOrder>(Section(snapshot, DefinitionSyncConsts.PurchaseOrdersSection));
+        orderRows.Select(IdOf).ShouldBe(new[] { ownSent.Id });
+        orderRows.Single().Owned[nameof(PurchaseOrder.Lines)].Count.ShouldBe(2);
+    }
+
+    private static PurchaseOrder SentOrder(Guid branchId, Guid supplierId, Guid definitionId, string number)
+    {
+        var order = new PurchaseOrder(Guid.NewGuid(), branchId, supplierId, number, DateTime.UtcNow, "TRY");
+        order.AddLine(definitionId, 5m, "kg", 10m, 1m);
+        order.AddLine(definitionId, 3m, "kg", 20m, 1m);
+        order.SubmitForApproval();
+        order.Approve(Guid.NewGuid(), DateTime.UtcNow);
+        order.MarkAsSent();
+        return order;
+    }
+
     [Fact]
     public async Task Applied_Hash_Should_Enable_Unchanged_Shortcut()
     {
