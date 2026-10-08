@@ -11,7 +11,15 @@ doğrular. Yerel domain değişikliği, inbox sonucu ve sync outbox aynı transa
 Buluttaki komut, causation kimliği taşıyan replay başarıyla kabul edilmeden tamamlanmış sayılmaz.
 
 Katalog, reçete, hammadde ve tedarikçi tanımları ile satınalma planlama bulut otoritesinde
-kalır. Cross-branch raporlama da buluttadır. Transfer, tek veritabanı transaction'ı gibi ele
+kalır.
+
+Satınalma siparişinin otoritesi **duruma göre** bölünür (REST-344, ADR 0011). Hazırlama, satır
+düzenleme, onay ve gönderim buluttadır. Gönderilen sipariş tanım kanalıyla kutuya iner ve bundan
+sonra yazarı şubedir: mal kabul, tam teslimde kapanış, elle kapatma ve iptal. Aktif kutulu şubede
+bulut portalı gönderilmiş siparişi doğrudan kapatamaz ya da iptal edemez;
+`Inventory.ClosePurchaseOrder` ve `Inventory.CancelPurchaseOrder` komutlarını bırakır. Teslim
+alınmış mal varken gelen iptal kutuda reddedilir, böylece "iptal edilmiş siparişe mal kabul"
+yarışı tek yazarda çözülür. Kanal kutudaki siparişi değiştirmez, yalnız eksik olanı ekler. Cross-branch raporlama da buluttadır. Transfer, tek veritabanı transaction'ı gibi ele
 alınmaz: gönderim kaynak şubede, teslim alma hedef şubede kendi otoritesi altında gerçekleşen
 iki ayrı olgudur; tekrarlar idempotency anahtarıyla tekilleştirilir.
 

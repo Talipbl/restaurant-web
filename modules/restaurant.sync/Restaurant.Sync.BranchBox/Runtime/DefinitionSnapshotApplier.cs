@@ -18,8 +18,9 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Sync.Runtime;
 
 /// <summary>
-/// Tanım aynasını uygular. Yalnız IngredientDefinition ve Recipe ailelerine yazar;
-/// Ingredient bakiyesi, lotlar ve stok hareketleri bu sınıfın bağımlılıklarında dahi yoktur.
+/// Tanım aynasını uygular. IngredientDefinition, Recipe ve tedarikçi ailelerine yazar; satınalma
+/// siparişini yalnız kutuda yoksa ekler. Ingredient bakiyesi, lotlar ve stok hareketleri bu
+/// sınıfın bağımlılıklarında dahi yoktur.
 /// </summary>
 public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientDependency
 {
@@ -58,6 +59,21 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
         applied += await ImportAndVerifyAsync(ingredients, context, cancellationToken);
         applied += await ImportAndVerifyAsync(recipes, context, cancellationToken);
 
+        // Satınalma bölümleri bulut sürümü yeniyse gelir; eski bulutta yokluk hata değildir.
+        // Tedarikçi silmesi satırla iner (IsDeleted), bu yüzden aşağıdaki silme adımına girmez.
+        if (byName.TryGetValue(DefinitionSyncConsts.SuppliersSection, out var suppliers))
+        {
+            applied += await ImportAndVerifyAsync(suppliers, context, cancellationToken);
+        }
+
+        // Gönderilmiş siparişin yazarı şubedir: kutuda olan siparişe dokunulmaz, yalnız eksik
+        // olan eklenir. Bulutta açık görünen ama kutuda kapanmış sipariş kutuda kapalı kalır.
+        if (byName.TryGetValue(DefinitionSyncConsts.PurchaseOrdersSection, out var purchaseOrders))
+        {
+            applied += await ImportAndVerifyAsync(
+                purchaseOrders, context, cancellationToken, RowImportMode.InsertOnly);
+        }
+
         // Full mirror'da kapsamdan çıkan kök, yeni satışta görünmemelidir. Fiziksel silme yok:
         // geçmiş sipariş ve RecipeVersion zinciri okunabilir kalır.
         using (_dataFilter.Disable<ISoftDelete>())
@@ -79,9 +95,10 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
     private async Task<long> ImportAndVerifyAsync(
         DefinitionSnapshotSectionDto section,
         BootstrapImportContext context,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        RowImportMode mode = RowImportMode.Upsert)
     {
-        var applied = await _importer.ImportAsync(section.Name, context, section.Content, cancellationToken);
+        var applied = await _importer.ImportAsync(section.Name, context, section.Content, cancellationToken, mode);
 
         if (applied != section.RecordCount)
         {

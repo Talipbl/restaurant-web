@@ -82,8 +82,8 @@ Sayılar yazma işlemleridir; okumalar her iki tarafta kendi kapsamıyla çalı�
 | Hammadde **tanımı** (`IngredientAppService`: tanım, birim dönüşümü, alerjen) | B↓ tanım | ✅ |
 | Envanter ayarları | B↓ yapılandırma | ✅ |
 | Sipariş önerisi | B | ✅ |
-| **Satınalma siparişi** yaşam döngüsü (12) | B | ⚠ **K2** — aşağı kanal yok |
-| **Tedarikçi**, tedarikçi-hammadde (8) | B | ⚠ **K2** — aşağı kanal yok |
+| **Satınalma siparişi** yaşam döngüsü (12) | B / gönderimden sonra K→B | ✅ **K2** — tanım kanalıyla iner (spec 0005, ADR 0011) |
+| **Tedarikçi**, tedarikçi-hammadde (8) | B↓ | ✅ **K2** — tanım kanalıyla iner (spec 0005) |
 | **Şube stok kartı** (`Ingredient`: bakiye + kart) | iki yazar | ⚠ **K3** |
 
 ## 3. Karar noktaları

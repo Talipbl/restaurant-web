@@ -147,6 +147,9 @@ public class BranchCommandExecutionService
     {
         if (!envelope.ActorUserId.HasValue)
             throw new AbpAuthorizationException();
+        // İşçi iş birimi açmaz. Açılmazsa her GetQueryableAsync kendi geçici iş birimini kapatıp
+        // döner ve sorgu kapanmış bağlamda ObjectDisposedException verir: hiçbir komut çalışmaz.
+        using var uow = services.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
         var users = await services.GetRequiredService<IRepository<IdentityUser, Guid>>().GetQueryableAsync();
         var user = await users.Include(x => x.Roles).Include(x => x.OrganizationUnits)
             .SingleOrDefaultAsync(x => x.Id == envelope.ActorUserId.Value);
@@ -173,6 +176,7 @@ public class BranchCommandExecutionService
         if (user.TenantId.HasValue)
             claims.Add(new Claim(AbpClaimTypes.TenantId, user.TenantId.Value.ToString()));
         claims.AddRange(roles.Select(x => new Claim(AbpClaimTypes.Role, x.Name)));
+        await uow.CompleteAsync();
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "BranchCommand", AbpClaimTypes.UserName, AbpClaimTypes.Role));
     }
 

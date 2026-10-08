@@ -20,14 +20,16 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.Services;
 
 /// <summary>
-/// Reçete ve satışa etki eden tanımları, başlangıç paketinin denenmiş kapsam ve EF
-/// satır serileştirme kurallarını kullanarak aktif kutuya tam ayna olarak verir.
+/// Reçete ve satışa etki eden tanımları, tedarikçileri ve şubenin gönderilmiş satınalma
+/// siparişlerini, başlangıç paketinin denenmiş EF satır serileştirme kurallarını kullanarak aktif
+/// kutuya tam ayna olarak verir.
 /// </summary>
 public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
 {
     private readonly IRepository<BranchBox, Guid> _boxRepository;
     private readonly BranchBoxManager _boxManager;
     private readonly BootstrapExportDefinitions _definitions;
+    private readonly DefinitionChannelSections _channelSections;
     private readonly IDataFilter _dataFilter;
     private readonly ICurrentTenant _currentTenant;
     private readonly BranchBoxChannelHealthManager _channelHealthManager;
@@ -36,6 +38,7 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         IRepository<BranchBox, Guid> boxRepository,
         BranchBoxManager boxManager,
         BootstrapExportDefinitions definitions,
+        DefinitionChannelSections channelSections,
         IDataFilter dataFilter,
         ICurrentTenant currentTenant,
         BranchBoxChannelHealthManager channelHealthManager)
@@ -44,6 +47,7 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         _boxRepository = boxRepository;
         _boxManager = boxManager;
         _definitions = definitions;
+        _channelSections = channelSections;
         _dataFilter = dataFilter;
         _currentTenant = currentTenant;
     }
@@ -114,13 +118,18 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
             GuidGenerator.Create(), box.Id, box.TenantId, box.OrganizationUnitId, now, null);
         var content = new DefinitionSnapshotContentDto();
 
+        // Sıra kutudaki uygulama sırasıdır: tedarikçi-hammadde fiyatı hammadde tanımına,
+        // sipariş tedarikçiye yabancı anahtarla bağlı.
         foreach (var sectionName in new[]
                  {
                      DefinitionSyncConsts.IngredientsSection,
-                     DefinitionSyncConsts.RecipesSection
+                     DefinitionSyncConsts.RecipesSection,
+                     DefinitionSyncConsts.SuppliersSection,
+                     DefinitionSyncConsts.PurchaseOrdersSection
                  })
         {
-            var exporter = _definitions.Find(sectionName)
+            var exporter = _channelSections.Find(sectionName)
+                ?? _definitions.Find(sectionName)
                 ?? throw new InvalidOperationException($"{sectionName} başlangıç bölümü tanımlı değil.");
             var section = await exporter.ExportAsync(context);
             content.Sections.Add(new DefinitionSnapshotSectionDto

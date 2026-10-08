@@ -49,8 +49,16 @@ public class BranchWritePathCoverage_Tests
         typeof(StockCountAppService),
         typeof(StockTransferAppService),
         typeof(ProductionOrderAppService),
-        typeof(SupplierReturnAppService)
+        typeof(SupplierReturnAppService),
+        typeof(PurchaseOrderAppService)
     };
+
+    /// <summary>
+    /// Satınalma siparişi gönderilene kadar merkezin belgesidir; şube ondan sonra yazar.
+    /// </summary>
+    private const string PurchaseOrderBeforeSent =
+        "Gönderim öncesi sipariş merkezin belgesidir; kutu bu durumdaki siparişi hiç almaz " +
+        "ve yazmaz (spec 0005).";
 
     private static readonly Dictionary<string, (Coverage Coverage, string Reason)> Classification = new()
     {
@@ -84,7 +92,24 @@ public class BranchWritePathCoverage_Tests
             (Coverage.Direct, "Üretim emri başlığı; tüketim ve çıktı stok hareketleri sonra gelir."),
 
         ["SupplierReturnAppService.CreateAsync"] =
-            (Coverage.Direct, "İade belgesi başlığı, stok iadesinden ÖNCE yazılır.")
+            (Coverage.Direct, "İade belgesi başlığı, stok iadesinden ÖNCE yazılır."),
+
+        ["PurchaseOrderAppService.CreateAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.UpdateHeaderAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.AddLineAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.UpdateLineAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.RemoveLineAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.DeleteAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.SubmitForApprovalAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.ApproveAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.RevertToDraftAsync"] = (Coverage.Exempt, PurchaseOrderBeforeSent),
+        ["PurchaseOrderAppService.MarkAsSentAsync"] =
+            (Coverage.Exempt, "Gönderim merkezin son yazmasıdır; sipariş bu çağrıyla şubeye geçer " +
+                              "ve kutuya ancak bundan sonra iner (spec 0005)."),
+        ["PurchaseOrderAppService.CloseAsync"] =
+            (Coverage.Direct, "Gönderilmiş siparişte guard yazmadan önce sorulur; gönderim öncesi kapatma yoktur."),
+        ["PurchaseOrderAppService.CancelAsync"] =
+            (Coverage.Direct, "Gönderilmiş siparişte guard sorulur; gönderim öncesi iptal merkezindir.")
     };
 
     /// <summary>

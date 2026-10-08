@@ -1,5 +1,6 @@
 using Restaurant.Inventory;
 using Restaurant.Inventory.Entities;
+using Restaurant.Shared.Organizations;
 using Restaurant.Recipes;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Definition;
@@ -11,6 +12,8 @@ using Shouldly;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Xunit;
 
@@ -222,20 +225,210 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
         state.LastSuccessAt.ShouldBeNull();
     }
 
-    private async Task<DefinitionSnapshotContentDto> ExportAsync()
+    /* ========================================
+     * SATINALMA (spec 0005)
+     * ======================================== */
+
+    // Test host'u tek veritabanıdır: önce bulut hâli export edilir, sonra aynı veritabanı kutunun
+    // hâline getirilir (kayıt silinir ya da şube yazması yapılır) ve içerik uygulanır.
+
+    [Fact]
+    public async Task Sent_Purchase_Order_Missing_On_Box_Should_Be_Added_With_Same_Line_Ids()
+    {
+        var seed = await SeedPurchasingAsync("REST344-NEW");
+        var cloudLineIds = await ReadLineIdsAsync(seed.OrderId);
+        var content = await ExportAsync(includePurchasing: true);
+
+        await WithUnitOfWorkAsync(() =>
+            GetRequiredService<IRepository<PurchaseOrder, Guid>>().HardDeleteAsync(x => x.Id == seed.OrderId));
+        (await FindOrderAsync(seed.OrderId)).ShouldBeNull();
+
+        (await ApplyAsync(content)).IsSuccess.ShouldBeTrue();
+
+        var order = await FindOrderAsync(seed.OrderId);
+        order.ShouldNotBeNull();
+        order!.Status.ShouldBe(PurchaseOrderStatus.Sent);
+        (await ReadLineIdsAsync(seed.OrderId)).ShouldBe(cloudLineIds);
+    }
+
+    [Fact]
+    public async Task Box_Receipts_On_Purchase_Order_Should_Survive_Repeated_Snapshots()
+    {
+        var seed = await SeedPurchasingAsync("REST344-PARTIAL");
+        var content = await ExportAsync(includePurchasing: true);
+        var lineId = (await ReadLineIdsAsync(seed.OrderId)).First();
+
+        await UpdateOrderAsync(seed.OrderId, order => order.RegisterGoodsReceiptLine(lineId, 2m));
+
+        (await ApplyAsync(content)).IsSuccess.ShouldBeTrue();
+        (await ApplyAsync(content)).IsSuccess.ShouldBeTrue();
+
+        var order = await FindOrderAsync(seed.OrderId);
+        order!.Status.ShouldBe(PurchaseOrderStatus.Sent);
+        order.Lines.Single(x => x.Id == lineId).ReceivedQuantity.ShouldBe(2m);
+    }
+
+    [Fact]
+    public async Task Purchase_Order_Closed_On_Box_Should_Stay_Closed_When_Cloud_Still_Shows_Sent()
+    {
+        var seed = await SeedPurchasingAsync("REST344-CLOSED");
+        var content = await ExportAsync(includePurchasing: true);
+
+        await UpdateOrderAsync(seed.OrderId, order => order.Close());
+
+        (await ApplyAsync(content)).IsSuccess.ShouldBeTrue();
+
+        (await FindOrderAsync(seed.OrderId))!.Status.ShouldBe(PurchaseOrderStatus.Closed);
+    }
+
+    [Fact]
+    public async Task Supplier_And_Price_Added_After_Bootstrap_Should_Reach_Box()
+    {
+        var seed = await SeedPurchasingAsync("REST344-SUP", withOrder: false);
+        var content = await ExportAsync(includePurchasing: true);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await GetRequiredService<IRepository<SupplierIngredient, Guid>>()
+                .HardDeleteAsync(x => x.Id == seed.PriceId);
+            await GetRequiredService<IRepository<Supplier, Guid>>()
+                .HardDeleteAsync(x => x.Id == seed.SupplierId);
+        });
+
+        (await ApplyAsync(content)).IsSuccess.ShouldBeTrue();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await GetRequiredService<IRepository<Supplier, Guid>>().FindAsync(seed.SupplierId))
+                .ShouldNotBeNull();
+            (await GetRequiredService<IRepository<SupplierIngredient, Guid>>().FindAsync(seed.PriceId))!
+                .UnitPrice.ShouldBe(12m);
+        });
+    }
+
+    [Fact]
+    public async Task Supplier_Deleted_In_Cloud_Should_Be_Deleted_On_Box()
+    {
+        var seed = await SeedPurchasingAsync("REST344-DEL", withOrder: false);
+        await WithUnitOfWorkAsync(() =>
+            GetRequiredService<IRepository<Supplier, Guid>>().DeleteAsync(seed.SupplierId, autoSave: true));
+        var content = await ExportAsync(includePurchasing: true);
+
+        // Kutunun hâli: tedarikçi henüz silinmemiş.
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (GetRequiredService<IDataFilter>().Disable<ISoftDelete>())
+            {
+                var suppliers = GetRequiredService<IRepository<Supplier, Guid>>();
+                var supplier = await suppliers.GetAsync(seed.SupplierId);
+                supplier.IsDeleted = false;
+                await suppliers.UpdateAsync(supplier, autoSave: true);
+            }
+        });
+        (await InUowAsync(() =>
+            GetRequiredService<IRepository<Supplier, Guid>>().FindAsync(seed.SupplierId))).ShouldNotBeNull();
+
+        (await ApplyAsync(content)).IsSuccess.ShouldBeTrue();
+
+        (await InUowAsync(() =>
+            GetRequiredService<IRepository<Supplier, Guid>>().FindAsync(seed.SupplierId))).ShouldBeNull();
+    }
+
+    private sealed record PurchasingSeed(Guid DefinitionId, Guid SupplierId, Guid PriceId, Guid OrderId);
+
+    private async Task<PurchasingSeed> SeedPurchasingAsync(string code, bool withOrder = true)
+    {
+        var definition = new IngredientDefinition(Guid.NewGuid(), $"Tanım {code}", code, UnitOfMeasure.Kilogram);
+        var supplier = new Supplier(
+            Guid.NewGuid(), $"Tedarikçi {code}", (1000000000L + Math.Abs(code.GetHashCode() % 99999999)).ToString(), code);
+        var price = new SupplierIngredient(
+            Guid.NewGuid(), supplier.Id, definition.Id, 12m, 1m, "TRY", "kg", new DateTime(2026, 1, 1));
+        var order = new PurchaseOrder(Guid.NewGuid(), SyncTestData.BranchId, supplier.Id, code, DateTime.UtcNow, "TRY");
+        order.AddLine(definition.Id, 5m, "kg", 10m, 1m);
+        order.AddLine(definition.Id, 3m, "kg", 20m, 1m);
+        order.SubmitForApproval();
+        order.Approve(Guid.NewGuid(), DateTime.UtcNow);
+        order.MarkAsSent();
+
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>().InsertAsync(definition, autoSave: true));
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await GetRequiredService<IRepository<Supplier, Guid>>().InsertAsync(supplier, autoSave: true);
+            await GetRequiredService<IRepository<SupplierIngredient, Guid>>().InsertAsync(price, autoSave: true);
+        });
+
+        if (withOrder)
+        {
+            await WithUnitOfWorkAsync(async () =>
+                await GetRequiredService<IRepository<PurchaseOrder, Guid>>().InsertAsync(order, autoSave: true));
+        }
+
+        return new PurchasingSeed(definition.Id, supplier.Id, price.Id, order.Id);
+    }
+
+    private async Task<T> InUowAsync<T>(Func<Task<T>> func)
+    {
+        T result = default!;
+        await WithUnitOfWorkAsync(async () => result = await func());
+        return result;
+    }
+
+    private async Task<DefinitionSyncResult> ApplyAsync(DefinitionSnapshotContentDto content)
+    {
+        var bytes = DefinitionSnapshotSerializer.Serialize(content);
+        var version = DateTime.UtcNow;
+        _client.Enqueue(Batch(version, DefinitionSnapshotSerializer.ComputeHash(bytes), 0, 1, bytes));
+        return await _service.RunOnceAsync();
+    }
+
+    private Task<PurchaseOrder?> FindOrderAsync(Guid id) => InUowAsync(async () =>
+    {
+        using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
+        {
+            return await GetRequiredService<IRepository<PurchaseOrder, Guid>>().FindAsync(id, includeDetails: true);
+        }
+    });
+
+    private async Task<int[]> ReadLineIdsAsync(Guid orderId) =>
+        (await FindOrderAsync(orderId))!.Lines.Select(x => x.Id).OrderBy(x => x).ToArray();
+
+    private Task UpdateOrderAsync(Guid id, Action<PurchaseOrder> change) => WithUnitOfWorkAsync(async () =>
+    {
+        using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
+        {
+            var orders = GetRequiredService<IRepository<PurchaseOrder, Guid>>();
+            var order = await orders.GetAsync(id, includeDetails: true);
+            change(order);
+            await orders.UpdateAsync(order, autoSave: true);
+        }
+    });
+
+    private async Task<DefinitionSnapshotContentDto> ExportAsync(bool includePurchasing = false)
     {
         var result = new DefinitionSnapshotContentDto();
+        var channelSections = GetRequiredService<DefinitionChannelSections>();
         await WithUnitOfWorkAsync(async () =>
         {
             var context = new BootstrapExportContext(
                 Guid.NewGuid(), Guid.NewGuid(), null, SyncTestData.BranchId, DateTime.UtcNow, null);
-            foreach (var name in new[]
-                     {
-                         DefinitionSyncConsts.IngredientsSection,
-                         DefinitionSyncConsts.RecipesSection
-                     })
+            var names = includePurchasing
+                ? new[]
+                {
+                    DefinitionSyncConsts.IngredientsSection,
+                    DefinitionSyncConsts.RecipesSection,
+                    DefinitionSyncConsts.SuppliersSection,
+                    DefinitionSyncConsts.PurchaseOrdersSection
+                }
+                // Eski bulut sürümünün içeriği: satınalma bölümleri yok.
+                : new[]
+                {
+                    DefinitionSyncConsts.IngredientsSection,
+                    DefinitionSyncConsts.RecipesSection
+                };
+            foreach (var name in names)
             {
-                var section = await _definitions.Find(name)!.ExportAsync(context);
+                var section = await (channelSections.Find(name) ?? _definitions.Find(name))!.ExportAsync(context);
                 result.Sections.Add(new DefinitionSnapshotSectionDto
                 {
                     Name = name,

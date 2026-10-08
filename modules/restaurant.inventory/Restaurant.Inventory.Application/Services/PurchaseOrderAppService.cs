@@ -5,6 +5,8 @@ using Restaurant.Inventory.Permissions;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Shared;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Sync;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,19 +30,22 @@ namespace Restaurant.Inventory.Services
         private readonly IIngredientDefinitionRepository _definitionRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly ICurrentOrganizationUnit _currentOu;
+        private readonly IBranchOperationGuard _branchOperationGuard;
 
         public PurchaseOrderAppService(
             IPurchaseOrderRepository purchaseOrderRepository,
             ISupplierRepository supplierRepository,
             IIngredientDefinitionRepository definitionRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
-            ICurrentOrganizationUnit currentOu)
+            ICurrentOrganizationUnit currentOu,
+            IBranchOperationGuard branchOperationGuard)
         {
             _purchaseOrderRepository = purchaseOrderRepository;
             _supplierRepository = supplierRepository;
             _definitionRepository = definitionRepository;
             _organizationUnitRepository = organizationUnitRepository;
             _currentOu = currentOu;
+            _branchOperationGuard = branchOperationGuard;
         }
 
         [Authorize(Policy = ProcurementPermissions.PurchaseOrders.View)]
@@ -241,9 +246,12 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.PurchaseOrders.Close)]
+        [SyncCommand("ClosePurchaseOrder", "PurchaseOrder")]
         public async Task<PurchaseOrderDto> CloseAsync(Guid id)
         {
             var order = await _purchaseOrderRepository.GetAsync(id);
+
+            await EnsureSentOrderWritableAsync(order);
 
             order.Close();
 
@@ -253,9 +261,12 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.PurchaseOrders.Cancel)]
+        [SyncCommand("CancelPurchaseOrder", "PurchaseOrder")]
         public async Task<PurchaseOrderDto> CancelAsync(Guid id)
         {
             var order = await _purchaseOrderRepository.GetAsync(id);
+
+            await EnsureSentOrderWritableAsync(order);
 
             order.Cancel();
 
@@ -267,6 +278,18 @@ namespace Restaurant.Inventory.Services
         /* ========================================
          * PRIVATE HELPERS
          * ======================================== */
+
+        /// <summary>
+        /// Gönderilmiş siparişin yazarı şubedir: kutusu aktif şubede buluttan doğrudan yazma
+        /// reddedilir, işlem şube komutu olarak kutuya gider. Gönderim öncesi sipariş bulutundur.
+        /// </summary>
+        private async Task EnsureSentOrderWritableAsync(PurchaseOrder order)
+        {
+            if (order.Status == PurchaseOrderStatus.Sent)
+            {
+                await _branchOperationGuard.EnsureBranchWritesAllowedAsync(order.OrganizationUnitId);
+            }
+        }
 
         private void ValidatePurchaseUnit(IngredientDefinition definition, string purchaseUnitCode)
         {

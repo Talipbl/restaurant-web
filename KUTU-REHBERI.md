@@ -269,7 +269,7 @@ Kutu çalışırken aşağıdaki döngüler sürekli döner. Aralıklar örnek a
 | [`CatalogSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncWorker.cs) | Ürün, fiyat, menü, kampanya kataloğunu çeker. | 5 dk |
 | [`IdentitySyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/IdentitySyncWorker.cs) | Kullanıcı, rol, yetki ve PIN'leri çeker. | 30 sn |
 | [`ConfigurationSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/ConfigurationSyncWorker.cs) | Kiracı ayarlarını ve özellik değerlerini çeker. | 2 dk |
-| [`DefinitionSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncWorker.cs) | Hammadde tanımları ve reçeteleri çeker. | 2 dk |
+| [`DefinitionSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncWorker.cs) | Hammadde tanımlarını, reçeteleri, tedarikçileri ve gönderilmiş siparişleri çeker. | 2 dk |
 | [`BootstrapWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapWorker.cs) | İlk kurulumda şubenin geçmiş verisini (başlangıç paketi) indirir ve uygular. | 30 sn |
 | [`BranchCommandWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/BranchCommands/BranchCommandWorker.cs) | Bulut portalından şubeye bırakılan stok komutlarını çeker ve uygular. | 5 sn |
 | [`BranchBoxRolloutWorker`](apps/Restaurant.BranchBox/Cloud/Rollout/BranchBoxRolloutWorker.cs) | Hedef yazılım sürümünü çeker, paketi indirir ve doğrular. | ayara göre |
@@ -832,7 +832,7 @@ uygulama dosyalarını siler; veri, kimlik, ayar, yedek ve loglar kalır.
 | Katalog | Bulut → Kutu | `api/sync/catalog` | Delta / change-feed | [`CatalogSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncService.cs) | [`CatalogSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/CatalogSyncAppService.cs) |
 | Kimlik | Bulut → Kutu | `api/sync/identity` | Kullanıcı delta + yetki tam ayna | [`IdentitySyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/IdentitySyncService.cs) | [`IdentitySyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/IdentitySyncAppService.cs) |
 | Yapılandırma | Bulut → Kutu | `api/sync/configuration` | Tam ayna + özet | [`ConfigurationSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/ConfigurationSyncService.cs) | [`ConfigurationSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/ConfigurationSyncAppService.cs) |
-| Tanım ve reçete | Bulut → Kutu | `api/sync/definitions` | Tam ayna, parçalı | [`DefinitionSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncService.cs) | [`DefinitionSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/DefinitionSyncAppService.cs) |
+| Tanım, reçete ve satınalma | Bulut → Kutu | `api/sync/definitions` | Tam ayna, parçalı (sipariş yalnız eklenir) | [`DefinitionSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncService.cs) | [`DefinitionSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/DefinitionSyncAppService.cs) |
 | Başlangıç paketi | Bulut → Kutu | `api/sync/bootstrap` | Materyalize paket (bir kez) | [`BootstrapOrchestrator`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapOrchestrator.cs) | [`BranchBootstrapAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchBootstrapAppService.cs) |
 | Bulut → şube komutları | Bulut → Kutu | `api/sync/branch-commands` | Kalıcı komut kuyruğu | [`BranchCommandExecutionService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/BranchCommands/BranchCommandExecutionService.cs) | [`BranchCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchCommandAppService.cs) |
 | Heartbeat | Kutu → Bulut | `api/devices/branch-boxes/heartbeat` | Anlık durum | [`BranchBoxCloudAgent`](apps/Restaurant.BranchBox/Cloud/BranchBoxCloudAgent.cs) | [`BranchBoxAppService`](modules/restaurant.device/Restaurant.Device.Application/Services/BranchBoxAppService.cs) |
@@ -965,6 +965,10 @@ kalmaz. Tam ayna bu durumu doğal olarak yakalar.
   Ayrıntı: [CONFIGURATION-SYNC.md](modules/restaurant.sync/CONFIGURATION-SYNC.md).
 - Tanım/reçete: [`DefinitionSnapshotApplier`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSnapshotApplier.cs#L46).
   Veri 512 KiB'lık parçalarla gelir. Bütün parçalar ve özet doğrulanmadan hiçbir şey yazılmaz.
+  Aynı kanal kiracının tedarikçilerini, tedarikçi-hammadde fiyatlarını ve şubenin gönderilmiş
+  satınalma siparişlerini de taşır. **Sipariş istisnadır:** kutuda yoksa eklenir, varsa hiç
+  değiştirilmez. Gönderimden sonra siparişin yazarı şubedir (mal kabul, kapanış, iptal); kanal
+  bu yazmaları geri alamaz.
   Ayrıntı: [DEFINITION-SYNC.md](modules/restaurant.sync/DEFINITION-SYNC.md).
 
 ### 8.6 Başlangıç paketi (bootstrap)
@@ -1007,6 +1011,11 @@ Bulut ─▶ komutu ancak replay kabul edilince "tamamlandı" sayar
 - Bulut: [`BranchCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchCommandAppService.cs)
   (`EnqueueAsync`, `PullAsync`, `ReportOutcomeAsync`).
 - Bayrak: `Sync.InventoryCommandRoutingEnabled` (varsayılan kapalı).
+- Satınalma siparişi: gönderilmiş siparişi kapatma ve iptal etme aktif kutulu şubede bu yoldan
+  gider (`Inventory.ClosePurchaseOrder`, `Inventory.CancelPurchaseOrder`). Bulut doğrudan yazmayı
+  reddeder. Siparişte teslim alınmış mal varsa iptal kutuda reddedilir ve komut buluta
+  "reddedildi" olarak döner. Gönderim öncesi işlemler (hazırlama, onay, gönderim) bulutta kalır.
+  Ayrıntı: [INVENTORY-AUTHORITY.md](modules/restaurant.inventory/INVENTORY-AUTHORITY.md).
 
 ### 8.8 Heartbeat ve kanal sağlığı
 
