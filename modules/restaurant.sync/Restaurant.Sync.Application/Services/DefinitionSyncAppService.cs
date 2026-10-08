@@ -3,10 +3,12 @@ using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
+using Microsoft.Extensions.Options;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Definition;
 using Restaurant.Sync.Dtos;
+using Restaurant.Sync.Protocol;
 using Restaurant.Sync.Services;
 using System;
 using System.Collections.Generic;
@@ -33,6 +35,10 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
     private readonly IDataFilter _dataFilter;
     private readonly ICurrentTenant _currentTenant;
     private readonly BranchBoxChannelHealthManager _channelHealthManager;
+    private readonly IOptions<SyncProtocolOptions> _protocolOptions;
+
+    private SyncProtocolRange ProtocolRange =>
+        _protocolOptions.Value.Get(SyncProtocolChannel.Definition);
 
     public DefinitionSyncAppService(
         IRepository<BranchBox, Guid> boxRepository,
@@ -41,9 +47,11 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         DefinitionChannelSections channelSections,
         IDataFilter dataFilter,
         ICurrentTenant currentTenant,
-        BranchBoxChannelHealthManager channelHealthManager)
+        BranchBoxChannelHealthManager channelHealthManager,
+        IOptions<SyncProtocolOptions> protocolOptions)
     {
         _channelHealthManager = channelHealthManager;
+        _protocolOptions = protocolOptions;
         _boxRepository = boxRepository;
         _boxManager = boxManager;
         _definitions = definitions;
@@ -55,7 +63,7 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
     [AllowAnonymous]
     public async Task<DefinitionSyncBatchDto> GetDefinitionsAsync(DefinitionSyncRequestDto input)
     {
-        if (input.ProtocolVersion != DefinitionSyncConsts.ProtocolVersion)
+        if (!ProtocolRange.Accepts(input.ProtocolVersion))
         {
             return NotAccepted(false);
         }
@@ -104,6 +112,8 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         {
             Accepted = true,
             IsEnabled = enabled,
+            // Yanıt kutunun sürümüyle verilir: kutu kendi sürümüyle eşitlik kontrolü yapar.
+            ProtocolVersion = input.ProtocolVersion,
             ServerTime = now,
             Version = now,
             BatchIndex = input.BatchIndex
@@ -173,11 +183,13 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         return response;
     }
 
+    // Reddedilen yanıt bulutun sürümünü bildirir: kutu bunu kendi sürümüyle karşılaştırıp
+    // "kutu güncellenmeli" ile "bulut eski" durumlarını ayırır.
     private DefinitionSyncBatchDto NotAccepted(bool isRevoked) => new()
     {
         Accepted = false,
         IsRevoked = isRevoked,
-        ProtocolVersion = DefinitionSyncConsts.ProtocolVersion,
+        ProtocolVersion = ProtocolRange.Current,
         ServerTime = Clock.Now
     };
 }

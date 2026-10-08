@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Restaurant.BranchBox.Cloud;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Shared.Data;
+using Restaurant.Sync;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Runtime;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
@@ -92,6 +94,32 @@ public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
 
         identity.ErrorSummary.ShouldNotBeNull();
         identity.ErrorSummary.ShouldNotContain(credential);
+    }
+
+    /// <summary>
+    /// Kutunun protokol sürümü bulutun desteklediği aralığın altındaysa kanal raporu bunu hata kodu
+    /// olarak taşır; operatör "kutu yazılımını güncelleyin" der. Üç aşağı kanalın hepsi için.
+    /// </summary>
+    [Fact]
+    public async Task Kutu_guncellenmeli_durumu_kanal_raporunda_hata_kodu_olarak_gorunur()
+    {
+        var status = ServiceProvider.GetRequiredService<DownstreamChannelStatus>();
+        status.SetBoxOutdated(BranchBoxChannel.Definitions, cloudProtocolVersion: 2);
+        status.SetBoxOutdated(BranchBoxChannel.Configuration, cloudProtocolVersion: 2);
+        status.SetBoxOutdated(BranchBoxChannel.StockCommands, cloudProtocolVersion: 2);
+
+        var snapshot = await CollectAsync();
+
+        foreach (var channel in new[]
+                 {
+                     BranchBoxChannel.Definitions, BranchBoxChannel.Configuration, BranchBoxChannel.StockCommands
+                 })
+        {
+            snapshot.Channels.Single(x => x.Channel == channel).ErrorCode
+                .ShouldBe(SyncErrorCodes.ProtocolBoxOutdated);
+        }
+
+        snapshot.Channels.Single(x => x.Channel == BranchBoxChannel.Catalog).ErrorCode.ShouldBeNull();
     }
 
     private async Task<BranchBoxHeartbeatSnapshot> CollectAsync(string credential = "sır")

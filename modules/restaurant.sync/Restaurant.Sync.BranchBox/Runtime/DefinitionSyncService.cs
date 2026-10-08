@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Identity;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Definition;
@@ -29,18 +30,21 @@ public class DefinitionSyncService : ISingletonDependency
     private readonly DefinitionSyncOptions _options;
     private readonly IDefinitionSyncClient _client;
     private readonly IBranchBoxIdentityStore _identityStore;
+    private readonly DownstreamChannelStatus _channelStatus;
     public ILogger<DefinitionSyncService> Logger { get; set; } = NullLogger<DefinitionSyncService>.Instance;
 
     public DefinitionSyncService(
         IServiceScopeFactory scopeFactory,
         IOptions<DefinitionSyncOptions> options,
         IDefinitionSyncClient client,
-        IBranchBoxIdentityStore identityStore)
+        IBranchBoxIdentityStore identityStore,
+        DownstreamChannelStatus channelStatus)
     {
         _scopeFactory = scopeFactory;
         _options = options.Value;
         _client = client;
         _identityStore = identityStore;
+        _channelStatus = channelStatus;
     }
 
     public async Task<DefinitionSyncResult> RunOnceAsync(CancellationToken cancellationToken = default)
@@ -83,16 +87,29 @@ public class DefinitionSyncService : ISingletonDependency
 
                     var isProtocolMismatch = !first.IsRevoked
                         && first.ProtocolVersion != DefinitionSyncConsts.ProtocolVersion;
+
+                    // Bulut kutunun sürümünden yeni bir protokol bildirip kutuyu reddettiyse çözüm
+                    // kutu yazılımını güncellemektir.
+                    var isBoxOutdated = isProtocolMismatch
+                        && first.ProtocolVersion > DefinitionSyncConsts.ProtocolVersion;
                     var reason = first.IsRevoked
                         ? "Kutu iptal edilmiş"
                         : isProtocolMismatch
                             ? $"Sözleşme sürümü uyuşmuyor (kutu {DefinitionSyncConsts.ProtocolVersion}, bulut {first.ProtocolVersion})"
                             : "Kutu tanınmadı";
 
+                    if (isBoxOutdated)
+                    {
+                        reason += "; kutu yazılımı güncellenmeli";
+                        _channelStatus.SetBoxOutdated(BranchBoxChannel.Definitions, first.ProtocolVersion);
+                    }
+
                     await RecordFailureAsync(reason);
                     Logger.LogError("Reçete/tanım senkronu reddedildi: {Reason}", reason);
-                    return DefinitionSyncResult.Rejected(first.IsRevoked, isProtocolMismatch, reason);
+                    return DefinitionSyncResult.Rejected(first.IsRevoked, isProtocolMismatch, reason, isBoxOutdated);
                 }
+
+                _channelStatus.ClearBoxOutdated(BranchBoxChannel.Definitions);
 
                 if (!first.IsEnabled)
                 {
@@ -244,16 +261,23 @@ public class DefinitionSyncResult
     public bool IsDisabled { get; private init; }
     public bool IsRevoked { get; private init; }
     public bool IsProtocolMismatch { get; private init; }
+
+    /// <summary>Bulut kutunun sürümünden yeni bir protokol konuşuyor; çözüm kutu yazılımını güncellemektir.</summary>
+    public bool IsBoxOutdated { get; private init; }
+
+    public string? ErrorCode => IsBoxOutdated ? SyncErrorCodes.ProtocolBoxOutdated : null;
+
     public int AppliedRecordCount { get; private init; }
     public string? Error { get; private init; }
 
     public static DefinitionSyncResult NotConfigured() => new() { IsConfigured = false };
     public static DefinitionSyncResult Disabled() => new() { IsSuccess = true, IsDisabled = true };
     public static DefinitionSyncResult Rejected(
-        bool revoked, bool protocolMismatch = false, string? error = null) => new()
+        bool revoked, bool protocolMismatch = false, string? error = null, bool boxOutdated = false) => new()
     {
         IsRevoked = revoked,
         IsProtocolMismatch = protocolMismatch,
+        IsBoxOutdated = boxOutdated,
         Error = error
     };
     public static DefinitionSyncResult Succeeded(int count) => new() { IsSuccess = true, AppliedRecordCount = count };

@@ -15,6 +15,13 @@ namespace Restaurant.Sync.Dtos
         /// </summary>
         public const int Version = 1;
 
+        /// <summary>
+        /// Bulutun ürettiği paketi okuyabilen en düşük kutu sürümü. Paket sözleşmesinin taşıma biçimi
+        /// değişmeden <see cref="Version"/> artırılırsa bu değer eski kalır; böylece taşıma biçimini
+        /// bilen kutu yeni sürümlü paketi de kabul eder.
+        /// </summary>
+        public const int MinReaderVersion = 1;
+
         /// <summary>Paketin sıkıştırma biçimi; şimdilik tek değer.</summary>
         public const string GzipCompression = "gzip";
     }
@@ -47,6 +54,13 @@ namespace Restaurant.Sync.Dtos
 
         /// <summary>Sözleşme sürümü; bkz. <see cref="BootstrapProtocol.Version"/>.</summary>
         public int ProtocolVersion { get; set; }
+
+        /// <summary>
+        /// Paketi okuyabilen en düşük kutu sözleşme sürümü. <c>0</c> = alan yok (bu alanı bilmeyen
+        /// bulut): kutu o zaman sürümlerin birebir eşit olmasını ister. Alan doluysa kutu, kendi
+        /// sürümü bu değere eşit ya da büyükse paketi kabul eder.
+        /// </summary>
+        public int MinReaderProtocolVersion { get; set; }
 
         /// <summary>
         /// Paketi üreten bulutun veritabanı şema sürümü — son uygulanmış EF migration'ının adı.
