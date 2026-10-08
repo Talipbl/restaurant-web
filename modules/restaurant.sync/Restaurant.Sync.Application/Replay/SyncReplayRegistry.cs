@@ -34,7 +34,7 @@ public class SyncReplayRegistry : ISingletonDependency
             typeof(OrderAppService), typeof(CashSessionAppService), typeof(BusinessDayAppService),
             typeof(GoodsReceiptAppService), typeof(StockCountAppService),
             typeof(ProductionOrderAppService), typeof(SupplierReturnAppService), typeof(StockTransferAppService),
-            typeof(StockTransactionAppService)
+            typeof(StockTransactionAppService), typeof(PurchaseOrderAppService)
         })
         foreach (var method in type.GetMethods())
         {

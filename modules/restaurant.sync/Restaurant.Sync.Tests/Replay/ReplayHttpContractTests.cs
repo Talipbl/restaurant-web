@@ -33,10 +33,10 @@ public class ReplayHttpContractTests
     [Fact]
     public void Kayit_listesi_tum_offline_satis_komutlarini_kapsamali()
     {
-        // 21 satış/kasa/iş günü komutu + 13 envanter komutu.
+        // 21 satış/kasa/iş günü komutu + 15 envanter komutu.
         var registry = new SyncReplayRegistry();
-        registry.SupportedCommandCount.ShouldBe(34);
-        registry.SupportedPolicies.Count.ShouldBe(34);
+        registry.SupportedCommandCount.ShouldBe(36);
+        registry.SupportedPolicies.Count.ShouldBe(36);
         registry.SupportedPolicies.ShouldAllBe(x => !string.IsNullOrWhiteSpace(x));
     }
 
@@ -50,7 +50,7 @@ public class ReplayHttpContractTests
             .Select(x => ((string)x.GetRawConstantValue()!)["Inventory.".Length..])
             .ToArray();
 
-        inventoryCommands.Length.ShouldBe(13);
+        inventoryCommands.Length.ShouldBe(15);
         inventoryCommands.Except(new SyncReplayRegistry().SupportedCommandNames).ShouldBeEmpty();
     }
 }

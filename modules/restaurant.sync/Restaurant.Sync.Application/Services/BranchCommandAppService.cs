@@ -44,7 +44,9 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
             [InventoryBranchCommandNames.CreateStockTransfer] = InventoryPermissions.StockTransfers.Create,
             [InventoryBranchCommandNames.SendStockTransfer] = InventoryPermissions.StockTransfers.Send,
             [InventoryBranchCommandNames.ReceiveStockTransfer] = InventoryPermissions.StockTransfers.Receive,
-            [InventoryBranchCommandNames.CancelStockTransfer] = InventoryPermissions.StockTransfers.Cancel
+            [InventoryBranchCommandNames.CancelStockTransfer] = InventoryPermissions.StockTransfers.Cancel,
+            [InventoryBranchCommandNames.ClosePurchaseOrder] = ProcurementPermissions.PurchaseOrders.Close,
+            [InventoryBranchCommandNames.CancelPurchaseOrder] = ProcurementPermissions.PurchaseOrders.Cancel
         };
 
     private readonly IRepository<BranchCommand, Guid> _commands;
