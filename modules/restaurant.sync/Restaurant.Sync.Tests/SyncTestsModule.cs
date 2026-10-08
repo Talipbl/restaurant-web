@@ -19,6 +19,7 @@ using Restaurant.Sync.EntityFrameworkCore;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.TestBase;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.BlobStoring;
 using Volo.Abp.BlobStoring.FileSystem;
 using Volo.Abp.Caching;
@@ -77,7 +78,8 @@ namespace Restaurant.Sync.Tests;
     typeof(AbpEventBusModule),
     typeof(AbpCachingModule),
     typeof(AbpDistributedLockingAbstractionsModule),
-    typeof(AbpBlobStoringFileSystemModule)
+    typeof(AbpBlobStoringFileSystemModule),
+    typeof(AbpBackgroundJobsModule)
 )]
 public class SyncTestsModule : AbpModule
 {
@@ -102,6 +104,9 @@ public class SyncTestsModule : AbpModule
     {
         context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
+
+        // Mal kabul maliyet yeniden hesabını kuyruğa bırakır; testte kuyruk yeter, iş çalıştırılmaz.
+        Configure<AbpBackgroundJobOptions>(options => options.IsJobExecutionEnabled = false);
 
         // Yalnız günlüğe yazılan davranışları kanıtlamak için (bkz. CapturedLogs).
         context.Services.AddSingleton<CapturedLogs>();
