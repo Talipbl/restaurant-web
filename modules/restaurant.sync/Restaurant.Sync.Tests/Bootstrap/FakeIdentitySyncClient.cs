@@ -51,6 +51,9 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
         });
     }
 
+    /// <summary>Hazır bir sayfa ekler (ör. değişiklik akışı zarfları taşıyan).</summary>
+    public void EnqueuePage(IdentitySnapshotDto page) => _pages.Enqueue(page);
+
     /// <summary>
     /// Doluysa her istek bu kapı açılana kadar bekler; eşzamanlı turların aynı anda buluta
     /// çıkıp çıkmadığını ölçmek için (bkz. <see cref="MaxConcurrentFetches"/>).

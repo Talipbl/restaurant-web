@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap.Payloads;
+using Restaurant.Sync.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,12 +47,37 @@ public class RowSectionImporter : ITransientDependency
         _dataFilter = dataFilter;
     }
 
+    /// <summary>
+    /// Başlangıç paketi için katı uygulama: kutunun tanımadığı bir tip pakette varsa bölüm reddedilir.
+    /// </summary>
     public async Task<long> ImportAsync(
         string sectionName,
         BootstrapImportContext context,
         byte[] content,
         CancellationToken cancellationToken = default,
-        RowImportMode mode = RowImportMode.Upsert)
+        RowImportMode mode = RowImportMode.Upsert) =>
+        (await ImportCoreAsync(sectionName, context, content, tolerant: false, cancellationToken, mode))
+        .Applied;
+
+    /// <summary>
+    /// Sürekli tanım kanalı için toleranslı uygulama: kutunun CLR tipini hiç tanımadığı (daha yeni
+    /// buluttan gelen) kayıt türü atlanır ve sayılır. Tanınan ama izin dışı bir tip yine reddedilir.
+    /// </summary>
+    public Task<RowImportResult> ImportTolerantAsync(
+        string sectionName,
+        BootstrapImportContext context,
+        byte[] content,
+        CancellationToken cancellationToken = default,
+        RowImportMode mode = RowImportMode.Upsert) =>
+        ImportCoreAsync(sectionName, context, content, tolerant: true, cancellationToken, mode);
+
+    private async Task<RowImportResult> ImportCoreAsync(
+        string sectionName,
+        BootstrapImportContext context,
+        byte[] content,
+        bool tolerant,
+        CancellationToken cancellationToken,
+        RowImportMode mode)
     {
         var section = JsonSerializer.Deserialize<BootstrapSectionContent>(content, BootstrapJson.Options)
             ?? throw new BusinessException(SyncErrorCodes.BootstrapHashMismatch)
@@ -60,9 +86,17 @@ public class RowSectionImporter : ITransientDependency
         // Önce bütün tipler doğrulanıyor, SONRA yazılıyor: izin dışı bir tip ancak üçüncü
         // kümede fark edilseydi, ilk ikisi çoktan izlemeye alınmış olurdu.
         var targets = new List<(Type Type, List<BootstrapRow> Rows)>();
+        var skipped = 0L;
+        var unknownEnumRecords = 0L;
 
         foreach (var (typeName, rows) in section.Entities)
         {
+            if (tolerant && BootstrapDbContextResolver.ResolveType(typeName) == null)
+            {
+                skipped += rows.Count;
+                continue;
+            }
+
             targets.Add((ResolveAllowedType(sectionName, typeName), rows));
         }
 
@@ -102,6 +136,13 @@ public class RowSectionImporter : ITransientDependency
                         BootstrapRowSerializer.Update(dbContext, dbContext.Entry(existing), row);
                     }
 
+                    // Tanımsız enum değeri olduğu gibi yazılır; yalnız sayılır. Başlangıç paketinin büyük
+                    // geçmişinde bu ek okuma yapılmaz.
+                    if (tolerant && UnknownEnumCounter.RowHasUnknownEnum(entityType, row))
+                    {
+                        unknownEnumRecords++;
+                    }
+
                     // Atlanan satır da sayılır: bölümün kayıt sayısı doğrulaması gelen satırı ölçer.
                     applied++;
                 }
@@ -112,7 +153,7 @@ public class RowSectionImporter : ITransientDependency
             }
         }
 
-        return applied;
+        return new RowImportResult(applied, skipped, unknownEnumRecords);
     }
 
     /// <summary>
@@ -271,6 +312,11 @@ public class RowSectionImporter : ITransientDependency
         return true;
     }
 }
+
+/// <param name="Applied">İşlenen satır sayısı (InsertOnly'de eklenmeyen mevcut satır dâhil).</param>
+/// <param name="SkippedUnknownType">Kutunun tanımadığı kayıt türü olduğu için atlanan satır sayısı.</param>
+/// <param name="UnknownEnumRecords">Tanımsız enum değeri taşıyıp olduğu gibi yazılan satır sayısı.</param>
+public readonly record struct RowImportResult(long Applied, long SkippedUnknownType, long UnknownEnumRecords);
 
 /// <summary>Bölümdeki bir satır kutuda zaten varsa ne yapılacağı.</summary>
 public enum RowImportMode

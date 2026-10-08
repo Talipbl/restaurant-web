@@ -98,6 +98,107 @@ public class DownstreamUnknownData_Tests : SyncIntegrationTestBase
     }
 
     [Fact]
+    public async Task Degisiklik_akisinda_taninmayan_tur_kimlik_kanalinda_da_turu_durdurmaz()
+    {
+        var generation = Guid.NewGuid();
+        var page = new IdentitySnapshotDto
+        {
+            Accepted = true,
+            IsFullSnapshot = true,
+            Version = DateTime.UtcNow,
+            ServerTime = DateTime.UtcNow,
+            UsesChangeFeed = true,
+            FeedGeneration = generation,
+            FromSequence = 1,
+            ToSequence = 2,
+            Changes = { Change(1, "hologram-ekran"), Change(2, SyncChangeFeedProjectionKinds.User) }
+        };
+        GetRequiredService<FakeIdentitySyncClient>().EnqueuePage(page);
+
+        var result = await GetRequiredService<IdentitySyncService>().RunOnceAsync();
+
+        result.IsSuccess.ShouldBeTrue(result.Error);
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var state = (await GetRequiredService<IRepository<IdentitySyncState, Guid>>().GetQueryableAsync())
+                .Single(x => x.OrganizationUnitId == SyncTestData.BranchId);
+            state.LastAppliedSequence.ShouldBe(2);
+        });
+    }
+
+    [Fact]
+    public async Task Taninmayan_tur_sayisi_kanal_raporuna_yansir()
+    {
+        var catalogPage = SnapshotWithProduct(out _, out _);
+        catalogPage.UsesChangeFeed = true;
+        catalogPage.FeedGeneration = Guid.NewGuid();
+        catalogPage.FromSequence = 1;
+        catalogPage.ToSequence = 3;
+        catalogPage.Changes.Add(Change(1, "hologram-ekran"));
+        catalogPage.Changes.Add(Change(2, "baska-yeni-tur"));
+        catalogPage.Changes.Add(Change(3, SyncChangeFeedProjectionKinds.Product));
+        _catalogClient.EnqueuePage(catalogPage);
+        GetRequiredService<FakeIdentitySyncClient>().EnqueuePage(new IdentitySnapshotDto
+        {
+            Accepted = true,
+            IsFullSnapshot = true,
+            Version = DateTime.UtcNow,
+            ServerTime = DateTime.UtcNow,
+            UsesChangeFeed = true,
+            FeedGeneration = Guid.NewGuid(),
+            FromSequence = 1,
+            ToSequence = 1,
+            Changes = { Change(1, "hologram-ekran") }
+        });
+
+        (await GetRequiredService<CatalogSyncService>().RunOnceAsync()).IsSuccess.ShouldBeTrue();
+        (await GetRequiredService<IdentitySyncService>().RunOnceAsync()).IsSuccess.ShouldBeTrue();
+
+        // Sayı rapora BranchBox host'unda taşınır (BranchBoxHeartbeatChannels_Tests); burada kaynağı sınanır.
+        var status = GetRequiredService<DownstreamChannelStatus>();
+        status.Get(BranchBoxChannel.Catalog).SkippedRecordCount.ShouldBe(2);
+        status.Get(BranchBoxChannel.Identity).SkippedRecordCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Tanimsiz_enum_degeri_katalog_kaydinda_korunarak_yazilir_ve_sayilir()
+    {
+        var snapshot = SnapshotWithProduct(out _, out var variantId);
+        snapshot.Products.Add(new CatalogProductDto
+        {
+            Id = Guid.NewGuid(),
+            Name = "Enum'suz ürün",
+            Code = "URN-ENUMSUZ",
+            CategoryId = snapshot.Categories[0].Id,
+            IsActive = true,
+            Variants =
+            {
+                new CatalogProductVariantDto
+                {
+                    Id = Guid.NewGuid(),
+                    Code = "VAR-ENUMSUZ",
+                    Price = 5m,
+                    Currency = "TRY",
+                    Unit = "Adet",
+                    IsActive = true,
+                    IsDefault = true,
+                    IsAvailableForSale = true
+                }
+            }
+        });
+        snapshot.Products[0].Variants[0].StockMode = (ProductStockMode)99;
+
+        await ApplyCatalogAsync(snapshot);
+
+        await WithUnitOfWorkAsync(async () =>
+            ((int)(await GetRequiredService<IRepository<ProductVariant, Guid>>().GetAsync(variantId)).StockMode)
+                .ShouldBe(99));
+        // Yalnız tanımsız değer taşıyan ürün sayılır.
+        GetRequiredService<DownstreamChannelStatus>()
+            .Get(BranchBoxChannel.Catalog).UnknownEnumRecordCount.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task Tanimsiz_sayisal_enum_degeri_katalog_kaydindan_oldugu_gibi_yazilir()
     {
         var snapshot = SnapshotWithProduct(out _, out var variantId);
@@ -135,6 +236,83 @@ public class DownstreamUnknownData_Tests : SyncIntegrationTestBase
         {
             var stored = await GetRequiredService<IRepository<IngredientDefinition, Guid>>().GetAsync(definition.Id);
             ((long)stored.AllergenTags).ShouldBe(unknownBit);
+        });
+    }
+
+    [Fact]
+    public async Task Tanimsiz_enum_degeri_korunarak_yazilir_ve_sayilir()
+    {
+        var known = new IngredientDefinition(Guid.NewGuid(), "Bilinen", "REST349-BILINEN", UnitOfMeasure.Kilogram);
+        var unknown = new IngredientDefinition(Guid.NewGuid(), "Tanımsız", "REST349-TANIMSIZ", UnitOfMeasure.Kilogram);
+        // Temel birim paylaşılan statik bir örnektir; iki tanım aynı iş biriminde izlenemez.
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>().InsertAsync(known, autoSave: true));
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>().InsertAsync(unknown, autoSave: true));
+
+        var content = await ExportAsync(ingredients =>
+            SetAllergenTags(ingredients, unknown.Id, (long)AllergenType.Gluten | (1L << 50)));
+
+        (await ApplyDefinitionsAsync(content)).IsSuccess.ShouldBeTrue();
+
+        // Tanımlı bitlerin birleşimi tanımlıdır: yalnız bilinmeyen bitli kayıt sayılır.
+        GetRequiredService<DownstreamChannelStatus>()
+            .Get(BranchBoxChannel.Definitions).UnknownEnumRecordCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Flags_enum_icin_tanimli_bitlerin_birlesimi_taninmayan_sayilmaz()
+    {
+        UnknownEnumCounter.IsDefined(typeof(AllergenType), AllergenType.Gluten | AllergenType.Peanuts).ShouldBeTrue();
+        UnknownEnumCounter.IsDefined(typeof(AllergenType), (AllergenType)(1L << 50)).ShouldBeFalse();
+        UnknownEnumCounter.IsDefined(typeof(ProductStockMode), (ProductStockMode)99).ShouldBeFalse();
+        UnknownEnumCounter.IsDefined(typeof(ProductStockMode), ProductStockMode.DirectStockLink).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Tanim_bolumunde_bilinmeyen_kayit_turu_turu_durdurmaz()
+    {
+        var definition = new IngredientDefinition(
+            Guid.NewGuid(), "Tur sınaması", "REST349-TUR", UnitOfMeasure.Kilogram);
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>()
+                .InsertAsync(definition, autoSave: true));
+        var content = await ExportAsync(ingredients => AddUnknownType(ingredients, rowCount: 2));
+
+        var result = await ApplyDefinitionsAsync(content);
+
+        result.IsSuccess.ShouldBeTrue(result.Error);
+        await WithUnitOfWorkAsync(async () =>
+            (await GetRequiredService<IRepository<IngredientDefinition, Guid>>().FindAsync(definition.Id))
+                .ShouldNotBeNull());
+    }
+
+    [Fact]
+    public async Task Bilinmeyen_kayit_turu_atlanan_sayiya_yansir()
+    {
+        var content = await ExportAsync(ingredients => AddUnknownType(ingredients, rowCount: 3));
+
+        (await ApplyDefinitionsAsync(content)).IsSuccess.ShouldBeTrue();
+
+        GetRequiredService<DownstreamChannelStatus>()
+            .Get(BranchBoxChannel.Definitions).SkippedRecordCount.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Bilinen_turde_uygulanamayan_kayit_sayi_kontrolunu_dusurur()
+    {
+        // Bulut bir kayıt fazla saydı ve kutu bilinen türde bu kaydı bulamadı: tur hata verir.
+        var content = await ExportAsync(ingredients => ingredients.RecordCount++);
+
+        var result = await ApplyDefinitionsAsync(content);
+
+        result.IsSuccess.ShouldBeFalse();
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var query = await GetRequiredService<IRepository<DefinitionSyncState, Guid>>().GetQueryableAsync();
+            var state = query.Single(x => x.OrganizationUnitId == SyncTestData.BranchId);
+            state.AppliedHash.ShouldBeNull();
+            state.ConsecutiveFailureCount.ShouldBe(1);
         });
     }
 

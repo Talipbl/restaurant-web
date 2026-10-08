@@ -8,6 +8,7 @@ using Restaurant.Sync.Entities;
 using Restaurant.Sync.Localization;
 using Shouldly;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -256,6 +257,31 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
 
         await WithUnitOfWorkAsync(async () =>
             (await GetRequiredService<IRepository<BranchBox, Guid>>().FindAsync(leakedBox.Id)).ShouldBeNull());
+    }
+
+    /// <summary>
+    /// Sürekli tanım kanalı kutunun tanımadığı kayıt türünü atlar; başlangıç paketi ise reddeder:
+    /// ilk kurulumda atlanan bir tür sessizce eksik veriyle Ready demek olurdu.
+    /// </summary>
+    [Fact]
+    public async Task Bilinmeyen_kayit_turu_baslangic_paketinde_reddedilir()
+    {
+        var content = new BootstrapSectionContent();
+        content.Entities["Restaurant.Gelecek.YeniKayitTuru"] = new List<BootstrapRow>
+        {
+            new() { Values = { ["Id"] = JsonSerializer.SerializeToElement(Guid.NewGuid()) } }
+        };
+        _client.SetSection("OrderSequences", Compress(JsonSerializer.SerializeToUtf8Bytes(content, BootstrapJson.Options)), 1);
+        _client.Manifest.PackageId = Guid.NewGuid();
+        _client.Manifest.BranchBoxId = _boxId;
+        _client.Manifest.OrganizationUnitId = _ouId;
+        _client.Manifest.TenantId = null;
+        _client.Manifest.ProtocolVersion = BootstrapProtocol.Version;
+        _client.Manifest.SchemaVersion = BootstrapSchemaVersion.Unknown;
+
+        await WithUnitOfWorkAsync(async () =>
+            (await Should.ThrowAsync<BusinessException>(() => _service.RunAsync(_boxId, null, _ouId)))
+                .Code.ShouldBe(SyncErrorCodes.BootstrapSectionNotClassified));
     }
 
     /// <summary>Kabul kriteri 7: bozuk/değiştirilmiş içerik hash uyuşmazlığı nedeniyle uygulanmaz.</summary>

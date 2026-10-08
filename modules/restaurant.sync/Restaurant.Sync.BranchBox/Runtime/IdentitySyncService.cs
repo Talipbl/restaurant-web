@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.Identity;
 using Restaurant.Shared.Data;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Sync.Entities;
 using Restaurant.Sync.ChangeFeed;
 using System;
@@ -38,6 +39,7 @@ namespace Restaurant.Sync.Runtime
         private readonly IdentitySyncOptions _options;
         private readonly IBranchBoxIdentityStore _identityStore;
         private readonly IClock _clock;
+        private readonly DownstreamChannelStatus _channelStatus;
 
         public ILogger<IdentitySyncService> Logger { get; set; }
 
@@ -45,12 +47,14 @@ namespace Restaurant.Sync.Runtime
             IServiceScopeFactory scopeFactory,
             IOptions<IdentitySyncOptions> options,
             IBranchBoxIdentityStore identityStore,
-            IClock clock)
+            IClock clock,
+            DownstreamChannelStatus channelStatus)
         {
             _scopeFactory = scopeFactory;
             _options = options.Value;
             _identityStore = identityStore;
             _clock = clock;
+            _channelStatus = channelStatus;
 
             Logger = NullLogger<IdentitySyncService>.Instance;
         }
@@ -155,7 +159,9 @@ namespace Restaurant.Sync.Runtime
             Dtos.IdentitySnapshotDto snapshot,
             CancellationToken cancellationToken)
         {
-            return await InScopeAsync(async provider =>
+            var unknownKinds = 0;
+
+            var applied = await InScopeAsync(async provider =>
             {
                 var applier = provider.GetRequiredService<IIdentitySnapshotApplier>();
                 var clock = provider.GetRequiredService<IClock>();
@@ -178,6 +184,13 @@ namespace Restaurant.Sync.Runtime
                             await inbox.InsertAsync(new SyncChangeFeedInbox(Guid.NewGuid(), state.TenantId,
                                 state.OrganizationUnitId, SyncChangeFeedChannel.Identity, change.Id,
                                 change.Sequence, clock.Now), autoSave: false, cancellationToken);
+
+                            // Daha yeni buluttan gelen tür: kutu zarfı atlar ve yalnız sayar. Tekrar teslim
+                            // edilen zarf (inbox'ta var) sayılmaz.
+                            if (!SyncChangeFeedProjectionKinds.IsKnown(change.ProjectionKind))
+                            {
+                                unknownKinds++;
+                            }
                         }
                     }
                     state.RecordFeedSuccess(clock.Now, snapshot.FeedGeneration!.Value, snapshot.ToSequence!.Value);
@@ -192,6 +205,12 @@ namespace Restaurant.Sync.Runtime
 
                 return applied;
             });
+
+            // Sayı iş birimi tamamlandıktan sonra bildirilir: düşen bir tur yeniden denendiğinde
+            // aynı zarflar ikinci kez sayılmasın.
+            _channelStatus.AddSkippedRecords(BranchBoxChannel.Identity, unknownKinds);
+
+            return applied;
         }
 
         private async Task<IdentitySyncCursor> ReadCursorAsync()

@@ -122,6 +122,34 @@ public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
         snapshot.Channels.Single(x => x.Channel == BranchBoxChannel.Catalog).ErrorCode.ShouldBeNull();
     }
 
+    /// <summary>
+    /// Kutunun tanımadığı için atladığı kayıt sayısı ve tanınmayan enum değeri taşıyan kayıt sayısı
+    /// kanal raporuyla buluta gider; sayı taşımayan kanal 0 raporlar.
+    /// </summary>
+    [Fact]
+    public async Task Atlanan_kayit_ve_taninmayan_enum_sayilari_kanal_raporuna_yansir()
+    {
+        var status = ServiceProvider.GetRequiredService<DownstreamChannelStatus>();
+        status.AddSkippedRecords(BranchBoxChannel.Definitions, 3);
+        status.AddUnknownEnumRecords(BranchBoxChannel.Definitions, 2);
+        status.AddSkippedRecords(BranchBoxChannel.Catalog, 5);
+        status.AddUnknownEnumRecords(BranchBoxChannel.Catalog, 4);
+        status.AddSkippedRecords(BranchBoxChannel.Identity, 1);
+
+        var channels = (await CollectAsync()).Channels;
+
+        var definitions = channels.Single(x => x.Channel == BranchBoxChannel.Definitions);
+        definitions.SkippedRecordCount.ShouldBe(3);
+        definitions.UnknownEnumRecordCount.ShouldBe(2);
+        var catalog = channels.Single(x => x.Channel == BranchBoxChannel.Catalog);
+        catalog.SkippedRecordCount.ShouldBe(5);
+        catalog.UnknownEnumRecordCount.ShouldBe(4);
+        channels.Single(x => x.Channel == BranchBoxChannel.Identity).SkippedRecordCount.ShouldBe(1);
+        var configuration = channels.Single(x => x.Channel == BranchBoxChannel.Configuration);
+        configuration.SkippedRecordCount.ShouldBe(0);
+        configuration.UnknownEnumRecordCount.ShouldBe(0);
+    }
+
     private async Task<BranchBoxHeartbeatSnapshot> CollectAsync(string credential = "sır")
     {
         using var scope = ServiceProvider.CreateScope();
