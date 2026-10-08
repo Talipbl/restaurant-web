@@ -54,6 +54,12 @@ namespace Restaurant.Sync.Entities
         /// </summary>
         public int ConsecutiveFailureCount { get; private set; }
 
+        /// <summary>
+        /// Son başarılı turda kutunun çalıştırdığı yazılım sürümü. Sürüm değişince kanal bir kez
+        /// tam eşitleme yapar: önceki sürümün tanımayıp atladığı veri yalnız tam veriyle gelir.
+        /// </summary>
+        public string? LastSyncedSoftwareVersion { get; private set; }
+
         protected CatalogSyncState() { }
 
         public CatalogSyncState(Guid id, Guid organizationUnitId) : base(id)
@@ -148,5 +154,6 @@ namespace Restaurant.Sync.Entities
     public static class CatalogSyncStateConsts
     {
         public const int MaxErrorLength = 1024;
+        public const int MaxSoftwareVersionLength = 64;
     }
 }

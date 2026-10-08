@@ -304,9 +304,15 @@ namespace Restaurant.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<int>("SkippedRecordCount")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("TenantId");
+
+                    b.Property<int>("UnknownEnumRecordCount")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -6410,6 +6416,10 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<DateTime?>("LastSuccessAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("LastSyncedSoftwareVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTime?>("LastSyncedVersion")
                         .HasColumnType("datetime2");
 
@@ -6494,6 +6504,10 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<DateTime?>("LastSuccessAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("LastSyncedSoftwareVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTime?>("LastSyncedVersion")
                         .HasColumnType("datetime2");
 
@@ -6577,6 +6591,10 @@ namespace Restaurant.Persistence.Migrations
 
                     b.Property<DateTime?>("LastSuccessAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("LastSyncedSoftwareVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime?>("LastSyncedVersion")
                         .HasColumnType("datetime2");
@@ -6663,6 +6681,10 @@ namespace Restaurant.Persistence.Migrations
 
                     b.Property<DateTime?>("LastSuccessAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("LastSyncedSoftwareVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime?>("LastSyncedVersion")
                         .HasColumnType("datetime2");

@@ -18,6 +18,12 @@ public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant,
     public string? LastError { get; private set; }
     public int ConsecutiveFailureCount { get; private set; }
 
+    /// <summary>
+    /// Son başarılı turda kutunun çalıştırdığı yazılım sürümü. Sürüm değişince kanal bir kez
+    /// tam eşitleme yapar: önceki sürümün tanımayıp atladığı veri yalnız tam veriyle gelir.
+    /// </summary>
+    public string? LastSyncedSoftwareVersion { get; private set; }
+
     protected DefinitionSyncState() { }
 
     public DefinitionSyncState(Guid id, Guid organizationUnitId) : base(id)
@@ -88,4 +94,5 @@ public static class DefinitionSyncStateConsts
 {
     public const int MaxErrorLength = 1024;
     public const int MaxHashLength = 64;
+    public const int MaxSoftwareVersionLength = 64;
 }

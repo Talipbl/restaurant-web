@@ -167,5 +167,19 @@ namespace Restaurant.Devices.ChannelHealth
 
         /// <summary>Kutu tam yeniden eşitleme gerektiğini biliyor (ör. bootstrap kurtarma).</summary>
         public bool FullResyncRequired { get; set; }
+
+        /// <summary>
+        /// Kutunun tanımadığı için atladığı kayıt sayısı (kutu yeniden başlayana kadar birikimli).
+        /// Kanal raporu üretmeyen ya da bu alanı bilmeyen eski kutuda 0 gelir.
+        /// </summary>
+        [Range(0, int.MaxValue)]
+        public int SkippedRecordCount { get; set; }
+
+        /// <summary>
+        /// Kutunun tanımadığı enum değeri taşıyan, ama değeri olduğu gibi yazdığı kayıtların sayısı
+        /// (kutu yeniden başlayana kadar birikimli).
+        /// </summary>
+        [Range(0, int.MaxValue)]
+        public int UnknownEnumRecordCount { get; set; }
     }
 }
