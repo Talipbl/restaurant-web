@@ -231,8 +231,8 @@ public class SyncEventProjector : ITransientDependency
     /// Yukarı akan başka bir aggregate'e bağlı olay: bağlı kayıt bulutta yoksa olay bekler (akışlar
     /// birbirini beklemez); varsa ve başka şubenin kaydıysa olay kalıcı ret alır. Kendi gövdesinde
     /// şube alanı olmayan olayın (ör. ödeme) şube sınırı böylece bağlı kaydın şubesiyle denetlenir.
+    /// Yabancı anahtar değerleri gövdeden ya da buluttaki var olan kayıttan okunur.
     /// </summary>
-    /// <param name="valueOf">Yabancı anahtar alanının değeri: gövdeden ya da buluttaki kayıttan.</param>
     private static SyncProjectionOutcome? CheckDependencies(
         DbContext dbContext,
         IEntityType entityType,
