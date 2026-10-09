@@ -23,21 +23,12 @@ namespace Restaurant.Sync.Events;
 
 /// <summary>
 /// Kutuda, yukarı akan bir aggregate (ya da owned çocuğu) eklenince, değişince ya da soft delete ile
-/// silinince o aggregate'in kayıttan sonraki durumunu olay olarak outbox'a yazar. Yakalama uygulama
+/// silinince o aggregate'in kayıttan sonraki durumunu olay olarak outbox'a yazar; yakalama uygulama
 /// servisi metoduna bağlı değildir.
 ///
 /// <para>
-/// Olay, senkron modülünün veritabanı bağlamına eklenir; aggregate kendi modülünün bağlamında
-/// kaydedilir. İki bağlam aynı iş biriminin transaction'ını paylaşır (aynı bağlantı dizesi): iş
-/// birimi geri alınırsa olay da yoktur. Transaction'sız iş biriminde iş satırları da atomik değildir;
-/// olay onlarla aynı güvenceyi taşır.
-/// </para>
-///
-/// <para>
-/// Gövde <c>SavingChanges</c>'te üretilir: ABP oluşturma/değiştirme alanlarını, eşzamanlılık
-/// damgasını ve soft delete dönüşümünü bundan önce uygular. Veritabanının henüz üretmediği değerler
-/// (yeni owned satırın identity kimliği) gövdeye tipin varsayılanı olarak yazılır; bu kimlikler her
-/// veritabanında yerel kalır ve bulut satırı satır anahtarıyla bulur.
+/// Olay, aggregate ile aynı iş biriminin transaction'ında yazılır; gövde, ABP denetim alanlarını
+/// uyguladıktan sonra üretilir. Gerekçe: <c>modules/restaurant.sync/SYNC-EVENTS.md</c> "Kutuda yakalama".
 /// </para>
 /// </summary>
 public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
