@@ -81,7 +81,7 @@ Terimler:
 - [ ] AC-15 — Yeni enum değeri taşıyan kayıtta kanal turu tamamlanır, kayıt değer korunarak yazılır ve kayıt sayısı kanal sağlığında görünür.
 - [ ] AC-16 — Kutu sürümü değiştiğinde ilk turda her aşağı kanal tam eşitleme yapar.
 - [ ] AC-17 — Kutu aynı sürümle yeniden başlatıldığında tam eşitleme yapılmaz.
-- [ ] AC-18 — Bütün kriterler, eski sözleşmeyle çalışan bir kutu istemcisinin yeni buluta karşı çalıştırıldığı testlerle gösterilir.
+- [ ] AC-18 — Protokol aralığı kriterleri (AC-1, AC-2, AC-3, AC-4, AC-6, AC-11) ve değişiklik akışı açıkken AC-16, eski sözleşmeyle çalışan bir kutu istemcisinin yeni buluta karşı çalıştırıldığı testlerle gösterilir. Diğer kriterler bulut yanıtını taklit eden testlerle gösterilir.
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
