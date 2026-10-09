@@ -1,0 +1,20 @@
+{
+  "values": {
+    "Id": "6a3c6351-c57a-d0b9-1b22-8877b800cc3a",
+    "BatchId": "cf89edfc-c2e8-08c4-5409-f6072fda06b9",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "b23a260b-1f9c-3fbe-3f0b-bc133ab73fa7",
+    "ExtraProperties": {},
+    "IngredientId": "50513875-fe49-031b-506b-e4a73f0b1b91",
+    "Notes": "\u00F6rnek-Notes",
+    "OrderLineId": 7,
+    "OrganizationUnitId": "b5959710-1c4d-9045-c860-dbf614c8500a",
+    "Quantity": 12.5,
+    "ReferenceNumber": "\u00F6rnek-ReferenceNumber",
+    "TenantId": "ede89f14-3ce1-250d-f9bd-bd750e787454",
+    "Type": 1,
+    "UnitCost": 12.5
+  },
+  "owned": {}
+}

@@ -25,6 +25,15 @@ public abstract class OrganizationUnitFilteredDbContext<TDbContext> : AbpDbConte
     {
     }
 
+    // Her modül context'i ve WebDbContext bu sınıftan türediği için varsayılan işaretinin tek
+    // kayıt noktası burasıdır; kayıt unutulursa işaret snapshot'a sızar.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        configurationBuilder.Conventions.Add(_ => new SyncDefaultConvention());
+    }
+
     protected override bool ShouldFilterEntity<TEntity>(IMutableEntityType entityType)
     {
         if (typeof(IMultiOrganizationUnit).IsAssignableFrom(typeof(TEntity)))

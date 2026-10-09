@@ -1,0 +1,40 @@
+{
+  "values": {
+    "Id": "dd024231-d9e7-5488-34a6-ae3f02ca7ca7",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "a60730da-0a76-72fb-88a5-6a5d9760ecaa",
+    "DeleterId": "9a3212aa-d523-a454-d1d0-c56d854b220a",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "DocumentNumber": "\u00F6rnek-DocumentNumber",
+    "ExtraProperties": {},
+    "GoodsReceiptId": "1f54d0d2-b2eb-9115-7c82-286a5f58c900",
+    "IsDeleted": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "87ee9960-fcae-d2a1-57c4-a2be2aa48d60",
+    "Notes": "\u00F6rnek-Notes",
+    "OrganizationUnitId": "89cc7252-cc99-6773-ec75-66e64e0cb2c5",
+    "ReturnDate": "2026-01-02T03:04:05Z",
+    "SupplierId": "85a15d43-c85f-df4f-27f7-b70dbe06e0bd",
+    "TenantId": "fdb4a055-a84e-ddc7-d8a5-e351000a1ad8",
+    "TotalAmount": 12.5
+  },
+  "owned": {
+    "Lines": [
+      {
+        "values": {
+          "Id": 7,
+          "GoodsReceiptLineId": 7,
+          "IngredientDefinitionId": "cadfacd8-f67b-af94-1290-37f15e1ddb9b",
+          "LineAmount": 12.5,
+          "PurchaseUnitCode": "\u00F6rnek-PurchaseUnitCode",
+          "Quantity": 12.5,
+          "ReasonNote": "\u00F6rnek-ReasonNote",
+          "ReasonType": 1,
+          "UnitCostAtReceipt": 12.5
+        },
+        "owned": {}
+      }
+    ]
+  }
+}

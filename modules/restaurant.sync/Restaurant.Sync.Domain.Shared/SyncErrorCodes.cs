@@ -179,6 +179,31 @@ public static class SyncErrorCodes
     public const string BootstrapCatalogIncomplete = "Sync:Bootstrap:CatalogIncomplete";
 
     /* ========================================
+     * YUKARI KANAL OLAYI (okuma kararının nedenleri)
+     * ======================================== */
+
+    /// <summary>Zarfta boş olamayan bir alan boş; olay kalıcı reddedilir.</summary>
+    public const string EventEnvelopeInvalid = "Sync:Event:EnvelopeInvalid";
+
+    /// <summary>Gövdenin özeti zarftakiyle tutmuyor; aktarım ya da gövde bozulmuş, kalıcı ret.</summary>
+    public const string EventPayloadHashMismatch = "Sync:Event:PayloadHashMismatch";
+
+    /// <summary>Bulut olay tipini tanımıyor; bulut güncellenince okunabilir, geçici ret.</summary>
+    public const string EventTypeUnknown = "Sync:Event:TypeUnknown";
+
+    /// <summary>Olayın şema sürümü bulutun bildiği en yeni sürümden büyük; geçici ret.</summary>
+    public const string EventSchemaVersionTooNew = "Sync:Event:SchemaVersionTooNew";
+
+    /// <summary>Olayın şema sürümü destek penceresinin altında; geçici ret.</summary>
+    public const string EventSchemaVersionTooOld = "Sync:Event:SchemaVersionTooOld";
+
+    /// <summary>Sürüm zincirinde eksik yükseltici var; geçici ret.</summary>
+    public const string EventUpcasterMissing = "Sync:Event:UpcasterMissing";
+
+    /// <summary>Gövdede boş olamayan ve varsayılanı olmayan bir alan eksik; olay bekletilir.</summary>
+    public const string EventFieldMissing = "Sync:Event:FieldMissing";
+
+    /* ========================================
      * CUTOVER ONAYI
      * ======================================== */
 

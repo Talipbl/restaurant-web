@@ -40,4 +40,9 @@
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.EntityFrameworkCore\Restaurant.Recipe.EntityFrameworkCore.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Şema anlık görüntüsü ve altın örnekler testin çalışma klasöründen okunur. -->
+    <None Include="Events\SyncEventSchema.snapshot.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Events\Golden\*.json" Exclude="Events\Golden\*.received.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
