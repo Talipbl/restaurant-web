@@ -34,6 +34,9 @@ public class SyncEventReader : ISingletonDependency
     public SyncEventRegistration? FindRegistration(string? eventType)
         => eventType != null && _options.EventTypes.TryGetValue(eventType, out var registration) ? registration : null;
 
+    /// <summary>Bulutun tanıdığı bütün olay tipleri.</summary>
+    public IEnumerable<SyncEventRegistration> Registrations => _options.EventTypes.Values;
+
     /// <param name="event">Telden çözülmüş olay; zarfı ya da gövdesi <c>null</c> gelebilir.</param>
     /// <param name="model">Olay tipinin aggregate'ini tanıyan EF modeli.</param>
     public SyncEventReadDecision Read(SyncEvent @event, IModel model)

@@ -11,7 +11,9 @@ using Volo.Abp.Domain;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.Modularity;
+using Restaurant.Sync.Events;
 using Restaurant.Sync.Outbox;
+using Volo.Abp.EntityFrameworkCore;
 using Restaurant.Sync.Runtime;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
@@ -61,6 +63,19 @@ public class SyncBranchBoxModule : AbpModule
         context.Services.TryAddSingleton<IBranchBoxIdentityStore, UnprovisionedIdentityStore>();
         context.Services.TryAddTransient<IBranchBoxClock, SystemBranchBoxClock>();
         context.Services.TryAddSingleton<IBranchBoxSoftwareVersionProvider, UnknownSoftwareVersionProvider>();
+
+        Configure<SyncEventSyncOptions>(context.Services.GetConfiguration().GetSection(SyncEventSyncOptions.SectionName));
+
+        // Olay yakalama bütün veritabanı bağlamlarına eklenir: yukarı akan aggregate'ler ayrı modül
+        // bağlamlarında (sipariş, shared, envanter) kaydedilir. Yukarı akan aggregate'i olmayan
+        // bağlamda yakalayıcı hiçbir şey yazmaz. Önyapılandırma olarak eklenir: host'un sağlayıcı
+        // seçimini (SQL Server, testte SQLite) geçersiz kılmaz.
+        Configure<AbpDbContextOptions>(options =>
+        {
+            options.PreConfigure(configuration =>
+                configuration.DbContextOptions.AddInterceptors(
+                    new SyncEventCaptureInterceptor(configuration.ServiceProvider)));
+        });
     }
 
     /// <summary>Sürümü bilmeyen host için sabit değer: sürüm hiç değişmez, tam eşitleme yalnız ilk turda olur.</summary>

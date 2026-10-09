@@ -17,8 +17,33 @@ public static class SyncDbContextModelCreatingExtensions
             b.ToTable(SyncDbProperties.DbTablePrefix + "Exceptions", SyncDbProperties.DbSchema);
             b.ConfigureByConvention();
             b.Property(x => x.ErrorCode).HasMaxLength(256).IsRequired();
+            b.Property(x => x.Detail).HasMaxLength(SyncException.MaxDetailLength);
+            b.Property(x => x.Kind).HasConversion<int>().IsRequired();
+            // Komut reddinde komut başına tek kayıt; olay yolunda olay ve işaret türü başına tek kayıt.
+            // Boş değerli satırlar (diğer yolun kayıtları) tekillik dışındadır.
             b.HasIndex(x => x.InboxId).IsUnique();
+            b.HasIndex(x => new { x.EventInboxId, x.Kind }).IsUnique().HasFilter("[EventInboxId] IS NOT NULL");
             b.HasOne<SyncCommandInbox>().WithMany().HasForeignKey(x => x.InboxId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<SyncEventInbox>().WithMany().HasForeignKey(x => x.EventInboxId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<SyncEventInbox>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "EventInboxes", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.StreamId).HasMaxLength(SyncEventOutbox.MaxStreamIdLength).IsRequired();
+            b.Property(x => x.EventType).HasMaxLength(SyncEventOutbox.MaxEventTypeLength).IsRequired();
+            b.Property(x => x.PayloadHash).HasMaxLength(SyncEventOutbox.MaxPayloadHashLength).IsRequired();
+            b.Property(x => x.BodyJson).IsRequired();
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.ErrorCode).HasMaxLength(SyncEventInbox.MaxErrorCodeLength);
+
+            // Olay kimliği tekildir: aynı olay ikinci kez uygulanmaz. Önce yazılır; yarışan teslim
+            // bu indekse takılır.
+            b.HasIndex(x => new { x.TenantId, x.EventId }).IsUnique().HasFilter(null);
+
+            // Akış sırası şube başına; aynı sıraya iki olay yazılamaz.
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.StreamId, x.StreamSeq }).IsUnique().HasFilter(null);
         });
 
         builder.Entity<SyncCommandInbox>(b =>
@@ -201,6 +226,26 @@ public static class SyncDbContextModelCreatingExtensions
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")
                 .HasDatabaseName("IX_Sync_DefinitionSyncStates_TenantId_OrganizationUnitId");
+        });
+
+        builder.Entity<SyncEventOutbox>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "EventOutboxes", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.StreamId).HasMaxLength(SyncEventOutbox.MaxStreamIdLength).IsRequired();
+            b.Property(x => x.EventType).HasMaxLength(SyncEventOutbox.MaxEventTypeLength).IsRequired();
+            b.Property(x => x.PayloadHash).HasMaxLength(SyncEventOutbox.MaxPayloadHashLength).IsRequired();
+            b.Property(x => x.BodyJson).IsRequired();
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.LastError).HasMaxLength(SyncEventOutbox.MaxLastErrorLength);
+
+            // Akış sırası şube başına; aynı akışa aynı sırayı iki işlem yazamaz.
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.StreamId, x.StreamSeq })
+                .IsUnique()
+                .HasFilter(null);
+
+            // Gönderici her akışın gönderilmemiş en küçük sıralı olayını bu indeksle bulur.
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.StreamId, x.StreamSeq });
         });
 
         builder.Entity<SyncCommand>(b =>

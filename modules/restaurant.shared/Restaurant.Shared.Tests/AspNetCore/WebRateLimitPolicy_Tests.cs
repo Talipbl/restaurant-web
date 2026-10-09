@@ -116,6 +116,16 @@ public class WebRateLimitPolicy_Tests
         WebRateLimitPolicy.Classify("POST", path).ShouldBe(WebRateLimitScope.OnboardingInvite);
     }
 
+    /// <summary>Şube kutusunun anonim olay ucu kendi kotasına girer; komut ucu bu işin kapsamı değildir.</summary>
+    [Theory]
+    [InlineData("/api/sync/events", WebRateLimitScope.BranchBoxEvents)]
+    [InlineData("/API/Sync/Events", WebRateLimitScope.BranchBoxEvents)]
+    [InlineData("/api/sync/eventsx", WebRateLimitScope.Unlimited)]
+    public void Branch_Box_Events_Should_Fall_Into_Their_Own_Quota(string path, WebRateLimitScope expected)
+    {
+        WebRateLimitPolicy.Classify("POST", path).ShouldBe(expected);
+    }
+
     /// <summary>Eşleşme segment sınırına saygı duyar; benzer adlı yollar davet kotasına girmez.</summary>
     [Theory]
     [InlineData("/onboardingx", WebRateLimitScope.Unlimited)]
@@ -155,6 +165,18 @@ public class WebRateLimitPolicy_Tests
         options.AutoReplenishment.ShouldBeTrue();
     }
 
+    [Fact]
+    public void Branch_Box_Events_Quota_Should_Be_One_Hundred_Twenty_Per_Minute_Without_Queueing()
+    {
+        var options = WebRateLimitPolicy.CreateOptions(WebRateLimitScope.BranchBoxEvents);
+
+        options.ShouldNotBeNull();
+        options.PermitLimit.ShouldBe(120);
+        options.Window.ShouldBe(TimeSpan.FromMinutes(1));
+        options.QueueLimit.ShouldBe(0);
+        options.AutoReplenishment.ShouldBeTrue();
+    }
+
     /// <summary>Davet kotası dakikada 10 istektir; pencere 1 dakikada yenilenir.</summary>
     [Fact]
     public void Invite_Quota_Should_Be_Ten_Per_Minute_Without_Queueing()
@@ -175,8 +197,9 @@ public class WebRateLimitPolicy_Tests
         var invite = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.OnboardingInvite, IpA);
         var wizard = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.OnboardingWizard, IpA);
         var api = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.ApplicationApi, IpA);
+        var events = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.BranchBoxEvents, IpA);
 
-        new[] { invite, wizard, api }.ShouldBeUnique();
+        new[] { invite, wizard, api, events }.ShouldBeUnique();
         invite.ShouldContain(IpA);
         WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.OnboardingInvite, IpB).ShouldNotBe(invite);
     }

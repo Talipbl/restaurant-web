@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Restaurant.Shared.Sync;
 
 namespace Restaurant.Sync.Bootstrap;
 
@@ -49,7 +50,12 @@ public static class BootstrapRowSerializer
      * OKUMA (bulut)
      * ======================================== */
 
-    public static BootstrapRow ToRow(EntityEntry entry)
+    /// <param name="temporaryValuesAsDefault">
+    /// Kayıt sırasında okunan girişte veritabanının henüz üretmediği değerler (ör. yeni owned satırın
+    /// identity kimliği) geçici bir sayı taşır. <c>true</c> ise bu değerler tipin varsayılanı olarak
+    /// yazılır: alan gövdede kalır (eksik alan "bilinmiyor" demek olurdu) ama sahte bir sayı taşımaz.
+    /// </param>
+    public static BootstrapRow ToRow(EntityEntry entry, bool temporaryValuesAsDefault = false)
     {
         var row = new BootstrapRow();
 
@@ -60,8 +66,13 @@ public static class BootstrapRowSerializer
                 continue;
             }
 
+            var propertyEntry = entry.Property(property.Name);
+            var value = temporaryValuesAsDefault && propertyEntry.IsTemporary
+                ? (property.ClrType.IsValueType ? Activator.CreateInstance(property.ClrType) : null)
+                : propertyEntry.CurrentValue;
+
             row.Values[property.Name] = JsonSerializer.SerializeToElement(
-                entry.Property(property.Name).CurrentValue, property.ClrType, BootstrapJson.Options);
+                value, property.ClrType, BootstrapJson.Options);
         }
 
         foreach (var navigation in entry.Metadata.GetNavigations().Where(n => n.TargetEntityType.IsOwned()))
@@ -70,7 +81,7 @@ public static class BootstrapRowSerializer
 
             foreach (var child in EnumerateOwned(entry, navigation))
             {
-                children.Add(ToRow(entry.Context.Entry(child)));
+                children.Add(ToRow(entry.Context.Entry(child), temporaryValuesAsDefault));
             }
 
             row.Owned[navigation.Name] = children;
@@ -88,8 +99,10 @@ public static class BootstrapRowSerializer
     /// <c>CatalogSnapshotApplier</c>) — korumalı ctor ile yaratılır ve bütün değerler EF
     /// üzerinden yazılır.
     /// </summary>
-    public static object Insert(DbContext dbContext, IEntityType entityType, BootstrapRow row)
+    public static object Insert(DbContext dbContext, IEntityType entityType, BootstrapRow row, BootstrapRowWriteOptions? options = null)
     {
+        options ??= BootstrapRowWriteOptions.Default;
+
         // Anahtar, nesne İZLEMEYE ALINMADAN önce yazılır. Sonradan yazmak
         // (Add → ApplyValues) owned çocukların yabancı anahtarını kökün o anki GEÇİCİ anahtarına
         // bağlıyor; anahtar sonradan değişince çocuklar başka bir sahibi gösterir hâle geliyor.
@@ -97,11 +110,11 @@ public static class BootstrapRowSerializer
         // TenantProfile.BillingAddress) bunun sonucu, aynı tabloya hem INSERT hem UPDATE
         // planlanması ve UPDATE'in sıfır satır etkilemesiydi — hata "eşzamanlılık" kılığında
         // geliyordu. Aynı kural owned koleksiyonlarda zaten uygulanıyor (bkz. CreateWithKey).
-        var entity = CreateWithKey(entityType, row);
+        var entity = CreateWithKey(entityType, row, options);
         var entry = dbContext.Add(entity);
 
-        ApplyValues(entry, row);
-        ReplaceOwned(dbContext, entry, row);
+        ApplyValues(entry, row, options, isRoot: true);
+        ReplaceOwned(dbContext, entry, row, options);
 
         return entity;
     }
@@ -110,11 +123,19 @@ public static class BootstrapRowSerializer
     /// Mevcut satırı paketteki hâline getirir. Owned koleksiyonlar birleştirilmez, BÜTÜN olarak
     /// yenilenir — katalog kanalıyla aynı kural (ADR 2026-09-05).
     /// </summary>
-    public static void Update(DbContext dbContext, EntityEntry entry, BootstrapRow row)
+    public static void Update(DbContext dbContext, EntityEntry entry, BootstrapRow row, BootstrapRowWriteOptions? options = null)
     {
-        ApplyValues(entry, row);
-        ReplaceOwned(dbContext, entry, row);
+        options ??= BootstrapRowWriteOptions.Default;
+        ApplyValues(entry, row, options, isRoot: true);
+        ReplaceOwned(dbContext, entry, row, options);
     }
+
+    /// <summary>
+    /// Owned tipin, veritabanları arasında aynı kalan eşleme anahtarı (<see cref="SyncMatchKeyAnnotation"/>);
+    /// yoksa <c>null</c>.
+    /// </summary>
+    public static IProperty? FindSyncMatchKey(IEntityType entityType) =>
+        entityType.GetProperties().FirstOrDefault(p => p.FindRuntimeAnnotation(SyncMatchKeyAnnotation.Name) != null);
 
     /// <summary>Satırın birincil anahtar değerleri, tipleriyle; <c>Find</c> için.</summary>
     public static object?[] ReadKey(IEntityType entityType, BootstrapRow row)
@@ -127,11 +148,24 @@ public static class BootstrapRowSerializer
     public static object? ReadValue(IProperty property, JsonElement value)
         => value.Deserialize(property.ClrType, BootstrapJson.Options);
 
-    private static void ApplyValues(EntityEntry entry, BootstrapRow row)
+    private static void ApplyValues(EntityEntry entry, BootstrapRow row, BootstrapRowWriteOptions options, bool isRoot = false)
     {
         foreach (var property in entry.Metadata.GetProperties())
         {
             if (!row.Values.TryGetValue(property.Name, out var value))
+            {
+                continue;
+            }
+
+            // Mevcut kökte korunan alanlar (ör. bulutun otoritesindeki sahiplik) gövdeden yazılmaz.
+            if (isRoot && entry.State != EntityState.Added && options.PreservedOnUpdate.Contains(property.Name))
+            {
+                continue;
+            }
+
+            // Eşleme anahtarıyla bulunan owned çocuğun kendi kimliği her veritabanında yereldir;
+            // yeni çocukta veritabanı üretir.
+            if (IsLocalKey(entry.Metadata, property, options))
             {
                 continue;
             }
@@ -163,7 +197,7 @@ public static class BootstrapRowSerializer
     /// ikinci uygulamada anahtarlar birebir aynı): eşleşen çocuk yerinde güncellenir, yeni çocuk
     /// eklenir, pakette olmayan silinir.
     /// </summary>
-    private static void ReplaceOwned(DbContext dbContext, EntityEntry entry, BootstrapRow row)
+    private static void ReplaceOwned(DbContext dbContext, EntityEntry entry, BootstrapRow row, BootstrapRowWriteOptions options)
     {
         foreach (var navigation in entry.Metadata.GetNavigations().Where(n => n.TargetEntityType.IsOwned()))
         {
@@ -182,9 +216,12 @@ public static class BootstrapRowSerializer
                 // Sahibe bağlanan FK anahtarın parçası olsa da eşleştirmede kullanılmaz: kökün
                 // içinde zaten aynıdır ve pakette taşınmaz.
                 var ownership = target.FindOwnership()!;
-                var matchKey = target.FindPrimaryKey()!.Properties
-                    .Where(p => !ownership.Properties.Contains(p))
-                    .ToList();
+                var syncMatchKey = options.MatchOwnedBySyncKey ? FindSyncMatchKey(target) : null;
+                var matchKey = syncMatchKey != null
+                    ? new List<IProperty> { syncMatchKey }
+                    : target.FindPrimaryKey()!.Properties
+                        .Where(p => !ownership.Properties.Contains(p))
+                        .ToList();
 
                 var byKey = matchKey.Count == 0
                     ? new Dictionary<string, object>()
@@ -201,13 +238,13 @@ public static class BootstrapRowSerializer
                     if (matchKey.Count > 0 && byKey.TryGetValue(key, out var match))
                     {
                         var matchEntry = dbContext.Entry(match);
-                        ApplyValues(matchEntry, child);
-                        ReplaceOwned(dbContext, matchEntry, child);
+                        ApplyValues(matchEntry, child, options);
+                        ReplaceOwned(dbContext, matchEntry, child, options);
                         kept.Add(match);
                         continue;
                     }
 
-                    var owned = CreateWithKey(target, child);
+                    var owned = CreateWithKey(target, child, options);
                     accessor.Add(entry.Entity, owned, forMaterialization: false);
 
                     dbContext.ChangeTracker.DetectChanges();
@@ -217,8 +254,8 @@ public static class BootstrapRowSerializer
                     // tarafından Modified algılanabilir. Satır veritabanında yoksa UPDATE
                     // sıfır satır etkiler ve sahte bir eşzamanlılık hatası üretir.
                     ownedEntry.State = EntityState.Added;
-                    ApplyValues(ownedEntry, child);
-                    ReplaceOwned(dbContext, ownedEntry, child);
+                    ApplyValues(ownedEntry, child, options);
+                    ReplaceOwned(dbContext, ownedEntry, child, options);
                 }
 
                 foreach (var stale in existing.Where(x => !kept.Contains(x)))
@@ -234,14 +271,14 @@ public static class BootstrapRowSerializer
 
                 if (owned == null)
                 {
-                    owned = CreateWithKey(target, children[0]);
+                    owned = CreateWithKey(target, children[0], options);
                     entry.Reference(navigation.Name).CurrentValue = owned;
                     dbContext.ChangeTracker.DetectChanges();
                 }
 
                 var ownedEntry = dbContext.Entry(owned);
 
-                ApplyValues(ownedEntry, children[0]);
+                ApplyValues(ownedEntry, children[0], options);
 
                 // Owned tekil referans sahibiyle AYNI satıra yazılır (table
                 // splitting, ör. TenantProfile.BillingAddress → BillingAddress_* sütunları).
@@ -255,7 +292,7 @@ public static class BootstrapRowSerializer
                     ownedEntry.State = EntityState.Added;
                 }
 
-                ReplaceOwned(dbContext, ownedEntry, children[0]);
+                ReplaceOwned(dbContext, ownedEntry, children[0], options);
             }
         }
     }
@@ -265,12 +302,17 @@ public static class BootstrapRowSerializer
     /// iki çocuk o an varsayılan anahtarla (<c>Position = 0</c>) izleyiciye girer ve ikincisi
     /// birincisiyle çakışırdı. Değer backing field'a yazılır (<c>private set</c> dâhil).
     /// </summary>
-    private static object CreateWithKey(IEntityType entityType, BootstrapRow row)
+    private static object CreateWithKey(IEntityType entityType, BootstrapRow row, BootstrapRowWriteOptions options)
     {
         var instance = Activator.CreateInstance(entityType.ClrType, nonPublic: true)!;
 
         foreach (var property in entityType.FindPrimaryKey()!.Properties.Where(p => !p.IsShadowProperty()))
         {
+            if (IsLocalKey(entityType, property, options))
+            {
+                continue;
+            }
+
             if (!row.Values.TryGetValue(property.Name, out var value))
             {
                 continue;
@@ -310,6 +352,16 @@ public static class BootstrapRowSerializer
         };
     }
 
+    /// <summary>
+    /// Eşleme anahtarı taşıyan owned tipte veritabanının ürettiği birincil anahtar: değer her
+    /// veritabanında yereldir ve gövdeden yazılmaz.
+    /// </summary>
+    private static bool IsLocalKey(IEntityType entityType, IProperty property, BootstrapRowWriteOptions options) =>
+        options.MatchOwnedBySyncKey &&
+        property.IsPrimaryKey() &&
+        property.ValueGenerated == ValueGenerated.OnAdd &&
+        FindSyncMatchKey(entityType) != null;
+
     /// <summary>Owned tipin sahibine bağlanan shadow yabancı anahtarı mı.</summary>
     private static bool IsOwnershipKey(IEntityType entityType, IProperty property)
     {
@@ -317,4 +369,20 @@ public static class BootstrapRowSerializer
 
         return ownership != null && ownership.Properties.Contains(property);
     }
+}
+
+/// <summary>Satır yazımının başlangıç paketinden farklı davranması gereken yerler.</summary>
+public sealed class BootstrapRowWriteOptions
+{
+    /// <summary>Başlangıç paketi: owned çocuklar birincil anahtarla eşlenir, her değer yazılır.</summary>
+    public static BootstrapRowWriteOptions Default { get; } = new();
+
+    /// <summary>
+    /// Owned çocuk, eşleme anahtarı varsa onunla eşlenir ve kendi (yerel) birincil anahtarı gövdeden
+    /// yazılmaz. Başlangıç paketi bunu kullanmaz: kutu satır kimliğini buluttakiyle aynı tutar.
+    /// </summary>
+    public bool MatchOwnedBySyncKey { get; init; }
+
+    /// <summary>Var olan kökte gövdeden yazılmayan alanlar.</summary>
+    public IReadOnlySet<string> PreservedOnUpdate { get; init; } = new HashSet<string>();
 }

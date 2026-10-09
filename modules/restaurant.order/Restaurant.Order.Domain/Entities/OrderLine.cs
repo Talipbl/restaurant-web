@@ -19,6 +19,13 @@ namespace Restaurant.Order.Entities
     {
         public int Id { get; private set; }
 
+        /// <summary>
+        /// Satırın her veritabanında aynı kalan kimliği. <see cref="Id"/> her veritabanında ayrı
+        /// üretilir; kutuda yazılan satır bulutta bu anahtarla bulunur. Satır oluşturulurken bir kez
+        /// üretilir ve değişmez.
+        /// </summary>
+        public Guid LineKey { get; private set; }
+
         /// <summary>Product'ın DEĞİL, satılan gerçek ProductVariant'ın id'si (Product şemsiye katalog kaydıdır, fiyat/stok varyant seviyesindedir).</summary>
         public Guid ProductVariantId { get; private set; }
 
@@ -135,6 +142,7 @@ namespace Restaurant.Order.Entities
             decimal? unitCost = null,
             IEnumerable<OrderLineModifierSelection>? selectedModifiers = null)
         {
+            LineKey = Guid.NewGuid();
             ProductVariantId = productVariantId;
             SetQuantityCore(quantity);
             SetUnitPriceCore(unitPrice);

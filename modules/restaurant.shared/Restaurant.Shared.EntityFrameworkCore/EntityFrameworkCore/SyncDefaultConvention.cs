@@ -8,8 +8,9 @@ using Restaurant.Shared.Sync;
 namespace Restaurant.Shared.EntityFrameworkCore;
 
 /// <summary>
-/// <see cref="SyncDefaultPropertyBuilderExtensions.HasSyncDefault{TProperty}"/> ile yazılan
-/// değeri model kurulunca çalışma zamanı annotation'ına taşır.
+/// Senkron işaretlerini (<see cref="SyncDefaultPropertyBuilderExtensions.HasSyncDefault{TProperty}"/>,
+/// <see cref="SyncMatchKeyPropertyBuilderExtensions.IsSyncMatchKey{TProperty}"/>) model kurulunca
+/// çalışma zamanı annotation'ına taşır.
 ///
 /// <para>
 /// Normal annotation migration snapshot'ına yazılır. Snapshot üreteci enum değerini ad alanı
@@ -21,7 +22,9 @@ public sealed class SyncDefaultConvention : IModelFinalizingConvention, IModelFi
 {
     // Model sonlanırken normal annotation silinir ve değer burada tutulur. Aynı örnek sonlanma
     // aşamasını da görür: kural, model kurulumu başına bir kez oluşturulur.
-    private readonly Dictionary<(string EntityType, string Property), object?> _staged = new();
+    private static readonly string[] AnnotationNames = { SyncDefaultAnnotation.Name, SyncMatchKeyAnnotation.Name };
+
+    private readonly Dictionary<(string EntityType, string Property, string Annotation), object?> _staged = new();
 
     public void ProcessModelFinalizing(
         IConventionModelBuilder modelBuilder,
@@ -31,22 +34,25 @@ public sealed class SyncDefaultConvention : IModelFinalizingConvention, IModelFi
         {
             foreach (var property in entityType.GetDeclaredProperties())
             {
-                var annotation = property.FindAnnotation(SyncDefaultAnnotation.Name);
-
-                if (annotation == null)
+                foreach (var name in AnnotationNames)
                 {
-                    continue;
-                }
+                    var annotation = property.FindAnnotation(name);
 
-                _staged[(entityType.Name, property.Name)] = annotation.Value;
-                property.RemoveAnnotation(SyncDefaultAnnotation.Name);
+                    if (annotation == null)
+                    {
+                        continue;
+                    }
+
+                    _staged[(entityType.Name, property.Name, name)] = annotation.Value;
+                    property.RemoveAnnotation(name);
+                }
             }
         }
     }
 
     public IModel ProcessModelFinalized(IModel model)
     {
-        foreach (var ((entityTypeName, propertyName), value) in _staged)
+        foreach (var ((entityTypeName, propertyName, name), value) in _staged)
         {
             var property = model.FindEntityType(entityTypeName)?.FindProperty(propertyName);
 
@@ -55,10 +61,10 @@ public sealed class SyncDefaultConvention : IModelFinalizingConvention, IModelFi
             switch (property)
             {
                 case AnnotatableBase designTime:
-                    designTime.SetRuntimeAnnotation(SyncDefaultAnnotation.Name, value);
+                    designTime.SetRuntimeAnnotation(name, value);
                     break;
                 case RuntimeAnnotatableBase runtime:
-                    runtime.SetRuntimeAnnotation(SyncDefaultAnnotation.Name, value);
+                    runtime.SetRuntimeAnnotation(name, value);
                     break;
             }
         }

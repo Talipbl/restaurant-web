@@ -103,6 +103,7 @@ public class SyncTestsModule : AbpModule
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
+        context.Services.GetConfiguration()["Sync:Events:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
 
         // Mal kabul maliyet yeniden hesabını kuyruğa bırakır; testte kuyruk yeter, iş çalıştırılmaz.
@@ -271,6 +272,9 @@ public class SyncTestsModule : AbpModule
         context.Services.AddSingleton<FakeSyncCommandClient>();
         context.Services.Replace(ServiceDescriptor.Singleton<ISyncCommandClient>(serviceProvider =>
             serviceProvider.GetRequiredService<FakeSyncCommandClient>()));
+        context.Services.AddSingleton<Events.Dispatch.FakeSyncEventClient>();
+        context.Services.Replace(ServiceDescriptor.Singleton<Restaurant.Sync.Events.ISyncEventClient>(serviceProvider =>
+            serviceProvider.GetRequiredService<Events.Dispatch.FakeSyncEventClient>()));
 
         // Şube filtresi varsayılan KAPALI; izolasyonu doğrulayan testler kendi içinde açar.
         // Senkron servisinin kendisi zaten şube daraltmasını açık Where ile yapıyor.

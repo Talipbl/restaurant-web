@@ -6,6 +6,8 @@ using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Definition;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Events;
+using Microsoft.Extensions.Options;
 using Restaurant.Sync.Runtime;
 using Restaurant.Sync.Tests.Bootstrap;
 using Shouldly;
@@ -131,6 +133,38 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
 
         (await _service.RunOnceAsync()).AppliedRecordCount.ShouldBe(0);
         _client.LastKnownHash.ShouldBe(hash);
+    }
+
+    /* Spec 0009 AC-12b: aşağı kanalın kutuya yazdığı veri buluta olay olarak geri gitmez. */
+
+    [Fact]
+    public async Task Applying_Definitions_With_The_Event_Pipeline_Enabled_Should_Not_Write_Events()
+    {
+        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = true;
+        var definition = new IngredientDefinition(
+            Guid.NewGuid(), "Olay üretmeyen un", "REST351-DOWN", UnitOfMeasure.Kilogram);
+        var ingredient = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 5m)
+        {
+            OrganizationUnitId = SyncTestData.BranchId
+        };
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>().InsertAsync(definition, autoSave: true);
+            await GetRequiredService<IRepository<Ingredient, Guid>>().InsertAsync(ingredient, autoSave: true);
+        });
+        var bytes = DefinitionSnapshotSerializer.Serialize(await ExportAsync(includePurchasing: true));
+        var hash = DefinitionSnapshotSerializer.ComputeHash(bytes);
+        _client.Enqueue(Batch(DateTime.UtcNow, hash, 0, 1, bytes));
+
+        var result = await _service.RunOnceAsync();
+
+        result.IsSuccess.ShouldBeTrue(result.Error);
+        result.AppliedRecordCount.ShouldBeGreaterThan(0);
+        using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
+        {
+            await WithUnitOfWorkAsync(async () =>
+                (await GetRequiredService<IRepository<SyncEventOutbox, Guid>>().GetCountAsync()).ShouldBe(0));
+        }
     }
 
     [Fact]
