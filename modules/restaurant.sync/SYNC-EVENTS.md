@@ -84,8 +84,8 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
   Aynı akışta sonraki olay, önceki kabul edilmeden gitmez; bir akış beklerken diğerleri gider.
 - Geçici ret: bekleme 15 saniyeden başlar, her denemede ikiye katlanır, en çok 15 dakikadır.
 - Kalıcı ret: akış durur, kendiliğinden yeniden denenmez; stok komutları kanalında dead-letter olarak
-  sayılır (`SyncEventMetricsProvider`). HTTP 404 kalıcı sayılmaz: olay ucu olmayan bulut güncellenince
-  olay kabul edilir.
+  sayılır (`SyncEventMetricsProvider`). Kalıcı ret yalnız bulutun cevabındaki karardır; HTTP katmanının
+  her hatası (vekil ya da WAF'ın 401/403'ü, olay ucu olmayan eski bulutun 404'ü) geçici sayılır.
 - Bulut adresi, kutu kimliği ve zaman aşımı komut yoluyla ortaktır (`SyncCommandOptions`).
 
 ## Bulutta alım ve yansıtma

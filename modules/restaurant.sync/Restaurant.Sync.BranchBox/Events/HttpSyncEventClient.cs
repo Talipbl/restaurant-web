@@ -1,5 +1,4 @@
 using System;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -62,12 +61,11 @@ public class HttpSyncEventClient : ISyncEventClient, ITransientDependency
 
         using var response = await client.PostAsJsonAsync("api/sync/events", request, cancellationToken);
 
+        // HTTP katmanının reddi (vekil, WAF, olay ucu olmayan eski bulut) geçicidir; kalıcı ret yalnız
+        // bulutun cevabındaki karardır, çünkü kalıcı ret akışı yeniden denenmeden durdurur.
         if (!response.IsSuccessStatusCode)
         {
-            var error = $"Bulut olayı HTTP {(int)response.StatusCode} ile reddetti";
-            return IsPermanent(response.StatusCode)
-                ? SyncEventSendResult.PermanentFailure(error)
-                : SyncEventSendResult.TransientFailure(error);
+            return SyncEventSendResult.TransientFailure($"Bulut olayı HTTP {(int)response.StatusCode} ile reddetti");
         }
 
         var result = await response.Content.ReadFromJsonAsync<SubmitSyncEventResultDto>(cancellationToken: cancellationToken);
@@ -108,12 +106,4 @@ public class HttpSyncEventClient : ISyncEventClient, ITransientDependency
             Body = JsonSerializer.SerializeToElement(@event.Body, Bootstrap.BootstrapJson.Options)
         };
     }
-
-    // 404 kalıcı sayılmaz: olay ucu olmayan eski bulut güncellenince olay kabul edilir. Önce bulut
-    // güncellenir, sonra kutular.
-    private static bool IsPermanent(HttpStatusCode statusCode) => statusCode is
-        HttpStatusCode.BadRequest or
-        HttpStatusCode.Unauthorized or
-        HttpStatusCode.Forbidden or
-        HttpStatusCode.UnprocessableEntity;
 }
