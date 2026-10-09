@@ -38,7 +38,7 @@ namespace Restaurant.Sync.Tests.Protocol;
 
 /// <summary>
 /// Eski sözleşmeyle (protokol 1) çalışan kutu servisleri, bulutun protokolü bir ileri aldığı
-/// (aralık [2, 1]) aynı host'taki bulut servislerine bağlanır. İstekler köprü istemcilerinden JSON
+/// (Current=2, MinSupported=1) aynı host'taki bulut servislerine bağlanır. İstekler köprü istemcilerinden JSON
 /// üzerinden gider; kutu servislerinin kendileri değiştirilmeden çalışır.
 /// </summary>
 public class OldBoxAgainstNewCloud_Tests : SyncIntegrationTestBase
