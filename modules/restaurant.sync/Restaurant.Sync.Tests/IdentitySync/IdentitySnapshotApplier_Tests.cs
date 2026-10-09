@@ -1,4 +1,5 @@
 using Restaurant.Shared.Entities;
+using Restaurant.Shared.Permissions;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Runtime;
 using Shouldly;
@@ -368,6 +369,36 @@ public class IdentitySnapshotApplier_Tests : SyncIntegrationTestBase
 
             grants.ShouldContain(g => g.Name == "Order.Create");
             grants.ShouldNotContain(g => g.Name == "Order.Delete");
+        });
+    }
+
+    // İzin kutuya inmezse kutuda çalışan müdür yönetim ekranlarına giremez.
+    [Fact]
+    public async Task Should_Mirror_Management_Workspace_Grant_To_The_Box()
+    {
+        await ApplyAsync(new IdentitySnapshotDto
+        {
+            Accepted = true,
+            ContainsAuthorizationSet = true,
+            PermissionGrants =
+            {
+                new PermissionGrantSnapshotDto
+                {
+                    Name = SharedPermissions.Workspaces.Management,
+                    ProviderName = RolePermissionValueProvider.ProviderName,
+                    ProviderKey = "Müdür"
+                }
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var grants = await _permissionGrantRepository.GetListAsync();
+
+            grants.ShouldContain(g =>
+                g.Name == SharedPermissions.Workspaces.Management &&
+                g.ProviderName == RolePermissionValueProvider.ProviderName &&
+                g.ProviderKey == "Müdür");
         });
     }
 
