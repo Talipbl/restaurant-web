@@ -69,21 +69,12 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             input.OccurredAt == default || input.OccurredAt > Clock.Now.AddMinutes(5))
             return Reject(SyncErrorCodes.ReplayInvalidPayload);
 
-        BranchBox? box;
-        using (var authentication = _uows.Begin(requiresNew: true, isTransactional: false))
-        using (_services.GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
-        using (_services.GetRequiredService<IDataFilter>().Disable<IMultiTenant>())
+        var box = await _services.GetRequiredService<BranchBoxRequestAuthenticator>().AuthenticateAsync(
+            input.BoxId, input.TenantId, input.OrganizationUnitId, input.Credential);
+        if (box == null)
         {
-            // Kiracı ve şube çağrı gövdesinden değil, sabit zamanlı sır doğrulanan kutu kaydından gelir.
-            box = await _services.GetRequiredService<IRepository<BranchBox, Guid>>().FindAsync(input.BoxId);
-            if (box == null || box.Status == BranchBoxStatus.Revoked || box.TenantId != input.TenantId ||
-                box.OrganizationUnitId != input.OrganizationUnitId ||
-                !await _services.GetRequiredService<BranchBoxManager>().ValidateCredentialAsync(input.BoxId, input.Credential))
-            {
-                Logger.LogWarning("Replay kutu/şube doğrulaması reddedildi. BoxId={BoxId}, BranchId={BranchId}", input.BoxId, input.OrganizationUnitId);
-                return Reject(SyncErrorCodes.ReplayRejected);
-            }
-            await authentication.CompleteAsync();
+            Logger.LogWarning("Replay kutu/şube doğrulaması reddedildi. BoxId={BoxId}, BranchId={BranchId}", input.BoxId, input.OrganizationUnitId);
+            return Reject(SyncErrorCodes.ReplayRejected);
         }
 
         var oldBranch = _branch.Id;

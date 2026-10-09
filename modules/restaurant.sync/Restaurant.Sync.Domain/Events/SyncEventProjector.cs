@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Restaurant.Order.Repositories;
+using Restaurant.Order.Services;
+using Restaurant.Shared.Authority;
+using Restaurant.Shared.Entities;
+using Restaurant.Shared.Enums;
+using Restaurant.Shared.Organizations;
+using Restaurant.Sync.Bootstrap;
+using Restaurant.Sync.BranchCommands;
+using Restaurant.Sync.Entities;
+using Volo.Abp;
+using Volo.Abp.DependencyInjection;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Timing;
+using OrderEntity = Restaurant.Order.Entities.Order;
+using OrderStatus = Restaurant.Order.OrderStatus;
+
+namespace Restaurant.Sync.Events;
+
+/// <summary>Projektörün bir olay için vardığı sonuç.</summary>
+public sealed class SyncProjectionOutcome
+{
+    public SyncEventReadOutcome Outcome { get; private init; }
+
+    public string? ErrorCode { get; private init; }
+
+    /// <summary>Bekletmede açılacak mutabakat işaretinin türü.</summary>
+    public SyncExceptionKind? ExceptionKind { get; private init; }
+
+    public string? Detail { get; private init; }
+
+    /// <summary>Yansıtılan aggregate; yalnız uygulanınca dolu.</summary>
+    public object? Entity { get; private init; }
+
+    public static SyncProjectionOutcome Applied(object entity) =>
+        new() { Outcome = SyncEventReadOutcome.Applicable, Entity = entity };
+
+    public static SyncProjectionOutcome Hold(SyncExceptionKind kind, string errorCode, string? detail) =>
+        new() { Outcome = SyncEventReadOutcome.Hold, ExceptionKind = kind, ErrorCode = errorCode, Detail = detail };
+
+    public static SyncProjectionOutcome Transient(string errorCode, string? detail = null) =>
+        new() { Outcome = SyncEventReadOutcome.TransientReject, ErrorCode = errorCode, Detail = detail };
+
+    public static SyncProjectionOutcome Permanent(string errorCode, string? detail = null) =>
+        new() { Outcome = SyncEventReadOutcome.PermanentReject, ErrorCode = errorCode, Detail = detail };
+}
+
+/// <summary>
+/// Kutudan gelen aggregate durumunu bulut tablolarına EF modeli üzerinden yazar. İş kuralı, fiyat,
+/// vergi, maliyet ya da yetki kontrolü çalıştırmaz: durum kutuda fiilen oluşmuştur.
+///
+/// <para>
+/// Bulutun otoritesindeki alanlar korunur: sahiplik alanları yalnız aggregate bulutta ilk kez
+/// eklenirken gövdeden alınır. Domain'deki yazma koruması projeksiyonda çalışmaz (yazım EF ile
+/// doğrudan yapılır); sahiplik kuralı bu yüzden burada uygulanır.
+/// </para>
+/// </summary>
+public class SyncEventProjector : ITransientDependency
+{
+    private static readonly HashSet<string> OwnershipFields = new(StringComparer.Ordinal)
+    {
+        nameof(IBranchOwnedAggregate.OwnerOrganizationUnitId),
+        nameof(IBranchOwnedAggregate.OwnershipAcquiredAt),
+        nameof(IBranchOwnedAggregate.OwnershipVersion)
+    };
+
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IClock _clock;
+
+    public SyncEventProjector(IServiceProvider serviceProvider, IClock clock)
+    {
+        _serviceProvider = serviceProvider;
+        _clock = clock;
+    }
+
+    /// <summary>
+    /// Gövdeyi ilgili bağlama yazar; kaydetmez. Çağıran, kiracı bağlamını açmış, şube ile soft delete
+    /// filtrelerini kapatmış (aggregate silinmiş ya da başka şubede olabilir) ve bir
+    /// <see cref="Restaurant.Shared.Sync.SyncProjectionScope"/> açmış olmalıdır; yansıtılan nesne o
+    /// bağlama eklenir.
+    /// </summary>
+    /// <param name="upstreamTypes">Yukarı akan aggregate tipleri; bağlı aggregate kontrolü bunlara yapılır.</param>
+    public static SyncProjectionOutcome Project(
+        DbContext dbContext,
+        IEntityType entityType,
+        BootstrapRow body,
+        Guid branchId,
+        IReadOnlySet<Type> upstreamTypes)
+    {
+        var unmatched = FindOwnedWithoutMatchKey(entityType).ToList();
+        if (unmatched.Count > 0)
+        {
+            return SyncProjectionOutcome.Hold(
+                SyncExceptionKind.MissingLineKey,
+                SyncErrorCodes.EventLineKeyMissing,
+                string.Join(", ", unmatched));
+        }
+
+        var dependency = CheckDependencies(dbContext, entityType, branchId, upstreamTypes,
+            property => body.Values.TryGetValue(property.Name, out var element)
+                ? BootstrapRowSerializer.ReadValue(property, element)
+                : null);
+        if (dependency != null)
+        {
+            return dependency;
+        }
+
+        var existing = dbContext.Find(entityType.ClrType, BootstrapRowSerializer.ReadKey(entityType, body));
+
+        if (existing == null)
+        {
+            var inserted = BootstrapRowSerializer.Insert(dbContext, entityType, body,
+                new BootstrapRowWriteOptions { MatchOwnedBySyncKey = true });
+            Restaurant.Shared.Sync.SyncProjectionScope.Include(inserted);
+            return SyncProjectionOutcome.Applied(inserted);
+        }
+
+        if (existing is IBranchOwnedAggregate owned && owned.OwnerOrganizationUnitId != branchId)
+        {
+            return SyncProjectionOutcome.Hold(
+                SyncExceptionKind.Ownership,
+                SyncErrorCodes.EventOwnershipMismatch,
+                $"Sahip: {owned.OwnerOrganizationUnitId?.ToString() ?? "bulut"}");
+        }
+
+        // Gövde sınırı yalnız yeni durumu denetler; var olan kaydın şubesi ayrıca denetlenmezse kutu
+        // başka şubenin kaydını kimliğiyle ezip kendi şubesine taşıyabilir.
+        if (existing is IMultiOrganizationUnit scoped && scoped.OrganizationUnitId != branchId)
+        {
+            return SyncProjectionOutcome.Permanent(
+                SyncErrorCodes.EventScopeMismatch, $"{entityType.ClrType.Name}.OrganizationUnitId");
+        }
+
+        var existingEntry = dbContext.Entry(existing);
+        var existingDependency = CheckDependencies(dbContext, entityType, branchId, upstreamTypes,
+            property => existingEntry.Property(property.Name).CurrentValue);
+        if (existingDependency != null)
+        {
+            return existingDependency;
+        }
+
+        Restaurant.Shared.Sync.SyncProjectionScope.Include(existing);
+        BootstrapRowSerializer.Update(dbContext, dbContext.Entry(existing), body, new BootstrapRowWriteOptions
+        {
+            MatchOwnedBySyncKey = true,
+            PreservedOnUpdate = existing is IBranchOwnedAggregate ? OwnershipFields : new HashSet<string>()
+        });
+
+        return SyncProjectionOutcome.Applied(existing);
+    }
+
+    /// <summary>
+    /// Yansıtılan aggregate kapanmışsa şube sahipliğini bırakır; olay bir merkez komutundan geldiyse
+    /// komutu tamamlandı olarak işaretler. Projeksiyonla aynı iş biriminde çalışır.
+    /// </summary>
+    public virtual async Task ApplySideEffectsAsync(
+        object entity,
+        Guid branchId,
+        Guid boxId,
+        Guid eventId,
+        Guid? actorUserId,
+        Guid? causationId)
+    {
+        switch (entity)
+        {
+            case OrderEntity order when order.Status is OrderStatus.Closed or OrderStatus.Cancelled &&
+                                        order.OwnerOrganizationUnitId == branchId:
+                await Service<OrderOwnershipManager>().ReleaseAfterSuccessfulSyncAsync(
+                    order, branchId, order.OwnershipVersion, actorUserId, eventId.ToString());
+                await Service<IOrderRepository>().UpdateAsync(order, autoSave: false);
+                break;
+            case CashSession session when session.Status == CashSessionStatus.Closed &&
+                                          session.OwnerOrganizationUnitId == branchId:
+                await Service<CashSessionManager>().ReleaseOwnershipAfterSuccessfulSyncAsync(
+                    session, branchId, session.OwnershipVersion, _clock.Now);
+                break;
+            case BusinessDay day when day.Status == BusinessDayStatus.Closed &&
+                                      day.OwnerOrganizationUnitId == branchId:
+                await Service<BusinessDayManager>().ReleaseOwnershipAfterSuccessfulSyncAsync(
+                    day, branchId, day.OwnershipVersion, _clock.Now);
+                break;
+        }
+
+        if (causationId.HasValue)
+        {
+            var branchCommands = Service<IRepository<BranchCommand, Guid>>();
+            var branchCommand = await branchCommands.GetAsync(causationId.Value);
+            if (branchCommand.BoxId != boxId || branchCommand.OrganizationUnitId != branchId)
+            {
+                throw new BusinessException(SyncErrorCodes.BranchCommandScopeMismatch);
+            }
+
+            if (branchCommand.Status != BranchCommandStatus.Completed)
+            {
+                branchCommand.ApplyOutcome(BranchCommandOutcome.Completed, _clock.Now,
+                    errorCode: null, errorSummary: null, nextAttemptAt: null, replayCommandId: eventId);
+                await branchCommands.UpdateAsync(branchCommand, autoSave: false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Kimliği veritabanında üretilen ve eşleme anahtarı taşımayan owned satırlar. Bunların kutudaki
+    /// kimliği bulutta başka şubenin satırıyla çakışabilir; satır güvenle eşlenemez.
+    /// </summary>
+    public static IEnumerable<string> FindOwnedWithoutMatchKey(IEntityType entityType)
+    {
+        foreach (var navigation in entityType.GetNavigations().Where(n => n.TargetEntityType.IsOwned()))
+        {
+            var target = navigation.TargetEntityType;
+            var generatedKey = target.FindPrimaryKey()!.Properties.Any(p => p.ValueGenerated == ValueGenerated.OnAdd);
+
+            if (navigation.IsCollection && generatedKey && BootstrapRowSerializer.FindSyncMatchKey(target) == null)
+            {
+                yield return $"{entityType.ClrType.Name}.{navigation.Name}";
+            }
+
+            foreach (var nested in FindOwnedWithoutMatchKey(target))
+            {
+                yield return nested;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Yukarı akan başka bir aggregate'e bağlı olay: bağlı kayıt bulutta yoksa olay bekler (akışlar
+    /// birbirini beklemez); varsa ve başka şubenin kaydıysa olay kalıcı ret alır. Kendi gövdesinde
+    /// şube alanı olmayan olayın (ör. ödeme) şube sınırı böylece bağlı kaydın şubesiyle denetlenir.
+    /// Yabancı anahtar değerleri gövdeden ya da buluttaki var olan kayıttan okunur.
+    /// </summary>
+    private static SyncProjectionOutcome? CheckDependencies(
+        DbContext dbContext,
+        IEntityType entityType,
+        Guid branchId,
+        IReadOnlySet<Type> upstreamTypes,
+        Func<IProperty, object?> valueOf)
+    {
+        foreach (var foreignKey in entityType.GetForeignKeys())
+        {
+            var principalType = foreignKey.PrincipalEntityType;
+            if (foreignKey.IsOwnership || !upstreamTypes.Contains(principalType.ClrType))
+            {
+                continue;
+            }
+
+            var values = new object?[foreignKey.Properties.Count];
+            for (var i = 0; i < values.Length; i++)
+            {
+                values[i] = valueOf(foreignKey.Properties[i]);
+            }
+
+            if (values.Any(x => x == null))
+            {
+                continue;
+            }
+
+            var principal = dbContext.Find(principalType.ClrType, values);
+            if (principal == null)
+            {
+                return SyncProjectionOutcome.Transient(
+                    SyncErrorCodes.EventDependencyMissing, $"{principalType.ClrType.Name}/{string.Join(",", values)}");
+            }
+
+            if (principal is IMultiOrganizationUnit scoped && scoped.OrganizationUnitId != branchId)
+            {
+                return SyncProjectionOutcome.Permanent(
+                    SyncErrorCodes.EventScopeMismatch, $"{principalType.ClrType.Name}.OrganizationUnitId");
+            }
+        }
+
+        return null;
+    }
+
+    private T Service<T>() where T : notnull =>
+        Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<T>(_serviceProvider);
+}

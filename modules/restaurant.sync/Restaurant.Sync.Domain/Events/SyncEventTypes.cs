@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CashMovement = Restaurant.Shared.Entities.CashMovement;
 using CashSession = Restaurant.Shared.Entities.CashSession;
 using BusinessDay = Restaurant.Shared.Entities.BusinessDay;
 using GoodsReceipt = Restaurant.Inventory.Entities.GoodsReceipt;
@@ -15,13 +16,15 @@ namespace Restaurant.Sync.Events;
 
 /// <summary>
 /// Kutunun yukarı olay olarak gönderdiği aggregate'ler; olay tipi adı ve aggregate root. Liste tek
-/// yerde durur. Ödeme siparişin içinde değil ayrı tabloda durduğu için ayrı bir olay tipidir.
+/// yerde durur. Ödeme siparişin içinde değil ayrı tabloda durduğu için ayrı bir olay tipidir; kasa
+/// hareketi de kasa oturumunun içinde değil kendi tablosunda durur.
 /// </summary>
 public static class SyncEventTypes
 {
     public const string Order = "Order";
     public const string Payment = "Payment";
     public const string CashSession = "CashSession";
+    public const string CashMovement = "CashMovement";
     public const string BusinessDay = "BusinessDay";
     public const string StockCount = "StockCount";
     public const string StockTransfer = "StockTransfer";
@@ -36,6 +39,7 @@ public static class SyncEventTypes
         [Order] = typeof(OrderAggregate),
         [Payment] = typeof(PaymentEntity),
         [CashSession] = typeof(CashSession),
+        [CashMovement] = typeof(CashMovement),
         [BusinessDay] = typeof(BusinessDay),
         [StockCount] = typeof(StockCount),
         [StockTransfer] = typeof(StockTransfer),

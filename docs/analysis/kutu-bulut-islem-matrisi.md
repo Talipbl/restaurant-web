@@ -143,6 +143,27 @@ tarafta **farklı kimlikli** iki kart doğar. Kartı kimliğiyle gösteren sonra
 - **Kiracı profilinin kutuya inen kanalı yok** (yalnız bootstrap). Fiş başlığı (REST-285)
   geldiğinde B↓ kanalına alınmalı.
 
+## 5. Kutunun yazdığı aggregate'ler ve olay tipleri
+
+ADR 0012'ye göre kutu, yazdığı aggregate'in durumunu olay olarak gönderir. Aşağıdaki tablo,
+Ek'teki `K → replay` satırlarının hangi aggregate'e yazdığını ve o aggregate'in olay tipini
+gösterir. Kaynak koddur: kutu işlemlerinin `[SyncCommand]` işaretindeki aggregate tipi
+`SyncEventCommandMap` ile olay tipine eşlenir ve `SyncEventRegistryCoverage_Tests` her işaretin
+eşlendiğini doğrular. Bu tablo belge amaçlıdır; test onu okumaz.
+
+| Komuttaki aggregate tipi | Yazan servisler | Olay tipi | Not |
+|---|---|---|---|
+| `Order` | Order (16 işlem) | `Order`, `Payment` | Ödeme ayrı tabloda durduğu için ayrı olay tipidir |
+| `BusinessDay` | BusinessDay | `BusinessDay` | |
+| `CashSession` | CashSession | `CashSession`, `CashMovement` | Kasa hareketi ayrı aggregate'tir |
+| `GoodsReceipt` | GoodsReceipt | `GoodsReceipt` | |
+| `ProductionOrder` | ProductionOrder | `ProductionOrder` | |
+| `StockCount` | StockCount | `StockCount` | |
+| `StockTransactionBatch` | StockTransaction | `StockTransaction` | Toplu komut, olay satır başına |
+| `StockTransfer` | StockTransfer | `StockTransfer` | İki şube yazar (bekleyen bulgu B13) |
+| `SupplierReturn` | SupplierReturn | `SupplierReturn` | |
+| `PurchaseOrder` | PurchaseOrder (2 işlem) | — | İstisna: otorite duruma göre değişir (ADR 0011, bekleyen bulgu B11) |
+
 ## Ek — Yazma işlemlerinin metot düzeyinde dökümü
 
 Betikle üretildi (okumalar çıkarıldı). `K → replay` satırları `[SyncCommand]` taşıyanlardır

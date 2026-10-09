@@ -2,6 +2,7 @@
 using Restaurant.Order.Domain;
 using Restaurant.Order.Entities;
 using Restaurant.Products.Constants;
+using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Enums;
 using System;
 using Volo.Abp;
@@ -116,6 +117,14 @@ public static class OrderDbContextModelCreatingExtensions
 
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("OrderId", nameof(OrderLine.LineKey))
+                    .IsUnique();
 
                 line.Property(x => x.ProductVariantId)
                     .IsRequired();
