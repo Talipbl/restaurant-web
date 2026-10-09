@@ -18,7 +18,13 @@ public enum WebRateLimitScope
     ApplicationApi = 2,
 
     /// <summary>Davet linkinin tüketildiği adres (<see cref="OnboardingInviteLinkBuilder.PathPrefix"/>).</summary>
-    OnboardingInvite = 3
+    OnboardingInvite = 3,
+
+    /// <summary>
+    /// Şube kutusunun olay ucu (<see cref="WebRateLimitPolicy.BranchBoxEventsPath"/>). Sayacı uygulama
+    /// API'sinden ayrıdır: kesinti sonrası biriken olaylar aynı IP'deki personelin kotasını tüketmez.
+    /// </summary>
+    BranchBoxEvents = 4
 }
 
 /// <summary>
@@ -32,6 +38,10 @@ public static class WebRateLimitPolicy
 {
     public const int OnboardingPermitLimit = 10;
     public const int ApplicationApiPermitLimit = 120;
+    public const int BranchBoxEventsPermitLimit = 120;
+
+    /// <summary>Senkron modülündeki <c>SyncEventController</c> rotası; o değişirse bu sabit de değişmeli.</summary>
+    public const string BranchBoxEventsPath = "/api/sync/events";
 
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
 
@@ -60,6 +70,11 @@ public static class WebRateLimitPolicy
             return WebRateLimitScope.OnboardingInvite;
         }
 
+        if (path.StartsWithSegments(BranchBoxEventsPath))
+        {
+            return WebRateLimitScope.BranchBoxEvents;
+        }
+
         return IsExposedApplicationServiceRequest(path)
             ? WebRateLimitScope.ApplicationApi
             : WebRateLimitScope.Unlimited;
@@ -75,6 +90,7 @@ public static class WebRateLimitPolicy
             WebRateLimitScope.OnboardingWizard => "onboarding-wizard:" + ip,
             WebRateLimitScope.OnboardingInvite => "onboarding-invite:" + ip,
             WebRateLimitScope.ApplicationApi => ip,
+            WebRateLimitScope.BranchBoxEvents => "branch-box-events:" + ip,
             _ => UnlimitedPartitionKey
         };
     }
@@ -91,6 +107,9 @@ public static class WebRateLimitPolicy
                 break;
             case WebRateLimitScope.ApplicationApi:
                 permitLimit = ApplicationApiPermitLimit;
+                break;
+            case WebRateLimitScope.BranchBoxEvents:
+                permitLimit = BranchBoxEventsPermitLimit;
                 break;
             default:
                 return null;
