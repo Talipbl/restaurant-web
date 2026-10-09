@@ -59,6 +59,34 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         result.Error.ShouldBe(SyncErrorCodes.EventEnvelopeInvalid);
     }
 
+    [Fact]
+    public async Task An_event_whose_stream_does_not_name_the_body_aggregate_should_be_rejected_permanently_and_write_nothing()
+    {
+        var box = await ArrangeBoxAsync();
+        var order = NewOrder(box);
+        var input = Event(box, SyncEventTypes.Order, order.Id, 1, await BodyAsync(order, box.TenantId));
+        input.StreamId = $"{SyncEventTypes.Order}/{Guid.NewGuid()}";
+
+        var result = await Ingest.SubmitAsync(input);
+
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.EventEnvelopeInvalid);
+        (await CloudAsync<OrderEntity>(box.TenantId, order.Id)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task An_event_with_an_oversized_stream_id_should_be_rejected_permanently()
+    {
+        var box = await ArrangeBoxAsync();
+        var input = await OrderEventAsync(box);
+        input.StreamId += new string('x', SyncEventOutbox.MaxStreamIdLength);
+
+        var result = await Ingest.SubmitAsync(input);
+
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.EventEnvelopeInvalid);
+    }
+
     /* AC-31a … AC-31e */
 
     [Fact]

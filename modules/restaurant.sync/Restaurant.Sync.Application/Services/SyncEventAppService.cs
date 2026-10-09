@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -164,6 +165,11 @@ public class SyncEventAppService : AppService, ISyncEventAppService
         }
 
         var body = decision.Body ?? @event.Body;
+        if (!StreamMatchesBody(envelope, entityType, body))
+        {
+            return Permanent(SyncErrorCodes.EventEnvelopeInvalid);
+        }
+
         if (BootstrapRowScope.FindMismatch(entityType, body, envelope.TenantId, branchId) != null)
         {
             return Permanent(SyncErrorCodes.EventScopeMismatch);
@@ -332,6 +338,22 @@ public class SyncEventAppService : AppService, ISyncEventAppService
         return existing.Status == SyncEventInboxStatus.Applied
             ? new SubmitSyncEventResultDto { Accepted = true, IsDuplicate = true }
             : null;
+    }
+
+    /// <summary>
+    /// Akış sırası <c>StreamId</c> ile, yansıtma gövdedeki anahtarla yapılır; ikisi aynı aggregate'i
+    /// göstermezse sıra garantisi ve mutabakat işareti başka bir aggregate'e bağlanır.
+    /// </summary>
+    private static bool StreamMatchesBody(SyncEventEnvelope envelope, IEntityType entityType, BootstrapRow body)
+    {
+        var key = entityType.FindPrimaryKey()!.Properties;
+        if (key.Count != 1 || !body.Values.TryGetValue(key[0].Name, out var element))
+        {
+            return false;
+        }
+
+        return string.Equals(envelope.StreamId, $"{envelope.EventType}/{BootstrapRowSerializer.ReadValue(key[0], element)}",
+            StringComparison.Ordinal);
     }
 
     private static Guid AggregateIdOf(SyncEventEnvelope envelope)
