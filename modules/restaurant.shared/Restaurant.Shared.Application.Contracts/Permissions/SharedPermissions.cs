@@ -102,6 +102,18 @@ public class SharedPermissions
         public const string ViewAll = Default + ".ViewAll";
     }
 
+    /// <summary>Ekran grubu (çalışma alanı) giriş izinleri.</summary>
+    public static class Workspaces
+    {
+        public const string Default = GroupName + ".Workspaces";
+
+        /// <summary>
+        /// Yönetim ekranlarına (genel bakış, ürün, rapor, ayar, kullanıcı yönetimi) giriş. Yalnız
+        /// frontend'in hangi kabuğu açacağını belirler; uçlar kendi izinleriyle korunmaya devam eder.
+        /// </summary>
+        public const string Management = Default + ".Management";
+    }
+
     public static string[] GetAll()
     {
         return ReflectionHelper.GetPublicConstantsRecursively(typeof(SharedPermissions));

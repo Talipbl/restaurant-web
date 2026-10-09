@@ -148,6 +148,8 @@
     "Permission:TenantProfiles": "Business Profile",
     "Permission:TenantProfiles.Manage": "Manage Business Profile",
     "Permission:TenantProfiles.ViewAll": "View All Business Profiles",
+    "Permission:Workspaces": "Workspaces",
+    "Permission:Workspaces.Management": "Access Management Screens",
     "Shared:TenantProfile:TermsVersionRequired": "Consent cannot be recorded without a terms version.",
     "Shared:TenantProfile:TermsVersionMismatch": "The terms have been updated. Please refresh the page and accept the current version.",
     "Shared:TenantProfile:TenantRequired": "The business profile can only be viewed in the context of a tenant.",
