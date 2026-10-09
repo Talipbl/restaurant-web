@@ -75,8 +75,16 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
 - Zarf: kullanıcı ve terminal o anki bağlamdan; merkez komutuyla yapılan işlemde `CausationId` komutun
   kimliği. `StreamSeq` outbox'tan okunur (akışın en büyük sırası + 1, tekil indeksle korunur). Kutuda
   gönderilmiş olaylar silinmeye başlanırsa sayaç ayrı bir tabloya taşınmalıdır.
-- Başlangıç paketi içe aktarılırken olay yazılmaz (`BootstrapImportScope`). Aşağı kanallar yukarı
-  akan aggregate yazmaz.
+- Başlangıç paketi içe aktarılırken olay yazılmaz (`BootstrapImportScope`).
+- Aşağı kanallarda (katalog, kimlik, yapılandırma, tanım uygulayıcıları) yakalamayı kapatan bir koruma
+  yoktur. Bulutun verisinin buluta olay olarak geri gitmemesi, bu kanalların yukarı akan aggregate'lerin
+  hiçbirini yazmamasına dayanır. Bir aşağı kanal bu tiplerden birini yazmaya başlarsa her uygulama
+  buluta olay olarak geri gider ve kutunun kendi işlemi gibi yansıtılır. Böyle bir kanal eklenmeden önce
+  yakalamayı kapatan bir kapsam eklenmelidir. `BootstrapImportScope` bu iş için kullanılmaz, çünkü
+  replay ve şube işletim durumunu da etkiler. Tanım kanalı testi yalnız bugünkü durumu gösterir; bu
+  varsayımı korumaz.
+- Merkez komutları (`BranchCommand`) aşağı kanal sayılmaz: kutuda yürütülen komutun yazdığı aggregate
+  kutunun işlemidir ve olay üretir (`CausationId`).
 
 ## Gönderim
 
