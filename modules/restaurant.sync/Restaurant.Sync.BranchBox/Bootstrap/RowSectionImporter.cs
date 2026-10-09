@@ -259,57 +259,19 @@ public class RowSectionImporter : ITransientDependency
     /// </summary>
     private static void EnsureInScopeRecursive(IEntityType entityType, BootstrapRow row, BootstrapImportContext context)
     {
-        EnsureInScope(entityType, row, context);
+        var mismatch = BootstrapRowScope.FindMismatch(entityType, row, context.TenantId, context.OrganizationUnitId);
 
-        foreach (var (navigationName, children) in row.Owned)
+        if (mismatch == null)
         {
-            var target = entityType.FindNavigation(navigationName)?.TargetEntityType;
-
-            if (target == null)
-            {
-                continue;
-            }
-
-            foreach (var child in children)
-            {
-                EnsureInScopeRecursive(target, child, context);
-            }
-        }
-    }
-
-    private static void EnsureInScope(IEntityType entityType, BootstrapRow row, BootstrapImportContext context)
-    {
-        if (TryRead<Guid?>(entityType, row, "TenantId", out var tenantId) && tenantId != context.TenantId)
-        {
-            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
-                .WithData("EntityType", entityType.ClrType.Name)
-                .WithData("ExpectedTenantId", context.TenantId)
-                .WithData("ActualTenantId", tenantId);
+            return;
         }
 
-        if (TryRead<Guid>(entityType, row, "OrganizationUnitId", out var organizationUnitId)
-            && organizationUnitId != context.OrganizationUnitId)
-        {
-            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
-                .WithData("EntityType", entityType.ClrType.Name)
-                .WithData("ExpectedOrganizationUnitId", context.OrganizationUnitId)
-                .WithData("ActualOrganizationUnitId", organizationUnitId);
-        }
-    }
+        var exception = new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
+            .WithData("EntityType", mismatch.EntityType);
 
-    private static bool TryRead<T>(IEntityType entityType, BootstrapRow row, string propertyName, out T? value)
-    {
-        value = default;
-
-        var property = entityType.FindProperty(propertyName);
-
-        if (property == null || !row.Values.TryGetValue(propertyName, out var element))
-        {
-            return false;
-        }
-
-        value = (T?)BootstrapRowSerializer.ReadValue(property, element);
-        return true;
+        throw mismatch.Field == "TenantId"
+            ? exception.WithData("ExpectedTenantId", mismatch.Expected).WithData("ActualTenantId", mismatch.Actual)
+            : exception.WithData("ExpectedOrganizationUnitId", mismatch.Expected).WithData("ActualOrganizationUnitId", mismatch.Actual);
     }
 }
 
