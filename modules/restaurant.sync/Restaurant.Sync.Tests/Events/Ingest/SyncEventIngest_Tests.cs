@@ -303,6 +303,80 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         result.Error.ShouldBe(SyncErrorCodes.EventScopeMismatch);
     }
 
+    /* Başka şubenin var olan kaydı, kendi şubesini taşıyan bir gövdeyle ezilemez. */
+
+    [Fact]
+    public async Task A_stock_transaction_of_another_branch_should_not_be_overwritten()
+    {
+        var owner = await ArrangeBoxAsync();
+        var other = await ArrangeBoxAsync(owner.TenantId);
+        var ingredientId = await InsertIngredientAsync(owner);
+        var transaction = new Restaurant.Inventory.Entities.StockTransaction(Guid.NewGuid(), ingredientId, -2m,
+            Restaurant.Inventory.StockTransactionType.Sale, 3m, owner.BranchId, notes: "sahibin");
+        (await Ingest.SubmitAsync(Event(owner, SyncEventTypes.StockTransaction, transaction.Id, 1,
+            await BodyAsync(transaction, owner.TenantId)))).Accepted.ShouldBeTrue();
+
+        var hijack = await BodyAsync(transaction, owner.TenantId, new Dictionary<string, object?>
+        {
+            ["OrganizationUnitId"] = other.BranchId,
+            ["Notes"] = "ezildi"
+        });
+        var result = await Ingest.SubmitAsync(Event(other, SyncEventTypes.StockTransaction, transaction.Id, 1, hijack));
+
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.EventScopeMismatch);
+        var stored = await CloudAsync<Restaurant.Inventory.Entities.StockTransaction>(owner.TenantId, transaction.Id);
+        stored!.OrganizationUnitId.ShouldBe(owner.BranchId);
+        stored.Notes.ShouldBe("sahibin");
+    }
+
+    [Fact]
+    public async Task A_cash_movement_of_another_branch_should_not_be_overwritten()
+    {
+        var owner = await ArrangeBoxAsync();
+        var other = await ArrangeBoxAsync(owner.TenantId);
+        var ownerSession = await SubmitCashSessionAsync(owner);
+        var otherSession = await SubmitCashSessionAsync(other);
+        var movement = new Restaurant.Shared.Entities.CashMovement(Guid.NewGuid(), owner.BranchId, ownerSession,
+            Restaurant.Shared.Enums.CashMovementType.CashTopUp, 25m, "sahibin");
+        (await Ingest.SubmitAsync(Event(owner, SyncEventTypes.CashMovement, movement.Id, 1,
+            await BodyAsync(movement, owner.TenantId)))).Accepted.ShouldBeTrue();
+
+        var hijack = await BodyAsync(movement, owner.TenantId, new Dictionary<string, object?>
+        {
+            ["OrganizationUnitId"] = other.BranchId,
+            ["CashSessionId"] = otherSession,
+            ["Amount"] = 1m
+        });
+        var result = await Ingest.SubmitAsync(Event(other, SyncEventTypes.CashMovement, movement.Id, 1, hijack));
+
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.EventScopeMismatch);
+        var stored = await CloudAsync<Restaurant.Shared.Entities.CashMovement>(owner.TenantId, movement.Id);
+        stored!.OrganizationUnitId.ShouldBe(owner.BranchId);
+        stored.Amount.ShouldBe(25m);
+    }
+
+    [Fact]
+    public async Task A_payment_of_another_branch_should_not_be_moved_to_an_own_order()
+    {
+        var owner = await ArrangeBoxAsync();
+        var other = await ArrangeBoxAsync(owner.TenantId);
+        var ownerOrder = NewOrder(owner);
+        var otherOrder = NewOrder(other);
+        (await Ingest.SubmitAsync(Event(owner, SyncEventTypes.Order, ownerOrder.Id, 1, await BodyAsync(ownerOrder, owner.TenantId)))).Accepted.ShouldBeTrue();
+        (await Ingest.SubmitAsync(Event(other, SyncEventTypes.Order, otherOrder.Id, 1, await BodyAsync(otherOrder, owner.TenantId)))).Accepted.ShouldBeTrue();
+        var payment = ownerOrder.AddPayment(PaymentType.Cash, 10m, 0m, DateTime.UtcNow);
+        (await Ingest.SubmitAsync(Event(owner, SyncEventTypes.Payment, payment.Id, 1, await BodyAsync(payment, owner.TenantId)))).Accepted.ShouldBeTrue();
+
+        var hijack = await BodyAsync(payment, owner.TenantId, new Dictionary<string, object?> { ["OrderId"] = otherOrder.Id });
+        var result = await Ingest.SubmitAsync(Event(other, SyncEventTypes.Payment, payment.Id, 1, hijack));
+
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.EventScopeMismatch);
+        (await CloudAsync<Payment>(owner.TenantId, payment.Id))!.OrderId.ShouldBe(ownerOrder.Id);
+    }
+
     /* AC-40, AC-41 */
 
     [Fact]
@@ -417,6 +491,34 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         order.AcquireOwnership(box.BranchId, DateTime.UtcNow, 0);
         order.AddLine(Guid.NewGuid(), quantity: 1, unitPrice: 10m, taxRate: 0);
         return order;
+    }
+
+    private async Task<Guid> InsertIngredientAsync(Box box)
+    {
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(box.TenantId);
+        var definition = new Restaurant.Inventory.Entities.IngredientDefinition(Guid.NewGuid(), "Olay unu",
+            $"OLAY-{Guid.NewGuid():N}"[..16], Restaurant.Inventory.Entities.UnitOfMeasure.Kilogram);
+        var ingredient = new Restaurant.Inventory.Entities.Ingredient(Guid.NewGuid(), definition.Id, unitCost: 3m)
+        {
+            OrganizationUnitId = box.BranchId
+        };
+        await WithUnfilteredUow(async () =>
+        {
+            await GetRequiredService<Volo.Abp.Domain.Repositories.IRepository<Restaurant.Inventory.Entities.IngredientDefinition, Guid>>()
+                .InsertAsync(definition, autoSave: true);
+            await GetRequiredService<Volo.Abp.Domain.Repositories.IRepository<Restaurant.Inventory.Entities.Ingredient, Guid>>()
+                .InsertAsync(ingredient, autoSave: true);
+        });
+        return ingredient.Id;
+    }
+
+    private async Task<Guid> SubmitCashSessionAsync(Box box)
+    {
+        var session = new Restaurant.Shared.Entities.CashSession(Guid.NewGuid(), box.BranchId, box.UserId, 100m, DateTime.UtcNow, box.UserId);
+        session.AcquireOwnership(box.BranchId, DateTime.UtcNow, 0);
+        (await Ingest.SubmitAsync(Event(box, SyncEventTypes.CashSession, session.Id, 1,
+            await BodyAsync(session, box.TenantId)))).Accepted.ShouldBeTrue();
+        return session.Id;
     }
 
     private async Task<Restaurant.Sync.Dtos.SubmitSyncEventDto> OrderEventAsync(Box box)

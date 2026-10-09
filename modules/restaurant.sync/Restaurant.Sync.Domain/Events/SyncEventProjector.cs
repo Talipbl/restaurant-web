@@ -101,7 +101,10 @@ public class SyncEventProjector : ITransientDependency
                 string.Join(", ", unmatched));
         }
 
-        var dependency = CheckDependencies(dbContext, entityType, body, branchId, upstreamTypes);
+        var dependency = CheckDependencies(dbContext, entityType, branchId, upstreamTypes,
+            property => body.Values.TryGetValue(property.Name, out var element)
+                ? BootstrapRowSerializer.ReadValue(property, element)
+                : null);
         if (dependency != null)
         {
             return dependency;
@@ -123,6 +126,22 @@ public class SyncEventProjector : ITransientDependency
                 SyncExceptionKind.Ownership,
                 SyncErrorCodes.EventOwnershipMismatch,
                 $"Sahip: {owned.OwnerOrganizationUnitId?.ToString() ?? "bulut"}");
+        }
+
+        // Gövde sınırı yalnız yeni durumu denetler; var olan kaydın şubesi ayrıca denetlenmezse kutu
+        // başka şubenin kaydını kimliğiyle ezip kendi şubesine taşıyabilir.
+        if (existing is IMultiOrganizationUnit scoped && scoped.OrganizationUnitId != branchId)
+        {
+            return SyncProjectionOutcome.Permanent(
+                SyncErrorCodes.EventScopeMismatch, $"{entityType.ClrType.Name}.OrganizationUnitId");
+        }
+
+        var existingEntry = dbContext.Entry(existing);
+        var existingDependency = CheckDependencies(dbContext, entityType, branchId, upstreamTypes,
+            property => existingEntry.Property(property.Name).CurrentValue);
+        if (existingDependency != null)
+        {
+            return existingDependency;
         }
 
         Restaurant.Shared.Sync.SyncProjectionScope.Include(existing);
@@ -213,12 +232,13 @@ public class SyncEventProjector : ITransientDependency
     /// birbirini beklemez); varsa ve başka şubenin kaydıysa olay kalıcı ret alır. Kendi gövdesinde
     /// şube alanı olmayan olayın (ör. ödeme) şube sınırı böylece bağlı kaydın şubesiyle denetlenir.
     /// </summary>
+    /// <param name="valueOf">Yabancı anahtar alanının değeri: gövdeden ya da buluttaki kayıttan.</param>
     private static SyncProjectionOutcome? CheckDependencies(
         DbContext dbContext,
         IEntityType entityType,
-        BootstrapRow body,
         Guid branchId,
-        IReadOnlySet<Type> upstreamTypes)
+        IReadOnlySet<Type> upstreamTypes,
+        Func<IProperty, object?> valueOf)
     {
         foreach (var foreignKey in entityType.GetForeignKeys())
         {
@@ -231,10 +251,7 @@ public class SyncEventProjector : ITransientDependency
             var values = new object?[foreignKey.Properties.Count];
             for (var i = 0; i < values.Length; i++)
             {
-                var property = foreignKey.Properties[i];
-                values[i] = body.Values.TryGetValue(property.Name, out var element)
-                    ? BootstrapRowSerializer.ReadValue(property, element)
-                    : null;
+                values[i] = valueOf(foreignKey.Properties[i]);
             }
 
             if (values.Any(x => x == null))
