@@ -13,6 +13,9 @@ Evidence = a named passing test (run it, show output) or a reproducible observat
 screenshots, covering preserved behavior too). For each test, check it would FAIL
 if the behavior broke — a test that can't fail is not evidence.
 
+Run the full test suite once (./scripts/test, docs/testing.md T3) and show its summary line; the
+criterion tests are read from that run, not re-run one by one.
+
 List explicitly: criteria WITHOUT real evidence, and tests that assert implementation details
 instead of behavior. No claims without proof; gaps are findings, not footnotes.
 
