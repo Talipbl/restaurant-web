@@ -300,6 +300,12 @@
   `SyncChangeOutboxCaptureInterceptor`'daki bütün alt tabloları yakalar; varsayılan delta yalnız ürün
   ve bileşen damgasına bakıyordu, fiyat/şube satış durumu/barkod kutuya hiç gitmiyordu (fiyat farkı
   replay'de kalıcı ret demektir). Bir alt tabloyu bir yola eklerken diğerini de güncelle.
+- **İmleçsiz istenen tam snapshot, "zaten uygulandı" kısayoluna takılabilir.** Bulut imleçsiz
+  isteğe de güncel nesil ve `ToSequence = LastSequence` döner; akışta güncel bir kutuda "aynı nesil,
+  `ToSequence <= current`" kısayolu her zaman tutar. Kutu tam veriyi atlar ama yazılım sürümünü
+  kaydeder; önceki sürümün atladığı kayıtlar hiç gelmez (REST-349). Tam eşitlemeyi kutu kendisi
+  istediyse kısayolu atla. Test, isteğin imleçsiz gittiğine değil verinin yazıldığına bakmalı:
+  kutudaki veriyi aynı özet/sırada bozup tam eşitlemenin geri getirdiğini doğrula.
 
 ## Alan mantığı
 
