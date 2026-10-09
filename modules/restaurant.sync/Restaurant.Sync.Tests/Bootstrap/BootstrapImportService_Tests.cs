@@ -180,6 +180,24 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
+    /// Kutunun taşıma biçiminden eski paket, okuyucu sürümü kutuya uysa da reddedilir.
+    /// </summary>
+    [Fact]
+    public async Task Kutunun_tasima_biciminden_eski_paket_reddedilir_ve_yerel_veri_degismez()
+    {
+        await SeedSequencesAsync(NewSequence());
+        _client.Manifest.ProtocolVersion = BootstrapProtocol.MinReaderVersion - 1;
+        _client.Manifest.MinReaderProtocolVersion = BootstrapProtocol.MinReaderVersion;
+
+        await WithUnitOfWorkAsync(async () =>
+            (await Should.ThrowAsync<BusinessException>(() => _service.RunAsync(_boxId, null, _ouId)))
+                .Code.ShouldBe(SyncErrorCodes.BootstrapProtocolMismatch));
+
+        await WithUnitOfWorkAsync(async () =>
+            (await _sequenceRepository.GetListAsync(x => x.OrganizationUnitId == _ouId)).ShouldBeEmpty());
+    }
+
+    /// <summary>
     /// Şema sürümü kontrolü eşitlik olarak kalır: fark varsa paket başlamadan reddedilir ve
     /// hata metni kutu yazılımının güncellenmesini ister.
     /// </summary>

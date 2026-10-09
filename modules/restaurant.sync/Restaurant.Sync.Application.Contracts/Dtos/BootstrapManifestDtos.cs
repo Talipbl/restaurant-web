@@ -18,7 +18,8 @@ namespace Restaurant.Sync.Dtos
         /// <summary>
         /// Bulutun ürettiği paketi okuyabilen en düşük kutu sürümü. Paket sözleşmesinin taşıma biçimi
         /// değişmeden <see cref="Version"/> artırılırsa bu değer eski kalır; böylece taşıma biçimini
-        /// bilen kutu yeni sürümlü paketi de kabul eder.
+        /// bilen kutu yeni sürümlü paketi de kabul eder. Kutu tarafında bu değerden eski sürümlü paket,
+        /// taşıma biçimi farklı olduğu için reddedilir.
         /// </summary>
         public const int MinReaderVersion = 1;
 
