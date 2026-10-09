@@ -139,6 +139,14 @@
   sağlayıcıyı yeniden seç (REST-328'de böyle kırıldı).
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
+- **Modele yazılan her özel annotation migration snapshot'ına girer; enum değeri snapshot'ı derlenemez yapar.**
+  `HasAnnotation("X", PaymentType.Cash)` snapshot'a `.HasAnnotation("X", PaymentType.Cash)` yazar ve
+  ad alanı eklemez (`CS0103`); `migrations add` ve `has-pending-model-changes` yeşil kalır, hata ilk
+  derlemede çıkar. `decimal` ve `Guid` değerleri derlenir, ama yine de snapshot'a bir satır girer. Çalışma
+  zamanı annotation'ı (`SetRuntimeAnnotation`) snapshot'a girmez, ama model değiştirilebilirken
+  yazılamaz: yalnız model kurulduktan sonra bir `IModelFinalizedConvention` içinde yazılır ve orada
+  hem tasarım zamanı (`AnnotatableBase`) hem çalışma zamanı (`RuntimeAnnotatableBase`) sınıfı gelir.
+  Emsal: `SyncDefaultConvention`.
 - **Türkçe collation:** SQL `UPPER('i')` → `İ`, .NET `ToUpperInvariant()` ile uyuşmaz.
   Normalizasyonu uygulamada yap; ham SQL'de literal kullan.
 
@@ -315,6 +323,11 @@
   kaydeder; önceki sürümün atladığı kayıtlar hiç gelmez (REST-349). Tam eşitlemeyi kutu kendisi
   istediyse kısayolu atla. Test, isteğin imleçsiz gittiğine değil verinin yazıldığına bakmalı:
   kutudaki veriyi aynı özet/sırada bozup tam eşitlemenin geri getirdiğini doğrula.
+- **Yukarı akan aggregate'in alan adı ya da tipi değişince şema testi kırılır; dosyayı yenilemek yetmez.**
+  `SyncEventSchemaSnapshot_Tests` şekil farkını alan adıyla söyler. Eklenen alan için anlık görüntüyü
+  yenilemek yeter (okuma kararı eksik alanı varsayılan ya da `null` ile doldurur). Adı ya da tipi
+  değişen alan için eski kutudan gelen olay bozulur: şema sürümünü artırıp yükseltici yazın ve yeni
+  sürümün altın örneğini ekleyin (`modules/restaurant.sync/SYNC-EVENTS.md`).
 
 ## Alan mantığı
 
