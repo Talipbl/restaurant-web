@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.Services;
+using Restaurant.Inventory.Entities;
 using Restaurant.Products.Entities;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Bootstrap.Payloads;
@@ -15,6 +16,7 @@ using Restaurant.Sync.Tests.ConfigurationSync;
 using Restaurant.Sync.Tests.DefinitionSync;
 using Shouldly;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -145,6 +147,57 @@ public class DownstreamFullResync_Tests : SyncIntegrationTestBase
 
         _catalogClient.LastSince.ShouldBeNull();
         (await ReadCatalogStateAsync()).LastSyncedSoftwareVersion.ShouldBe("test-2.0");
+    }
+
+    /// <summary>
+    /// Sürüm değişince tanım ve yapılandırma kanalı, bulutun içeriği kutunun uyguladığı özetle aynı olsa da
+    /// tam içeriği yeniden uygular: kutudaki veri önceki sürümün eksik yazdığı hâliyle kalmaz.
+    /// </summary>
+    [Fact]
+    public async Task Surum_degisince_tanim_ve_yapilandirma_ayni_ozetteki_tam_icerigi_uygular()
+    {
+        const string managedSetting = "Inventory.AllowNegativeStock";
+        var definition = new IngredientDefinition(
+            Guid.NewGuid(), "Tam eşitleme tanımı", "REST349-TAM", UnitOfMeasure.Kilogram);
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>().InsertAsync(definition, autoSave: true));
+        var definitionBytes = DefinitionSnapshotSerializer.Serialize(await ExportDefinitionsAsync());
+        var configuration = FakeConfigurationSyncClient.Snapshot(
+            new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc),
+            settings: new List<ConfigurationSettingDto> { new() { Name = managedSetting, Value = "true" } });
+
+        _definitionClient.Enqueue(DefinitionBatch(definitionBytes));
+        _configurationClient.Enqueue(configuration);
+        (await GetRequiredService<DefinitionSyncService>().RunOnceAsync()).IsSuccess.ShouldBeTrue();
+        (await GetRequiredService<ConfigurationSyncService>().RunOnceAsync()).IsSuccess.ShouldBeTrue();
+
+        // Kutudaki veri buluttakinden ayrıldı, ama uygulanan özet aynı kaldı.
+        var settings = GetRequiredService<ISettingManager>();
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var repository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
+            var stored = await repository.GetAsync(definition.Id);
+            stored.SetName("Eski sürümün yazdığı ad");
+            await repository.UpdateAsync(stored, autoSave: true);
+            await settings.SetAsync(managedSetting, "false",
+                ConfigurationSyncConsts.TenantProviderName, providerKey: null, forceToSet: true);
+        });
+
+        _version.Version = "test-2.0";
+        _definitionClient.Enqueue(DefinitionBatch(definitionBytes));
+        _configurationClient.Enqueue(configuration);
+        var definitionResult = await ActivatorUtilities.CreateInstance<DefinitionSyncService>(ServiceProvider).RunOnceAsync();
+        var configurationResult = await ActivatorUtilities.CreateInstance<ConfigurationSyncService>(ServiceProvider).RunOnceAsync();
+
+        definitionResult.IsSuccess.ShouldBeTrue(definitionResult.Error);
+        configurationResult.IsSuccess.ShouldBeTrue(configurationResult.Error);
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await GetRequiredService<IRepository<IngredientDefinition, Guid>>().GetAsync(definition.Id))
+                .Name.ShouldBe("Tam eşitleme tanımı");
+            (await settings.GetOrNullAsync(managedSetting, ConfigurationSyncConsts.TenantProviderName, null))
+                .ShouldBe("true");
+        });
     }
 
     /// <summary>
@@ -351,6 +404,43 @@ public class DownstreamFullResync_Tests : SyncIntegrationTestBase
                 }
             }
         };
+    }
+
+    private static DefinitionSyncBatchDto DefinitionBatch(byte[] bytes) => new()
+    {
+        Accepted = true,
+        IsEnabled = true,
+        Version = DateTime.UtcNow,
+        ServerTime = DateTime.UtcNow,
+        Hash = DefinitionSnapshotSerializer.ComputeHash(bytes),
+        BatchCount = 1,
+        Content = bytes
+    };
+
+    private async Task<DefinitionSnapshotContentDto> ExportDefinitionsAsync()
+    {
+        var content = new DefinitionSnapshotContentDto();
+        var channelSections = GetRequiredService<DefinitionChannelSections>();
+        var definitions = GetRequiredService<BootstrapExportDefinitions>();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var context = new BootstrapExportContext(
+                Guid.NewGuid(), Guid.NewGuid(), null, SyncTestData.BranchId, DateTime.UtcNow, null);
+
+            foreach (var name in new[] { DefinitionSyncConsts.IngredientsSection, DefinitionSyncConsts.RecipesSection })
+            {
+                var section = await (channelSections.Find(name) ?? definitions.Find(name))!.ExportAsync(context);
+                content.Sections.Add(new DefinitionSnapshotSectionDto
+                {
+                    Name = name,
+                    RecordCount = section.RecordCount,
+                    Content = section.Content
+                });
+            }
+        });
+
+        return content;
     }
 
     private async Task EnableChangeFeedsAsync()
