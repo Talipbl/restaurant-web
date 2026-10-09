@@ -26,7 +26,7 @@ public class WorkspacePermissions_Tests : SharedIntegrationTestBase
     }
 
     [Fact]
-    public async Task Management_permission_should_be_listed_under_the_shared_group()
+    public async Task Should_List_Management_Permission_Under_Shared_Group()
     {
         var groups = await _permissionDefinitionManager.GetGroupsAsync();
         var sharedGroup = groups.Single(g => g.Name == SharedPermissions.GroupName);
@@ -40,7 +40,7 @@ public class WorkspacePermissions_Tests : SharedIntegrationTestBase
     [Theory]
     [InlineData(SharedPermissions.Workspaces.Default)]
     [InlineData(SharedPermissions.Workspaces.Management)]
-    public async Task Workspace_permissions_should_be_tenant_side(string permissionName)
+    public async Task Should_Define_Workspace_Permissions_On_Tenant_Side(string permissionName)
     {
         var permission = await _permissionDefinitionManager.GetAsync(permissionName);
 
@@ -52,7 +52,7 @@ public class WorkspacePermissions_Tests : SharedIntegrationTestBase
     [InlineData("tr", "Yönetim Ekranlarına Giriş")]
     [InlineData("en", "Access Management Screens")]
     [InlineData("ru", "Доступ к экранам управления")]
-    public async Task Management_permission_should_have_a_display_name_in_each_language(string culture, string expected)
+    public async Task Should_Translate_Management_Permission_Name_In_Each_Language(string culture, string expected)
     {
         var permission = await _permissionDefinitionManager.GetAsync(SharedPermissions.Workspaces.Management);
 
