@@ -1,7 +1,7 @@
 # Spec 0009 — Kutuda olay yakalama, akış bazında gönderim ve bulutta yansıtma
 
 - Status: In progress
-- Approved by / on: Talip, 2026-10-09 (altı karar: olay hattı ayarı varsayılan kapalı · eşitlik testi ayrı bulut veritabanı ve gerçek projektörle · kasa hareketi yeni olay tipi · liste testi komut yolu işaretlerini tarar · mutabakat yalnız eksik alan ve aktör işaretleri · satınalma siparişi gerekçeli istisna; öz-eleştiriden beş düzeltme: yeniden deneme süresi sayıyla · silme yalnız soft delete · kalıcı ret akışı yeniden denenmez · iş kuralı örneği pasif ürün · saklama süresi REST-353). Revizyon 1 — Talip, 2026-10-09, plan onayıyla: dört spec boşluğu kapatıldı (sahiplik bulutta kalır · akış sırası şube başına · bağlı aggregate eksikse geçici ret · kalıcı silme envanteri)
+- Approved by / on: Talip, 2026-10-09 (altı karar: olay hattı ayarı varsayılan kapalı · eşitlik testi ayrı bulut veritabanı ve gerçek projektörle · kasa hareketi yeni olay tipi · liste testi komut yolu işaretlerini tarar · mutabakat yalnız eksik alan ve aktör işaretleri · satınalma siparişi gerekçeli istisna; öz-eleştiriden beş düzeltme: yeniden deneme süresi sayıyla · silme yalnız soft delete · kalıcı ret akışı yeniden denenmez · iş kuralı örneği pasif ürün · saklama süresi REST-353). Revizyon 1 — Talip, 2026-10-09, plan onayıyla: dört spec boşluğu kapatıldı (sahiplik bulutta kalır · akış sırası şube başına · bağlı aggregate eksikse geçici ret · kalıcı silme envanteri). Revizyon 2 — Talip, 2026-10-09, BUILD adım 2'de (R-07): satır anahtarı olmayan envanter belgeleri bulutta bekletilir (R14b, AC-57 daraltıldı, AC-57a)
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Source: REST-351 + REST-352 (epic REST-347, fazlar F3 + F4; karar: `docs/decisions/0012-senkron-olgu-outbox-toleransli-okuma.md`). İki iş Talip'in kararıyla (2026-10-09) tek spec'te ele alınır.
@@ -77,8 +77,8 @@ güncellemesinde alır.
 
 **R7 — Satır kimliği envanteri.** Siparişin dışındaki owned satırların (mal kabul, tedarikçi
 iadesi, sayım, transfer, üretim satırları) ve yerel satır kimliğine bakan alanların (stok
-hareketinin sipariş satırı, tüketim planının sipariş satırı) satır anahtarı ihtiyacı analiz
-belgesine yazılır. Bu satırlara anahtar eklenmez.
+hareketinin sipariş satırı, tüketim planının sipariş satırı, tedarikçi iadesi satırının mal kabul
+satırı) satır anahtarı ihtiyacı analiz belgesine yazılır. Bu satırlara anahtar eklenmez.
 
 ### Yukarı akan aggregate listesi
 
@@ -127,6 +127,13 @@ alındığı zaman, sahiplik sürümü) yalnız aggregate bulutta ilk kez ekleni
 güncellemede bulutun değerini korur. Bulutta aggregate'in sahibi olayı gönderen şube değilse olay
 uygulanmaz, akış bekler ve sahiplik mutabakat işareti açılır.
 
+**R14b — Satır anahtarı olmayan belgeler.** Owned satırının kimliği her veritabanında ayrı üretilen
+ve satır anahtarı taşımayan bir aggregate'in olayı (mal kabul, tedarikçi iadesi, sayım, transfer,
+üretim) bulutta uygulanmaz: akış bekler ve "satır anahtarı yok" mutabakat işareti açılır. Gerekçe:
+kutunun satır kimliği bulutta başka şubelerin satırlarıyla çakışır; yeni kimlik vermek tedarikçi
+iadesinin mal kabul satırına bağını koparır. Bu belgelerin yansıtılması envanter fazına (REST-355)
+kalır (bekleyen bulgu B14).
+
 **R15 — Sahiplik ve merkez komutu.** Kapanmış ya da iptal edilmiş bir siparişin, kapanmış bir kasa
 oturumunun ve kapanmış bir iş gününün olayı yansıtılınca bulut o aggregate'in şube sahipliğini
 bırakır. Olayın `CausationId`'si bir merkez komutunu gösteriyorsa bulut o komutu tamamlandı olarak
@@ -140,7 +147,8 @@ sırasında "çalışmaz" işaretli işleyici çalışmaz.
 tutulur; mutabakat ekranı tek kaynaktan okur. Bu işte üç işaret türü vardır:
 - eksik alan: olay bekletildi; işaret eksik alanların adını taşır;
 - aktör: olaydaki kullanıcı bulutta pasif ya da bulunamıyor; olay yine uygulanır;
-- sahiplik: aggregate bulutta başka bir şubenin; olay bekletildi (R14a).
+- sahiplik: aggregate bulutta başka bir şubenin; olay bekletildi (R14a);
+- satır anahtarı yok: belge bu işte yansıtılamıyor; olay bekletildi (R14b).
 
 ### Uçtan uca eşitlik
 
@@ -150,7 +158,8 @@ veritabanında projektörle uygulanır; iki veritabanındaki aggregate EF modeli
 alan kendiliğinden karşılaştırmaya girer. Yalnız her veritabanında yerel kalan alanlar (sipariş
 satırının yerel kimliği, eşzamanlılık damgası) ve bulutun otoritesindeki sahiplik alanları (R14a)
 karşılaştırma dışıdır ve bu istisna tek yerde
-gerekçesiyle yazılır. Listedeki her olay tipi için en az bir senaryo vardır.
+gerekçesiyle yazılır. Bulutta yansıtılan her olay tipi için (R14b'deki beş belge tipi dışında)
+en az bir senaryo vardır.
 
 ## Constraints & out of scope
 
@@ -272,8 +281,11 @@ gerekçesiyle yazılır. Listedeki her olay tipi için en az bir senaryo vardır
   sahiplik mutabakat işareti açılır.
 
 **Uçtan uca eşitlik**
-- [ ] AC-57 — Listedeki her olay tipi için eşitlik senaryosu vardır ve kutudaki aggregate ile bulutta
-  yansıtılan aggregate alan alan aynıdır.
+- [ ] AC-57 — Sipariş, ödeme, kasa oturumu, kasa hareketi, iş günü ve stok hareketi olay tiplerinin
+  her biri için eşitlik senaryosu vardır ve kutudaki aggregate ile bulutta yansıtılan aggregate alan
+  alan aynıdır.
+- [ ] AC-57a — Mal kabul, tedarikçi iadesi, sayım, transfer ve üretim olaylarının her biri bulutta
+  uygulanmaz, akış bekler ve "satır anahtarı yok" mutabakat işareti açılır; bulutta satır yazılmaz.
 - [ ] AC-58 — Projektör bir alanı yazmayacak şekilde bozulunca eşitlik testi kırılır ve mesaj
   aggregate'in ve alanın adını söyler.
 - [ ] AC-59 — Owned çocuktaki bir alanın farkı eşitlik testinde alan adıyla raporlanır.
