@@ -1,6 +1,6 @@
 # Spec 0010 — Yönetim çalışma alanı giriş izni
 
-- Status: Approved
+- Status: In progress
 - Approved by / on: Talip, 2026-10-10 (iki karar: izni yalnız admin rolü otomatik alır, kiracı rolleri işletme yöneticisinden alır · izin yalnız kiracı tarafında tanımlanır)
 - Mode: lite
 - Plan: `specs/plans/0010-plan.md`
