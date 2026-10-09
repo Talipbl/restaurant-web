@@ -253,6 +253,9 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<SyncCommandInbox>(
             "Buluta özgü tekilleştirme defteri.");
 
+        Excluded<SyncEventOutbox>(
+            "Kutunun olay outbox'ı; kutuda üretilir.");
+
         Excluded<BranchCommand>(
             "Buluttan kutuya komut kuyruğu; bootstrap verisi değil, ayrı teslim kanalıdır.");
 

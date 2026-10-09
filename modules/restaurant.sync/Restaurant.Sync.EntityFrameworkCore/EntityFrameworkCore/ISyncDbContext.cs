@@ -19,6 +19,10 @@ public interface ISyncDbContext : IEfCoreDbContext
     DbSet<DefinitionSyncState> DefinitionSyncStates { get; }
 
     DbSet<SyncCommand> SyncCommands { get; }
+
+    /// <summary>Kutunun buluta göndereceği olaylar; bulutta boş kalır.</summary>
+    DbSet<SyncEventOutbox> SyncEventOutboxes { get; }
+
     DbSet<SyncCommandInbox> SyncCommandInboxes { get; }
     DbSet<BranchCommand> BranchCommands { get; }
     DbSet<BranchCommandInbox> BranchCommandInboxes { get; }

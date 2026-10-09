@@ -203,6 +203,26 @@ public static class SyncDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Sync_DefinitionSyncStates_TenantId_OrganizationUnitId");
         });
 
+        builder.Entity<SyncEventOutbox>(b =>
+        {
+            b.ToTable(SyncDbProperties.DbTablePrefix + "EventOutboxes", SyncDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.StreamId).HasMaxLength(SyncEventOutbox.MaxStreamIdLength).IsRequired();
+            b.Property(x => x.EventType).HasMaxLength(SyncEventOutbox.MaxEventTypeLength).IsRequired();
+            b.Property(x => x.PayloadHash).HasMaxLength(SyncEventOutbox.MaxPayloadHashLength).IsRequired();
+            b.Property(x => x.BodyJson).IsRequired();
+            b.Property(x => x.Status).HasConversion<int>().IsRequired();
+            b.Property(x => x.LastError).HasMaxLength(SyncEventOutbox.MaxLastErrorLength);
+
+            // Akış sırası şube başına; aynı akışa aynı sırayı iki işlem yazamaz.
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.StreamId, x.StreamSeq })
+                .IsUnique()
+                .HasFilter(null);
+
+            // Gönderici her akışın gönderilmemiş en küçük sıralı olayını bu indeksle bulur.
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.StreamId, x.StreamSeq });
+        });
+
         builder.Entity<SyncCommand>(b =>
         {
             b.ToTable(SyncDbProperties.DbTablePrefix + "Commands", SyncDbProperties.DbSchema);

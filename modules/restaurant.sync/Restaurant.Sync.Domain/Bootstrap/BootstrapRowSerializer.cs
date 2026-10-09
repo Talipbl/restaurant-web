@@ -49,7 +49,12 @@ public static class BootstrapRowSerializer
      * OKUMA (bulut)
      * ======================================== */
 
-    public static BootstrapRow ToRow(EntityEntry entry)
+    /// <param name="temporaryValuesAsDefault">
+    /// Kayıt sırasında okunan girişte veritabanının henüz üretmediği değerler (ör. yeni owned satırın
+    /// identity kimliği) geçici bir sayı taşır. <c>true</c> ise bu değerler tipin varsayılanı olarak
+    /// yazılır: alan gövdede kalır (eksik alan "bilinmiyor" demek olurdu) ama sahte bir sayı taşımaz.
+    /// </param>
+    public static BootstrapRow ToRow(EntityEntry entry, bool temporaryValuesAsDefault = false)
     {
         var row = new BootstrapRow();
 
@@ -60,8 +65,13 @@ public static class BootstrapRowSerializer
                 continue;
             }
 
+            var propertyEntry = entry.Property(property.Name);
+            var value = temporaryValuesAsDefault && propertyEntry.IsTemporary
+                ? (property.ClrType.IsValueType ? Activator.CreateInstance(property.ClrType) : null)
+                : propertyEntry.CurrentValue;
+
             row.Values[property.Name] = JsonSerializer.SerializeToElement(
-                entry.Property(property.Name).CurrentValue, property.ClrType, BootstrapJson.Options);
+                value, property.ClrType, BootstrapJson.Options);
         }
 
         foreach (var navigation in entry.Metadata.GetNavigations().Where(n => n.TargetEntityType.IsOwned()))
@@ -70,7 +80,7 @@ public static class BootstrapRowSerializer
 
             foreach (var child in EnumerateOwned(entry, navigation))
             {
-                children.Add(ToRow(entry.Context.Entry(child)));
+                children.Add(ToRow(entry.Context.Entry(child), temporaryValuesAsDefault));
             }
 
             row.Owned[navigation.Name] = children;

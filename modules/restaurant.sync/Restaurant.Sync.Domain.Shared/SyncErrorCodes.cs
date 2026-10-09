@@ -203,6 +203,9 @@ public static class SyncErrorCodes
     /// <summary>Gövdede boş olamayan ve varsayılanı olmayan bir alan eksik; olay bekletilir.</summary>
     public const string EventFieldMissing = "Sync:Event:FieldMissing";
 
+    /// <summary>Kutuda olay yakalanırken kiracı ya da şube bağlamı yok; iş işlemi geri alınır.</summary>
+    public const string EventContextMissing = "Sync:Event:ContextMissing";
+
     /* ========================================
      * CUTOVER ONAYI
      * ======================================== */
