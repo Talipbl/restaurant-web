@@ -150,7 +150,7 @@ namespace Restaurant.Sync.Runtime
                 // Sürüm, tam eşitlemenin son sayfasıyla yazılır; ara sayfada kesilen tur yeniden başlarsa
                 // tam eşitleme baştan yapılır.
                 var completesFullResync = cursor.SoftwareVersionChanged && !page.HasMore;
-                var applied = await ApplyAndAdvanceAsync(page, completesFullResync, cancellationToken);
+                var applied = await ApplyAndAdvanceAsync(page, startsFullResync, completesFullResync, cancellationToken);
 
                 _fullResyncStarted = cursor.SoftwareVersionChanged && !completesFullResync;
 
@@ -178,6 +178,7 @@ namespace Restaurant.Sync.Runtime
 
         private async Task<int> ApplyAndAdvanceAsync(
             Dtos.IdentitySnapshotDto snapshot,
+            bool requestedFullSnapshot,
             bool recordSoftwareVersion,
             CancellationToken cancellationToken)
         {
@@ -189,7 +190,7 @@ namespace Restaurant.Sync.Runtime
                 var clock = provider.GetRequiredService<IClock>();
                 var state = await GetOrCreateStateAsync(provider);
 
-                if (snapshot.UsesChangeFeed && IsAlreadyAppliedOrValidateFeedPage(state, snapshot))
+                if (snapshot.UsesChangeFeed && IsAlreadyAppliedOrValidateFeedPage(state, snapshot, requestedFullSnapshot))
                 {
                     if (recordSoftwareVersion)
                     {
@@ -261,11 +262,18 @@ namespace Restaurant.Sync.Runtime
         }
 
         private static bool IsAlreadyAppliedOrValidateFeedPage(
-            IdentitySyncState state, Dtos.IdentitySnapshotDto snapshot)
+            IdentitySyncState state, Dtos.IdentitySnapshotDto snapshot, bool requestedFullSnapshot)
         {
             if (!snapshot.FeedGeneration.HasValue || !snapshot.ToSequence.HasValue)
             {
                 throw new BusinessException(SyncErrorCodes.IdentityFeedGap);
+            }
+
+            // İmleçsiz istenen tam snapshot, kutu akışta güncel olsa da uygulanır: kutunun elindeki
+            // veri, önceki yazılım sürümünün atladığı kayıtları içermiyor olabilir.
+            if (requestedFullSnapshot && snapshot.IsFullSnapshot)
+            {
+                return false;
             }
 
             var current = state.LastAppliedSequence ?? 0;

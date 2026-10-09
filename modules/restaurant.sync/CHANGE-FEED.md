@@ -46,7 +46,8 @@ Kutu, daha yeni buluttan gelen ve kendisinin tanımadığı veriyi şöyle karş
 
 Kutunun yazılım sürümü değişince katalog ve kimlik kanalı ilk istekte `Since`, `FeedGeneration` ve
 `AfterSequence` göndermez. Bulut imleçsiz isteği tam snapshot olarak yanıtlar (`SyncChangeFeedReader`:
-nesil ya da sıra yoksa `IsFullSnapshot`). Sayfalı tam eşitlemede sonraki sayfalar durumdaki imleçle
+nesil ya da sıra yoksa `IsFullSnapshot`). Kutu bu yanıtı, akışta güncel olsa da (aynı nesil, ilerlemeyen
+`ToSequence`) "zaten uygulandı" saymaz ve uygular: önceki sürümün atladığı kayıtlar ancak böyle gelir. Sayfalı tam eşitlemede sonraki sayfalar durumdaki imleçle
 sürer; sürüm son sayfada `CatalogSyncState` / `IdentitySyncState` içindeki `LastSyncedSoftwareVersion`
 alanına yazılır. Tam eşitleme ortada kesilir ve süreç yeniden başlarsa sürüm hâlâ eski görünür ve
 tam eşitleme baştan yapılır.

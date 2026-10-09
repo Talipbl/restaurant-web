@@ -12,6 +12,12 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
 {
     private readonly Queue<CatalogSnapshotDto> _pages = new();
 
+    /// <summary>Doluysa istekler kuyruk yerine bu istemciye (ör. gerçek bulut servisine) yönlenir.</summary>
+    public ICatalogSyncClient? Delegate { get; private set; }
+
+    /// <summary>Yöntem olarak yazıldı: genel setter'lı özelliği konteyner enjekte eder ve kayıtlı ikiz kendi kendine bağlanıp taşar.</summary>
+    public void ForwardTo(ICatalogSyncClient? client) => Delegate = client;
+
     public int FetchCount { get; private set; }
 
     public bool FailNextFetch { get; set; }
@@ -26,6 +32,7 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
     public void Reset()
     {
         _pages.Clear();
+        Delegate = null;
         FetchCount = 0;
         FailNextFetch = false;
         LastSince = null;
@@ -51,6 +58,13 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
     {
         LastFeedGeneration = feedGeneration;
         LastAfterSequence = afterSequence;
+
+        if (Delegate != null)
+        {
+            FetchCount++;
+            LastSince = since;
+            return Delegate.FetchAsync(since, feedGeneration, afterSequence, cancellationToken);
+        }
 
         return FetchAsync(since, cancellationToken);
     }

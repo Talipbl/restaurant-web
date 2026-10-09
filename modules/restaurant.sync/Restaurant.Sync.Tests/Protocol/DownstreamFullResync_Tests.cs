@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.Services;
+using Restaurant.Products.Entities;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Bootstrap.Payloads;
 using Restaurant.Sync.Configuration;
@@ -18,6 +19,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Identity;
 using Volo.Abp.SettingManagement;
 using Xunit;
 
@@ -146,6 +148,56 @@ public class DownstreamFullResync_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
+    /// Akış açıkken kutu güncel olsa da (aynı nesil, ilerlemeyen sıra) sürüm değişince gelen tam veri
+    /// uygulanır: elindeki veri önceki sürümün atladığı kayıtları içermiyor olabilir.
+    /// </summary>
+    [Fact]
+    public async Task Akis_acikken_surum_degisince_tam_veri_ilerlemeyen_sirada_da_uygulanir()
+    {
+        var (boxId, credential) = await ProvisionBoxAsync();
+        await EnableChangeFeedsAsync();
+        await WithUnitOfWorkAsync(async () => await GetRequiredService<IRepository<Department, Guid>>()
+            .InsertAsync(new Department(Guid.NewGuid(), SyncTestData.BranchId, "Tam eşitleme bölümü"), autoSave: true));
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await GetRequiredService<OrganizationUnitManager>().CreateAsync(
+                new OrganizationUnit(SyncTestData.BranchId, "Tam eşitleme şubesi"));
+            var userId = Guid.NewGuid();
+            var user = new IdentityUser(userId, $"tam-esitleme-{userId:N}", $"tam-esitleme-{userId:N}@test.local");
+            user.AddOrganizationUnit(SyncTestData.BranchId);
+            await GetRequiredService<IRepository<IdentityUser, Guid>>().InsertAsync(user, autoSave: true);
+        });
+        var scopeFactory = GetRequiredService<IServiceScopeFactory>();
+        _catalogClient.ForwardTo(new CloudBridgeCatalogSyncClient(scopeFactory, boxId, credential));
+        _identityClient.ForwardTo(new CloudBridgeIdentitySyncClient(scopeFactory, boxId, credential));
+
+        var services = GetServices();
+        var initialCatalog = await services.Catalog.RunOnceAsync();
+        var initialIdentity = await services.Identity.RunOnceAsync();
+        initialCatalog.IsSuccess.ShouldBeTrue(initialCatalog.Error);
+        initialIdentity.IsSuccess.ShouldBeTrue(initialIdentity.Error);
+        initialCatalog.AppliedRecordCount.ShouldBeGreaterThan(0);
+        initialIdentity.AppliedRecordCount.ShouldBeGreaterThan(0);
+        var catalogState = await ReadCatalogStateAsync();
+
+        _version.Version = "test-2.0";
+        services = GetServices();
+        var catalog = await services.Catalog.RunOnceAsync();
+        var identity = await services.Identity.RunOnceAsync();
+
+        _catalogClient.LastAfterSequence.ShouldBeNull();
+        _identityClient.LastAfterSequence.ShouldBeNull();
+        (await ReadCatalogStateAsync()).LastAppliedSequence.ShouldBe(catalogState.LastAppliedSequence);
+        catalog.AppliedRecordCount.ShouldBe(initialCatalog.AppliedRecordCount);
+        identity.AppliedRecordCount.ShouldBe(initialIdentity.AppliedRecordCount);
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await Single<CatalogSyncState>()).LastSyncedSoftwareVersion.ShouldBe("test-2.0");
+            (await Single<IdentitySyncState>()).LastSyncedSoftwareVersion.ShouldBe("test-2.0");
+        });
+    }
+
+    /// <summary>
     /// Kutu imleci boş gittiğinde bulutun tam veri döndüğü: değişiklik akışı açıkken de kapalıyken de
     /// katalog ve kimlik kanalı "tam" yanıt verir.
     /// </summary>
@@ -153,14 +205,7 @@ public class DownstreamFullResync_Tests : SyncIntegrationTestBase
     public async Task Bos_imlecle_gelen_katalog_ve_kimlik_istegine_bulut_tam_veri_dondurur()
     {
         var (boxId, credential) = await ProvisionBoxAsync();
-        var settings = GetRequiredService<ISettingManager>();
-        await WithUnitOfWorkAsync(async () =>
-        {
-            await settings.SetAsync(SyncSettings.CatalogChangeFeedEnabled, "true",
-                ConfigurationSyncConsts.TenantProviderName, providerKey: null, forceToSet: true);
-            await settings.SetAsync(SyncSettings.IdentityChangeFeedEnabled, "true",
-                ConfigurationSyncConsts.TenantProviderName, providerKey: null, forceToSet: true);
-        });
+        await EnableChangeFeedsAsync();
 
         var catalog = await GetRequiredService<ICatalogSyncAppService>().GetCatalogAsync(
             new CatalogSyncRequestDto { BoxId = boxId, Credential = credential });
@@ -306,6 +351,18 @@ public class DownstreamFullResync_Tests : SyncIntegrationTestBase
                 }
             }
         };
+    }
+
+    private async Task EnableChangeFeedsAsync()
+    {
+        var settings = GetRequiredService<ISettingManager>();
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await settings.SetAsync(SyncSettings.CatalogChangeFeedEnabled, "true",
+                ConfigurationSyncConsts.TenantProviderName, providerKey: null, forceToSet: true);
+            await settings.SetAsync(SyncSettings.IdentityChangeFeedEnabled, "true",
+                ConfigurationSyncConsts.TenantProviderName, providerKey: null, forceToSet: true);
+        });
     }
 
     private async Task<(Guid BoxId, string Credential)> ProvisionBoxAsync()

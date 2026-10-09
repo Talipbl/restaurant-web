@@ -35,9 +35,16 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
     /// <summary>Kutu tanınmadı taklidi (200 + Accepted=false).</summary>
     public bool RejectNextFetch { get; set; }
 
+    /// <summary>Doluysa istekler kuyruk yerine bu istemciye (ör. gerçek bulut servisine) yönlenir.</summary>
+    public IIdentitySyncClient? Delegate { get; private set; }
+
+    /// <summary>Yöntem olarak yazıldı: genel setter'lı özelliği konteyner enjekte eder ve kayıtlı ikiz kendi kendine bağlanıp taşar.</summary>
+    public void ForwardTo(IIdentitySyncClient? client) => Delegate = client;
+
     public void Reset()
     {
         _pages.Clear();
+        Delegate = null;
         FetchCount = 0;
         LastSince = null;
         LastFeedGeneration = null;
@@ -84,6 +91,13 @@ public sealed class FakeIdentitySyncClient : IIdentitySyncClient
     {
         LastFeedGeneration = feedGeneration;
         LastAfterSequence = afterSequence;
+
+        if (Delegate != null)
+        {
+            FetchCount++;
+            LastSince = since;
+            return Delegate.FetchAsync(since, feedGeneration, afterSequence, cancellationToken);
+        }
 
         return FetchAsync(since, cancellationToken);
     }
