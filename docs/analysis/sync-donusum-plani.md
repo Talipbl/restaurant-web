@@ -163,6 +163,11 @@ Olay gövdesi EF satır biçimidir (ADR 0012); ayrı sözleşme DTO projesi yaz�
   retle bekler ve kanal sağlığında görünür. Pencere kutu yazılım sürümüyle değil şema sürümüyle
   ölçülür: biçimi değiştirmeyen kutu sürümleri pencereyi doldurmaz.
 
+> **Not (2026-10-09):** F3 ve F4 tek işte yapıldı (REST-351 + REST-352, spec 0009). Uygulanan
+> hâli `modules/restaurant.sync/SYNC-EVENTS.md` anlatır. Bu plandan farklar: akış sırası şube
+> başına; satır anahtarı yalnız sipariş satırında, envanter belgeleri bulutta bekletilir (B14);
+> eşitlik testi altı olay tipini kapsar; olay hattı iki bayrakla açılır, ikisi de kapalı.
+
 ### F3 — Kutu tarafı yakalama
 
 - `SyncEventCaptureInterceptor` (EF `SaveChangesInterceptor`, yalnız kutu DbContext'lerine

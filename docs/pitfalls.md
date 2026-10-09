@@ -323,6 +323,33 @@
   kaydeder; önceki sürümün atladığı kayıtlar hiç gelmez (REST-349). Tam eşitlemeyi kutu kendisi
   istediyse kısayolu atla. Test, isteğin imleçsiz gittiğine değil verinin yazıldığına bakmalı:
   kutudaki veriyi aynı özet/sırada bozup tam eşitlemenin geri getirdiğini doğrula.
+- **Kutudan gelen durumu yansıtan kod domain'in yazma korumasını atlar.** Sahiplik ve fencing
+  kontrolü domain manager'larında; EF ile doğrudan yazan projektör onlardan geçmez. Kutunun gövdesi
+  sahipliği hep "bu şube" olarak taşır: güncellemede gövdeden yazılırsa merkezde devredilmiş bir
+  siparişin sahipliği geri alınır. Sahiplik alanları yalnız ilk eklemede gövdeden alınır, sahip farklıysa
+  olay bekletilir (`SyncEventProjector`).
+- **Owned satırın identity kimliği başka bir veritabanına taşınamaz; SQLite testleri bunu göstermez.**
+  SQL Server açık identity değerini reddeder; kabul ettirilse kutu ile bulut aynı sayılardan devam
+  ettiği için başka şubenin satırıyla çakışır. Satırı veritabanları arasında bulmak için satır
+  anahtarı (`IsSyncMatchKey`) gerekir. Başlangıç paketi ise kimliği bilerek korur
+  (`BootstrapIdentityInsert`); eşleme anahtarı davranışını satır yazıcısında genel yapmak paketi bozar,
+  yalnız projeksiyon açıkça ister (`BootstrapRowWriteOptions`).
+- **ABP owned çocuk değişince ana kaydın değiştirme alanlarını değişiklik algılaması sırasında basar.**
+  Bu, `SaveChanges`'ten önce, satır yazıcısı `DetectChanges` çağırdığı an olur. Denetim alanlarını
+  korumak isteyen kod, değerleri yazmadan önce koruma bağlamını açmalıdır (`SyncProjectionScope.Include`
+  yazımdan önce). Kayıt anında açılan bağlam geç kalır; test yalnız oluşturma alanına bakarsa yeşil görünür.
+- **Modül repository'leri `WebDbContext`'i değil kendi modül bağlamlarını kullanır.** `[ReplaceDbContext]`
+  yalnız arayüzü yönlendirir. Yalnız `WebDbContext`'e eklenen bir `SaveChanges` yakalayıcısı sipariş ve
+  envanter yazımlarını görmez; yakalayıcıyı bütün bağlamlara önyapılandırmayla ekleyin
+  (`AbpDbContextOptions.PreConfigure`). Aynı bağlantı dizesindeki bağlamlar iş biriminin transaction'ını
+  paylaşır.
+- **Test host'u açıkça istenen transaction'ı da kapatır.** `AddAlwaysDisableUnitOfWorkTransaction`,
+  `Begin(isTransactional: true)`'yu da transaction'sız açar ve ABP transaction'sız iş biriminde EF'in
+  kayıt başına transaction'ını da kapatır: geri alma testi boşuna geçer ya da yanlış kırılır. Geri
+  almayı sınayan test içteki `UnitOfWorkManager`'ı doğrudan çözer.
+- **ABP entity'nin kiracısını kurucuda alır.** `TenantId`'si korumalı entity'ler (`CashSession`,
+  `StockTransaction`…) kiracı bağlamı açılmadan oluşturulursa kiracısız kalır ve sonra kiracı
+  bağlamında sorgulanınca bulunmaz. Testte nesneyi bağlam içinde oluşturun.
 - **Yukarı akan aggregate'in alan adı ya da tipi değişince şema testi kırılır; dosyayı yenilemek yetmez.**
   `SyncEventSchemaSnapshot_Tests` şekil farkını alan adıyla söyler. Eklenen alan boş olabiliyorsa ya da
   `HasSyncDefault` ile işaretliyse anlık görüntüyü yenilemek yeter (okuma kararı eksik alanı `null` ya da

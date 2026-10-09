@@ -1,8 +1,8 @@
 # Yukarı kanal olayı: zarf, okuma kararı, yükselticiler
 
 Kutu, şubede yazdığı aggregate'in son durumunu buluta **olay** olarak gönderir (`docs/decisions/0012`).
-Bu belge olayın biçimini ve bulutun onu nasıl okuduğunu anlatır. Kutuda yakalama ve bulutta
-tablolara yansıtma bu belgenin konusu değildir; onlar buradaki sınıfları kullanır.
+Bu belge olayın biçimini, kutuda nasıl yakalanıp gönderildiğini ve bulutun onu nasıl okuyup
+tablolarına yansıttığını anlatır.
 
 ## Olay = zarf + gövde
 
@@ -51,10 +51,86 @@ yazılım sürümüyle değil şema sürümüyle ölçülür: biçimi değiştir
 ## Yukarı akan aggregate'ler
 
 `SyncEventTypes.Aggregates` listesi tek kaynaktır: `Order` (satırları ve satır seçenekleriyle), `Payment`,
-`CashSession`, `BusinessDay`, `StockCount`, `StockTransfer`, `ProductionOrder`, `GoodsReceipt`,
-`SupplierReturn`, `StockTransaction`. Ödeme siparişin içinde değil ayrı tabloda durduğu için ayrı
-bir olay tipidir. Hepsinin şema sürümü 1'dir. Listeye tip eklemek mevcut tiplerin sürümünü değiştirmez.
+`CashSession`, `CashMovement`, `BusinessDay`, `StockCount`, `StockTransfer`, `ProductionOrder`,
+`GoodsReceipt`, `SupplierReturn`, `StockTransaction`. Ödeme ve kasa hareketi ayrı tabloda durduğu için
+ayrı olay tipidir. Hepsinin şema sürümü 1'dir. Listeye tip eklemek mevcut tiplerin sürümünü değiştirmez.
 Kayıt `SyncDomainModule`'de `SyncEventOptions` ile yapılır.
+
+Kutunun komut yolunda yazdığı her aggregate listede olmak zorundadır: `SyncEventRegistryCoverage_Tests`
+koddaki `[SyncCommand]` işaretlerini tarar ve aggregate tipini `SyncEventCommandMap` ile olay tipine
+eşler. Komuttaki adı olay tipinden farklı olan tip `Renamed`'de (`StockTransactionBatch`), olay olarak
+akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
+
+## Kutuda yakalama
+
+- `SyncEventCaptureInterceptor` (`Restaurant.Sync.BranchBox/Events`) kutunun bütün veritabanı
+  bağlamlarına `SyncBranchBoxModule`'de önyapılandırmayla eklenir. Yukarı akan bir aggregate ya da
+  owned çocuğu eklenince, değişince ya da soft delete ile silinince `SavingChanges`'te aggregate başına
+  tek olay yazar. Kalıcı silinen kök olay üretmez (listedeki hiçbir aggregate kalıcı silinmez).
+- Gövde `SavingChanges`'te üretilir: ABP denetim alanlarını, eşzamanlılık damgasını ve soft delete
+  dönüşümünü bundan önce uygular. Veritabanının henüz üretmediği değer (yeni owned satırın identity
+  kimliği) gövdeye tipin varsayılanı olarak yazılır; bu kimlik zaten yereldir.
+- Olay senkron modülünün bağlamına (`SyncEventOutbox`) eklenir; aggregate kendi modülünün bağlamında
+  kaydedilir. İkisi aynı iş biriminin transaction'ını paylaşır: iş birimi geri alınırsa olay da yoktur.
+- Zarf: kullanıcı ve terminal o anki bağlamdan; merkez komutuyla yapılan işlemde `CausationId` komutun
+  kimliği. `StreamSeq` outbox'tan okunur (akışın en büyük sırası + 1, tekil indeksle korunur). Kutuda
+  gönderilmiş olaylar silinmeye başlanırsa sayaç ayrı bir tabloya taşınmalıdır.
+- Başlangıç paketi içe aktarılırken olay yazılmaz (`BootstrapImportScope`). Aşağı kanallar yukarı
+  akan aggregate yazmaz.
+
+## Gönderim
+
+- `SyncEventDispatchService` her akışın gönderilmemiş en küçük sıralı olayını (akışın başı) gönderir.
+  Aynı akışta sonraki olay, önceki kabul edilmeden gitmez; bir akış beklerken diğerleri gider.
+- Geçici ret: bekleme 15 saniyeden başlar, her denemede ikiye katlanır, en çok 15 dakikadır.
+- Kalıcı ret: akış durur, kendiliğinden yeniden denenmez; stok komutları kanalında dead-letter olarak
+  sayılır (`SyncEventMetricsProvider`). HTTP 404 kalıcı sayılmaz: olay ucu olmayan bulut güncellenince
+  olay kabul edilir.
+- Bulut adresi, kutu kimliği ve zaman aşımı komut yoluyla ortaktır (`SyncCommandOptions`).
+
+## Bulutta alım ve yansıtma
+
+`SyncEventAppService` (`POST api/sync/events`) sırası:
+
+1. Bulut bayrağı kapalıysa geçici ret (`EventIngestDisabled`).
+2. Zarf boşsa kalıcı ret; kutu kimliği (`BranchBoxRequestAuthenticator`, komut yoluyla ortak)
+   doğrulanmazsa kalıcı ret (`EventBoxRejected`).
+3. Aynı `EventId` uygulanmışsa yinelenen kabul; farklı özetle gelmişse kalıcı ret (`EventConflict`).
+4. Okuma kararı (yukarıdaki tablo). Gövdenin (owned dahil) kiracı/şube alanı kutununkinden farklıysa
+   kalıcı ret (`EventScopeMismatch`).
+5. Akış sırası şube başına: uygulanmış bir sıraya farklı olay çakışmadır; beklenenden büyük sıra
+   geçici rettir (`EventSequenceGap`).
+6. Gelen kutusu satırı domain yazımından önce eklenir (tekil indeks eşzamanlı teslimi durdurur).
+7. Projektör (`SyncEventProjector`): satır anahtarı olmayan owned satır taşıyan belge bekletilir
+   (`EventLineKeyMissing`); bağlı yukarı akan kayıt bulutta yoksa geçici ret (`EventDependencyMissing`),
+   başka şubenin kaydıysa kalıcı ret; aggregate bulutta başka şubenin sahipliğindeyse bekletilir
+   (`EventOwnershipMismatch`). Yoksa eklenir, varsa güncellenir.
+8. Kapanmış sipariş, kasa oturumu, iş günü sahipliği bırakır; `CausationId` merkez komutunu tamamlar.
+9. Kullanıcı bulutta pasif ya da yoksa olay uygulanır ve işaret açılır.
+
+Kurallar:
+
+- Projektör iş kuralı, fiyat, vergi, maliyet ve yetki çalıştırmaz. Domain'in yazma koruması
+  projeksiyonda çalışmaz; sahiplik kuralı projektördedir.
+- Sahiplik alanları bulutun otoritesidir: yalnız ilk eklemede gövdeden alınır.
+- Denetim alanları kutunun değeridir (`SyncProjectionScope`: yansıtılan nesneye denetim yazıcısı
+  dokunmaz). Aynı kayıtta bulutun yazdığı kayıtlar (sahiplik devri) normal denetim alır.
+- Owned çocuk eşleme anahtarıyla eşlenir (`IsSyncMatchKey`, ör. `OrderLine.LineKey`); kendi kimliği
+  her veritabanında yereldir. Başlangıç paketi bu seçeneği kullanmaz: kutu satır kimliğini korur.
+- Bekletme ve aktör işaretleri `SyncException`'a yazılır (`Kind`); komut reddiyle aynı tablo.
+- Bekletilen olay kutuya geçici ret döner; kutu aynı olayı yeniden gönderir ve akışın sonrakini
+  göndermez.
+- Projeksiyon sırasında `SuppressExternalEffect` işaretli yerel olay işleyicileri çalışmaz.
+
+## Açma kapama
+
+İkisi de varsayılan kapalıdır ve bu iş hiçbir şubede açmaz:
+
+- Kutu: `BranchBox:EventSync:Enabled` (kutu başına = şube başına). Kapalıyken yakalama ve gönderim yok.
+- Bulut: `Sync:Events:Enabled`. Kapalıyken olay geçici retle kutuda bekler.
+
+Hat açıkken komut yolu da çalışır ve bulutta aynı tablolara iki yol yazar; açılış gölge modla birlikte
+yapılır (REST-353).
 
 ## Varsayılan işareti: nasıl çalışır
 
@@ -97,6 +173,21 @@ DbContext eklenirse convention'ı orada da kaydedin; kaydedilmezse işaret snaps
 5. `SyncEventSchemaSnapshot_Tests.The_registered_chain_should_have_no_missing_link` zincirde eksik halka
    olup olmadığını söyler. Eksik halka canlıda açılışı durdurmaz; yalnız o halkadan geçmesi gereken
    olaylar geçici reddedilir ve log'a olay tipi ile sürüm yazılır.
+
+### Eşitlik testine senaryo eklemek
+
+`Restaurant.Sync.Tests/Events/Equality/SyncEventEquality_Tests.cs`: kutuda aggregate'i
+`OnBoxAsync` içinde oluşturun ve değiştirin (nesne kiracı bağlamı açıkken oluşturulmalı; ABP kiracıyı
+kurucuda alır), akışı `ProjectStreamAsync` ile bulut veritabanına yansıtın, `DifferencesAsync` boş
+olmalı. Bağlı aggregate'in akışı önce yansıtılır (ör. sipariş, sonra ödeme). Karşılaştırma dışı
+alanlar yalnız `AggregateComparer.IsExcluded`'da durur.
+
+### Owned satıra satır anahtarı eklemek
+
+Satırın kimliği veritabanında üretiliyorsa bulut satırı eşleyemez ve belge bekletilir. Satıra bir
+`Guid` alan ekleyin, oluşturulurken üretin, EF yapılandırmasında `.IsRequired().IsSyncMatchKey()` ve
+(sahip, anahtar) tekil indeksi tanımlayın; migration'da mevcut satırları `NEWID()` ile doldurun
+(`REST351_EventPipeline` örneği). Şema anlık görüntüsü ve altın örnek yenilenir.
 
 ### Şema testi kırılınca anlık görüntüyü ve altın örneği yenilemek
 
