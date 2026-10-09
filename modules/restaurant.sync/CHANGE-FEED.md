@@ -31,6 +31,27 @@ watermark'ının gerisi veya sunucunun ilerisindeki cursor tam snapshot zorunlul
 Silme, projection'ın mevcut hâli veya açık tombstone ile taşınır. Açık siparişlerin geçmiş
 referanslarını kırmamak için katalog uygulayıcısının soft-delete davranışı korunur.
 
+### Eski kutu toleransı
+
+Kutu, daha yeni buluttan gelen ve kendisinin tanımadığı veriyi şöyle karşılar:
+
+- **Tanınmayan projection türü:** `SyncChangeFeedProjectionKinds.IsKnown` false dönen zarf turu
+  durdurmaz. Kutu zarfı inbox'a yazar, imleç ilerler ve atlanan zarf sayısı kanal raporunda
+  `SkippedRecordCount` olur (katalog ve kimlik kanalı ayrı sayılır). Kutu veriyi zaten snapshot
+  listelerinden aldığı için türü tanımayan zarfın içeriği kutuya yazılmaz. Daha önce işlenmiş
+  (inbox'ta kayıtlı) zarf yeniden sayılmaz.
+- **Bilinmeyen alan:** DTO'da olmayan JSON alanı yok sayılır, kaydın bilinen alanları yazılır.
+- **Tanımsız enum değeri (katalog):** kayıt değer olduğu gibi yazılır ve `UnknownEnumRecordCount`
+  ile sayılır; bkz. `DEFINITION-SYNC.md`.
+
+Kutunun yazılım sürümü değişince katalog ve kimlik kanalı ilk istekte `Since`, `FeedGeneration` ve
+`AfterSequence` göndermez. Bulut imleçsiz isteği tam snapshot olarak yanıtlar (`SyncChangeFeedReader`:
+nesil ya da sıra yoksa `IsFullSnapshot`). Kutu bu yanıtı, akışta güncel olsa da (aynı nesil, ilerlemeyen
+`ToSequence`) "zaten uygulandı" saymaz ve uygular: önceki sürümün atladığı kayıtlar ancak böyle gelir. Sayfalı tam eşitlemede sonraki sayfalar durumdaki imleçle
+sürer; sürüm son sayfada `CatalogSyncState` / `IdentitySyncState` içindeki `LastSyncedSoftwareVersion`
+alanına yazılır. Tam eşitleme ortada kesilir ve süreç yeniden başlarsa sürüm hâlâ eski görünür ve
+tam eşitleme baştan yapılır.
+
 ## Backfill, retention ve rollout
 
 Data seed, mevcut tenant + kanal için deterministik kimlikli tek `ResetRequired` baseline

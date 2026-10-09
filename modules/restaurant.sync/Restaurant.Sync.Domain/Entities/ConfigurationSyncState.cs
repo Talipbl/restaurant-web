@@ -52,12 +52,27 @@ namespace Restaurant.Sync.Entities
 
         public int ConsecutiveFailureCount { get; private set; }
 
+        /// <summary>
+        /// Son başarılı turda kutunun çalıştırdığı yazılım sürümü. Sürüm değişince kanal bir kez
+        /// tam eşitleme yapar: önceki sürümün tanımayıp atladığı veri yalnız tam veriyle gelir.
+        /// </summary>
+        public string? LastSyncedSoftwareVersion { get; private set; }
+
         protected ConfigurationSyncState() { }
 
         public ConfigurationSyncState(Guid id, Guid organizationUnitId) : base(id)
         {
             OrganizationUnitId = organizationUnitId;
         }
+
+        /// <summary>Kutunun yazılım sürümü son başarılı turdakinden farklı mı (hiç kaydedilmemişse de farklıdır).</summary>
+        public bool IsSoftwareVersionChanged(string? currentVersion) =>
+            SyncSoftwareVersion.IsChanged(
+                LastSyncedSoftwareVersion, currentVersion, ConfigurationSyncStateConsts.MaxSoftwareVersionLength);
+
+        public void RecordSoftwareVersion(string? currentVersion) =>
+            LastSyncedSoftwareVersion = SyncSoftwareVersion.Normalize(
+                currentVersion, ConfigurationSyncStateConsts.MaxSoftwareVersionLength);
 
         /// <summary>
         /// Başarılı uygulamayı kaydeder. Sürüm GERİYE ALINMAZ: bulutun saati sıçrasa bile kutu
@@ -159,6 +174,7 @@ namespace Restaurant.Sync.Entities
     public static class ConfigurationSyncStateConsts
     {
         public const int MaxErrorLength = 1024;
+        public const int MaxSoftwareVersionLength = 64;
 
         /// <summary>SHA-256'nın onaltılık gösterimi.</summary>
         public const int MaxHashLength = 64;

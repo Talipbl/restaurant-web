@@ -44,6 +44,13 @@ public static class SyncErrorCodes
     /// <summary>İstenen <c>since</c> damgası gelecekte; kutunun saati ileri gitmiş olabilir.</summary>
     public const string SinceIsInFuture = "Sync:Catalog:SinceIsInFuture";
 
+    /// <summary>
+    /// Kutunun protokol sürümü bulutun desteklediği en düşük sürümün altında; çözüm kutu
+    /// yazılımını güncellemektir. Kutu bunu bulutun bildirdiği sürümün kendi sürümünden büyük
+    /// olmasından çıkarır.
+    /// </summary>
+    public const string ProtocolBoxOutdated = "Sync:Protocol:BoxOutdated";
+
     /* ========================================
      * KUTU TARAFI
      * ======================================== */

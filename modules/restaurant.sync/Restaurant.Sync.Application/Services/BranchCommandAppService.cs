@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
@@ -9,6 +10,7 @@ using Restaurant.Shared.Organizations;
 using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Protocol;
 using Restaurant.Sync.Services;
 using System;
 using System.Collections.Generic;
@@ -55,6 +57,10 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
     private readonly IOrganizationUnitScopeProvider _ouScope;
     private readonly IDataFilter _dataFilter;
     private readonly IUnitOfWorkManager _uows;
+    private readonly IOptions<SyncProtocolOptions> _protocolOptions;
+
+    private SyncProtocolRange ProtocolRange =>
+        _protocolOptions.Value.Get(SyncProtocolChannel.BranchCommand);
 
     public BranchCommandAppService(
         IRepository<BranchCommand, Guid> commands,
@@ -62,8 +68,10 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
         BranchBoxManager boxManager,
         IOrganizationUnitScopeProvider ouScope,
         IDataFilter dataFilter,
-        IUnitOfWorkManager uows)
+        IUnitOfWorkManager uows,
+        IOptions<SyncProtocolOptions> protocolOptions)
     {
+        _protocolOptions = protocolOptions;
         _commands = commands;
         _boxes = boxes;
         _boxManager = boxManager;
@@ -158,20 +166,20 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
     [AllowAnonymous]
     public async Task<BranchCommandEnvelopeDto> PullAsync(PullBranchCommandDto input)
     {
-        if (input.ProtocolVersion != BranchCommandConsts.ProtocolVersion)
-            return RejectedEnvelope();
+        if (!ProtocolRange.Accepts(input.ProtocolVersion))
+            return RejectedEnvelope(ProtocolRange.Current);
 
         var box = await AuthenticateBoxAsync(input.BoxId, input.Credential);
         if (box == null)
-            return RejectedEnvelope();
+            return RejectedEnvelope(input.ProtocolVersion);
         if (box.Status == BranchBoxStatus.Revoked)
-            return RejectedEnvelope(isRevoked: true);
+            return RejectedEnvelope(input.ProtocolVersion, isRevoked: true);
 
         using (CurrentTenant.Change(box.TenantId))
         using (_dataFilter.Disable<IMultiOrganizationUnit>())
         {
             if (!await SettingProvider.IsTrueAsync(SyncSettings.InventoryCommandRoutingEnabled))
-                return new BranchCommandEnvelopeDto { Accepted = true };
+                return new BranchCommandEnvelopeDto { Accepted = true, ProtocolVersion = input.ProtocolVersion };
 
             var now = Clock.Now;
             var query = await _commands.GetQueryableAsync();
@@ -192,11 +200,11 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
 
             var command = candidates.FirstOrDefault(x => x.IsDeliverable(now));
             if (command == null)
-                return new BranchCommandEnvelopeDto { Accepted = true };
+                return new BranchCommandEnvelopeDto { Accepted = true, ProtocolVersion = input.ProtocolVersion };
 
             command.MarkDelivered(now);
             await _commands.UpdateAsync(command, autoSave: true);
-            return Envelope(command);
+            return Envelope(command, input.ProtocolVersion);
         }
     }
 
@@ -232,16 +240,21 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
         }
     }
 
-    private static BranchCommandEnvelopeDto RejectedEnvelope(bool isRevoked = false) => new()
+    // Aralık dışı retde bulutun sürümü döner: kutu bunu kendi sürümüyle karşılaştırıp "kutu güncellenmeli"
+    // ile "bulut eski" durumlarını ayırır. Diğer retlerde kutunun kendi sürümü döner; kutu bunu sürüm
+    // uyuşmazlığı saymaz.
+    private BranchCommandEnvelopeDto RejectedEnvelope(int protocolVersion, bool isRevoked = false) => new()
     {
         Accepted = false,
         IsRevoked = isRevoked,
-        ProtocolVersion = BranchCommandConsts.ProtocolVersion
+        ProtocolVersion = protocolVersion
     };
 
-    private static BranchCommandEnvelopeDto Envelope(BranchCommand command) => new()
+    // Zarf kutunun sürümüyle verilir: kutu zarfın sürümünü kendi sürümüyle eşitlik kontrolünden geçirir.
+    private static BranchCommandEnvelopeDto Envelope(BranchCommand command, int boxProtocolVersion) => new()
     {
         Accepted = true,
+        ProtocolVersion = boxProtocolVersion,
         CommandId = command.Id,
         TenantId = command.TenantId,
         OrganizationUnitId = command.OrganizationUnitId,

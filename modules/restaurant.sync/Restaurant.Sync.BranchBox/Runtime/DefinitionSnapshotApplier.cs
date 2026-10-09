@@ -1,3 +1,4 @@
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Inventory.Entities;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap;
@@ -29,19 +30,22 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
     private readonly IRepository<Restaurant.Recipes.Recipe, Guid> _recipeRepository;
     private readonly IDataFilter _dataFilter;
     private readonly DefinitionSyncOptions _options;
+    private readonly DownstreamChannelStatus _channelStatus;
 
     public DefinitionSnapshotApplier(
         RowSectionImporter importer,
         IRepository<IngredientDefinition, Guid> definitionRepository,
         IRepository<Restaurant.Recipes.Recipe, Guid> recipeRepository,
         IDataFilter dataFilter,
-        Microsoft.Extensions.Options.IOptions<DefinitionSyncOptions> options)
+        Microsoft.Extensions.Options.IOptions<DefinitionSyncOptions> options,
+        DownstreamChannelStatus channelStatus)
     {
         _importer = importer;
         _definitionRepository = definitionRepository;
         _recipeRepository = recipeRepository;
         _dataFilter = dataFilter;
         _options = options.Value;
+        _channelStatus = channelStatus;
     }
 
     public async Task<int> ApplyAsync(
@@ -56,22 +60,33 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
             Guid.NewGuid(), Guid.NewGuid(), branchBoxId, _options.TenantId, _options.OrganizationUnitId);
 
         var applied = 0L;
-        applied += await ImportAndVerifyAsync(ingredients, context, cancellationToken);
-        applied += await ImportAndVerifyAsync(recipes, context, cancellationToken);
+        var skipped = 0L;
+        var unknownEnumRecords = 0L;
+
+        async Task ImportAsync(
+            DefinitionSnapshotSectionDto section, RowImportMode mode = RowImportMode.Upsert)
+        {
+            var result = await ImportAndVerifyAsync(section, context, cancellationToken, mode);
+            applied += result.Applied;
+            skipped += result.SkippedUnknownType;
+            unknownEnumRecords += result.UnknownEnumRecords;
+        }
+
+        await ImportAsync(ingredients);
+        await ImportAsync(recipes);
 
         // Satınalma bölümleri bulut sürümü yeniyse gelir; eski bulutta yokluk hata değildir.
         // Tedarikçi silmesi satırla iner (IsDeleted), bu yüzden aşağıdaki silme adımına girmez.
         if (byName.TryGetValue(DefinitionSyncConsts.SuppliersSection, out var suppliers))
         {
-            applied += await ImportAndVerifyAsync(suppliers, context, cancellationToken);
+            await ImportAsync(suppliers);
         }
 
         // Gönderilmiş siparişin yazarı şubedir: kutuda olan siparişe dokunulmaz, yalnız eksik
         // olan eklenir. Bulutta açık görünen ama kutuda kapanmış sipariş kutuda kapalı kalır.
         if (byName.TryGetValue(DefinitionSyncConsts.PurchaseOrdersSection, out var purchaseOrders))
         {
-            applied += await ImportAndVerifyAsync(
-                purchaseOrders, context, cancellationToken, RowImportMode.InsertOnly);
+            await ImportAsync(purchaseOrders, RowImportMode.InsertOnly);
         }
 
         // Full mirror'da kapsamdan çıkan kök, yeni satışta görünmemelidir. Fiziksel silme yok:
@@ -89,26 +104,33 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
                 cancellationToken);
         }
 
+        // Sayılar tüm bölümler uygulandıktan sonra bildirilir: düşen bir tur yeniden denendiğinde
+        // aynı kayıtlar ikinci kez sayılmasın.
+        _channelStatus.AddSkippedRecords(BranchBoxChannel.Definitions, skipped);
+        _channelStatus.AddUnknownEnumRecords(BranchBoxChannel.Definitions, unknownEnumRecords);
+
         return checked((int)applied);
     }
 
-    private async Task<long> ImportAndVerifyAsync(
+    private async Task<RowImportResult> ImportAndVerifyAsync(
         DefinitionSnapshotSectionDto section,
         BootstrapImportContext context,
         CancellationToken cancellationToken,
         RowImportMode mode = RowImportMode.Upsert)
     {
-        var applied = await _importer.ImportAsync(section.Name, context, section.Content, cancellationToken, mode);
+        var result = await _importer.ImportTolerantAsync(section.Name, context, section.Content, cancellationToken, mode);
 
-        if (applied != section.RecordCount)
+        // Kutunun tanımadığı türün satırları atlanır ama sayıya dâhildir; kutunun bildiği türde
+        // uygulanamayan bir satır sayıyı düşürür ve tur hata verir.
+        if (result.Applied + result.SkippedUnknownType != section.RecordCount)
         {
             throw new BusinessException(SyncErrorCodes.BootstrapRecordCountMismatch)
                 .WithData("Section", section.Name)
                 .WithData("Expected", section.RecordCount)
-                .WithData("Actual", applied);
+                .WithData("Actual", result.Applied + result.SkippedUnknownType);
         }
 
-        return applied;
+        return result;
     }
 
     private static DefinitionSnapshotSectionDto GetRequired(

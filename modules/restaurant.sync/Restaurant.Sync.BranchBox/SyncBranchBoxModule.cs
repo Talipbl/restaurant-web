@@ -12,6 +12,7 @@ using Volo.Abp.FeatureManagement;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.Modularity;
 using Restaurant.Sync.Outbox;
+using Restaurant.Sync.Runtime;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 
@@ -59,6 +60,13 @@ public class SyncBranchBoxModule : AbpModule
         // provizyonlanmamış durum güvenli ve yan etkisizdir.
         context.Services.TryAddSingleton<IBranchBoxIdentityStore, UnprovisionedIdentityStore>();
         context.Services.TryAddTransient<IBranchBoxClock, SystemBranchBoxClock>();
+        context.Services.TryAddSingleton<IBranchBoxSoftwareVersionProvider, UnknownSoftwareVersionProvider>();
+    }
+
+    /// <summary>Sürümü bilmeyen host için sabit değer: sürüm hiç değişmez, tam eşitleme yalnız ilk turda olur.</summary>
+    private sealed class UnknownSoftwareVersionProvider : IBranchBoxSoftwareVersionProvider
+    {
+        public string Version => "unknown";
     }
 
     private sealed class UnprovisionedIdentityStore : IBranchBoxIdentityStore

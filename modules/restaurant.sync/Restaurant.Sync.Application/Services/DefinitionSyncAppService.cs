@@ -3,10 +3,12 @@ using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
+using Microsoft.Extensions.Options;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Definition;
 using Restaurant.Sync.Dtos;
+using Restaurant.Sync.Protocol;
 using Restaurant.Sync.Services;
 using System;
 using System.Collections.Generic;
@@ -33,6 +35,10 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
     private readonly IDataFilter _dataFilter;
     private readonly ICurrentTenant _currentTenant;
     private readonly BranchBoxChannelHealthManager _channelHealthManager;
+    private readonly IOptions<SyncProtocolOptions> _protocolOptions;
+
+    private SyncProtocolRange ProtocolRange =>
+        _protocolOptions.Value.Get(SyncProtocolChannel.Definition);
 
     public DefinitionSyncAppService(
         IRepository<BranchBox, Guid> boxRepository,
@@ -41,9 +47,11 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         DefinitionChannelSections channelSections,
         IDataFilter dataFilter,
         ICurrentTenant currentTenant,
-        BranchBoxChannelHealthManager channelHealthManager)
+        BranchBoxChannelHealthManager channelHealthManager,
+        IOptions<SyncProtocolOptions> protocolOptions)
     {
         _channelHealthManager = channelHealthManager;
+        _protocolOptions = protocolOptions;
         _boxRepository = boxRepository;
         _boxManager = boxManager;
         _definitions = definitions;
@@ -55,9 +63,9 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
     [AllowAnonymous]
     public async Task<DefinitionSyncBatchDto> GetDefinitionsAsync(DefinitionSyncRequestDto input)
     {
-        if (input.ProtocolVersion != DefinitionSyncConsts.ProtocolVersion)
+        if (!ProtocolRange.Accepts(input.ProtocolVersion))
         {
-            return NotAccepted(false);
+            return NotAccepted(false, ProtocolRange.Current);
         }
 
         using (_dataFilter.Disable<IMultiOrganizationUnit>())
@@ -66,17 +74,17 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
 
             if (box == null)
             {
-                return NotAccepted(false);
+                return NotAccepted(false, input.ProtocolVersion);
             }
 
             if (box.Status == BranchBoxStatus.Revoked)
             {
-                return NotAccepted(true);
+                return NotAccepted(true, input.ProtocolVersion);
             }
 
             if (!await _boxManager.ValidateCredentialAsync(input.BoxId, input.Credential))
             {
-                return NotAccepted(false);
+                return NotAccepted(false, input.ProtocolVersion);
             }
 
             using (_currentTenant.Change(box.TenantId))
@@ -104,6 +112,8 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         {
             Accepted = true,
             IsEnabled = enabled,
+            // Yanıt kutunun sürümüyle verilir: kutu kendi sürümüyle eşitlik kontrolü yapar.
+            ProtocolVersion = input.ProtocolVersion,
             ServerTime = now,
             Version = now,
             BatchIndex = input.BatchIndex
@@ -173,11 +183,14 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         return response;
     }
 
-    private DefinitionSyncBatchDto NotAccepted(bool isRevoked) => new()
+    // Aralık dışı retde bulutun sürümü döner: kutu bunu kendi sürümüyle karşılaştırıp "kutu güncellenmeli"
+    // ile "bulut eski" durumlarını ayırır. Diğer retlerde kutunun kendi sürümü döner; kutu bunu sürüm
+    // uyuşmazlığı saymaz.
+    private DefinitionSyncBatchDto NotAccepted(bool isRevoked, int protocolVersion) => new()
     {
         Accepted = false,
         IsRevoked = isRevoked,
-        ProtocolVersion = DefinitionSyncConsts.ProtocolVersion,
+        ProtocolVersion = protocolVersion,
         ServerTime = Clock.Now
     };
 }

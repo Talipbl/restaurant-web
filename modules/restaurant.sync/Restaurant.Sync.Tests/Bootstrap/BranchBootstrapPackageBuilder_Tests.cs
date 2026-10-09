@@ -69,6 +69,7 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
             package.BranchBoxId.ShouldBe(boxId);
             package.OrganizationUnitId.ShouldBe(ouId);
             package.ProtocolVersion.ShouldBe(BootstrapProtocol.Version);
+            BootstrapManifestMapper.Map(package).MinReaderProtocolVersion.ShouldBe(BootstrapProtocol.MinReaderVersion);
             package.FinalWatermark.ShouldNotBeNull();
 
             // İki referans bölüm; bütün bölümlerin kapsamı BootstrapSectionRegistry_Tests'te sınanır.

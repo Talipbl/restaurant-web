@@ -68,6 +68,19 @@ kutu                                   bulut
 Watermark (`AppliedHash`) **yalnızca** uygulama commit edildikten sonra yazılır. Kısmi
 uygulama kabul edilmez.
 
+## Protokol aralığı ve eski kutu toleransı
+
+Bulut kutunun protokol sürümünü `[MinSupported, Current]` aralığıyla kontrol eder
+(`SyncProtocolOptions`, kanal adı `Configuration`; varsayılan 1/1) ve yanıtı **kutunun sürümüyle**
+verir. İçerik özeti de kutunun sürümüyle hesaplanır (`ConfigurationSnapshotHasher.Compute(..., protocolVersion)`):
+kutu özeti kendi sürümüyle yeniden hesapladığı için iki taraf aynı sürümle hesaplamak zorundadır.
+Bulut kendi sürümüyle hesaplasaydı eski kutunun özet doğrulaması her turda düşerdi.
+
+Aralığın dışındaki kutuya snapshot üretilmez; yanıt bulutun `Current` sürümünü taşır. Kutu bunu
+kendi sürümünden büyük görürse `Sync:Protocol:BoxOutdated` hata kodunu kanal raporuna yazar ve
+`AppliedHash` ilerlemez. Kutunun yazılım sürümü değişince ilk tur `KnownHash` olmadan gider; bulut
+tam gövdeyi gönderir ve sürüm uygulama başarılı olunca `ConfigurationSyncState`'e yazılır.
+
 ## Kurtarma
 
 | Durum | Davranış |
@@ -75,7 +88,7 @@ uygulama kabul edilmez.
 | Bulut erişilemez | `RecordFailure`; `AppliedHash` korunur, kutu elindeki yapılandırmayla çalışır |
 | Özet uyuşmazlığı | İş birimi geri alınır, watermark ilerlemez, sonraki tur tam gövdeyi çeker |
 | Sürüm geriye gitti | `ConfigurationVersionWentBackwards`; eski snapshot uygulanmaz |
-| Sözleşme uyuşmazlığı | Snapshot üretilmez; kutu `IsProtocolMismatch` ile ayırt eder, çözüm güncellemedir |
+| Sözleşme uyuşmazlığı | Snapshot üretilmez; kutu `IsProtocolMismatch` ile ayırt eder. Bulutun sürümü kutununkinden büyükse `IsBoxOutdated`: çözüm kutu yazılımını güncellemektir |
 | Kutu iptal edilmiş | Kimlik deposuna işlenir, döngü durur |
 | Uzun çevrimdışılık | Ek bir "catch-up" yolu YOK — bağlantı dönünce ilk tur zaten tam yapılandırmayı getirir |
 

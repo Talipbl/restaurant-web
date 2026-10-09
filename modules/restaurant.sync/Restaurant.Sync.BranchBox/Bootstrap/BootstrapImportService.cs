@@ -125,7 +125,15 @@ public class BootstrapImportService : ITransientDependency
         Guid? tenantId,
         Guid organizationUnitId)
     {
-        if (manifest.ProtocolVersion != BootstrapProtocol.Version)
+        // Okuyucu sürümü bildiren bulut, taşıma biçimi değişmeden artan sürümleri kutuya kabul ettirir.
+        // Kutunun taşıma biçiminden eski bir paket (sürümü kutunun okuyucu sürümünün altında) okunamaz.
+        // Alanı bilmeyen bulutta (0) sürümler birebir eşit olmak zorundadır.
+        var isReadable = manifest.MinReaderProtocolVersion > 0
+            ? manifest.MinReaderProtocolVersion <= BootstrapProtocol.Version
+                && manifest.ProtocolVersion >= BootstrapProtocol.MinReaderVersion
+            : manifest.ProtocolVersion == BootstrapProtocol.Version;
+
+        if (!isReadable)
         {
             throw new BusinessException(SyncErrorCodes.BootstrapProtocolMismatch)
                 .WithData("PackageVersion", manifest.ProtocolVersion)

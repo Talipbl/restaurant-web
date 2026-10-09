@@ -3,6 +3,7 @@ using Restaurant.Devices.ChannelHealth;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.BranchCommands;
+using Restaurant.Sync;
 using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Runtime;
 using System.Globalization;
@@ -40,13 +41,21 @@ internal static class BranchBoxChannelCapability
 
     public static long? ToSeconds(TimeSpan? value) =>
         value is { } age ? Math.Max(0, (long)age.TotalSeconds) : null;
+
+    /// <summary>Bellekteki sayaç (long) rapor alanına (int) sığdırılır.</summary>
+    public static int ToCount(long value) => (int)Math.Clamp(value, 0, int.MaxValue);
 }
 
 public sealed class CatalogChannelContributor : IBranchBoxHeartbeatChannelContributor
 {
     private readonly ICatalogFreshnessProvider _provider;
+    private readonly DownstreamChannelStatus _channelStatus;
 
-    public CatalogChannelContributor(ICatalogFreshnessProvider provider) => _provider = provider;
+    public CatalogChannelContributor(ICatalogFreshnessProvider provider, DownstreamChannelStatus channelStatus)
+    {
+        _provider = provider;
+        _channelStatus = channelStatus;
+    }
 
     public BranchBoxChannel Channel => BranchBoxChannel.Catalog;
 
@@ -54,11 +63,14 @@ public sealed class CatalogChannelContributor : IBranchBoxHeartbeatChannelContri
     {
         var freshness = await _provider.GetAsync();
         var isFailing = freshness.ConsecutiveFailureCount > 0;
+        var status = _channelStatus.Get(Channel);
 
         return new BranchBoxChannelReport
         {
             Channel = Channel,
             CapabilityVersion = BranchBoxChannelCapability.Current,
+            SkippedRecordCount = BranchBoxChannelCapability.ToCount(status.SkippedRecordCount),
+            UnknownEnumRecordCount = BranchBoxChannelCapability.ToCount(status.UnknownEnumRecordCount),
             AppliedVersion = freshness.CatalogVersion?.ToString("O", CultureInfo.InvariantCulture),
             AppliedSequence = freshness.LastAppliedSequence,
             Generation = freshness.FeedGeneration,
@@ -75,8 +87,13 @@ public sealed class CatalogChannelContributor : IBranchBoxHeartbeatChannelContri
 public sealed class IdentityChannelContributor : IBranchBoxHeartbeatChannelContributor
 {
     private readonly IIdentityFreshnessProvider _provider;
+    private readonly DownstreamChannelStatus _channelStatus;
 
-    public IdentityChannelContributor(IIdentityFreshnessProvider provider) => _provider = provider;
+    public IdentityChannelContributor(IIdentityFreshnessProvider provider, DownstreamChannelStatus channelStatus)
+    {
+        _provider = provider;
+        _channelStatus = channelStatus;
+    }
 
     public BranchBoxChannel Channel => BranchBoxChannel.Identity;
 
@@ -84,11 +101,14 @@ public sealed class IdentityChannelContributor : IBranchBoxHeartbeatChannelContr
     {
         var freshness = await _provider.GetAsync();
         var isFailing = freshness.ConsecutiveFailureCount > 0;
+        var status = _channelStatus.Get(Channel);
 
         return new BranchBoxChannelReport
         {
             Channel = Channel,
             CapabilityVersion = BranchBoxChannelCapability.Current,
+            SkippedRecordCount = BranchBoxChannelCapability.ToCount(status.SkippedRecordCount),
+            UnknownEnumRecordCount = BranchBoxChannelCapability.ToCount(status.UnknownEnumRecordCount),
             AppliedVersion = freshness.IdentityVersion?.ToString("O", CultureInfo.InvariantCulture),
             AppliedSequence = freshness.LastAppliedSequence,
             Generation = freshness.FeedGeneration,
@@ -109,8 +129,14 @@ public sealed class IdentityChannelContributor : IBranchBoxHeartbeatChannelContr
 public sealed class ConfigurationChannelContributor : IBranchBoxHeartbeatChannelContributor
 {
     private readonly IConfigurationFreshnessProvider _provider;
+    private readonly DownstreamChannelStatus _channelStatus;
 
-    public ConfigurationChannelContributor(IConfigurationFreshnessProvider provider) => _provider = provider;
+    public ConfigurationChannelContributor(
+        IConfigurationFreshnessProvider provider, DownstreamChannelStatus channelStatus)
+    {
+        _provider = provider;
+        _channelStatus = channelStatus;
+    }
 
     public BranchBoxChannel Channel => BranchBoxChannel.Configuration;
 
@@ -118,6 +144,7 @@ public sealed class ConfigurationChannelContributor : IBranchBoxHeartbeatChannel
     {
         var freshness = await _provider.GetAsync();
         var isFailing = freshness.ConsecutiveFailureCount > 0;
+        var isBoxOutdated = _channelStatus.Get(Channel).IsBoxOutdated;
 
         return new BranchBoxChannelReport
         {
@@ -128,7 +155,9 @@ public sealed class ConfigurationChannelContributor : IBranchBoxHeartbeatChannel
             LastSuccessAt = freshness.LastSuccessAt,
             AgeSeconds = BranchBoxChannelCapability.ToSeconds(freshness.Age),
             ConsecutiveFailureCount = freshness.ConsecutiveFailureCount,
-            ErrorCode = isFailing ? BranchBoxChannelErrorCodes.SyncFailed(Channel) : null,
+            ErrorCode = isBoxOutdated
+                ? SyncErrorCodes.ProtocolBoxOutdated
+                : isFailing ? BranchBoxChannelErrorCodes.SyncFailed(Channel) : null,
             ErrorSummary = isFailing ? freshness.LastError : null
         };
     }
@@ -137,8 +166,14 @@ public sealed class ConfigurationChannelContributor : IBranchBoxHeartbeatChannel
 public sealed class DefinitionsChannelContributor : IBranchBoxHeartbeatChannelContributor
 {
     private readonly IDefinitionFreshnessProvider _provider;
+    private readonly DownstreamChannelStatus _channelStatus;
 
-    public DefinitionsChannelContributor(IDefinitionFreshnessProvider provider) => _provider = provider;
+    public DefinitionsChannelContributor(
+        IDefinitionFreshnessProvider provider, DownstreamChannelStatus channelStatus)
+    {
+        _provider = provider;
+        _channelStatus = channelStatus;
+    }
 
     public BranchBoxChannel Channel => BranchBoxChannel.Definitions;
 
@@ -146,6 +181,7 @@ public sealed class DefinitionsChannelContributor : IBranchBoxHeartbeatChannelCo
     {
         var freshness = await _provider.GetAsync();
         var isFailing = freshness.ConsecutiveFailureCount > 0;
+        var status = _channelStatus.Get(Channel);
 
         return new BranchBoxChannelReport
         {
@@ -156,8 +192,12 @@ public sealed class DefinitionsChannelContributor : IBranchBoxHeartbeatChannelCo
             LastSuccessAt = freshness.LastSuccessAt,
             AgeSeconds = BranchBoxChannelCapability.ToSeconds(freshness.Age),
             ConsecutiveFailureCount = freshness.ConsecutiveFailureCount,
-            ErrorCode = isFailing ? BranchBoxChannelErrorCodes.SyncFailed(Channel) : null,
-            ErrorSummary = isFailing ? freshness.LastError : null
+            ErrorCode = status.IsBoxOutdated
+                ? SyncErrorCodes.ProtocolBoxOutdated
+                : isFailing ? BranchBoxChannelErrorCodes.SyncFailed(Channel) : null,
+            ErrorSummary = isFailing ? freshness.LastError : null,
+            SkippedRecordCount = BranchBoxChannelCapability.ToCount(status.SkippedRecordCount),
+            UnknownEnumRecordCount = BranchBoxChannelCapability.ToCount(status.UnknownEnumRecordCount)
         };
     }
 }
@@ -172,13 +212,16 @@ public sealed class StockCommandsChannelContributor : IBranchBoxHeartbeatChannel
 {
     private readonly ISyncCommandMetricsProvider _outboxMetrics;
     private readonly IBranchCommandInboxMetricsProvider _inboxMetrics;
+    private readonly DownstreamChannelStatus _channelStatus;
 
     public StockCommandsChannelContributor(
         ISyncCommandMetricsProvider outboxMetrics,
-        IBranchCommandInboxMetricsProvider inboxMetrics)
+        IBranchCommandInboxMetricsProvider inboxMetrics,
+        DownstreamChannelStatus channelStatus)
     {
         _outboxMetrics = outboxMetrics;
         _inboxMetrics = inboxMetrics;
+        _channelStatus = channelStatus;
     }
 
     public BranchBoxChannel Channel => BranchBoxChannel.StockCommands;
@@ -188,8 +231,11 @@ public sealed class StockCommandsChannelContributor : IBranchBoxHeartbeatChannel
         var outbox = await _outboxMetrics.GetAsync(cancellationToken);
         var inbox = await _inboxMetrics.GetAsync(cancellationToken);
 
-        var errorCode = inbox.LastErrorCode
-            ?? (outbox.LastError != null ? BranchBoxChannelErrorCodes.SyncFailed(Channel) : null);
+        // Kutu merkez komutlarını hiç çekemiyorsa, işlenen tek tek komutların hatasından önce bu söylenir.
+        var errorCode = _channelStatus.Get(Channel).IsBoxOutdated
+            ? SyncErrorCodes.ProtocolBoxOutdated
+            : inbox.LastErrorCode
+                ?? (outbox.LastError != null ? BranchBoxChannelErrorCodes.SyncFailed(Channel) : null);
 
         return new BranchBoxChannelReport
         {

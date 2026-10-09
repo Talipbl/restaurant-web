@@ -115,6 +115,7 @@ public static class SyncDbContextModelCreatingExtensions
             b.ConfigureByConvention();
 
             b.Property(x => x.LastError).HasMaxLength(CatalogSyncStateConsts.MaxErrorLength);
+            b.Property(x => x.LastSyncedSoftwareVersion).HasMaxLength(CatalogSyncStateConsts.MaxSoftwareVersionLength);
 
             // Şube başına TEK durum satırı. Kutu o şubenin tek yazma otoritesi olduğu için
             // ikinci bir satır, iki farklı "elimdeki sürüm" cevabı demektir ve hangisinin
@@ -133,6 +134,7 @@ public static class SyncDbContextModelCreatingExtensions
             b.ConfigureByConvention();
 
             b.Property(x => x.LastError).HasMaxLength(IdentitySyncStateConsts.MaxErrorLength);
+            b.Property(x => x.LastSyncedSoftwareVersion).HasMaxLength(IdentitySyncStateConsts.MaxSoftwareVersionLength);
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .IsUnique()
@@ -151,6 +153,7 @@ public static class SyncDbContextModelCreatingExtensions
 
             b.Property(x => x.LastError).HasMaxLength(ConfigurationSyncStateConsts.MaxErrorLength);
             b.Property(x => x.AppliedHash).HasMaxLength(ConfigurationSyncStateConsts.MaxHashLength);
+            b.Property(x => x.LastSyncedSoftwareVersion).HasMaxLength(ConfigurationSyncStateConsts.MaxSoftwareVersionLength);
 
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .IsUnique()
@@ -193,6 +196,7 @@ public static class SyncDbContextModelCreatingExtensions
             b.ConfigureByConvention();
             b.Property(x => x.LastError).HasMaxLength(DefinitionSyncStateConsts.MaxErrorLength);
             b.Property(x => x.AppliedHash).HasMaxLength(DefinitionSyncStateConsts.MaxHashLength);
+            b.Property(x => x.LastSyncedSoftwareVersion).HasMaxLength(DefinitionSyncStateConsts.MaxSoftwareVersionLength);
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId })
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0")

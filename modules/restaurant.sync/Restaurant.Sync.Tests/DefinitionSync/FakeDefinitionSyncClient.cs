@@ -12,6 +12,12 @@ public sealed class FakeDefinitionSyncClient : IDefinitionSyncClient
 {
     private readonly Queue<DefinitionSyncBatchDto> _responses = new();
 
+    /// <summary>Doluysa istekler kuyruk yerine bu istemciye (ör. gerçek bulut servisine) yönlenir.</summary>
+    public IDefinitionSyncClient? Delegate { get; private set; }
+
+    /// <summary>Yöntem olarak yazıldı: genel setter'lı özelliği konteyner enjekte eder ve kayıtlı ikiz kendi kendine bağlanıp taşar.</summary>
+    public void ForwardTo(IDefinitionSyncClient? client) => Delegate = client;
+
     public int FetchCount { get; private set; }
     public string? LastKnownHash { get; private set; }
     public string? LastExpectedHash { get; private set; }
@@ -20,6 +26,7 @@ public sealed class FakeDefinitionSyncClient : IDefinitionSyncClient
     public void Reset()
     {
         _responses.Clear();
+        Delegate = null;
         FetchCount = 0;
         LastKnownHash = null;
         LastExpectedHash = null;
@@ -38,6 +45,11 @@ public sealed class FakeDefinitionSyncClient : IDefinitionSyncClient
         LastKnownHash = knownHash;
         LastExpectedHash = expectedHash;
         LastBatchIndex = batchIndex;
+
+        if (Delegate != null)
+        {
+            return Delegate.FetchAsync(knownHash, expectedHash, batchIndex, cancellationToken);
+        }
 
         if (_responses.Count == 0)
         {

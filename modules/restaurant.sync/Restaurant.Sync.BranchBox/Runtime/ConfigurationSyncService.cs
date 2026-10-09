@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Identity;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Configuration;
@@ -41,6 +42,8 @@ namespace Restaurant.Sync.Runtime
         private readonly ConfigurationSyncOptions _options;
         private readonly IBranchBoxIdentityStore _identityStore;
         private readonly IClock _clock;
+        private readonly DownstreamChannelStatus _channelStatus;
+        private readonly IBranchBoxSoftwareVersionProvider _softwareVersion;
 
         public ILogger<ConfigurationSyncService> Logger { get; set; }
 
@@ -48,12 +51,16 @@ namespace Restaurant.Sync.Runtime
             IServiceScopeFactory scopeFactory,
             IOptions<ConfigurationSyncOptions> options,
             IBranchBoxIdentityStore identityStore,
-            IClock clock)
+            IClock clock,
+            DownstreamChannelStatus channelStatus,
+            IBranchBoxSoftwareVersionProvider softwareVersion)
         {
             _scopeFactory = scopeFactory;
             _options = options.Value;
             _identityStore = identityStore;
             _clock = clock;
+            _channelStatus = channelStatus;
+            _softwareVersion = softwareVersion;
 
             Logger = NullLogger<ConfigurationSyncService>.Instance;
         }
@@ -113,6 +120,8 @@ namespace Restaurant.Sync.Runtime
                 return await HandleNotAcceptedAsync(snapshot, cancellationToken);
             }
 
+            _channelStatus.ClearBoxOutdated(BranchBoxChannel.Configuration);
+
             if (!snapshot.IsEnabled)
             {
                 // Kanal kiracıda kapalı. Bu bir HATA DEĞİL: bayrak varsayılan kapalı gelir ve
@@ -160,16 +169,27 @@ namespace Restaurant.Sync.Runtime
                 !snapshot.IsRevoked &&
                 snapshot.ProtocolVersion != ConfigurationSyncConsts.ProtocolVersion;
 
+            // Bulut kutunun sürümünden yeni bir protokol bildirip kutuyu reddettiyse çözüm kutu
+            // yazılımını güncellemektir.
+            var isBoxOutdated = isProtocolMismatch &&
+                snapshot.ProtocolVersion > ConfigurationSyncConsts.ProtocolVersion;
+
             var reason = snapshot.IsRevoked
                 ? "Kutu iptal edilmiş"
                 : isProtocolMismatch
                     ? $"Sözleşme sürümü uyuşmuyor (kutu {ConfigurationSyncConsts.ProtocolVersion}, bulut {snapshot.ProtocolVersion})"
                     : "Kutu tanınmadı";
 
+            if (isBoxOutdated)
+            {
+                reason += "; kutu yazılımı güncellenmeli";
+                _channelStatus.SetBoxOutdated(BranchBoxChannel.Configuration);
+            }
+
             await RecordFailureAsync(reason);
             Logger.LogError("Yapılandırma senkronu reddedildi: {Reason}", reason);
 
-            return ConfigurationSyncResult.Rejected(snapshot.IsRevoked, isProtocolMismatch, reason);
+            return ConfigurationSyncResult.Rejected(snapshot.IsRevoked, isProtocolMismatch, reason, isBoxOutdated);
         }
 
         private async Task<ConfigurationSnapshotDto> FetchAsync(
@@ -226,6 +246,7 @@ namespace Restaurant.Sync.Runtime
                     }
 
                     state.RecordSuccess(clock.Now, snapshot.Version, localHash);
+                    state.RecordSoftwareVersion(_softwareVersion.Version);
 
                     var repository = provider.GetRequiredService<IRepository<ConfigurationSyncState, Guid>>();
                     await repository.UpdateAsync(state, autoSave: true);
@@ -248,7 +269,11 @@ namespace Restaurant.Sync.Runtime
             {
                 var state = await FindStateAsync(provider);
 
-                return state?.AppliedHash;
+                // Kutunun yazılım sürümü değiştiyse "bilinen özet yok" gider: bulut tam gövdeyi gönderir,
+                // "değişmedi" kısayoluna girilmez.
+                return state == null || state.IsSoftwareVersionChanged(_softwareVersion.Version)
+                    ? null
+                    : state.AppliedHash;
             });
         }
 
@@ -373,6 +398,11 @@ namespace Restaurant.Sync.Runtime
         /// <summary>Kutunun yazılım sürümü bulutun sözleşmesini anlamıyor; çözüm güncellemedir.</summary>
         public bool IsProtocolMismatch { get; private init; }
 
+        /// <summary>Bulut kutunun sürümünden yeni bir protokol konuşuyor; çözüm kutu yazılımını güncellemektir.</summary>
+        public bool IsBoxOutdated { get; private init; }
+
+        public string? ErrorCode => IsBoxOutdated ? SyncErrorCodes.ProtocolBoxOutdated : null;
+
         public int AppliedRecordCount { get; private init; }
 
         public string? Error { get; private init; }
@@ -391,11 +421,12 @@ namespace Restaurant.Sync.Runtime
         public static ConfigurationSyncResult Failed(string error) => new() { Error = error };
 
         public static ConfigurationSyncResult Rejected(
-            bool isRevoked, bool isProtocolMismatch = false, string? error = null) =>
+            bool isRevoked, bool isProtocolMismatch = false, string? error = null, bool isBoxOutdated = false) =>
             new()
             {
                 IsRevoked = isRevoked,
                 IsProtocolMismatch = isProtocolMismatch,
+                IsBoxOutdated = isBoxOutdated,
                 Error = error ?? (isRevoked ? "Kutu iptal edilmiş" : "Kutu tanınmadı")
             };
     }

@@ -68,6 +68,12 @@ namespace Restaurant.Devices.Entities
 
         public bool FullResyncRequired { get; private set; }
 
+        /// <summary>Kutunun tanımadığı için atladığı kayıt sayısı; kutunun son raporundaki değer.</summary>
+        public int SkippedRecordCount { get; private set; }
+
+        /// <summary>Tanınmayan enum değeri taşıyıp olduğu gibi yazılan kayıt sayısı; kutunun son raporundaki değer.</summary>
+        public int UnknownEnumRecordCount { get; private set; }
+
         /// <summary>
         /// Raporun buluta ulaştığı an, BULUT saatiyle. Bayatlık bununla ölçülür: kutunun saati
         /// yanlışsa bile "bu kanal ne zamandır raporlanmıyor" sorusunun cevabı değişmez.
@@ -128,6 +134,8 @@ namespace Restaurant.Devices.Entities
             OldestPendingAgeSeconds = report.OldestPendingAgeSeconds is < 0 ? null : report.OldestPendingAgeSeconds;
             DeadLetterCount = Math.Max(0, report.DeadLetterCount);
             FullResyncRequired = report.FullResyncRequired;
+            SkippedRecordCount = Math.Max(0, report.SkippedRecordCount);
+            UnknownEnumRecordCount = Math.Max(0, report.UnknownEnumRecordCount);
             ReportedAt = now;
 
             if (!HasError)

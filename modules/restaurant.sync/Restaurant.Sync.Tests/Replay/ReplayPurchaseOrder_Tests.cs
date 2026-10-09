@@ -24,6 +24,7 @@ using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Configuration;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Runtime;
 using Restaurant.Sync.Services;
 using Shouldly;
 using Volo.Abp.Data;
@@ -289,7 +290,8 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
             {
                 OrganizationUnitId = branch.BranchId,
                 CloudBaseUrl = "https://bulut.test"
-            }));
+            }),
+            GetRequiredService<DownstreamChannelStatus>());
 
         return service.RunOnceAsync();
     }

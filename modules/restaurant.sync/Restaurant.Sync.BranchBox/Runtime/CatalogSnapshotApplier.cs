@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Order.Entities;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.Entities;
@@ -39,17 +40,20 @@ namespace Restaurant.Sync.Runtime
         private readonly IDbContextProvider<IOrderDbContext> _orderDbContextProvider;
         private readonly ICurrentOrganizationUnit _currentOrganizationUnit;
         private readonly IDataFilter _dataFilter;
+        private readonly DownstreamChannelStatus _channelStatus;
 
         public CatalogSnapshotApplier(
             IDbContextProvider<IProductDbContext> productDbContextProvider,
             IDbContextProvider<IOrderDbContext> orderDbContextProvider,
             ICurrentOrganizationUnit currentOrganizationUnit,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            DownstreamChannelStatus channelStatus)
         {
             _productDbContextProvider = productDbContextProvider;
             _orderDbContextProvider = orderDbContextProvider;
             _currentOrganizationUnit = currentOrganizationUnit;
             _dataFilter = dataFilter;
+            _channelStatus = channelStatus;
         }
 
         /// <summary>
@@ -126,6 +130,19 @@ namespace Restaurant.Sync.Runtime
             applied += await ApplyMenusAsync(dbContext, snapshot, organizationUnitId, cancellationToken);
             applied += await ApplyCampaignsAsync(dbContext, snapshot, organizationUnitId, cancellationToken);
             applied += await ApplyTablesAsync(snapshot, organizationUnitId, cancellationToken);
+
+            // Kutunun tanımadığı enum değeri olduğu gibi yazıldı; kaydı yalnız sayılır. O değeri işleyen
+            // kod yalnız o kayıtta hata verebilir, diğer kayıtlar etkilenmez.
+            _channelStatus.AddUnknownEnumRecords(
+                BranchBoxChannel.Catalog,
+                UnknownEnumCounter.CountRecordsWithUnknownEnum(
+                    snapshot.Categories.Cast<object>()
+                        .Concat(snapshot.Products)
+                        .Concat(snapshot.ModifierGroups)
+                        .Concat(snapshot.Menus)
+                        .Concat(snapshot.Campaigns)
+                        .Concat(snapshot.Departments)
+                        .Concat(snapshot.Tables)));
 
             return applied;
         }

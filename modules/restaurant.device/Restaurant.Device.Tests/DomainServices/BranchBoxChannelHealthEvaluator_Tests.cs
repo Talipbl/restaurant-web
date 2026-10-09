@@ -253,6 +253,28 @@ public class BranchBoxChannelHealthEvaluator_Tests
         Evaluate(BranchBoxChannel.Catalog, health).State.ShouldBe(BranchBoxChannelState.Healthy);
     }
 
+    /// <summary>
+    /// Kutu atladığı kayıt ve tanınmayan enum değeri taşıyan kayıt sayısını raporlar; bulut
+    /// son rapordaki değeri saklar. Bu alanları bilmeyen eski kutu 0 gönderir ve sayı sıfırlanır.
+    /// </summary>
+    [Fact]
+    public void ApplyReport_Should_Store_Skipped_And_Unknown_Enum_Counts()
+    {
+        var health = Health(BranchBoxChannel.Definitions, r =>
+        {
+            r.SkippedRecordCount = 4;
+            r.UnknownEnumRecordCount = 7;
+        });
+
+        health.SkippedRecordCount.ShouldBe(4);
+        health.UnknownEnumRecordCount.ShouldBe(7);
+
+        health.ApplyReport(Report(BranchBoxChannel.Definitions), Now.AddMinutes(1), out _);
+
+        health.SkippedRecordCount.ShouldBe(0);
+        health.UnknownEnumRecordCount.ShouldBe(0);
+    }
+
     /* ========================================
      * YARDIMCILAR
      * ======================================== */

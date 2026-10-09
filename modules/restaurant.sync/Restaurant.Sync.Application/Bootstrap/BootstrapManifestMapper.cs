@@ -25,6 +25,7 @@ namespace Restaurant.Sync.Bootstrap
                 TenantId = package.TenantId,
                 OrganizationUnitId = package.OrganizationUnitId,
                 ProtocolVersion = package.ProtocolVersion,
+                MinReaderProtocolVersion = System.Math.Min(package.ProtocolVersion, BootstrapProtocol.MinReaderVersion),
                 SchemaVersion = package.SchemaVersion,
                 BaselineWatermark = package.BaselineWatermark,
                 FinalWatermark = package.FinalWatermark ?? package.BaselineWatermark,

@@ -12,15 +12,32 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
 {
     private readonly Queue<CatalogSnapshotDto> _pages = new();
 
+    /// <summary>Doluysa istekler kuyruk yerine bu istemciye (ör. gerçek bulut servisine) yönlenir.</summary>
+    public ICatalogSyncClient? Delegate { get; private set; }
+
+    /// <summary>Yöntem olarak yazıldı: genel setter'lı özelliği konteyner enjekte eder ve kayıtlı ikiz kendi kendine bağlanıp taşar.</summary>
+    public void ForwardTo(ICatalogSyncClient? client) => Delegate = client;
+
     public int FetchCount { get; private set; }
 
     public bool FailNextFetch { get; set; }
 
+    /// <summary>Servisin son istekte gönderdiği imleç; "bilinen imleç yok" davranışını sınamak için.</summary>
+    public DateTime? LastSince { get; private set; }
+
+    public Guid? LastFeedGeneration { get; private set; }
+
+    public long? LastAfterSequence { get; private set; }
+
     public void Reset()
     {
         _pages.Clear();
+        Delegate = null;
         FetchCount = 0;
         FailNextFetch = false;
+        LastSince = null;
+        LastFeedGeneration = null;
+        LastAfterSequence = null;
     }
 
     public void EnqueuePage(bool hasMore)
@@ -35,9 +52,29 @@ public sealed class FakeCatalogSyncClient : ICatalogSyncClient
 
     public Task<CatalogSnapshotDto> FetchAsync(
         DateTime? since,
+        Guid? feedGeneration,
+        long? afterSequence,
+        CancellationToken cancellationToken = default)
+    {
+        LastFeedGeneration = feedGeneration;
+        LastAfterSequence = afterSequence;
+
+        if (Delegate != null)
+        {
+            FetchCount++;
+            LastSince = since;
+            return Delegate.FetchAsync(since, feedGeneration, afterSequence, cancellationToken);
+        }
+
+        return FetchAsync(since, cancellationToken);
+    }
+
+    public Task<CatalogSnapshotDto> FetchAsync(
+        DateTime? since,
         CancellationToken cancellationToken = default)
     {
         FetchCount++;
+        LastSince = since;
 
         if (FailNextFetch)
         {
