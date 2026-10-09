@@ -16,11 +16,8 @@ public class SharedDomainModule : AbpModule
         context.Services.OnRegistered(registration =>
         {
             var type = registration.ImplementationType;
-            if (type.Namespace?.StartsWith("Restaurant.", System.StringComparison.Ordinal) != true) return;
-            if (!System.Linq.Enumerable.Any(type.GetInterfaces(), i => i.IsGenericType &&
-                i.GetGenericTypeDefinition() == typeof(Volo.Abp.EventBus.ILocalEventHandler<>))) return;
-            if (!System.Attribute.IsDefined(type, typeof(Sync.ReplayBehaviorAttribute)))
-                throw new System.InvalidOperationException($"Replay davranışı sınıflandırılmamış: {type.FullName}");
+            if (!Sync.ReplayBehaviorClassification.IsRestaurantLocalEventHandler(type)) return;
+            Sync.ReplayBehaviorClassification.EnsureClassified(type);
             registration.Interceptors.TryAdd<Sync.ReplayEventInterceptor>();
         });
     }
