@@ -1,6 +1,10 @@
 # Spec 0009 — Kutuda olay yakalama, akış bazında gönderim ve bulutta yansıtma
 
-- Status: In progress
+- Status: Shipped
+  <!-- 2026-10-09'da Talip'in kararıyla kapatıldı. Bir inceleme turu (13 bulgu) ve bir düzeltme turu
+       yapıldı: gerçek işaretlenen 6 bulgu düzeltildi (dfefd6a..7c599e6). Düzeltme farkı yeniden
+       incelenmedi, VERIFY yapılmadı. Gürültü (10, 11, 13) ve incelenecek (5, 6, 8, 9) bulgular
+       docs/analysis/sync-bekleyen-bulgular.md B15–B20'de. -->
 - Approved by / on: Talip, 2026-10-09 (altı karar: olay hattı ayarı varsayılan kapalı · eşitlik testi ayrı bulut veritabanı ve gerçek projektörle · kasa hareketi yeni olay tipi · liste testi komut yolu işaretlerini tarar · mutabakat yalnız eksik alan ve aktör işaretleri · satınalma siparişi gerekçeli istisna; öz-eleştiriden beş düzeltme: yeniden deneme süresi sayıyla · silme yalnız soft delete · kalıcı ret akışı yeniden denenmez · iş kuralı örneği pasif ürün · saklama süresi REST-353). Revizyon 1 — Talip, 2026-10-09, plan onayıyla: dört spec boşluğu kapatıldı (sahiplik bulutta kalır · akış sırası şube başına · bağlı aggregate eksikse geçici ret · kalıcı silme envanteri). Revizyon 2 — Talip, 2026-10-09, BUILD adım 2'de (R-07): satır anahtarı olmayan envanter belgeleri bulutta bekletilir (R14b, AC-57 daraltıldı, AC-57a)
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
@@ -296,17 +300,17 @@ en az bir senaryo vardır.
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
+- [x] `scripts/check` green
 - [ ] Independent review done; real findings fixed, noise rejected with written rationale
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 2 |
+| Fix rounds | 1 (düzeltme farkı yeniden incelenmedi) |
+| Review findings: real / noise | 6 / 3 (gerekçe yazılmadı) · 4 incelenecek (B15–B20) |
+| Regressions introduced | 0 bilinen |
+| Bugs escaped to production | — (henüz sahada değil; olay hattı varsayılan kapalı) |

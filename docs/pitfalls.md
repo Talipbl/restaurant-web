@@ -343,6 +343,12 @@
   envanter yazımlarını görmez; yakalayıcıyı bütün bağlamlara önyapılandırmayla ekleyin
   (`AbpDbContextOptions.PreConfigure`). Aynı bağlantı dizesindeki bağlamlar iş biriminin transaction'ını
   paylaşır.
+- **Gelen durumun kiracı/şube sınırını denetlemek var olan kaydı korumaz.** Projeksiyon şube filtresini
+  kapatıp kaydı kimliğiyle bulur. Yalnız gövde denetlenirse bir kutu, başka şubenin kaydını kendi
+  şubesini taşıyan bir gövdeyle ezip kendi şubesine taşıyabilir. Şube alanı olmayan kayıtta (ödeme) bu,
+  bağlı kaydı değiştirerek olur. Güncellemede var olan kaydın şubesi ve bağlı kayıtları da denetlenir
+  (`SyncEventProjector`). Komut yolunda bunu domain korumaları yapıyordu; EF ile doğrudan yazım onları
+  atlar.
 - **Test host'u açıkça istenen transaction'ı da kapatır.** `AddAlwaysDisableUnitOfWorkTransaction`,
   `Begin(isTransactional: true)`'yu da transaction'sız açar ve ABP transaction'sız iş biriminde EF'in
   kayıt başına transaction'ını da kapatır: geri alma testi boşuna geçer ya da yanlış kırılır. Geri
