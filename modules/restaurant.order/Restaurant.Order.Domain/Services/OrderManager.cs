@@ -267,12 +267,79 @@ namespace Restaurant.Order.Services
             // AYNI gerekçe: satır eklemek de satıştır.
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
+            if (Restaurant.Shared.Sync.ReplayContext.Operation is { } replay)
+            {
+                return await AddReplayedLineAsync(order, replay, productVariantId, quantity,
+                    selectedModifierOptionIds ?? new List<Guid>());
+            }
+
             var variant = await _productVariantRepository.GetAsync(productVariantId);
             await EnsureVariantIsOnAnActiveMenuAsync(variant.Id, order.OrganizationUnitId, order.SalesChannel);
             var unitCost = await GetProductCostAsync(productVariantId, order.OrganizationUnitId);
             var taxRate = await GetEffectiveTaxRateAsync(variant);
             var unitPrice = await GetEffectivePriceAsync(variant, order.OrganizationUnitId, order.SalesChannel);
             var selectedModifiers = await ResolveModifierSelectionsAsync(variant.ProductId, order.OrganizationUnitId, selectedModifierOptionIds ?? new List<Guid>());
+            return order.AddLine(productVariantId, quantity, unitPrice, taxRate, unitCost, selectedModifiers);
+        }
+
+        /// <summary>
+        /// Kutunun satış anında uyguladığı kampanya indirimleri: kesintide başlayan, biten ya da
+        /// değişen kampanya kutunun kesinleşmiş satışını değiştirmez.
+        /// </summary>
+        private static Dictionary<OrderLine, (decimal Amount, Guid CampaignId)> GetReplayedCampaignDiscounts(
+            Restaurant.Shared.Sync.ReplayOperation replay, IEnumerable<OrderLine> eligibleLines)
+        {
+            var discounts = new Dictionary<OrderLine, (decimal Amount, Guid CampaignId)>();
+            foreach (var line in eligibleLines)
+            {
+                if (!ReplaySourceLines.TryGetSourceLine(replay, line, out var source) ||
+                    !source.TryGetProperty("campaignId", out var campaign) || campaign.ValueKind != System.Text.Json.JsonValueKind.String)
+                {
+                    continue;
+                }
+
+                discounts[line] = (source.GetProperty("discountAmount").GetDecimal(), campaign.GetGuid());
+            }
+
+            return discounts;
+        }
+
+        /// <summary>
+        /// Kutuda yapılmış satış bulutta yeniden fiyatlanmaz ve satış uygunluğu (menü, seçenek
+        /// kuralları) yeniden sorgulanmaz: müşteri kutunun fiyatını ödedi ve kesintideki bir katalog
+        /// değişikliği şubenin sıralı kuyruğunu durdururdu. Silinmiş varyant ve seçenek kabul edilir;
+        /// kiracıda hiç olmayan kayıt reddedilir. Kaynak sonuçta olmayan alan (eski kutu) buluttan çözülür.
+        /// </summary>
+        private async Task<OrderLine> AddReplayedLineAsync(Entities.Order order, Restaurant.Shared.Sync.ReplayOperation replay,
+            Guid productVariantId, decimal quantity, List<Guid> selectedModifierOptionIds)
+        {
+            var source = ReplaySourceLines.GetAddedLine(replay, productVariantId, quantity, selectedModifierOptionIds);
+
+            ProductVariant? variant;
+            int foundOptionCount;
+            using (_dataFilter.Disable<ISoftDelete>())
+            {
+                variant = await _productVariantRepository.FindAsync(productVariantId);
+                var optionIds = selectedModifierOptionIds.Distinct().ToList();
+                foundOptionCount = optionIds.Count == 0
+                    ? 0
+                    : (await _modifierOptionRepository.GetListAsync(x => optionIds.Contains(x.Id))).Count;
+            }
+
+            if (variant == null || foundOptionCount != selectedModifierOptionIds.Distinct().Count())
+            {
+                throw new BusinessException(OrderErrorCodes.ReplayCatalogItemNotFound)
+                    .WithData("ProductVariantId", productVariantId);
+            }
+
+            var unitPrice = ReplaySourceLines.GetDecimal(source, "unitPrice")
+                ?? await GetEffectivePriceAsync(variant, order.OrganizationUnitId, order.SalesChannel);
+            var taxRate = ReplaySourceLines.GetDecimal(source, "taxRate") ?? await GetEffectiveTaxRateAsync(variant);
+            var unitCost = ReplaySourceLines.TryGetNullableDecimal(source, "unitCost", out var sourceCost)
+                ? sourceCost
+                : await GetProductCostAsync(productVariantId, order.OrganizationUnitId);
+            var selectedModifiers = ReplaySourceLines.GetModifiers(source)
+                ?? await ResolveModifierSelectionsAsync(variant.ProductId, order.OrganizationUnitId, selectedModifierOptionIds);
             return order.AddLine(productVariantId, quantity, unitPrice, taxRate, unitCost, selectedModifiers);
         }
 
@@ -330,6 +397,12 @@ namespace Restaurant.Order.Services
             if (eligibleLines.Count == 0)
             {
                 order.ApplyCampaignDiscounts(new Dictionary<OrderLine, (decimal Amount, Guid CampaignId)>());
+                return;
+            }
+
+            if (Restaurant.Shared.Sync.ReplayContext.Operation is { } replay)
+            {
+                order.ApplyCampaignDiscounts(GetReplayedCampaignDiscounts(replay, eligibleLines));
                 return;
             }
 

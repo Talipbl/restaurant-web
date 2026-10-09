@@ -123,7 +123,11 @@ namespace Restaurant.Order.Services
         {
             var order = await GetForMutationAsync(id);
 
-            await EnsureProductAvailableForSaleAsync(input.ProductVariantId, order.OrganizationUnitId);
+            // Kutuda yapılmış satışın şubedeki satış uygunluğu bulutta yeniden sorgulanmaz (bkz. OrderManager.AddLineAsync).
+            if (ReplayContext.Operation == null)
+            {
+                await EnsureProductAvailableForSaleAsync(input.ProductVariantId, order.OrganizationUnitId);
+            }
 
             var addedLine = await _orderManager.AddLineAsync(
                 order, input.ProductVariantId, input.Quantity, input.SelectedModifierOptionIds);

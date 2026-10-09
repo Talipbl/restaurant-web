@@ -93,5 +93,11 @@
          * MENU
          * ======================================== */
         public const string ProductNotAvailableOnActiveMenu = "Order:ProductNotAvailableOnActiveMenu";
+
+        /* ========================================
+         * REPLAY (kutuda yapılmış satışın bulutta uygulanması)
+         * ======================================== */
+        public const string ReplaySourceLineMismatch = "Order:ReplaySourceLineMismatch";
+        public const string ReplayCatalogItemNotFound = "Order:ReplayCatalogItemNotFound";
     }
 }

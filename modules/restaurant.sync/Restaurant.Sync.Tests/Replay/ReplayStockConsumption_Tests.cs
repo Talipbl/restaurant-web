@@ -267,6 +267,29 @@ public class ReplayStockConsumption_Tests : SyncIntegrationTestBase
         }
     }
 
+    /// <summary>
+    /// Kayda alınan davranış: dondurulmuş plan ayarları kapalıyken (varsayılan) kesintide silinen
+    /// ürünün satırı kutunun değerleriyle yazılır, ama bulut mutfağa göndermede tüketimi yeniden
+    /// çözerken silinmiş varyantı bulamaz. Yanıt geçici rettir; ürün geri alınmadıkça komut yeniden
+    /// denenir ve şubenin kuyruğu bekler. Bekleyen bulgu: docs/analysis/sync-bekleyen-bulgular.md.
+    /// </summary>
+    [Fact]
+    public async Task Ayarlar_kapaliyken_kesintide_silinen_urunun_stok_dusumu_bugunku_gibi_gecici_reddedilmeli()
+    {
+        var shop = await ArrangeAsync();
+        var sale = await SellOnBoxAsync(shop, shop.PepsiVariantId, quantity: 2m);
+        await ForgetBoxRowsAsync(shop, sale.OrderId, cloudBalances: new() { [shop.PepsiCardId] = 10m });
+        await WithUow(() => GetRequiredService<IRepository<ProductVariant, Guid>>().DeleteAsync(shop.PepsiVariantId, autoSave: true));
+
+        var results = await ReplayAsync(sale.Commands);
+
+        results.Single(x => x.Command == "CreateOrder").Result.Accepted.ShouldBeTrue();
+        results.Single(x => x.Command == "AddLine").Result.Accepted.ShouldBeTrue();
+        var fire = results.Single(x => x.Command == "FireLines").Result;
+        fire.Error.ShouldBe(SyncErrorCodes.ReplayExecutionFailed);
+        fire.IsPermanentFailure.ShouldBeFalse();
+    }
+
     // ---------------------------------------------------------------- kurulum ve yardımcılar
 
     private sealed record Shop(Guid BranchId, Guid UserId, Guid BoxId, string Credential, Guid TerminalId,

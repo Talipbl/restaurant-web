@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Restaurant.Products.Entities;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Settings;
 using Restaurant.Recipes;
@@ -16,32 +15,25 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Replay;
 
 /// <summary>
-/// Eski katalogla oluşan satış sessizce yeni fiyat/reçeteyle uygulanmaz.
+/// Eski reçeteyle oluşan satışın tüketimi sessizce yeni reçeteyle hesaplanmaz.
 ///
 /// <para>
-/// Reçete kısmı yalnız dondurulmuş tüketim planı ayarlarından en az biri kapalıyken uygulanır.
-/// Ayarlar açıkken satırın tüketimi satır eklenirken dondurulur ve kutudan buluta
-/// taşınır; sonraki reçete/hammadde tanımı değişikliği stok sonucunu etkilemez. O durumda reddetmek
-/// yalnız zarar verir: kontrol kiracı genelindedir ve ret kalıcıdır, kesintide merkezde yapılan tek bir
-/// reçete düzenlemesi şubenin bütün senkron kuyruğunu süresiz durdururdu.
+/// Katalog (fiyat, KDV, ürün, menü, kampanya) kontrol edilmez: satırın satış anındaki değerleri
+/// kutunun kaynak sonucundan alınır (bkz. <c>OrderManager.AddLineAsync</c>), kesintideki katalog
+/// değişikliği sonucu etkilemez. Kontrol kiracı genelinde ve ret kalıcı olduğu için tek bir
+/// düzenleme şubenin bütün senkron kuyruğunu süresiz durdururdu.
+/// </para>
+/// <para>
+/// Reçete kontrolü yalnız dondurulmuş tüketim planı ayarlarından en az biri kapalıyken uygulanır.
+/// Ayarlar açıkken satırın tüketimi satır eklenirken dondurulur ve kutudan buluta taşınır.
 /// </para>
 /// </summary>
 public class ReplayCatalogGuard(IServiceProvider services, IDataFilter filter, ISettingProvider settings) : ITransientDependency
 {
-    public async Task EnsureCompatibleAsync(DateTime? version, DateTime occurredAt)
+    public async Task EnsureCompatibleAsync(DateTime occurredAt)
     {
-        if (!version.HasValue) throw new BusinessException(SyncErrorCodes.ReplayCatalogMismatch);
         using (filter.Disable<ISoftDelete>())
         {
-            if (await Changed<ProductCategory>(version.Value) || await Changed<Product>(version.Value) ||
-                await Changed<ProductVariant>(version.Value) ||
-                await Changed<ProductVariantPrice>(version.Value) || await Changed<ProductOrganizationUnit>(version.Value) ||
-                await Changed<ProductComponent>(version.Value) || await Changed<ProductModifierGroupAssignment>(version.Value) ||
-                await Changed<ModifierOption>(version.Value) || await Changed<ModifierGroup>(version.Value) ||
-                await Changed<ModifierOptionOrganizationUnit>(version.Value) || await Changed<Menu>(version.Value) ||
-                await Changed<MenuItem>(version.Value) || await Changed<Campaign>(version.Value) ||
-                await Changed<Department>(version.Value) || await Changed<Restaurant.Order.Entities.Table>(version.Value))
-                throw new BusinessException(SyncErrorCodes.ReplayCatalogMismatch).WithData("CatalogVersion", version.Value);
             if (!await AreConsumptionPlansFrozenAsync() &&
                 (await Changed<Recipe>(occurredAt) || await Changed<RecipeVersion>(occurredAt) ||
                  await ConsumptionChanged(occurredAt)))

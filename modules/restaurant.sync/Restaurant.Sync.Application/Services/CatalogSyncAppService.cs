@@ -479,9 +479,8 @@ namespace Restaurant.Sync.Application.Services
 
                 // Ürün, kendi satırı değişmese de alt kayıtlarından biri (bileşen, varyant fiyatı,
                 // şube fiyatı, barkod, şube satış durumu) değişince deltaya girmeli: kapsam değişiklik
-                // akışının yakaladığıyla AYNI (SyncChangeOutboxCaptureInterceptor) ve ReplayCatalogGuard'ın
-                // saydığıyla tutarlı. Eksik kalırsa fiyat kutuya ulaşmaz ve replay'de kalıcı
-                // ResultMismatch doğar. Şubeye özel kayıtlar yalnız kutunun şubesi için sayılır.
+                // akışının yakaladığıyla AYNI (SyncChangeOutboxCaptureInterceptor). Eksik kalırsa fiyat
+                // kutuya ulaşmaz ve şube eski fiyatla satar. Şubeye özel kayıtlar yalnız kutunun şubesi için sayılır.
                 var changedPrices = await _priceRepository.GetQueryableAsync();
                 var changedBarcodes = await _barcodeRepository.GetQueryableAsync();
                 var changedAvailability = await _productOuRepository.GetQueryableAsync();
