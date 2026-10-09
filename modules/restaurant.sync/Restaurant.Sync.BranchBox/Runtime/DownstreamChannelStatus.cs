@@ -19,13 +19,12 @@ public class DownstreamChannelStatus : ISingletonDependency
     private readonly ConcurrentDictionary<BranchBoxChannel, Entry> _entries = new();
 
     /// <summary>Bulut kanalda kutunun sürümünden yeni bir protokol bildirdi ve kutuyu reddetti.</summary>
-    public void SetBoxOutdated(BranchBoxChannel channel, int cloudProtocolVersion)
+    public void SetBoxOutdated(BranchBoxChannel channel)
     {
         var entry = EntryOf(channel);
         lock (entry)
         {
             entry.IsBoxOutdated = true;
-            entry.CloudProtocolVersion = cloudProtocolVersion;
         }
     }
 
@@ -36,7 +35,6 @@ public class DownstreamChannelStatus : ISingletonDependency
         lock (entry)
         {
             entry.IsBoxOutdated = false;
-            entry.CloudProtocolVersion = 0;
         }
     }
 
@@ -52,7 +50,7 @@ public class DownstreamChannelStatus : ISingletonDependency
         lock (entry)
         {
             return new DownstreamChannelSnapshot(
-                entry.IsBoxOutdated, entry.CloudProtocolVersion, entry.SkippedRecordCount, entry.UnknownEnumRecordCount);
+                entry.IsBoxOutdated, entry.SkippedRecordCount, entry.UnknownEnumRecordCount);
         }
     }
 
@@ -82,7 +80,6 @@ public class DownstreamChannelStatus : ISingletonDependency
     private sealed class Entry
     {
         public bool IsBoxOutdated;
-        public int CloudProtocolVersion;
         public long SkippedRecordCount;
         public long UnknownEnumRecordCount;
     }
@@ -90,6 +87,5 @@ public class DownstreamChannelStatus : ISingletonDependency
 
 public sealed record DownstreamChannelSnapshot(
     bool IsBoxOutdated,
-    int CloudProtocolVersion,
     long SkippedRecordCount,
     long UnknownEnumRecordCount);

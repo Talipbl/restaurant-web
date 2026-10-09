@@ -109,7 +109,7 @@ public class DefinitionSyncService : ISingletonDependency
                     if (isBoxOutdated)
                     {
                         reason += "; kutu yazılımı güncellenmeli";
-                        _channelStatus.SetBoxOutdated(BranchBoxChannel.Definitions, first.ProtocolVersion);
+                        _channelStatus.SetBoxOutdated(BranchBoxChannel.Definitions);
                     }
 
                     await RecordFailureAsync(reason);

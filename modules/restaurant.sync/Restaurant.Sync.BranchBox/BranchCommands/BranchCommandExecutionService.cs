@@ -42,13 +42,13 @@ public class BranchCommandExecutionService
 
     public BranchCommandExecutionService(IServiceScopeFactory scopeFactory, IBranchCommandClient client,
         InventoryBranchCommandRegistry registry, IOptions<BranchCommandOptions> options,
-        DownstreamChannelStatus? channelStatus = null)
+        DownstreamChannelStatus channelStatus)
     {
         _scopeFactory = scopeFactory;
         _client = client;
         _registry = registry;
         _options = options.Value;
-        ChannelStatus = channelStatus ?? new DownstreamChannelStatus();
+        ChannelStatus = channelStatus;
     }
 
     public async Task<BranchCommandExecutionResult> RunOnceAsync(CancellationToken cancellationToken = default)
@@ -63,7 +63,7 @@ public class BranchCommandExecutionService
             // yazılımını güncellemektir.
             if (!envelope.IsRevoked && envelope.ProtocolVersion > BranchCommandConsts.ProtocolVersion)
             {
-                ChannelStatus.SetBoxOutdated(BranchBoxChannel.StockCommands, envelope.ProtocolVersion);
+                ChannelStatus.SetBoxOutdated(BranchBoxChannel.StockCommands);
                 return BranchCommandExecutionResult.Failed(SyncErrorCodes.ProtocolBoxOutdated);
             }
 

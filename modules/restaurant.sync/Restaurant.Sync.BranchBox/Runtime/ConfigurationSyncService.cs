@@ -183,7 +183,7 @@ namespace Restaurant.Sync.Runtime
             if (isBoxOutdated)
             {
                 reason += "; kutu yazılımı güncellenmeli";
-                _channelStatus.SetBoxOutdated(BranchBoxChannel.Configuration, snapshot.ProtocolVersion);
+                _channelStatus.SetBoxOutdated(BranchBoxChannel.Configuration);
             }
 
             await RecordFailureAsync(reason);

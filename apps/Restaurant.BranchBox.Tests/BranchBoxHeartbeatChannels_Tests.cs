@@ -104,9 +104,9 @@ public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
     public async Task Kutu_guncellenmeli_durumu_kanal_raporunda_hata_kodu_olarak_gorunur()
     {
         var status = ServiceProvider.GetRequiredService<DownstreamChannelStatus>();
-        status.SetBoxOutdated(BranchBoxChannel.Definitions, cloudProtocolVersion: 2);
-        status.SetBoxOutdated(BranchBoxChannel.Configuration, cloudProtocolVersion: 2);
-        status.SetBoxOutdated(BranchBoxChannel.StockCommands, cloudProtocolVersion: 2);
+        status.SetBoxOutdated(BranchBoxChannel.Definitions);
+        status.SetBoxOutdated(BranchBoxChannel.Configuration);
+        status.SetBoxOutdated(BranchBoxChannel.StockCommands);
 
         var snapshot = await CollectAsync();
 
