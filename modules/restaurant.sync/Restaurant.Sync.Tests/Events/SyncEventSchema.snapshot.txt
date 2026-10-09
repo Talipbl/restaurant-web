@@ -116,6 +116,7 @@ Order/Lines.DeliveredAt | System.DateTime? | nullable | syncDefault=-
 Order/Lines.DiscountAmount | System.Decimal | required | syncDefault=-
 Order/Lines.FiredAt | System.DateTime? | nullable | syncDefault=-
 Order/Lines.Id | System.Int32 | required | syncDefault=-
+Order/Lines.LineKey | System.Guid | required | syncDefault=-
 Order/Lines.LineTotal | System.Decimal | required | syncDefault=-
 Order/Lines.ModifierChargeAmount | System.Decimal | required | syncDefault=-
 Order/Lines.PreparationStartedAt | System.DateTime? | nullable | syncDefault=-

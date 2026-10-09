@@ -31,6 +31,7 @@
       {
         "values": {
           "Id": 7,
+          "LineKey": "5b1d2c3e-4f50-6172-8394-a5b6c7d8e9f0",
           "CampaignId": "9e155ab0-2e1c-81c9-fe84-4ee5f2f03e90",
           "DeliveredAt": "2026-01-02T03:04:05Z",
           "DiscountAmount": 12.5,
