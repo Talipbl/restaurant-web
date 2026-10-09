@@ -103,6 +103,7 @@ public class SyncTestsModule : AbpModule
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
+        context.Services.GetConfiguration()["Sync:Events:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
 
         // Mal kabul maliyet yeniden hesabını kuyruğa bırakır; testte kuyruk yeter, iş çalıştırılmaz.

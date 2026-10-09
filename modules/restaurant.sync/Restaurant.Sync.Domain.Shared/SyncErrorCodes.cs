@@ -207,6 +207,40 @@ public static class SyncErrorCodes
     public const string EventContextMissing = "Sync:Event:ContextMissing";
 
     /* ========================================
+     * YUKARI KANAL OLAYI (bulutta alım ve projeksiyon)
+     * ======================================== */
+
+    /// <summary>Bulutta olay hattı kapalı; olay kutuda bekler, geçici ret.</summary>
+    public const string EventIngestDisabled = "Sync:Event:IngestDisabled";
+
+    /// <summary>Kutu kimliği doğrulanamadı (bilinmiyor, iptal, kiracı/şube farklı, kimlik bilgisi geçersiz); kalıcı ret.</summary>
+    public const string EventBoxRejected = "Sync:Event:BoxRejected";
+
+    /// <summary>Gövdedeki kiracı ya da şube doğrulanmış kutununkinden farklı; kalıcı ret.</summary>
+    public const string EventScopeMismatch = "Sync:Event:ScopeMismatch";
+
+    /// <summary>Aynı olay kimliği farklı özetle ya da uygulanmış bir sıraya farklı olay geldi; kalıcı ret.</summary>
+    public const string EventConflict = "Sync:Event:Conflict";
+
+    /// <summary>Akışta önceki olay henüz gelmedi; olay bekler, geçici ret.</summary>
+    public const string EventSequenceGap = "Sync:Event:SequenceGap";
+
+    /// <summary>Olayın bağlı olduğu başka bir aggregate bulutta henüz yok; geçici ret.</summary>
+    public const string EventDependencyMissing = "Sync:Event:DependencyMissing";
+
+    /// <summary>Aggregate bulutta başka bir şubenin sahipliğinde; akış bekletilir.</summary>
+    public const string EventOwnershipMismatch = "Sync:Event:OwnershipMismatch";
+
+    /// <summary>Belgenin owned satırları satır anahtarı taşımıyor, bulutta eşlenemiyor; akış bekletilir.</summary>
+    public const string EventLineKeyMissing = "Sync:Event:LineKeyMissing";
+
+    /// <summary>Olaydaki kullanıcı bulutta pasif ya da yok; olay uygulandı, mutabakat işareti.</summary>
+    public const string EventActorInactive = "Sync:Event:ActorInactive";
+
+    /// <summary>Olay uygulanırken beklenmeyen hata; geçici ret.</summary>
+    public const string EventProjectionFailed = "Sync:Event:ProjectionFailed";
+
+    /* ========================================
      * CUTOVER ONAYI
      * ======================================== */
 
