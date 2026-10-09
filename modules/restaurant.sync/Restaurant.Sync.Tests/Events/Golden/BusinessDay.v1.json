@@ -1,0 +1,26 @@
+{
+  "values": {
+    "Id": "7041c2ba-cccd-a9e8-9b08-96f0ee412a72",
+    "BusinessDate": "2026-01-02",
+    "ClosedAt": "2026-01-02T03:04:05Z",
+    "ClosedByUserId": "8c356957-cf48-1b3c-9441-0c10751977e5",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "d42f1e06-4296-50b9-d35e-a9c63a79c7e3",
+    "DeleterId": "8bf603b1-41d6-f1d5-12f5-42f6ad28b5c2",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "ExtraProperties": {},
+    "IsDeleted": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "fb99e003-6e60-62a0-47d8-42c2b42eff53",
+    "OpenedAt": "2026-01-02T03:04:05Z",
+    "OpenedByUserId": "3f8fe4db-29d9-ca3d-1427-4aece86f39f3",
+    "OrganizationUnitId": "69d13683-180c-840c-298c-1b7b5561d622",
+    "OwnerOrganizationUnitId": "b674c8a9-d94c-5450-4f9b-35686b35129e",
+    "OwnershipAcquiredAt": "2026-01-02T03:04:05Z",
+    "OwnershipVersion": 7,
+    "Status": 1,
+    "TenantId": "99ef258b-4f25-7e04-ab85-401dc06c37ff"
+  },
+  "owned": {}
+}

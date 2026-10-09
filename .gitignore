@@ -276,3 +276,6 @@ apps/Restaurant.BranchBox/wwwroot/app/
 # makinesinde çalıştırmalı.
 etc/dev-cert/localhost-dev.pem
 etc/dev-cert/localhost-dev-key.pem
+
+# Olay şema anlık görüntüsü ve altın örnek adayları (inceleyip kabul edilir)
+*.received.*

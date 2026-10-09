@@ -159,8 +159,9 @@ Olay gövdesi EF satır biçimidir (ADR 0012); ayrı sözleşme DTO projesi yaz�
   kırar ve bilinçli onay ister.
 - **Altın örnekler:** her sözleşme sürümünden gerçek bir payload saklanır. Bulutun bunları bugün
   yükseltip yansıtabildiği test edilir.
-- **Destek penceresi:** bulut son 3 kutu sürümünün olaylarını kabul eder. Daha eskisi geçici
-  retle bekler ve kanal sağlığında görünür.
+- **Destek penceresi:** bulut her olay tipi için son 3 şema sürümünü kabul eder. Daha eskisi geçici
+  retle bekler ve kanal sağlığında görünür. Pencere kutu yazılım sürümüyle değil şema sürümüyle
+  ölçülür: biçimi değiştirmeyen kutu sürümleri pencereyi doldurmaz.
 
 ### F3 — Kutu tarafı yakalama
 
