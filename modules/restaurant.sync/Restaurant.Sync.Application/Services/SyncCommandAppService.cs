@@ -175,15 +175,15 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
         using var terminal = _services.GetRequiredService<ICurrentTerminal>().Change(input.TerminalId, null);
         using var authority = _services.GetRequiredService<IWriteAuthorityContext>().Change(
             WriteAuthority.Branch(input.OrganizationUnitId, payload.ExpectedOwnershipVersion));
-        using var replay = _services.GetRequiredService<IReplayContext>().Change(
-            new ReplayOperation(input.CommandId, input.AggregateId, input.OccurredAt, payload.SourceResult, payload.Attachments));
-        if (input.AggregateType == "Order")
-            await _services.GetRequiredService<ReplayCatalogGuard>().EnsureCompatibleAsync(input.CatalogVersion, input.OccurredAt);
         var previous = await (await repository.GetQueryableAsync())
             .Where(x => x.TenantId == input.TenantId && x.OrganizationUnitId == input.OrganizationUnitId &&
                 x.AggregateId == input.AggregateId && x.Applied).OrderByDescending(x => x.Seq).FirstOrDefaultAsync();
         var map = previous?.LineIdMapJson == null ? new Dictionary<int, int>() :
             JsonSerializer.Deserialize<Dictionary<int, int>>(previous.LineIdMapJson)!;
+        using var replay = _services.GetRequiredService<IReplayContext>().Change(
+            new ReplayOperation(input.CommandId, input.AggregateId, input.OccurredAt, payload.SourceResult, payload.Attachments, map));
+        if (input.AggregateType == "Order")
+            await _services.GetRequiredService<ReplayCatalogGuard>().EnsureCompatibleAsync(input.OccurredAt);
         var result = await _registry.ExecuteAsync(_services, input, payload, map);
         map = SyncReplayRegistry.ValidateResult(payload.SourceResult, result, map);
         await ReleaseOwnershipAsync(input, payload.ExpectedOwnershipVersion);
@@ -289,6 +289,10 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
                 exception.RecordAttempt(Clock.Now);
                 await exceptions.UpdateAsync(exception, autoSave: true);
             }
+            else
+            {
+                await exceptions.InsertAsync(new Entities.SyncException(GuidGenerator.Create(), existing), autoSave: true);
+            }
             await uow.CompleteAsync();
             return Reject(code);
         }
@@ -304,13 +308,6 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             .InsertAsync(new Entities.SyncException(GuidGenerator.Create(), inbox), autoSave: true);
         await uow.CompleteAsync();
         return Reject(code);
-    }
-
-    private async Task<SubmitSyncCommandResultDto?> FindExistingAsync(IRepository<SyncCommandInbox, Guid> repository,
-        SubmitSyncCommandDto input, string hash)
-    {
-        var existing = await FindInboxAsync(repository, input);
-        return existing == null ? null : ToResult(existing, hash);
     }
 
     private async Task<SyncCommandInbox?> FindInboxAsync(IRepository<SyncCommandInbox, Guid> repository,
@@ -334,9 +331,13 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
     private async Task<SubmitSyncCommandResultDto?> ReadExistingAsync(SubmitSyncCommandDto input, string hash)
     {
         using var uow = _uows.Begin(requiresNew: true, isTransactional: false);
-        var result = await FindExistingAsync(_services.GetRequiredService<IRepository<SyncCommandInbox, Guid>>(), input, hash);
+        var existing = await FindInboxAsync(_services.GetRequiredService<IRepository<SyncCommandInbox, Guid>>(), input);
         await uow.CompleteAsync();
-        return result;
+        // Sonucu ve hatası olmayan aynı teslim, eşzamanlı bir sonucun değil bu denemenin yarım
+        // kalmış yazımıdır; hata kaydı yoluna gider.
+        if (existing == null || (existing.EnvelopeHash == hash && !existing.Applied && existing.ErrorCode == null))
+            return null;
+        return ToResult(existing, hash);
     }
 
     private static async Task<SyncCommandInbox?> LastAsync(IRepository<SyncCommandInbox, Guid> repository, SubmitSyncCommandDto input)
@@ -351,7 +352,17 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             input.CatalogVersion, input.ActorUserId, input.TerminalId, input.CausationCommandId
         }));
 
-    private static SubmitSyncCommandResultDto Reject(string error, bool permanent = true)
+    /// <summary>
+    /// Bulutun kendi hatası ve tanımadığı komut geçicidir: kuyruk şube genelinde sıralı olduğu için
+    /// kalıcı ret, sebep kalksa bile şubenin bütün senkronunu insan müdahalesine kadar durdurur.
+    /// </summary>
+    private static readonly HashSet<string> TransientErrors =
+        [SyncErrorCodes.ReplayExecutionFailed, SyncErrorCodes.ReplayUnsupportedCommand];
+
+    private static SubmitSyncCommandResultDto Reject(string error)
+        => Reject(error, permanent: !TransientErrors.Contains(error));
+
+    private static SubmitSyncCommandResultDto Reject(string error, bool permanent)
         => new() { Error = error, IsPermanentFailure = permanent };
 
     private static bool IsValidPayload(SyncInvocationPayload payload)

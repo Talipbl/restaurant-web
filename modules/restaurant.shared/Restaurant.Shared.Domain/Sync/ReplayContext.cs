@@ -11,8 +11,12 @@ namespace Restaurant.Shared.Sync;
 /// Kutunun komut çalışırken eklediği, komut sonucunda olmayan veriler (ör. satır eklerken dondurulan
 /// tüketim planı). Eski kutudan gelen komutta <c>null</c>.
 /// </param>
+/// <param name="LineMap">
+/// Kutunun sipariş satırı kimliğinden buluttaki satır kimliğine, bu siparişin önceki komutlarında
+/// eşleşmiş satırlar. Kaynak sonuçta haritada olmayan satır bu komutun eklediği satırdır.
+/// </param>
 public sealed record ReplayOperation(Guid CommandId, Guid AggregateId, DateTime OccurredAt, JsonElement SourceResult,
-    IReadOnlyDictionary<string, JsonElement>? Attachments = null);
+    IReadOnlyDictionary<string, JsonElement>? Attachments = null, IReadOnlyDictionary<int, int>? LineMap = null);
 
 public interface IReplayContext
 {

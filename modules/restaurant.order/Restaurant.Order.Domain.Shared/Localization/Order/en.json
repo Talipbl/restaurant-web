@@ -184,6 +184,8 @@
     "Order:MultipleOptionsSelectedForSingleSelectGroup": "Only one option can be selected from a single-select group.",
     "Order:DuplicateModifierOptionSelected": "The same modifier option cannot be selected more than once on a line.",
     "Order:ProductNotAvailableOnActiveMenu": "This product is not available on any active menu right now.",
+    "Order:ReplaySourceLineMismatch": "The branch box sale record does not match the command; the line could not be added.",
+    "Order:ReplayCatalogItemNotFound": "The product or option in the sale was not found for this tenant.",
 
     "Modifiers": "Modifiers",
     "ModifierCharge": "Modifier Charge",

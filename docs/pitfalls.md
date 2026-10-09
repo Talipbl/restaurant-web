@@ -255,6 +255,15 @@
   satış buluta hiç giremez. Testler göstermez, iki taraf da aynı derlemeyi kullanır. Hesabı
   değiştiren düzeltmeden önce "bu davranışı tetikleyen veri sahada var mı?" diye sor; varsa
   `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle.
+- **Replay'de sipariş satırının donmuş değerleri kutunun sonucundan gelir.** Bulut satırı eklerken
+  fiyatı, KDV oranını, maliyeti, seçenekleri ve kampanya indirimini kaynak sonuçtan okur
+  (`ReplaySourceLines`, `OrderManager.AddLineAsync`, `RecalculateCampaignDiscountsAsync`).
+  Satıra yeni bir donmuş alan eklersen onu da kaynak sonuçtan oku; okumazsan bulut alanı güncel
+  katalogdan hesaplar ve kesintideki her değişiklik o satışı kalıcı `ResultMismatch` ile reddettirir.
+  Replay dalına satış uygunluğu kontrolü (menü, şube satış durumu, seçenek kuralı) eklemek de aynı
+  sonucu verir. Testleri hata yolunda yazarken unutma: test host'u transaction açmaz, beklenmeyen
+  hatada geri alınması gereken gelen kutu satırı kalır; hatayı gelen kutu satırı tamamlanmadan önce
+  (domain yürütmesinde) üret.
 - **`[SyncCommand]`'da "kimliği sonuçtan al" ≠ "oluşturma komutu".** Descriptor, oluşturma
   komutuna `expectedOwnershipVersion: 0`, diğerlerine güncel sürümü yazar. Kimlik argümanı almayan
   bir mutasyon (`CloseBusinessDay`) `AggregateIdFromResult = true` taşır ama oluşturma değildir;

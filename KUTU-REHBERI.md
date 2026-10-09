@@ -878,6 +878,16 @@ Geçici red: bekle, tekrar dene
 Kalıcı red: dead-letter; kuyruk görünür biçimde durur
 ```
 
+**Hangi ret geçici?** Bulutun kendi hatası (beklenmeyen hata, veritabanı yazma hatası) ve bulutun
+tanımadığı komut adı ya da sürümü (kutu buluttan önce güncellendiyse) geçici rettir: kutu 15
+saniyeden başlayıp en çok 15 dakikaya çıkan aralıklarla yeniden dener; hata kalkınca komut
+uygulanır. Aynı komut 12 kez geçici ret alırsa kutu onu dead-letter'a alır ve 15 dakikada bir
+denemeye devam eder. İş kuralı retleri, yetki retleri ve çözülemeyen içerik kalıcıdır. Her ret
+bulutta senkron hata kaydı (`SyncException`) açar; deneme sayısı her retle artar, komut
+uygulanınca kayıt kendiliğinden kapanır. Kalıcı nitelikte olup iş kuralı olarak işaretlenmemiş
+bir hata (ör. komutun bağlı olduğu kaydın bulutta bulunmaması) bu yüzden düzelene kadar yeniden
+denenir: takılı şube senkron hata kaydından bulunur.
+
 Sınıflar:
 
 - **İşaretleme:** Buluta gitmesi gereken her AppService metodu `[SyncCommand]` özniteliği taşır
@@ -896,6 +906,15 @@ Sınıflar:
 
 Replay sırasında "fiziksel" etkiler (yazıcı çıktısı, ödeme cihazı) bastırılır. Olgusal etkiler
 (stok düşümü, muhasebe) korunur.
+
+**Satır değerlerini kutu verir.** Bulut kutuda yapılmış satışı kendi güncel kataloğuyla yeniden
+fiyatlamaz: satırın fiyatı, KDV oranı, maliyeti, seçenek adı ve ek ücreti ile kampanya indirimi
+kutunun komut sonucundan alınır. Satış uygunluğu (ürün etkin menüde mi, şubede satışa açık mı,
+seçenek kuralları) replay'de yeniden sorgulanmaz; kesintide silinmiş ürün ve seçenek kabul edilir.
+Kiracıda hiç olmayan ürün ya da seçenek kalıcı reddedilir. Katalog değişikliği replay'i
+reddettirmez; replay koruması (`ReplayCatalogGuard`) yalnız aşağıdaki reçete kuralını uygular.
+Bulutta doğrudan açılan siparişte fiyat, KDV, maliyet, kampanya ve satış uygunluğu bugünkü gibi
+buluttan çözülür.
 
 **Stok kararını kutu verir** (ADR 0010, spec 0003). Satış, üretim, manuel satış/fire hareketi,
 transfer gönderimi ve tedarikçi iadesi kutuda eksi stok ayarına göre kabul ya da reddedilir. Bulut
