@@ -90,7 +90,7 @@ namespace Restaurant.Sync.Application.Services
             // yapılandırma üretmenin anlamı yok ve sırrı doğrulamak da gerekmez.
             if (!ProtocolRange.Accepts(input.ProtocolVersion))
             {
-                return NotAccepted(isRevoked: false);
+                return NotAccepted(isRevoked: false, ProtocolRange.Current);
             }
 
             // Kutu isteği hiçbir şube bağlamı taşımaz; kaydı bulmak için şube filtresi kapatılır.
@@ -100,19 +100,19 @@ namespace Restaurant.Sync.Application.Services
 
                 if (box == null)
                 {
-                    return NotAccepted(isRevoked: false);
+                    return NotAccepted(isRevoked: false, input.ProtocolVersion);
                 }
 
                 if (box.Status == BranchBoxStatus.Revoked)
                 {
-                    return NotAccepted(isRevoked: true);
+                    return NotAccepted(isRevoked: true, input.ProtocolVersion);
                 }
 
                 // Seviye Active (varsayılan): bu kanal AKTİF kutunun sorunudur. Aktivasyondan
                 // önceki yapılandırma başlangıç paketiyle iner.
                 if (!await _boxManager.ValidateCredentialAsync(input.BoxId, input.Credential))
                 {
-                    return NotAccepted(isRevoked: false);
+                    return NotAccepted(isRevoked: false, input.ProtocolVersion);
                 }
 
                 // Kiracı kutunun KAYDINDAN gelir; istekte taşınsaydı çalınmış bir sır başka
@@ -253,18 +253,18 @@ namespace Restaurant.Sync.Application.Services
         }
 
         /// <summary>
-        /// Reddedilen istek. <see cref="ConfigurationSnapshotDto.ProtocolVersion"/> daima
-        /// BULUTUN sürümüdür: sözleşme uyuşmazlığında kutu kendi sürümüyle karşılaştırıp
-        /// "ben eskiyim" sonucunu çıkarabilmeli, bunu "tanınmıyorum"dan ayırabilmelidir.
+        /// Reddedilen istek. Aralık dışı retde <see cref="ConfigurationSnapshotDto.ProtocolVersion"/>
+        /// BULUTUN sürümüdür: kutu kendi sürümüyle karşılaştırıp "ben eskiyim" sonucunu çıkarabilmeli.
+        /// Diğer retlerde kutunun kendi sürümüdür; kutu "tanınmıyorum"u sürüm uyuşmazlığı sanmaz.
         /// </summary>
-        private ConfigurationSnapshotDto NotAccepted(bool isRevoked)
+        private ConfigurationSnapshotDto NotAccepted(bool isRevoked, int protocolVersion)
         {
             return new ConfigurationSnapshotDto
             {
                 Accepted = false,
                 IsRevoked = isRevoked,
                 IsEnabled = false,
-                ProtocolVersion = ProtocolRange.Current,
+                ProtocolVersion = protocolVersion,
                 ServerTime = Clock.Now,
                 Version = default,
                 IsUnchanged = false,

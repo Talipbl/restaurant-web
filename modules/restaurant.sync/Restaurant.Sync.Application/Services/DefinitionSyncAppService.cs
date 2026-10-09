@@ -65,7 +65,7 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
     {
         if (!ProtocolRange.Accepts(input.ProtocolVersion))
         {
-            return NotAccepted(false);
+            return NotAccepted(false, ProtocolRange.Current);
         }
 
         using (_dataFilter.Disable<IMultiOrganizationUnit>())
@@ -74,17 +74,17 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
 
             if (box == null)
             {
-                return NotAccepted(false);
+                return NotAccepted(false, input.ProtocolVersion);
             }
 
             if (box.Status == BranchBoxStatus.Revoked)
             {
-                return NotAccepted(true);
+                return NotAccepted(true, input.ProtocolVersion);
             }
 
             if (!await _boxManager.ValidateCredentialAsync(input.BoxId, input.Credential))
             {
-                return NotAccepted(false);
+                return NotAccepted(false, input.ProtocolVersion);
             }
 
             using (_currentTenant.Change(box.TenantId))
@@ -183,13 +183,14 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         return response;
     }
 
-    // Reddedilen yanıt bulutun sürümünü bildirir: kutu bunu kendi sürümüyle karşılaştırıp
-    // "kutu güncellenmeli" ile "bulut eski" durumlarını ayırır.
-    private DefinitionSyncBatchDto NotAccepted(bool isRevoked) => new()
+    // Aralık dışı retde bulutun sürümü döner: kutu bunu kendi sürümüyle karşılaştırıp "kutu güncellenmeli"
+    // ile "bulut eski" durumlarını ayırır. Diğer retlerde kutunun kendi sürümü döner; kutu bunu sürüm
+    // uyuşmazlığı saymaz.
+    private DefinitionSyncBatchDto NotAccepted(bool isRevoked, int protocolVersion) => new()
     {
         Accepted = false,
         IsRevoked = isRevoked,
-        ProtocolVersion = ProtocolRange.Current,
+        ProtocolVersion = protocolVersion,
         ServerTime = Clock.Now
     };
 }

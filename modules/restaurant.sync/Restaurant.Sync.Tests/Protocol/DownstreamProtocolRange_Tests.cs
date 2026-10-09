@@ -337,6 +337,41 @@ public class DownstreamProtocolRange_Tests : SyncIntegrationTestBase
         snapshot.Hash.ShouldBe(ConfigurationSnapshotHasher.Compute(snapshot, BoxVersion));
         snapshot.Hash.ShouldNotBe(ConfigurationSnapshotHasher.Compute(snapshot, protocolVersion: 2));
     }
+    /// <summary>
+    /// Aralıktaki kutu yalnız kimlik doğrulamasında reddedilirse "kutu güncellenmeli" almaz: bulut bu
+    /// retlerde kendi sürümünü değil kutununkini döner.
+    /// </summary>
+    [Fact]
+    public async Task Araliktaki_kutu_kimlik_retinde_kutu_guncellenmeli_almaz()
+    {
+        SetCloudRange(SyncProtocolChannel.Definition, current: 2, minSupported: 1);
+        SetCloudRange(SyncProtocolChannel.Configuration, current: 2, minSupported: 1);
+        SetCloudRange(SyncProtocolChannel.BranchCommand, current: 2, minSupported: 1);
+        var (boxId, _) = await ProvisionBoxAsync();
+        await EnableAsync(SyncSettings.DefinitionSyncEnabled);
+        await EnableAsync(SyncSettings.ConfigurationSyncEnabled);
+        await EnableAsync(SyncSettings.InventoryCommandRoutingEnabled);
+        var scopeFactory = GetRequiredService<IServiceScopeFactory>();
+        const string wrongCredential = "yanlis-sir";
+        _definitionClient.ForwardTo(new CloudBridgeDefinitionSyncClient(scopeFactory, boxId, wrongCredential));
+        _configurationClient.ForwardTo(new CloudBridgeConfigurationSyncClient(scopeFactory, boxId, wrongCredential));
+
+        var definition = await GetRequiredService<DefinitionSyncService>().RunOnceAsync();
+        var configuration = await GetRequiredService<ConfigurationSyncService>().RunOnceAsync();
+        await PullCommandsAsync(new CloudBridgeBranchCommandClient(scopeFactory, boxId, wrongCredential));
+        var unknownBox = await GetRequiredService<IDefinitionSyncAppService>().GetDefinitionsAsync(
+            DefinitionRequest(Guid.NewGuid(), wrongCredential, BoxVersion));
+
+        definition.IsSuccess.ShouldBeFalse();
+        definition.IsBoxOutdated.ShouldBeFalse();
+        configuration.IsSuccess.ShouldBeFalse();
+        configuration.IsBoxOutdated.ShouldBeFalse();
+        _channelStatus.Get(BranchBoxChannel.Definitions).IsBoxOutdated.ShouldBeFalse();
+        _channelStatus.Get(BranchBoxChannel.Configuration).IsBoxOutdated.ShouldBeFalse();
+        _channelStatus.Get(BranchBoxChannel.StockCommands).IsBoxOutdated.ShouldBeFalse();
+        unknownBox.Accepted.ShouldBeFalse();
+        unknownBox.ProtocolVersion.ShouldBe(BoxVersion);
+    }
 
     private void SetCloudRange(string channel, int current, int minSupported) =>
         GetRequiredService<IOptions<SyncProtocolOptions>>().Value.Channels[channel] =

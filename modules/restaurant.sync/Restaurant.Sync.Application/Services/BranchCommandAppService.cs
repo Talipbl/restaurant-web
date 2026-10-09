@@ -167,13 +167,13 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
     public async Task<BranchCommandEnvelopeDto> PullAsync(PullBranchCommandDto input)
     {
         if (!ProtocolRange.Accepts(input.ProtocolVersion))
-            return RejectedEnvelope();
+            return RejectedEnvelope(ProtocolRange.Current);
 
         var box = await AuthenticateBoxAsync(input.BoxId, input.Credential);
         if (box == null)
-            return RejectedEnvelope();
+            return RejectedEnvelope(input.ProtocolVersion);
         if (box.Status == BranchBoxStatus.Revoked)
-            return RejectedEnvelope(isRevoked: true);
+            return RejectedEnvelope(input.ProtocolVersion, isRevoked: true);
 
         using (CurrentTenant.Change(box.TenantId))
         using (_dataFilter.Disable<IMultiOrganizationUnit>())
@@ -240,13 +240,14 @@ public class BranchCommandAppService : AppService, IBranchCommandAppService
         }
     }
 
-    // Reddedilen zarf bulutun sürümünü bildirir: kutu bunu kendi sürümüyle karşılaştırıp
-    // "kutu güncellenmeli" ile "bulut eski" durumlarını ayırır.
-    private BranchCommandEnvelopeDto RejectedEnvelope(bool isRevoked = false) => new()
+    // Aralık dışı retde bulutun sürümü döner: kutu bunu kendi sürümüyle karşılaştırıp "kutu güncellenmeli"
+    // ile "bulut eski" durumlarını ayırır. Diğer retlerde kutunun kendi sürümü döner; kutu bunu sürüm
+    // uyuşmazlığı saymaz.
+    private BranchCommandEnvelopeDto RejectedEnvelope(int protocolVersion, bool isRevoked = false) => new()
     {
         Accepted = false,
         IsRevoked = isRevoked,
-        ProtocolVersion = ProtocolRange.Current
+        ProtocolVersion = protocolVersion
     };
 
     // Zarf kutunun sürümüyle verilir: kutu zarfın sürümünü kendi sürümüyle eşitlik kontrolünden geçirir.
