@@ -136,6 +136,42 @@ public class SyncEventEnvelope_Tests
     }
 
     [Fact]
+    public void An_event_whose_envelope_is_null_on_the_wire_should_be_a_permanent_reject()
+    {
+        var @event = SyncEventTestKit.Event(SyncEventTestKit.FullBody());
+        @event.Envelope = null!;
+
+        var decision = SyncEventTestKit.Reader().Read(@event, SyncEventTestKit.Model());
+
+        decision.Outcome.ShouldBe(SyncEventReadOutcome.PermanentReject);
+        decision.ReasonCode.ShouldBe(SyncErrorCodes.EventEnvelopeInvalid);
+        decision.InvalidEnvelopeFields.ShouldBe(new[] { nameof(SyncEvent.Envelope) });
+    }
+
+    public static TheoryData<string> NullBodyParts => new() { "Body", "Values", "Owned", "OwnedList", "OwnedChild" };
+
+    [Theory]
+    [MemberData(nameof(NullBodyParts))]
+    public void An_event_with_a_null_body_part_should_be_a_permanent_reject(string part)
+    {
+        var @event = SyncEventTestKit.Event(SyncEventTestKit.FullBody());
+
+        switch (part)
+        {
+            case "Body": @event.Body = null!; break;
+            case "Values": @event.Body.Values = null!; break;
+            case "Owned": @event.Body.Owned = null!; break;
+            case "OwnedList": @event.Body.Owned["Items"] = null!; break;
+            case "OwnedChild": @event.Body.Owned["Items"][1] = null!; break;
+        }
+
+        var decision = SyncEventTestKit.Reader().Read(@event, SyncEventTestKit.Model());
+
+        decision.Outcome.ShouldBe(SyncEventReadOutcome.PermanentReject);
+        decision.ReasonCode.ShouldBe(SyncErrorCodes.EventPayloadHashMismatch);
+    }
+
+    [Fact]
     public void An_event_with_reordered_body_fields_should_still_match_its_hash()
     {
         var @event = SyncEventTestKit.Event(SyncEventTestKit.FullBody());

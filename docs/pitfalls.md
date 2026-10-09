@@ -324,10 +324,13 @@
   istediyse kısayolu atla. Test, isteğin imleçsiz gittiğine değil verinin yazıldığına bakmalı:
   kutudaki veriyi aynı özet/sırada bozup tam eşitlemenin geri getirdiğini doğrula.
 - **Yukarı akan aggregate'in alan adı ya da tipi değişince şema testi kırılır; dosyayı yenilemek yetmez.**
-  `SyncEventSchemaSnapshot_Tests` şekil farkını alan adıyla söyler. Eklenen alan için anlık görüntüyü
-  yenilemek yeter (okuma kararı eksik alanı varsayılan ya da `null` ile doldurur). Adı ya da tipi
-  değişen alan için eski kutudan gelen olay bozulur: şema sürümünü artırıp yükseltici yazın ve yeni
-  sürümün altın örneğini ekleyin (`modules/restaurant.sync/SYNC-EVENTS.md`).
+  `SyncEventSchemaSnapshot_Tests` şekil farkını alan adıyla söyler. Eklenen alan boş olabiliyorsa ya da
+  `HasSyncDefault` ile işaretliyse anlık görüntüyü yenilemek yeter (okuma kararı eksik alanı `null` ya da
+  varsayılanla doldurur). Boş olamayan ve işaretsiz bir alan eklenirse güncellenmemiş kutuların o
+  tipteki bütün olayları bekletilir. Yeni bir owned navigasyon eski kutudan hiç gelmez ve işaret
+  alamaz; olaylar yine bekletilir: şema sürümünü artırıp boş navigasyonu ekleyen bir yükseltici yazın.
+  Adı ya da tipi değişen alan için de eski kutudan gelen olay bozulur: sürümü artırıp yükseltici yazın
+  ve yeni sürümün altın örneğini ekleyin (`modules/restaurant.sync/SYNC-EVENTS.md`).
 
 ## Alan mantığı
 

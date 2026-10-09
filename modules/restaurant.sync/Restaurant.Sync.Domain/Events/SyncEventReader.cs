@@ -34,10 +34,16 @@ public class SyncEventReader : ISingletonDependency
     public SyncEventRegistration? FindRegistration(string? eventType)
         => eventType != null && _options.EventTypes.TryGetValue(eventType, out var registration) ? registration : null;
 
+    /// <param name="event">Telden çözülmüş olay; zarfı ya da gövdesi <c>null</c> gelebilir.</param>
     /// <param name="model">Olay tipinin aggregate'ini tanıyan EF modeli.</param>
     public SyncEventReadDecision Read(SyncEvent @event, IModel model)
     {
         var envelope = @event.Envelope;
+
+        if (envelope == null)
+        {
+            return SyncEventReadDecision.Permanent(SyncErrorCodes.EventEnvelopeInvalid, [nameof(SyncEvent.Envelope)]);
+        }
 
         var emptyFields = envelope.FindEmptyFields();
 
@@ -46,7 +52,9 @@ public class SyncEventReader : ISingletonDependency
             return SyncEventReadDecision.Permanent(SyncErrorCodes.EventEnvelopeInvalid, emptyFields);
         }
 
-        if (!string.Equals(SyncEventPayloadHasher.Compute(@event.Body), envelope.PayloadHash, StringComparison.OrdinalIgnoreCase))
+        // Telde null gelen gövde ya da gövde parçası özetlenemez; istisna çağırana geçici hata gibi görünürdü.
+        if (!IsWellFormed(@event.Body)
+            || !string.Equals(SyncEventPayloadHasher.Compute(@event.Body), envelope.PayloadHash, StringComparison.OrdinalIgnoreCase))
         {
             return SyncEventReadDecision.Permanent(SyncErrorCodes.EventPayloadHashMismatch);
         }
@@ -157,6 +165,10 @@ public class SyncEventReader : ISingletonDependency
             }
         }
     }
+
+    private static bool IsWellFormed(BootstrapRow? row)
+        => row is { Values: not null, Owned: not null }
+           && row.Owned.Values.All(children => children != null && children.All(IsWellFormed));
 
     /// <summary>Gövdenin kopyası: okuma, çağıranın elindeki olayı değiştirmez.</summary>
     internal static BootstrapRow Clone(BootstrapRow row)

@@ -79,12 +79,16 @@ DbContext eklenirse convention'ı orada da kaydedin; kaydedilmezse işaret snaps
 2. Değer, eski kutu bu alanı hiç göndermediğinde doğru olan değerdir. Emin değilseniz işaret koymayın:
    boş olamayan alan bu durumda bekletilir ve yanlış veri üretmez.
 3. Şema anlık görüntüsü `syncDefault=` satırı için kırılır. Aşağıdaki "şema testi kırılınca" adımlarını izleyin.
-4. Yükseltici yazmayın: yeni alan için yükseltici gerekmez.
+4. Yükseltici yazmayın: yeni alan için yükseltici gerekmez. Bu yalnız skaler alan içindir; yeni bir owned
+   navigasyon işaret alamaz ve eski kutudan hiç gelmez, olay bekletilir. Onun için aşağıdaki tarifle
+   sürümü artırıp boş navigasyonu (`Owned[ad] = []`) ekleyen bir yükseltici yazın.
 
-### Yükseltici yazmak (alanın adı, tipi ya da anlamı değişti)
+### Yükseltici yazmak (alanın adı, tipi ya da anlamı değişti; owned navigasyon eklendi)
 
-1. Olay tipinin şema sürümünü artırın: `SyncDomainModule`'de kayıt `AddEventType(tip, aggregate, N+1)` olur
-   ya da `SyncEventTypes` kaydına sürüm verilir.
+1. Olay tipinin şema sürümünü artırın: `SyncDomainModule.ConfigureServices`'te `SyncEventTypes.Aggregates`
+   döngüsünden **sonra** `options.AddEventType(tip, aggregate, N+1)` ile tipi yeniden kaydedin; aynı ad
+   önceki kaydın üzerine yazar. `SyncEventSchemaSnapshot_Tests` her tipin sürümünü 1 bekler
+   (`CurrentVersion.ShouldBe(1)`); bu doğrulamayı o tip için N+1 olacak biçimde güncelleyin.
 2. `ISyncEventUpcaster` uygulayan bir sınıf yazın: `EventType`, `FromVersion = N` ve `Upcast(BootstrapRow)`.
    `Upcast` gövdenin kopyasını alır; adı değişen alan için yeni adla değeri yazıp eskisini silin.
 3. Yükseltici sınıfını `SyncEventOptions.AddUpcaster` ile kaydedin.
@@ -100,8 +104,11 @@ DbContext eklenirse convention'ı orada da kaydedin; kaydedilmezse işaret snaps
    bugünkü şekli `Events/SyncEventSchema.received.txt` dosyasına yazar.
 2. Fark kasıtlıysa dosyayı inceleyin, içeriğini `Events/SyncEventSchema.snapshot.txt` üzerine yazın (ilk
    satırdaki `#` açıklamasını koruyun) ve `*.received.txt` dosyasını silin.
-3. Alanın **adı ya da tipi** değiştiyse dosyayı yenilemek yetmez: bu, eski kutudan gelen olayı bozar.
-   Yükseltici yazın ve yeni sürümün altın örneğini ekleyin.
+3. Dosyayı yenilemek yalnız eklenen alan boş olabiliyorsa ya da işaretliyse yeter. Boş olamayan ve
+   işaretsiz bir alan eklendiyse, güncellenmemiş kutuların o tipteki bütün olayları bekletilir: ya
+   `HasSyncDefault` koyun ya da bunu bilerek kabul edin. Yeni bir **owned navigasyon** eklendiyse, ya da
+   alanın **adı veya tipi** değiştiyse dosyayı yenilemek yetmez: yükseltici yazın ve yeni sürümün altın
+   örneğini ekleyin.
 4. Altın örnek yoksa `SyncEventGoldenSamples_Tests` kırılır ve adayı `Events/Golden/<Tip>.v<N>.received.json`
    olarak yazar. Adayı inceleyin, `.received` uzantısını silerek kabul edin. Aday EF metadata'sından
    üretilir: her alan için varsayılan olmayan bir değer, her owned koleksiyonda bir çocuk.
