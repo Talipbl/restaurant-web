@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 
 namespace Restaurant.Inventory.Entities
@@ -20,7 +21,7 @@ namespace Restaurant.Inventory.Entities
         /// </summary>
         public static Guid Create(Guid ingredientId, string? batchNumber, DateTime? expirationDate)
         {
-            var text = $"{batchNumber ?? string.Empty}\n{expirationDate?.ToString("yyyyMMdd") ?? string.Empty}";
+            var text = $"{batchNumber ?? string.Empty}\n{expirationDate?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? string.Empty}";
             var textBytes = Encoding.UTF8.GetBytes(text);
             var name = new byte[16 + textBytes.Length];
             ingredientId.TryWriteBytes(name.AsSpan(0, 16), bigEndian: true, out _);

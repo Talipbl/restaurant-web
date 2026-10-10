@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Inventory;
@@ -362,6 +363,25 @@ public class InventoryManager_StockBatch_Tests : InventoryIntegrationTestBase
         StockBatchId.Create(ingredientId, "LOT", day).ShouldNotBe(StockBatchId.Create(ingredientId, "LOT", day.AddDays(1)));
         StockBatchId.Create(ingredientId, "LOT", day).ShouldNotBe(StockBatchId.Create(ingredientId, "LOT-2", day));
         StockBatchId.Create(ingredientId, null, null).ShouldNotBe(StockBatchId.Create(Guid.NewGuid(), null, null));
+    }
+
+    [Fact]
+    public void Should_Give_Same_Batch_Id_When_Thread_Culture_Uses_Another_Calendar()
+    {
+        var ingredientId = Guid.NewGuid();
+        var day = new DateTime(2026, 10, 20);
+        var expected = StockBatchId.Create(ingredientId, "LOT", day);
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("th-TH");
+
+            StockBatchId.Create(ingredientId, "LOT", day).ShouldBe(expected);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]
