@@ -8,8 +8,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Shared.Sync;
 
 /// <param name="Attachments">
-/// Kutunun komut çalışırken eklediği, komut sonucunda olmayan veriler (ör. satır eklerken dondurulan
-/// tüketim planı). Eski kutudan gelen komutta <c>null</c>.
+/// Kutunun komut çalışırken eklediği, komut sonucunda olmayan veriler. Eski kutudan gelen komutta <c>null</c>.
 /// </param>
 public sealed record ReplayOperation(Guid CommandId, Guid AggregateId, DateTime OccurredAt, JsonElement SourceResult,
     IReadOnlyDictionary<string, JsonElement>? Attachments = null);
