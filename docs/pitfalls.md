@@ -364,6 +364,16 @@
   alamaz; olaylar yine bekletilir: şema sürümünü artırıp boş navigasyonu ekleyen bir yükseltici yazın.
   Adı ya da tipi değişen alan için de eski kutudan gelen olay bozulur: sürümü artırıp yükseltici yazın
   ve yeni sürümün altın örneğini ekleyin (`modules/restaurant.sync/SYNC-EVENTS.md`).
+- **İki tarafta ayrı ayrı oluşan kaydın kimliği rastgele olursa ona bağlı hareket öbür tarafta yazılamaz.**
+  Stok partisi kutuda partisiz tüketimde, bulutta mal kabul replay'inde ayrı oluşuyordu (`GuidGenerator`);
+  kutudan gelen stok hareketinin `BatchId`'si bulutta hiçbir partiyi göstermiyordu ve SQL Server hareketi
+  yabancı anahtarla reddediyordu. Kimlik iki tarafta aynı kuraldan türetilmeli (`StockBatchId`,
+  `IngredientStockCardId`). **İkinci yüzü:** projeksiyon hareketi bağlama ekledikten sonra çağrılan domain
+  metodu `autoSave: true` ile kaydederse (ör. stok kartını açan `CreateOrRestoreIngredientAsync`) hareket,
+  partisi bağlama eklenmeden kaydedilir. Bağlı kayıtları önce bağlama ekle, kaydı tetikleyen çağrıyı sonra
+  yap (`InventoryManager.ApplyBranchStockTransactionAsync`). Sync test host'u çalışma zamanında yabancı
+  anahtarı zorladı (yalnız şemayı kuran bağlantı `foreign_keys = OFF` açıyor); bu hata orada kırmızı
+  testle göründü, gerçek SQL Server'da ayrıca gözlendi.
 
 ## Alan mantığı
 

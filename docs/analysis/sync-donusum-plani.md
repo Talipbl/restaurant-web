@@ -206,14 +206,16 @@ Olay gövdesi EF satır biçimidir (ADR 0012); ayrı sözleşme DTO projesi yaz�
 
 ### F5 — Siparişi taşı (en büyük getiri)
 
-- Sipariş + satır + ödeme + indirim tek bir `OrderState` anlık görüntüsü olarak yukarı akar.
-  Tüketim planı ve stok tüketimi aynı transaction'da stok olayı olarak akar.
-- **Gölge modu:** kutu bir süre hem eski komutu hem yeni olayı yazar. Bulut komutu replay eder
-  (gerçek yazım); olayı kuru çalıştırmada yansıtır ve sonucu replay sonucuyla karşılaştırır. Fark
-  loglanır. Tablolar tek bir yoldan yazılır.
-- **Geçiş:** şube bazında bir ayarla. Ayar açıldığında kutu yeni siparişlerde yalnız olay yazar.
-  Outbox'ta kalan eski komutlar eski yoldan boşaltılır; iki tür bir süre aynı göndericide yaşar.
-- Bitti ölçütü: eşitlik testi yeşil. Gölge modda bir pilot şubede 7 gün boyunca sıfır fark.
+Güncelleme (2026-10-10, spec 0011 / REST-353): sistem production'da olmadığı için gölge mod, pilot
+şube ve şube bazında geçiş ayarı yapılmadı. Sipariş doğrudan yeni yola geçti, siparişin eski yolu silindi.
+
+- Sipariş (satırları ve seçenekleriyle) ve ödeme son durum olarak, satıştan doğan stok hareketleri ayrı
+  olay olarak yukarı akar. Tüketim planı kutuda kalır; stok hareketi satırı satır anahtarıyla gösterir.
+- Bulut stok hareketinin miktarını malzeme bakiyesine ve partiye uygular, tüketimi yeniden hesaplamaz.
+- Geçiş süresince kasa, iş günü ve envanter belgeleri eski yoldadır; komut ve olaylar şube başına tek
+  gönderim sırasıyla gider (`modules/restaurant.sync/SYNC-EVENTS.md`).
+- Bulut eski biçimli sipariş komutunu kalıcı retle karşılar.
+- Bitti ölçütü: eşitlik testi yeşil, VM'de uçtan uca satış ve gün sonu kutudakiyle aynı.
 
 ### F6 — Kasa ve iş günü
 
@@ -248,6 +250,9 @@ Bitti ölçütü: `ReplayContext` için yapılan arama domain ve uygulama projel
 4. **Geçişte iki yol bir arada:** kutu güncellenince eski komutlar eski yoldan boşalır, yeniler
    olay olarak gider. Söküm (F8) bütün kutuların outbox'ındaki eski komut sayısı 0 olunca yapılır;
    bu sayı kanal sağlığı raporunda görünür.
+5. **Production öncesi istisna (2026-10-10):** sistem production'da değilken bir tip doğrudan yeni yola
+   geçebilir; kutularda bekleyen eski komut boşaltılmaz, geliştirme kutuları yeniden kurulur (F5'te
+   uygulandı). Production'a çıkıldıktan sonra madde 4 geçerlidir.
 
 ## 5. Riskler
 
