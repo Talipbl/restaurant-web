@@ -256,22 +256,16 @@
   gönderilip aynalanmak zorunda (bkz. REST-297). Bir tipe delta kurmadan önce
   `IHasModificationTime`/`ISoftDelete` gerçekten var mı diye bak — varsayma.
 - **Replay sonuç karşılaştırması KOD SÜRÜMÜ farkını görmez.** `SyncReplayRegistry.ValidateResult`
-  kutunun sonucuyla bulutun yeniden hesapladığı sonucu (`totalAmount`, satır alanları,
-  `selectedModifiers`) karşılaştırıyor; `ReplayCatalogGuard` ise yalnız **katalog verisini**
-  doğruluyor. Tutarı etkileyen bir domain düzeltmesi yapıldığında kutu ile bulut farklı sürümdeyse
-  o satış `ReplayResultMismatch` ile **kalıcı** reddedilir (`Reject(permanent: true)`) — çevrimdışı
-  satış buluta hiç giremez. Testler göstermez, iki taraf da aynı derlemeyi kullanır. Hesabı
-  değiştiren düzeltmeden önce "bu davranışı tetikleyen veri sahada var mı?" diye sor; varsa
-  `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle.
-- **Replay'de sipariş satırının donmuş değerleri kutunun sonucundan gelir.** Bulut satırı eklerken
-  fiyatı, KDV oranını, maliyeti, seçenekleri ve kampanya indirimini kaynak sonuçtan okur
-  (`ReplaySourceLines`, `OrderManager.AddLineAsync`, `RecalculateCampaignDiscountsAsync`).
-  Satıra yeni bir donmuş alan eklersen onu da kaynak sonuçtan oku; okumazsan bulut alanı güncel
-  katalogdan hesaplar ve kesintideki her değişiklik o satışı kalıcı `ResultMismatch` ile reddettirir.
-  Replay dalına satış uygunluğu kontrolü (menü, şube satış durumu, seçenek kuralı) eklemek de aynı
-  sonucu verir. Testleri hata yolunda yazarken unutma: test host'u transaction açmaz, beklenmeyen
-  hatada geri alınması gereken gelen kutu satırı kalır; hatayı gelen kutu satırı tamamlanmadan önce
-  (domain yürütmesinde) üret.
+  kasa, iş günü ve envanter komutlarında kutunun sonucuyla bulutun yeniden hesapladığı sonucu
+  (`expectedCash`, `difference`, `amount`, stok hareketinin `quantity` ve `unitCost` alanları)
+  karşılaştırıyor. Tutarı etkileyen bir domain düzeltmesi yapıldığında kutu ile bulut farklı
+  sürümdeyse o işlem `ReplayResultMismatch` ile **kalıcı** reddedilir (`Reject(permanent: true)`) —
+  çevrimdışı işlem buluta hiç giremez. Testler göstermez, iki taraf da aynı derlemeyi kullanır.
+  Hesabı değiştiren düzeltmeden önce "bu davranışı tetikleyen veri sahada var mı?" diye sor; varsa
+  `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle. Sipariş ve ödeme bu
+  karşılaştırmadan geçmez: olay olarak akar, bulut kutunun satırını yazar.
+  Ret yolunu test ederken: test host'u transaction açmaz, beklenmeyen hatada geri alınması gereken
+  gelen kutu satırı kalır; hatayı gelen kutu satırı tamamlanmadan önce (domain yürütmesinde) üret.
 - **`[SyncCommand]`'da "kimliği sonuçtan al" ≠ "oluşturma komutu".** Descriptor, oluşturma
   komutuna `expectedOwnershipVersion: 0`, diğerlerine güncel sürümü yazar. Kimlik argümanı almayan
   bir mutasyon (`CloseBusinessDay`) `AggregateIdFromResult = true` taşır ama oluşturma değildir;
@@ -364,6 +358,16 @@
   alamaz; olaylar yine bekletilir: şema sürümünü artırıp boş navigasyonu ekleyen bir yükseltici yazın.
   Adı ya da tipi değişen alan için de eski kutudan gelen olay bozulur: sürümü artırıp yükseltici yazın
   ve yeni sürümün altın örneğini ekleyin (`modules/restaurant.sync/SYNC-EVENTS.md`).
+- **İki tarafta ayrı ayrı oluşan kaydın kimliği rastgele olursa ona bağlı hareket öbür tarafta yazılamaz.**
+  Stok partisi kutuda partisiz tüketimde, bulutta mal kabul replay'inde ayrı oluşuyordu (`GuidGenerator`);
+  kutudan gelen stok hareketinin `BatchId`'si bulutta hiçbir partiyi göstermiyordu ve SQL Server hareketi
+  yabancı anahtarla reddediyordu. Kimlik iki tarafta aynı kuraldan türetilmeli (`StockBatchId`,
+  `IngredientStockCardId`). **İkinci yüzü:** projeksiyon hareketi bağlama ekledikten sonra çağrılan domain
+  metodu `autoSave: true` ile kaydederse (ör. stok kartını açan `CreateOrRestoreIngredientAsync`) hareket,
+  partisi bağlama eklenmeden kaydedilir. Bağlı kayıtları önce bağlama ekle, kaydı tetikleyen çağrıyı sonra
+  yap (`InventoryManager.ApplyBranchStockTransactionAsync`). Sync test host'u çalışma zamanında yabancı
+  anahtarı zorladı (yalnız şemayı kuran bağlantı `foreign_keys = OFF` açıyor); bu hata orada kırmızı
+  testle göründü, gerçek SQL Server'da ayrıca gözlendi.
 
 ## Alan mantığı
 

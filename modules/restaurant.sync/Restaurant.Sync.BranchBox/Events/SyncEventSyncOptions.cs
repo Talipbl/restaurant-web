@@ -3,15 +3,13 @@ using System;
 namespace Restaurant.Sync.Events;
 
 /// <summary>
-/// Kutunun olay hattı: olay yakalama ve gönderim. Varsayılan kapalıdır. Kutu başına (yani şube
-/// başına) yapılandırılır; açıkken komut yolu da çalıştığı için bulutta aynı tablolara iki yol
-/// yazar, bu yüzden hat yalnız gölge modla birlikte açılır.
+/// Kutunun olay gönderimi. Açma kapama ayarı yoktur: yukarı kanalda yeni yola geçmiş tipler yalnız
+/// olayla gider, hat kapanırsa bu tiplerin verisi buluta hiç ulaşmaz. Bulut adresini ve kimliği
+/// komut yolundan alır.
 /// </summary>
 public class SyncEventSyncOptions
 {
     public const string SectionName = "BranchBox:EventSync";
-
-    public bool Enabled { get; set; }
 
     /// <summary>Geçici retten sonraki ilk bekleme; her denemede ikiye katlanır.</summary>
     public TimeSpan BaseRetryDelay { get; set; } = TimeSpan.FromSeconds(15);

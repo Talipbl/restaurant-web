@@ -56,6 +56,28 @@ yazılım sürümüyle değil şema sürümüyle ölçülür: biçimi değiştir
 ayrı olay tipidir. Hepsinin şema sürümü 1'dir. Listeye tip eklemek mevcut tiplerin sürümünü değiştirmez.
 Kayıt `SyncDomainModule`'de `SyncEventOptions` ile yapılır.
 
+### Yeni yola geçmiş tipler
+
+Kutu yalnız `SyncEventTypes.Live` listesindeki tipleri yakalar: `Order`, `Payment`, `StockTransaction`.
+Bu tiplerin komutu yoktur: sipariş servisinin 16 işlemi `[BranchOperation]` taşır, komut yazmaz.
+Listedeki öteki tipler (kasa, iş günü, envanter belgeleri) eski yoldan, komutla akar; bulut
+projektörü onları yine okuyabilir, ama kutu göndermez. Bir tip listeye girerken komut işareti de
+kaldırılır, yoksa bulutta iki yol aynı kaydı yazar.
+
+Stok hareketi yalnız eski yoldan giden bir komutun içinde yazılmamışsa yakalanır. Komut yakalayıcısı
+(`SyncCommandInterceptor`) iş birimine "eski yol komutu" işareti koyar; bu iş biriminde yazılan stok
+hareketi olay olmaz, çünkü bulutta komutun yeniden çalıştırılmasıyla oluşur. Yakalanan stok
+hareketleri sipariş işlemlerinin yan etkileridir: satış tüketimi, satır iptalinde tüketimin geri
+alınması ve firesi, satış sırasında son kullanma tarihi geçmiş partinin firesi. İşaret iş biriminin
+sonuna kadar kalır; aynı iş biriminde komuttan sonra yapılan bir sipariş işleminin stok hareketi de
+yakalanmaz. Kutuda bir istek tek bir işlem çalıştırdığı için bu sınır bugün bir hareketi kaçırmaz.
+
+Sipariş satırının stok hareketi satırı `OrderLineKey` ile gösterir (`OrderLine.LineKey`); `OrderLineId`
+yerel kimliktir. Tüketim planı (`OrderLineConsumptionPlan`) kutuda kalır, buluta gitmez.
+
+Kutuda sipariş işlemlerinin zamanı kutunun bulutla hizalı saatinden gelir: `[BranchOperation]`
+işlemlerinde de yakalayıcı `OperationTime`'ı kurar.
+
 Kutunun komut yolunda yazdığı her aggregate listede olmak zorundadır: `SyncEventRegistryCoverage_Tests`
 koddaki `[SyncCommand]` işaretlerini tarar ve aggregate tipini `SyncEventCommandMap` ile olay tipine
 eşler. Komuttaki adı olay tipinden farklı olan tip `Renamed`'de (`StockTransactionBatch`), olay olarak
@@ -75,7 +97,9 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
 - Zarf: kullanıcı ve terminal o anki bağlamdan; merkez komutuyla yapılan işlemde `CausationId` komutun
   kimliği. `StreamSeq` outbox'tan okunur (akışın en büyük sırası + 1, tekil indeksle korunur). Kutuda
   gönderilmiş olaylar silinmeye başlanırsa sayaç ayrı bir tabloya taşınmalıdır.
-- Başlangıç paketi içe aktarılırken olay yazılmaz (`BootstrapImportScope`).
+- Başlangıç paketi içe aktarılırken ve bulut projeksiyonu sırasında olay yazılmaz
+  (`BootstrapImportScope`, `SyncProjectionScope`).
+- `BranchSeq`: olay, komutlarla ortak şube sayacından (`SyncCommandSequenceGenerator`) sıra alır.
 - Aşağı kanallarda (katalog, kimlik, yapılandırma, tanım uygulayıcıları) yakalamayı kapatan bir koruma
   yoktur. Bulutun verisinin buluta olay olarak geri gitmemesi, bu kanalların yukarı akan aggregate'lerin
   hiçbirini yazmamasına dayanır. Bir aşağı kanal bu tiplerden birini yazmaya başlarsa her uygulama
@@ -94,27 +118,44 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
 - Kalıcı ret: akış durur, kendiliğinden yeniden denenmez; stok komutları kanalında dead-letter olarak
   sayılır (`SyncEventMetricsProvider`). Kalıcı ret yalnız bulutun cevabındaki karardır; HTTP katmanının
   her hatası (vekil ya da WAF'ın 401/403'ü, olay ucu olmayan eski bulutun 404'ü) geçici sayılır.
-- Bulut adresi, kutu kimliği ve zaman aşımı komut yoluyla ortaktır (`SyncCommandOptions`).
+- Bulut adresi, kutu kimliği ve zaman aşımı komut yoluyla ortaktır (`SyncCommandOptions`). Komut yolu
+  yapılandırılmamış kutu olay da göndermez.
+
+### Komut ve olaylar arasında gönderim sırası
+
+Bulut eski yoldaki bazı komutları yeniden çalıştırırken yeni yoldan gelen veriye bakar: kasa kapanışı
+beklenen nakdi ödemelerden hesaplar, gün sonu açık sipariş arar, sayım teorik miktarı malzeme
+bakiyesinden alır. Bu yüzden komut ve olaylar şube başına tek sırayla gider:
+
+- Sayaç ortak: komutun `Seq`'i ve olayın `BranchSeq`'i aynı şube sayacından gelir. Sayaç ilk kullanımda
+  iki outbox'ın en büyük değerinden başlar. Bulut komut zincirini önceki komut bağıyla denetler; olayların
+  sayaçta bıraktığı boşluk zinciri bozmaz.
+- Komut göndericisi, şube sırasında komuttan önce gelen ve bulutta kabul edilmemiş bir olay varsa bekler.
+- Olay göndericisi, olaydan önce gelen ve kabul edilmemiş bir komut varsa olayı göndermez.
+- Bekletilen ya da kalıcı reddedilen bir olay aynı şubenin arkasındaki komutlarını da bekletir. Bu durum
+  kanal sağlığında ayrı sayılmaz; bekleyen ve dead-letter sayıları görünür. Başka şube etkilenmez.
 
 ## Bulutta alım ve yansıtma
 
 `SyncEventAppService` (`POST api/sync/events`) sırası:
 
-1. Bulut bayrağı kapalıysa geçici ret (`EventIngestDisabled`).
-2. Zarf boşsa kalıcı ret; kutu kimliği (`BranchBoxRequestAuthenticator`, komut yoluyla ortak)
+1. Zarf boşsa kalıcı ret; kutu kimliği (`BranchBoxRequestAuthenticator`, komut yoluyla ortak)
    doğrulanmazsa kalıcı ret (`EventBoxRejected`).
-3. Aynı `EventId` uygulanmışsa yinelenen kabul; farklı özetle gelmişse kalıcı ret (`EventConflict`).
-4. Okuma kararı (yukarıdaki tablo). Gövdenin (owned dahil) kiracı/şube alanı kutununkinden farklıysa
+2. Aynı `EventId` uygulanmışsa yinelenen kabul; farklı özetle gelmişse kalıcı ret (`EventConflict`).
+3. Okuma kararı (yukarıdaki tablo). Gövdenin (owned dahil) kiracı/şube alanı kutununkinden farklıysa
    kalıcı ret (`EventScopeMismatch`).
-5. Akış sırası şube başına: uygulanmış bir sıraya farklı olay çakışmadır; beklenenden büyük sıra
+4. Akış sırası şube başına: uygulanmış bir sıraya farklı olay çakışmadır; beklenenden büyük sıra
    geçici rettir (`EventSequenceGap`).
-6. Gelen kutusu satırı domain yazımından önce eklenir (tekil indeks eşzamanlı teslimi durdurur).
-7. Projektör (`SyncEventProjector`): satır anahtarı olmayan owned satır taşıyan belge bekletilir
+5. Gelen kutusu satırı domain yazımından önce eklenir (tekil indeks eşzamanlı teslimi durdurur).
+6. Projektör (`SyncEventProjector`): satır anahtarı olmayan owned satır taşıyan belge bekletilir
    (`EventLineKeyMissing`); bağlı yukarı akan kayıt bulutta yoksa geçici ret (`EventDependencyMissing`),
    başka şubenin kaydıysa kalıcı ret; aggregate bulutta başka şubenin sahipliğindeyse bekletilir
-   (`EventOwnershipMismatch`). Yoksa eklenir, varsa güncellenir.
-8. Kapanmış sipariş, kasa oturumu, iş günü sahipliği bırakır; `CausationId` merkez komutunu tamamlar.
-9. Kullanıcı bulutta pasif ya da yoksa olay uygulanır ve işaret açılır.
+   (`EventOwnershipMismatch`). Yoksa eklenir, varsa güncellenir. Bulut kapanmış ya da iptal edilmiş
+   siparişin sahipliğini kendine almışsa siparişin kendi şubesinden gelen sonraki olay bekletilmez,
+   uygulanır; başka şubenin olayı bekletilir.
+7. Bulutta ilk kez yazılan stok hareketinin miktarı malzeme bakiyesine ve partiye uygulanır (aşağıda).
+   Kapanmış sipariş, kasa oturumu, iş günü sahipliği bırakır; `CausationId` merkez komutunu tamamlar.
+8. Kullanıcı bulutta pasif ya da yoksa olay uygulanır ve işaret açılır.
 
 Kurallar:
 
@@ -130,15 +171,32 @@ Kurallar:
   göndermez.
 - Projeksiyon sırasında `SuppressExternalEffect` işaretli yerel olay işleyicileri çalışmaz.
 
+### Bulutta malzeme bakiyesi
+
+Kutudan gelen stok hareketi bulutta ilk kez yazılırken `InventoryManager.ApplyBranchStockTransactionAsync`
+miktarı şubenin stok kartına ve hareketin partisine uygular. Bulut tüketimi ve parti seçimini yeniden
+hesaplamaz; bakiye eksiye düşse de hareket uygulanır; stok dondurma ve iş günü kontrolü yapılmaz. Birim
+maliyet değişmez: yeni yoldan gelen hareketler satış ve fire hareketleridir.
+
+- Parti kimliği iki tarafta aynı kuraldan gelir (`StockBatchId`: stok kartı, parti numarası, son kullanma
+  günü). Kutunun partisiz tüketim için açtığı numarasız parti bulutta yoksa aynı kimlikle açılır.
+- Stok kartı bulutta yoksa açılır: kartın kimliği tanımdan türetildiği için (`IngredientStockCardId`)
+  tanım, kimliği veren tanım aranarak bulunur.
+- Parti karttan önce bağlama eklenir: kartın açılışı kaydı tetikler ve hareket, partisi yokken yabancı
+  anahtarla reddedilir.
+- Aynı olay ikinci kez gelirse gelen kutusu onu yinelenen sayar; bakiye yalnız ilk yazımda değişir.
+
 ## Açma kapama
 
-İkisi de varsayılan kapalıdır ve bu iş hiçbir şubede açmaz:
+Yeni yolun açma kapama ayarı yoktur. Sipariş, ödeme ve satıştan doğan stok hareketi yalnız olayla akar;
+hat kapanırsa bu verinin buluta başka bir yolu yoktur.
 
-- Kutu: `BranchBox:EventSync:Enabled` (kutu başına = şube başına). Kapalıyken yakalama ve gönderim yok.
-- Bulut: `Sync:Events:Enabled`. Kapalıyken olay geçici retle kutuda bekler.
+## Eski biçimli sipariş komutu
 
-Hat açıkken komut yolu da çalışır ve bulutta aynı tablolara iki yol yazar; açılış gölge modla birlikte
-yapılır (REST-353).
+Bulut `Order` aggregate tipli komutu (sipariş ve ödeme işlemleri) yeniden çalıştırmaz; kalıcı retle
+`ReplayOrderCommandRetired` döner. Siparişin replay dalları, sonuç karşılaştırmasındaki sipariş ve
+ödeme alanları, satır kimliği eşlemesi ve katalog koruması kaldırıldı; kasa, iş günü ve envanter
+belgelerinin eski yolu çalışmaya devam eder.
 
 ## Varsayılan işareti: nasıl çalışır
 

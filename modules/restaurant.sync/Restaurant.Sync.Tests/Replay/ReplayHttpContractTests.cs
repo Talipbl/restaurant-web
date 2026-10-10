@@ -33,10 +33,12 @@ public class ReplayHttpContractTests
     [Fact]
     public void Kayit_listesi_tum_offline_satis_komutlarini_kapsamali()
     {
-        // 21 satış/kasa/iş günü komutu + 15 envanter komutu.
+        // 5 kasa/iş günü komutu + 15 envanter komutu. Sipariş ve ödeme kutudan olayla gelir, kayıtta yoktur.
         var registry = new SyncReplayRegistry();
-        registry.SupportedCommandCount.ShouldBe(36);
-        registry.SupportedPolicies.Count.ShouldBe(36);
+        registry.SupportedCommandCount.ShouldBe(20);
+        registry.SupportedPolicies.Count.ShouldBe(20);
+        registry.SupportedCommandNames.ShouldNotContain("CreateOrder");
+        registry.SupportedCommandNames.ShouldNotContain("AddPayment");
         registry.SupportedPolicies.ShouldAllBe(x => !string.IsNullOrWhiteSpace(x));
     }
 

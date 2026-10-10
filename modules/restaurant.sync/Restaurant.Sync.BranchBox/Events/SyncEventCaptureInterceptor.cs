@@ -12,11 +12,13 @@ using Restaurant.Shared.Data;
 using Restaurant.Shared.Sync;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Outbox;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 using Volo.Abp.Users;
 
 namespace Restaurant.Sync.Events;
@@ -57,15 +59,25 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
 
     private async Task CaptureAsync(DbContext? context, CancellationToken cancellationToken)
     {
-        if (context == null ||
-            !_services.GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled ||
-            BootstrapImportScope.IsImporting)
+        // Başlangıç paketi ve projeksiyon başka bir tarafta oluşmuş durumu yazar; olay olarak geri
+        // gönderilirse aynı durum iki tarafta döngüye girer.
+        if (context == null || BootstrapImportScope.IsImporting || SyncProjectionScope.IsProjecting)
         {
             return;
         }
 
+        // Yalnız yukarı kanalda yeni yola geçmiş tipler yakalanır; eski yoldan giden bir komutun yazdığı
+        // stok hareketi bulutta o komutun yeniden çalıştırılmasıyla oluşur.
+        var legacyCommand = SyncCommandInterceptor.IsLegacyCommand(_services.GetRequiredService<IUnitOfWorkManager>().Current);
         var eventTypes = _services.GetRequiredService<IOptions<SyncEventOptions>>().Value.EventTypes.Values
+            .Where(x => SyncEventTypes.Live.Contains(x.EventType))
+            .Where(x => !(legacyCommand && x.EventType == SyncEventTypes.StockTransaction))
             .ToDictionary(x => x.ClrType, x => x);
+        if (eventTypes.Count == 0)
+        {
+            return;
+        }
+
         var roots = CollectRoots(context, eventTypes);
 
         if (roots.Count == 0)
@@ -86,6 +98,7 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
         var terminalId = _services.GetRequiredService<ICurrentTerminal>().Id;
         var causationId = BranchCommandExecutionContext.Current?.CommandId;
         var guids = _services.GetRequiredService<IGuidGenerator>();
+        var branchSequence = _services.GetRequiredService<ISyncCommandSequenceGenerator>();
 
         // Olay senkron modülünün bağlamına eklenir ve iş biriminin kaydıyla yazılır.
         var set = await _services.GetRequiredService<IRepository<SyncEventOutbox, Guid>>().GetDbSetAsync();
@@ -97,6 +110,7 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
                 .Single();
             var streamId = $"{registration.EventType}/{aggregateId}";
             var seq = await NextStreamSeqAsync(set, tenantId, organizationUnitId.Value, streamId, cancellationToken);
+            var branchSeq = await branchSequence.NextAsync(tenantId, organizationUnitId.Value, cancellationToken);
             var body = BootstrapRowSerializer.ToRow(entry, temporaryValuesAsDefault: true);
 
             set.Add(new SyncEventOutbox(
@@ -105,6 +119,7 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
                 organizationUnitId.Value,
                 streamId,
                 seq,
+                branchSeq,
                 registration.EventType,
                 registration.CurrentVersion,
                 occurredAt,

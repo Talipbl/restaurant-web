@@ -43,11 +43,6 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
     private readonly Guid _tenantId = Guid.NewGuid();
     private readonly Guid _userId = Guid.NewGuid();
 
-    public SyncEventEquality_Tests()
-    {
-        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = true;
-    }
-
     /* AC-57: sipariş ve ödeme */
 
     [Fact]
@@ -95,8 +90,8 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
         await OnBoxAsync<CashSession>(async r => (await r.GetAsync(session.Id)).Close(175m, 175m, DateTime.UtcNow, _userId));
 
         using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
-        await ProjectStreamAsync(cloud, SyncEventTypes.CashSession, session.Id);
-        await ProjectStreamAsync(cloud, SyncEventTypes.CashMovement, movement.Id);
+        await ProjectBoxStateAsync(cloud, SyncEventTypes.CashSession, session.Id);
+        await ProjectBoxStateAsync(cloud, SyncEventTypes.CashMovement, movement.Id);
 
         (await DifferencesAsync(cloud, typeof(CashSession), session.Id)).ShouldBeEmpty();
         (await DifferencesAsync(cloud, typeof(CashMovement), movement.Id)).ShouldBeEmpty();
@@ -115,7 +110,7 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
         await OnBoxAsync<BusinessDay>(async r => (await r.GetAsync(day.Id)).Close(DateTime.UtcNow, _userId));
 
         using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
-        await ProjectStreamAsync(cloud, SyncEventTypes.BusinessDay, day.Id);
+        await ProjectBoxStateAsync(cloud, SyncEventTypes.BusinessDay, day.Id);
 
         (await DifferencesAsync(cloud, typeof(BusinessDay), day.Id)).ShouldBeEmpty();
     }
@@ -139,6 +134,76 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
         await ProjectStreamAsync(cloud, SyncEventTypes.StockTransaction, transaction.Id);
 
         (await DifferencesAsync(cloud, typeof(StockTransaction), transaction.Id)).ShouldBeEmpty();
+    }
+
+    /* Spec 0011 AC-31, AC-32: kutudaki gerçek satış; indirimli, iki ödemeli, bir satırı iptal edilmiş, kapanmış. */
+
+    [Fact]
+    public async Task Should_Be_Equal_On_Box_And_Cloud_When_Discounted_Split_Paid_Order_With_Wasted_Line_Is_Closed()
+    {
+        var shop = await BoxShop.ArrangeAsync(ServiceProvider, tenantId: _tenantId);
+        var orders = shop.Get<Restaurant.Order.Services.IOrderAppService>();
+        var order = await shop.OpenWithLineAsync();
+        await shop.RunAsync(async () => order = await orders.AddLineAsync(order.Id,
+            new Restaurant.Order.Dtos.AddOrderLineDto { ProductVariantId = shop.VariantId, Quantity = 1m }));
+        var kept = order.Lines.OrderBy(x => x.Id).First().Id;
+        var wasted = order.Lines.OrderBy(x => x.Id).Last().Id;
+        await shop.RunAsync(async () => order = await orders.FireLinesAsync(order.Id,
+            new Restaurant.Order.Dtos.OrderLineIdsDto { LineIds = { kept, wasted } }));
+        await shop.RunAsync(async () => order = await orders.WasteLineAsync(order.Id, wasted,
+            new Restaurant.Order.Dtos.WasteOrderLineDto { Reason = WasteReason.CookingError }));
+        await shop.RunAsync(async () => order = await orders.MarkLinesReadyAsync(order.Id, new Restaurant.Order.Dtos.OrderLineIdsDto { LineIds = { kept } }));
+        await shop.RunAsync(async () => order = await orders.MarkLinesDeliveredAsync(order.Id, new Restaurant.Order.Dtos.OrderLineIdsDto { LineIds = { kept } }));
+        await shop.RunAsync(async () => order = await orders.ApplyDiscountAsync(order.Id, new Restaurant.Order.Dtos.ApplyDiscountDto { Amount = 2m }));
+        await shop.RunAsync(async () => order = await orders.AddPaymentAsync(order.Id,
+            new Restaurant.Order.Dtos.AddPaymentDto { PaymentType = PaymentType.Card, Amount = 10m }));
+        await shop.RunAsync(async () => order = await orders.AddPaymentAsync(order.Id,
+            new Restaurant.Order.Dtos.AddPaymentDto { PaymentType = PaymentType.MealCard, Amount = order.TotalAmount - 10m }));
+        await shop.RunAsync(async () => order = await orders.CloseAsync(order.Id));
+        order.Status.ShouldBe((int)OrderStatus.Closed);
+
+        var paymentIds = order.Payments.Select(x => x.Id).ToList();
+        var transactionIds = await shop.ReadAsync(async () =>
+            (await shop.Get<IRepository<StockTransaction, Guid>>().GetListAsync(x => x.IngredientId == shop.CardId))
+                .Select(x => x.Id).ToList());
+        paymentIds.Count.ShouldBe(2);
+        transactionIds.Count.ShouldBe(4); // iki satış, iptalin geri alınması ve firesi
+
+        using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
+        await ProjectStreamAsync(cloud, SyncEventTypes.Order, order.Id, branchId: shop.BranchId);
+        foreach (var id in paymentIds)
+        {
+            await ProjectStreamAsync(cloud, SyncEventTypes.Payment, id, branchId: shop.BranchId);
+        }
+
+        foreach (var id in transactionIds)
+        {
+            await ProjectStreamAsync(cloud, SyncEventTypes.StockTransaction, id, branchId: shop.BranchId);
+        }
+
+        (await DifferencesAsync(cloud, typeof(OrderEntity), order.Id)).ShouldBeEmpty();
+        foreach (var id in paymentIds)
+        {
+            (await DifferencesAsync(cloud, typeof(Payment), id)).ShouldBeEmpty();
+        }
+
+        foreach (var id in transactionIds)
+        {
+            (await DifferencesAsync(cloud, typeof(StockTransaction), id)).ShouldBeEmpty();
+        }
+
+        // Spec 0011 AC-23: buluttaki hareketin satır anahtarı buluttaki siparişin aynı satırını gösterir.
+        using (GetRequiredService<ICurrentTenant>().Change(_tenantId))
+        using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
+        {
+            var cloudOrder = await cloud.For(typeof(OrderEntity)).Set<OrderEntity>().Include(x => x.Lines).SingleAsync(x => x.Id == order.Id);
+            var cloudTransactions = await cloud.For(typeof(StockTransaction)).Set<StockTransaction>()
+                .Where(x => transactionIds.Contains(x.Id)).ToListAsync();
+            var wastedKey = cloudOrder.Lines.Single(x => x.Status == OrderLineStatus.Waste).LineKey;
+            var keptKey = cloudOrder.Lines.Single(x => x.Status == OrderLineStatus.Delivered).LineKey;
+            cloudTransactions.Count(x => x.OrderLineKey == wastedKey).ShouldBe(3);
+            cloudTransactions.Count(x => x.OrderLineKey == keptKey).ShouldBe(1);
+        }
     }
 
     /* AC-58: yansıtılmayan bir alan adıyla raporlanır. */
@@ -225,7 +290,8 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>Akışın olaylarını sırayla okur ve bulut veritabanına yansıtır.</summary>
-    private async Task ProjectStreamAsync(CloudDatabase cloud, string eventType, Guid aggregateId, Action<BootstrapRow>? tamper = null)
+    private async Task ProjectStreamAsync(CloudDatabase cloud, string eventType, Guid aggregateId, Action<BootstrapRow>? tamper = null,
+        Guid? branchId = null)
     {
         var streamId = $"{eventType}/{aggregateId}";
         List<SyncEventOutbox> events = null!;
@@ -238,7 +304,38 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
         }
 
         events.ShouldNotBeEmpty(streamId);
+        await ProjectAsync(cloud, eventType, streamId, events, tamper, branchId ?? BranchId);
+    }
 
+    /// <summary>
+    /// Kutunun olay olarak yakalamadığı tipler (kasa, iş günü) için bulut projektörü kutudaki son durumla
+    /// sınanır: gövde, kutunun yakalayıcısının kullandığı serileştiriciyle kutudaki kayıttan üretilir.
+    /// </summary>
+    private async Task ProjectBoxStateAsync(CloudDatabase cloud, string eventType, Guid aggregateId)
+    {
+        SyncEventTypes.Live.ShouldNotContain(eventType);
+        var streamId = $"{eventType}/{aggregateId}";
+        var aggregateType = SyncEventTypes.Aggregates[eventType];
+        SyncEventOutbox outbox = null!;
+        using (GetRequiredService<ICurrentTenant>().Change(_tenantId))
+        using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
+        {
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var boxContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, aggregateType);
+                var entity = (await boxContext.FindAsync(aggregateType, aggregateId)).ShouldNotBeNull();
+                var registration = GetRequiredService<SyncEventReader>().FindRegistration(eventType)!;
+                outbox = new SyncEventOutbox(Guid.NewGuid(), _tenantId, BranchId, streamId, 1, 1, eventType,
+                    registration.CurrentVersion, DateTime.UtcNow, _userId, null, null, BootstrapRowSerializer.ToRow(boxContext.Entry(entity)));
+            });
+        }
+
+        await ProjectAsync(cloud, eventType, streamId, new List<SyncEventOutbox> { outbox }, tamper: null, BranchId);
+    }
+
+    private async Task ProjectAsync(CloudDatabase cloud, string eventType, string streamId, List<SyncEventOutbox> events,
+        Action<BootstrapRow>? tamper, Guid branchId)
+    {
         var reader = GetRequiredService<SyncEventReader>();
         var upstream = reader.Registrations.Select(x => x.ClrType).ToHashSet();
         var registration = reader.FindRegistration(eventType)!;
@@ -257,7 +354,7 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
             using (GetRequiredService<IDataFilter>().Disable<ISoftDelete>())
             using (SyncProjectionScope.Begin())
             {
-                var outcome = SyncEventProjector.Project(dbContext, entityType, body, BranchId, upstream);
+                var outcome = SyncEventProjector.Project(dbContext, entityType, body, branchId, upstream);
                 outcome.Outcome.ShouldBe(SyncEventReadOutcome.Applicable, $"{streamId}#{outbox.StreamSeq}: {outcome.ErrorCode} {outcome.Detail}");
                 await dbContext.SaveChangesAsync();
             }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Order.Entities;
 using Restaurant.Order;
+using Restaurant.Shared.Sync;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Bootstrap.Payloads;
 using Shouldly;
@@ -77,7 +78,7 @@ public class BootstrapOrdersSection_Tests : SyncIntegrationTestBase
         var recent = await SeedOrderAsync(_mine, "A-NEW");
         var old = await SeedOrderAsync(_mine, "A-OLD");
 
-        await WithUnitOfWorkAsync(async () =>
+        await SeedAsBranchAsync(_mine, async () =>
         {
             var db = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, typeof(OrderEntity));
             var entity = await db.Set<OrderEntity>().SingleAsync(x => x.Id == old.Id);
@@ -210,13 +211,32 @@ public class BootstrapOrdersSection_Tests : SyncIntegrationTestBase
             _guidGenerator.Create(), order.Id, organizationUnitId, null, organizationUnitId, 0, 1,
             default, DateTime.UtcNow, null, "Test", null);
 
-        await WithUnitOfWorkAsync(async () =>
+        await SeedAsBranchAsync(organizationUnitId, async () =>
         {
             await GetRequiredService<IRepository<OrderEntity, Guid>>().InsertAsync(order, autoSave: true);
             await GetRequiredService<IRepository<OrderOwnershipTransfer, Guid>>().InsertAsync(transfer, autoSave: true);
         });
 
         return order;
+    }
+
+    /// <summary>
+    /// Veri hazırlığı şube bağlamında yazılır: test host'u kutunun olay yakalayıcısını da yükler ve
+    /// yakalayıcı sipariş yazımında şube bağlamı ister. Dışa ve içe aktarma bu bağlamın dışında çalışır.
+    /// </summary>
+    private async Task SeedAsBranchAsync(Guid organizationUnitId, Func<Task> action)
+    {
+        var currentOu = GetRequiredService<Restaurant.Shared.Data.ICurrentOrganizationUnit>();
+        var previous = currentOu.Id;
+        currentOu.Change(organizationUnitId);
+        try
+        {
+            await WithUnitOfWorkAsync(action);
+        }
+        finally
+        {
+            currentOu.Change(previous);
+        }
     }
 
     private static OrderLineModifierSelection NewSelection() =>
@@ -242,8 +262,10 @@ public class BootstrapOrdersSection_Tests : SyncIntegrationTestBase
         });
     }
 
+    /// <summary>Kutudaki içe aktarma servisi gibi: içe aktarma kapsamında, olay yakalanmadan.</summary>
     private async Task ImportAsync(BootstrapSectionPayload payload)
     {
+        using var import = BootstrapImportScope.Begin();
         await WithUnitOfWorkAsync(() => _importer.ImportAsync(
             "Orders",
             new BootstrapImportContext(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, _mine),

@@ -12,8 +12,6 @@
     "Inventory:InsufficientStock": "Недостаточно запасов для '{IngredientName}'. Требуется: {Required} {UnitCode}, Доступно: {Available} {UnitCode}",
     "Inventory:BulkInsufficientStock": "Недостаточно запасов для: {Ingredients}",
     "Inventory:ProductVariantStockLinkMissing": "Товар отмечен как напрямую связанный со складом, но складская позиция не задана. Вариант товара: {ProductVariantId}",
-    "Inventory:ReplayConsumptionPlanMismatch": "План расхода, полученный из блока филиала, не соответствует товару строки заказа. Ожидался: {ExpectedProductVariantId}, получен: {CarriedProductVariantId}",
-    "Inventory:ReplayConsumptionPlanInvalid": "План расхода, полученный из блока филиала, недействителен (количество должно быть больше нуля, единица и определение ингредиента обязательны). Вариант товара: {ProductVariantId}, причина: {Reason}",
     "Inventory:DuplicateIngredientCode": "Ингредиент с кодом '{Code}' уже существует",
     "Inventory:OrganizationUnitNotFound": "Один или несколько выбранных филиалов не существуют",
     "Inventory:InvalidUnit": "Единица '{UnitCode}' не поддерживается. Поддерживаемые единицы: kg, g, lt, ml, pcs",

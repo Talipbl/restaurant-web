@@ -18,7 +18,6 @@ public class SyncCommandInbox : AggregateRoot<Guid>, IMultiTenant, IMultiOrganiz
     public string PayloadJson { get; private set; } = null!;
     public string EnvelopeJson { get; private set; } = null!;
     public string? ResultJson { get; private set; }
-    public string? LineIdMapJson { get; private set; }
     public string? ErrorCode { get; private set; }
     public DateTime FirstAttemptAt { get; private set; }
     /// <summary>Komutun bulut API'sine ilk ulaştığı değişmez zaman.</summary>
@@ -43,11 +42,10 @@ public class SyncCommandInbox : AggregateRoot<Guid>, IMultiTenant, IMultiOrganiz
         CloudReceivedAt = FirstAttemptAt = LastAttemptAt = now;
     }
 
-    public void Complete(string resultJson, string lineIdMapJson, DateTime now)
+    public void Complete(string resultJson, DateTime now)
     {
         if (Applied) throw new InvalidOperationException("Uygulanmış komut değiştirilemez.");
         ResultJson = resultJson;
-        LineIdMapJson = lineIdMapJson;
         Applied = true;
         ErrorCode = null;
         LastAttemptAt = now;

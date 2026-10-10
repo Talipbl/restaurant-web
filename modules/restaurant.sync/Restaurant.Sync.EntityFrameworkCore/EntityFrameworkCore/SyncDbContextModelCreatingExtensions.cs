@@ -246,6 +246,9 @@ public static class SyncDbContextModelCreatingExtensions
 
             // Gönderici her akışın gönderilmemiş en küçük sıralı olayını bu indeksle bulur.
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.StreamId, x.StreamSeq });
+
+            // Komut göndericisi, komutundan önce gelen gönderilmemiş olayı bu indeksle arar.
+            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.BranchSeq });
         });
 
         builder.Entity<SyncCommand>(b =>

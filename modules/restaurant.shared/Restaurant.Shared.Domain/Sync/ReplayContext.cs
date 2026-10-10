@@ -8,15 +8,10 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Shared.Sync;
 
 /// <param name="Attachments">
-/// Kutunun komut çalışırken eklediği, komut sonucunda olmayan veriler (ör. satır eklerken dondurulan
-/// tüketim planı). Eski kutudan gelen komutta <c>null</c>.
-/// </param>
-/// <param name="LineMap">
-/// Kutunun sipariş satırı kimliğinden buluttaki satır kimliğine, bu siparişin önceki komutlarında
-/// eşleşmiş satırlar. Kaynak sonuçta haritada olmayan satır bu komutun eklediği satırdır.
+/// Kutunun komut çalışırken eklediği, komut sonucunda olmayan veriler. Eski kutudan gelen komutta <c>null</c>.
 /// </param>
 public sealed record ReplayOperation(Guid CommandId, Guid AggregateId, DateTime OccurredAt, JsonElement SourceResult,
-    IReadOnlyDictionary<string, JsonElement>? Attachments = null, IReadOnlyDictionary<int, int>? LineMap = null);
+    IReadOnlyDictionary<string, JsonElement>? Attachments = null);
 
 public interface IReplayContext
 {
@@ -28,22 +23,15 @@ public interface IReplayContext
 public sealed class ReplayContext : IReplayContext, ISingletonDependency
 {
     private static readonly AsyncLocal<ReplayOperation?> Slot = new();
-    private static readonly AsyncLocal<DateTime?> CapturedTime = new();
     private static readonly AsyncLocal<Dictionary<string, List<JsonElement>>?> CapturedAttachments = new();
     private static readonly AsyncLocal<Dictionary<string, int>?> AttachmentCursor = new();
     public static ReplayOperation? Operation => Slot.Value;
-    public static DateTime GetOperationTime(Volo.Abp.Timing.IClock clock)
-        => CurrentOperationTime ?? clock.Now;
+    public static DateTime GetOperationTime(Volo.Abp.Timing.IClock clock) => OperationTime.Get(clock);
 
-    /// <summary>Senkron komutu (kutuda yakalama, bulutta replay) kapsamındaysa operasyon zamanı; değilse null.</summary>
-    public static DateTime? CurrentOperationTime => Slot.Value?.OccurredAt ?? CapturedTime.Value;
+    /// <summary>Şube işlemi (kutuda yakalama, bulutta replay) kapsamındaysa işlem zamanı; değilse null.</summary>
+    public static DateTime? CurrentOperationTime => OperationTime.Current;
 
-    public static IDisposable CaptureTime(DateTime time)
-    {
-        var previous = CapturedTime.Value;
-        CapturedTime.Value = time;
-        return new Restore(() => CapturedTime.Value = previous);
-    }
+    public static IDisposable CaptureTime(DateTime time) => OperationTime.Capture(time);
     /// <summary>
     /// Kutuda: komut çalışırken eklenti toplamayı açar (<c>SyncCommandInterceptor</c>). Eklentiler
     /// komutla birlikte outbox'a yazılır ve bulut replay'inde <see cref="TryTakeAttachment"/> ile okunur.

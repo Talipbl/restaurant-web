@@ -140,6 +140,31 @@ public class ReplayTransientFailure_Tests : SyncIntegrationTestBase
         result.IsPermanentFailure.ShouldBeTrue();
     }
 
+    /* Spec 0011 AC-26, AC-27: sipariş ve ödeme kutudan yalnız olayla gelir. */
+
+    [Theory]
+    [InlineData("CreateOrder")]
+    [InlineData("AddPayment")]
+    public async Task Should_Reject_Permanently_Without_Running_When_Legacy_Order_Command_Arrives(string commandName)
+    {
+        var request = await PrepareAsync();
+        request.AggregateType = "Order";
+        request.CommandName = commandName;
+
+        var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(request);
+
+        result.Accepted.ShouldBeFalse();
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.ReplayOrderCommandRetired);
+        await WithUnfilteredUow(async () =>
+        {
+            (await GetRequiredService<IRepository<Restaurant.Order.Entities.Order, Guid>>()
+                .FindAsync(request.AggregateId)).ShouldBeNull();
+            (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetListAsync(x => x.CommandId == request.CommandId))
+                .ShouldAllBe(x => !x.Applied);
+        });
+    }
+
     [Fact]
     public async Task Kutu_gecici_retten_sonra_komutu_dead_letter_yapmadan_yeniden_denemeli()
     {

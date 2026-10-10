@@ -19,6 +19,9 @@ namespace Restaurant.Order.Etos
 
         public int OrderLineId { get; set; }
 
+        /// <summary>Satırın kutu ile bulutta aynı olan anahtarı; stok hareketi satırı bu anahtarla gösterir.</summary>
+        public Guid OrderLineKey { get; set; }
+
         /// <summary>Yalnızca Comp veya Waste olabilir.</summary>
         public OrderLineStatus Type { get; set; }
 

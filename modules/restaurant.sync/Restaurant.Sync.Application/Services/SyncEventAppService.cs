@@ -64,11 +64,6 @@ public class SyncEventAppService : AppService, ISyncEventAppService
     [UnitOfWork(IsDisabled = true)]
     public virtual async Task<SubmitSyncEventResultDto> SubmitAsync(SubmitSyncEventDto input)
     {
-        if (!_services.GetRequiredService<IConfiguration>().GetValue<bool>("Sync:Events:Enabled"))
-        {
-            return Transient(SyncErrorCodes.EventIngestDisabled);
-        }
-
         var @event = ToEvent(input);
         if (@event == null || @event.Envelope.FindEmptyFields().Count > 0)
         {
@@ -110,6 +105,10 @@ public class SyncEventAppService : AppService, ISyncEventAppService
         catch (BusinessException exception) when (exception.Code == SyncErrorCodes.BranchCommandScopeMismatch)
         {
             return Permanent(SyncErrorCodes.BranchCommandScopeMismatch);
+        }
+        catch (BusinessException exception) when (exception.Code == Restaurant.Inventory.InventoryErrorCodes.BranchStockTransactionScopeMismatch)
+        {
+            return Permanent(SyncErrorCodes.EventScopeMismatch);
         }
         catch (Exception exception)
         {
@@ -220,7 +219,7 @@ public class SyncEventAppService : AppService, ISyncEventAppService
         }
 
         await _projector.ApplySideEffectsAsync(
-            outcome.Entity!, branchId, boxId, envelope.EventId!.Value, envelope.ActorUserId, envelope.CausationId);
+            outcome.Entity!, outcome.IsInserted, branchId, boxId, envelope.EventId!.Value, envelope.ActorUserId, envelope.CausationId);
         await uow.SaveChangesAsync();
 
         inbox.MarkApplied(Clock.Now);

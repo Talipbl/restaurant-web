@@ -103,7 +103,6 @@ public class SyncTestsModule : AbpModule
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
-        context.Services.GetConfiguration()["Sync:Events:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
 
         // Mal kabul maliyet yeniden hesabını kuyruğa bırakır; testte kuyruk yeter, iş çalıştırılmaz.
@@ -268,6 +267,12 @@ public class SyncTestsModule : AbpModule
             options.MaxAttempts = 3;
             options.MaxCommandsPerRun = 100;
         });
+
+        context.Services.AddTransient<Products.Services.IDepartmentAppService, Events.Capture.FakeDepartmentAppService>();
+
+        context.Services.AddSingleton<ShiftableBranchBoxClock>();
+        context.Services.Replace(ServiceDescriptor.Singleton<IBranchBoxClock>(serviceProvider =>
+            serviceProvider.GetRequiredService<ShiftableBranchBoxClock>()));
 
         context.Services.AddSingleton<FakeSyncCommandClient>();
         context.Services.Replace(ServiceDescriptor.Singleton<ISyncCommandClient>(serviceProvider =>

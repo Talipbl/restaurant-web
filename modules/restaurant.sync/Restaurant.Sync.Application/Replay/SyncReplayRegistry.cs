@@ -3,11 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
-using Restaurant.Order.Services;
 using Restaurant.Inventory.Services;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Sync;
@@ -31,7 +29,7 @@ public class SyncReplayRegistry : ISingletonDependency
     {
         foreach (var type in new[]
         {
-            typeof(OrderAppService), typeof(CashSessionAppService), typeof(BusinessDayAppService),
+            typeof(CashSessionAppService), typeof(BusinessDayAppService),
             typeof(GoodsReceiptAppService), typeof(StockCountAppService),
             typeof(ProductionOrderAppService), typeof(SupplierReturnAppService), typeof(StockTransferAppService),
             typeof(StockTransactionAppService), typeof(PurchaseOrderAppService)
@@ -59,7 +57,7 @@ public class SyncReplayRegistry : ISingletonDependency
     }
 
     public async Task<JsonElement> ExecuteAsync(IServiceProvider services, SubmitSyncCommandDto input,
-        SyncInvocationPayload payload, Dictionary<int, int> lineMap)
+        SyncInvocationPayload payload)
     {
         var entry = Resolve(input);
         var authorization = await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(
@@ -75,14 +73,6 @@ public class SyncReplayRegistry : ISingletonDependency
             if (p.Name == entry.Attribute.AggregateIdArgumentName && p.ParameterType == typeof(Guid)
                 && json.GetGuid() != input.AggregateId)
                 throw new BusinessException(SyncErrorCodes.ReplayInvalidPayload);
-            if (p.Name == "lineId") return (object)MapLine(json.GetInt32(), lineMap);
-            if (json.ValueKind == JsonValueKind.Object && json.TryGetProperty("lineIds", out var ids))
-            {
-                var node = JsonNode.Parse(json.GetRawText())!.AsObject();
-                node["lineIds"] = new JsonArray(ids.EnumerateArray()
-                    .Select(id => (JsonNode?)JsonValue.Create(MapLine(id.GetInt32(), lineMap))).ToArray());
-                return node.Deserialize(p.ParameterType, JsonOptions);
-            }
             return json.Deserialize(p.ParameterType, JsonOptions);
         }).ToArray();
 
@@ -95,8 +85,7 @@ public class SyncReplayRegistry : ISingletonDependency
         return JsonSerializer.SerializeToElement(task.GetType().GetProperty("Result")!.GetValue(task), JsonOptions);
     }
 
-    public static Dictionary<int, int> ValidateResult(JsonElement source, JsonElement target,
-        Dictionary<int, int> previousMap)
+    public static void ValidateResult(JsonElement source, JsonElement target)
     {
         if (source.ValueKind == JsonValueKind.Array)
         {
@@ -114,58 +103,17 @@ public class SyncReplayRegistry : ISingletonDependency
                 })
                     Compare(sourceItem, targetItem, field);
             }
-            return new Dictionary<int, int>(previousMap);
+            return;
         }
 
-        foreach (var field in new[] { "id", "orderNumber", "totalAmount", "totalTaxAmount", "status", "serviceType", "salesChannel",
-            "tableId", "organizationUnitId", "ownerOrganizationUnitId", "ownershipAcquiredAt", "ownershipVersion", "catalogVersion", "creationTime",
+        foreach (var field in new[] { "id", "status",
+            "organizationUnitId", "ownerOrganizationUnitId", "ownershipAcquiredAt", "ownershipVersion", "creationTime",
             "cashierUserId", "openingFloat", "openedAt", "openedByUserId", "closedAt", "closedByUserId", "expectedCash", "countedCash",
             "difference", "businessDate", "type", "amount", "description", "cashSessionId", "paymentBreakdown",
             "documentNumber", "receiptDate", "countNumber", "countType", "startDate", "completionDate",
             "productionNumber", "productionDate", "targetQuantity", "actualQuantity", "transferNumber",
             "sourceOrganizationUnitId", "destinationOrganizationUnitId", "sentTime", "receivedTime", "returnDate" })
             Compare(source, target, field);
-        if (source.TryGetProperty("payments", out var payments))
-        {
-            if (!target.TryGetProperty("payments", out var cloudPayments) || payments.GetArrayLength() != cloudPayments.GetArrayLength())
-                throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
-            foreach (var payment in payments.EnumerateArray())
-            {
-                var matching = cloudPayments.EnumerateArray().Where(p =>
-                    p.GetProperty("id").GetGuid() == payment.GetProperty("id").GetGuid()).ToList();
-                if (matching.Count != 1)
-                    throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
-                // Alan alan: kutu paidAt'i saat dilimi ekiyle (Kind=Local), bulut
-                // zarftaki OccurredAt'ten eksiz yazar; DeepEquals aynı anı "uyuşmuyor" sayıyordu.
-                // Alan kümesi aynı kalmak zorunda: bulutta eksik ya da fazla alan da uyuşmazlıktır.
-                if (payment.EnumerateObject().Count() != matching[0].EnumerateObject().Count())
-                    throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
-                foreach (var property in payment.EnumerateObject())
-                    Compare(payment, matching[0], property.Name);
-            }
-        }
-        var result = new Dictionary<int, int>(previousMap);
-        if (source.TryGetProperty("lines", out var sourceLines))
-        {
-            if (!target.TryGetProperty("lines", out var targetLines) || sourceLines.GetArrayLength() != targetLines.GetArrayLength())
-                throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
-            var candidates = targetLines.EnumerateArray().ToList();
-            foreach (var line in sourceLines.EnumerateArray())
-            {
-                var sourceId = line.GetProperty("id").GetInt32();
-                var known = previousMap.TryGetValue(sourceId, out var targetId);
-                var match = candidates.FindIndex(l => known
-                    ? l.GetProperty("id").GetInt32() == targetId
-                    : !previousMap.ContainsValue(l.GetProperty("id").GetInt32()) && LinesEqual(line, l));
-                if (match < 0) throw new BusinessException(SyncErrorCodes.ReplayResultMismatch);
-                var cloud = candidates[match];
-                candidates.RemoveAt(match);
-                foreach (var field in new[] { "productVariantId", "quantity", "unitPrice", "taxRate", "unitCost", "discountAmount", "status", "campaignId", "selectedModifiers" })
-                    Compare(line, cloud, field);
-                result[sourceId] = cloud.GetProperty("id").GetInt32();
-            }
-        }
-        return result;
     }
 
     private static void Compare(JsonElement source, JsonElement target, string field)
@@ -185,21 +133,7 @@ public class SyncReplayRegistry : ISingletonDependency
     }
 
     private static bool IsDateTimeField(string field) => field is
-        "ownershipAcquiredAt" or "catalogVersion" or "creationTime" or "openedAt" or "closedAt" or "paidAt";
-
-    private static bool LinesEqual(JsonElement source, JsonElement target)
-    {
-        foreach (var field in new[] { "productVariantId", "quantity", "unitPrice", "taxRate", "unitCost", "discountAmount", "status", "campaignId", "selectedModifiers" })
-        {
-            if (source.TryGetProperty(field, out var expected) &&
-                (!target.TryGetProperty(field, out var actual) || !JsonElement.DeepEquals(expected, actual)))
-                return false;
-        }
-        return true;
-    }
-
-    private static int MapLine(int sourceId, Dictionary<int, int> map) => map.TryGetValue(sourceId, out var targetId)
-        ? targetId : throw new BusinessException(SyncErrorCodes.ReplayLineMappingMissing);
+        "ownershipAcquiredAt" or "creationTime" or "openedAt" or "closedAt";
 
     public sealed record Entry(Type Contract, MethodInfo Method, SyncCommandAttribute Attribute, string Policy);
 }

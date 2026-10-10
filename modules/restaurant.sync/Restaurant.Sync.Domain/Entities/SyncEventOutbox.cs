@@ -28,6 +28,12 @@ public class SyncEventOutbox : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrg
 
     public long StreamSeq { get; private set; }
 
+    /// <summary>
+    /// Şubenin komut ve olaylarının ortak sırası. Gönderici, kendinden küçük sıralı bir komut bulutta
+    /// kabul edilmeden olayı göndermez; komut göndericisi de aynı kuralı olaylara uygular.
+    /// </summary>
+    public long BranchSeq { get; private set; }
+
     public string EventType { get; private set; } = null!;
 
     public int SchemaVersion { get; private set; }
@@ -64,6 +70,7 @@ public class SyncEventOutbox : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrg
         Guid organizationUnitId,
         string streamId,
         long streamSeq,
+        long branchSeq,
         string eventType,
         int schemaVersion,
         DateTime occurredAt,
@@ -77,10 +84,16 @@ public class SyncEventOutbox : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrg
             throw new ArgumentOutOfRangeException(nameof(streamSeq));
         }
 
+        if (branchSeq <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(branchSeq));
+        }
+
         TenantId = tenantId;
         OrganizationUnitId = organizationUnitId;
         StreamId = streamId;
         StreamSeq = streamSeq;
+        BranchSeq = branchSeq;
         EventType = eventType;
         SchemaVersion = schemaVersion;
         OccurredAt = occurredAt;

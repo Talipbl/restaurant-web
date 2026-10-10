@@ -228,28 +228,19 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
 
                 closed.Status.ShouldBe((int)OrderStatus.Closed);
 
-                // Gerçek BranchBox kompozisyonundaki ABP proxy, her başarılı satış mutasyonunu
-                // aynı UoW içindeki Sync outbox'a eklemelidir.
+                // Gerçek BranchBox kompozisyonunda sipariş işlemleri komut yazmaz; sipariş ve ödeme aynı
+                // iş biriminde olay outbox'ına yazılır ve şubenin ortak gönderim sırasından numara alır.
                 var syncRepository = scope.ServiceProvider.GetRequiredService<IRepository<SyncCommand, Guid>>();
-                var commands = await syncRepository.GetListAsync(x => x.AggregateId == order.Id);
-                commands.OrderBy(x => x.Seq).Select(x => x.CommandName).ShouldBe(new[]
-                {
-                    "CreateOrder",
-                    "AddLine",
-                    "DeliverLinesDirectly",
-                    "AddPayment",
-                    "CloseOrder"
-                });
-                commands.ShouldAllBe(command => command.Status == SyncCommandStatus.Pending);
-                commands.ShouldAllBe(command => command.PayloadVersion == 2);
-                var jsonOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
-                var payloads = commands.OrderBy(x => x.Seq)
-                    .Select(x => System.Text.Json.JsonSerializer.Deserialize<Restaurant.Sync.Dtos.SyncInvocationPayload>(x.PayloadJson, jsonOptions)!)
-                    .ToList();
-                payloads.ShouldAllBe(payload => payload.SourceResult.ValueKind == System.Text.Json.JsonValueKind.Object);
-                payloads[0].PreviousCommittedSeq.ShouldBe(0);
-                for (var index = 1; index < payloads.Count; index++)
-                    payloads[index].PreviousCommittedSeq.ShouldBe(commands.OrderBy(x => x.Seq).ElementAt(index - 1).Seq);
+                (await syncRepository.GetListAsync(x => x.AggregateId == order.Id)).ShouldBeEmpty();
+                var eventRepository = scope.ServiceProvider.GetRequiredService<IRepository<SyncEventOutbox, Guid>>();
+                var events = (await eventRepository.GetListAsync(x => x.OrganizationUnitId == branchId))
+                    .OrderBy(x => x.BranchSeq).ToList();
+                var orderEvents = events.Where(x => x.StreamId == $"{Restaurant.Sync.Events.SyncEventTypes.Order}/{order.Id}").ToList();
+                orderEvents.Select(x => x.StreamSeq).ShouldBe(Enumerable.Range(1, orderEvents.Count).Select(x => (long)x));
+                orderEvents.Count.ShouldBeGreaterThanOrEqualTo(4);
+                events.ShouldContain(x => x.EventType == Restaurant.Sync.Events.SyncEventTypes.Payment);
+                events.ShouldAllBe(x => x.Status == Restaurant.Sync.Events.SyncEventOutboxStatus.Pending);
+                events.Select(x => x.BranchSeq).Distinct().Count().ShouldBe(events.Count);
             }
         });
     }

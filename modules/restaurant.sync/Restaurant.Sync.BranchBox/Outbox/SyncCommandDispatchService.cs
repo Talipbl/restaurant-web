@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Events;
 using System;
 using System.Linq;
 using System.Threading;
@@ -17,7 +18,11 @@ using Volo.Abp.Uow;
 
 namespace Restaurant.Sync.Outbox;
 
-/// <summary>Outbox'ın en küçük bekleyen sırasını kiralar, buluta gönderir ve sonucu kalıcılaştırır.</summary>
+/// <summary>
+/// Outbox'ın en küçük bekleyen sırasını kiralar, buluta gönderir ve sonucu kalıcılaştırır. Şube
+/// sırasında komuttan önce gelen bir olay bulutta kabul edilmemişse komut beklenir: bulut komutu
+/// yeniden çalıştırırken o olayın yazdığı veriye bakabilir (kasa kapanışı ödemelere bakar).
+/// </summary>
 public class SyncCommandDispatchService : ITransientDependency
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -117,6 +122,15 @@ public class SyncCommandDispatchService : ITransientDependency
             if (command == null)
             {
                 return ClaimResult.Empty();
+            }
+
+            var events = await provider.GetRequiredService<IRepository<SyncEventOutbox, Guid>>().GetQueryableAsync();
+            if (await events.AnyAsync(x => x.TenantId == _options.TenantId &&
+                                           x.OrganizationUnitId == _options.OrganizationUnitId &&
+                                           x.Status != SyncEventOutboxStatus.Sent &&
+                                           x.BranchSeq < command.Seq, cancellationToken))
+            {
+                return ClaimResult.NotDue();
             }
 
             var now = _clock.Now;

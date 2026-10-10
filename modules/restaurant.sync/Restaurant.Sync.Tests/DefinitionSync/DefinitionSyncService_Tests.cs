@@ -140,7 +140,6 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
     [Fact]
     public async Task Applying_Definitions_With_The_Event_Pipeline_Enabled_Should_Not_Write_Events()
     {
-        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = true;
         var definition = new IngredientDefinition(
             Guid.NewGuid(), "Olay üretmeyen un", "REST351-DOWN", UnitOfMeasure.Kilogram);
         var ingredient = new Ingredient(Guid.NewGuid(), definition.Id, unitCost: 5m)

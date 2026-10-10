@@ -56,7 +56,7 @@ namespace Restaurant.Inventory.Services
             Guid orderId,
             Guid organizationUnitId,
             string orderNumber,
-            IReadOnlyList<(int OrderLineId, Guid ProductVariantId, decimal Quantity, List<Guid> SelectedModifierOptionIds)> lines)
+            IReadOnlyList<(int OrderLineId, Guid OrderLineKey, Guid ProductVariantId, decimal Quantity, List<Guid> SelectedModifierOptionIds)> lines)
         {
             if (!await _featureChecker.IsEnabledAsync(InventoryFeatures.GroupName))
             {
@@ -73,6 +73,7 @@ namespace Restaurant.Inventory.Services
 
             await EnsureStockAvailableAsync(combinedRequirements);
 
+            var lineKeys = lines.ToDictionary(x => x.OrderLineId, x => x.OrderLineKey);
             foreach (var (orderLineId, requirements) in lineRequirements)
             {
                 foreach (var (ingredientId, (quantity, unitCode)) in requirements)
@@ -84,7 +85,8 @@ namespace Restaurant.Inventory.Services
                         StockTransactionType.Sale,
                         referenceNumber: orderNumber,
                         notes: _localizer["Note:Sale", orderNumber].Value,
-                        orderLineId: orderLineId);
+                        orderLineId: orderLineId,
+                        orderLineKey: lineKeys[orderLineId]);
                 }
             }
         }
@@ -103,7 +105,7 @@ namespace Restaurant.Inventory.Services
             CalculateRequirementsAsync(
                 Guid orderId,
                 Guid organizationUnitId,
-                IReadOnlyList<(int OrderLineId, Guid ProductVariantId, decimal Quantity, List<Guid> SelectedModifierOptionIds)> lines)
+                IReadOnlyList<(int OrderLineId, Guid OrderLineKey, Guid ProductVariantId, decimal Quantity, List<Guid> SelectedModifierOptionIds)> lines)
         {
             var lineRequirements = new Dictionary<int, Dictionary<Guid, (decimal Quantity, string UnitCode)>>();
             var combinedRequirements = new Dictionary<Guid, (decimal Quantity, string UnitCode)>();

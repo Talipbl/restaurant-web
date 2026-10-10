@@ -43,9 +43,11 @@ public class SyncEventRegistryCoverage_Tests
         var types = CommandAggregateTypes();
 
         // Tarama boş dönerse test hiçbir şey kanıtlamaz.
-        types.ShouldContain("Order");
+        types.ShouldContain("BusinessDay");
         types.ShouldContain("StockCount");
         types.ShouldContain("CashSession");
+        // Sipariş ve ödeme kutudan yalnız olayla gider; komut işaretleri yoktur.
+        types.ShouldNotContain("Order");
 
         SyncEventCommandMap.FindUnmapped(types).ShouldBeEmpty(
             "Komut yolunda yazılan ama olay tipi olmayan aggregate var. SyncEventTypes'a ekleyin ya da " +

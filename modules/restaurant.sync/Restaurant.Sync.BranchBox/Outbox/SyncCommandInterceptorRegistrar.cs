@@ -12,7 +12,8 @@ public static class SyncCommandInterceptorRegistrar
     {
         if (context.ImplementationType
             .GetMethods(BindingFlags.Instance | BindingFlags.Public)
-            .Any(method => method.GetCustomAttribute<SyncCommandAttribute>(inherit: true) != null))
+            .Any(method => method.GetCustomAttribute<SyncCommandAttribute>(inherit: true) != null ||
+                           method.GetCustomAttribute<BranchOperationAttribute>(inherit: true) != null))
         {
             // UoW registrar'ı ABP'nin PreConfigure aşamasında daha önce eklendiğinden UoW dış,
             // bu interceptor iç halkadır; kayıt outer transaction tamamlanmadan yazılır.

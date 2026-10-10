@@ -27,7 +27,6 @@ public class SyncEventDispatch_Tests : SyncIntegrationTestBase
 
     public SyncEventDispatch_Tests()
     {
-        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = true;
         _dispatch = GetRequiredService<SyncEventDispatchService>();
         _client = GetRequiredService<FakeSyncEventClient>();
         _client.Reset();
@@ -167,16 +166,6 @@ public class SyncEventDispatch_Tests : SyncIntegrationTestBase
         stored.IsDue(stored.LastAttemptAt!.Value.AddDays(1)).ShouldBeFalse();
     }
 
-    [Fact]
-    public async Task With_the_pipeline_disabled_nothing_should_be_sent()
-    {
-        await WriteAsync(StreamA, 1);
-        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = false;
-
-        (await _dispatch.RunOnceAsync()).ShouldBe(0);
-
-        _client.Sent.ShouldBeEmpty();
-    }
 
     /* ========================================
      * YARDIMCILAR
@@ -187,7 +176,7 @@ public class SyncEventDispatch_Tests : SyncIntegrationTestBase
         var body = new BootstrapRow();
         body.Values["Id"] = System.Text.Json.JsonSerializer.SerializeToElement(streamId);
         return new SyncEventOutbox(
-            Guid.NewGuid(), null, SyncTestData.BranchId, streamId, seq, SyncEventTypes.Order, 1,
+            Guid.NewGuid(), null, SyncTestData.BranchId, streamId, seq, seq, SyncEventTypes.Order, 1,
             DateTime.UtcNow.AddSeconds(seq), null, null, null, body);
     }
 

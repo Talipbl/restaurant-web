@@ -239,6 +239,9 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.OrderLineId)
                 .IsRequired(false);
 
+            b.Property(x => x.OrderLineKey)
+                .IsRequired(false);
+
             b.Property(x => x.BatchId)
                 .IsRequired(false);
 
@@ -279,6 +282,10 @@ public static class InventoryDbContextModelCreatingExtensions
             // Bir sipariş satırına ait tüm hareketleri bulmak için (Comp/Waste ters kayıt handler'ları)
             b.HasIndex(x => x.OrderLineId)
                 .HasDatabaseName("IX_StockTransactions_OrderLineId");
+
+            // Bulut, kutudan gelen satırın hareketlerini satır anahtarıyla bulur.
+            b.HasIndex(x => x.OrderLineKey)
+                .HasDatabaseName("IX_StockTransactions_OrderLineKey");
 
             // Bir partiye ait tüm hareketleri bulmak için
             b.HasIndex(x => x.BatchId)

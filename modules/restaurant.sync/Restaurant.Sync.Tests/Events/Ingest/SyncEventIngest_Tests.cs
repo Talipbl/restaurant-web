@@ -490,28 +490,100 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         flag.Resolved.ShouldBeFalse();
     }
 
+    /* Spec 0011 AC-8 */
+
     [Fact]
-    public async Task With_cloud_ingest_disabled_an_event_should_wait_on_the_box()
+    public async Task Should_Apply_Event_When_Cloud_Has_No_Event_Pipeline_Setting()
+    {
+        GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Sync:Events:Enabled"].ShouldBeNull();
+        var box = await ArrangeBoxAsync();
+        var order = NewOrder(box);
+
+        var result = await Ingest.SubmitAsync(Event(box, SyncEventTypes.Order, order.Id, 1, await BodyAsync(order, box.TenantId)));
+
+        result.Accepted.ShouldBeTrue();
+        (await CloudAsync<OrderEntity>(box.TenantId, order.Id)).ShouldNotBeNull();
+    }
+
+    /* Spec 0011 AC-24a */
+
+    [Fact]
+    public async Task Should_Apply_Later_Event_From_Own_Branch_When_Cloud_Released_Closed_Order()
     {
         var box = await ArrangeBoxAsync();
-        var input = await OrderEventAsync(box);
-        GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Sync:Events:Enabled"] = "false";
-        try
-        {
-            var result = await Ingest.SubmitAsync(input);
+        var order = NewOrder(box);
+        await SubmitAcceptedAsync(box, order, 1);
+        order.DeliverLinesDirectly(order.Lines.ToList(), DateTime.UtcNow);
+        order.AddPayment(Restaurant.Order.PaymentType.Card, 10m, 0m, DateTime.UtcNow, box.UserId);
+        order.Close(DateTime.UtcNow);
+        await SubmitAcceptedAsync(box, order, 2);
+        (await CloudAsync<OrderEntity>(box.TenantId, order.Id))!.OwnerOrganizationUnitId.ShouldBeNull();
 
-            result.IsPermanentFailure.ShouldBeFalse();
-            result.Error.ShouldBe(SyncErrorCodes.EventIngestDisabled);
-        }
-        finally
-        {
-            GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Sync:Events:Enabled"] = "true";
-        }
+        var result = await Ingest.SubmitAsync(Event(box, SyncEventTypes.Order, order.Id, 3,
+            await BodyAsync(order, box.TenantId, new Dictionary<string, object?> { ["OrderNumber"] = "KAPANIS-SONRASI" })));
+
+        result.Error.ShouldBeNull();
+        result.Accepted.ShouldBeTrue();
+        var stored = (await CloudAsync<OrderEntity>(box.TenantId, order.Id))!;
+        stored.OrderNumber.ShouldBe("KAPANIS-SONRASI");
+        stored.OwnerOrganizationUnitId.ShouldBeNull();
+    }
+
+    /* Spec 0011 AC-24b */
+
+    [Fact]
+    public async Task Should_Apply_Later_Event_From_Own_Branch_When_Cloud_Released_Cancelled_Order()
+    {
+        var box = await ArrangeBoxAsync();
+        var order = NewOrder(box);
+        await SubmitAcceptedAsync(box, order, 1);
+        order.Cancel(null, null, DateTime.UtcNow);
+        await SubmitAcceptedAsync(box, order, 2);
+        (await CloudAsync<OrderEntity>(box.TenantId, order.Id))!.OwnerOrganizationUnitId.ShouldBeNull();
+
+        var result = await Ingest.SubmitAsync(Event(box, SyncEventTypes.Order, order.Id, 3,
+            await BodyAsync(order, box.TenantId, new Dictionary<string, object?> { ["OrderNumber"] = "IPTAL-SONRASI" })));
+
+        result.Accepted.ShouldBeTrue();
+        (await CloudAsync<OrderEntity>(box.TenantId, order.Id))!.OrderNumber.ShouldBe("IPTAL-SONRASI");
+    }
+
+    /* Spec 0011 AC-25 */
+
+    [Fact]
+    public async Task Should_Not_Apply_Event_From_Another_Branch_When_Order_Is_Closed()
+    {
+        var box = await ArrangeBoxAsync();
+        var other = await ArrangeBoxAsync(box.TenantId);
+        var order = NewOrder(box);
+        await SubmitAcceptedAsync(box, order, 1);
+        order.DeliverLinesDirectly(order.Lines.ToList(), DateTime.UtcNow);
+        order.AddPayment(Restaurant.Order.PaymentType.Card, 10m, 0m, DateTime.UtcNow, box.UserId);
+        order.Close(DateTime.UtcNow);
+        await SubmitAcceptedAsync(box, order, 2);
+
+        var result = await Ingest.SubmitAsync(Event(other, SyncEventTypes.Order, order.Id, 1,
+            await BodyAsync(order, box.TenantId, new Dictionary<string, object?>
+            {
+                ["OrderNumber"] = "BASKA-SUBE",
+                ["OrganizationUnitId"] = other.BranchId
+            })));
+
+        result.Accepted.ShouldBeFalse();
+        result.Error.ShouldBe(SyncErrorCodes.EventOwnershipMismatch);
+        (await CloudAsync<OrderEntity>(box.TenantId, order.Id))!.OrderNumber.ShouldBe(order.OrderNumber);
     }
 
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
+
+    private async Task SubmitAcceptedAsync(Box box, OrderEntity order, long seq)
+    {
+        var result = await Ingest.SubmitAsync(Event(box, SyncEventTypes.Order, order.Id, seq, await BodyAsync(order, box.TenantId)));
+        result.Error.ShouldBeNull();
+        result.Accepted.ShouldBeTrue();
+    }
 
     private static OrderEntity NewOrder(Box box)
     {
