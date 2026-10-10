@@ -173,8 +173,6 @@
     "Inventory:IngredientUsedInActiveRecipe": "This ingredient cannot be deleted because it is used in the following active recipe(s): {RecipeNames}",
     "Inventory:BulkInsufficientStock": "Insufficient stock for: {Ingredients}",
     "Inventory:ProductVariantStockLinkMissing": "The product is marked as directly linked to stock, but no stock item is defined. Product variant: {ProductVariantId}",
-    "Inventory:ReplayConsumptionPlanMismatch": "The consumption plan carried from the branch box does not match the order line product. Expected: {ExpectedProductVariantId}, carried: {CarriedProductVariantId}",
-    "Inventory:ReplayConsumptionPlanInvalid": "The consumption plan carried from the branch box is invalid (quantity must be positive, unit and ingredient definition required). Product variant: {ProductVariantId}, reason: {Reason}",
     "Inventory:DuplicateIngredientCode": "Ingredient with code '{Code}' already exists",
     "Inventory:OrganizationUnitNotFound": "One or more selected organization units do not exist",
     "Inventory:InvalidUnit": "Unit '{UnitCode}' is not supported. Supported units: kg, g, lt, ml, pcs",

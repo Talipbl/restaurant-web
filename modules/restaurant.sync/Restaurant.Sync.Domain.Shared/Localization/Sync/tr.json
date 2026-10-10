@@ -4,7 +4,7 @@
     "Sync:Replay:UnsupportedCommand": "Komut veya payload sürümü replay için desteklenmiyor",
     "Sync:Replay:InvalidPayload": "Replay komutunun içeriği geçersiz",
     "Sync:Replay:ResultMismatch": "Bulut sonucu kutudaki satış sonucuyla uyuşmuyor; inceleme gerekiyor",
-    "Sync:Replay:LineMappingMissing": "Kutudaki sipariş satırının bulut kimliği bulunamadı",
+    "Sync:Replay:OrderCommandRetired": "Sipariş ve ödeme kutudan yalnız olay olarak gelir; bu sipariş komutu artık uygulanmıyor",
     "Sync:Replay:Rejected": "Replay kimliği veya işlem yetkisi doğrulanamadı",
     "Sync:Replay:SequenceMismatch": "Önceki komut henüz uygulanmadı; teslim sırası korunuyor",
     "Sync:Replay:Conflict": "Aynı komut kimliği veya sıra farklı içerikle kullanılmış",

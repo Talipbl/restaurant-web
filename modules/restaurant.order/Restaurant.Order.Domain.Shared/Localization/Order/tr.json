@@ -184,8 +184,6 @@
     "Order:MultipleOptionsSelectedForSingleSelectGroup": "Tekli seçim grubundan birden fazla opsiyon seçilemez.",
     "Order:DuplicateModifierOptionSelected": "Aynı modifier opsiyonu bir satırda birden fazla kez seçilemez.",
     "Order:ProductNotAvailableOnActiveMenu": "Bu ürün şu anda hiçbir aktif menüde satışa açık değil.",
-    "Order:ReplaySourceLineMismatch": "Kutunun satış kaydı komutla uyuşmuyor; satır eklenemedi.",
-    "Order:ReplayCatalogItemNotFound": "Satıştaki ürün ya da seçenek bu kiracıda bulunamadı.",
 
     "Modifiers": "Modifierlar",
     "ModifierCharge": "Modifier Ek Ücreti",

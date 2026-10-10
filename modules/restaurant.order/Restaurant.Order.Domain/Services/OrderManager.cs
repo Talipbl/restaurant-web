@@ -126,11 +126,9 @@ namespace Restaurant.Order.Services
             // İş günü açık değilken satış (yeni sipariş) yapılamaz.
             await _businessDayGuard.EnsureDayOpenAsync(organizationUnitId);
 
-            var replay = Restaurant.Shared.Sync.ReplayContext.Operation;
-            var orderNumber = replay?.SourceResult.GetProperty("orderNumber").GetString()
-                ?? await GenerateOrderNumberAsync(organizationUnitId);
+            var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
             var order = new Entities.Order(
-                replay?.AggregateId ?? GuidGenerator.Create(),
+                GuidGenerator.Create(),
                 organizationUnitId,
                 orderNumber,
                 serviceType,
@@ -142,10 +140,7 @@ namespace Restaurant.Order.Services
 
             // Sipariş, açıldığı andaki katalog sürümüyle damgalanır. Kutuda bu
             // "hangi kopyayla fiyatladım" bilgisidir; bulutta null kalır.
-            order.StampCatalogVersion(replay != null && replay.SourceResult.TryGetProperty("catalogVersion", out var stamp)
-                && stamp.ValueKind == System.Text.Json.JsonValueKind.String
-                ? stamp.GetDateTime() : await _catalogVersionProvider.GetCurrentVersionAsync());
-            if (replay != null) order.CreationTime = replay.OccurredAt;
+            order.StampCatalogVersion(await _catalogVersionProvider.GetCurrentVersionAsync());
 
             var authority = _writeAuthorityContext.Current;
             if (authority.Kind == WriteAuthorityKind.Branch)
@@ -157,7 +152,7 @@ namespace Restaurant.Order.Services
                         .WithData("CurrentOrganizationUnitId", authority.OrganizationUnitId);
                 }
 
-                order.AcquireOwnership(organizationUnitId, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock), expectedVersion: 0);
+                order.AcquireOwnership(organizationUnitId, Restaurant.Shared.Sync.OperationTime.Get(Clock), expectedVersion: 0);
             }
 
             if (serviceType == ServiceType.DineIn)
@@ -212,7 +207,7 @@ namespace Restaurant.Order.Services
         /// </summary>
         public virtual async Task CloseOrderAsync(Entities.Order order)
         {
-            order.Close(Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.Close(Restaurant.Shared.Sync.OperationTime.Get(Clock));
             await ReleaseTableIfNeededAsync(order);
         }
 
@@ -229,7 +224,7 @@ namespace Restaurant.Order.Services
                 .Where(l => l.FiredAt != null && NonTerminalLineStatuses.Contains(l.Status))
                 .ToList();
 
-            order.Cancel(wasteReason, wasteReasonNote, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.Cancel(wasteReason, wasteReasonNote, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             await ReleaseTableIfNeededAsync(order);
 
             return linesBecomingWaste;
@@ -267,79 +262,12 @@ namespace Restaurant.Order.Services
             // AYNI gerekçe: satır eklemek de satıştır.
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
-            if (Restaurant.Shared.Sync.ReplayContext.Operation is { } replay)
-            {
-                return await AddReplayedLineAsync(order, replay, productVariantId, quantity,
-                    selectedModifierOptionIds ?? new List<Guid>());
-            }
-
             var variant = await _productVariantRepository.GetAsync(productVariantId);
             await EnsureVariantIsOnAnActiveMenuAsync(variant.Id, order.OrganizationUnitId, order.SalesChannel);
             var unitCost = await GetProductCostAsync(productVariantId, order.OrganizationUnitId);
             var taxRate = await GetEffectiveTaxRateAsync(variant);
             var unitPrice = await GetEffectivePriceAsync(variant, order.OrganizationUnitId, order.SalesChannel);
             var selectedModifiers = await ResolveModifierSelectionsAsync(variant.ProductId, order.OrganizationUnitId, selectedModifierOptionIds ?? new List<Guid>());
-            return order.AddLine(productVariantId, quantity, unitPrice, taxRate, unitCost, selectedModifiers);
-        }
-
-        /// <summary>
-        /// Kutunun satış anında uyguladığı kampanya indirimleri: kesintide başlayan, biten ya da
-        /// değişen kampanya kutunun kesinleşmiş satışını değiştirmez.
-        /// </summary>
-        private static Dictionary<OrderLine, (decimal Amount, Guid CampaignId)> GetReplayedCampaignDiscounts(
-            Restaurant.Shared.Sync.ReplayOperation replay, IEnumerable<OrderLine> eligibleLines)
-        {
-            var discounts = new Dictionary<OrderLine, (decimal Amount, Guid CampaignId)>();
-            foreach (var line in eligibleLines)
-            {
-                if (!ReplaySourceLines.TryGetSourceLine(replay, line, out var source) ||
-                    !source.TryGetProperty("campaignId", out var campaign) || campaign.ValueKind != System.Text.Json.JsonValueKind.String)
-                {
-                    continue;
-                }
-
-                discounts[line] = (source.GetProperty("discountAmount").GetDecimal(), campaign.GetGuid());
-            }
-
-            return discounts;
-        }
-
-        /// <summary>
-        /// Kutuda yapılmış satış bulutta yeniden fiyatlanmaz ve satış uygunluğu (menü, seçenek
-        /// kuralları) yeniden sorgulanmaz: müşteri kutunun fiyatını ödedi ve kesintideki bir katalog
-        /// değişikliği şubenin sıralı kuyruğunu durdururdu. Silinmiş varyant ve seçenek kabul edilir;
-        /// kiracıda hiç olmayan kayıt reddedilir. Kaynak sonuçta olmayan alan (eski kutu) buluttan çözülür.
-        /// </summary>
-        private async Task<OrderLine> AddReplayedLineAsync(Entities.Order order, Restaurant.Shared.Sync.ReplayOperation replay,
-            Guid productVariantId, decimal quantity, List<Guid> selectedModifierOptionIds)
-        {
-            var source = ReplaySourceLines.GetAddedLine(replay, productVariantId, quantity, selectedModifierOptionIds);
-
-            ProductVariant? variant;
-            int foundOptionCount;
-            using (_dataFilter.Disable<ISoftDelete>())
-            {
-                variant = await _productVariantRepository.FindAsync(productVariantId);
-                var optionIds = selectedModifierOptionIds.Distinct().ToList();
-                foundOptionCount = optionIds.Count == 0
-                    ? 0
-                    : (await _modifierOptionRepository.GetListAsync(x => optionIds.Contains(x.Id))).Count;
-            }
-
-            if (variant == null || foundOptionCount != selectedModifierOptionIds.Distinct().Count())
-            {
-                throw new BusinessException(OrderErrorCodes.ReplayCatalogItemNotFound)
-                    .WithData("ProductVariantId", productVariantId);
-            }
-
-            var unitPrice = ReplaySourceLines.GetDecimal(source, "unitPrice")
-                ?? await GetEffectivePriceAsync(variant, order.OrganizationUnitId, order.SalesChannel);
-            var taxRate = ReplaySourceLines.GetDecimal(source, "taxRate") ?? await GetEffectiveTaxRateAsync(variant);
-            var unitCost = ReplaySourceLines.TryGetNullableDecimal(source, "unitCost", out var sourceCost)
-                ? sourceCost
-                : await GetProductCostAsync(productVariantId, order.OrganizationUnitId);
-            var selectedModifiers = ReplaySourceLines.GetModifiers(source)
-                ?? await ResolveModifierSelectionsAsync(variant.ProductId, order.OrganizationUnitId, selectedModifierOptionIds);
             return order.AddLine(productVariantId, quantity, unitPrice, taxRate, unitCost, selectedModifiers);
         }
 
@@ -361,7 +289,7 @@ namespace Restaurant.Order.Services
             }
 
             var menus = await _menuRepository.GetListAsync(m => menuIds.Contains(m.Id) && m.IsActive, includeDetails: true);
-            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
+            var now = Restaurant.Shared.Sync.OperationTime.Get(Clock);
 
             var isOnValidMenu = menus.Any(m =>
                 m.IsAvailableIn(organizationUnitId) && m.IsAvailableForChannel(salesChannel) && m.IsValidAt(now));
@@ -400,13 +328,7 @@ namespace Restaurant.Order.Services
                 return;
             }
 
-            if (Restaurant.Shared.Sync.ReplayContext.Operation is { } replay)
-            {
-                order.ApplyCampaignDiscounts(GetReplayedCampaignDiscounts(replay, eligibleLines));
-                return;
-            }
-
-            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
+            var now = Restaurant.Shared.Sync.OperationTime.Get(Clock);
             var activeCampaigns = (await _campaignRepository.GetListAsync(c => c.IsActive, includeDetails: true))
                 .Where(c => c.IsAvailableIn(order.OrganizationUnitId) && c.IsAvailableForChannel(order.SalesChannel) && c.IsValidAt(now))
                 .OrderBy(c => c.DisplayOrder)
@@ -652,14 +574,14 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.FireLines(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.FireLines(lines, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             return lines;
         }
 
         /// <summary>KDS'nin satırı üstlenme eylemi; yaşam döngüsü durumunu değiştirmez.</summary>
         public virtual void StartPreparingLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
-            order.StartPreparingLines(ResolveLines(order, lineIds), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.StartPreparingLines(ResolveLines(order, lineIds), Restaurant.Shared.Sync.OperationTime.Get(Clock));
         }
 
         /// <summary>ReadyAt damgası için Clock.Now burada, FireLinesAsync İLE AYNI şekilde açıkça geçirilir.</summary>
@@ -667,7 +589,7 @@ namespace Restaurant.Order.Services
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineReady(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+                order.MarkLineReady(line, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             }
         }
 
@@ -676,7 +598,7 @@ namespace Restaurant.Order.Services
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineDelivered(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+                order.MarkLineDelivered(line, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             }
         }
 
@@ -696,7 +618,7 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.DeliverLinesDirectly(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.DeliverLinesDirectly(lines, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             return lines;
         }
 
@@ -758,7 +680,7 @@ namespace Restaurant.Order.Services
         public virtual async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {
             var terminalId = ResolveTerminalId();
-            var sequenceDate = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock).Date;
+            var sequenceDate = Restaurant.Shared.Sync.OperationTime.Get(Clock).Date;
 
             var sequence = await _orderSequenceRepository.GetOrCreateAsync(
                 organizationUnitId,

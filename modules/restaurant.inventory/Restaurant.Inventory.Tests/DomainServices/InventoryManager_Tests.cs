@@ -670,12 +670,13 @@ public class InventoryManager_Tests : InventoryIntegrationTestBase
 
                 // Son (tükenmiş) deneme de "Modified" + bozuk OriginalValues durumunda kalmış olur -
                 // temizlemezsek bu bloğu saran WithUnitOfWorkAsync'in kendi son CompleteAsync()'i de
-                // AYNI çakışmaya çarpıp testi (yanlış noktadan) patlatır.
-                var trackedEntry = dbContext.ChangeTracker.Entries<Ingredient>()
-                    .FirstOrDefault(e => e.Entity.Id == ingredient.Id);
-                if (trackedEntry != null && trackedEntry.State == EntityState.Modified)
+                // AYNI çakışmaya çarpıp testi (yanlış noktadan) patlatır. Kaydedilemeyen değişiklik
+                // stok kartıyla sınırlı değil: numarasız partinin kimliği sabit olduğu için son
+                // denemenin parti azaltması da bağlamda bekler.
+                foreach (var pending in dbContext.ChangeTracker.Entries()
+                             .Where(e => e.State == EntityState.Modified).ToList())
                 {
-                    await trackedEntry.ReloadAsync();
+                    await pending.ReloadAsync();
                 }
             }
         });

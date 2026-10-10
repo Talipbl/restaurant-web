@@ -4,7 +4,7 @@
     "Sync:Replay:UnsupportedCommand": "Command or payload version is not supported for replay",
     "Sync:Replay:InvalidPayload": "Replay command payload is invalid",
     "Sync:Replay:ResultMismatch": "Cloud result differs from the branch sale; review is required",
-    "Sync:Replay:LineMappingMissing": "Cloud identity for the branch order line was not found",
+    "Sync:Replay:OrderCommandRetired": "Orders and payments now arrive from the branch box only as events; this order command is no longer applied",
     "Sync:Replay:Rejected": "Replay identity or operation permission could not be verified",
     "Sync:Replay:SequenceMismatch": "Previous command has not been applied; delivery order is preserved",
     "Sync:Replay:Conflict": "Command identity or sequence was reused with different content",

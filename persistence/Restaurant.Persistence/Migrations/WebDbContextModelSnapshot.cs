@@ -2172,6 +2172,9 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<int?>("OrderLineId")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("OrderLineKey")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2207,6 +2210,9 @@ namespace Restaurant.Persistence.Migrations
 
                     b.HasIndex("OrderLineId")
                         .HasDatabaseName("IX_StockTransactions_OrderLineId");
+
+                    b.HasIndex("OrderLineKey")
+                        .HasDatabaseName("IX_StockTransactions_OrderLineKey");
 
                     b.HasIndex("ReferenceNumber")
                         .HasDatabaseName("IX_StockTransactions_ReferenceNumber");
@@ -7150,9 +7156,6 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<DateTime>("LastAttemptAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("LineIdMapJson")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<Guid>("OrganizationUnitId")
                         .HasColumnType("uniqueidentifier");
 
@@ -7274,6 +7277,9 @@ namespace Restaurant.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<long>("BranchSeq")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid?>("CausationId")
                         .HasColumnType("uniqueidentifier");
 
@@ -7328,6 +7334,8 @@ namespace Restaurant.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OrganizationUnitId", "Status", "BranchSeq");
 
                     b.HasIndex("TenantId", "OrganizationUnitId", "StreamId", "StreamSeq")
                         .IsUnique();

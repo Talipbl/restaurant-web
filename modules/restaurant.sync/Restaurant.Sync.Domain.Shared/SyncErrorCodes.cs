@@ -13,7 +13,8 @@ public static class SyncErrorCodes
     public const string ReplayUnsupportedCommand = "Sync:Replay:UnsupportedCommand";
     public const string ReplayInvalidPayload = "Sync:Replay:InvalidPayload";
     public const string ReplayResultMismatch = "Sync:Replay:ResultMismatch";
-    public const string ReplayLineMappingMissing = "Sync:Replay:LineMappingMissing";
+    /// <summary>Sipariş ve ödeme kutudan yalnız olay olarak gelir; eski biçimli sipariş komutu kalıcı ret alır.</summary>
+    public const string ReplayOrderCommandRetired = "Sync:Replay:OrderCommandRetired";
     public const string ReplayRejected = "Sync:Replay:Rejected";
     public const string ReplaySequenceMismatch = "Sync:Replay:SequenceMismatch";
     public const string ReplayConflict = "Sync:Replay:Conflict";
@@ -209,9 +210,6 @@ public static class SyncErrorCodes
     /* ========================================
      * YUKARI KANAL OLAYI (bulutta alım ve projeksiyon)
      * ======================================== */
-
-    /// <summary>Bulutta olay hattı kapalı; olay kutuda bekler, geçici ret.</summary>
-    public const string EventIngestDisabled = "Sync:Event:IngestDisabled";
 
     /// <summary>Kutu kimliği doğrulanamadı (bilinmiyor, iptal, kiracı/şube farklı, kimlik bilgisi geçersiz); kalıcı ret.</summary>
     public const string EventBoxRejected = "Sync:Event:BoxRejected";

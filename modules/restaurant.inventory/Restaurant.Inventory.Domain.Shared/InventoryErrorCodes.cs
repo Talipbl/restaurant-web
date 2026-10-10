@@ -23,10 +23,6 @@ public static class InventoryErrorCodes
     public const string IngredientDefinitionNotFound = "Inventory:IngredientDefinitionNotFound";
     /// <summary>Stoğa doğrudan bağlı varyantın stok kalemi ya da miktarı tanımsız.</summary>
     public const string ProductVariantStockLinkMissing = "Inventory:ProductVariantStockLinkMissing";
-    /// <summary>Kutudan taşınan tüketim planı bulut satırının ürünüyle eşleşmiyor.</summary>
-    public const string ReplayConsumptionPlanMismatch = "Inventory:ReplayConsumptionPlanMismatch";
-    /// <summary>Kutudan taşınan tüketim planı geçersiz: miktar sıfır/eksi, birim ya da hammadde tanımı boş.</summary>
-    public const string ReplayConsumptionPlanInvalid = "Inventory:ReplayConsumptionPlanInvalid";
     public const string StockConcurrencyConflict = "Inventory:StockConcurrencyConflict";
     public const string IngredientUsedInActiveRecipe = "Inventory:IngredientUsedInActiveRecipe";
 

@@ -15,8 +15,6 @@ using Microsoft.Extensions.Logging;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
-using Restaurant.Order.Repositories;
-using Restaurant.Order.Services;
 using Restaurant.Shared.Authority;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Entities;
@@ -156,6 +154,9 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             if (payload.PreviousCommittedSeq != (last?.Seq ?? 0) || input.Seq <= payload.PreviousCommittedSeq)
                 return Reject(SyncErrorCodes.ReplaySequenceMismatch, permanent: false);
         }
+        // Sipariş ve ödeme kutudan yalnız olay olarak gelir; bulut bunları yeniden çalıştırmaz.
+        if (input.AggregateType == "Order")
+            throw new BusinessException(SyncErrorCodes.ReplayOrderCommandRetired);
         _registry.Resolve(input);
 
         var inbox = existing ?? NewInbox(input, hash);
@@ -166,19 +167,12 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
         using var terminal = _services.GetRequiredService<ICurrentTerminal>().Change(input.TerminalId, null);
         using var authority = _services.GetRequiredService<IWriteAuthorityContext>().Change(
             WriteAuthority.Branch(input.OrganizationUnitId, payload.ExpectedOwnershipVersion));
-        var previous = await (await repository.GetQueryableAsync())
-            .Where(x => x.TenantId == input.TenantId && x.OrganizationUnitId == input.OrganizationUnitId &&
-                x.AggregateId == input.AggregateId && x.Applied).OrderByDescending(x => x.Seq).FirstOrDefaultAsync();
-        var map = previous?.LineIdMapJson == null ? new Dictionary<int, int>() :
-            JsonSerializer.Deserialize<Dictionary<int, int>>(previous.LineIdMapJson)!;
         using var replay = _services.GetRequiredService<IReplayContext>().Change(
-            new ReplayOperation(input.CommandId, input.AggregateId, input.OccurredAt, payload.SourceResult, payload.Attachments, map));
-        if (input.AggregateType == "Order")
-            await _services.GetRequiredService<ReplayCatalogGuard>().EnsureCompatibleAsync(input.OccurredAt);
-        var result = await _registry.ExecuteAsync(_services, input, payload, map);
-        map = SyncReplayRegistry.ValidateResult(payload.SourceResult, result, map);
+            new ReplayOperation(input.CommandId, input.AggregateId, input.OccurredAt, payload.SourceResult, payload.Attachments));
+        var result = await _registry.ExecuteAsync(_services, input, payload);
+        SyncReplayRegistry.ValidateResult(payload.SourceResult, result);
         await ReleaseOwnershipAsync(input, payload.ExpectedOwnershipVersion);
-        inbox.Complete(result.GetRawText(), JsonSerializer.Serialize(map), Clock.Now);
+        inbox.Complete(result.GetRawText(), Clock.Now);
         await repository.UpdateAsync(inbox, autoSave: true);
         if (existing != null)
         {
@@ -235,15 +229,7 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
 
     private async Task ReleaseOwnershipAsync(SubmitSyncCommandDto input, long version)
     {
-        if (input.CommandName is "CloseOrder" or "CancelOrder")
-        {
-            var orders = _services.GetRequiredService<IOrderRepository>();
-            var order = await orders.GetAsync(input.AggregateId);
-            await _services.GetRequiredService<OrderOwnershipManager>().ReleaseAfterSuccessfulSyncAsync(order,
-                input.OrganizationUnitId, version, input.ActorUserId, input.CommandId.ToString());
-            await orders.UpdateAsync(order, autoSave: false);
-        }
-        else if (input.CommandName == "CloseCashSession")
+        if (input.CommandName == "CloseCashSession")
         {
             var session = await _services.GetRequiredService<IRepository<CashSession, Guid>>().GetAsync(input.AggregateId);
             await _services.GetRequiredService<CashSessionManager>().ReleaseOwnershipAfterSuccessfulSyncAsync(

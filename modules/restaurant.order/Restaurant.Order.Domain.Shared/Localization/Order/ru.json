@@ -9,8 +9,6 @@
     "Order:OwnershipTransferNotAllowed": "Запрошенная передача владельца заказа запрещена.",
     "Order:OwnershipNoOp": "Заказ уже принадлежит указанному владельцу.",
     "Order:OwnershipReleaseRequiresClosedOrder": "Владение заказом может вернуться в облако только после закрытия или отмены заказа и успешной синхронизации.",
-    "Order:DuplicateModifierOptionSelected": "Один и тот же вариант модификатора нельзя выбрать в строке более одного раза.",
-    "Order:ReplaySourceLineMismatch": "Запись продажи на устройстве филиала не соответствует команде; строку нельзя добавить.",
-    "Order:ReplayCatalogItemNotFound": "Товар или вариант модификатора из продажи не найден у этого арендатора."
+    "Order:DuplicateModifierOptionSelected": "Один и тот же вариант модификатора нельзя выбрать в строке более одного раза."
   }
 }

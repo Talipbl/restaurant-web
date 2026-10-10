@@ -61,11 +61,9 @@ namespace Restaurant.Inventory.Entities
         /// Satışın stok tüketim hesabını etkileyen son değişikliğin zamanı (birim dönüşümü eklendi,
         /// silindi ya da katsayısı değişti). Boşsa tanım oluşturulduğundan beri değişmemiştir.
         /// <para>
-        /// Replay koruması (<c>ReplayCatalogGuard</c>) buna bakar, <c>LastModificationTime</c>'a değil:
-        /// ABP stok kartı her değiştiğinde bağlı tanımın değişiklik zamanını da ilerletir; her satış
-        /// "merkezde tanım değişti" görünür ve şubenin sonraki siparişi kalıcı reddedilirdi
-        /// (<c>docs/pitfalls.md</c> → "ABP çatısı"). Ad, açıklama, alerjen gibi hesabı etkilemeyen değişiklikler bunu
-        /// ilerletmez.
+        /// <c>LastModificationTime</c> bu bilgiyi vermez: ABP stok kartı her değiştiğinde bağlı tanımın
+        /// değişiklik zamanını da ilerletir (<c>docs/pitfalls.md</c> → "ABP çatısı"). Ad, açıklama, alerjen
+        /// gibi hesabı etkilemeyen değişiklikler bunu ilerletmez.
         /// </para>
         /// </summary>
         public DateTime? ConsumptionChangedAt { get; private set; }

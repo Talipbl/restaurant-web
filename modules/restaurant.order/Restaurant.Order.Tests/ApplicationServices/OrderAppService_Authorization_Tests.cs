@@ -29,20 +29,23 @@ public class OrderAppService_Authorization_Tests
             "Yeni Order mutasyonları sahiplik guard'ını açıkça bildirmelidir.");
     }
 
+    /// <summary>Kutuda sipariş işlemi komut yazmaz, zamanını kutu saatinden alır; sonucu buluta olay olarak gider.</summary>
     [Fact]
-    public void Every_Offline_Order_Mutation_Should_Declare_Sync_Command()
+    public void Should_Mark_Every_Offline_Order_Mutation_As_Branch_Operation_Without_Sync_Command()
     {
-        var missingMethods = typeof(OrderAppService)
+        var mutations = typeof(OrderAppService)
             .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
             .Where(method => !method.Name.StartsWith("Get"))
             // Sahiplik devri bulut yönetim işlemidir; BranchBox satış yüzeyinden yayınlanmaz.
             .Where(method => method.Name != nameof(OrderAppService.TransferOwnershipAsync))
-            .Where(method => method.GetCustomAttribute<SyncCommandAttribute>() == null)
-            .Select(method => method.Name)
             .ToArray();
 
-        missingMethods.ShouldBeEmpty(
-            "Yeni offline sipariş mutasyonları sürümlü SyncCommand sözleşmesini açıkça bildirmelidir.");
+        mutations.Where(method => method.GetCustomAttribute<BranchOperationAttribute>() == null)
+            .Select(method => method.Name)
+            .ShouldBeEmpty("Yeni offline sipariş mutasyonları şube işlemi işaretini açıkça bildirmelidir.");
+        mutations.Where(method => method.GetCustomAttribute<SyncCommandAttribute>() != null)
+            .Select(method => method.Name)
+            .ShouldBeEmpty("Sipariş işlemleri komut olarak kaydedilmez; sonuç buluta olay olarak gider.");
     }
 
     [Theory]

@@ -367,8 +367,6 @@
     "Inventory:IngredientUsedInActiveRecipe": "Bu malzeme silinemez çünkü şu aktif reçete(ler)de kullanılıyor: {RecipeNames}",
     "Inventory:BulkInsufficientStock": "Şunlar için stok yetersiz: {Ingredients}",
     "Inventory:ProductVariantStockLinkMissing": "Ürün stoğa doğrudan bağlı olarak işaretli ama stok kalemi tanımlı değil. Ürün varyantı: {ProductVariantId}",
-    "Inventory:ReplayConsumptionPlanMismatch": "Kutudan gelen tüketim planı sipariş satırının ürünüyle eşleşmiyor. Beklenen: {ExpectedProductVariantId}, gelen: {CarriedProductVariantId}",
-    "Inventory:ReplayConsumptionPlanInvalid": "Kutudan gelen tüketim planı geçersiz (miktar sıfırdan büyük olmalı, birim ve hammadde tanımı dolu olmalı). Ürün varyantı: {ProductVariantId}, sebep: {Reason}",
     "Inventory:DuplicateIngredientCode": "'{Code}' kodlu malzeme zaten mevcut",
     "Inventory:OrganizationUnitNotFound": "Seçilen şubelerden biri veya birden fazlası mevcut değil",
     "Inventory:InvalidUnit": "'{UnitCode}' birimi desteklenmiyor. Desteklenen birimler: kg, g, lt, ml, pcs",
