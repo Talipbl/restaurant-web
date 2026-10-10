@@ -19,8 +19,8 @@ public interface ISyncCommandSequenceGenerator
 }
 
 /// <summary>
-/// BranchBox tek süreç çalışır. Sayaç ilk kullanımda kalıcı en büyük değerden başlar, sonra süreç
-/// içinde kilitli artırılır. Kilit UoW kapanana kadar tutulur: daha büyük sıra alan ikinci
+/// Şubenin komut ve olaylarının ortak sırası. BranchBox tek süreç çalışır. Sayaç ilk kullanımda
+/// komut ve olay outbox'larındaki en büyük değerden başlar, sonra süreç içinde kilitli artırılır. Kilit UoW kapanana kadar tutulur: daha büyük sıra alan ikinci
 /// transaction birinciden önce commit edip worker'a görünemez. Rollback sıra boşluğu bırakabilir;
 /// boşluk teslim sırasını bozmaz.
 /// </summary>
@@ -29,13 +29,16 @@ public class SyncCommandSequenceGenerator : ISyncCommandSequenceGenerator, ITran
     private static readonly ConcurrentDictionary<(Guid? TenantId, Guid OrganizationUnitId), State> States = new();
     private static readonly ConditionalWeakTable<IUnitOfWork, UnitOfWorkState> UnitOfWorkStates = new();
     private readonly IRepository<SyncCommand, Guid> _repository;
+    private readonly IRepository<SyncEventOutbox, Guid> _eventRepository;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public SyncCommandSequenceGenerator(
         IRepository<SyncCommand, Guid> repository,
+        IRepository<SyncEventOutbox, Guid> eventRepository,
         IUnitOfWorkManager unitOfWorkManager)
     {
         _repository = repository;
+        _eventRepository = eventRepository;
         _unitOfWorkManager = unitOfWorkManager;
     }
 
@@ -67,11 +70,17 @@ public class SyncCommandSequenceGenerator : ISyncCommandSequenceGenerator, ITran
         {
             if (!state.Initialized)
             {
-                var query = await _repository.GetQueryableAsync();
-                state.Value = await query
+                var commands = await _repository.GetQueryableAsync();
+                var lastCommand = await commands
                     .Where(x => x.TenantId == tenantId && x.OrganizationUnitId == organizationUnitId)
                     .Select(x => (long?)x.Seq)
                     .MaxAsync(cancellationToken) ?? 0;
+                var events = await _eventRepository.GetQueryableAsync();
+                var lastEvent = await events
+                    .Where(x => x.TenantId == tenantId && x.OrganizationUnitId == organizationUnitId)
+                    .Select(x => (long?)x.BranchSeq)
+                    .MaxAsync(cancellationToken) ?? 0;
+                state.Value = Math.Max(lastCommand, lastEvent);
                 state.Initialized = true;
             }
 

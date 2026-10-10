@@ -59,7 +59,7 @@ public class HttpSyncEventClient_Tests
         var body = new BootstrapRow();
         var id = Guid.NewGuid();
         body.Values["Id"] = System.Text.Json.JsonSerializer.SerializeToElement(id);
-        return client.SendAsync(new SyncEventOutbox(Guid.NewGuid(), null, Guid.NewGuid(), $"{SyncEventTypes.Order}/{id}", 1,
+        return client.SendAsync(new SyncEventOutbox(Guid.NewGuid(), null, Guid.NewGuid(), $"{SyncEventTypes.Order}/{id}", 1, 1,
             SyncEventTypes.Order, 1, DateTime.UtcNow, null, null, null, body));
     }
 
