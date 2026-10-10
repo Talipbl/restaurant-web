@@ -106,6 +106,10 @@ public class SyncEventAppService : AppService, ISyncEventAppService
         {
             return Permanent(SyncErrorCodes.BranchCommandScopeMismatch);
         }
+        catch (BusinessException exception) when (exception.Code == Restaurant.Inventory.InventoryErrorCodes.BranchStockTransactionScopeMismatch)
+        {
+            return Permanent(SyncErrorCodes.EventScopeMismatch);
+        }
         catch (Exception exception)
         {
             Logger.LogError(exception, "Olay uygulanamadı. EventId={EventId}", envelope.EventId);

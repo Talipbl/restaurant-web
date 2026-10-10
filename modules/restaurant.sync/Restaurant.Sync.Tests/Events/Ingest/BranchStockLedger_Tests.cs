@@ -182,6 +182,43 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
         }
     }
 
+    /* Hareket yalnız gönderen şubenin kartını ve partisini değiştirebilir. */
+
+    [Fact]
+    public async Task Should_Reject_Permanently_And_Keep_Card_When_Sale_Targets_Other_Branch_Card()
+    {
+        var box = await ArrangeBoxAsync();
+        var other = await ArrangeBoxAsync(box.TenantId);
+        var foreign = await ArrangeCardAsync(other, stock: 10m);
+        var transaction = Sale(box, foreign.Id, -4m, StockBatchId.Create(foreign.Id, null, null));
+
+        var result = await Ingest.SubmitAsync(await EventAsync(box, transaction));
+
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.EventScopeMismatch);
+        (await CardAsync(other, foreign.Id)).CurrentStock.ShouldBe(10m);
+        (await TransactionAsync(box, transaction.Id)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Should_Reject_Permanently_And_Keep_Batch_When_Sale_Draws_From_Other_Branch_Batch()
+    {
+        var box = await ArrangeBoxAsync();
+        var other = await ArrangeBoxAsync(box.TenantId);
+        var card = await ArrangeCardAsync(box, stock: 10m);
+        var foreignCard = await ArrangeCardAsync(other, stock: 10m);
+        var foreignLot = await ArrangeBatchAsync(other, foreignCard, "LOT-B", quantity: 10m);
+        var transaction = Sale(box, card.Id, -4m, foreignLot);
+
+        var result = await Ingest.SubmitAsync(await EventAsync(box, transaction));
+
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.EventScopeMismatch);
+        (await BatchAsync(other, foreignLot))!.Quantity.ShouldBe(10m);
+        (await CardAsync(box, card.Id)).CurrentStock.ShouldBe(10m);
+        (await TransactionAsync(box, transaction.Id)).ShouldBeNull();
+    }
+
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
@@ -298,6 +335,18 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
         }
 
         return card;
+    }
+
+    private async Task<StockTransaction?> TransactionAsync(Box box, Guid id)
+    {
+        StockTransaction? transaction = null;
+        using (GetRequiredService<ICurrentTenant>().Change(box.TenantId))
+        {
+            await WithUnfilteredUow(async () =>
+                transaction = await GetRequiredService<IRepository<StockTransaction, Guid>>().FindAsync(id));
+        }
+
+        return transaction;
     }
 
     private async Task<StockBatch?> BatchAsync(Box box, Guid id)

@@ -129,6 +129,7 @@ public static class InventoryErrorCodes
      * STOCK BATCH / EXPIRATION TRACKING
      * ======================================== */
     public const string BatchNumberRequiredWhenExpirationDateSet = "Inventory:BatchNumberRequiredWhenExpirationDateSet";
+    public const string BranchStockTransactionScopeMismatch = "Inventory:BranchStockTransactionScopeMismatch";
 
     /* ========================================
      * SUPPLIER RETURN

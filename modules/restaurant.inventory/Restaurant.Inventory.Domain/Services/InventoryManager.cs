@@ -666,6 +666,7 @@ namespace Restaurant.Inventory.Services
         /// hareket uygulanır, stok dondurma ve iş günü kontrolü yapılmaz. Birim maliyet değişmez: kutudan
         /// gelen hareketler satış ve fire hareketleridir, maliyet yalnız alış, transfer ve üretim girişinde değişir.
         /// <para>
+        /// Kart ya da parti başka bir şubenin ya da başka bir malzemenin kaydıysa hareket reddedilir.
         /// Stok kartı ya da parti bulutta yoksa oluşturulur. Kartın kimliği tanımdan türetildiği için
         /// tanım, kart kimliğini veren tanım aranarak bulunur. Çağıran hareketi aynı iş birimine eklemiş
         /// olmalıdır; kayıt çağıranın kaydıyla birlikte yapılır.
@@ -686,6 +687,10 @@ namespace Restaurant.Inventory.Services
                         batchNumber: null, expirationDate: null, transaction.CreationTime);
                     await _stockBatchRepository.InsertAsync(batch);
                 }
+                else if (batch.OrganizationUnitId != transaction.OrganizationUnitId || batch.IngredientId != transaction.IngredientId)
+                {
+                    throw ScopeMismatch(transaction);
+                }
 
                 // Hareket miktarı işaretlidir: çıkış partiyi azaltır, giriş artırır.
                 batch.Increase(transaction.Quantity);
@@ -703,6 +708,11 @@ namespace Restaurant.Inventory.Services
             using (dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 var known = await _ingredientRepository.FindAsync(transaction.IngredientId);
+                if (known != null && known.OrganizationUnitId != transaction.OrganizationUnitId)
+                {
+                    throw ScopeMismatch(transaction);
+                }
+
                 if (known != null && !known.IsDeleted)
                 {
                     return known;
@@ -720,6 +730,11 @@ namespace Restaurant.Inventory.Services
 
             return await CreateOrRestoreIngredientAsync(definitionId, transaction.OrganizationUnitId);
         }
+
+        private static BusinessException ScopeMismatch(StockTransaction transaction) =>
+            new BusinessException(InventoryErrorCodes.BranchStockTransactionScopeMismatch)
+                .WithData("IngredientId", transaction.IngredientId)
+                .WithData("BatchId", transaction.BatchId?.ToString() ?? string.Empty);
 
         /// <summary>
         /// Verilen ingredient ve batch bilgisiyle eşleşen parti varsa onu döner, yoksa yeni bir StockBatch yaratır ve döner.
