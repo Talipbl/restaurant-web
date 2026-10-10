@@ -1,6 +1,11 @@
 # Spec 0011 — Sipariş, ödeme ve satış tüketimi yalnız yeni yukarı kanaldan akar
 
-- Status: In progress
+- Status: Shipped
+  <!-- 2026-10-10'da Talip'in kararıyla kapatıldı. İki inceleme turu yapıldı; gerçek bulgular düzeltildi
+       (8fb63b2..d9083ce), triyaj plan 0011 sonunda. VERIFY'da 31 kriter kanıtlı; açıklar kabul edilerek
+       kapatıldı ve docs/analysis/sync-bekleyen-bulgular.md B27–B30'a yazıldı: AC-33 VM gözlemi ile AC-13,
+       AC-14, AC-15 ve AC-16..19'un SQL Server tarafı kanıtsız; AC-30b testi kriteri sınamıyor; T3'te
+       Shared.Tests kararsız kırmızı. -->
 - Approved by / on: Talip, 2026-10-10 (altı karar: K1 geçiş süresince komut ve olaylar şube başına tek gönderim sırasıyla gider · K2 bulut malzeme bakiyesini kutudan gelen stok hareketlerinden uygular · K3 kapanmış siparişin kendi şubesinden gelen olayı uygulanır · K4 tüketim planı kutuda kalır · K5 yeni yolun açma kapama ayarı kaldırılır · K6 eski biçimli sipariş komutu kalıcı ret alır; öz-eleştiriden üç düzeltme: bulut sahipliğindeki sipariş korunan davranış · sıra kaynaklı bekleme kanal sağlığında ayrı gösterilmez · birim maliyet kriteri korunur). Revizyon 1 — Talip, 2026-10-10, plan onayıyla (R-10): yeni yola geçmiş stok hareketinin tanımı "eski yoldan giden bir komutun içinde yazılmamış" oldu (satış sırasındaki son kullanma firesi; R1c, R1d, AC-6, AC-6a) · kutu saati korunan davranış (R1g, AC-1b)
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
