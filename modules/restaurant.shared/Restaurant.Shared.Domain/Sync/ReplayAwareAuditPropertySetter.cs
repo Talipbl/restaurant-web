@@ -8,7 +8,7 @@ using Volo.Abp.Users;
 namespace Restaurant.Shared.Sync;
 
 /// <summary>
-/// Senkron komutu kapsamında oluşturulan kayıtların <c>CreationTime</c>'ını operasyon zamanına bağlar.
+/// Şube işlemi ya da senkron komutu kapsamında oluşturulan kayıtların <c>CreationTime</c>'ını işlem zamanına bağlar.
 ///
 /// Kutu komut sonucunu (<c>creationTime</c> dâhil) payload'a dondurur, bulut replay'de aynı sonucu
 /// üretmek zorundadır. Oluşturma zamanı her iki tarafta "kaydın eklendiği an" olursa değerler asla
@@ -64,7 +64,7 @@ public class ReplayAwareAuditPropertySetter : AuditPropertySetter
 
     protected override void SetCreationTime(object targetObject)
     {
-        var operationTime = ReplayContext.CurrentOperationTime;
+        var operationTime = OperationTime.Current;
         if (operationTime.HasValue &&
             targetObject is IHasCreationTime objectWithCreationTime &&
             objectWithCreationTime.CreationTime == default)
