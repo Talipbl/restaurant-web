@@ -219,6 +219,37 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
         (await TransactionAsync(box, transaction.Id)).ShouldBeNull();
     }
 
+    [Fact]
+    public async Task Should_Reject_Other_Branch_Batch_When_Caller_Leaves_Filters_On()
+    {
+        var box = await ArrangeBoxAsync();
+        var other = await ArrangeBoxAsync(box.TenantId);
+        var card = await ArrangeCardAsync(box, stock: 10m);
+        var foreignCard = await ArrangeCardAsync(other, stock: 10m);
+        var foreignLot = await ArrangeBatchAsync(other, foreignCard, "LOT-B", quantity: 10m);
+        var transaction = Sale(box, card.Id, -4m, foreignLot);
+
+        using (GetRequiredService<ICurrentTenant>().Change(box.TenantId))
+        {
+            var currentOu = GetRequiredService<Restaurant.Shared.Data.ICurrentOrganizationUnit>();
+            var previous = currentOu.Id;
+            currentOu.Change(box.BranchId);
+            using var branchFilter = GetRequiredService<IDataFilter>().Enable<Restaurant.Shared.Organizations.IMultiOrganizationUnit>();
+            try
+            {
+                var exception = await Should.ThrowAsync<Volo.Abp.BusinessException>(() => WithUow(() =>
+                    GetRequiredService<Restaurant.Inventory.Services.InventoryManager>().ApplyBranchStockTransactionAsync(transaction)));
+                exception.Code.ShouldBe(InventoryErrorCodes.BranchStockTransactionScopeMismatch);
+            }
+            finally
+            {
+                currentOu.Change(previous);
+            }
+        }
+
+        (await BatchAsync(other, foreignLot))!.Quantity.ShouldBe(10m);
+    }
+
     /* ========================================
      * YARDIMCILAR
      * ======================================== */

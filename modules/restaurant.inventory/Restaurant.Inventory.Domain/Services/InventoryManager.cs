@@ -678,7 +678,14 @@ namespace Restaurant.Inventory.Services
             // bağlamda yoksa yabancı anahtarla reddedilir.
             if (transaction.BatchId.HasValue)
             {
-                var batch = await _stockBatchRepository.FindAsync(transaction.BatchId.Value, includeDetails: false);
+                StockBatch? batch;
+                var dataFilter = LazyServiceProvider.LazyGetRequiredService<IDataFilter>();
+                using (dataFilter.Disable<ISoftDelete>())
+                using (dataFilter.Disable<IMultiOrganizationUnit>())
+                {
+                    batch = await _stockBatchRepository.FindAsync(transaction.BatchId.Value, includeDetails: false);
+                }
+
                 if (batch == null)
                 {
                     // Kutunun partisiz tüketim için açtığı parti numarasız ve son kullanma tarihsizdir.
