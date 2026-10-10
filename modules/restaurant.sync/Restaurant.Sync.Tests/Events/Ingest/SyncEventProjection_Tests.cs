@@ -368,6 +368,8 @@ public class SyncEventProjection_Tests : SyncEventIngestTestBase
             var decision = reader.Read(@event, dbContext.Model);
             decision.Outcome.ShouldBe(SyncEventReadOutcome.Applicable);
 
+            // Projektörün sözleşmesi: çağıran projeksiyon bağlamını açar.
+            using var projection = Restaurant.Shared.Sync.SyncProjectionScope.Begin();
             var outcome = SyncEventProjector.Project(dbContext, dbContext.Model.FindEntityType(typeof(OrderEntity))!,
                 decision.Body!, box.BranchId, new HashSet<Type> { typeof(OrderEntity) });
             outcome.Outcome.ShouldBe(SyncEventReadOutcome.Applicable);
@@ -443,8 +445,19 @@ public class SyncEventProjection_Tests : SyncEventIngestTestBase
             {
                 var orders = GetRequiredService<IRepository<OrderEntity, Guid>>();
                 var order = await orders.GetAsync(orderId);
-                order.TransferOwnership(targetBranchId, DateTime.UtcNow, order.OwnershipVersion);
-                await orders.UpdateAsync(order, autoSave: true);
+                // Test host'u kutu yakalayıcısını da yükler; yakalayıcı şube bağlamı ister.
+                var currentOu = GetRequiredService<Restaurant.Shared.Data.ICurrentOrganizationUnit>();
+                var previous = currentOu.Id;
+                currentOu.Change(order.OrganizationUnitId);
+                try
+                {
+                    order.TransferOwnership(targetBranchId, DateTime.UtcNow, order.OwnershipVersion);
+                    await orders.UpdateAsync(order, autoSave: true);
+                }
+                finally
+                {
+                    currentOu.Change(previous);
+                }
             });
         }
     }

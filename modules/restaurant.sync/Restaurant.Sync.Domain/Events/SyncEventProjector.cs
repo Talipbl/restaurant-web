@@ -17,6 +17,8 @@ using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Timing;
+using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Services;
 using OrderEntity = Restaurant.Order.Entities.Order;
 using OrderStatus = Restaurant.Order.OrderStatus;
 
@@ -37,8 +39,11 @@ public sealed class SyncProjectionOutcome
     /// <summary>Yansıtılan aggregate; yalnız uygulanınca dolu.</summary>
     public object? Entity { get; private init; }
 
-    public static SyncProjectionOutcome Applied(object entity) =>
-        new() { Outcome = SyncEventReadOutcome.Applicable, Entity = entity };
+    /// <summary>Aggregate bulutta bu olayla ilk kez oluştu mu.</summary>
+    public bool IsInserted { get; private init; }
+
+    public static SyncProjectionOutcome Applied(object entity, bool inserted = false) =>
+        new() { Outcome = SyncEventReadOutcome.Applicable, Entity = entity, IsInserted = inserted };
 
     public static SyncProjectionOutcome Hold(SyncExceptionKind kind, string errorCode, string? detail) =>
         new() { Outcome = SyncEventReadOutcome.Hold, ExceptionKind = kind, ErrorCode = errorCode, Detail = detail };
@@ -117,10 +122,11 @@ public class SyncEventProjector : ITransientDependency
             var inserted = BootstrapRowSerializer.Insert(dbContext, entityType, body,
                 new BootstrapRowWriteOptions { MatchOwnedBySyncKey = true });
             Restaurant.Shared.Sync.SyncProjectionScope.Include(inserted);
-            return SyncProjectionOutcome.Applied(inserted);
+            return SyncProjectionOutcome.Applied(inserted, inserted: true);
         }
 
-        if (existing is IBranchOwnedAggregate owned && owned.OwnerOrganizationUnitId != branchId)
+        if (existing is IBranchOwnedAggregate owned && owned.OwnerOrganizationUnitId != branchId &&
+            !IsReleasedOrderOfBranch(existing, branchId))
         {
             return SyncProjectionOutcome.Hold(
                 SyncExceptionKind.Ownership,
@@ -155,11 +161,13 @@ public class SyncEventProjector : ITransientDependency
     }
 
     /// <summary>
-    /// Yansıtılan aggregate kapanmışsa şube sahipliğini bırakır; olay bir merkez komutundan geldiyse
-    /// komutu tamamlandı olarak işaretler. Projeksiyonla aynı iş biriminde çalışır.
+    /// Yansıtılan aggregate kapanmışsa şube sahipliğini bırakır; bulutta ilk kez yazılan stok hareketinin
+    /// miktarını malzeme bakiyesine ve partiye uygular; olay bir merkez komutundan geldiyse komutu
+    /// tamamlandı olarak işaretler. Projeksiyonla aynı iş biriminde, kayıttan önce çalışır.
     /// </summary>
     public virtual async Task ApplySideEffectsAsync(
         object entity,
+        bool inserted,
         Guid branchId,
         Guid boxId,
         Guid eventId,
@@ -168,6 +176,11 @@ public class SyncEventProjector : ITransientDependency
     {
         switch (entity)
         {
+            // Bakiye yalnız hareket ilk kez yazılırken değişir: aynı hareketin sonraki olayı bakiyeyi
+            // ikinci kez değiştirmez.
+            case StockTransaction transaction when inserted:
+                await Service<InventoryManager>().ApplyBranchStockTransactionAsync(transaction);
+                break;
             case OrderEntity order when order.Status is OrderStatus.Closed or OrderStatus.Cancelled &&
                                         order.OwnerOrganizationUnitId == branchId:
                 await Service<OrderOwnershipManager>().ReleaseAfterSuccessfulSyncAsync(
@@ -203,6 +216,16 @@ public class SyncEventProjector : ITransientDependency
             }
         }
     }
+
+    /// <summary>
+    /// Bulut, kapanan ya da iptal edilen siparişin sahipliğini kutunun olayını uyguladıktan sonra
+    /// kendine alır. Siparişin kendi şubesinden sonra gelen olay kutunun aynı siparişe yazdığı durumdur;
+    /// bekletilirse o şubenin arkasındaki bütün olaylar ve komutlar da bekler. Başka şubeye devredilmiş
+    /// sipariş bu kurala girmez.
+    /// </summary>
+    private static bool IsReleasedOrderOfBranch(object existing, Guid branchId) =>
+        existing is OrderEntity { Status: OrderStatus.Closed or OrderStatus.Cancelled, OwnerOrganizationUnitId: null } order &&
+        order.OrganizationUnitId == branchId;
 
     /// <summary>
     /// Kimliği veritabanında üretilen ve eşleme anahtarı taşımayan owned satırlar. Bunların kutudaki

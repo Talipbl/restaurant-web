@@ -199,11 +199,12 @@ namespace Restaurant.Inventory.Services
             string? notes = null,
             int? orderLineId = null,
             bool? overrideAllowNegative = null,
-            bool overrideBranchFreeze = false)
+            bool overrideBranchFreeze = false,
+            Guid? orderLineKey = null)
         {
             return ExecuteWithConcurrencyRetryAsync(
                 ingredientId,
-                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes, orderLineId, overrideAllowNegative, overrideBranchFreeze));
+                () => ConsumeStockOnceAsync(ingredientId, quantity, unitCode, type, referenceNumber, notes, orderLineId, overrideAllowNegative, overrideBranchFreeze, orderLineKey));
         }
 
         private async Task<List<StockTransaction>> ConsumeStockOnceAsync(
@@ -215,7 +216,8 @@ namespace Restaurant.Inventory.Services
             string? notes,
             int? orderLineId = null,
             bool? overrideAllowNegative = null,
-            bool overrideBranchFreeze = false)
+            bool overrideBranchFreeze = false,
+            Guid? orderLineKey = null)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
 
@@ -276,7 +278,7 @@ namespace Restaurant.Inventory.Services
 
                 transactions.Add(new StockTransaction(
                     GuidGenerator.Create(), ingredientId, -drawn, type, ingredient.UnitCost,
-                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, batch.Id));
+                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, batch.Id, orderLineKey));
 
                 remaining -= drawn;
             }
@@ -293,7 +295,7 @@ namespace Restaurant.Inventory.Services
 
                 transactions.Add(new StockTransaction(
                     GuidGenerator.Create(), ingredientId, -remaining, type, ingredient.UnitCost,
-                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, untrackedBatch.Id));
+                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, untrackedBatch.Id, orderLineKey));
             }
 
             // Stok düşür (entity metodu kullan) - toplam üzerinden TEK seferde (partiler zaten
@@ -378,7 +380,8 @@ namespace Restaurant.Inventory.Services
             bool? overrideAllowNegative = null,
             string? batchNumber = null,
             DateTime? expirationDate = null,
-            bool overrideBranchFreeze = false)
+            bool overrideBranchFreeze = false,
+            Guid? orderLineKey = null)
         {
             if (expirationDate.HasValue && string.IsNullOrWhiteSpace(batchNumber))
             {
@@ -387,7 +390,7 @@ namespace Restaurant.Inventory.Services
 
             return ExecuteWithConcurrencyRetryAsync(
                 ingredientId,
-                () => AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes, orderLineId, overrideAllowNegative, batchNumber, expirationDate, overrideBranchFreeze));
+                () => AddStockOnceAsync(ingredientId, quantity, unitCode, type, unitCost, referenceNumber, notes, orderLineId, overrideAllowNegative, batchNumber, expirationDate, overrideBranchFreeze, orderLineKey));
         }
 
         private async Task<StockTransaction> AddStockOnceAsync(
@@ -402,7 +405,8 @@ namespace Restaurant.Inventory.Services
             bool? overrideAllowNegative = null,
             string? batchNumber = null,
             DateTime? expirationDate = null,
-            bool overrideBranchFreeze = false)
+            bool overrideBranchFreeze = false,
+            Guid? orderLineKey = null)
         {
             var ingredient = await _ingredientRepository.GetAsync(ingredientId);
 
@@ -502,7 +506,8 @@ namespace Restaurant.Inventory.Services
                 referenceNumber,
                 orderLineId,
                 notes,
-                batch.Id
+                batch.Id,
+                orderLineKey
             );
 
             await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
@@ -656,18 +661,84 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
+        /// Kutunun yazdığı stok hareketinin miktarını şubenin stok kartına ve hareketin partisine uygular.
+        /// Kutunun kararı yeniden hesaplanmaz: parti seçimi ve miktar kutudandır, bakiye eksiye düşse de
+        /// hareket uygulanır, stok dondurma ve iş günü kontrolü yapılmaz. Birim maliyet değişmez: kutudan
+        /// gelen hareketler satış ve fire hareketleridir, maliyet yalnız alış, transfer ve üretim girişinde değişir.
+        /// <para>
+        /// Stok kartı ya da parti bulutta yoksa oluşturulur. Kartın kimliği tanımdan türetildiği için
+        /// tanım, kart kimliğini veren tanım aranarak bulunur. Çağıran hareketi aynı iş birimine eklemiş
+        /// olmalıdır; kayıt çağıranın kaydıyla birlikte yapılır.
+        /// </para>
+        /// </summary>
+        public async Task ApplyBranchStockTransactionAsync(StockTransaction transaction)
+        {
+            // Parti karttan önce bağlama eklenir: kartın açılışı kaydı tetikler ve hareket, partisi
+            // bağlamda yoksa yabancı anahtarla reddedilir.
+            if (transaction.BatchId.HasValue)
+            {
+                var batch = await _stockBatchRepository.FindAsync(transaction.BatchId.Value, includeDetails: false);
+                if (batch == null)
+                {
+                    // Kutunun partisiz tüketim için açtığı parti numarasız ve son kullanma tarihsizdir.
+                    batch = new StockBatch(
+                        transaction.BatchId.Value, transaction.IngredientId, transaction.OrganizationUnitId,
+                        batchNumber: null, expirationDate: null, transaction.CreationTime);
+                    await _stockBatchRepository.InsertAsync(batch);
+                }
+
+                // Hareket miktarı işaretlidir: çıkış partiyi azaltır, giriş artırır.
+                batch.Increase(transaction.Quantity);
+            }
+
+            var ingredient = await FindOrCreateCardOfBranchTransactionAsync(transaction);
+            ingredient.AdjustStock(transaction.Quantity, $"Branch {transaction.Type}", allowNegative: true);
+            await _ingredientRepository.UpdateAsync(ingredient);
+        }
+
+        private async Task<Ingredient> FindOrCreateCardOfBranchTransactionAsync(StockTransaction transaction)
+        {
+            var dataFilter = LazyServiceProvider.LazyGetRequiredService<IDataFilter>();
+            using (dataFilter.Disable<ISoftDelete>())
+            using (dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var known = await _ingredientRepository.FindAsync(transaction.IngredientId);
+                if (known != null && !known.IsDeleted)
+                {
+                    return known;
+                }
+            }
+
+            var definitionIds = await (await _definitionRepository.GetQueryableAsync()).Select(x => x.Id).ToListAsync();
+            var definitionId = definitionIds.FirstOrDefault(id =>
+                IngredientStockCardId.Create(CurrentTenant.Id, id, transaction.OrganizationUnitId) == transaction.IngredientId);
+            if (definitionId == Guid.Empty)
+            {
+                throw new BusinessException(InventoryErrorCodes.IngredientDefinitionNotFound)
+                    .WithData("IngredientId", transaction.IngredientId);
+            }
+
+            return await CreateOrRestoreIngredientAsync(definitionId, transaction.OrganizationUnitId);
+        }
+
+        /// <summary>
         /// Verilen ingredient ve batch bilgisiyle eşleşen parti varsa onu döner, yoksa yeni bir StockBatch yaratır ve döner.
+        /// Kimlik <see cref="StockBatchId"/> kuralıyla üretilir; son kullanma saati farklı ama günü aynı parti
+        /// aynı kimliği alır ve kimlikle bulunur. Kimlikle arama değişiklik izleyicisine de bakar: eşzamanlılık
+        /// yeniden denemesinde önceki denemenin kaydedilmemiş partisi bağlamda durur.
         /// </summary>
         private async Task<StockBatch> GetOrCreateBatchAsync(Ingredient ingredient, string? batchNumber, DateTime? expirationDate)
         {
-            var existing = await _stockBatchRepository.FindAsync(ingredient.Id, batchNumber, expirationDate);
+            var batchId = StockBatchId.Create(ingredient.Id, batchNumber, expirationDate);
+            var existing = await _stockBatchRepository.FindAsync(ingredient.Id, batchNumber, expirationDate)
+                           ?? await _stockBatchRepository.FindAsync(batchId, includeDetails: false);
             if (existing != null)
             {
                 return existing;
             }
 
             var batch = new StockBatch(
-                GuidGenerator.Create(), ingredient.Id, ingredient.OrganizationUnitId, batchNumber, expirationDate, Clock.Now);
+                batchId, ingredient.Id, ingredient.OrganizationUnitId, batchNumber, expirationDate, Clock.Now);
 
             await _stockBatchRepository.InsertAsync(batch, autoSave: true);
 
