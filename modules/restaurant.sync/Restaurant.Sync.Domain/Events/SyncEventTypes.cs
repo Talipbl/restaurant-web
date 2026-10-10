@@ -33,6 +33,17 @@ public static class SyncEventTypes
     public const string SupplierReturn = "SupplierReturn";
     public const string StockTransaction = "StockTransaction";
 
+    /// <summary>
+    /// Kutunun olay olarak yakaladığı tipler. Listede olmayan tipler eski yoldan, komutla gider; bir
+    /// tip listeye girdiğinde komut işareti de kaldırılır, yoksa bulutta iki yol aynı kaydı yazar.
+    /// </summary>
+    public static IReadOnlySet<string> Live { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Order,
+        Payment,
+        StockTransaction
+    };
+
     /// <summary>Olay tipi adından aggregate root tipine.</summary>
     public static IReadOnlyDictionary<string, Type> Aggregates { get; } = new Dictionary<string, Type>(StringComparer.Ordinal)
     {

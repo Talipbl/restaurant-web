@@ -17,6 +17,28 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Security.Claims;
 using Volo.Abp.Uow;
 using Xunit;
+using System.Reflection;
+using Restaurant.Devices.Entities;
+using Restaurant.Devices.Services;
+using Restaurant.Inventory;
+using Restaurant.Inventory.Dtos.StockCountDtos;
+using Restaurant.Inventory.Dtos.StockTransactionDtos;
+using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Services;
+using Restaurant.Order;
+using Restaurant.Order.Dtos;
+using Restaurant.Order.Entities;
+using Restaurant.Order.Services;
+using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
+using Restaurant.Shared.Authority;
+using Restaurant.Shared.Dtos;
+using Restaurant.Shared.Entities;
+using Restaurant.Shared.Enums;
+using Restaurant.Sync.Tests.Outbox;
+using Volo.Abp;
+using Volo.Abp.Identity;
+using Volo.Abp.Timing;
 using OrderEntity = Restaurant.Order.Entities.Order;
 
 namespace Restaurant.Sync.Tests.Events.Capture;
@@ -29,11 +51,6 @@ namespace Restaurant.Sync.Tests.Events.Capture;
 public class SyncEventCapture_Tests : SyncIntegrationTestBase
 {
     private static readonly Guid BranchId = SyncTestData.BranchId;
-
-    public SyncEventCapture_Tests()
-    {
-        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = true;
-    }
 
     /* AC-1 */
 
@@ -207,16 +224,274 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
         (await EventsAsync(OrderStream(orderId))).ShouldBeEmpty();
     }
 
-    /* AC-13 */
+    /* Spec 0011 AC-8 */
 
     [Fact]
-    public async Task With_the_pipeline_disabled_saving_an_order_should_not_write_an_event()
+    public async Task Should_Write_Order_Event_When_Box_Has_No_Event_Pipeline_Setting()
     {
-        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = false;
+        GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["BranchBox:EventSync:Enabled"].ShouldBeNull();
+        typeof(SyncEventSyncOptions).GetProperty("Enabled").ShouldBeNull();
 
         var orderId = await CreateOrderAsync();
 
-        (await EventsAsync(OrderStream(orderId))).ShouldBeEmpty();
+        (await EventsAsync(OrderStream(orderId))).Count.ShouldBe(1);
+    }
+
+    /* ========================================
+     * KUTUDA SİPARİŞ İŞLEMLERİ: HANGİ YOL
+     * ======================================== */
+
+    /* AC-1 */
+
+    [Fact]
+    public async Task Should_Not_Record_Commands_When_All_Order_Operations_Run_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var orders = GetRequiredService<IOrderAppService>();
+        OrderDto order = null!;
+
+        await OnShopAsync(shop, async () => order = await orders.CreateAsync(new CreateOrderDto { ServiceType = 2, SalesChannel = 1 }));
+        await OnShopAsync(shop, async () => order = await orders.UpdateServiceContextAsync(order.Id,
+            new UpdateOrderServiceContextDto { ServiceType = 2 }));
+        for (var i = 0; i < 6; i++)
+        {
+            await OnShopAsync(shop, async () => order = await orders.AddLineAsync(order.Id,
+                new AddOrderLineDto { ProductVariantId = shop.VariantId, Quantity = 1m }));
+        }
+
+        var lines = order.Lines.OrderBy(x => x.Id).Select(x => x.Id).ToList();
+        await OnShopAsync(shop, async () => order = await orders.RemoveLineAsync(order.Id, lines[5]));
+        await OnShopAsync(shop, async () => order = await orders.FireLinesAsync(order.Id,
+            new OrderLineIdsDto { LineIds = { lines[0], lines[1], lines[2] } }));
+        await OnShopAsync(shop, async () => order = await orders.StartPreparingLinesAsync(order.Id, new OrderLineIdsDto { LineIds = { lines[0] } }));
+        await OnShopAsync(shop, async () => order = await orders.MarkLinesReadyAsync(order.Id, new OrderLineIdsDto { LineIds = { lines[0] } }));
+        await OnShopAsync(shop, async () => order = await orders.MarkLinesDeliveredAsync(order.Id, new OrderLineIdsDto { LineIds = { lines[0] } }));
+        await OnShopAsync(shop, async () => order = await orders.DeliverLinesDirectlyAsync(order.Id, new OrderLineIdsDto { LineIds = { lines[3] } }));
+        await OnShopAsync(shop, async () => order = await orders.VoidLineAsync(order.Id, lines[4]));
+        await OnShopAsync(shop, async () => order = await orders.CompLineAsync(order.Id, lines[1]));
+        await OnShopAsync(shop, async () => order = await orders.WasteLineAsync(order.Id, lines[2],
+            new WasteOrderLineDto { Reason = WasteReason.CookingError }));
+        await OnShopAsync(shop, async () => order = await orders.ApplyDiscountAsync(order.Id, new ApplyDiscountDto { Amount = 1m }));
+        await OnShopAsync(shop, async () => order = await orders.AddPaymentAsync(order.Id,
+            new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order.TotalAmount }));
+        await OnShopAsync(shop, async () => order = await orders.CloseAsync(order.Id));
+
+        OrderDto cancelled = null!;
+        await OnShopAsync(shop, async () => cancelled = await orders.CreateAsync(new CreateOrderDto { ServiceType = 2, SalesChannel = 1 }));
+        await OnShopAsync(shop, async () => cancelled = await orders.CancelAsync(cancelled.Id, new CancelOrderDto()));
+
+        (await CommandsAsync(shop)).ShouldBeEmpty();
+        (await EventsOfAsync(shop, SyncEventTypes.Order)).Select(x => x.StreamId).Distinct().Count().ShouldBe(2);
+    }
+
+    [Fact]
+    public void Should_Leave_No_Command_Mark_On_Order_Service_Operations()
+    {
+        typeof(OrderAppService).GetMethods()
+            .Where(x => x.GetCustomAttribute<SyncCommandAttribute>(inherit: true) != null)
+            .Select(x => x.Name)
+            .ShouldBeEmpty();
+        typeof(OrderAppService).GetMethods()
+            .Count(x => x.GetCustomAttribute<BranchOperationAttribute>(inherit: true) != null)
+            .ShouldBe(16);
+    }
+
+    /* AC-1b */
+
+    [Fact]
+    public async Task Should_Take_Order_And_Payment_Times_From_Box_Clock_When_It_Differs_From_Abp_Clock()
+    {
+        var shop = await ArrangeShopAsync();
+        var orders = GetRequiredService<IOrderAppService>();
+        var boxClock = GetRequiredService<ShiftableBranchBoxClock>();
+        var abpNow = GetRequiredService<IClock>().Now;
+        OrderDto order = null!;
+
+        boxClock.Shift(TimeSpan.FromHours(3));
+        try
+        {
+            await OnShopAsync(shop, async () => order = await orders.CreateAsync(new CreateOrderDto { ServiceType = 2, SalesChannel = 1 }));
+            await OnShopAsync(shop, async () => order = await orders.AddLineAsync(order.Id,
+                new AddOrderLineDto { ProductVariantId = shop.VariantId, Quantity = 1m }));
+            await OnShopAsync(shop, async () => order = await orders.AddPaymentAsync(order.Id,
+                new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order.TotalAmount }));
+        }
+        finally
+        {
+            boxClock.Shift(TimeSpan.Zero);
+        }
+
+        var (creationTime, paidAt) = await OrderTimesAsync(shop, order.Id);
+        (creationTime - abpNow).ShouldBeGreaterThan(TimeSpan.FromHours(2.9));
+        (paidAt - abpNow).ShouldBeGreaterThan(TimeSpan.FromHours(2.9));
+    }
+
+    /* AC-2 */
+
+    [Fact]
+    public async Task Should_Write_Order_Event_When_Order_Is_Opened_And_Line_Added_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var order = await OpenWithLineAsync(shop);
+
+        var events = await EventsOfAsync(shop, SyncEventTypes.Order);
+
+        events.Select(x => x.StreamId).Distinct().ShouldBe(new[] { OrderStream(order.Id) });
+        Body(events.Last()).Owned["Lines"].Count.ShouldBe(1);
+    }
+
+    /* AC-3 */
+
+    [Fact]
+    public async Task Should_Write_Payment_Event_When_Payment_Is_Taken_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var order = await OpenWithLineAsync(shop);
+        var orders = GetRequiredService<IOrderAppService>();
+
+        await OnShopAsync(shop, async () => order = await orders.AddPaymentAsync(order.Id,
+            new AddPaymentDto { PaymentType = PaymentType.Card, Amount = order.TotalAmount }));
+
+        var payment = (await EventsOfAsync(shop, SyncEventTypes.Payment)).ShouldHaveSingleItem();
+        Body(payment).Values["OrderId"].GetGuid().ShouldBe(order.Id);
+    }
+
+    /* AC-4 */
+
+    [Fact]
+    public async Task Should_Write_Event_For_Each_Sale_Consumption_When_Line_Is_Fired_On_Box()
+    {
+        var shop = await ArrangeShopAsync(withMenu: true);
+        var order = await OpenWithLineAsync(shop, shop.MenuVariantId!.Value);
+
+        await FireAsync(shop, order);
+
+        var sales = await StockEventsAsync(shop, StockTransactionType.Sale);
+        sales.Count.ShouldBe(2);
+        sales.Select(x => x.Values["IngredientId"].GetGuid()).OrderBy(x => x)
+            .ShouldBe(new[] { shop.CardId, shop.SecondCardId!.Value }.OrderBy(x => x));
+    }
+
+    /* AC-5a, AC-5b */
+
+    [Fact]
+    public async Task Should_Write_Reversal_And_Waste_Events_When_Consumed_Line_Is_Wasted_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var order = await OpenWithLineAsync(shop);
+        await FireAsync(shop, order);
+
+        await OnShopAsync(shop, () => GetRequiredService<IOrderAppService>().WasteLineAsync(order.Id, order.Lines.Single().Id,
+            new WasteOrderLineDto { Reason = WasteReason.CookingError }));
+
+        var stock = await StockEventsAsync(shop);
+        stock.Where(x => x.Values["Type"].GetInt32() == (int)StockTransactionType.Sale)
+            .Select(x => x.Values["Quantity"].GetDecimal()).OrderBy(x => x).ShouldBe(new[] { -2m, 2m });
+        stock.Where(x => x.Values["Type"].GetInt32() == (int)StockTransactionType.Waste)
+            .Select(x => x.Values["Quantity"].GetDecimal()).ShouldBe(new[] { -2m });
+    }
+
+    /* AC-6 */
+
+    [Fact]
+    public async Task Should_Record_Command_And_Write_No_Event_When_Manual_Waste_Command_Runs_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+
+        await OnShopAsync(shop, () => GetRequiredService<IStockTransactionAppService>().CreateAsync(new CreateStockTransactionDto
+        {
+            IngredientDefinitionId = shop.DefinitionId,
+            Quantity = 1m,
+            UnitCode = "kg",
+            Type = (int)StockTransactionType.Waste,
+            Notes = "Kırık şişe"
+        }));
+
+        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "CreateStockTransaction" });
+        (await StockEventsAsync(shop)).ShouldBeEmpty();
+        (await AllStockTransactionsAsync(shop)).ShouldContain(x => x.Type == StockTransactionType.Waste);
+    }
+
+    /* AC-6a */
+
+    [Fact]
+    public async Task Should_Write_Event_For_Expired_Batch_Waste_When_Sale_Consumes_Stock_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        // Son kullanma tarihi geçmiş parti, partili mal girişiyle oluşur.
+        await OnShopAsync(shop, () => GetRequiredService<InventoryManager>().AddStockAsync(shop.CardId, 3m, "kg",
+            StockTransactionType.Purchase, unitCost: 10m, batchNumber: "SKT-GECTI", expirationDate: DateTime.Now.AddDays(-2)));
+        var order = await OpenWithLineAsync(shop);
+
+        await FireAsync(shop, order);
+
+        var waste = (await StockEventsAsync(shop, StockTransactionType.Waste)).ShouldHaveSingleItem();
+        waste.Values["Quantity"].GetDecimal().ShouldBe(-3m);
+        waste.Values["OrderLineId"].ValueKind.ShouldBe(JsonValueKind.Null);
+        (await StockEventsAsync(shop, StockTransactionType.Sale)).Count.ShouldBe(1);
+    }
+
+    /* AC-7a */
+
+    [Fact]
+    public async Task Should_Record_Commands_And_Write_No_Event_When_Cash_Session_Opens_And_Closes_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var sessions = GetRequiredService<ICashSessionAppService>();
+        CashSessionDto session = null!;
+
+        await OnShopAsync(shop, async () => session = await sessions.OpenAsync(new OpenCashSessionDto { OpeningFloat = 100m }));
+        await OnShopAsync(shop, () => sessions.CloseAsync(session.Id, new CloseCashSessionDto { CountedCash = 100m }));
+
+        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "OpenCashSession", "CloseCashSession" });
+        (await EventsOfAsync(shop)).ShouldBeEmpty();
+    }
+
+    /* AC-7b */
+
+    [Fact]
+    public async Task Should_Record_Commands_And_Write_No_Event_When_Business_Day_Opens_And_Closes_On_Box()
+    {
+        var shop = await ArrangeShopAsync(withOpenDay: false);
+        var days = GetRequiredService<IBusinessDayAppService>();
+
+        await OnShopAsync(shop, () => days.OpenAsync());
+        await OnShopAsync(shop, () => days.CloseAsync());
+
+        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "OpenBusinessDay", "CloseBusinessDay" });
+        (await EventsOfAsync(shop)).ShouldBeEmpty();
+    }
+
+    /* AC-7c */
+
+    [Fact]
+    public async Task Should_Record_Commands_And_Write_No_Event_When_Stock_Count_Is_Processed_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var counts = GetRequiredService<IStockCountAppService>();
+        StockCountDto count = null!;
+
+        await OnShopAsync(shop, async () => count = await counts.CreateAsync(new CreateStockCountDto { IsFullCount = true }));
+        await OnShopAsync(shop, () => counts.StartAsync(count.Id));
+
+        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "CreateStockCount", "StartStockCount" });
+        (await EventsOfAsync(shop)).ShouldBeEmpty();
+    }
+
+    /* Satışı kutu reddederse olay yazılmaz. */
+
+    [Fact]
+    public async Task Should_Write_No_Event_When_Box_Rejects_Firing_For_Insufficient_Stock()
+    {
+        var shop = await ArrangeShopAsync(stock: 1m);
+        var order = await OpenWithLineAsync(shop);
+
+        var exception = await Should.ThrowAsync<BusinessException>(() => FireAsync(shop, order));
+
+        // Test host'u transaction açmadığı için siparişin kaydedilmiş olayı geri alınmaz; kutuda iş
+        // birimi geri alınır. Burada yalnız stok tarafında olay olmadığı sınanır.
+        exception.Code.ShouldBe("Inventory:BulkInsufficientStock");
+        (await StockEventsAsync(shop)).ShouldBeEmpty();
     }
 
     /* ========================================
@@ -260,6 +535,41 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
             current.Change(previous);
         }
     }
+
+    /* ---------- kutu dükkânı: gerçek uygulama servisleri ---------- */
+
+    private Task<BoxShop> ArrangeShopAsync(bool withMenu = false, decimal stock = 10m, bool withOpenDay = true) =>
+        BoxShop.ArrangeAsync(ServiceProvider, withMenu, stock, withOpenDay);
+
+    private static Task<OrderDto> OpenWithLineAsync(BoxShop shop, Guid? variantId = null) => shop.OpenWithLineAsync(variantId);
+
+    private static Task FireAsync(BoxShop shop, OrderDto order) =>
+        shop.RunAsync(() => shop.Get<IOrderAppService>().FireLinesAsync(order.Id,
+            new OrderLineIdsDto { LineIds = { order.Lines.Single().Id } }));
+
+    private static Task OnShopAsync(BoxShop shop, Func<Task> action) => shop.RunAsync(action);
+
+    private static Task<List<SyncCommand>> CommandsAsync(BoxShop shop) => shop.ReadAsync(async () =>
+        (await shop.Get<IRepository<SyncCommand, Guid>>().GetQueryableAsync())
+            .Where(x => x.OrganizationUnitId == shop.BranchId).OrderBy(x => x.Seq).ToList());
+
+    private Task<List<SyncEventOutbox>> EventsOfAsync(BoxShop shop, string? eventType = null) => shop.ReadAsync(async () =>
+        (await GetRequiredService<IRepository<SyncEventOutbox, Guid>>().GetQueryableAsync())
+            .Where(x => x.OrganizationUnitId == shop.BranchId && (eventType == null || x.EventType == eventType))
+            .OrderBy(x => x.BranchSeq).ToList());
+
+    private async Task<List<BootstrapRow>> StockEventsAsync(BoxShop shop, StockTransactionType? type = null) =>
+        (await EventsOfAsync(shop, SyncEventTypes.StockTransaction)).Select(Body)
+            .Where(x => type == null || x.Values["Type"].GetInt32() == (int)type).ToList();
+
+    private Task<List<StockTransaction>> AllStockTransactionsAsync(BoxShop shop) => shop.ReadAsync(() =>
+        GetRequiredService<IRepository<StockTransaction, Guid>>().GetListAsync(x => x.OrganizationUnitId == shop.BranchId));
+
+    private static Task<(DateTime CreationTime, DateTime PaidAt)> OrderTimesAsync(BoxShop shop, Guid orderId) => shop.ReadAsync(async () =>
+    {
+        var order = await shop.Get<IRepository<OrderEntity, Guid>>().GetAsync(orderId);
+        return (order.CreationTime, order.Payments.Single().PaidAt);
+    });
 
     private async Task<List<SyncEventOutbox>> EventsAsync(string streamId)
     {
