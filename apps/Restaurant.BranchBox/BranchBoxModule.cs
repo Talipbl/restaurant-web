@@ -379,8 +379,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHttpClient(HttpSyncCommandClient.HttpClientName);
         context.Services.AddHostedService<SyncCommandWorker>();
 
-        // Olay hattı komut yolunun bulut adresini ve kimliğini kullanır; açma bayrağı ayrıdır
-        // (BranchBox:EventSync, varsayılan kapalı). Kapalıyken worker hemen çıkar.
+        // Olay hattı komut yolunun bulut adresini ve kimliğini kullanır; ayrı bir açma bayrağı yoktur.
         context.Services.AddHttpClient(Restaurant.Sync.Events.HttpSyncEventClient.HttpClientName);
         context.Services.AddHostedService<Restaurant.Sync.Events.SyncEventWorker>();
     }

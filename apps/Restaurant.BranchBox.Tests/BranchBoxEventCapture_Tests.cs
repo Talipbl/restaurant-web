@@ -23,11 +23,6 @@ namespace Restaurant.BranchBox.Tests;
 /// </summary>
 public class BranchBoxEventCapture_Tests : BranchBoxIntegrationTestBase
 {
-    public BranchBoxEventCapture_Tests()
-    {
-        GetRequiredService<IOptions<SyncEventSyncOptions>>().Value.Enabled = true;
-    }
-
     /* Spec 0009 AC-15 */
 
     [Fact]

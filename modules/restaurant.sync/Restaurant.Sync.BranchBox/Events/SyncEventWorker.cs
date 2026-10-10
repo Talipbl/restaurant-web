@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Restaurant.Sync.Events;
 
-/// <summary>Olay outbox'ını düzenli aralıkla boşaltır. Hat kapalıyken hiç dönmez.</summary>
+/// <summary>Olay outbox'ını düzenli aralıkla boşaltır.</summary>
 public class SyncEventWorker : BackgroundService
 {
     private readonly SyncEventDispatchService _dispatchService;
@@ -24,12 +24,6 @@ public class SyncEventWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!_options.Enabled)
-        {
-            Logger.LogInformation("Olay hattı kapalı.");
-            return;
-        }
-
         while (!stoppingToken.IsCancellationRequested)
         {
             // Her akışın kendi bekleme süresi outbox'ta tutulur; worker yalnız yoklar. Beklenmeyen
