@@ -20,6 +20,12 @@ namespace Restaurant.Inventory.Entities
         public int? OrderLineId { get; private set; }
 
         /// <summary>
+        /// Hareketi yaratan sipariş satırının kutu ile bulutta aynı olan anahtarı. <see cref="OrderLineId"/>
+        /// veritabanının kendi sayısıdır ve kutu ile bulutta farklıdır; bulut satırı bu anahtarla bulur.
+        /// </summary>
+        public Guid? OrderLineKey { get; private set; }
+
+        /// <summary>
         /// Hareketin bağlı olduğu parti; parti takibi yoksa null kalır.
         /// </summary>
         public Guid? BatchId { get; private set; }
@@ -43,7 +49,8 @@ namespace Restaurant.Inventory.Entities
             string? referenceNumber = null,
             int? orderLineId = null,
             string? notes = null,
-            Guid? batchId = null
+            Guid? batchId = null,
+            Guid? orderLineKey = null
         ) : base(id)
         {
             IngredientId = ingredientId;
@@ -55,6 +62,7 @@ namespace Restaurant.Inventory.Entities
             OrderLineId = orderLineId;
             Notes = notes;
             BatchId = batchId;
+            OrderLineKey = orderLineKey;
         }
     }
 }

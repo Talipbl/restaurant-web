@@ -23,7 +23,7 @@ namespace Restaurant.Inventory.EventHandlers
         public Task HandleEventAsync(OrderLineDeliveredEto eventData)
         {
             var lines = eventData.Lines
-                .Select(l => (l.OrderLineId, l.ProductVariantId, l.Quantity, l.SelectedModifierOptionIds))
+                .Select(l => (l.OrderLineId, l.OrderLineKey, l.ProductVariantId, l.Quantity, l.SelectedModifierOptionIds))
                 .ToList();
 
             return _consumptionService.ConsumeAsync(

@@ -189,6 +189,50 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
         });
     }
 
+    /// <summary>Satırın yerel kimliği kutu ile bulutta farklıdır; satıştan doğan her hareket satır anahtarını taşır.</summary>
+    [Fact]
+    public async Task Should_Carry_Order_Line_Key_On_Sale_Reversal_And_Waste_Transactions()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var branchId = Guid.NewGuid();
+            var lineKey = Guid.NewGuid();
+            var productId = await CreateProductAsync();
+            var definition = await CreateDefinitionAsync();
+            await CreateStockAsync(definition.Id, branchId, initialStock: 100);
+            var recipe = new Recipe(Guid.NewGuid(), productId, portionSize: 1);
+            recipe.AddItem(definition.Id, quantity: 4m, unitCode: "kg");
+            await _recipeRepository.InsertAsync(recipe, autoSave: true);
+
+            const string orderNumber = "00001-20261010-0353";
+            await _firedHandler.HandleEventAsync(new OrderLineFiredEto
+            {
+                OrderId = Guid.NewGuid(),
+                OrganizationUnitId = branchId,
+                OrderNumber = orderNumber,
+                FiredAt = DateTime.Now,
+                Lines = new List<FiredOrderLineEto>
+                {
+                    new() { OrderLineId = 7, OrderLineKey = lineKey, ProductVariantId = productId, Quantity = 1m }
+                }
+            });
+            await _voidedHandler.HandleEventAsync(new OrderLineVoidedEto
+            {
+                OrderId = Guid.NewGuid(),
+                OrganizationUnitId = branchId,
+                OrderNumber = orderNumber,
+                OrderLineId = 7,
+                OrderLineKey = lineKey,
+                Type = OrderLineStatus.Waste,
+                WasteReason = WasteReason.CookingError
+            });
+
+            var transactions = await _stockTransactionRepository.GetListAsync(x => x.OrderLineId == 7 && x.OrganizationUnitId == branchId);
+            transactions.Count.ShouldBe(3);
+            transactions.ShouldAllBe(x => x.OrderLineKey == lineKey);
+        });
+    }
+
     /// <summary>Inventory feature kapalıyken Zayi telafisi de ÇALIŞMAMALI
     /// (OrderLineFiredEventHandler_Tests.HandleEventAsync_Should_Not_Consume_Stock_When_Inventory_Feature_Disabled
     /// ile AYNI guard, ConsumeAsync değil doğrudan handler içinde kontrol edilir).</summary>

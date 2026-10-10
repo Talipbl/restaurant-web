@@ -224,6 +224,7 @@ StockTransaction.Id | System.Guid | required | syncDefault=-
 StockTransaction.IngredientId | System.Guid | required | syncDefault=-
 StockTransaction.Notes | System.String | nullable | syncDefault=-
 StockTransaction.OrderLineId | System.Int32? | nullable | syncDefault=-
+StockTransaction.OrderLineKey | System.Guid? | nullable | syncDefault=-
 StockTransaction.OrganizationUnitId | System.Guid | required | syncDefault=-
 StockTransaction.Quantity | System.Decimal | required | syncDefault=-
 StockTransaction.ReferenceNumber | System.String | nullable | syncDefault=-
