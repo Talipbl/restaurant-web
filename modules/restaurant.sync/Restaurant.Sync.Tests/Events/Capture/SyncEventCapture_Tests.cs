@@ -431,38 +431,153 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
         (await StockEventsAsync(shop, StockTransactionType.Sale)).Count.ShouldBe(1);
     }
 
-    /* AC-7a */
+    /* ========================================
+     * KUTUDA KASA VE İŞ GÜNÜ: YENİ YOL
+     * ======================================== */
 
     [Fact]
-    public async Task Should_Record_Commands_And_Write_No_Event_When_Cash_Session_Opens_And_Closes_On_Box()
+    public async Task Should_Not_Record_Commands_When_Cash_And_Business_Day_Operations_Run_On_Box()
+    {
+        var shop = await ArrangeShopAsync(withOpenDay: false);
+
+        await RunCashDayAsync(shop);
+
+        (await CommandsAsync(shop)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Should_Leave_No_Command_Mark_On_Cash_And_Business_Day_Operations()
+    {
+        foreach (var type in new[] { typeof(CashSessionAppService), typeof(BusinessDayAppService) })
+        {
+            type.GetMethods()
+                .Where(x => x.GetCustomAttribute<SyncCommandAttribute>(inherit: true) != null)
+                .Select(x => x.Name)
+                .ShouldBeEmpty();
+        }
+
+        typeof(CashSessionAppService).GetMethods()
+            .Count(x => x.GetCustomAttribute<BranchOperationAttribute>(inherit: true) != null)
+            .ShouldBe(3);
+        typeof(BusinessDayAppService).GetMethods()
+            .Count(x => x.GetCustomAttribute<BranchOperationAttribute>(inherit: true) != null)
+            .ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Should_Write_Cash_Session_Event_When_Cash_Session_Is_Opened_On_Box()
     {
         var shop = await ArrangeShopAsync();
-        var sessions = GetRequiredService<ICashSessionAppService>();
+        CashSessionDto session = null!;
+
+        await OnShopAsync(shop, async () => session = await shop.Get<ICashSessionAppService>()
+            .OpenAsync(new OpenCashSessionDto { OpeningFloat = 100m }));
+
+        var events = await EventsOfAsync(shop, SyncEventTypes.CashSession);
+        events.Select(x => x.StreamId).ShouldBe(new[] { $"{SyncEventTypes.CashSession}/{session.Id}" });
+        Body(events.Single()).Values["Status"].GetInt32().ShouldBe((int)CashSessionStatus.Open);
+    }
+
+    [Fact]
+    public async Task Should_Write_Cash_Movement_Event_When_Cash_Movement_Is_Added_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var sessions = shop.Get<ICashSessionAppService>();
+        CashSessionDto session = null!;
+        CashMovementDto movement = null!;
+
+        await OnShopAsync(shop, async () => session = await sessions.OpenAsync(new OpenCashSessionDto { OpeningFloat = 100m }));
+        await OnShopAsync(shop, async () => movement = await sessions.AddMovementAsync(session.Id,
+            new AddCashMovementDto { Type = (int)CashMovementType.CashTopUp, Amount = 25m, Description = "Bozuk para" }));
+
+        var events = await EventsOfAsync(shop, SyncEventTypes.CashMovement);
+        events.Select(x => x.StreamId).ShouldBe(new[] { $"{SyncEventTypes.CashMovement}/{movement.Id}" });
+        Body(events.Single()).Values["CashSessionId"].GetGuid().ShouldBe(session.Id);
+    }
+
+    [Fact]
+    public async Task Should_Write_Closed_Cash_Session_Event_When_Cash_Session_Is_Closed_On_Box()
+    {
+        var shop = await ArrangeShopAsync();
+        var sessions = shop.Get<ICashSessionAppService>();
         CashSessionDto session = null!;
 
         await OnShopAsync(shop, async () => session = await sessions.OpenAsync(new OpenCashSessionDto { OpeningFloat = 100m }));
-        await OnShopAsync(shop, () => sessions.CloseAsync(session.Id, new CloseCashSessionDto { CountedCash = 100m }));
+        await OnShopAsync(shop, () => sessions.CloseAsync(session.Id, new CloseCashSessionDto { CountedCash = 90m }));
 
-        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "OpenCashSession", "CloseCashSession" });
-        (await EventsOfAsync(shop)).ShouldBeEmpty();
+        var events = await EventsOfAsync(shop, SyncEventTypes.CashSession);
+        var last = Body(events.Last());
+        last.Values["Status"].GetInt32().ShouldBe((int)CashSessionStatus.Closed);
+        last.Values["Difference"].GetDecimal().ShouldBe(-10m);
+        events.Select(x => x.WaitsForBranch).ShouldBe(new[] { false, true });
     }
 
-    /* AC-7b */
-
     [Fact]
-    public async Task Should_Record_Commands_And_Write_No_Event_When_Business_Day_Opens_And_Closes_On_Box()
+    public async Task Should_Write_Business_Day_Event_When_Business_Day_Is_Opened_On_Box()
     {
         var shop = await ArrangeShopAsync(withOpenDay: false);
-        var days = GetRequiredService<IBusinessDayAppService>();
+        BusinessDayDto day = null!;
+
+        await OnShopAsync(shop, async () => day = await shop.Get<IBusinessDayAppService>().OpenAsync());
+
+        var events = await EventsOfAsync(shop, SyncEventTypes.BusinessDay);
+        events.Select(x => x.StreamId).ShouldBe(new[] { $"{SyncEventTypes.BusinessDay}/{day.Id}" });
+        Body(events.Single()).Values["Status"].GetInt32().ShouldBe((int)BusinessDayStatus.Open);
+    }
+
+    [Fact]
+    public async Task Should_Write_Closed_Business_Day_Event_When_Business_Day_Is_Closed_On_Box()
+    {
+        var shop = await ArrangeShopAsync(withOpenDay: false);
+        var days = shop.Get<IBusinessDayAppService>();
 
         await OnShopAsync(shop, () => days.OpenAsync());
         await OnShopAsync(shop, () => days.CloseAsync());
 
-        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "OpenBusinessDay", "CloseBusinessDay" });
-        (await EventsOfAsync(shop)).ShouldBeEmpty();
+        var events = await EventsOfAsync(shop, SyncEventTypes.BusinessDay);
+        Body(events.Last()).Values["Status"].GetInt32().ShouldBe((int)BusinessDayStatus.Closed);
+        events.Select(x => x.WaitsForBranch).ShouldBe(new[] { false, true });
     }
 
-    /* AC-7c */
+    [Fact]
+    public async Task Should_Write_No_Event_For_Day_End_Report_When_Business_Day_Is_Closed_On_Box()
+    {
+        var shop = await ArrangeShopAsync(withOpenDay: false);
+
+        await RunCashDayAsync(shop);
+
+        var reports = await shop.ReadAsync(() =>
+            GetRequiredService<IRepository<DayEndReport, Guid>>().GetCountAsync());
+        reports.ShouldBe(1);
+        (await EventsOfAsync(shop)).Select(x => x.EventType).Distinct().OrderBy(x => x, StringComparer.Ordinal)
+            .ShouldBe(new[] { SyncEventTypes.BusinessDay, SyncEventTypes.CashMovement, SyncEventTypes.CashSession });
+    }
+
+    [Fact]
+    public async Task Should_Take_Cash_Session_Times_From_Box_Clock_When_It_Differs_From_Abp_Clock()
+    {
+        var shop = await ArrangeShopAsync();
+        var sessions = shop.Get<ICashSessionAppService>();
+        var boxClock = GetRequiredService<ShiftableBranchBoxClock>();
+        var abpNow = GetRequiredService<IClock>().Now;
+        CashSessionDto session = null!;
+
+        boxClock.Shift(TimeSpan.FromHours(3));
+        try
+        {
+            await OnShopAsync(shop, async () => session = await sessions.OpenAsync(new OpenCashSessionDto { OpeningFloat = 100m }));
+            await OnShopAsync(shop, async () => session = await sessions.CloseAsync(session.Id, new CloseCashSessionDto { CountedCash = 100m }));
+        }
+        finally
+        {
+            boxClock.Shift(TimeSpan.Zero);
+        }
+
+        (session.OpenedAt - abpNow).ShouldBeGreaterThan(TimeSpan.FromHours(2.9));
+        (session.ClosedAt!.Value - abpNow).ShouldBeGreaterThan(TimeSpan.FromHours(2.9));
+    }
+
+    /* Envanter belgeleri eski yolda kalır. */
 
     [Fact]
     public async Task Should_Record_Commands_And_Write_No_Event_When_Stock_Count_Is_Processed_On_Box()
@@ -548,6 +663,21 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
             new OrderLineIdsDto { LineIds = { order.Lines.Single().Id } }));
 
     private static Task OnShopAsync(BoxShop shop, Func<Task> action) => shop.RunAsync(action);
+
+    /// <summary>Kutuda bir günün kasa akışı: gün açılır, kasa açılır, hareket eklenir, kasa ve gün kapanır.</summary>
+    private static async Task RunCashDayAsync(BoxShop shop)
+    {
+        var days = shop.Get<IBusinessDayAppService>();
+        var sessions = shop.Get<ICashSessionAppService>();
+        CashSessionDto session = null!;
+
+        await OnShopAsync(shop, () => days.OpenAsync());
+        await OnShopAsync(shop, async () => session = await sessions.OpenAsync(new OpenCashSessionDto { OpeningFloat = 100m }));
+        await OnShopAsync(shop, () => sessions.AddMovementAsync(session.Id,
+            new AddCashMovementDto { Type = (int)CashMovementType.ExpensePayment, Amount = 10m, Description = "Tüp" }));
+        await OnShopAsync(shop, () => sessions.CloseAsync(session.Id, new CloseCashSessionDto { CountedCash = 90m }));
+        await OnShopAsync(shop, () => days.CloseAsync());
+    }
 
     private static Task<List<SyncCommand>> CommandsAsync(BoxShop shop) => shop.ReadAsync(async () =>
         (await shop.Get<IRepository<SyncCommand, Guid>>().GetQueryableAsync())

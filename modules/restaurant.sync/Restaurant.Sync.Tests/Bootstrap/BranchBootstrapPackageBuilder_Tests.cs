@@ -104,8 +104,11 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
         var ouId = Guid.NewGuid();
         var boxId = await CreateEnrolledBoxAsync(ouId);
 
-        await WithUnitOfWorkAsync(() =>
-            _businessDayManager.OpenDayAsync(ouId, Guid.NewGuid(), DateTime.UtcNow));
+        using (AsCloudWrite())
+        {
+            await WithUnitOfWorkAsync(() =>
+                _businessDayManager.OpenDayAsync(ouId, Guid.NewGuid(), DateTime.UtcNow));
+        }
 
         await WithUnitOfWorkAsync(async () =>
             (await Should.ThrowAsync<BusinessException>(() => _builder.BuildAsync(boxId)))

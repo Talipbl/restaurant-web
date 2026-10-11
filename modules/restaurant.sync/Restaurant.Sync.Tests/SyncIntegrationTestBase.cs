@@ -39,6 +39,14 @@ public abstract class SyncIntegrationTestBase : AbpWebApplicationFactoryIntegrat
         return authorization;
     }
 
+    /// <summary>
+    /// Test host'u kutunun olay yakalayıcısını da yükler; bulutta oluşmuş sayılan hazırlık verisi
+    /// (açık iş günü, kasa oturumu) kutunun işlemi gibi olay üretmemeli. Bulut host'unda yakalayıcı yoktur.
+    /// Kapsam başlangıç paketi kapsamıdır: bulut yazımındaki geçiş kilidi ve kurtarma denetimini de atlar,
+    /// dış etkisi olan olay işleyicilerini de susturur. Bu denetimleri sınayan test bu kapsamı kullanmamalı.
+    /// </summary>
+    protected static IDisposable AsCloudWrite() => Restaurant.Shared.Sync.BootstrapImportScope.Begin();
+
     protected virtual Task WithUnitOfWorkAsync(Func<Task> func)
     {
         return WithUnitOfWorkAsync(new AbpUnitOfWorkOptions(), func);

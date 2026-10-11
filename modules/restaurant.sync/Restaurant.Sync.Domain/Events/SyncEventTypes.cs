@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Restaurant.Shared.Enums;
 using CashMovement = Restaurant.Shared.Entities.CashMovement;
 using CashSession = Restaurant.Shared.Entities.CashSession;
 using BusinessDay = Restaurant.Shared.Entities.BusinessDay;
@@ -41,8 +42,19 @@ public static class SyncEventTypes
     {
         Order,
         Payment,
+        CashSession,
+        CashMovement,
+        BusinessDay,
         StockTransaction
     };
+
+    /// <summary>
+    /// Olay, şubenin kendinden önceki bütün olayları bulutta kabul edilmeden gönderilmez mi. Kapanmış
+    /// kasa oturumu ve kapanmış iş günü böyledir: bulut kapanışta o oturumun ödemelerinden ve o günün
+    /// siparişlerinden hesap yapar (kasa farkı, gün sonu raporu); eksik veriyle hesap yanlış olur.
+    /// </summary>
+    public static bool WaitsForBranch(object aggregate) =>
+        aggregate is CashSession { Status: CashSessionStatus.Closed } or BusinessDay { Status: BusinessDayStatus.Closed };
 
     /// <summary>Olay tipi adından aggregate root tipine.</summary>
     public static IReadOnlyDictionary<string, Type> Aggregates { get; } = new Dictionary<string, Type>(StringComparer.Ordinal)

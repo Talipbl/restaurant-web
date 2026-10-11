@@ -113,7 +113,10 @@ public class ReplayIngredientIdentity_Tests : SyncIntegrationTestBase
 
             var day = new BusinessDay(Guid.NewGuid(), branchId, DateOnly.FromDateTime(now),
                 now.AddHours(-1), userId) { CreationTime = now.AddHours(-1) };
-            await GetRequiredService<IRepository<BusinessDay, Guid>>().InsertAsync(day, autoSave: true);
+            using (AsCloudWrite())
+            {
+                await GetRequiredService<IRepository<BusinessDay, Guid>>().InsertAsync(day, autoSave: true);
+            }
 
             var suffix = Guid.NewGuid().ToString("N")[..8];
             var definition = new IngredientDefinition(Guid.NewGuid(), $"Jalapeño {suffix}", $"JAL-{suffix}",

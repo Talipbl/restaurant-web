@@ -15,11 +15,13 @@ public class OfflineSalesSyncContract_Tests
     [InlineData(typeof(CashSessionAppService), nameof(CashSessionAppService.AddMovementAsync))]
     [InlineData(typeof(BusinessDayAppService), nameof(BusinessDayAppService.OpenAsync))]
     [InlineData(typeof(BusinessDayAppService), nameof(BusinessDayAppService.CloseAsync))]
-    public void Offline_Prerequisite_Mutation_Should_Declare_Sync_Command(Type serviceType, string methodName)
+    public void Should_Run_As_Branch_Operation_Without_Sync_Command(Type serviceType, string methodName)
     {
         var method = serviceType.GetMethod(methodName);
 
+        // Kasa ve iş günü kutudan olay olarak gider; işlem zamanını kutu saatinden alması için şube işlemidir.
         method.ShouldNotBeNull();
-        method!.GetCustomAttribute<SyncCommandAttribute>().ShouldNotBeNull();
+        method!.GetCustomAttribute<BranchOperationAttribute>().ShouldNotBeNull();
+        method.GetCustomAttribute<SyncCommandAttribute>().ShouldBeNull();
     }
 }
