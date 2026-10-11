@@ -44,10 +44,10 @@ public class ReplayContractTests
     }
 
     [Fact]
-    public void Kasa_kapanis_girdileri_bulutta_farkli_hesaplanirsa_sessizce_kabul_edilmemeli()
+    public void Should_Reject_When_Cloud_Production_Result_Differs()
     {
-        var box = Json("""{"expectedCash":155,"difference":-5,"paymentBreakdown":{"cashAmount":40,"cardAmount":60,"mealCardAmount":0,"otherAmount":0,"cashTipTotal":5,"cashInMovementsTotal":10,"cashOutMovementsTotal":0,"tipsCountTowardCash":true}}""");
-        var cloud = Json("""{"expectedCash":150,"difference":0,"paymentBreakdown":{"cashAmount":40,"cardAmount":60,"mealCardAmount":0,"otherAmount":0,"cashTipTotal":5,"cashInMovementsTotal":10,"cashOutMovementsTotal":0,"tipsCountTowardCash":false}}""");
+        var box = Json("""{"productionNumber":"URT-1","targetQuantity":10,"actualQuantity":9}""");
+        var cloud = Json("""{"productionNumber":"URT-1","targetQuantity":10,"actualQuantity":8}""");
 
         var exception = Should.Throw<BusinessException>(() =>
             SyncReplayRegistry.ValidateResult(box, cloud));
@@ -68,12 +68,12 @@ public class ReplayContractTests
     [Fact]
     public void Tarih_karsilastirmasi_makinenin_saat_dilimine_bagli_olmamali()
     {
-        var source = Json("""{"openedAt":"2026-10-03T19:07:37.5252217+03:00"}""");
-        var cloud = Json("""{"openedAt":"2026-10-03T19:07:37.5252217"}""");
+        var source = Json("""{"ownershipAcquiredAt":"2026-10-03T19:07:37.5252217+03:00"}""");
+        var cloud = Json("""{"ownershipAcquiredAt":"2026-10-03T19:07:37.5252217"}""");
 
         Should.NotThrow(() => SyncReplayRegistry.ValidateResult(source, cloud));
         Should.Throw<BusinessException>(() => SyncReplayRegistry.ValidateResult(
-                source, Json("""{"openedAt":"2026-10-03T16:07:37.5252217"}""")))
+                source, Json("""{"ownershipAcquiredAt":"2026-10-03T16:07:37.5252217"}""")))
             .Code.ShouldBe(SyncErrorCodes.ReplayResultMismatch);
     }
 

@@ -219,8 +219,12 @@ Güncelleme (2026-10-10, spec 0011 / REST-353): sistem production'da olmadığı
 
 ### F6 — Kasa ve iş günü
 
-F5 ile aynı desen. İş günü kapanışı projektörde o günün bütün sipariş ve kasa akışlarının
-yansıtılmış olmasını bekler. Beklerken iş günü akışı durur, diğer akışlar durmaz.
+F5 ile aynı desen. Güncelleme (2026-10-10, spec 0012 / REST-354): bekleme projektörde değil kutuda
+yapılır. Kapanmış kasa oturumu ve kapanmış iş günü olayı, şubenin kendinden önceki bütün olayları
+bulutta kabul edilmeden gönderilmez; bulut olayın şube sırasını bilmediği için bekleme kutuda daha
+basittir. Beklerken yalnız kendi akışı durur, diğer akışlar durmaz. Kasa kapanış farkı bulutta yeniden
+hesaplanıp reddedilmez: kutunun değeri uygulanır, toplamlar farklıysa mutabakat işareti açılır. Gün sonu
+raporunu bulut kendi verisinden üretir; kutunun raporu buluta gitmez. Kasa ve iş gününün eski yolu silindi.
 
 ### F7 — Envanter
 

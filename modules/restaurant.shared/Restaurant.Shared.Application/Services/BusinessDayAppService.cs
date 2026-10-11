@@ -83,19 +83,19 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Open)]
-        [SyncCommand("OpenBusinessDay", "BusinessDay", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<BusinessDayDto> OpenAsync()
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
 
-            var day = await _businessDayManager.OpenDayAsync(organizationUnitId, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            var day = await _businessDayManager.OpenDayAsync(organizationUnitId, CurrentUser.GetId(), OperationTime.Get(Clock));
             var dto = ObjectMapper.Map<BusinessDay, BusinessDayDto>(day);
             await PopulateUserNamesAsync(new List<BusinessDayDto> { dto });
             return dto;
         }
 
         [Authorize(Policy = SharedPermissions.BusinessDay.Close)]
-        [SyncCommand("CloseBusinessDay", "BusinessDay", AggregateIdFromResult = true, CreatesAggregate = false)]
+        [BranchOperation]
         public async Task<BusinessDayDto> CloseAsync()
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
@@ -120,7 +120,7 @@ namespace Restaurant.Shared.Organizations
                     .WithData("OpenCashSessionCount", openCashSessions.Count);
             }
 
-            var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            var day = await _businessDayManager.CloseDayAsync(organizationUnitId, CurrentUser.GetId(), OperationTime.Get(Clock));
 
             await _dayEndReportGenerator.GenerateForClosedDayAsync(day, CurrentUser.GetId());
 

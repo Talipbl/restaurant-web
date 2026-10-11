@@ -54,8 +54,11 @@ public class BootstrapCutoverPrecondition_Tests : SyncIntegrationTestBase
     {
         var ouId = Guid.NewGuid();
 
-        await WithUnitOfWorkAsync(() =>
-            _businessDayManager.OpenDayAsync(ouId, Guid.NewGuid(), DateTime.UtcNow));
+        using (AsCloudWrite())
+        {
+            await WithUnitOfWorkAsync(() =>
+                _businessDayManager.OpenDayAsync(ouId, Guid.NewGuid(), DateTime.UtcNow));
+        }
 
         await WithUnitOfWorkAsync(async () =>
         {
@@ -74,8 +77,11 @@ public class BootstrapCutoverPrecondition_Tests : SyncIntegrationTestBase
         var ouId = Guid.NewGuid();
         var cashierId = Guid.NewGuid();
 
-        await WithUnitOfWorkAsync(() =>
-            _cashSessionManager.OpenSessionAsync(ouId, cashierId, 100m, cashierId, DateTime.UtcNow));
+        using (AsCloudWrite())
+        {
+            await WithUnitOfWorkAsync(() =>
+                _cashSessionManager.OpenSessionAsync(ouId, cashierId, 100m, cashierId, DateTime.UtcNow));
+        }
 
         await WithUnitOfWorkAsync(async () =>
         {
@@ -96,8 +102,11 @@ public class BootstrapCutoverPrecondition_Tests : SyncIntegrationTestBase
         var ouId = Guid.NewGuid();
         var cashierId = Guid.NewGuid();
 
-        await WithUnitOfWorkAsync(() =>
-            _cashSessionManager.OpenSessionAsync(ouId, cashierId, 100m, cashierId, DateTime.UtcNow));
+        using (AsCloudWrite())
+        {
+            await WithUnitOfWorkAsync(() =>
+                _cashSessionManager.OpenSessionAsync(ouId, cashierId, 100m, cashierId, DateTime.UtcNow));
+        }
 
         await WithUnitOfWorkAsync(async () =>
         {
@@ -125,11 +134,14 @@ public class BootstrapCutoverPrecondition_Tests : SyncIntegrationTestBase
         var quietOuId = Guid.NewGuid();
         var cashierId = Guid.NewGuid();
 
-        await WithUnitOfWorkAsync(async () =>
+        using (AsCloudWrite())
         {
-            await _businessDayManager.OpenDayAsync(busyOuId, Guid.NewGuid(), DateTime.UtcNow);
-            await _cashSessionManager.OpenSessionAsync(busyOuId, cashierId, 100m, cashierId, DateTime.UtcNow);
-        });
+            await WithUnitOfWorkAsync(async () =>
+            {
+                await _businessDayManager.OpenDayAsync(busyOuId, Guid.NewGuid(), DateTime.UtcNow);
+                await _cashSessionManager.OpenSessionAsync(busyOuId, cashierId, 100m, cashierId, DateTime.UtcNow);
+            });
+        }
 
         await WithUnitOfWorkAsync(async () =>
             (await _checker.CheckAsync(quietOuId)).IsSatisfied.ShouldBeTrue());

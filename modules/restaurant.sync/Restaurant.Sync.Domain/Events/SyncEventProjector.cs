@@ -74,6 +74,16 @@ public class SyncEventProjector : ITransientDependency
         nameof(IBranchOwnedAggregate.OwnershipVersion)
     };
 
+    /// <summary>
+    /// Veritabanında yabancı anahtarı olmayan ama yukarı akan başka bir kayda bağlı alanlar. Kasa hareketi
+    /// oturumunun toplamlarına girer; başka şubenin oturumunu gösteren hareket o şubenin kasa hesabını değiştirirdi.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, (string Property, Type Principal)[]> LogicalReferences =
+        new Dictionary<Type, (string, Type)[]>
+        {
+            [typeof(CashMovement)] = [(nameof(CashMovement.CashSessionId), typeof(CashSession))]
+        };
+
     private readonly IServiceProvider _serviceProvider;
     private readonly IClock _clock;
 
@@ -254,7 +264,8 @@ public class SyncEventProjector : ITransientDependency
     /// Yukarı akan başka bir aggregate'e bağlı olay: bağlı kayıt bulutta yoksa olay bekler (akışlar
     /// birbirini beklemez); varsa ve başka şubenin kaydıysa olay kalıcı ret alır. Kendi gövdesinde
     /// şube alanı olmayan olayın (ör. ödeme) şube sınırı böylece bağlı kaydın şubesiyle denetlenir.
-    /// Yabancı anahtar değerleri gövdeden ya da buluttaki var olan kayıttan okunur.
+    /// Yabancı anahtar değerleri gövdeden ya da buluttaki var olan kayıttan okunur. Yabancı anahtarı
+    /// olmayan bağlar (<see cref="LogicalReferences"/>) aynı kuralla denetlenir.
     /// </summary>
     private static SyncProjectionOutcome? CheckDependencies(
         DbContext dbContext,
@@ -282,18 +293,47 @@ public class SyncEventProjector : ITransientDependency
                 continue;
             }
 
-            var principal = dbContext.Find(principalType.ClrType, values);
-            if (principal == null)
+            var outcome = CheckPrincipal(dbContext, principalType.ClrType, values, branchId);
+            if (outcome != null)
             {
-                return SyncProjectionOutcome.Transient(
-                    SyncErrorCodes.EventDependencyMissing, $"{principalType.ClrType.Name}/{string.Join(",", values)}");
+                return outcome;
+            }
+        }
+
+        foreach (var (propertyName, principalType) in LogicalReferences.GetValueOrDefault(entityType.ClrType) ?? [])
+        {
+            var value = valueOf(entityType.FindProperty(propertyName)!);
+            if (value == null)
+            {
+                continue;
             }
 
-            if (principal is IMultiOrganizationUnit scoped && scoped.OrganizationUnitId != branchId)
+            var outcome = CheckPrincipal(dbContext, principalType, new[] { value }, branchId);
+            if (outcome != null)
             {
-                return SyncProjectionOutcome.Permanent(
-                    SyncErrorCodes.EventScopeMismatch, $"{principalType.ClrType.Name}.OrganizationUnitId");
+                return outcome;
             }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Bağlı kayıt bulutta yoksa olay bekler; başka şubenin kaydıysa kalıcı ret alır.
+    /// </summary>
+    private static SyncProjectionOutcome? CheckPrincipal(DbContext dbContext, Type principalType, object?[] values, Guid branchId)
+    {
+        var principal = dbContext.Find(principalType, values);
+        if (principal == null)
+        {
+            return SyncProjectionOutcome.Transient(
+                SyncErrorCodes.EventDependencyMissing, $"{principalType.Name}/{string.Join(",", values)}");
+        }
+
+        if (principal is IMultiOrganizationUnit scoped && scoped.OrganizationUnitId != branchId)
+        {
+            return SyncProjectionOutcome.Permanent(
+                SyncErrorCodes.EventScopeMismatch, $"{principalType.Name}.OrganizationUnitId");
         }
 
         return null;

@@ -19,5 +19,11 @@ public enum SyncExceptionKind
     Ownership = 3,
 
     /// <summary>Belgenin satırları bulutta güvenle eşlenemiyor (satır anahtarı yok); akış bekletildi.</summary>
-    MissingLineKey = 4
+    MissingLineKey = 4,
+
+    /// <summary>
+    /// Kutudan gelen kasa kapanışının toplamları bulutun kendi ödeme ve kasa hareketi toplamlarından
+    /// farklı; olay uygulandı, kutunun değeri kaldı.
+    /// </summary>
+    CashDifference = 5
 }

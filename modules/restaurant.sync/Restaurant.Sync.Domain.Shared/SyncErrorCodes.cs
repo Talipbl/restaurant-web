@@ -15,6 +15,8 @@ public static class SyncErrorCodes
     public const string ReplayResultMismatch = "Sync:Replay:ResultMismatch";
     /// <summary>Sipariş ve ödeme kutudan yalnız olay olarak gelir; eski biçimli sipariş komutu kalıcı ret alır.</summary>
     public const string ReplayOrderCommandRetired = "Sync:Replay:OrderCommandRetired";
+    /// <summary>Kasa oturumu, kasa hareketi ve iş günü kutudan yalnız olay olarak gelir; eski biçimli komutları kalıcı ret alır.</summary>
+    public const string ReplayCashCommandRetired = "Sync:Replay:CashCommandRetired";
     public const string ReplayRejected = "Sync:Replay:Rejected";
     public const string ReplaySequenceMismatch = "Sync:Replay:SequenceMismatch";
     public const string ReplayConflict = "Sync:Replay:Conflict";
@@ -234,6 +236,8 @@ public static class SyncErrorCodes
 
     /// <summary>Olaydaki kullanıcı bulutta pasif ya da yok; olay uygulandı, mutabakat işareti.</summary>
     public const string EventActorInactive = "Sync:Event:ActorInactive";
+    /// <summary>Kasa kapanışının toplamları bulutun toplamlarından farklı; olay uygulandı, mutabakat işareti açıldı.</summary>
+    public const string EventCashDifference = "Sync:Event:CashDifference";
 
     /// <summary>Olay uygulanırken beklenmeyen hata; geçici ret.</summary>
     public const string EventProjectionFailed = "Sync:Event:ProjectionFailed";

@@ -126,7 +126,8 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
                 actorUserId,
                 terminalId,
                 causationId,
-                body));
+                body,
+                SyncEventTypes.WaitsForBranch(entry.Entity)));
         }
     }
 

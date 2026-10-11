@@ -250,7 +250,10 @@ public class OldBoxAgainstNewCloud_Tests : SyncIntegrationTestBase
 
             var day = new BusinessDay(Guid.NewGuid(), branchId, DateOnly.FromDateTime(now),
                 now.AddHours(-1), userId) { CreationTime = now.AddHours(-1) };
-            await GetRequiredService<IRepository<BusinessDay, Guid>>().InsertAsync(day, autoSave: true);
+            using (AsCloudWrite())
+            {
+                await GetRequiredService<IRepository<BusinessDay, Guid>>().InsertAsync(day, autoSave: true);
+            }
 
             var definition = new IngredientDefinition(Guid.NewGuid(), $"Domates {suffix}", $"DOM-{suffix}",
                 new UnitOfMeasure("kg", "Kilogram", UnitType.Weight));

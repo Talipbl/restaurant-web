@@ -87,11 +87,13 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
         await OnBoxAsync<CashSession>(r => r.InsertAsync(session, autoSave: true));
         var movement = new CashMovement(Guid.NewGuid(), BranchId, session.Id, CashMovementType.CashTopUp, 25m, "Bozuk para");
         await OnBoxAsync<CashMovement>(r => r.InsertAsync(movement, autoSave: true));
-        await OnBoxAsync<CashSession>(async r => (await r.GetAsync(session.Id)).Close(175m, 175m, DateTime.UtcNow, _userId));
+        // Kapanış fotoğrafıyla kapatılır: fotoğrafın alanları da karşılaştırmaya boş olmayan değerlerle girer.
+        await OnBoxAsync<CashSession>(async r => (await r.GetAsync(session.Id)).Close(180m,
+            new CashSessionClosingCalculation(40m, 60m, 5m, 2m, 3m, 25m, 10m, true), DateTime.UtcNow, _userId));
 
         using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
-        await ProjectBoxStateAsync(cloud, SyncEventTypes.CashSession, session.Id);
-        await ProjectBoxStateAsync(cloud, SyncEventTypes.CashMovement, movement.Id);
+        await ProjectStreamAsync(cloud, SyncEventTypes.CashSession, session.Id);
+        await ProjectStreamAsync(cloud, SyncEventTypes.CashMovement, movement.Id);
 
         (await DifferencesAsync(cloud, typeof(CashSession), session.Id)).ShouldBeEmpty();
         (await DifferencesAsync(cloud, typeof(CashMovement), movement.Id)).ShouldBeEmpty();
@@ -110,7 +112,7 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
         await OnBoxAsync<BusinessDay>(async r => (await r.GetAsync(day.Id)).Close(DateTime.UtcNow, _userId));
 
         using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
-        await ProjectBoxStateAsync(cloud, SyncEventTypes.BusinessDay, day.Id);
+        await ProjectStreamAsync(cloud, SyncEventTypes.BusinessDay, day.Id);
 
         (await DifferencesAsync(cloud, typeof(BusinessDay), day.Id)).ShouldBeEmpty();
     }
@@ -305,32 +307,6 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
 
         events.ShouldNotBeEmpty(streamId);
         await ProjectAsync(cloud, eventType, streamId, events, tamper, branchId ?? BranchId);
-    }
-
-    /// <summary>
-    /// Kutunun olay olarak yakalamadığı tipler (kasa, iş günü) için bulut projektörü kutudaki son durumla
-    /// sınanır: gövde, kutunun yakalayıcısının kullandığı serileştiriciyle kutudaki kayıttan üretilir.
-    /// </summary>
-    private async Task ProjectBoxStateAsync(CloudDatabase cloud, string eventType, Guid aggregateId)
-    {
-        SyncEventTypes.Live.ShouldNotContain(eventType);
-        var streamId = $"{eventType}/{aggregateId}";
-        var aggregateType = SyncEventTypes.Aggregates[eventType];
-        SyncEventOutbox outbox = null!;
-        using (GetRequiredService<ICurrentTenant>().Change(_tenantId))
-        using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
-        {
-            await WithUnitOfWorkAsync(async () =>
-            {
-                var boxContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, aggregateType);
-                var entity = (await boxContext.FindAsync(aggregateType, aggregateId)).ShouldNotBeNull();
-                var registration = GetRequiredService<SyncEventReader>().FindRegistration(eventType)!;
-                outbox = new SyncEventOutbox(Guid.NewGuid(), _tenantId, BranchId, streamId, 1, 1, eventType,
-                    registration.CurrentVersion, DateTime.UtcNow, _userId, null, null, BootstrapRowSerializer.ToRow(boxContext.Entry(entity)));
-            });
-        }
-
-        await ProjectAsync(cloud, eventType, streamId, new List<SyncEventOutbox> { outbox }, tamper: null, BranchId);
     }
 
     private async Task ProjectAsync(CloudDatabase cloud, string eventType, string streamId, List<SyncEventOutbox> events,

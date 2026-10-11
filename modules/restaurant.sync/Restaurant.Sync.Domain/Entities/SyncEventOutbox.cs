@@ -34,6 +34,12 @@ public class SyncEventOutbox : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrg
     /// </summary>
     public long BranchSeq { get; private set; }
 
+    /// <summary>
+    /// Olay, şube sırasında kendinden önce gelen bütün olaylar bulutta kabul edilmeden gönderilmez
+    /// (<see cref="SyncEventTypes.WaitsForBranch"/>). Beklerken yalnız kendi akışı durur.
+    /// </summary>
+    public bool WaitsForBranch { get; private set; }
+
     public string EventType { get; private set; } = null!;
 
     public int SchemaVersion { get; private set; }
@@ -77,7 +83,8 @@ public class SyncEventOutbox : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrg
         Guid? actorUserId,
         Guid? terminalId,
         Guid? causationId,
-        BootstrapRow body) : base(eventId)
+        BootstrapRow body,
+        bool waitsForBranch = false) : base(eventId)
     {
         if (streamSeq <= 0)
         {
@@ -94,6 +101,7 @@ public class SyncEventOutbox : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrg
         StreamId = streamId;
         StreamSeq = streamSeq;
         BranchSeq = branchSeq;
+        WaitsForBranch = waitsForBranch;
         EventType = eventType;
         SchemaVersion = schemaVersion;
         OccurredAt = occurredAt;

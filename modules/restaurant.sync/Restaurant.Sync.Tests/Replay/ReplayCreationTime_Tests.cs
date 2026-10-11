@@ -8,7 +8,7 @@ namespace Restaurant.Sync.Tests.Replay;
 
 /// <summary>
 /// Komut sonucu <c>creationTime</c> taşır ve bulut replay'i onu tick eşitliğiyle karşılaştırır.
-/// Oluşturma zamanı "kaydın eklendiği an" olursa alt kayıt oluşturan her komut (AddCashMovement)
+/// Oluşturma zamanı "kaydın eklendiği an" olursa alt kayıt oluşturan her komut (CreateGoodsReceipt)
 /// kalıcı ResultMismatch alır; iki taraf da operasyon zamanını yazmalı.
 /// </summary>
 public class ReplayCreationTime_Tests : SyncIntegrationTestBase

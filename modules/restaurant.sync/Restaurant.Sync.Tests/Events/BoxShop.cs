@@ -1,3 +1,4 @@
+using Restaurant.Shared.Sync;
 using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -84,6 +85,8 @@ public sealed class BoxShop
 
             if (withOpenDay)
             {
+                // Hazır açık gün başlangıç paketiyle gelmiş sayılır; kutunun kendi işlemi değildir, olay üretmez.
+                using var import = BootstrapImportScope.Begin();
                 await shop.Get<IRepository<BusinessDay, Guid>>().InsertAsync(
                     new BusinessDay(Guid.NewGuid(), shop.BranchId, DateOnly.FromDateTime(now), now.AddHours(-1), shop.UserId)
                         { CreationTime = now.AddHours(-1) }, autoSave: true);

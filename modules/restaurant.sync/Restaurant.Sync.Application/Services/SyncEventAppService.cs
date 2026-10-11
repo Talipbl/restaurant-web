@@ -226,6 +226,8 @@ public class SyncEventAppService : AppService, ISyncEventAppService
         await inboxes.UpdateAsync(inbox, autoSave: true);
         await ResolveHoldsAsync(inbox);
         await FlagInactiveActorAsync(inbox, aggregateId, envelope.ActorUserId);
+        // Bekletme işaretleri çözüldükten sonra: kasa farkı işareti bu olayın uygulanmasıyla açılır, çözülmemeli.
+        await _services.GetRequiredService<SyncEventClosingEffects>().ApplyAsync(outcome.Entity!, inbox, envelope.ActorUserId);
 
         await uow.CompleteAsync();
         return new SubmitSyncEventResultDto { Accepted = true };
