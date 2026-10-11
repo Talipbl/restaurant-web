@@ -113,7 +113,10 @@ public class SyncEventDispatchService : ITransientDependency
         }
     }
 
-    /// <summary>Her akışın başı; başı kalıcı retle durmuş ya da beklemesi sürmekte olan akış atlanır.</summary>
+    /// <summary>
+    /// Her akışın başı; başı kalıcı retle durmuş ya da beklemesi sürmekte olan akış atlanır. Şubenin
+    /// önceki olaylarını bekleyen baş, kendinden küçük sıralı gönderilmemiş bir olay varken atlanır.
+    /// </summary>
     private Task<List<SyncEventOutbox>> FindDueHeadsAsync(CancellationToken cancellationToken)
     {
         return InScopeAsync(async provider =>
@@ -132,12 +135,15 @@ public class SyncEventDispatchService : ITransientDependency
                             x.Status != SyncCommandStatus.Sent)
                 .MinAsync(x => (long?)x.Seq, cancellationToken);
 
+            var firstUnsentEvent = unsent.Count == 0 ? (long?)null : unsent.Min(x => x.BranchSeq);
+
             var now = _clock.Now;
             return unsent
                 .GroupBy(x => x.StreamId, StringComparer.Ordinal)
                 .Select(stream => stream.OrderBy(x => x.StreamSeq).First())
                 .Where(head => head.IsDue(now))
                 .Where(head => !firstUnsentCommand.HasValue || head.BranchSeq < firstUnsentCommand.Value)
+                .Where(head => !head.WaitsForBranch || head.BranchSeq <= firstUnsentEvent)
                 .OrderBy(head => head.OccurredAt)
                 .ThenBy(head => head.StreamSeq)
                 .ToList();

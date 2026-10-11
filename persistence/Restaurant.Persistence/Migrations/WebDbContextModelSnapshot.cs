@@ -7333,6 +7333,9 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid?>("TerminalId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("WaitsForBranch")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "OrganizationUnitId", "Status", "BranchSeq");

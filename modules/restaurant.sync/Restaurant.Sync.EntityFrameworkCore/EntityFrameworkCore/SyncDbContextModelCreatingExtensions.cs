@@ -238,6 +238,7 @@ public static class SyncDbContextModelCreatingExtensions
             b.Property(x => x.BodyJson).IsRequired();
             b.Property(x => x.Status).HasConversion<int>().IsRequired();
             b.Property(x => x.LastError).HasMaxLength(SyncEventOutbox.MaxLastErrorLength);
+            b.Property(x => x.WaitsForBranch).IsRequired();
 
             // Akış sırası şube başına; aynı akışa aynı sırayı iki işlem yazamaz.
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.StreamId, x.StreamSeq })
