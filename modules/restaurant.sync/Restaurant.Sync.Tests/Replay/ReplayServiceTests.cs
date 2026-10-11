@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Devices.Services;
 using Restaurant.Shared.Data;
-using Restaurant.Shared.Entities;
+using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Permissions;
 using Restaurant.Shared.Organizations;
-using Restaurant.Shared.Permissions;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
 using Restaurant.Sync.Replay;
@@ -28,7 +28,7 @@ namespace Restaurant.Sync.Tests.Replay;
 public class ReplayServiceTests : SyncIntegrationTestBase
 {
     [Fact]
-    public async Task Kasa_acilisi_kimlik_zaman_ve_tekrar_teslim_korumali()
+    public async Task Should_Keep_Identity_Time_And_Deduplicate_When_Stock_Count_Command_Is_Replayed()
     {
         var request = await PrepareAsync();
         var service = GetRequiredService<ISyncCommandAppService>();
@@ -40,9 +40,9 @@ public class ReplayServiceTests : SyncIntegrationTestBase
         (await service.SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayConflict);
         await WithUow(async () =>
         {
-            var session = await GetRequiredService<IRepository<CashSession, Guid>>().GetAsync(request.AggregateId);
-            session.OpenedAt.ShouldBe(request.OccurredAt);
-            session.OrganizationUnitId.ShouldBe(request.OrganizationUnitId);
+            var count = await GetRequiredService<IRepository<StockCount, Guid>>().GetAsync(request.AggregateId);
+            count.CreationTime.ShouldBe(request.OccurredAt);
+            count.OrganizationUnitId.ShouldBe(request.OrganizationUnitId);
             (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetCountAsync()).ShouldBe(1);
         });
         GetRequiredService<ICurrentOrganizationUnit>().Id.ShouldBeNull();
@@ -82,7 +82,7 @@ public class ReplayServiceTests : SyncIntegrationTestBase
         request.Seq = 2;
         ReplacePayload(request, previousCommittedSeq: 1);
         (await GetRequiredService<ISyncCommandAppService>().SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayBlocked);
-        await WithUow(async () => (await GetRequiredService<IRepository<CashSession, Guid>>().GetCountAsync()).ShouldBe(0));
+        await WithUow(async () => (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(0));
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public class ReplayServiceTests : SyncIntegrationTestBase
             inbox.Count.ShouldBe(1);
             inbox[0].Applied.ShouldBeTrue();
             inbox[0].ErrorCode.ShouldBeNull();
-            (await GetRequiredService<IRepository<CashSession, Guid>>().GetCountAsync()).ShouldBe(1);
+            (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(1);
         });
     }
 
@@ -130,7 +130,7 @@ public class ReplayServiceTests : SyncIntegrationTestBase
         await WithUow(async () =>
         {
             (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetCountAsync()).ShouldBe(1);
-            (await GetRequiredService<IRepository<CashSession, Guid>>().GetCountAsync()).ShouldBe(1);
+            (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(1);
         });
     }
 
@@ -151,11 +151,11 @@ public class ReplayServiceTests : SyncIntegrationTestBase
         await WithUow(async () =>
         {
             (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetCountAsync()).ShouldBe(0);
-            (await GetRequiredService<IRepository<CashSession, Guid>>().GetCountAsync()).ShouldBe(0);
+            (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(0);
         });
     }
 
-    private async Task<SubmitSyncCommandDto> PrepareAsync(decimal sourceFloat = 10, bool assignBranch = true)
+    private async Task<SubmitSyncCommandDto> PrepareAsync(bool assignBranch = true)
     {
         var branchId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -169,7 +169,7 @@ public class ReplayServiceTests : SyncIntegrationTestBase
             if (assignBranch) user.AddOrganizationUnit(branchId);
             await GetRequiredService<IRepository<IdentityUser, Guid>>().InsertAsync(user, autoSave: true);
             await GetRequiredService<IRepository<PermissionGrant, Guid>>().InsertAsync(
-                new PermissionGrant(Guid.NewGuid(), SharedPermissions.CashSessions.Open, "U", userId.ToString()), autoSave: true);
+                new PermissionGrant(Guid.NewGuid(), InventoryPermissions.StockCounts.Create, "U", userId.ToString()), autoSave: true);
             var box = await GetRequiredService<BranchBoxManager>().CreateAsync(branchId, "Replay kutusu");
             boxId = box.Id;
         });
@@ -182,14 +182,14 @@ public class ReplayServiceTests : SyncIntegrationTestBase
         });
         var id = Guid.NewGuid();
         var time = DateTime.UtcNow.AddHours(-8);
-        var source = JsonSerializer.SerializeToElement(new { id, status = 1, openingFloat = sourceFloat, openedAt = time }, SyncReplayRegistry.JsonOptions);
+        var source = JsonSerializer.SerializeToElement(new { id, countNumber = $"SAY-{id:N}"[..20] }, SyncReplayRegistry.JsonOptions);
         var payload = JsonSerializer.Serialize(new SyncInvocationPayload(
-            new Dictionary<string, JsonElement> { ["input"] = JsonSerializer.SerializeToElement(new { openingFloat = 10 }) },
+            new Dictionary<string, JsonElement> { ["input"] = JsonSerializer.SerializeToElement(new { isFullCount = true }) },
             source, 0, 0), SyncReplayRegistry.JsonOptions);
         return new SubmitSyncCommandDto
         {
             CommandId = Guid.NewGuid(), BoxId = boxId, Credential = credential, OrganizationUnitId = branchId,
-            Seq = 1, AggregateId = id, AggregateType = "CashSession", CommandName = "OpenCashSession", PayloadVersion = 2,
+            Seq = 1, AggregateId = id, AggregateType = "StockCount", CommandName = "CreateStockCount", PayloadVersion = 2,
             PayloadJson = payload, PayloadHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))),
             ActorUserId = userId, OccurredAt = time
         };

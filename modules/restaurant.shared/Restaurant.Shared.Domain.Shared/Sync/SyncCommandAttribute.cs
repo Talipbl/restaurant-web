@@ -31,7 +31,7 @@ public sealed class SyncCommandAttribute : Attribute
     /// <summary>
     /// Komut aggregate'i OLUŞTURUYOR mu? Oluşturma komutu sahiplik sürümü 0 bekler, diğerleri
     /// aggregate'in güncel sürümünü. Varsayılan <see cref="AggregateIdFromResult"/>'tur; ama kimliği
-    /// sonuçtan alan her komut oluşturma değildir (ör. <c>CloseBusinessDay</c> kimlik argümanı almaz).
+    /// sonuçtan alan her komut oluşturma değildir: kimlik argümanı almayan bir kapatma komutu da kimliği sonuçtan alır.
     /// Böyle komutlarda açıkça <c>false</c> verilmezse bulut replay'i sürüm uyuşmazlığıyla reddeder.
     /// </summary>
     public bool CreatesAggregate

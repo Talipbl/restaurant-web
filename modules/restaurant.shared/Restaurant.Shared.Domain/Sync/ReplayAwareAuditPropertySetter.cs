@@ -12,7 +12,7 @@ namespace Restaurant.Shared.Sync;
 ///
 /// Kutu komut sonucunu (<c>creationTime</c> dâhil) payload'a dondurur, bulut replay'de aynı sonucu
 /// üretmek zorundadır. Oluşturma zamanı her iki tarafta "kaydın eklendiği an" olursa değerler asla
-/// tutmaz ve alt kayıt oluşturan her komut (ör. <c>AddCashMovement</c>) kalıcı
+/// tutmaz ve alt kayıt oluşturan her komut (ör. <c>CreateGoodsReceipt</c>) kalıcı
 /// <c>ReplayResultMismatch</c> alır. Kutuda yakalanan zaman, bulutta zarfın <c>OccurredAt</c>'i
 /// aynı değer olduğundan iki taraf da aynı zamanı yazar.
 ///

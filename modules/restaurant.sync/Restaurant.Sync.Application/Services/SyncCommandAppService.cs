@@ -154,9 +154,11 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             if (payload.PreviousCommittedSeq != (last?.Seq ?? 0) || input.Seq <= payload.PreviousCommittedSeq)
                 return Reject(SyncErrorCodes.ReplaySequenceMismatch, permanent: false);
         }
-        // Sipariş ve ödeme kutudan yalnız olay olarak gelir; bulut bunları yeniden çalıştırmaz.
+        // Sipariş, ödeme, kasa ve iş günü kutudan yalnız olay olarak gelir; bulut bunları yeniden çalıştırmaz.
         if (input.AggregateType == "Order")
             throw new BusinessException(SyncErrorCodes.ReplayOrderCommandRetired);
+        if (input.AggregateType is "CashSession" or "BusinessDay")
+            throw new BusinessException(SyncErrorCodes.ReplayCashCommandRetired);
         _registry.Resolve(input);
 
         var inbox = existing ?? NewInbox(input, hash);
@@ -171,7 +173,6 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             new ReplayOperation(input.CommandId, input.AggregateId, input.OccurredAt, payload.SourceResult, payload.Attachments));
         var result = await _registry.ExecuteAsync(_services, input, payload);
         SyncReplayRegistry.ValidateResult(payload.SourceResult, result);
-        await ReleaseOwnershipAsync(input, payload.ExpectedOwnershipVersion);
         inbox.Complete(result.GetRawText(), Clock.Now);
         await repository.UpdateAsync(inbox, autoSave: true);
         if (existing != null)
@@ -225,22 +226,6 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
         var roles = await _services.GetRequiredService<IRepository<IdentityRole, Guid>>().GetListAsync(x => roleIds.Contains(x.Id));
         claims.AddRange(roles.Select(x => new Claim(AbpClaimTypes.Role, x.Name)));
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "BranchBoxReplay", AbpClaimTypes.UserName, AbpClaimTypes.Role));
-    }
-
-    private async Task ReleaseOwnershipAsync(SubmitSyncCommandDto input, long version)
-    {
-        if (input.CommandName == "CloseCashSession")
-        {
-            var session = await _services.GetRequiredService<IRepository<CashSession, Guid>>().GetAsync(input.AggregateId);
-            await _services.GetRequiredService<CashSessionManager>().ReleaseOwnershipAfterSuccessfulSyncAsync(
-                session, input.OrganizationUnitId, version, Clock.Now);
-        }
-        else if (input.CommandName == "CloseBusinessDay")
-        {
-            var day = await _services.GetRequiredService<IRepository<BusinessDay, Guid>>().GetAsync(input.AggregateId);
-            await _services.GetRequiredService<BusinessDayManager>().ReleaseOwnershipAfterSuccessfulSyncAsync(
-                day, input.OrganizationUnitId, version, Clock.Now);
-        }
     }
 
     private async Task<SubmitSyncCommandResultDto> RecordFailureAsync(SubmitSyncCommandDto input, string hash, string code)

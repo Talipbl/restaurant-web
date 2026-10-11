@@ -76,8 +76,7 @@ namespace Restaurant.Shared.Organizations
                     .WithData("ExistingCashSessionId", existingOpenSession.Id);
             }
 
-            var session = new CashSession(Sync.ReplayContext.Operation?.AggregateId ?? GuidGenerator.Create(), organizationUnitId, cashierUserId, openingFloat, now, openedByUserId);
-            if (Sync.ReplayContext.Operation != null) session.CreationTime = now;
+            var session = new CashSession(GuidGenerator.Create(), organizationUnitId, cashierUserId, openingFloat, now, openedByUserId);
 
             // Oturumu açan otorite sahibi olur; kutuda açılan kasa buluttan kapatılamaz.
             await _writeGuard.AcquireIfBranchAuthorityAsync(session, organizationUnitId, now);
@@ -125,7 +124,7 @@ namespace Restaurant.Shared.Organizations
 
         /// <summary>
         /// Kapanmış oturumun sahipliğini buluta geri bırakır. HTTP yüzeyine
-        /// açılmaz: senkron uygulayıcısı, kapanış replay'iyle AYNI Unit of Work içinde çağırır.
+        /// açılmaz: olay projektörü, kutunun kapanış olayını uyguladığı AYNI Unit of Work içinde çağırır.
         /// Ayrı bir işlemde çağrılsaydı, sahiplik bırakılmış ama kapanış henüz buluta ulaşmamış
         /// bir aralık doğar ve merkez eksik veriyle düzeltme yapabilirdi.
         /// </summary>
@@ -157,9 +156,7 @@ namespace Restaurant.Shared.Organizations
                     .WithData("CashSessionId", cashSessionId);
             }
 
-            var replay = Sync.ReplayContext.Operation;
-            var movement = new CashMovement(replay?.SourceResult.GetProperty("id").GetGuid() ?? GuidGenerator.Create(), session.OrganizationUnitId, cashSessionId, type, amount, description);
-            if (replay != null) movement.CreationTime = replay.OccurredAt;
+            var movement = new CashMovement(GuidGenerator.Create(), session.OrganizationUnitId, cashSessionId, type, amount, description);
             await _cashMovementRepository.InsertAsync(movement, autoSave: true);
             return movement;
         }

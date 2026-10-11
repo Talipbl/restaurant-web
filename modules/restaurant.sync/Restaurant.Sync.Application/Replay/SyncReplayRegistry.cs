@@ -29,7 +29,6 @@ public class SyncReplayRegistry : ISingletonDependency
     {
         foreach (var type in new[]
         {
-            typeof(CashSessionAppService), typeof(BusinessDayAppService),
             typeof(GoodsReceiptAppService), typeof(StockCountAppService),
             typeof(ProductionOrderAppService), typeof(SupplierReturnAppService), typeof(StockTransferAppService),
             typeof(StockTransactionAppService), typeof(PurchaseOrderAppService)
@@ -108,9 +107,7 @@ public class SyncReplayRegistry : ISingletonDependency
 
         foreach (var field in new[] { "id", "status",
             "organizationUnitId", "ownerOrganizationUnitId", "ownershipAcquiredAt", "ownershipVersion", "creationTime",
-            "cashierUserId", "openingFloat", "openedAt", "openedByUserId", "closedAt", "closedByUserId", "expectedCash", "countedCash",
-            "difference", "businessDate", "type", "amount", "description", "cashSessionId", "paymentBreakdown",
-            "documentNumber", "receiptDate", "countNumber", "countType", "startDate", "completionDate",
+            "type", "description", "documentNumber", "receiptDate", "countNumber", "countType", "startDate", "completionDate",
             "productionNumber", "productionDate", "targetQuantity", "actualQuantity", "transferNumber",
             "sourceOrganizationUnitId", "destinationOrganizationUnitId", "sentTime", "receivedTime", "returnDate" })
             Compare(source, target, field);
@@ -133,7 +130,7 @@ public class SyncReplayRegistry : ISingletonDependency
     }
 
     private static bool IsDateTimeField(string field) => field is
-        "ownershipAcquiredAt" or "creationTime" or "openedAt" or "closedAt";
+        "ownershipAcquiredAt" or "creationTime";
 
     public sealed record Entry(Type Contract, MethodInfo Method, SyncCommandAttribute Attribute, string Policy);
 }

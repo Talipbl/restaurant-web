@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Sync;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Outbox;
@@ -37,16 +36,6 @@ public class SyncCommandDescriptor_Tests
         });
 
         payload.ExpectedOwnershipVersion.ShouldBe(1);
-    }
-
-    [Fact]
-    public void Gun_kapanisi_olusturma_komutu_olarak_isaretlenmemeli()
-    {
-        var attribute = typeof(BusinessDayAppService).GetMethod(nameof(BusinessDayAppService.CloseAsync))!
-            .GetCustomAttribute<SyncCommandAttribute>()!;
-
-        attribute.AggregateIdFromResult.ShouldBeTrue();
-        attribute.CreatesAggregate.ShouldBeFalse();
     }
 
     private static SyncInvocationPayload Describe(SyncCommandAttribute attribute)
