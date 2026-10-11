@@ -256,14 +256,13 @@
   gönderilip aynalanmak zorunda (bkz. REST-297). Bir tipe delta kurmadan önce
   `IHasModificationTime`/`ISoftDelete` gerçekten var mı diye bak — varsayma.
 - **Replay sonuç karşılaştırması KOD SÜRÜMÜ farkını görmez.** `SyncReplayRegistry.ValidateResult`
-  kasa, iş günü ve envanter komutlarında kutunun sonucuyla bulutun yeniden hesapladığı sonucu
-  (`expectedCash`, `difference`, `amount`, stok hareketinin `quantity` ve `unitCost` alanları)
-  karşılaştırıyor. Tutarı etkileyen bir domain düzeltmesi yapıldığında kutu ile bulut farklı
+  envanter komutlarında kutunun sonucuyla bulutun yeniden hesapladığı sonucu (üretim miktarları, stok
+  hareketinin `quantity` ve `unitCost` alanları) karşılaştırıyor. Tutarı etkileyen bir domain düzeltmesi yapıldığında kutu ile bulut farklı
   sürümdeyse o işlem `ReplayResultMismatch` ile **kalıcı** reddedilir (`Reject(permanent: true)`) —
   çevrimdışı işlem buluta hiç giremez. Testler göstermez, iki taraf da aynı derlemeyi kullanır.
   Hesabı değiştiren düzeltmeden önce "bu davranışı tetikleyen veri sahada var mı?" diye sor; varsa
-  `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle. Sipariş ve ödeme bu
-  karşılaştırmadan geçmez: olay olarak akar, bulut kutunun satırını yazar.
+  `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle. Sipariş, ödeme, kasa ve iş günü
+  bu karşılaştırmadan geçmez: olay olarak akar, bulut kutunun satırını yazar.
   Ret yolunu test ederken: test host'u transaction açmaz, beklenmeyen hatada geri alınması gereken
   gelen kutu satırı kalır; hatayı gelen kutu satırı tamamlanmadan önce (domain yürütmesinde) üret.
 - **`[SyncCommand]`'da "kimliği sonuçtan al" ≠ "oluşturma komutu".** Descriptor, oluşturma
@@ -358,6 +357,19 @@
   alamaz; olaylar yine bekletilir: şema sürümünü artırıp boş navigasyonu ekleyen bir yükseltici yazın.
   Adı ya da tipi değişen alan için de eski kutudan gelen olay bozulur: sürümü artırıp yükseltici yazın
   ve yeni sürümün altın örneğini ekleyin (`modules/restaurant.sync/SYNC-EVENTS.md`).
+- **Sync test host'u kutunun olay yakalayıcısını da yükler; bir tipi olay yoluna almak bulut tarafı test
+  hazırlıklarını kırar.** Yakalayıcı, şube bağlamı olmadan yazılan yukarı akan kaydı `EventContextMissing` ile
+  reddeder. Bir tip `SyncEventTypes.Live`'a girince, o tipi bulut verisi olarak doğrudan repository ya da domain
+  manager ile yazan her test hazırlığı (geçiş ön koşulu, replay, başlangıç paketi testleri) kırılır; kasa ve iş
+  günü geçişinde 5 test dosyası böyle kırıldı. Hazırlığı `SyncIntegrationTestBase.AsCloudWrite()` içinde yazın.
+  Bu kapsam başlangıç paketi kapsamıdır: geçiş kilidi ve kurtarma denetimini de atlar; bu denetimleri sınayan
+  test onu kullanmamalı. Üretimde bulut host'unda yakalayıcı yoktur; sorun yalnız test host'undadır.
+- **Yabancı anahtarı olmayan bağ, projektörde şube sınırıyla denetlenmez.** `SyncEventProjector` bağlı kaydı
+  yalnız EF yabancı anahtarlarından bulur. Kasa hareketinin oturumu (`CashMovement.CashSessionId`) yabancı anahtar
+  değildi; bir kutu başka şubenin oturumuna hareket ekleyip o şubenin kasa toplamını değiştirebiliyordu. Yukarı
+  akan bir tipe başka bir yukarı akan kaydı gösteren alan eklerken yabancı anahtar yoksa
+  `SyncEventProjector.LogicalReferences`'a ekleyin. Ödemenin kasa oturumu alanı henüz eklenmedi
+  (`docs/analysis/sync-bekleyen-bulgular.md` B31).
 - **İki tarafta ayrı ayrı oluşan kaydın kimliği rastgele olursa ona bağlı hareket öbür tarafta yazılamaz.**
   Stok partisi kutuda partisiz tüketimde, bulutta mal kabul replay'inde ayrı oluşuyordu (`GuidGenerator`);
   kutudan gelen stok hareketinin `BatchId`'si bulutta hiçbir partiyi göstermiyordu ve SQL Server hareketi

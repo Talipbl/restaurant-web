@@ -58,10 +58,11 @@ Kayıt `SyncDomainModule`'de `SyncEventOptions` ile yapılır.
 
 ### Yeni yola geçmiş tipler
 
-Kutu yalnız `SyncEventTypes.Live` listesindeki tipleri yakalar: `Order`, `Payment`, `StockTransaction`.
-Bu tiplerin komutu yoktur: sipariş servisinin 16 işlemi `[BranchOperation]` taşır, komut yazmaz.
-Listedeki öteki tipler (kasa, iş günü, envanter belgeleri) eski yoldan, komutla akar; bulut
-projektörü onları yine okuyabilir, ama kutu göndermez. Bir tip listeye girerken komut işareti de
+Kutu yalnız `SyncEventTypes.Live` listesindeki tipleri yakalar: `Order`, `Payment`, `CashSession`,
+`CashMovement`, `BusinessDay`, `StockTransaction`. Bu tiplerin komutu yoktur: sipariş servisinin 16
+işlemi, kasa servisinin 3 işlemi (açma, kapatma, hareket ekleme) ve iş günü servisinin 2 işlemi (açma,
+kapatma) `[BranchOperation]` taşır, komut yazmaz. Listedeki öteki tipler (envanter belgeleri) eski
+yoldan, komutla akar; bulut projektörü onları yine okuyabilir, ama kutu göndermez. Bir tip listeye girerken komut işareti de
 kaldırılır, yoksa bulutta iki yol aynı kaydı yazar.
 
 Stok hareketi yalnız eski yoldan giden bir komutun içinde yazılmamışsa yakalanır. Komut yakalayıcısı
@@ -75,8 +76,9 @@ yakalanmaz. Kutuda bir istek tek bir işlem çalıştırdığı için bu sınır
 Sipariş satırının stok hareketi satırı `OrderLineKey` ile gösterir (`OrderLine.LineKey`); `OrderLineId`
 yerel kimliktir. Tüketim planı (`OrderLineConsumptionPlan`) kutuda kalır, buluta gitmez.
 
-Kutuda sipariş işlemlerinin zamanı kutunun bulutla hizalı saatinden gelir: `[BranchOperation]`
-işlemlerinde de yakalayıcı `OperationTime`'ı kurar.
+Kutuda sipariş, kasa ve iş günü işlemlerinin zamanı kutunun bulutla hizalı saatinden gelir:
+`[BranchOperation]` işlemlerinde de yakalayıcı `OperationTime`'ı kurar. Gün sonu raporu buluta gitmez;
+bulut kendi raporunu üretir (aşağıda).
 
 Kutunun komut yolunda yazdığı her aggregate listede olmak zorundadır: `SyncEventRegistryCoverage_Tests`
 koddaki `[SyncCommand]` işaretlerini tarar ve aggregate tipini `SyncEventCommandMap` ile olay tipine
@@ -115,6 +117,11 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
 - `SyncEventDispatchService` her akışın gönderilmemiş en küçük sıralı olayını (akışın başı) gönderir.
   Aynı akışta sonraki olay, önceki kabul edilmeden gitmez; bir akış beklerken diğerleri gider.
 - Geçici ret: bekleme 15 saniyeden başlar, her denemede ikiye katlanır, en çok 15 dakikadır.
+- Kapanış olayı (kapanmış kasa oturumu, kapanmış iş günü; `SyncEventTypes.WaitsForBranch`) yakalanırken
+  `SyncEventOutbox.WaitsForBranch` işaretini alır. Gönderici bu olayı, aynı şubede kendinden küçük şube
+  sıralı gönderilmemiş bir olay varken göndermez; kalıcı reddedilmiş olay da gönderilmemiş sayılır. Beklerken
+  yalnız kendi akışı durur, öteki akışlar gider. Gerekçe: bulut kapanışta o oturumun ödemelerinden ve o
+  günün siparişlerinden hesap yapar (kasa farkı, gün sonu raporu). Bekleme kanal sağlığında ayrı sayılmaz.
 - Kalıcı ret: akış durur, kendiliğinden yeniden denenmez; stok komutları kanalında dead-letter olarak
   sayılır (`SyncEventMetricsProvider`). Kalıcı ret yalnız bulutun cevabındaki karardır; HTTP katmanının
   her hatası (vekil ya da WAF'ın 401/403'ü, olay ucu olmayan eski bulutun 404'ü) geçici sayılır.
@@ -123,9 +130,9 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
 
 ### Komut ve olaylar arasında gönderim sırası
 
-Bulut eski yoldaki bazı komutları yeniden çalıştırırken yeni yoldan gelen veriye bakar: kasa kapanışı
-beklenen nakdi ödemelerden hesaplar, gün sonu açık sipariş arar, sayım teorik miktarı malzeme
-bakiyesinden alır. Bu yüzden komut ve olaylar şube başına tek sırayla gider:
+Bulut eski yoldaki bazı komutları yeniden çalıştırırken yeni yoldan gelen veriye bakar: sayım açık
+sipariş arar ve teorik miktarı malzeme bakiyesinden alır, envanter komutları iş gününün açık olmasını
+ister. Bu yüzden komut ve olaylar şube başına tek sırayla gider:
 
 - Sayaç ortak: komutun `Seq`'i ve olayın `BranchSeq`'i aynı şube sayacından gelir. Sayaç ilk kullanımda
   iki outbox'ın en büyük değerinden başlar. Bulut komut zincirini önceki komut bağıyla denetler; olayların
@@ -149,13 +156,24 @@ bakiyesinden alır. Bu yüzden komut ve olaylar şube başına tek sırayla gide
 5. Gelen kutusu satırı domain yazımından önce eklenir (tekil indeks eşzamanlı teslimi durdurur).
 6. Projektör (`SyncEventProjector`): satır anahtarı olmayan owned satır taşıyan belge bekletilir
    (`EventLineKeyMissing`); bağlı yukarı akan kayıt bulutta yoksa geçici ret (`EventDependencyMissing`),
-   başka şubenin kaydıysa kalıcı ret; aggregate bulutta başka şubenin sahipliğindeyse bekletilir
+   başka şubenin kaydıysa kalıcı ret. Yabancı anahtarı olmayan bağ da aynı kuralla denetlenir
+   (`LogicalReferences`: kasa hareketinin oturumu); aggregate bulutta başka şubenin sahipliğindeyse bekletilir
    (`EventOwnershipMismatch`). Yoksa eklenir, varsa güncellenir. Bulut kapanmış ya da iptal edilmiş
    siparişin sahipliğini kendine almışsa siparişin kendi şubesinden gelen sonraki olay bekletilmez,
    uygulanır; başka şubenin olayı bekletilir.
 7. Bulutta ilk kez yazılan stok hareketinin miktarı malzeme bakiyesine ve partiye uygulanır (aşağıda).
    Kapanmış sipariş, kasa oturumu, iş günü sahipliği bırakır; `CausationId` merkez komutunu tamamlar.
 8. Kullanıcı bulutta pasif ya da yoksa olay uygulanır ve işaret açılır.
+9. Kapanış türetmeleri (`SyncEventClosingEffects`, bekletme işaretleri çözüldükten sonra, aynı iş biriminde):
+   - Kapanmış kasa oturumu: bulut, kutunun kapanış fotoğrafındaki yedi toplamı (nakit, kart, yemek kartı,
+     diğer, nakit bahşiş, kasaya giren, kasadan çıkan) kendi ödeme ve kasa hareketi kayıtlarıyla
+     karşılaştırır. Fark varsa olay yine uygulanır, kutunun değerleri kalır ve `CashDifference` işareti
+     açılır (`EventCashDifference`; ayrıntı farklı toplamın adını, kutunun ve bulutun değerini taşır).
+     Bahşişin nakde sayılıp sayılmadığı toplamları değiştirmez; bulutun ayarı okunmaz.
+   - Kapanmış iş günü: o gün için rapor yoksa bulut gün sonu raporunu kendi yansıttığı verilerden üretir
+     (`DayEndReportGenerator`), günü kutuda kapatan kullanıcı adına.
+   - İkisi de silinmiş kayıtları hesaba katmaz ve aynı kapanış ikinci kez gelirse ikinci işaret ya da rapor
+     üretmez.
 
 Kurallar:
 
@@ -191,12 +209,13 @@ maliyet değişmez: yeni yoldan gelen hareketler satış ve fire hareketleridir.
 Yeni yolun açma kapama ayarı yoktur. Sipariş, ödeme ve satıştan doğan stok hareketi yalnız olayla akar;
 hat kapanırsa bu verinin buluta başka bir yolu yoktur.
 
-## Eski biçimli sipariş komutu
+## Eski biçimli sipariş, kasa ve iş günü komutu
 
 Bulut `Order` aggregate tipli komutu (sipariş ve ödeme işlemleri) yeniden çalıştırmaz; kalıcı retle
-`ReplayOrderCommandRetired` döner. Siparişin replay dalları, sonuç karşılaştırmasındaki sipariş ve
-ödeme alanları, satır kimliği eşlemesi ve katalog koruması kaldırıldı; kasa, iş günü ve envanter
-belgelerinin eski yolu çalışmaya devam eder.
+`ReplayOrderCommandRetired` döner. `CashSession` ve `BusinessDay` aggregate tipli komut da (kasa açma,
+kapatma, hareket ekleme; gün açma, kapatma) kalıcı retle `ReplayCashCommandRetired` alır. Bunların
+replay dalları, sonuç karşılaştırmasındaki alanları, komut kabulündeki sahiplik devri, satır kimliği
+eşlemesi ve katalog koruması kaldırıldı; envanter belgelerinin eski yolu çalışmaya devam eder.
 
 ## Varsayılan işareti: nasıl çalışır
 
