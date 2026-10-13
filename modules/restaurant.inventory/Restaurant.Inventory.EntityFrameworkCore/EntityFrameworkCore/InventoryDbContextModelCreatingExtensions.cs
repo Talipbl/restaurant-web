@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
+using Restaurant.Shared.EntityFrameworkCore;
 using System;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -243,6 +244,17 @@ public static class InventoryDbContextModelCreatingExtensions
                 .IsRequired(false);
 
             b.Property(x => x.BatchId)
+                .IsRequired(false);
+
+            b.Property(x => x.BatchNumber)
+                .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
+                .IsRequired(false);
+
+            b.Property(x => x.ExpirationDate)
+                .IsRequired(false);
+
+            b.Property(x => x.IngredientUnitCostAfter)
+                .HasPrecision(18, 4)
                 .IsRequired(false);
 
             /* ========================================
@@ -574,7 +586,9 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.WithOwner().HasForeignKey("PurchaseOrderId");
 
                 line.HasKey(x => x.Id);
-                line.Property(x => x.Id).ValueGeneratedOnAdd();
+                // Satırı yalnız bulut oluşturur; kutuya aynı kimlikle iner. Kimlik bu yüzden iki
+                // veritabanında aynıdır ve kutudan gelen sipariş satırı onunla eşlenir.
+                line.Property(x => x.Id).ValueGeneratedOnAdd().IsSyncMatchKey();
 
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();
@@ -697,6 +711,14 @@ public static class InventoryDbContextModelCreatingExtensions
 
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("GoodsReceiptId", "LineKey")
+                    .IsUnique();
 
                 line.Property(x => x.PurchaseOrderLineId)
                     .IsRequired();
@@ -838,8 +860,19 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
 
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("SupplierReturnId", "LineKey")
+                    .IsUnique();
+
                 line.Property(x => x.GoodsReceiptLineId)
                     .IsRequired();
+
+                line.Property(x => x.GoodsReceiptLineKey)
+                    .IsRequired(false);
 
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();
@@ -960,6 +993,14 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
 
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("StockCountId", "LineKey")
+                    .IsUnique();
+
                 line.Property(x => x.IngredientId)
                     .IsRequired();
 
@@ -1074,6 +1115,14 @@ public static class InventoryDbContextModelCreatingExtensions
 
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("StockTransferId", "LineKey")
+                    .IsUnique();
 
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();
@@ -1221,6 +1270,14 @@ public static class InventoryDbContextModelCreatingExtensions
 
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("ProductionOrderId", "LineKey")
+                    .IsUnique();
 
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();

@@ -34,84 +34,11 @@ namespace Restaurant.Sync.Tests.Replay;
 public class ReplayTransientFailure_Tests : SyncIntegrationTestBase
 {
     [Fact]
-    public async Task Beklenmeyen_hata_gecici_ret_donmeli_ve_hata_kaydi_acmali()
-    {
-        var open = await PrepareAsync();
-        // Sayım bulutta yok: kayıt bulunamadığı için iş kuralı dışı bir hata oluşur.
-        var request = await NextStockCountCancelAsync(open, seq: 1, previousCommittedSeq: 0);
-        var service = GetRequiredService<ISyncCommandAppService>();
-
-        var first = await service.SubmitAsync(request);
-        var second = await service.SubmitAsync(request);
-
-        first.Error.ShouldBe(SyncErrorCodes.ReplayExecutionFailed);
-        first.IsPermanentFailure.ShouldBeFalse();
-        second.Error.ShouldBe(SyncErrorCodes.ReplayExecutionFailed);
-        second.IsPermanentFailure.ShouldBeFalse();
-        await WithUow(async () =>
-        {
-            var exception = (await GetRequiredService<IRepository<Entities.SyncException, Guid>>().GetListAsync()).Single();
-            exception.Resolved.ShouldBeFalse();
-            exception.AttemptCount.ShouldBe(2);
-            exception.ErrorCode.ShouldBe(SyncErrorCodes.ReplayExecutionFailed);
-        });
-    }
-
-    [Fact]
-    public async Task Veritabani_hatasi_gecici_ret_donmeli_ve_hata_kalkinca_komut_ve_siradaki_uygulanmali()
-    {
-        var request = await PrepareAsync();
-        // Aynı kimlikli kayıt başka bir şubede var: ekleme benzersiz anahtar hatası verir.
-        // İptal edilmiş sayım "açık sayım var" kuralına takılmaz; hata yalnız kimlik çakışmasından gelir.
-        var colliding = new StockCount(request.AggregateId, Guid.NewGuid(), $"BASKA-{Guid.NewGuid():N}"[..20], isFullCount: true);
-        colliding.Cancel();
-        await WithUnfilteredUow(async () => await GetRequiredService<IRepository<StockCount, Guid>>().InsertAsync(colliding, autoSave: true));
-        var service = GetRequiredService<ISyncCommandAppService>();
-
-        var failed = await service.SubmitAsync(request);
-
-        failed.Error.ShouldBe(SyncErrorCodes.ReplayExecutionFailed);
-        failed.IsPermanentFailure.ShouldBeFalse();
-
-        await WithUnfilteredUow(async () =>
-            await GetRequiredService<IRepository<StockCount, Guid>>().HardDeleteAsync(x => x.Id == request.AggregateId));
-        var retried = await service.SubmitAsync(request);
-        retried.Error.ShouldBeNull();
-        retried.Accepted.ShouldBeTrue();
-
-        var next = await NextStockCountCancelAsync(request, seq: 2, previousCommittedSeq: 1);
-        var nextResult = await service.SubmitAsync(next);
-        nextResult.Error.ShouldBeNull();
-        nextResult.Accepted.ShouldBeTrue();
-
-        await WithUow(async () =>
-        {
-            var exception = (await GetRequiredService<IRepository<Entities.SyncException, Guid>>().GetListAsync()).Single();
-            exception.Resolved.ShouldBeTrue();
-            var inbox = await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetListAsync();
-            inbox.Count.ShouldBe(2);
-            inbox.ShouldAllBe(x => x.Applied);
-        });
-    }
-
-    [Fact]
-    public async Task Ayni_teslim_eszamanli_gelirse_ikisi_de_basarili_donmeli()
-    {
-        var request = await PrepareAsync();
-        var service = GetRequiredService<ISyncCommandAppService>();
-
-        var results = await Task.WhenAll(service.SubmitAsync(request), service.SubmitAsync(request));
-
-        results.ShouldAllBe(x => x.Accepted);
-        results.Count(x => x.IsDuplicate).ShouldBe(1);
-        await WithUow(async () =>
-            (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(1));
-    }
-
-    [Fact]
     public async Task Bilinmeyen_komut_adi_gecici_ret_donmeli()
     {
         var request = await PrepareAsync();
+        // Envanter tipli komut kalıcı ret alır; bilinmeyen komut bulutun tanımadığı bir tiple sınanır.
+        request.AggregateType = "BulutunBilmedigiTip";
         request.CommandName = "BulutunBilmedigiKomut";
 
         var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(request);
@@ -124,23 +51,13 @@ public class ReplayTransientFailure_Tests : SyncIntegrationTestBase
     public async Task Bilinmeyen_komut_surumu_gecici_ret_donmeli()
     {
         var request = await PrepareAsync();
+        request.AggregateType = "BulutunBilmedigiTip";
         request.PayloadVersion = 3;
 
         var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(request);
 
         result.Error.ShouldBe(SyncErrorCodes.ReplayUnsupportedCommand);
         result.IsPermanentFailure.ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task Is_kurali_reddi_kalici_kalmali()
-    {
-        var request = await PrepareAsync(assignBranch: false);
-
-        var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(request);
-
-        result.Error.ShouldBe(SyncErrorCodes.ReplayRejected);
-        result.IsPermanentFailure.ShouldBeTrue();
     }
 
     /* Spec 0011 AC-26, AC-27: sipariş ve ödeme kutudan yalnız olayla gelir. */
@@ -163,6 +80,35 @@ public class ReplayTransientFailure_Tests : SyncIntegrationTestBase
         {
             (await GetRequiredService<IRepository<Restaurant.Order.Entities.Order, Guid>>()
                 .FindAsync(request.AggregateId)).ShouldBeNull();
+            (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetListAsync(x => x.CommandId == request.CommandId))
+                .ShouldAllBe(x => !x.Applied);
+        });
+    }
+
+    /* Envanter belgeleri, satınalma siparişi ve stok hareketleri kutudan yalnız olayla gelir. */
+
+    [Theory]
+    [InlineData("StockCount", "CreateStockCount")]
+    [InlineData("StockTransfer", "SendStockTransfer")]
+    [InlineData("ProductionOrder", "CreateProductionOrder")]
+    [InlineData("GoodsReceipt", "CreateGoodsReceipt")]
+    [InlineData("SupplierReturn", "CreateSupplierReturn")]
+    [InlineData("StockTransactionBatch", "CreateStockTransaction")]
+    [InlineData("PurchaseOrder", "ClosePurchaseOrder")]
+    public async Task Should_Reject_Permanently_Without_Running_When_Legacy_Inventory_Command_Arrives(string aggregateType, string commandName)
+    {
+        var request = await PrepareAsync();
+        request.AggregateType = aggregateType;
+        request.CommandName = commandName;
+
+        var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(request);
+
+        result.Accepted.ShouldBeFalse();
+        result.IsPermanentFailure.ShouldBeTrue();
+        result.Error.ShouldBe(SyncErrorCodes.ReplayInventoryCommandRetired);
+        await WithUnfilteredUow(async () =>
+        {
+            (await GetRequiredService<IRepository<StockCount, Guid>>().FindAsync(request.AggregateId)).ShouldBeNull();
             (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetListAsync(x => x.CommandId == request.CommandId))
                 .ShouldAllBe(x => !x.Applied);
         });
@@ -238,23 +184,6 @@ public class ReplayTransientFailure_Tests : SyncIntegrationTestBase
             command.Status.ShouldBe(SyncCommandStatus.Failed);
             command.NextAttemptAt.ShouldNotBeNull();
         });
-    }
-
-    private async Task<SubmitSyncCommandDto> NextStockCountCancelAsync(SubmitSyncCommandDto open, long seq, long previousCommittedSeq)
-    {
-        await WithUow(async () => await GetRequiredService<IRepository<PermissionGrant, Guid>>().InsertAsync(
-            new PermissionGrant(Guid.NewGuid(), InventoryPermissions.StockCounts.Cancel, "U", open.ActorUserId.ToString()), autoSave: true));
-        var source = JsonSerializer.SerializeToElement(new { id = open.AggregateId }, SyncReplayRegistry.JsonOptions);
-        var payload = JsonSerializer.Serialize(new SyncInvocationPayload(
-            new Dictionary<string, JsonElement> { ["id"] = JsonSerializer.SerializeToElement(open.AggregateId) },
-            source, previousCommittedSeq, 0), SyncReplayRegistry.JsonOptions);
-        return new SubmitSyncCommandDto
-        {
-            CommandId = Guid.NewGuid(), BoxId = open.BoxId, Credential = open.Credential, OrganizationUnitId = open.OrganizationUnitId,
-            Seq = seq, AggregateId = open.AggregateId, AggregateType = "StockCount", CommandName = "CancelStockCount", PayloadVersion = 2,
-            PayloadJson = payload, PayloadHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))),
-            ActorUserId = open.ActorUserId, OccurredAt = open.OccurredAt.AddMinutes(1)
-        };
     }
 
     private async Task<SubmitSyncCommandDto> PrepareAsync(bool assignBranch = true)

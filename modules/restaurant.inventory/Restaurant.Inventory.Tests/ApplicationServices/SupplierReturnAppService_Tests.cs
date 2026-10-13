@@ -197,7 +197,7 @@ public class SupplierReturnAppService_Tests : InventoryIntegrationTestBase
 
     #endregion
 
-    #region Replay'de stok kararı (REST-341, spec 0003)
+    #region Bulutta ayrışmış bakiyede iade
 
     /// <summary>
     /// 20 kg kabul edilmiş, sonra bulutun bakiyesi kutudan ayrışıp 2 kg'a inmiş (ör. portaldan
@@ -212,28 +212,9 @@ public class SupplierReturnAppService_Tests : InventoryIntegrationTestBase
         return (goodsReceiptId, lineId, definitionId);
     }
 
-    /// <summary>Kutunun onayladığı iade replay'de, bulut bakiyesi yetmese de kabul edilir.</summary>
+    /// <summary>Yetersiz stokta iade reddedilir.</summary>
     [Fact]
-    public async Task Should_Accept_Return_With_Insufficient_Stock_During_Replay()
-    {
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var (goodsReceiptId, lineId, definitionId) = await SeedDivergedStockAsync("RPL");
-
-            using (GetRequiredService<Restaurant.Shared.Sync.IReplayContext>().Change(new Restaurant.Shared.Sync.ReplayOperation(
-                       Guid.NewGuid(), Guid.NewGuid(), DateTime.Now, System.Text.Json.JsonSerializer.SerializeToElement(new { }))))
-            {
-                await _supplierReturnAppService.CreateAsync(NewReturn(goodsReceiptId, "SR-RPL", ReturnLine(lineId, 5)));
-            }
-
-            (await _ingredientRepository.FirstOrDefaultAsync(i => i.IngredientDefinitionId == definitionId))!
-                .CurrentStock.ShouldBe(-3m);
-        });
-    }
-
-    /// <summary>Replay dışında yetersiz stokta iade reddedilir.</summary>
-    [Fact]
-    public async Task Should_Reject_Return_With_Insufficient_Stock_Outside_Replay()
+    public async Task Should_Reject_Return_With_Insufficient_Stock()
     {
         await WithUnitOfWorkAsync(async () =>
         {

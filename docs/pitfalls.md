@@ -364,6 +364,12 @@
   günü geçişinde 5 test dosyası böyle kırıldı. Hazırlığı `SyncIntegrationTestBase.AsCloudWrite()` içinde yazın.
   Bu kapsam başlangıç paketi kapsamıdır: geçiş kilidi ve kurtarma denetimini de atlar; bu denetimleri sınayan
   test onu kullanmamalı. Üretimde bulut host'unda yakalayıcı yoktur; sorun yalnız test host'undadır.
+- **Olay zarfı kiracı ister; kiracısız (host) test düzeneğinin olayı alımda `EnvelopeInvalid` ile reddedilir.**
+  Eski replay testleri host bağlamında kurulmuştu ve komut yolu kiracısız çalışıyordu. Aynı düzenek olay
+  yoluna taşınınca kutu olayı yazar ama bulut zarfta `TenantId` boş olduğu için kalıcı reddeder; hata
+  okuma kararının ilk adımında gelir, projektöre hiç ulaşmaz. Olay alımını sınayan düzenek bir kiracıda
+  kurulmalı: iş birimi `ICurrentTenant.Change` içinde, şube ve kullanıcı o kiracıyla, şube komutu işçisinin
+  seçeneği aynı kiracıyla (`InventoryEvents_Tests`).
 - **Yabancı anahtarı olmayan bağ, projektörde şube sınırıyla denetlenmez.** `SyncEventProjector` bağlı kaydı
   yalnız EF yabancı anahtarlarından bulur. Kasa hareketinin oturumu (`CashMovement.CashSessionId`) yabancı anahtar
   değildi; bir kutu başka şubenin oturumuna hareket ekleyip o şubenin kasa toplamını değiştirebiliyordu. Yukarı

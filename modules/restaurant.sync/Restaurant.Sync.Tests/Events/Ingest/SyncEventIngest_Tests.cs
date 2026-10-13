@@ -283,15 +283,19 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         var source = await ArrangeBoxAsync();
         var destination = await ArrangeBoxAsync(source.TenantId);
         var transferId = Guid.NewGuid();
-        var body = await StockTransferBodyAsync(transferId, source);
+        var transfer = StockTransfer(transferId, source, destination);
+        var draft = await BodyAsync(transfer, source.TenantId);
+        transfer.Cancel();
+        var cancelled = await BodyAsync(transfer, source.TenantId);
 
-        var fromSource = await Ingest.SubmitAsync(Event(source, SyncEventTypes.StockTransfer, transferId, 1, body));
-        var fromDestination = await Ingest.SubmitAsync(Event(destination, SyncEventTypes.StockTransfer, transferId, 1, body));
+        // Kaynak taslağı, hedef iptali yazar; ikisi de kendi şubesinin akışında 1 numaralı olaydır.
+        var fromSource = await Ingest.SubmitAsync(Event(source, SyncEventTypes.StockTransfer, transferId, 1, draft));
+        var fromDestination = await Ingest.SubmitAsync(Event(destination, SyncEventTypes.StockTransfer, transferId, 1, cancelled));
 
-        // Transferin satırları bu işte yansıtılmaz (satır anahtarı yok); iki şubenin olayı da sıra
-        // çakışması ya da boşluk değil, bu bekletmeyi alır.
-        fromSource.Error.ShouldBe(SyncErrorCodes.EventLineKeyMissing);
-        fromDestination.Error.ShouldBe(SyncErrorCodes.EventLineKeyMissing);
+        fromSource.Error.ShouldBeNull();
+        fromDestination.Error.ShouldBeNull();
+        (await CloudAsync<Restaurant.Inventory.Entities.StockTransfer>(source.TenantId, transferId))!.Status
+            .ShouldBe(Restaurant.Inventory.StockTransferStatus.Cancelled);
     }
 
     /* AC-39b, AC-39c */
@@ -638,11 +642,13 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         result.Error.ShouldBe(SyncErrorCodes.EventBoxRejected);
     }
 
-    private async Task<BootstrapRow> StockTransferBodyAsync(Guid transferId, Box box)
+    private Restaurant.Inventory.Entities.StockTransfer StockTransfer(Guid transferId, Box source, Box destination)
     {
-        var transfer = new Restaurant.Inventory.Entities.StockTransfer(
-            transferId, box.BranchId, Guid.NewGuid(), $"TR-{transferId:N}"[..12]);
-        return await BodyAsync(transfer, box.TenantId);
+        using (GetRequiredService<ICurrentTenant>().Change(source.TenantId))
+        {
+            return new Restaurant.Inventory.Entities.StockTransfer(
+                transferId, source.BranchId, destination.BranchId, $"TR-{transferId:N}"[..12]);
+        }
     }
 
     private async Task<int> InboxCountAsync(Guid tenantId, Guid aggregateId)

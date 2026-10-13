@@ -291,38 +291,6 @@ public class SyncEventProjection_Tests : SyncEventIngestTestBase
         (await FlagsAsync(box.TenantId, order.Id)).Single().Kind.ShouldBe(SyncExceptionKind.Ownership);
     }
 
-    /* AC-57a */
-
-    [Fact]
-    public async Task Inventory_documents_without_line_keys_should_be_held_flagged_and_not_written()
-    {
-        var box = await ArrangeBoxAsync();
-        var now = DateTime.UtcNow;
-        var documents = new (string Type, object Entity, Guid Id)[]
-        {
-            Doc(SyncEventTypes.GoodsReceipt, new GoodsReceipt(Guid.NewGuid(), Guid.NewGuid(), box.BranchId, now, "GR-1")),
-            Doc(SyncEventTypes.SupplierReturn, new SupplierReturn(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), box.BranchId, now, "SR-1")),
-            Doc(SyncEventTypes.StockCount, new StockCount(Guid.NewGuid(), box.BranchId, "SC-1", isFullCount: false)),
-            Doc(SyncEventTypes.StockTransfer, new StockTransfer(Guid.NewGuid(), box.BranchId, Guid.NewGuid(), "ST-1")),
-            Doc(SyncEventTypes.ProductionOrder, new ProductionOrder(Guid.NewGuid(), box.BranchId, Guid.NewGuid(), Guid.NewGuid(), "PO-1", now, 1m, 1m, "adet", "TRY"))
-        };
-
-        foreach (var (type, entity, id) in documents)
-        {
-            var result = await Ingest.SubmitAsync(Event(box, type, id, 1, await BodyAsync(entity, box.TenantId)));
-
-            result.IsPermanentFailure.ShouldBeFalse(type);
-            result.Error.ShouldBe(SyncErrorCodes.EventLineKeyMissing, type);
-            (await FlagsAsync(box.TenantId, id)).Single().Kind.ShouldBe(SyncExceptionKind.MissingLineKey, type);
-        }
-
-        (await CloudAsync<GoodsReceipt>(box.TenantId, documents[0].Id)).ShouldBeNull();
-        (await CloudAsync<SupplierReturn>(box.TenantId, documents[1].Id)).ShouldBeNull();
-        (await CloudAsync<StockCount>(box.TenantId, documents[2].Id)).ShouldBeNull();
-        (await CloudAsync<StockTransfer>(box.TenantId, documents[3].Id)).ShouldBeNull();
-        (await CloudAsync<ProductionOrder>(box.TenantId, documents[4].Id)).ShouldBeNull();
-    }
-
     /* AC-43: eski şema sürümündeki gövde yükseltilir ve bugünkü modele yansıtılır. */
 
     [Fact]
@@ -382,9 +350,6 @@ public class SyncEventProjection_Tests : SyncEventIngestTestBase
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
-
-    private static (string, object, Guid) Doc(string type, object entity) =>
-        (type, entity, (Guid)entity.GetType().GetProperty("Id")!.GetValue(entity)!);
 
     private static OrderEntity NewOrder(Box box, bool withLine = true)
     {

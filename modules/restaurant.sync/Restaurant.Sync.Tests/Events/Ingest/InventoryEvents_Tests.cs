@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,16 +12,19 @@ using Restaurant.Devices.Entities;
 using Restaurant.Devices.Services;
 using Restaurant.Inventory;
 using Restaurant.Inventory.Dtos.GoodsReceiptDtos;
+using Restaurant.Inventory.Dtos.SupplierReturnDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Shared.Authority;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Organizations;
+using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Configuration;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Events;
 using Restaurant.Sync.Runtime;
 using Restaurant.Sync.Services;
 using Shouldly;
@@ -35,83 +36,207 @@ using Volo.Abp.SettingManagement;
 using Volo.Abp.Uow;
 using Xunit;
 
-namespace Restaurant.Sync.Tests.Replay;
+namespace Restaurant.Sync.Tests.Events.Ingest;
 
 /// <summary>
-/// Gönderilmiş satınalma siparişinin şube tarafı: kutuda mal kabul ve buluttan şube komutu olarak
-/// gelen kapatma/iptal, kutudaki outbox kaydından kurulan gerçek zarfla buluta replay edilir.
+/// Gönderilmiş satınalma siparişinin şube tarafı uçtan uca: kutuda mal kabul, tedarikçi iadesi ve
+/// buluttan şube komutu olarak gelen kapatma/iptal olay olarak yazılır ve bulutta yansıtılır.
 ///
 /// <para>
-/// Test host'u tek veritabanıdır. Kutu işlemi yapıldıktan sonra bulutun henüz görmediği alanlar
-/// (mal kabul belgesi, stok etkileri, sipariş satırlarının teslim miktarı ve durumu) eski hâline
-/// döndürülür; replay bunları yeniden üretmek zorundadır.
+/// Test host'u tek veritabanıdır. Kutu işlemi yapıldıktan sonra bulutun henüz görmediği kayıtlar
+/// (mal kabul belgesi, stok kartı ve partileri, sipariş satırlarının teslim miktarı ve durumu) eski
+/// hâline döndürülür; olaylar bunları bulutta yeniden kurmak zorundadır.
 /// </para>
 /// </summary>
-public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
+public class InventoryEvents_Tests : SyncIntegrationTestBase
 {
+    /// <summary>Olay zarfı kiracı ister; düzenek ve kutu işlemleri bu kiracıda çalışır.</summary>
+    private readonly Guid _tenantId = Guid.NewGuid();
+
     [Fact]
-    public async Task Box_goods_receipt_on_channel_order_should_replay_onto_the_same_lines()
+    public async Task Should_Write_Events_And_No_Command_When_Goods_Receipt_Is_Created_On_Box()
     {
         var branch = await ArrangeBranchAsync();
-        var lineIds = branch.LineIds;
 
-        var command = await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>()
-            .CreateAsync(Receipt(branch, (lineIds[0], 5m), (lineIds[1], 1m))));
-        await ForgetBoxReceiptsAsync(branch);
+        await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>()
+            .CreateAsync(Receipt(branch, (branch.LineIds[0], 5m))));
 
-        var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(command);
-
-        result.Error.ShouldBeNull();
-        result.Accepted.ShouldBeTrue();
-        var order = await ReadOrderAsync(branch.OrderId);
-        order.Lines.Single(x => x.Id == lineIds[0]).ReceivedQuantity.ShouldBe(5m);
-        order.Lines.Single(x => x.Id == lineIds[1]).ReceivedQuantity.ShouldBe(1m);
-        order.Status.ShouldBe(PurchaseOrderStatus.Sent);
+        (await CommandsAsync(branch)).ShouldBeEmpty();
+        var events = await EventsAsync(branch);
+        events.Select(x => x.EventType).Distinct().OrderBy(x => x, StringComparer.Ordinal).ShouldBe(new[]
+        {
+            SyncEventTypes.GoodsReceipt, SyncEventTypes.PurchaseOrder, SyncEventTypes.StockTransaction
+        });
+        var movement = Body(events.Single(x => x.EventType == SyncEventTypes.StockTransaction));
+        movement.Values["Type"].GetInt32().ShouldBe((int)StockTransactionType.Purchase);
+        movement.Values["BatchNumber"].GetString().ShouldBe("LOT-1");
+        movement.Values["IngredientUnitCostAfter"].GetDecimal().ShouldBe(20m);
     }
 
     [Fact]
-    public async Task Close_command_from_portal_should_run_on_box_and_complete_after_replay()
+    public async Task Should_Rebuild_Order_Receipt_Card_And_Batch_In_Cloud_When_Box_Receipt_Is_Ingested()
+    {
+        var branch = await ArrangeBranchAsync();
+        await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>()
+            .CreateAsync(Receipt(branch, (branch.LineIds[0], 5m), (branch.LineIds[1], 1m))));
+        var boxCard = await ReadCardAsync(branch);
+        var boxBatches = await ReadBatchesAsync(boxCard.Id);
+        var receiptId = AggregateIdOf((await EventsAsync(branch)).Single(x => x.EventType == SyncEventTypes.GoodsReceipt));
+
+        await ForgetBoxReceiptsAsync(branch);
+        await IngestAsync(branch);
+
+        var order = await ReadOrderAsync(branch.OrderId);
+        order.Lines.Single(x => x.Id == branch.LineIds[0]).ReceivedQuantity.ShouldBe(5m);
+        order.Lines.Single(x => x.Id == branch.LineIds[1]).ReceivedQuantity.ShouldBe(1m);
+        order.Status.ShouldBe(PurchaseOrderStatus.Sent);
+        (await ReadReceiptAsync(receiptId)).Lines.Count.ShouldBe(2);
+
+        var cloudCard = await ReadCardAsync(branch);
+        cloudCard.CurrentStock.ShouldBe(boxCard.CurrentStock);
+        cloudCard.UnitCost.ShouldBe(boxCard.UnitCost);
+        var cloudBatches = await ReadBatchesAsync(cloudCard.Id);
+        cloudBatches.Select(x => (x.Id, x.BatchNumber, x.Quantity))
+            .ShouldBe(boxBatches.Select(x => (x.Id, x.BatchNumber, x.Quantity)), ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task Should_Match_Box_Card_Cost_And_Batches_When_Supplier_Return_Drawn_From_Two_Batches_Is_Ingested()
+    {
+        var branch = await ArrangeBranchAsync();
+        // 5 kg 20'den A partisi, 1 kg 30'dan daha erken bozulan B partisi; ortalama (100 + 30) / 6.
+        await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>().CreateAsync(
+            Receipt(branch, unitPrice: 20m, batchNumber: "LOT-A", expiration: DateTime.Today.AddDays(20), (branch.LineIds[0], 5m))));
+        await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>().CreateAsync(
+            Receipt(branch, unitPrice: 30m, batchNumber: "LOT-B", expiration: DateTime.Today.AddDays(5), (branch.LineIds[1], 1m))));
+        var firstReceipt = await ReadReceiptAsync(AggregateIdOf((await EventsAsync(branch))
+            .First(x => x.EventType == SyncEventTypes.GoodsReceipt)));
+
+        // İade A'nın kabul fiyatıyla değerlenir ve FEFO ile önce B'den, sonra A'dan düşer.
+        await OnBoxAsync(branch, () => GetRequiredService<ISupplierReturnAppService>().CreateAsync(new CreateSupplierReturnDto
+        {
+            GoodsReceiptId = firstReceipt.Id,
+            ReturnDate = DateTime.Now.Date,
+            DocumentNumber = $"IAD-{Guid.NewGuid():N}"[..12],
+            Lines =
+            {
+                new CreateSupplierReturnLineDto
+                {
+                    GoodsReceiptLineId = firstReceipt.Lines.Single().Id,
+                    Quantity = 5m,
+                    ReasonType = SupplierReturnReasonType.Damaged
+                }
+            }
+        }));
+
+        var returns = (await EventsAsync(branch)).Select(Body)
+            .Where(x => x.Values.TryGetValue("Type", out var type) && type.GetInt32() == (int)StockTransactionType.SupplierReturn)
+            .ToList();
+        returns.Select(x => x.Values["BatchNumber"].GetString()).ShouldBe(new[] { "LOT-B", "LOT-A" }, ignoreOrder: true);
+        returns.Sum(x => x.Values["Quantity"].GetDecimal()).ShouldBe(-5m);
+        var boxCard = await ReadCardAsync(branch);
+        boxCard.UnitCost.ShouldBe(30m);
+        returns.ShouldAllBe(x => x.Values["IngredientUnitCostAfter"].GetDecimal() == 30m);
+        var boxBatches = await ReadBatchesAsync(boxCard.Id);
+        (await ReturnCostHistoryCountAsync(boxCard.Id)).ShouldBe(1);
+
+        await ForgetBoxReceiptsAsync(branch);
+        await IngestAsync(branch);
+
+        var cloudCard = await ReadCardAsync(branch);
+        cloudCard.CurrentStock.ShouldBe(boxCard.CurrentStock);
+        cloudCard.UnitCost.ShouldBe(boxCard.UnitCost);
+        (await ReadBatchesAsync(cloudCard.Id)).Select(x => (x.Id, x.BatchNumber, x.Quantity))
+            .ShouldBe(boxBatches.Select(x => (x.Id, x.BatchNumber, x.Quantity)), ignoreOrder: true);
+        (await ReturnCostHistoryCountAsync(cloudCard.Id)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Should_Point_To_Receipt_Line_By_Key_When_Supplier_Return_Is_Created_On_Box()
+    {
+        var branch = await ArrangeBranchAsync();
+        await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>()
+            .CreateAsync(Receipt(branch, (branch.LineIds[0], 5m))));
+        var receipt = await ReadReceiptAsync(AggregateIdOf((await EventsAsync(branch))
+            .Single(x => x.EventType == SyncEventTypes.GoodsReceipt)));
+
+        await OnBoxAsync(branch, () => GetRequiredService<ISupplierReturnAppService>().CreateAsync(new CreateSupplierReturnDto
+        {
+            GoodsReceiptId = receipt.Id,
+            ReturnDate = DateTime.Now.Date,
+            DocumentNumber = $"IAD-{Guid.NewGuid():N}"[..12],
+            Lines =
+            {
+                new CreateSupplierReturnLineDto
+                {
+                    GoodsReceiptLineId = receipt.Lines.Single().Id,
+                    Quantity = 2m,
+                    ReasonType = SupplierReturnReasonType.Damaged
+                }
+            }
+        }));
+
+        var events = await EventsAsync(branch);
+        var line = Body(events.Single(x => x.EventType == SyncEventTypes.SupplierReturn)).Owned["Lines"].Single();
+        line.Values["GoodsReceiptLineKey"].GetGuid().ShouldBe(receipt.Lines.Single().LineKey);
+        events.Select(Body).Count(x => x.Values.TryGetValue("Type", out var type) &&
+                                       type.GetInt32() == (int)StockTransactionType.SupplierReturn).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Should_Close_Order_In_Cloud_And_Complete_Command_When_Portal_Close_Runs_On_Box()
     {
         var branch = await ArrangeBranchAsync();
 
-        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.ClosePurchaseOrder);
-        var execution = await ExecuteOnBoxAsync(branch);
-
-        execution.Error.ShouldBeNull();
-        (await ReadOrderAsync(branch.OrderId)).Status.ShouldBe(PurchaseOrderStatus.Closed);
+        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.ClosePurchaseOrder, Id(branch));
+        (await ExecuteOnBoxAsync(branch)).Error.ShouldBeNull();
         (await ReadCommandAsync(commandId)).Status.ShouldBe(BranchCommandStatus.AwaitingReplay);
 
-        var replay = await ReadOutboxEnvelopeAsync(branch);
-        replay.CommandName.ShouldBe("ClosePurchaseOrder");
-        replay.CausationCommandId.ShouldBe(commandId);
+        var closed = (await EventsAsync(branch)).Single(x => x.EventType == SyncEventTypes.PurchaseOrder);
+        closed.CausationId.ShouldBe(commandId);
+        Body(closed).Values["Status"].GetInt32().ShouldBe((int)PurchaseOrderStatus.Closed);
         await RestoreCloudOrderAsync(branch.OrderId);
 
-        var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(replay);
+        await IngestAsync(branch);
 
-        result.Error.ShouldBeNull();
-        result.Accepted.ShouldBeTrue();
         (await ReadOrderAsync(branch.OrderId)).Status.ShouldBe(PurchaseOrderStatus.Closed);
         (await ReadCommandAsync(commandId)).Status.ShouldBe(BranchCommandStatus.Completed);
     }
 
     [Fact]
-    public async Task Cancel_command_without_received_goods_should_cancel_on_box_and_replay()
+    public async Task Should_Cancel_Order_In_Cloud_When_Portal_Cancel_Runs_On_Box_Without_Receipts()
     {
         var branch = await ArrangeBranchAsync();
 
-        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.CancelPurchaseOrder);
+        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.CancelPurchaseOrder, Id(branch));
         (await ExecuteOnBoxAsync(branch)).IsSuccess.ShouldBeTrue();
-        (await ReadOrderAsync(branch.OrderId)).Status.ShouldBe(PurchaseOrderStatus.Cancelled);
-
-        var replay = await ReadOutboxEnvelopeAsync(branch);
+        Body((await EventsAsync(branch)).Single(x => x.EventType == SyncEventTypes.PurchaseOrder))
+            .Values["Status"].GetInt32().ShouldBe((int)PurchaseOrderStatus.Cancelled);
         await RestoreCloudOrderAsync(branch.OrderId);
 
-        var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(replay);
+        await IngestAsync(branch);
 
-        result.Error.ShouldBeNull();
-        result.Accepted.ShouldBeTrue();
         (await ReadOrderAsync(branch.OrderId)).Status.ShouldBe(PurchaseOrderStatus.Cancelled);
         (await ReadCommandAsync(commandId)).Status.ShouldBe(BranchCommandStatus.Completed);
+    }
+
+    [Fact]
+    public async Task Should_Complete_Goods_Receipt_Command_When_Its_Events_Are_Applied()
+    {
+        var branch = await ArrangeBranchAsync();
+        var input = JsonSerializer.SerializeToElement(Receipt(branch, (branch.LineIds[0], 3m)),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.CreateGoodsReceipt,
+            new Dictionary<string, JsonElement> { ["input"] = input });
+        (await ExecuteOnBoxAsync(branch)).Error.ShouldBeNull();
+        (await EventsAsync(branch)).ShouldAllBe(x => x.CausationId == commandId);
+        await ForgetBoxReceiptsAsync(branch);
+
+        await IngestAsync(branch);
+
+        (await ReadCommandAsync(commandId)).Status.ShouldBe(BranchCommandStatus.Completed);
+        (await ReadOrderAsync(branch.OrderId)).Lines.Single(x => x.Id == branch.LineIds[0]).ReceivedQuantity.ShouldBe(3m);
     }
 
     /// <summary>
@@ -119,13 +244,13 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
     /// kutu olduğu için komut kutuda reddedilir ve ret buluttaki komutun durumuna yansır.
     /// </summary>
     [Fact]
-    public async Task Cancel_command_after_unreplayed_box_receipt_should_be_rejected_and_reported()
+    public async Task Should_Reject_And_Report_Cancel_Command_When_Box_Has_Received_Goods()
     {
         var branch = await ArrangeBranchAsync();
         await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>()
             .CreateAsync(Receipt(branch, (branch.LineIds[0], 2m))));
 
-        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.CancelPurchaseOrder);
+        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.CancelPurchaseOrder, Id(branch));
         var execution = await ExecuteOnBoxAsync(branch);
 
         execution.IsSuccess.ShouldBeFalse();
@@ -140,10 +265,10 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
     /// denenir ve kanal turundan sonra çalışabilir.
     /// </summary>
     [Fact]
-    public async Task Command_for_order_not_yet_on_box_should_be_retried_not_rejected()
+    public async Task Should_Retry_Command_When_Order_Is_Not_Yet_On_Box()
     {
         var branch = await ArrangeBranchAsync();
-        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.ClosePurchaseOrder);
+        var commandId = await EnqueueAsync(branch, InventoryBranchCommandNames.ClosePurchaseOrder, Id(branch));
 
         // Kutunun hâli: sipariş henüz inmedi.
         await WithUnfilteredUow(() =>
@@ -177,8 +302,8 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
         await WithUow(async () =>
         {
             await GetRequiredService<OrganizationUnitManager>().CreateAsync(
-                new OrganizationUnit(branchId, $"Satınalma şubesi {branchId:N}"));
-            var user = new IdentityUser(userId, $"po-{userId:N}", $"{userId:N}@test.local");
+                new OrganizationUnit(branchId, $"Satınalma şubesi {branchId:N}", tenantId: _tenantId));
+            var user = new IdentityUser(userId, $"po-{userId:N}", $"{userId:N}@test.local", _tenantId);
             user.AddOrganizationUnit(branchId);
             await GetRequiredService<IRepository<IdentityUser, Guid>>().InsertAsync(user, autoSave: true);
 
@@ -200,6 +325,8 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
             await GetRequiredService<IRepository<HardwareTerminal, Guid>>().InsertAsync(terminal, autoSave: true);
             terminalId = terminal.Id;
         });
+        // Sipariş bulutta hazırlanıp gönderilmiş ve kutuya tanım kanalıyla inmiştir; kutunun işlemi değildir.
+        using (AsCloudWrite())
         await WithUow(async () =>
         {
             var supplier = new Supplier(Guid.NewGuid(), $"Tedarikçi {suffix}", "1234567890", $"SUP-{suffix}");
@@ -235,7 +362,11 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
         return new BranchFixture(branchId, userId, boxId, credential, terminalId, definitionId, orderId, lineIds);
     }
 
-    private static CreateGoodsReceiptDto Receipt(BranchFixture branch, params (int LineId, decimal Quantity)[] lines) => new()
+    private static CreateGoodsReceiptDto Receipt(BranchFixture branch, params (int LineId, decimal Quantity)[] lines) =>
+        Receipt(branch, 20m, "LOT-1", null, lines);
+
+    private static CreateGoodsReceiptDto Receipt(BranchFixture branch, decimal unitPrice, string batchNumber, DateTime? expiration,
+        params (int LineId, decimal Quantity)[] lines) => new()
     {
         PurchaseOrderId = branch.OrderId,
         ReceiptDate = DateTime.Now.Date,
@@ -244,9 +375,10 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
         {
             PurchaseOrderLineId = x.LineId,
             Quantity = x.Quantity,
-            UnitPrice = 20m,
+            UnitPrice = unitPrice,
             TaxRate = 1m,
-            BatchNumber = "LOT-1"
+            BatchNumber = batchNumber,
+            ExpirationDate = expiration
         }).ToList()
     };
 
@@ -255,7 +387,7 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
      * ======================================== */
 
     /// <summary>Portal komutu kuyruğa bırakır (kullanıcı şubenin kullanıcısı).</summary>
-    private async Task<Guid> EnqueueAsync(BranchFixture branch, string commandName)
+    private async Task<Guid> EnqueueAsync(BranchFixture branch, string commandName, Dictionary<string, JsonElement> arguments)
     {
         Guid commandId = default;
         await WithUow(async () =>
@@ -265,10 +397,13 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
             using var actor = GetRequiredService<ICurrentPrincipalAccessor>().Change(new ClaimsPrincipal(
                 new ClaimsIdentity(new[] { new Claim(AbpClaimTypes.UserId, branch.UserId.ToString()) }, "portal")));
 
-            var payload = JsonSerializer.Serialize(new BranchCommandInvocationDto
+            var invocation = new BranchCommandInvocationDto();
+            foreach (var (name, value) in arguments)
             {
-                Arguments = { ["id"] = JsonSerializer.SerializeToElement(branch.OrderId) }
-            }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                invocation.Arguments[name] = value;
+            }
+
+            var payload = JsonSerializer.Serialize(invocation, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
             commandId = (await GetRequiredService<IBranchCommandAppService>().EnqueueAsync(new EnqueueBranchCommandDto
             {
@@ -291,6 +426,7 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
             GetRequiredService<InventoryBranchCommandRegistry>(),
             Options.Create(new BranchCommandOptions
             {
+                TenantId = _tenantId,
                 OrganizationUnitId = branch.BranchId,
                 CloudBaseUrl = "https://bulut.test"
             }),
@@ -333,11 +469,11 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
     }
 
     /* ========================================
-     * KUTU İSTEĞİ ve OUTBOX ZARFI
+     * KUTU İSTEĞİ, OLAYLAR ve ALIM
      * ======================================== */
 
-    /// <summary>Kutunun tek bir isteği; dönüş outbox'a kaydedilen komutun zarfıdır.</summary>
-    private async Task<SubmitSyncCommandDto> OnBoxAsync(BranchFixture branch, Func<Task> action)
+    /// <summary>Kutunun tek bir isteği: şube, yazma otoritesi, kullanıcı ve terminal kutudaki gibi.</summary>
+    private async Task OnBoxAsync(BranchFixture branch, Func<Task> action)
     {
         var current = GetRequiredService<ICurrentOrganizationUnit>();
         var previous = current.Id;
@@ -355,42 +491,44 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
             });
         }
         finally { current.Change(previous); }
-
-        return await ReadOutboxEnvelopeAsync(branch);
     }
 
-    /// <summary>Şubenin son outbox kaydından kutunun gönderici istemcisinin kurduğu zarf.</summary>
-    private async Task<SubmitSyncCommandDto> ReadOutboxEnvelopeAsync(BranchFixture branch)
+    private async Task<List<SyncCommand>> CommandsAsync(BranchFixture branch)
     {
-        SyncCommand recorded = null!;
+        List<SyncCommand> commands = null!;
         await WithUnfilteredUow(async () =>
-        {
-            var query = await GetRequiredService<IRepository<SyncCommand, Guid>>().GetQueryableAsync();
-            recorded = await query.Where(x => x.OrganizationUnitId == branch.BranchId)
-                .OrderByDescending(x => x.Seq).FirstAsync();
-        });
-
-        return new SubmitSyncCommandDto
-        {
-            CommandId = recorded.Id,
-            PayloadHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(recorded.PayloadJson))),
-            BoxId = branch.BoxId,
-            Credential = branch.Credential,
-            TenantId = recorded.TenantId,
-            OrganizationUnitId = recorded.OrganizationUnitId,
-            Seq = recorded.Seq,
-            AggregateType = recorded.AggregateType,
-            AggregateId = recorded.AggregateId,
-            CommandName = recorded.CommandName,
-            PayloadVersion = recorded.PayloadVersion,
-            PayloadJson = recorded.PayloadJson,
-            OccurredAt = recorded.OccurredAt,
-            CatalogVersion = recorded.CatalogVersion,
-            ActorUserId = recorded.ActorUserId,
-            TerminalId = recorded.TerminalId,
-            CausationCommandId = recorded.CausationCommandId
-        };
+            commands = await GetRequiredService<IRepository<SyncCommand, Guid>>()
+                .GetListAsync(x => x.OrganizationUnitId == branch.BranchId));
+        return commands;
     }
+
+    /// <summary>Şubenin kutudaki olayları, gönderim sırasıyla.</summary>
+    private async Task<List<SyncEventOutbox>> EventsAsync(BranchFixture branch)
+    {
+        List<SyncEventOutbox> events = null!;
+        await WithUnfilteredUow(async () =>
+            events = (await GetRequiredService<IRepository<SyncEventOutbox, Guid>>().GetQueryableAsync())
+                .Where(x => x.OrganizationUnitId == branch.BranchId).OrderBy(x => x.BranchSeq).ToList());
+        return events;
+    }
+
+    /// <summary>Kutunun göndericisinin yaptığı gibi şubenin olaylarını sırayla bulutun olay ucuna gönderir.</summary>
+    private async Task IngestAsync(BranchFixture branch)
+    {
+        foreach (var @event in await EventsAsync(branch))
+        {
+            var result = await GetRequiredService<ISyncEventAppService>().SubmitAsync(
+                HttpSyncEventClient.ToRequest(@event.ToEvent(branch.BoxId), branch.Credential));
+            result.Error.ShouldBeNull($"{@event.StreamId}#{@event.StreamSeq}");
+            result.Accepted.ShouldBeTrue();
+        }
+    }
+
+    private static BootstrapRow Body(SyncEventOutbox @event) =>
+        JsonSerializer.Deserialize<BootstrapRow>(@event.BodyJson, BootstrapJson.Options)!;
+
+    private static Dictionary<string, JsonElement> Id(BranchFixture branch) =>
+        new() { ["id"] = JsonSerializer.SerializeToElement(branch.OrderId) };
 
     /* ========================================
      * BULUTUN HÂLİNE DÖNDÜRME
@@ -399,8 +537,10 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
     /// <summary>Bulut kutunun mal kabulünü henüz görmedi: belge, stok etkileri ve teslim miktarları geri alınır.</summary>
     private async Task ForgetBoxReceiptsAsync(BranchFixture branch)
     {
+        using (AsCloudWrite())
         await WithUnfilteredUow(async () =>
         {
+            await DeleteAsync<SupplierReturn>(x => x.OrganizationUnitId == branch.BranchId);
             await GetRequiredService<IRepository<GoodsReceipt, Guid>>()
                 .HardDeleteAsync(x => x.PurchaseOrderId == branch.OrderId);
 
@@ -417,7 +557,10 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>Sipariş buluttaki hâline döner: gönderilmiş, hiç teslim alınmamış.</summary>
-    private Task RestoreCloudOrderAsync(Guid orderId) => WithUnfilteredUow(async () =>
+    private async Task RestoreCloudOrderAsync(Guid orderId)
+    {
+        using (AsCloudWrite())
+        await WithUnfilteredUow(async () =>
     {
         var orders = GetRequiredService<IRepository<PurchaseOrder, Guid>>();
         var order = await orders.GetAsync(orderId, includeDetails: true);
@@ -429,6 +572,7 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
         }
         await db.SaveChangesAsync();
     });
+    }
 
     /* ========================================
      * OKUMA ve YARDIMCILAR
@@ -441,6 +585,42 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
             order = await GetRequiredService<IRepository<PurchaseOrder, Guid>>().GetAsync(orderId, includeDetails: true));
         return order;
     }
+
+    private async Task<GoodsReceipt> ReadReceiptAsync(Guid receiptId)
+    {
+        GoodsReceipt receipt = null!;
+        await WithUnfilteredUow(async () =>
+            receipt = await GetRequiredService<IRepository<GoodsReceipt, Guid>>().GetAsync(receiptId, includeDetails: true));
+        return receipt;
+    }
+
+    private async Task<Ingredient> ReadCardAsync(BranchFixture branch)
+    {
+        Ingredient card = null!;
+        await WithUnfilteredUow(async () =>
+            card = await GetRequiredService<IRepository<Ingredient, Guid>>().GetAsync(x =>
+                x.IngredientDefinitionId == branch.DefinitionId && x.OrganizationUnitId == branch.BranchId));
+        return card;
+    }
+
+    private async Task<List<StockBatch>> ReadBatchesAsync(Guid cardId)
+    {
+        List<StockBatch> batches = null!;
+        await WithUnfilteredUow(async () =>
+            batches = await GetRequiredService<IRepository<StockBatch, Guid>>().GetListAsync(x => x.IngredientId == cardId));
+        return batches;
+    }
+
+    private async Task<int> ReturnCostHistoryCountAsync(Guid cardId)
+    {
+        var count = 0;
+        await WithUnfilteredUow(async () => count = await GetRequiredService<IRepository<IngredientCostHistory, Guid>>()
+            .CountAsync(x => x.IngredientId == cardId && x.TransactionType == StockTransactionType.SupplierReturn));
+        return count;
+    }
+
+    private static Guid AggregateIdOf(SyncEventOutbox @event) =>
+        Guid.Parse(@event.StreamId[(@event.StreamId.IndexOf('/') + 1)..]);
 
     private async Task<BranchCommand> ReadCommandAsync(Guid commandId)
     {
@@ -459,6 +639,7 @@ public class ReplayPurchaseOrder_Tests : SyncIntegrationTestBase
 
     private async Task WithUow(Func<Task> action)
     {
+        using var tenant = GetRequiredService<Volo.Abp.MultiTenancy.ICurrentTenant>().Change(_tenantId);
         using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
         await action();
         await uow.CompleteAsync();

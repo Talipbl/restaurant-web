@@ -17,6 +17,7 @@ using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Timing;
+using Restaurant.Inventory;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using OrderEntity = Restaurant.Order.Entities.Order;
@@ -42,8 +43,22 @@ public sealed class SyncProjectionOutcome
     /// <summary>Aggregate bulutta bu olayla ilk kez oluştu mu.</summary>
     public bool IsInserted { get; private init; }
 
-    public static SyncProjectionOutcome Applied(object entity, bool inserted = false) =>
-        new() { Outcome = SyncEventReadOutcome.Applicable, Entity = entity, IsInserted = inserted };
+    /// <summary>Transferin bu olaydan önceki buluttaki durumu; transfer değilse ya da yeni eklendiyse <c>null</c>.</summary>
+    public StockTransferStatus? PreviousTransferStatus { get; private init; }
+
+    /// <summary>Transferin buluttaki durumunu geri götüreceği için uygulanmayan durum; yoksa <c>null</c>.</summary>
+    public StockTransferStatus? IgnoredTransferStatus { get; private init; }
+
+    public static SyncProjectionOutcome Applied(object entity, bool inserted = false,
+        StockTransferStatus? previousTransferStatus = null, StockTransferStatus? ignoredTransferStatus = null) =>
+        new()
+        {
+            Outcome = SyncEventReadOutcome.Applicable,
+            Entity = entity,
+            IsInserted = inserted,
+            PreviousTransferStatus = previousTransferStatus,
+            IgnoredTransferStatus = ignoredTransferStatus
+        };
 
     public static SyncProjectionOutcome Hold(SyncExceptionKind kind, string errorCode, string? detail) =>
         new() { Outcome = SyncEventReadOutcome.Hold, ExceptionKind = kind, ErrorCode = errorCode, Detail = detail };
@@ -127,12 +142,33 @@ public class SyncEventProjector : ITransientDependency
 
         var existing = dbContext.Find(entityType.ClrType, BootstrapRowSerializer.ReadKey(entityType, body));
 
+        if (existing == null && SyncEventTypes.NotCreatableOnBox.Contains(entityType.ClrType))
+        {
+            return SyncProjectionOutcome.Permanent(SyncErrorCodes.EventAggregateNotCreatable, entityType.ClrType.Name);
+        }
+
+        var transferRule = entityType.ClrType == typeof(StockTransfer)
+            ? CheckTransfer(entityType, body, existing as StockTransfer, branchId)
+            : null;
+        if (transferRule != null)
+        {
+            return transferRule;
+        }
+
         if (existing == null)
         {
             var inserted = BootstrapRowSerializer.Insert(dbContext, entityType, body,
                 new BootstrapRowWriteOptions { MatchOwnedBySyncKey = true });
             Restaurant.Shared.Sync.SyncProjectionScope.Include(inserted);
-            return SyncProjectionOutcome.Applied(inserted, inserted: true);
+            return ResolveLocalLineReferences(dbContext, inserted) ?? SyncProjectionOutcome.Applied(inserted, inserted: true);
+        }
+
+        // Transferin iki tarafı ayrı akışlarda gelir: kaynağın gecikmiş "gönderildi" durumu, hedefin
+        // teslim ya da iptalinden sonra gelirse uygulanmaz. Olay kabul edilir ki kaynağın akışı durmasın.
+        if (existing is StockTransfer stored && IsTransferRegression(stored.Status, ReadTransferStatus(entityType, body)))
+        {
+            return SyncProjectionOutcome.Applied(existing, previousTransferStatus: stored.Status,
+                ignoredTransferStatus: ReadTransferStatus(entityType, body));
         }
 
         if (existing is IBranchOwnedAggregate owned && owned.OwnerOrganizationUnitId != branchId &&
@@ -152,6 +188,12 @@ public class SyncEventProjector : ITransientDependency
                 SyncErrorCodes.EventScopeMismatch, $"{entityType.ClrType.Name}.OrganizationUnitId");
         }
 
+        // Gönderimden sonra siparişin yazarı şubedir; gönderilmemiş siparişe şubenin yazması bulutun kararını ezerdi.
+        if (existing is PurchaseOrder { Status: not PurchaseOrderStatus.Sent } purchaseOrder)
+        {
+            return SyncProjectionOutcome.Permanent(SyncErrorCodes.EventAuthorityMismatch, $"PurchaseOrder.Status: {purchaseOrder.Status}");
+        }
+
         var existingEntry = dbContext.Entry(existing);
         var existingDependency = CheckDependencies(dbContext, entityType, branchId, upstreamTypes,
             property => existingEntry.Property(property.Name).CurrentValue);
@@ -160,6 +202,8 @@ public class SyncEventProjector : ITransientDependency
             return existingDependency;
         }
 
+        var previousTransferStatus = (existing as StockTransfer)?.Status;
+
         Restaurant.Shared.Sync.SyncProjectionScope.Include(existing);
         BootstrapRowSerializer.Update(dbContext, dbContext.Entry(existing), body, new BootstrapRowWriteOptions
         {
@@ -167,7 +211,76 @@ public class SyncEventProjector : ITransientDependency
             PreservedOnUpdate = existing is IBranchOwnedAggregate ? OwnershipFields : new HashSet<string>()
         });
 
-        return SyncProjectionOutcome.Applied(existing);
+        return ResolveLocalLineReferences(dbContext, existing) ??
+               SyncProjectionOutcome.Applied(existing, previousTransferStatus: previousTransferStatus);
+    }
+
+    /// <summary>
+    /// Transferin tek bir şube alanı yoktur; gövdenin şube sınırı denetimi ona uygulanmaz. Olayı gönderen
+    /// şube transferin kaynağı ya da hedefi olmalı, taraflar buluttaki kayıttakiyle aynı kalmalı ve şube
+    /// yalnız kendi tarafının durumunu yazmalı: taslak ve gönderim kaynağın, teslim ve iptal hedefin.
+    /// </summary>
+    private static SyncProjectionOutcome? CheckTransfer(IEntityType entityType, BootstrapRow body, StockTransfer? existing, Guid branchId)
+    {
+        var source = (Guid)ReadBodyValue(entityType, body, nameof(StockTransfer.SourceOrganizationUnitId))!;
+        var destination = (Guid)ReadBodyValue(entityType, body, nameof(StockTransfer.DestinationOrganizationUnitId))!;
+
+        if ((source != branchId && destination != branchId) ||
+            (existing != null && (existing.SourceOrganizationUnitId != source || existing.DestinationOrganizationUnitId != destination)))
+        {
+            return SyncProjectionOutcome.Permanent(SyncErrorCodes.EventScopeMismatch, "StockTransfer.OrganizationUnit");
+        }
+
+        var status = ReadTransferStatus(entityType, body);
+
+        // Transferi kaynak oluşturur; hedef yalnız bulutta var olan transfere yazar. Aksi hâlde hedef kutu
+        // başka bir şubeyi kaynak gösteren bir belgeyi bulutta yaratabilirdi.
+        if (existing == null && status is not (StockTransferStatus.Draft or StockTransferStatus.Sent))
+        {
+            return SyncProjectionOutcome.Permanent(SyncErrorCodes.EventAggregateNotCreatable, $"StockTransfer.Status: {status}");
+        }
+
+        var writer = status is StockTransferStatus.Draft or StockTransferStatus.Sent ? source : destination;
+        return writer == branchId
+            ? null
+            : SyncProjectionOutcome.Permanent(SyncErrorCodes.EventTransferSideMismatch, $"StockTransfer.Status: {status}");
+    }
+
+    private static bool IsTransferRegression(StockTransferStatus stored, StockTransferStatus incoming) =>
+        stored != incoming && (stored is StockTransferStatus.Received or StockTransferStatus.Cancelled ||
+                               (stored == StockTransferStatus.Sent && incoming == StockTransferStatus.Draft));
+
+    private static StockTransferStatus ReadTransferStatus(IEntityType entityType, BootstrapRow body) =>
+        (StockTransferStatus)ReadBodyValue(entityType, body, nameof(StockTransfer.Status))!;
+
+    private static object? ReadBodyValue(IEntityType entityType, BootstrapRow body, string propertyName) =>
+        BootstrapRowSerializer.ReadValue(entityType.FindProperty(propertyName)!, body.Values[propertyName]);
+
+    /// <summary>
+    /// Tedarikçi iadesinin satırı mal kabul satırını yerel kimlikle gösterir; kutudan gelen kimlik bulutta
+    /// başka bir satırı gösterebilir. Bağ bulutta mal kabul satırının anahtarıyla bulunan satıra çevrilir.
+    /// </summary>
+    private static SyncProjectionOutcome? ResolveLocalLineReferences(DbContext dbContext, object entity)
+    {
+        if (entity is not SupplierReturn supplierReturn)
+        {
+            return null;
+        }
+
+        var receipt = (GoodsReceipt?)dbContext.Find(typeof(GoodsReceipt), supplierReturn.GoodsReceiptId);
+        foreach (var line in supplierReturn.Lines.Where(x => x.GoodsReceiptLineKey.HasValue))
+        {
+            var receiptLine = receipt?.Lines.FirstOrDefault(x => x.LineKey == line.GoodsReceiptLineKey);
+            if (receiptLine == null)
+            {
+                return SyncProjectionOutcome.Transient(
+                    SyncErrorCodes.EventDependencyMissing, $"GoodsReceiptLine/{line.GoodsReceiptLineKey}");
+            }
+
+            dbContext.Entry(line).Property(nameof(SupplierReturnLine.GoodsReceiptLineId)).CurrentValue = receiptLine.Id;
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -189,7 +302,17 @@ public class SyncEventProjector : ITransientDependency
             // Bakiye yalnız hareket ilk kez yazılırken değişir: aynı hareketin sonraki olayı bakiyeyi
             // ikinci kez değiştirmez.
             case StockTransaction transaction when inserted:
-                await Service<InventoryManager>().ApplyBranchStockTransactionAsync(transaction);
+                var costChangedDefinitionId = await Service<InventoryManager>().ApplyBranchStockTransactionAsync(transaction);
+                if (costChangedDefinitionId.HasValue)
+                {
+                    // Reçete ve ürün maliyeti bulutun kendi türetmesidir; malzeme maliyeti değişince yeniden hesaplanır.
+                    await Service<Volo.Abp.BackgroundJobs.IBackgroundJobManager>().EnqueueAsync(
+                        new Restaurant.Recipes.BackgroundJobs.RecalculateRecipeCostsJobArgs
+                        {
+                            IngredientDefinitionIds = new List<Guid> { costChangedDefinitionId.Value }
+                        });
+                }
+
                 break;
             case OrderEntity order when order.Status is OrderStatus.Closed or OrderStatus.Cancelled &&
                                         order.OwnerOrganizationUnitId == branchId:

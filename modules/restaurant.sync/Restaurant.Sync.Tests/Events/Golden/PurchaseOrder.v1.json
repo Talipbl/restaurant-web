@@ -1,0 +1,45 @@
+{
+  "values": {
+    "Id": "28e25e0c-c5b7-d6b2-2eb4-ff49d113df69",
+    "ApprovedAt": "2026-01-02T03:04:05Z",
+    "ApprovedByUserId": "fc490bd5-9f6f-1bcc-e3fa-322506ae9c70",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "16e0ba1e-7fb8-f8a3-e920-7a33b7dd7af4",
+    "Currency": "\u00F6rnek-Currency",
+    "DeleterId": "b6820778-6fd4-1778-7489-0de1f946fa91",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "ExpectedDeliveryDate": "2026-01-02T03:04:05Z",
+    "ExtraProperties": {},
+    "IsDeleted": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "634c6aa1-270c-f29a-3c47-9d7b153d2c64",
+    "Notes": "\u00F6rnek-Notes",
+    "OrderDate": "2026-01-02T03:04:05Z",
+    "OrderNumber": "\u00F6rnek-OrderNumber",
+    "OrganizationUnitId": "af618c5c-d196-7018-fa26-a4b508cb1bc2",
+    "Status": 1,
+    "SupplierId": "d03026f0-cf24-eb54-5d36-1aa412397931",
+    "TenantId": "99029f40-9556-ac6a-22f3-fd6a0b566fa4",
+    "TotalNetAmount": 12.5,
+    "TotalTaxAmount": 12.5
+  },
+  "owned": {
+    "Lines": [
+      {
+        "values": {
+          "Id": 7,
+          "IngredientDefinitionId": "4d8686d1-0835-259f-28d6-06e6b9c46daf",
+          "LineNetAmount": 12.5,
+          "LineTaxAmount": 12.5,
+          "PurchaseUnitCode": "\u00F6rnek-PurchaseUnitCode",
+          "Quantity": 12.5,
+          "ReceivedQuantity": 12.5,
+          "TaxRate": 12.5,
+          "UnitPrice": 12.5
+        },
+        "owned": {}
+      }
+    ]
+  }
+}

@@ -13,6 +13,13 @@ namespace Restaurant.Inventory.Entities
     {
         public int Id { get; private set; }
 
+        /// <summary>
+        /// Satırın her veritabanında aynı kalan kimliği. <see cref="Id"/> her veritabanında ayrı
+        /// üretilir; kutuda yazılan satır bulutta bu anahtarla bulunur. Satır oluşturulurken bir kez
+        /// üretilir ve değişmez.
+        /// </summary>
+        public Guid LineKey { get; private set; }
+
         /// <summary>Şubeye özel stok kaydı (bkz. Ingredient) - IngredientDefinition DEĞİL.</summary>
         public Guid IngredientId { get; private set; }
 
@@ -44,6 +51,7 @@ namespace Restaurant.Inventory.Entities
 
         internal StockCountLine(Guid ingredientId, decimal theoreticalQuantity, decimal unitCostAtSnapshot)
         {
+            LineKey = Guid.NewGuid();
             IngredientId = ingredientId;
             TheoreticalQuantity = theoreticalQuantity;
             UnitCostAtSnapshot = unitCostAtSnapshot;

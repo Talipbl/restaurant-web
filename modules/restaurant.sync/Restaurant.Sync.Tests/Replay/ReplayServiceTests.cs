@@ -28,27 +28,6 @@ namespace Restaurant.Sync.Tests.Replay;
 public class ReplayServiceTests : SyncIntegrationTestBase
 {
     [Fact]
-    public async Task Should_Keep_Identity_Time_And_Deduplicate_When_Stock_Count_Command_Is_Replayed()
-    {
-        var request = await PrepareAsync();
-        var service = GetRequiredService<ISyncCommandAppService>();
-        var first = await service.SubmitAsync(request);
-        first.Error.ShouldBeNull();
-        first.Accepted.ShouldBeTrue();
-        (await service.SubmitAsync(request)).IsDuplicate.ShouldBeTrue();
-        request.Seq = 2;
-        (await service.SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayConflict);
-        await WithUow(async () =>
-        {
-            var count = await GetRequiredService<IRepository<StockCount, Guid>>().GetAsync(request.AggregateId);
-            count.CreationTime.ShouldBe(request.OccurredAt);
-            count.OrganizationUnitId.ShouldBe(request.OrganizationUnitId);
-            (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetCountAsync()).ShouldBe(1);
-        });
-        GetRequiredService<ICurrentOrganizationUnit>().Id.ShouldBeNull();
-    }
-
-    [Fact]
     public async Task Baska_sube_zarfi_domain_ve_inbox_olusturmamali()
     {
         var request = await PrepareAsync();
@@ -83,55 +62,6 @@ public class ReplayServiceTests : SyncIntegrationTestBase
         ReplacePayload(request, previousCommittedSeq: 1);
         (await GetRequiredService<ISyncCommandAppService>().SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayBlocked);
         await WithUow(async () => (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(0));
-    }
-
-    [Fact]
-    public async Task Reddedilen_komut_neden_giderilince_ayni_inbox_satirinda_yeniden_denenebilmeli()
-    {
-        var request = await PrepareAsync(assignBranch: false);
-        var service = GetRequiredService<ISyncCommandAppService>();
-
-        (await service.SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayRejected);
-        // Neden giderilmeden yeniden deneme: yeni satır açılmaz, deneme sayılır.
-        (await service.SubmitAsync(request)).Error.ShouldBe(SyncErrorCodes.ReplayRejected);
-
-        await WithUow(async () =>
-        {
-            var users = GetRequiredService<IRepository<IdentityUser, Guid>>();
-            var user = await users.GetAsync(request.ActorUserId!.Value);
-            user.AddOrganizationUnit(request.OrganizationUnitId);
-            await users.UpdateAsync(user, autoSave: true);
-        });
-        var retried = await service.SubmitAsync(request);
-
-        retried.Error.ShouldBeNull();
-        retried.Accepted.ShouldBeTrue();
-        await WithUow(async () =>
-        {
-            var inbox = await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetListAsync();
-            inbox.Count.ShouldBe(1);
-            inbox[0].Applied.ShouldBeTrue();
-            inbox[0].ErrorCode.ShouldBeNull();
-            (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(1);
-        });
-    }
-
-    [Fact]
-    public async Task Komut_kimligi_baska_subede_yeniden_kullanilirsa_acik_catisma_donmeli()
-    {
-        var first = await PrepareAsync();
-        (await GetRequiredService<ISyncCommandAppService>().SubmitAsync(first)).Accepted.ShouldBeTrue();
-
-        var second = await PrepareAsync();
-        second.CommandId = first.CommandId;
-        var result = await GetRequiredService<ISyncCommandAppService>().SubmitAsync(second);
-
-        result.Error.ShouldBe(SyncErrorCodes.ReplayConflict);
-        await WithUow(async () =>
-        {
-            (await GetRequiredService<IRepository<SyncCommandInbox, Guid>>().GetCountAsync()).ShouldBe(1);
-            (await GetRequiredService<IRepository<StockCount, Guid>>().GetCountAsync()).ShouldBe(1);
-        });
     }
 
     [Fact]

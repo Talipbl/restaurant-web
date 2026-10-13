@@ -31,7 +31,9 @@
           "Quantity": 12.5,
           "ReasonNote": "\u00F6rnek-ReasonNote",
           "ReasonType": 1,
-          "UnitCostAtReceipt": 12.5
+          "UnitCostAtReceipt": 12.5,
+          "LineKey": "f202177f-3db5-5bee-8142-12c670cd7ad2",
+          "GoodsReceiptLineKey": "37e7491a-17fe-5eac-b80c-ed22f5389f89"
         },
         "owned": {}
       }

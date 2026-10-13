@@ -393,25 +393,6 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
 
     /* AC-6 */
 
-    [Fact]
-    public async Task Should_Record_Command_And_Write_No_Event_When_Manual_Waste_Command_Runs_On_Box()
-    {
-        var shop = await ArrangeShopAsync();
-
-        await OnShopAsync(shop, () => GetRequiredService<IStockTransactionAppService>().CreateAsync(new CreateStockTransactionDto
-        {
-            IngredientDefinitionId = shop.DefinitionId,
-            Quantity = 1m,
-            UnitCode = "kg",
-            Type = (int)StockTransactionType.Waste,
-            Notes = "Kırık şişe"
-        }));
-
-        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "CreateStockTransaction" });
-        (await StockEventsAsync(shop)).ShouldBeEmpty();
-        (await AllStockTransactionsAsync(shop)).ShouldContain(x => x.Type == StockTransactionType.Waste);
-    }
-
     /* AC-6a */
 
     [Fact]
@@ -578,20 +559,6 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
     }
 
     /* Envanter belgeleri eski yolda kalır. */
-
-    [Fact]
-    public async Task Should_Record_Commands_And_Write_No_Event_When_Stock_Count_Is_Processed_On_Box()
-    {
-        var shop = await ArrangeShopAsync();
-        var counts = GetRequiredService<IStockCountAppService>();
-        StockCountDto count = null!;
-
-        await OnShopAsync(shop, async () => count = await counts.CreateAsync(new CreateStockCountDto { IsFullCount = true }));
-        await OnShopAsync(shop, () => counts.StartAsync(count.Id));
-
-        (await CommandsAsync(shop)).Select(x => x.CommandName).ShouldBe(new[] { "CreateStockCount", "StartStockCount" });
-        (await EventsOfAsync(shop)).ShouldBeEmpty();
-    }
 
     /* Satışı kutu reddederse olay yazılmaz. */
 

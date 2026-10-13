@@ -66,7 +66,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransactions.Create)]
-        [SyncCommand("CreateStockTransaction", "StockTransactionBatch", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<List<StockTransactionDto>> CreateAsync(CreateStockTransactionDto input)
         {
             if (!Enum.IsDefined(typeof(StockTransactionType), input.Type))

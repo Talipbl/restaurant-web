@@ -59,9 +59,10 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
 
     private async Task CaptureAsync(DbContext? context, CancellationToken cancellationToken)
     {
-        // Başlangıç paketi ve projeksiyon başka bir tarafta oluşmuş durumu yazar; olay olarak geri
-        // gönderilirse aynı durum iki tarafta döngüye girer.
-        if (context == null || BootstrapImportScope.IsImporting || SyncProjectionScope.IsProjecting)
+        // Başlangıç paketi, projeksiyon ve aşağı kanal başka bir tarafta oluşmuş durumu yazar; olay
+        // olarak geri gönderilirse aynı durum iki tarafta döngüye girer.
+        if (context == null || BootstrapImportScope.IsImporting || SyncProjectionScope.IsProjecting ||
+            SyncCaptureSuppressionScope.IsSuppressed)
         {
             return;
         }

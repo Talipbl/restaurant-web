@@ -182,6 +182,123 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
         }
     }
 
+    /* Bulut kartın birim maliyetini yeniden hesaplamaz; kutunun hareket sonrası maliyetini yazar. */
+
+    [Fact]
+    public async Task Should_Set_Card_Unit_Cost_From_Box_When_Purchase_Arrives()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+
+        await IngestAsync(box, Movement(box, card.Id, 5m, StockTransactionType.Purchase, costAfter: 12.5m));
+
+        var stored = await CardAsync(box, card.Id);
+        stored.CurrentStock.ShouldBe(15m);
+        stored.UnitCost.ShouldBe(12.5m);
+    }
+
+    [Fact]
+    public async Task Should_Set_Card_Unit_Cost_From_Box_When_Supplier_Return_Arrives()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+
+        await IngestAsync(box, Movement(box, card.Id, -2m, StockTransactionType.SupplierReturn, costAfter: 9.25m));
+
+        (await CardAsync(box, card.Id)).UnitCost.ShouldBe(9.25m);
+    }
+
+    [Fact]
+    public async Task Should_Keep_Unit_Cost_When_Earlier_Purchase_Arrives_After_Later_One()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+        var earlier = DateTime.Now.AddHours(-2);
+
+        await IngestAsync(box, Movement(box, card.Id, 5m, StockTransactionType.Purchase, costAfter: 14m),
+            creationTime: earlier.AddHours(1));
+        await IngestAsync(box, Movement(box, card.Id, 5m, StockTransactionType.Purchase, costAfter: 12m),
+            creationTime: earlier);
+
+        var stored = await CardAsync(box, card.Id);
+        stored.UnitCost.ShouldBe(14m);
+        stored.CurrentStock.ShouldBe(20m);
+    }
+
+    [Fact]
+    public async Task Should_Write_Cost_History_When_Unit_Cost_Changes()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+
+        await IngestAsync(box, Movement(box, card.Id, 5m, StockTransactionType.Purchase, costAfter: 12.5m));
+
+        var history = await CostHistoryAsync(box, card.Id);
+        history.Count.ShouldBe(1);
+        history[0].OldUnitCost.ShouldBe(UnitCost);
+        history[0].NewUnitCost.ShouldBe(12.5m);
+        history[0].TransactionType.ShouldBe(StockTransactionType.Purchase);
+    }
+
+    [Fact]
+    public async Task Should_Not_Write_Cost_History_When_Unit_Cost_Does_Not_Change()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+
+        await IngestAsync(box, Movement(box, card.Id, -3m, StockTransactionType.Sale, costAfter: UnitCost));
+
+        (await CostHistoryAsync(box, card.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_Enqueue_Recipe_Cost_Job_When_Unit_Cost_Changes()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+
+        await IngestAsync(box, Movement(box, card.Id, 5m, StockTransactionType.Purchase, costAfter: 12.5m));
+
+        var jobs = await GetRequiredService<Volo.Abp.BackgroundJobs.IBackgroundJobStore>().GetWaitingJobsAsync(null, 10000);
+        jobs.Count(x => x.JobArgs.Contains(card.IngredientDefinitionId.ToString())).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Should_Open_Batch_With_Box_Number_And_Expiration_When_Purchase_Arrives()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+        var expiration = DateTime.Today.AddDays(20);
+        var lot = StockBatchId.Create(card.Id, "LOT-355", expiration);
+
+        await IngestAsync(box, Movement(box, card.Id, 5m, StockTransactionType.Purchase, costAfter: 12m,
+            batchId: lot, batchNumber: "LOT-355", expiration: expiration));
+
+        var batch = (await BatchAsync(box, lot)).ShouldNotBeNull();
+        batch.BatchNumber.ShouldBe("LOT-355");
+        batch.ExpirationDate.ShouldBe(expiration);
+        batch.Quantity.ShouldBe(5m);
+    }
+
+    [Fact]
+    public async Task Should_Not_Change_Unit_Cost_Or_History_Twice_When_Same_Event_Arrives_Again()
+    {
+        var box = await ArrangeBoxAsync();
+        var card = await ArrangeCardAsync(box, stock: 10m);
+        var lot = StockBatchId.Create(card.Id, "LOT-2X", null);
+        var input = await EventAsync(box, Movement(box, card.Id, 5m, StockTransactionType.Purchase, costAfter: 12m,
+            batchId: lot, batchNumber: "LOT-2X"));
+
+        (await Ingest.SubmitAsync(input)).Accepted.ShouldBeTrue();
+        (await Ingest.SubmitAsync(input)).IsDuplicate.ShouldBeTrue();
+
+        var stored = await CardAsync(box, card.Id);
+        stored.CurrentStock.ShouldBe(15m);
+        stored.UnitCost.ShouldBe(12m);
+        (await BatchAsync(box, lot))!.Quantity.ShouldBe(5m);
+        (await CostHistoryAsync(box, card.Id)).Count.ShouldBe(1);
+    }
+
     /* Hareket yalnız gönderen şubenin kartını ve partisini değiştirebilir. */
 
     [Fact]
@@ -282,12 +399,28 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
         }
     }
 
-    private async Task<Restaurant.Sync.Dtos.SubmitSyncEventDto> EventAsync(Box box, StockTransaction transaction, long seq = 1) =>
-        Event(box, SyncEventTypes.StockTransaction, transaction.Id, seq, await BodyAsync(transaction, box.TenantId));
-
-    private async Task<Restaurant.Sync.Dtos.SubmitSyncEventResultDto> IngestAsync(Box box, StockTransaction transaction, long seq = 1)
+    /// <summary>Kutunun yazdığı bir giriş ya da çıkış hareketi; kart maliyeti ve parti bilgisi kutudan gelir.</summary>
+    private StockTransaction Movement(Box box, Guid cardId, decimal quantity, StockTransactionType type, decimal costAfter,
+        Guid? batchId = null, string? batchNumber = null, DateTime? expiration = null)
     {
-        var result = await Ingest.SubmitAsync(await EventAsync(box, transaction, seq));
+        using (GetRequiredService<ICurrentTenant>().Change(box.TenantId))
+        {
+            return new StockTransaction(Guid.NewGuid(), cardId, quantity, type, UnitCost, box.BranchId,
+                referenceNumber: "IRS-355", notes: "kutu hareketi",
+                batchId: batchId ?? StockBatchId.Create(cardId, null, null),
+                batchNumber: batchNumber, expirationDate: expiration, ingredientUnitCostAfter: costAfter);
+        }
+    }
+
+    private async Task<Restaurant.Sync.Dtos.SubmitSyncEventDto> EventAsync(Box box, StockTransaction transaction, long seq = 1,
+        DateTime? creationTime = null) =>
+        Event(box, SyncEventTypes.StockTransaction, transaction.Id, seq, await BodyAsync(transaction, box.TenantId,
+            new System.Collections.Generic.Dictionary<string, object?> { ["CreationTime"] = creationTime ?? DateTime.Now }));
+
+    private async Task<Restaurant.Sync.Dtos.SubmitSyncEventResultDto> IngestAsync(Box box, StockTransaction transaction, long seq = 1,
+        DateTime? creationTime = null)
+    {
+        var result = await Ingest.SubmitAsync(await EventAsync(box, transaction, seq, creationTime));
         result.Error.ShouldBeNull();
         return result;
     }
@@ -378,6 +511,18 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
         }
 
         return transaction;
+    }
+
+    private async Task<System.Collections.Generic.List<IngredientCostHistory>> CostHistoryAsync(Box box, Guid cardId)
+    {
+        System.Collections.Generic.List<IngredientCostHistory> history = null!;
+        using (GetRequiredService<ICurrentTenant>().Change(box.TenantId))
+        {
+            await WithUnfilteredUow(async () => history =
+                await GetRequiredService<IRepository<IngredientCostHistory, Guid>>().GetListAsync(x => x.IngredientId == cardId));
+        }
+
+        return history;
     }
 
     private async Task<StockBatch?> BatchAsync(Box box, Guid id)

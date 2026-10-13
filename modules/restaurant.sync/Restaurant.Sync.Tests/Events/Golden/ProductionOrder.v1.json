@@ -35,7 +35,8 @@
           "TotalCost": 12.5,
           "UnitCode": "\u00F6rnek-UnitCode",
           "UnitCost": 12.5,
-          "WasteRate": 12.5
+          "WasteRate": 12.5,
+          "LineKey": "1858cd42-207c-5569-b0c0-003411405346"
         },
         "owned": {}
       }

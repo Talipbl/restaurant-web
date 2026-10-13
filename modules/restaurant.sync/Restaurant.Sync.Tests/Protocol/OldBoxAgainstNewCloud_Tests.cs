@@ -265,6 +265,8 @@ public class OldBoxAgainstNewCloud_Tests : SyncIntegrationTestBase
             var terminal = new HardwareTerminal(Guid.NewGuid(), branchId, box.Id, $"Terminal {suffix}");
             await GetRequiredService<IRepository<HardwareTerminal, Guid>>().InsertAsync(terminal, autoSave: true);
         });
+        // Satınalma siparişi, transfer ve mal kabul kutudan olay olarak akar; buluttaki hazırlık olay yazmaz.
+        using (AsCloudWrite())
         await WithUow(async () =>
         {
             var supplier = new Supplier(Guid.NewGuid(), $"Tedarikçi {suffix}", "1234567890", $"SUP-{suffix}");

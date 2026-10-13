@@ -282,6 +282,11 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
         order.ShouldNotBeNull();
         order!.Status.ShouldBe(PurchaseOrderStatus.Sent);
         (await ReadLineIdsAsync(seed.OrderId)).ShouldBe(cloudLineIds);
+
+        // Buluttan inen sipariş kutunun işlemi değildir; buluta olay olarak geri gönderilmez.
+        await WithUnitOfWorkAsync(async () =>
+            (await GetRequiredService<IRepository<Restaurant.Sync.Entities.SyncEventOutbox, Guid>>()
+                .CountAsync(x => x.StreamId == $"PurchaseOrder/{seed.OrderId}")).ShouldBe(0));
     }
 
     [Fact]
@@ -393,6 +398,8 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
 
         if (withOrder)
         {
+            // Satınalma siparişi, transfer ve mal kabul kutudan olay olarak akar; buluttaki hazırlık olay yazmaz.
+            using (AsCloudWrite())
             await WithUnitOfWorkAsync(async () =>
                 await GetRequiredService<IRepository<PurchaseOrder, Guid>>().InsertAsync(order, autoSave: true));
         }
@@ -426,8 +433,13 @@ public class DefinitionSyncService_Tests : SyncIntegrationTestBase
     private async Task<int[]> ReadLineIdsAsync(Guid orderId) =>
         (await FindOrderAsync(orderId))!.Lines.Select(x => x.Id).OrderBy(x => x).ToArray();
 
+    /// <summary>
+    /// Kutunun siparişe yazdığı değişikliği taklit eder. Test kanalın uygulamasını sınar; kutudaki olay
+    /// yakalaması şube bağlamı ister ve burada sınanmaz.
+    /// </summary>
     private Task UpdateOrderAsync(Guid id, Action<PurchaseOrder> change) => WithUnitOfWorkAsync(async () =>
     {
+        using (AsCloudWrite())
         using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
         {
             var orders = GetRequiredService<IRepository<PurchaseOrder, Guid>>();

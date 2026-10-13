@@ -80,6 +80,7 @@ namespace Restaurant.Inventory.Entities
         /// </summary>
         public SupplierReturnLine AddLine(
             int goodsReceiptLineId,
+            Guid goodsReceiptLineKey,
             Guid ingredientDefinitionId,
             decimal quantity,
             string purchaseUnitCode,
@@ -88,7 +89,7 @@ namespace Restaurant.Inventory.Entities
             string? reasonNote)
         {
             var line = new SupplierReturnLine(
-                goodsReceiptLineId, ingredientDefinitionId, quantity, purchaseUnitCode,
+                goodsReceiptLineId, goodsReceiptLineKey, ingredientDefinitionId, quantity, purchaseUnitCode,
                 unitCostAtReceipt, reasonType, reasonNote);
 
             Lines.Add(line);

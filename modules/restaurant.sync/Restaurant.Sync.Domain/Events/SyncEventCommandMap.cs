@@ -19,13 +19,7 @@ public static class SyncEventCommandMap
     };
 
     /// <summary>Kutunun yazdığı ama olay olarak akmayan aggregate'ler ve gerekçeleri.</summary>
-    public static IReadOnlyDictionary<string, string> Exceptions { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["PurchaseOrder"] =
-            "Satınalma siparişinin yazma otoritesi duruma göre değişir: gönderilene kadar bulut, " +
-            "gönderildikten sonra şube yazar. Kutunun yazdığı işlemler komut yoluyla akmaya devam eder; " +
-            "olay olarak nasıl akacağı ayrıca kararlaştırılacak."
-    };
+    public static IReadOnlyDictionary<string, string> Exceptions { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>Aggregate tipinin olay tipi; istisna ya da eşlenmemişse <c>null</c>.</summary>
     public static string? FindEventType(string commandAggregateType)

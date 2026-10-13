@@ -10,8 +10,8 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Events;
 
 /// <summary>
-/// Kutunun komut yolunda yazdığı her aggregate'in yukarı akan listede bir olay tipi vardır. Liste
-/// koddaki komut işaretlerinden okunur: yeni bir kutu işlemi eklendiğinde test kendiliğinden kapsar.
+/// Kutu buluta komut yazmaz; yazdığı her aggregate olay olarak akar. Komut işaretleri koddan okunur:
+/// yeni bir kutu işlemine komut işareti eklenirse test kendiliğinden yakalar.
 /// </summary>
 public class SyncEventRegistryCoverage_Tests
 {
@@ -35,24 +35,19 @@ public class SyncEventRegistryCoverage_Tests
             .ToList();
     }
 
-    /* AC-26 */
+    [Fact]
+    public void Should_Find_No_Command_Mark_On_Box_Operations()
+    {
+        // Kutunun yazdığı her aggregate olay olarak akar. Yeni bir komut işareti eklenirse aggregate'i
+        // SyncEventTypes'a eklenmeli ve işaret kaldırılmalıdır; yoksa bulut onu reddeder.
+        CommandAggregateTypes().ShouldBeEmpty();
+    }
 
     [Fact]
-    public void Every_box_written_aggregate_should_map_to_an_event_type_or_be_a_documented_exception()
+    public void Should_Capture_Every_Upstream_Aggregate_On_Box()
     {
-        var types = CommandAggregateTypes();
-
-        // Tarama boş dönerse test hiçbir şey kanıtlamaz.
-        types.ShouldContain("StockCount");
-        types.ShouldContain("StockTransfer");
-        // Sipariş, ödeme, kasa ve iş günü kutudan yalnız olayla gider; komut işaretleri yoktur.
-        types.ShouldNotContain("Order");
-        types.ShouldNotContain("CashSession");
-        types.ShouldNotContain("BusinessDay");
-
-        SyncEventCommandMap.FindUnmapped(types).ShouldBeEmpty(
-            "Komut yolunda yazılan ama olay tipi olmayan aggregate var. SyncEventTypes'a ekleyin ya da " +
-            "SyncEventCommandMap.Exceptions'a gerekçesiyle yazın.");
+        SyncEventTypes.Aggregates.Keys.OrderBy(x => x, StringComparer.Ordinal)
+            .ShouldBe(SyncEventTypes.Live.OrderBy(x => x, StringComparer.Ordinal));
     }
 
     /* AC-27 */
@@ -65,15 +60,11 @@ public class SyncEventRegistryCoverage_Tests
         unmapped.ShouldBe(new[] { "LoyaltyCard" });
     }
 
-    /* AC-28 */
-
     [Fact]
-    public void The_purchase_order_exception_should_carry_its_rationale_and_appear_in_the_scan()
+    public void Should_Map_Purchase_Order_To_Its_Own_Event_Type_Without_Exception()
     {
-        CommandAggregateTypes().ShouldContain("PurchaseOrder");
-        SyncEventCommandMap.Exceptions.Keys.ShouldBe(new[] { "PurchaseOrder" });
-        SyncEventCommandMap.Exceptions["PurchaseOrder"].ShouldNotBeNullOrWhiteSpace();
-        SyncEventCommandMap.FindEventType("PurchaseOrder").ShouldBeNull();
+        SyncEventCommandMap.Exceptions.ShouldBeEmpty();
+        SyncEventCommandMap.FindEventType("PurchaseOrder").ShouldBe(SyncEventTypes.PurchaseOrder);
     }
 
     [Fact]

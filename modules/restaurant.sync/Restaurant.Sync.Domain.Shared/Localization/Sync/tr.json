@@ -7,6 +7,8 @@
     "Sync:Replay:OrderCommandRetired": "Sipariş ve ödeme kutudan yalnız olay olarak gelir; bu sipariş komutu artık uygulanmıyor",
     "Sync:Replay:CashCommandRetired": "Kasa oturumu, kasa hareketi ve iş günü kutudan yalnız olay olarak gelir; bu komut artık uygulanmıyor",
     "Sync:Event:CashDifference": "Kasa kapanışının toplamları buluttaki ödeme ve kasa hareketi toplamlarından farklı; kutunun değeri uygulandı",
+    "Sync:Replay:InventoryCommandRetired": "Envanter belgeleri, satınalma siparişi ve stok hareketleri kutudan yalnız olay olarak gelir; bu komut artık uygulanmıyor",
+    "Sync:Event:TransferRestorePending": "Gönderilmiş transfer hedef şubede iptal edildi; kaynak şubenin kutusu olduğu için kaynak stoğu bulutta geri yüklenmedi",
     "Sync:Replay:Rejected": "Replay kimliği veya işlem yetkisi doğrulanamadı",
     "Sync:Replay:SequenceMismatch": "Önceki komut henüz uygulanmadı; teslim sırası korunuyor",
     "Sync:Replay:Conflict": "Aynı komut kimliği veya sıra farklı içerikle kullanılmış",

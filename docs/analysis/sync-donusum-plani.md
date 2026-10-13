@@ -234,6 +234,13 @@ raporunu bulut kendi verisinden üretir; kutunun raporu buluta gitmez. Kasa ve i
   sınıfındadır: maliyet bulutun kendi türetmesidir. Bu iş artık hiçbir retle ilişkili olmaz.
 - PO kapatma ve iptali (REST-344 kapsamı) bu fazda olaya taşınır.
 
+Güncelleme (2026-10-11, spec 0013 / REST-355): beş belge, satınalma siparişi ve stok hareketleri yalnız olayla
+akar; kutu buluta hiç komut yazmaz, envanter komutu kalıcı ret alır. Kartın birim maliyeti kutunun değeridir:
+stok hareketi kartın hareket sonrası maliyetini, parti numarasını ve son kullanma tarihini taşır; bulut
+maliyeti yeniden hesaplamaz, reçete maliyetini kendisi türetir. Belge satırları satır anahtarıyla eşlenir.
+Transferde şube, taraf ve durum kuralı projektördedir; transferin kutulara inmesi REST-358'e ayrıldı.
+Uygulanan hâli `modules/restaurant.sync/SYNC-EVENTS.md` anlatır.
+
 ### F8 — Söküm
 
 Bütün şubeler yeni yola geçip eski outbox'lar boşalınca silinir: `SyncReplayRegistry`,
