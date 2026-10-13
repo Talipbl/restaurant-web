@@ -35,7 +35,8 @@
           "PurchaseUnitCode": "\u00F6rnek-PurchaseUnitCode",
           "Quantity": 12.5,
           "TaxRate": 12.5,
-          "UnitPrice": 12.5
+          "UnitPrice": 12.5,
+          "LineKey": "731c11df-8488-58c8-b747-82cb5eae3aee"
         },
         "owned": {}
       }

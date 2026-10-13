@@ -174,6 +174,8 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
             await suppliers.InsertAsync(deletedSupplier, autoSave: true);
             await GetRequiredService<IRepository<SupplierIngredient, Guid>>().InsertAsync(price, autoSave: true);
         });
+        // Satınalma siparişi, transfer ve mal kabul kutudan olay olarak akar; buluttaki hazırlık olay yazmaz.
+        using (AsCloudWrite())
         await WithUnitOfWorkAsync(async () =>
         {
             await GetRequiredService<IRepository<Supplier, Guid>>().DeleteAsync(deletedSupplier.Id, autoSave: true);

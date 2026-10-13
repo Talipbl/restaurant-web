@@ -8,6 +8,7 @@ using GoodsReceipt = Restaurant.Inventory.Entities.GoodsReceipt;
 using OrderAggregate = Restaurant.Order.Entities.Order;
 using PaymentEntity = Restaurant.Order.Entities.Payment;
 using ProductionOrder = Restaurant.Inventory.Entities.ProductionOrder;
+using PurchaseOrder = Restaurant.Inventory.Entities.PurchaseOrder;
 using StockCount = Restaurant.Inventory.Entities.StockCount;
 using StockTransaction = Restaurant.Inventory.Entities.StockTransaction;
 using StockTransfer = Restaurant.Inventory.Entities.StockTransfer;
@@ -33,10 +34,11 @@ public static class SyncEventTypes
     public const string GoodsReceipt = "GoodsReceipt";
     public const string SupplierReturn = "SupplierReturn";
     public const string StockTransaction = "StockTransaction";
+    public const string PurchaseOrder = "PurchaseOrder";
 
     /// <summary>
-    /// Kutunun olay olarak yakaladığı tipler. Listede olmayan tipler eski yoldan, komutla gider; bir
-    /// tip listeye girdiğinde komut işareti de kaldırılır, yoksa bulutta iki yol aynı kaydı yazar.
+    /// Kutunun olay olarak yakaladığı tipler; bütün yukarı akan tipler bu listededir ve kutu komut yazmaz.
+    /// Yeni bir tip listeye girerken komut işareti varsa kaldırılır, yoksa bulutta iki yol aynı kaydı yazar.
     /// </summary>
     public static IReadOnlySet<string> Live { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -45,7 +47,13 @@ public static class SyncEventTypes
         CashSession,
         CashMovement,
         BusinessDay,
-        StockTransaction
+        StockTransaction,
+        StockCount,
+        StockTransfer,
+        ProductionOrder,
+        GoodsReceipt,
+        SupplierReturn,
+        PurchaseOrder
     };
 
     /// <summary>
@@ -69,6 +77,16 @@ public static class SyncEventTypes
         [ProductionOrder] = typeof(ProductionOrder),
         [GoodsReceipt] = typeof(GoodsReceipt),
         [SupplierReturn] = typeof(SupplierReturn),
-        [StockTransaction] = typeof(StockTransaction)
+        [StockTransaction] = typeof(StockTransaction),
+        [PurchaseOrder] = typeof(PurchaseOrder)
+    };
+
+    /// <summary>
+    /// Kutunun oluşturmadığı, yalnız bulutta var olanı değiştirdiği aggregate'ler. Satınalma siparişini
+    /// bulut hazırlar ve gönderir; şube gönderilmiş siparişe mal kabul, kapatma ve iptal yazar.
+    /// </summary>
+    public static IReadOnlySet<Type> NotCreatableOnBox { get; } = new HashSet<Type>
+    {
+        typeof(PurchaseOrder)
     };
 }

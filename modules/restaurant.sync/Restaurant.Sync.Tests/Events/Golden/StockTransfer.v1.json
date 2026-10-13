@@ -31,7 +31,8 @@
           "SentQuantity": 12.5,
           "SourceBatchAllocationsJson": "\u00F6rnek-SourceBatchAllocationsJson",
           "UnitCode": "\u00F6rnek-UnitCode",
-          "UnitCostAtSend": 12.5
+          "UnitCostAtSend": 12.5,
+          "LineKey": "68942952-59d8-59fa-b49c-5294a1308a86"
         },
         "owned": {}
       }

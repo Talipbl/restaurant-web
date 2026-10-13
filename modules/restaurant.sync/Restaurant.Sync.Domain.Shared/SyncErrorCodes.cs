@@ -17,6 +17,8 @@ public static class SyncErrorCodes
     public const string ReplayOrderCommandRetired = "Sync:Replay:OrderCommandRetired";
     /// <summary>Kasa oturumu, kasa hareketi ve iş günü kutudan yalnız olay olarak gelir; eski biçimli komutları kalıcı ret alır.</summary>
     public const string ReplayCashCommandRetired = "Sync:Replay:CashCommandRetired";
+    /// <summary>Envanter belgeleri, satınalma siparişi ve stok hareketleri kutudan yalnız olay olarak gelir; eski biçimli komutları kalıcı ret alır.</summary>
+    public const string ReplayInventoryCommandRetired = "Sync:Replay:InventoryCommandRetired";
     public const string ReplayRejected = "Sync:Replay:Rejected";
     public const string ReplaySequenceMismatch = "Sync:Replay:SequenceMismatch";
     public const string ReplayConflict = "Sync:Replay:Conflict";
@@ -238,6 +240,18 @@ public static class SyncErrorCodes
     public const string EventActorInactive = "Sync:Event:ActorInactive";
     /// <summary>Kasa kapanışının toplamları bulutun toplamlarından farklı; olay uygulandı, mutabakat işareti açıldı.</summary>
     public const string EventCashDifference = "Sync:Event:CashDifference";
+
+    /// <summary>Aggregate'i kutu oluşturmaz, yalnız bulutta var olanı değiştirir; bulutta yoksa kalıcı ret.</summary>
+    public const string EventAggregateNotCreatable = "Sync:Event:AggregateNotCreatable";
+
+    /// <summary>Aggregate'in buluttaki durumunda yazar şube değil (ör. gönderilmemiş satınalma siparişi); kalıcı ret.</summary>
+    public const string EventAuthorityMismatch = "Sync:Event:AuthorityMismatch";
+
+    /// <summary>Transferin bu durumunu olayı gönderen şube yazamaz (gönderimi kaynak, teslim ve iptali hedef yapar); kalıcı ret.</summary>
+    public const string EventTransferSideMismatch = "Sync:Event:TransferSideMismatch";
+
+    /// <summary>Gönderilmiş transfer hedef kutuda iptal edildi, kaynak şubenin kutusu var; bulut kaynak stoğuna dokunmadı, mutabakat işareti.</summary>
+    public const string EventTransferRestorePending = "Sync:Event:TransferRestorePending";
 
     /// <summary>Olay uygulanırken beklenmeyen hata; geçici ret.</summary>
     public const string EventProjectionFailed = "Sync:Event:ProjectionFailed";

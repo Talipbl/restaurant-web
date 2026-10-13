@@ -1,6 +1,7 @@
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Inventory.Entities;
 using Restaurant.Shared.Organizations;
+using Restaurant.Shared.Sync;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Bootstrap.Payloads;
 using Restaurant.Sync.Definition;
@@ -53,6 +54,8 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
         Guid branchBoxId,
         CancellationToken cancellationToken = default)
     {
+        // Satınalma siparişi kutudan buluta olay olarak da akar; buluttan inen sipariş geri gönderilmez.
+        using var captureSuppressed = SyncCaptureSuppressionScope.Begin();
         var byName = snapshot.Sections.ToDictionary(x => x.Name, StringComparer.Ordinal);
         var ingredients = GetRequired(byName, DefinitionSyncConsts.IngredientsSection);
         var recipes = GetRequired(byName, DefinitionSyncConsts.RecipesSection);

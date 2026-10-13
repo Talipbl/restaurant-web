@@ -7,6 +7,8 @@
     "Sync:Replay:OrderCommandRetired": "Orders and payments now arrive from the branch box only as events; this order command is no longer applied",
     "Sync:Replay:CashCommandRetired": "Cash sessions, cash movements and business days now arrive from the branch box only as events; this command is no longer applied",
     "Sync:Event:CashDifference": "The cash session closing totals differ from the payment and cash movement totals in the cloud; the branch box values were applied",
+    "Sync:Replay:InventoryCommandRetired": "Inventory documents, purchase orders and stock transactions now arrive from the branch box only as events; this command is no longer applied",
+    "Sync:Event:TransferRestorePending": "A sent transfer was cancelled at the destination branch; the source branch has a branch box, so the source stock was not restored in the cloud",
     "Sync:Replay:Rejected": "Replay identity or operation permission could not be verified",
     "Sync:Replay:SequenceMismatch": "Previous command has not been applied; delivery order is preserved",
     "Sync:Replay:Conflict": "Command identity or sequence was reused with different content",

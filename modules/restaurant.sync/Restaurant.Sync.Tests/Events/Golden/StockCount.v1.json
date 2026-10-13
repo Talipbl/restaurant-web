@@ -30,7 +30,8 @@
           "CountedAt": "2026-01-02T03:04:05Z",
           "IngredientId": "6c5882ee-3f10-9969-10a5-4dc82c79e384",
           "TheoreticalQuantity": 12.5,
-          "UnitCostAtSnapshot": 12.5
+          "UnitCostAtSnapshot": 12.5,
+          "LineKey": "59a88448-4229-5c77-85de-03d4080da13c"
         },
         "owned": {}
       }

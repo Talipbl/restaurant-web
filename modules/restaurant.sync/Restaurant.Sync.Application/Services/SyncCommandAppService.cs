@@ -154,11 +154,14 @@ public class SyncCommandAppService : AppService, ISyncCommandAppService
             if (payload.PreviousCommittedSeq != (last?.Seq ?? 0) || input.Seq <= payload.PreviousCommittedSeq)
                 return Reject(SyncErrorCodes.ReplaySequenceMismatch, permanent: false);
         }
-        // Sipariş, ödeme, kasa ve iş günü kutudan yalnız olay olarak gelir; bulut bunları yeniden çalıştırmaz.
+        // Kutunun yazdığı her şey olay olarak gelir; bulut eski biçimli komutu yeniden çalıştırmaz.
         if (input.AggregateType == "Order")
             throw new BusinessException(SyncErrorCodes.ReplayOrderCommandRetired);
         if (input.AggregateType is "CashSession" or "BusinessDay")
             throw new BusinessException(SyncErrorCodes.ReplayCashCommandRetired);
+        if (input.AggregateType is "StockCount" or "StockTransfer" or "ProductionOrder" or "GoodsReceipt" or
+            "SupplierReturn" or "StockTransactionBatch" or "PurchaseOrder")
+            throw new BusinessException(SyncErrorCodes.ReplayInventoryCommandRetired);
         _registry.Resolve(input);
 
         var inbox = existing ?? NewInbox(input, hash);

@@ -138,7 +138,7 @@ public class SyncEventSchemaSnapshot_Tests : SyncIntegrationTestBase
             new[]
             {
                 "BusinessDay", "CashMovement", "CashSession", "GoodsReceipt", "Order", "Payment", "ProductionOrder",
-                "StockCount", "StockTransaction", "StockTransfer", "SupplierReturn"
+                "PurchaseOrder", "StockCount", "StockTransaction", "StockTransfer", "SupplierReturn"
             });
 
         registered.Keys.OrderBy(x => x, StringComparer.Ordinal)

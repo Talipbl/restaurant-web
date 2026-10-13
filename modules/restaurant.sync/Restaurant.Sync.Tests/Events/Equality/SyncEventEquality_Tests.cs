@@ -35,7 +35,6 @@ namespace Restaurant.Sync.Tests.Events.Equality;
 /// Uçtan uca eşitlik: kutuda bir senaryo çalışır, yakalanan olaylar ayrı bir bulut veritabanında
 /// projektörle uygulanır ve iki taraftaki aggregate EF modeli üzerinden alan alan karşılaştırılır.
 /// Bu test sonraki her fazın bitti ölçütüdür; yeni bir alan kendiliğinden karşılaştırmaya girer.
-/// Satır anahtarı olmayan envanter belgeleri bu işte yansıtılmaz (bekletme testleri ayrı).
 /// </summary>
 public class SyncEventEquality_Tests : SyncIntegrationTestBase
 {
@@ -208,6 +207,119 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
         }
     }
 
+    /* Envanter belgeleri: kutuda gerçek servislerle */
+
+    [Fact]
+    public async Task Should_Be_Equal_In_Cloud_When_Stock_Count_Is_Created_Started_Counted_And_Approved_On_Box()
+    {
+        var shop = await BoxShop.ArrangeAsync(ServiceProvider, tenantId: _tenantId);
+        var counts = shop.Get<Restaurant.Inventory.Services.IStockCountAppService>();
+        Restaurant.Inventory.Dtos.StockCountDtos.StockCountDto count = null!;
+        await shop.RunAsync(async () => count = await counts.CreateAsync(new Restaurant.Inventory.Dtos.StockCountDtos.CreateStockCountDto
+        {
+            IsFullCount = false,
+            IngredientIds = new List<Guid> { shop.CardId }
+        }));
+        await shop.RunAsync(() => counts.StartAsync(count.Id));
+        await shop.RunAsync(() => counts.SetLineActualQuantityAsync(count.Id, shop.CardId,
+            new Restaurant.Inventory.Dtos.StockCountDtos.SetStockCountLineActualQuantityDto { Quantity = 8m, UnitCode = "kg" }));
+        await shop.RunAsync(() => counts.ApproveAsync(count.Id));
+
+        using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
+        await ProjectStreamAsync(cloud, SyncEventTypes.StockCount, count.Id, branchId: shop.BranchId);
+
+        (await DifferencesAsync(cloud, typeof(StockCount), count.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_Be_Equal_In_Cloud_When_Transfer_Is_Created_And_Sent_On_Box()
+    {
+        var shop = await BoxShop.ArrangeAsync(ServiceProvider, tenantId: _tenantId);
+        var destination = Guid.NewGuid();
+        await shop.UowAsync(() => shop.Get<Volo.Abp.Identity.OrganizationUnitManager>().CreateAsync(
+            new Volo.Abp.Identity.OrganizationUnit(destination, $"Hedef {destination:N}", tenantId: _tenantId)));
+        var transfers = shop.Get<Restaurant.Inventory.Services.IStockTransferAppService>();
+        Restaurant.Inventory.Dtos.StockTransferDtos.StockTransferDto transfer = null!;
+        await shop.RunAsync(async () => transfer = await transfers.CreateAsync(new Restaurant.Inventory.Dtos.StockTransferDtos.CreateStockTransferDto
+        {
+            DestinationOrganizationUnitId = destination,
+            Lines = { new Restaurant.Inventory.Dtos.StockTransferDtos.CreateStockTransferLineDto
+            {
+                IngredientDefinitionId = shop.DefinitionId, SentQuantity = 3m, UnitCode = "kg"
+            } }
+        }));
+        await shop.RunAsync(() => transfers.SendAsync(transfer.Id));
+
+        using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
+        await ProjectStreamAsync(cloud, SyncEventTypes.StockTransfer, transfer.Id, branchId: shop.BranchId);
+
+        (await DifferencesAsync(cloud, typeof(StockTransfer), transfer.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_Be_Equal_In_Cloud_When_Production_Order_Is_Written_On_Box()
+    {
+        var shop = await BoxShop.ArrangeAsync(ServiceProvider, tenantId: _tenantId);
+        ProductionOrder production = null!;
+        await shop.RunAsync(async () =>
+        {
+            production = new ProductionOrder(Guid.NewGuid(), shop.BranchId, Guid.NewGuid(), shop.DefinitionId,
+                $"PR-{Guid.NewGuid():N}"[..12], DateTime.UtcNow, 4m, 3.5m, "kg", "TRY", "kutu üretimi");
+            production.AddLine(shop.DefinitionId, "kg", 2m, 10m, 2.2m, 3.33m, 7.33m);
+            production.AddLine(shop.DefinitionId, "g", 500m, 0m, 500m, 0.01m, 5m);
+            await shop.Get<IRepository<ProductionOrder, Guid>>().InsertAsync(production, autoSave: true);
+        });
+
+        using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
+        await ProjectStreamAsync(cloud, SyncEventTypes.ProductionOrder, production.Id, branchId: shop.BranchId);
+
+        (await DifferencesAsync(cloud, typeof(ProductionOrder), production.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_Be_Equal_In_Cloud_When_Receipt_Order_And_Return_Are_Written_On_Box()
+    {
+        var shop = await BoxShop.ArrangeAsync(ServiceProvider, tenantId: _tenantId);
+        var order = await ArrangeSentOrderAsync(shop);
+        using var cloud = new CloudDatabase(GetRequiredService<IAbpLazyServiceProvider>());
+        await CopyToCloudAsync(cloud, order);
+
+        Restaurant.Inventory.Dtos.GoodsReceiptDtos.GoodsReceiptDto receipt = null!;
+        await shop.RunAsync(async () => receipt = await shop.Get<Restaurant.Inventory.Services.IGoodsReceiptAppService>().CreateAsync(
+            new Restaurant.Inventory.Dtos.GoodsReceiptDtos.CreateGoodsReceiptDto
+            {
+                PurchaseOrderId = order.Id,
+                ReceiptDate = DateTime.Now.Date,
+                DocumentNumber = $"IRS-{Guid.NewGuid():N}"[..12],
+                Lines = { new Restaurant.Inventory.Dtos.GoodsReceiptDtos.CreateGoodsReceiptLineDto
+                {
+                    PurchaseOrderLineId = order.Lines.Single().Id, Quantity = 4m, UnitPrice = 21m, TaxRate = 1m,
+                    BatchNumber = "LOT-ESIT", ExpirationDate = DateTime.Today.AddDays(10)
+                } }
+            }));
+        Restaurant.Inventory.Dtos.SupplierReturnDtos.SupplierReturnDto supplierReturn = null!;
+        await shop.RunAsync(async () => supplierReturn = await shop.Get<Restaurant.Inventory.Services.ISupplierReturnAppService>().CreateAsync(
+            new Restaurant.Inventory.Dtos.SupplierReturnDtos.CreateSupplierReturnDto
+            {
+                GoodsReceiptId = receipt.Id,
+                ReturnDate = DateTime.Now.Date,
+                DocumentNumber = $"IAD-{Guid.NewGuid():N}"[..12],
+                Lines = { new Restaurant.Inventory.Dtos.SupplierReturnDtos.CreateSupplierReturnLineDto
+                {
+                    GoodsReceiptLineId = receipt.Lines.Single().Id, Quantity = 1m,
+                    ReasonType = SupplierReturnReasonType.Damaged
+                } }
+            }));
+
+        await ProjectStreamAsync(cloud, SyncEventTypes.PurchaseOrder, order.Id, branchId: shop.BranchId);
+        await ProjectStreamAsync(cloud, SyncEventTypes.GoodsReceipt, receipt.Id, branchId: shop.BranchId);
+        await ProjectStreamAsync(cloud, SyncEventTypes.SupplierReturn, supplierReturn.Id, branchId: shop.BranchId);
+
+        (await DifferencesAsync(cloud, typeof(PurchaseOrder), order.Id)).ShouldBeEmpty();
+        (await DifferencesAsync(cloud, typeof(GoodsReceipt), receipt.Id)).ShouldBeEmpty();
+        (await DifferencesAsync(cloud, typeof(SupplierReturn), supplierReturn.Id)).ShouldBeEmpty();
+    }
+
     /* AC-58: yansıtılmayan bir alan adıyla raporlanır. */
 
     [Fact]
@@ -267,6 +379,47 @@ public class SyncEventEquality_Tests : SyncIntegrationTestBase
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
+
+    /// <summary>Bulutun hazırlayıp gönderdiği, tanım kanalıyla kutuya inmiş tek satırlı satınalma siparişi.</summary>
+    private static async Task<PurchaseOrder> ArrangeSentOrderAsync(BoxShop shop)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        PurchaseOrder order = null!;
+        await shop.UowAsync(async () =>
+        {
+            using var import = BootstrapImportScope.Begin();
+            var supplier = new Supplier(Guid.NewGuid(), $"Tedarikçi {suffix}", "1234567890", $"SUP-{suffix}");
+            await shop.Get<IRepository<Supplier, Guid>>().InsertAsync(supplier, autoSave: true);
+            order = new PurchaseOrder(Guid.NewGuid(), shop.BranchId, supplier.Id, $"PO-{suffix}", DateTime.Now, "TRY");
+            order.AddLine(shop.DefinitionId, 10m, "kg", 20m, 1m);
+            order.SubmitForApproval();
+            order.Approve(shop.UserId, DateTime.Now);
+            order.MarkAsSent();
+            await shop.Get<IRepository<PurchaseOrder, Guid>>().InsertAsync(order, autoSave: true);
+        });
+
+        return await shop.ReadAsync(() => shop.Get<IRepository<PurchaseOrder, Guid>>().GetAsync(order.Id, includeDetails: true));
+    }
+
+    /// <summary>Siparişi kutudaki kimlikleriyle bulut veritabanına yazar: sipariş bulutta doğar.</summary>
+    private async Task CopyToCloudAsync(CloudDatabase cloud, PurchaseOrder order)
+    {
+        using (GetRequiredService<ICurrentTenant>().Change(_tenantId))
+        using (GetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
+        {
+            BootstrapRow row = null!;
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var boxContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, typeof(PurchaseOrder));
+                row = BootstrapRowSerializer.ToRow(boxContext.Entry((await boxContext.FindAsync<PurchaseOrder>(order.Id))!));
+            });
+
+            var cloudContext = cloud.For(typeof(PurchaseOrder));
+            BootstrapRowSerializer.Insert(cloudContext, cloudContext.Model.FindEntityType(typeof(PurchaseOrder))!, row);
+            await cloudContext.SaveChangesAsync();
+            cloudContext.ChangeTracker.Clear();
+        }
+    }
 
     /// <summary>Kutudaki gibi: kiracı, şube, kullanıcı ve terminal bağlamı; olay yakalama açık.</summary>
     private async Task OnBoxAsync<TEntity>(Func<IRepository<TEntity, Guid>, Task> action)

@@ -25,5 +25,11 @@ public enum SyncExceptionKind
     /// Kutudan gelen kasa kapanışının toplamları bulutun kendi ödeme ve kasa hareketi toplamlarından
     /// farklı; olay uygulandı, kutunun değeri kaldı.
     /// </summary>
-    CashDifference = 5
+    CashDifference = 5,
+
+    /// <summary>
+    /// Gönderilmiş transfer hedef kutuda iptal edildi ve kaynak şubenin kutusu var. Kaynak stoğunu geri
+    /// yüklemek kaynak kutunun işidir; bulut stoğa dokunmadı, olay uygulandı.
+    /// </summary>
+    TransferRestorePending = 6
 }

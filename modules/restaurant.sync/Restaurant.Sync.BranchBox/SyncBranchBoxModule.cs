@@ -66,6 +66,9 @@ public class SyncBranchBoxModule : AbpModule
 
         Configure<SyncEventSyncOptions>(context.Services.GetConfiguration().GetSection(SyncEventSyncOptions.SectionName));
 
+        // Kutu yalnız kendi şubesinin stoğunu yazar; başka şubeye dokunan sonucu o şubenin yazarı uygular.
+        Configure<Restaurant.Inventory.InventoryHostOptions>(options => options.IsBranchBox = true);
+
         // Olay yakalama bütün veritabanı bağlamlarına eklenir: yukarı akan aggregate'ler ayrı modül
         // bağlamlarında (sipariş, shared, envanter) kaydedilir. Yukarı akan aggregate'i olmayan
         // bağlamda yakalayıcı hiçbir şey yazmaz. Önyapılandırma olarak eklenir: host'un sağlayıcı
