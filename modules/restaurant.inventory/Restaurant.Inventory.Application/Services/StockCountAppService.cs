@@ -110,7 +110,7 @@ namespace Restaurant.Inventory.Services
         /// Kısmi sayımda kapsam ID'leri saklanır.
         /// </summary>
         [Authorize(Policy = InventoryPermissions.StockCounts.Create)]
-        [SyncCommand("CreateStockCount", "StockCount", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<StockCountDto> CreateAsync(CreateStockCountDto input)
         {
             if (!_currentOu.Id.HasValue)
@@ -128,11 +128,9 @@ namespace Restaurant.Inventory.Services
                 throw new BusinessException(InventoryErrorCodes.StockCountSessionAlreadyOpen);
             }
 
-            var countNumber = ReplayContext.Operation is { } replay
-                ? replay.SourceResult.GetProperty("countNumber").GetString()!
-                : await GenerateCountNumberAsync(_currentOu.Id.Value);
+            var countNumber = await GenerateCountNumberAsync(_currentOu.Id.Value);
             var stockCount = new StockCount(
-                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
+                BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 _currentOu.Id.Value, countNumber, input.IsFullCount, input.Notes);
 
             if (!input.IsFullCount)
@@ -156,7 +154,7 @@ namespace Restaurant.Inventory.Services
         /// Açık adisyon kontrolü, taze veri okuma ve tam sayımda şube dondurma tek UOW içindedir.
         /// </summary>
         [Authorize(Policy = InventoryPermissions.StockCounts.Start)]
-        [SyncCommand("StartStockCount", "StockCount")]
+        [BranchOperation]
         public async Task<StockCountDto> StartAsync(Guid id)
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
@@ -182,7 +180,7 @@ namespace Restaurant.Inventory.Services
                 : await _ingredientRepository.GetListWithDefinitionByIdsAsync(stockCount.ScopeIngredientIds);
 
             var seeds = candidates.Select(c => (c.Ingredient.Id, c.Ingredient.CurrentStock, c.Ingredient.UnitCost));
-            stockCount.Start(seeds, BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock));
+            stockCount.Start(seeds, BranchCommandExecutionContext.Current?.OccurredAt ?? OperationTime.Get(Clock));
 
             await _stockCountRepository.UpdateAsync(stockCount, autoSave: true);
 
@@ -204,7 +202,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockCounts.Update)]
-        [SyncCommand("SetStockCountLine", "StockCount")]
+        [BranchOperation]
         public async Task<StockCountDto> SetLineActualQuantityAsync(Guid id, Guid ingredientId, SetStockCountLineActualQuantityDto input)
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
@@ -228,7 +226,7 @@ namespace Restaurant.Inventory.Services
             }
 
             stockCount.SetLineActualQuantity(ingredientId, baseQuantity, theoreticalQuantityAtCountTime,
-                BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock));
+                BranchCommandExecutionContext.Current?.OccurredAt ?? OperationTime.Get(Clock));
 
             await _stockCountRepository.UpdateAsync(stockCount, autoSave: true);
 
@@ -236,12 +234,12 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockCounts.Approve)]
-        [SyncCommand("ApproveStockCount", "StockCount")]
+        [BranchOperation]
         public async Task<StockCountDto> ApproveAsync(Guid id)
         {
             var stockCount = await _stockCountRepository.GetAsync(id);
 
-            stockCount.Approve(CurrentUser.GetId(), BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock));
+            stockCount.Approve(CurrentUser.GetId(), BranchCommandExecutionContext.Current?.OccurredAt ?? OperationTime.Get(Clock));
 
             await _stockCountRepository.UpdateAsync(stockCount, autoSave: true);
 
@@ -298,7 +296,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockCounts.Cancel)]
-        [SyncCommand("CancelStockCount", "StockCount")]
+        [BranchOperation]
         public async Task<StockCountDto> CancelAsync(Guid id)
         {
             var stockCount = await _stockCountRepository.GetAsync(id);

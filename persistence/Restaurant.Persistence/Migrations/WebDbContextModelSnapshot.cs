@@ -2142,6 +2142,10 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<Guid?>("BatchId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BatchNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -2157,6 +2161,9 @@ namespace Restaurant.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("CreatorId");
 
+                    b.Property<DateTime?>("ExpirationDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ExtraProperties")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
@@ -2164,6 +2171,10 @@ namespace Restaurant.Persistence.Migrations
 
                     b.Property<Guid>("IngredientId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("IngredientUnitCostAfter")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -9323,6 +9334,9 @@ namespace Restaurant.Persistence.Migrations
                             b1.Property<bool>("IsOverReceipt")
                                 .HasColumnType("bit");
 
+                            b1.Property<Guid>("LineKey")
+                                .HasColumnType("uniqueidentifier");
+
                             b1.Property<decimal>("LineNetAmount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("decimal(18,2)");
@@ -9365,6 +9379,9 @@ namespace Restaurant.Persistence.Migrations
 
                             b1.HasIndex("PurchaseOrderLineId")
                                 .HasDatabaseName("IX_GoodsReceiptLines_PurchaseOrderLineId");
+
+                            b1.HasIndex("GoodsReceiptId", "LineKey")
+                                .IsUnique();
 
                             b1.ToTable("Inventory_GoodsReceiptLines", (string)null);
 
@@ -9601,6 +9618,9 @@ namespace Restaurant.Persistence.Migrations
                             b1.Property<Guid>("IngredientDefinitionId")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<Guid>("LineKey")
+                                .HasColumnType("uniqueidentifier");
+
                             b1.Property<decimal>("NetQuantity")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
@@ -9632,6 +9652,9 @@ namespace Restaurant.Persistence.Migrations
 
                             b1.HasIndex("ProductionOrderId")
                                 .HasDatabaseName("IX_ProductionOrderLines_ProductionOrderId");
+
+                            b1.HasIndex("ProductionOrderId", "LineKey")
+                                .IsUnique();
 
                             b1.ToTable("Inventory_ProductionOrderLines", (string)null);
 
@@ -9753,6 +9776,9 @@ namespace Restaurant.Persistence.Migrations
                             b1.Property<Guid>("IngredientId")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<Guid>("LineKey")
+                                .HasColumnType("uniqueidentifier");
+
                             b1.Property<Guid>("StockCountId")
                                 .HasColumnType("uniqueidentifier");
 
@@ -9771,6 +9797,9 @@ namespace Restaurant.Persistence.Migrations
 
                             b1.HasIndex("StockCountId")
                                 .HasDatabaseName("IX_StockCountLines_StockCountId");
+
+                            b1.HasIndex("StockCountId", "LineKey")
+                                .IsUnique();
 
                             b1.ToTable("Inventory_StockCountLines", (string)null);
 
@@ -9816,6 +9845,9 @@ namespace Restaurant.Persistence.Migrations
                             b1.Property<Guid>("IngredientDefinitionId")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<Guid>("LineKey")
+                                .HasColumnType("uniqueidentifier");
+
                             b1.Property<decimal?>("ReceivedQuantity")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("decimal(18,4)");
@@ -9848,6 +9880,9 @@ namespace Restaurant.Persistence.Migrations
 
                             b1.HasIndex("StockTransferId")
                                 .HasDatabaseName("IX_StockTransferLines_StockTransferId");
+
+                            b1.HasIndex("StockTransferId", "LineKey")
+                                .IsUnique();
 
                             b1.ToTable("Inventory_StockTransferLines", (string)null);
 
@@ -9904,12 +9939,18 @@ namespace Restaurant.Persistence.Migrations
                             b1.Property<int>("GoodsReceiptLineId")
                                 .HasColumnType("int");
 
+                            b1.Property<Guid?>("GoodsReceiptLineKey")
+                                .HasColumnType("uniqueidentifier");
+
                             b1.Property<Guid>("IngredientDefinitionId")
                                 .HasColumnType("uniqueidentifier");
 
                             b1.Property<decimal>("LineAmount")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("decimal(18,2)");
+
+                            b1.Property<Guid>("LineKey")
+                                .HasColumnType("uniqueidentifier");
 
                             b1.Property<string>("PurchaseUnitCode")
                                 .IsRequired()
@@ -9944,6 +9985,9 @@ namespace Restaurant.Persistence.Migrations
 
                             b1.HasIndex("SupplierReturnId")
                                 .HasDatabaseName("IX_SupplierReturnLines_SupplierReturnId");
+
+                            b1.HasIndex("SupplierReturnId", "LineKey")
+                                .IsUnique();
 
                             b1.ToTable("Inventory_SupplierReturnLines", (string)null);
 

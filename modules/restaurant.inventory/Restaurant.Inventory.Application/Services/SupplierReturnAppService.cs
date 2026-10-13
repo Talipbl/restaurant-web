@@ -99,7 +99,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.SupplierReturns.Create)]
-        [SyncCommand("CreateSupplierReturn", "SupplierReturn", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<SupplierReturnDto> CreateAsync(CreateSupplierReturnDto input)
         {
             if (input.Lines.Count == 0)
@@ -147,7 +147,7 @@ namespace Restaurant.Inventory.Services
             var definitions = await LoadDefinitionsAsync(resolvedLines.Select(x => x.ReceiptLine));
 
             var supplierReturn = new SupplierReturn(
-                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
+                BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 goodsReceipt.Id,
                 purchaseOrder.SupplierId,
                 goodsReceipt.OrganizationUnitId,
@@ -159,6 +159,7 @@ namespace Restaurant.Inventory.Services
             {
                 supplierReturn.AddLine(
                     receiptLine.Id,
+                    receiptLine.LineKey,
                     receiptLine.IngredientDefinitionId,
                     lineInput.Quantity,
                     receiptLine.PurchaseUnitCode,

@@ -1,11 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Repositories;
 using Restaurant.Inventory.Settings;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
-using Restaurant.Shared.Sync;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -61,52 +59,11 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Bulut, kutunun verdiği bir stok kararını replay ediyor mu. Kutuda ve bulutun
-        /// kendi isteklerinde yanlıştır: <see cref="ReplayContext.Operation"/> yalnız doğrulanmış
-        /// bulut replay yürütücüsünde açılır.
-        /// </summary>
-        public static bool IsReplayingBranchDecision => ReplayContext.Operation != null;
-
-        /// <summary>
         /// Stok eksiye düşebilir mi — kararın TEK yeri; ön kontrol yapan servisler de bunu çağırır.
-        /// Bulut replay'i sürerken her zaman evettir: stok kararını
-        /// satışı yapan kutu verdi; bulut kendi, belki ayrışmış bakiyesine bakıp fiziksel olarak
-        /// gerçekleşmiş hareketi reddederse şubenin bütün senkron kuyruğu durur. Yalnız bu kural
-        /// atlanır; şube dondurma, sahiplik ve iş günü kontrolleri yerinde kalır.
         /// </summary>
         public Task<bool> IsNegativeStockAllowedAsync()
         {
-            if (IsReplayingBranchDecision)
-            {
-                return Task.FromResult(true);
-            }
-
             return _settingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock);
-        }
-
-        /// <summary>
-        /// Replay'de bakiyenin karşılayamadığı tüketimi günlüğe yazar. Eksik miktar,
-        /// işlemden önceki bakiyenin karşılayamadığı kısımdır: bakiye 2, tüketim 5 → 3; bakiye zaten
-        /// eksiyse tüketimin tamamı.
-        /// </summary>
-        private void LogReplayShortfall(Ingredient ingredient, decimal stockBefore, decimal quantityInBase, string unitCode)
-        {
-            var operation = ReplayContext.Operation;
-            if (operation == null)
-            {
-                return;
-            }
-
-            var shortfall = quantityInBase - Math.Clamp(stockBefore, 0, quantityInBase);
-            if (shortfall <= 0)
-            {
-                return;
-            }
-
-            Logger.LogWarning(
-                "Replay stoğu eksiye düşürdü. OrganizationUnitId={OrganizationUnitId}, IngredientId={IngredientId}, " +
-                "Shortfall={Shortfall} {UnitCode}, CommandId={CommandId}",
-                ingredient.OrganizationUnitId, ingredient.Id, shortfall, unitCode, operation.CommandId);
         }
 
         /// <summary>
@@ -278,7 +235,8 @@ namespace Restaurant.Inventory.Services
 
                 transactions.Add(new StockTransaction(
                     GuidGenerator.Create(), ingredientId, -drawn, type, ingredient.UnitCost,
-                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, batch.Id, orderLineKey));
+                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, batch.Id, orderLineKey,
+                    batch.BatchNumber, batch.ExpirationDate, ingredient.UnitCost));
 
                 remaining -= drawn;
             }
@@ -295,12 +253,12 @@ namespace Restaurant.Inventory.Services
 
                 transactions.Add(new StockTransaction(
                     GuidGenerator.Create(), ingredientId, -remaining, type, ingredient.UnitCost,
-                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, untrackedBatch.Id, orderLineKey));
+                    ingredient.OrganizationUnitId, referenceNumber, orderLineId, notes, untrackedBatch.Id, orderLineKey,
+                    untrackedBatch.BatchNumber, untrackedBatch.ExpirationDate, ingredient.UnitCost));
             }
 
             // Stok düşür (entity metodu kullan) - toplam üzerinden TEK seferde (partiler zaten
             // kendi payını yukarıda ayrı ayrı düşürdü).
-            LogReplayShortfall(ingredient, ingredient.CurrentStock, quantityInBase, definition.BaseUnit.Code);
             ingredient.AdjustStock(-quantityInBase, notes ?? $"Consumed via {type}", allowNegativeStock);
 
             await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
@@ -507,7 +465,10 @@ namespace Restaurant.Inventory.Services
                 orderLineId,
                 notes,
                 batch.Id,
-                orderLineKey
+                orderLineKey,
+                batch.BatchNumber,
+                batch.ExpirationDate,
+                ingredient.UnitCost
             );
 
             await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
@@ -516,9 +477,10 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
-        /// Stok iadesi (satıcıya geri gönderim)
+        /// Stok iadesi (satıcıya geri gönderim). İade FEFO ile birden fazla partiden düşülebilir; her parti için
+        /// ayrı hareket yazılır, hareketi yansıtan veritabanı partileri aynı miktarlarla düşebilsin diye.
         /// </summary>
-        public Task<StockTransaction> ReturnStockToSupplierAsync(
+        public Task<List<StockTransaction>> ReturnStockToSupplierAsync(
             Guid ingredientId,
             decimal quantity,
             string unitCode,
@@ -532,7 +494,7 @@ namespace Restaurant.Inventory.Services
                 () => ReturnStockToSupplierOnceAsync(ingredientId, quantity, unitCode, unitCostAtReceipt, referenceNumber, notes, overrideBranchFreeze));
         }
 
-        private async Task<StockTransaction> ReturnStockToSupplierOnceAsync(
+        private async Task<List<StockTransaction>> ReturnStockToSupplierOnceAsync(
             Guid ingredientId,
             decimal quantity,
             string unitCode,
@@ -592,7 +554,7 @@ namespace Restaurant.Inventory.Services
             ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
 
             var remaining = quantityInBase;
-            Guid? lastBatchId = null;
+            var draws = new List<(StockBatch Batch, decimal Quantity)>();
 
             var fefoBatches = await _stockBatchRepository.GetFefoOrderedWithStockAsync(ingredientId);
             foreach (var batch in fefoBatches)
@@ -610,7 +572,7 @@ namespace Restaurant.Inventory.Services
 
                 batch.Decrease(drawn);
                 await _stockBatchRepository.UpdateAsync(batch, autoSave: true);
-                lastBatchId = batch.Id;
+                draws.Add((batch, drawn));
                 remaining -= drawn;
             }
 
@@ -619,10 +581,9 @@ namespace Restaurant.Inventory.Services
                 var untrackedBatch = await GetOrCreateBatchAsync(ingredient, batchNumber: null, expirationDate: null);
                 untrackedBatch.Decrease(remaining);
                 await _stockBatchRepository.UpdateAsync(untrackedBatch, autoSave: true);
-                lastBatchId = untrackedBatch.Id;
+                draws.Add((untrackedBatch, remaining));
             }
 
-            LogReplayShortfall(ingredient, stockBeforeReturn, quantityInBase, definition.BaseUnit.Code);
             ingredient.AdjustStock(-quantityInBase, notes ?? "Supplier return", allowNegativeStock);
 
             await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
@@ -643,28 +604,36 @@ namespace Restaurant.Inventory.Services
                     autoSave: true);
             }
 
-            var transaction = new StockTransaction(
-                GuidGenerator.Create(),
-                ingredientId,
-                -quantityInBase,
-                StockTransactionType.SupplierReturn,
-                unitCostAtReceiptInBase,
-                ingredient.OrganizationUnitId,
-                referenceNumber,
-                orderLineId: null,
-                notes,
-                lastBatchId);
+            var transactions = new List<StockTransaction>();
+            foreach (var (batch, drawn) in draws)
+            {
+                var transaction = new StockTransaction(
+                    GuidGenerator.Create(),
+                    ingredientId,
+                    -drawn,
+                    StockTransactionType.SupplierReturn,
+                    unitCostAtReceiptInBase,
+                    ingredient.OrganizationUnitId,
+                    referenceNumber,
+                    orderLineId: null,
+                    notes,
+                    batch.Id,
+                    batchNumber: batch.BatchNumber,
+                    expirationDate: batch.ExpirationDate,
+                    ingredientUnitCostAfter: ingredient.UnitCost);
 
-            await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
+                await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
+                transactions.Add(transaction);
+            }
 
-            return transaction;
+            return transactions;
         }
 
         /// <summary>
         /// Kutunun yazdığı stok hareketinin miktarını şubenin stok kartına ve hareketin partisine uygular.
         /// Kutunun kararı yeniden hesaplanmaz: parti seçimi ve miktar kutudandır, bakiye eksiye düşse de
-        /// hareket uygulanır, stok dondurma ve iş günü kontrolü yapılmaz. Birim maliyet değişmez: kutudan
-        /// gelen hareketler satış ve fire hareketleridir, maliyet yalnız alış, transfer ve üretim girişinde değişir.
+        /// hareket uygulanır, stok dondurma ve iş günü kontrolü yapılmaz. Kartın birim maliyeti hareketin
+        /// taşıdığı, kutudaki hareket sonrası maliyettir (<see cref="ApplyBranchUnitCostAsync"/>).
         /// <para>
         /// Kart ya da parti başka bir şubenin ya da başka bir malzemenin kaydıysa hareket reddedilir.
         /// Stok kartı ya da parti bulutta yoksa oluşturulur. Kartın kimliği tanımdan türetildiği için
@@ -672,7 +641,8 @@ namespace Restaurant.Inventory.Services
         /// olmalıdır; kayıt çağıranın kaydıyla birlikte yapılır.
         /// </para>
         /// </summary>
-        public async Task ApplyBranchStockTransactionAsync(StockTransaction transaction)
+        /// <returns>Birim maliyeti değişen malzemenin tanım kimliği; maliyet değişmediyse <c>null</c>.</returns>
+        public async Task<Guid?> ApplyBranchStockTransactionAsync(StockTransaction transaction)
         {
             // Parti karttan önce bağlama eklenir: kartın açılışı kaydı tetikler ve hareket, partisi
             // bağlamda yoksa yabancı anahtarla reddedilir.
@@ -688,10 +658,11 @@ namespace Restaurant.Inventory.Services
 
                 if (batch == null)
                 {
-                    // Kutunun partisiz tüketim için açtığı parti numarasız ve son kullanma tarihsizdir.
+                    // Parti kimliği numara ve tarihten türetildiği için geri çözülemez; değerler hareketten
+                    // gelir. Partisiz tüketimin partisinde ikisi de boştur.
                     batch = new StockBatch(
                         transaction.BatchId.Value, transaction.IngredientId, transaction.OrganizationUnitId,
-                        batchNumber: null, expirationDate: null, transaction.CreationTime);
+                        transaction.BatchNumber, transaction.ExpirationDate, transaction.CreationTime);
                     await _stockBatchRepository.InsertAsync(batch);
                 }
                 else if (batch.OrganizationUnitId != transaction.OrganizationUnitId || batch.IngredientId != transaction.IngredientId)
@@ -705,7 +676,62 @@ namespace Restaurant.Inventory.Services
 
             var ingredient = await FindOrCreateCardOfBranchTransactionAsync(transaction);
             ingredient.AdjustStock(transaction.Quantity, $"Branch {transaction.Type}", allowNegative: true);
+            var costChanged = await ApplyBranchUnitCostAsync(ingredient, transaction);
             await _ingredientRepository.UpdateAsync(ingredient);
+
+            return costChanged ? ingredient.IngredientDefinitionId : null;
+        }
+
+        /// <summary>
+        /// Kartın birim maliyetini hareketin taşıdığı hareket sonrası maliyete çeker ve değişimi maliyet
+        /// geçmişine yazar. Aynı kartta daha sonra yapılmış ve maliyet taşıyan bir hareket bulutta zaten
+        /// uygulanmışsa maliyete dokunmaz: hareketler bulutta kutudaki sırayla gelmeyebilir ve geç gelen
+        /// eski bir hareket kartı geçmişteki maliyete geri götürürdü.
+        /// </summary>
+        private async Task<bool> ApplyBranchUnitCostAsync(Ingredient ingredient, StockTransaction transaction)
+        {
+            if (!transaction.IngredientUnitCostAfter.HasValue)
+            {
+                return false;
+            }
+
+            var dataFilter = LazyServiceProvider.LazyGetRequiredService<IDataFilter>();
+            using (dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                var query = await _stockTransactionRepository.GetQueryableAsync();
+                var hasLaterCost = await query.AnyAsync(x =>
+                    x.IngredientId == transaction.IngredientId &&
+                    x.Id != transaction.Id &&
+                    x.IngredientUnitCostAfter != null &&
+                    x.CreationTime > transaction.CreationTime);
+
+                if (hasLaterCost)
+                {
+                    return false;
+                }
+            }
+
+            var oldUnitCost = ingredient.UnitCost;
+            var newUnitCost = transaction.IngredientUnitCostAfter.Value;
+            if (oldUnitCost == newUnitCost)
+            {
+                return false;
+            }
+
+            ingredient.SetUnitCost(newUnitCost, ingredient.Currency);
+            await _ingredientCostHistoryRepository.InsertAsync(
+                new IngredientCostHistory(
+                    GuidGenerator.Create(),
+                    ingredient.Id,
+                    ingredient.IngredientDefinitionId,
+                    oldUnitCost,
+                    newUnitCost,
+                    ingredient.Currency,
+                    ingredient.OrganizationUnitId,
+                    referenceNumber: transaction.ReferenceNumber,
+                    transactionType: transaction.Type));
+
+            return true;
         }
 
         private async Task<Ingredient> FindOrCreateCardOfBranchTransactionAsync(StockTransaction transaction)
@@ -802,7 +828,10 @@ namespace Restaurant.Inventory.Services
                     referenceNumber: batch.BatchNumber,
                     orderLineId: null,
                     notes: $"Auto-waste: batch expired (SKT: {batch.ExpirationDate:yyyy-MM-dd})",
-                    batchId: batch.Id);
+                    batchId: batch.Id,
+                    batchNumber: batch.BatchNumber,
+                    expirationDate: batch.ExpirationDate,
+                    ingredientUnitCostAfter: ingredient.UnitCost);
 
                 await _stockTransactionRepository.InsertAsync(transaction, autoSave: true);
             }

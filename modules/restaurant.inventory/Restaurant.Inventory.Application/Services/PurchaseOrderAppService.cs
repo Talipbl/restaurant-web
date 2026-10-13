@@ -246,7 +246,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.PurchaseOrders.Close)]
-        [SyncCommand("ClosePurchaseOrder", "PurchaseOrder")]
+        [BranchOperation]
         public async Task<PurchaseOrderDto> CloseAsync(Guid id)
         {
             var order = await _purchaseOrderRepository.GetAsync(id);
@@ -261,7 +261,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.PurchaseOrders.Cancel)]
-        [SyncCommand("CancelPurchaseOrder", "PurchaseOrder")]
+        [BranchOperation]
         public async Task<PurchaseOrderDto> CancelAsync(Guid id)
         {
             var order = await _purchaseOrderRepository.GetAsync(id);

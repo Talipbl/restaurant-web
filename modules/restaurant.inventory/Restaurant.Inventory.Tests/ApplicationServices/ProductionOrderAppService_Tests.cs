@@ -246,37 +246,6 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// Bulut, kutunun onayladığı üretimi replay ederken kendi
-    /// (ayrışmış) bakiyesi yetmese de kabul eder; bileşen eksiye düşer. Eksi stok ayarı kapalı.
-    /// </summary>
-    [Fact]
-    public async Task CreateAsync_Should_Accept_Insufficient_Component_During_Replay()
-    {
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var component = await CreateDefinitionAsync();
-            await CreateStockAsync(component.Id, initialStock: 1, unitCost: 5m);
-            var output = await CreateDefinitionAsync();
-            await CreateStockAsync(output.Id, initialStock: 0, unitCost: 0m);
-            var recipe = await CreateProducibleRecipeAsync(component.Id, quantityPerPortion: 5m, output.Id);
-
-            var source = System.Text.Json.JsonSerializer.SerializeToElement(new { productionNumber = "PRD-REPLAY-0001" });
-            using (GetRequiredService<Restaurant.Shared.Sync.IReplayContext>().Change(
-                       new Restaurant.Shared.Sync.ReplayOperation(Guid.NewGuid(), Guid.NewGuid(), DateTime.Now, source)))
-            {
-                await _productionOrderAppService.CreateAsync(new CreateProductionOrderDto
-                {
-                    RecipeId = recipe.Id,
-                    TargetQuantity = 1m,
-                    ActualQuantity = 1m
-                });
-            }
-
-            (await GetIngredientAsync(component.Id)).CurrentStock.ShouldBe(-4m);
-        });
-    }
-
-    /// <summary>
     /// ÇİFT DÜŞÜM: bir ara ürün üretilip stoğa girdikten sonra, onu
     /// stoklanan alt reçete olarak kullanan bir ürün satıldığında yalnızca ara ürünün KENDİ stoğu
     /// düşmeli - üretimde tüketilen bileşenler (domates) satışta İKİNCİ KEZ düşmemeli.
