@@ -300,7 +300,7 @@ public class InventoryProjection_Tests : SyncEventIngestTestBase
         }
         else
         {
-            transfer.Cancel();
+            transfer.Cancel(DateTime.Now);
         }
 
         var result = await Ingest.SubmitAsync(Event(destination, SyncEventTypes.StockTransfer, transfer.Id, 1,
@@ -312,21 +312,23 @@ public class InventoryProjection_Tests : SyncEventIngestTestBase
     }
 
     [Fact]
-    public async Task Should_Flag_Restore_And_Keep_Cancelled_When_Source_Sends_A_Transfer_Cancelled_In_The_Cloud()
+    public async Task Should_Not_Flag_And_Keep_Cancelled_When_Source_Sends_A_Transfer_Cancelled_In_The_Cloud()
     {
         var destination = await ArrangeBoxAsync();
         var source = await ArrangeBoxAsync(destination.TenantId);
         var transfer = Transfer(destination, source.BranchId, destination.BranchId);
         await IngestAsync(source, SyncEventTypes.StockTransfer, transfer, 1);
         var draft = (await CloudAsync<StockTransfer>(destination.TenantId, transfer.Id))!;
-        draft.Cancel();
+        draft.Cancel(DateTime.Now);
         await IngestAsync(destination, SyncEventTypes.StockTransfer, draft, 1);
 
         transfer.Send(source.UserId, DateTime.Now, new Dictionary<Guid, decimal>());
         await IngestAsync(source, SyncEventTypes.StockTransfer, transfer, 2);
 
+        // Gönderimin düştüğü stoğu iptal kaynağın kutusuna inince kutu geri yükler; bulut mutabakat işareti açmaz.
         (await CloudAsync<StockTransfer>(destination.TenantId, transfer.Id))!.Status.ShouldBe(StockTransferStatus.Cancelled);
-        (await FlagsAsync(destination.TenantId, transfer.Id)).Single().Kind.ShouldBe(SyncExceptionKind.TransferRestorePending);
+        (await FlagsAsync(destination.TenantId, transfer.Id)).ShouldBeEmpty();
+        (await FlagsAsync(source.TenantId, transfer.Id)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -355,7 +357,7 @@ public class InventoryProjection_Tests : SyncEventIngestTestBase
         var definition = await ArrangeDefinitionAsync(destination);
         var transfer = await ArrangeSentTransferAsync(destination, sourceBranch, definition, quantity: 3m);
 
-        transfer.Cancel();
+        transfer.Cancel(DateTime.Now);
         await IngestAsync(destination, SyncEventTypes.StockTransfer, transfer, 1);
 
         var card = await CardOfAsync(destination.TenantId, definition.Id, sourceBranch);
@@ -365,7 +367,7 @@ public class InventoryProjection_Tests : SyncEventIngestTestBase
     }
 
     [Fact]
-    public async Task Should_Flag_Source_With_Box_When_Destination_Box_Cancels_Sent_Transfer()
+    public async Task Should_Not_Write_Source_Card_When_Destination_Box_Cancels_And_Source_Is_Boxed()
     {
         var destination = await ArrangeBoxAsync();
         var source = await ArrangeBoxAsync(destination.TenantId);
@@ -373,11 +375,41 @@ public class InventoryProjection_Tests : SyncEventIngestTestBase
         var definition = await ArrangeDefinitionAsync(destination);
         var transfer = await ArrangeSentTransferAsync(destination, source.BranchId, definition, quantity: 3m);
 
-        transfer.Cancel();
+        transfer.Cancel(DateTime.Now);
         await IngestAsync(destination, SyncEventTypes.StockTransfer, transfer, 1);
 
+        (await CloudAsync<StockTransfer>(destination.TenantId, transfer.Id))!.Status.ShouldBe(StockTransferStatus.Cancelled);
         (await CardOfAsync(destination.TenantId, definition.Id, source.BranchId)).ShouldBeNull();
-        (await FlagsAsync(destination.TenantId, transfer.Id)).Single().Kind.ShouldBe(SyncExceptionKind.TransferRestorePending);
+    }
+
+    [Fact]
+    public async Task Should_Not_Flag_When_Destination_Box_Cancels_And_Source_Is_Boxed()
+    {
+        var destination = await ArrangeBoxAsync();
+        var source = await ArrangeBoxAsync(destination.TenantId);
+        await AssignAuthorityAsync(source);
+        var definition = await ArrangeDefinitionAsync(destination);
+        var transfer = await ArrangeSentTransferAsync(destination, source.BranchId, definition, quantity: 3m);
+
+        transfer.Cancel(DateTime.Now);
+        await IngestAsync(destination, SyncEventTypes.StockTransfer, transfer, 1);
+
+        (await FlagsAsync(destination.TenantId, transfer.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_Write_Box_Cancellation_Time_When_Destination_Box_Cancels()
+    {
+        var destination = await ArrangeBoxAsync();
+        var sourceBranch = await ArrangeBranchAsync(destination.TenantId);
+        var definition = await ArrangeDefinitionAsync(destination);
+        var transfer = await ArrangeSentTransferAsync(destination, sourceBranch, definition, quantity: 3m);
+        var cancelledAt = new DateTime(2026, 10, 3, 14, 25, 0);
+
+        transfer.Cancel(cancelledAt);
+        await IngestAsync(destination, SyncEventTypes.StockTransfer, transfer, 1);
+
+        (await CloudAsync<StockTransfer>(destination.TenantId, transfer.Id))!.CancelledAt.ShouldBe(cancelledAt);
     }
 
     /* ========================================

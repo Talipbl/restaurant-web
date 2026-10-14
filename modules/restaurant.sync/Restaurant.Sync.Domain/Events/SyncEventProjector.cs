@@ -46,18 +46,14 @@ public sealed class SyncProjectionOutcome
     /// <summary>Transferin bu olaydan önceki buluttaki durumu; transfer değilse ya da yeni eklendiyse <c>null</c>.</summary>
     public StockTransferStatus? PreviousTransferStatus { get; private init; }
 
-    /// <summary>Transferin buluttaki durumunu geri götüreceği için uygulanmayan durum; yoksa <c>null</c>.</summary>
-    public StockTransferStatus? IgnoredTransferStatus { get; private init; }
-
     public static SyncProjectionOutcome Applied(object entity, bool inserted = false,
-        StockTransferStatus? previousTransferStatus = null, StockTransferStatus? ignoredTransferStatus = null) =>
+        StockTransferStatus? previousTransferStatus = null) =>
         new()
         {
             Outcome = SyncEventReadOutcome.Applicable,
             Entity = entity,
             IsInserted = inserted,
-            PreviousTransferStatus = previousTransferStatus,
-            IgnoredTransferStatus = ignoredTransferStatus
+            PreviousTransferStatus = previousTransferStatus
         };
 
     public static SyncProjectionOutcome Hold(SyncExceptionKind kind, string errorCode, string? detail) =>
@@ -164,11 +160,11 @@ public class SyncEventProjector : ITransientDependency
         }
 
         // Transferin iki tarafı ayrı akışlarda gelir: kaynağın gecikmiş "gönderildi" durumu, hedefin
-        // teslim ya da iptalinden sonra gelirse uygulanmaz. Olay kabul edilir ki kaynağın akışı durmasın.
+        // teslim ya da iptalinden sonra gelirse uygulanmaz. Olay kabul edilir ki kaynağın akışı durmasın;
+        // iptal kaynağın kutusuna inince kutu gönderimin düştüğü stoğu geri yükler.
         if (existing is StockTransfer stored && IsTransferRegression(stored.Status, ReadTransferStatus(entityType, body)))
         {
-            return SyncProjectionOutcome.Applied(existing, previousTransferStatus: stored.Status,
-                ignoredTransferStatus: ReadTransferStatus(entityType, body));
+            return SyncProjectionOutcome.Applied(existing, previousTransferStatus: stored.Status);
         }
 
         if (existing is IBranchOwnedAggregate owned && owned.OwnerOrganizationUnitId != branchId &&

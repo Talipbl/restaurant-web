@@ -1072,6 +1072,9 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.ReceivedByUserId)
                 .IsRequired(false);
 
+            b.Property(x => x.CancelledAt)
+                .IsRequired(false);
+
             b.Property(x => x.Notes)
                 .HasMaxLength(StockTransferConsts.MaxNotesLength)
                 .IsRequired(false);

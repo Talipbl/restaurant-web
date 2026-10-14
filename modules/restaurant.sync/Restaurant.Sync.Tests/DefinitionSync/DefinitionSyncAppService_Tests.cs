@@ -211,6 +211,133 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
         return order;
     }
 
+    /* Transfer bölümü: gönderilmiş transferin hepsi, kapanmış transferin kapanışından sonraki 30 günü. */
+
+    [Fact]
+    public async Task Should_Include_Transfer_Cancelled_29_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(branchId, Guid.NewGuid(), t => t.Cancel(Now.AddDays(-29)), send: true);
+
+        (await TransferIdsAsync(request)).ShouldContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Cancelled_31_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(branchId, Guid.NewGuid(), t => t.Cancel(Now.AddDays(-31)), send: true);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Received_31_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), branchId,
+            t => t.Receive(Guid.NewGuid(), Now.AddDays(-31), t.Lines.ToDictionary(x => x.Id, x => x.SentQuantity)), send: true);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Include_Sent_Transfer_Created_60_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), branchId, _ => { }, send: true, createdAt: Now.AddDays(-60));
+
+        (await TransferIdsAsync(request)).ShouldContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Draft_Transfer()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(branchId, Guid.NewGuid(), _ => { }, send: false);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Of_Other_Branches()
+    {
+        var (_, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), Guid.NewGuid(), _ => { }, send: true);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Of_Other_Tenant()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), branchId, _ => { }, send: true, tenantId: Guid.NewGuid());
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    private DateTime Now => GetRequiredService<Volo.Abp.Timing.IClock>().Now;
+
+    private async Task<(Guid BranchId, DefinitionSyncRequestDto Request)> ArrangeTransferChannelAsync()
+    {
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        await EnableChannelAsync();
+        return (branchId, Request(boxId, credential));
+    }
+
+    /// <summary>Bulutta duran tek satırlı transfer.</summary>
+    private async Task<StockTransfer> InsertTransferAsync(Guid source, Guid destination, Action<StockTransfer> close,
+        bool send, DateTime? createdAt = null, Guid? tenantId = null)
+    {
+        var code = Guid.NewGuid().ToString("N")[..8];
+        using var tenant = GetRequiredService<Volo.Abp.MultiTenancy.ICurrentTenant>().Change(tenantId);
+        var definition = new IngredientDefinition(Guid.NewGuid(), $"Transfer {code}", $"TRF-{code}", UnitOfMeasure.Kilogram);
+        var transfer = new StockTransfer(Guid.NewGuid(), source, destination, $"TR-{code}");
+
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>().InsertAsync(definition, autoSave: true));
+
+        transfer.AddLines(new[] { (definition.Id, 3m, "kg") });
+        if (send)
+        {
+            transfer.Send(Guid.NewGuid(), Now, transfer.Lines.ToDictionary(x => x.IngredientDefinitionId, _ => 2m));
+        }
+
+        // Satır kimliği kaydedilince oluşur; teslim satır kimliğiyle yapıldığı için kapanış kayıttan sonradır.
+        using (AsCloudWrite())
+        {
+            await WithUnitOfWorkAsync(async () =>
+                await GetRequiredService<IRepository<StockTransfer, Guid>>().InsertAsync(transfer, autoSave: true));
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var repository = GetRequiredService<IRepository<StockTransfer, Guid>>();
+                var stored = await repository.GetAsync(transfer.Id);
+                close(stored);
+                if (createdAt.HasValue)
+                {
+                    Volo.Abp.ObjectHelper.TrySetProperty(stored, x => x.CreationTime, () => createdAt.Value);
+                }
+
+                await repository.UpdateAsync(stored, autoSave: true);
+            });
+        }
+
+        return transfer;
+    }
+
+    private async Task<Guid[]> TransferIdsAsync(DefinitionSyncRequestDto request)
+    {
+        var result = await _sync.GetDefinitionsAsync(request);
+        var section = Section(DefinitionSnapshotSerializer.Deserialize(result.Content), DefinitionSyncConsts.StockTransfersSection);
+        var content = JsonSerializer.Deserialize<BootstrapSectionContent>(section.Content, BootstrapJson.Options)!;
+
+        return content.Entities.TryGetValue(typeof(StockTransfer).FullName!, out var rows)
+            ? rows.Select(IdOf).ToArray()
+            : Array.Empty<Guid>();
+    }
+
     [Fact]
     public async Task Applied_Hash_Should_Enable_Unchanged_Shortcut()
     {

@@ -45,6 +45,24 @@ public class DefinitionChannelSections : ITransientDependency
                     && x.OrganizationUnitId == c.OrganizationUnitId
                     && x.Status == PurchaseOrderStatus.Sent
                     && !x.IsDeleted))
+            },
+
+            // Transferin iki yazarı var: gönderilmiş transfer hedef kutuya teslim ve iptal için, kapanmış
+            // transfer kaynak kutuya sonucu için iner. Taslak kaynağın çalışma belgesidir, inmez.
+            [DefinitionSyncConsts.StockTransfersSection] = new IBootstrapEntitySet[]
+            {
+                new BootstrapEntitySet<StockTransfer>((q, c) =>
+                {
+                    var closedSince = c.BaselineWatermark.AddDays(-DefinitionSyncConsts.ClosedTransferWindowDays);
+
+                    return q.Where(x =>
+                        x.TenantId == c.TenantId
+                        && (x.SourceOrganizationUnitId == c.OrganizationUnitId || x.DestinationOrganizationUnitId == c.OrganizationUnitId)
+                        && !x.IsDeleted
+                        && (x.Status == StockTransferStatus.Sent
+                            || (x.Status == StockTransferStatus.Received && x.ReceivedAt >= closedSince)
+                            || (x.Status == StockTransferStatus.Cancelled && x.CancelledAt >= closedSince)));
+                })
             }
         };
 

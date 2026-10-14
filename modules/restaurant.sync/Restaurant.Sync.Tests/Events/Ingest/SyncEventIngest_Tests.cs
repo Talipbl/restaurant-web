@@ -285,7 +285,7 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         var transferId = Guid.NewGuid();
         var transfer = StockTransfer(transferId, source, destination);
         var draft = await BodyAsync(transfer, source.TenantId);
-        transfer.Cancel();
+        transfer.Cancel(DateTime.Now);
         var cancelled = await BodyAsync(transfer, source.TenantId);
 
         // Kaynak taslağı, hedef iptali yazar; ikisi de kendi şubesinin akışında 1 numaralı olaydır.

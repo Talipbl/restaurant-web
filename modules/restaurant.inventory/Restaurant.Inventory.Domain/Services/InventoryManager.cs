@@ -891,6 +891,40 @@ namespace Restaurant.Inventory.Services
         }
 
         /// <summary>
+        /// İptal edilen transferin teslim alınmamış satırlarını kaynak şubenin stok kartına gönderim birim
+        /// maliyetiyle geri yazar ve stoğu değişen malzeme tanımlarını döner. Kaynak şubenin yazarı çağırır:
+        /// kutulu şubede kutu, diğer şubede bulut.
+        /// </summary>
+        public async Task<List<Guid>> RestoreCancelledTransferToSourceAsync(
+            StockTransfer transfer, string notes, bool overrideBranchFreeze)
+        {
+            var restoredDefinitionIds = new List<Guid>();
+
+            // Kaynak şube ambient şubeden farklı olabilir.
+            using (LazyServiceProvider.LazyGetRequiredService<IDataFilter>().Disable<IMultiOrganizationUnit>())
+            {
+                foreach (var line in transfer.Lines.Where(x => x.ReceivedQuantity is null))
+                {
+                    var sourceCard = await GetOrCreateIngredientAsync(line.IngredientDefinitionId, transfer.SourceOrganizationUnitId);
+
+                    await AddStockAsync(
+                        sourceCard.Id,
+                        line.SentQuantity,
+                        line.UnitCode,
+                        StockTransactionType.Transfer,
+                        unitCost: line.UnitCostAtSend,
+                        referenceNumber: transfer.TransferNumber,
+                        notes: notes,
+                        overrideBranchFreeze: overrideBranchFreeze);
+
+                    restoredDefinitionIds.Add(line.IngredientDefinitionId);
+                }
+            }
+
+            return restoredDefinitionIds.Distinct().ToList();
+        }
+
+        /// <summary>
         /// Ambient (o anki HTTP isteğinin) şubesi için stok kaydını getirir/oluşturur. Eğer ingredientDefinitionId ile eşleşen bir Ingredient yoksa, yeni bir Ingredient yaratır ve döner.
         /// </summary>
         public Task<Ingredient> GetOrCreateIngredientAsync(Guid ingredientDefinitionId)

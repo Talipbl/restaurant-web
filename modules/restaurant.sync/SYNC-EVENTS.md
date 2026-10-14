@@ -95,8 +95,10 @@ bulut komut almaz ve stok hareketi her işlemde aynı kuralla yakalanır. Komut 
   (`BootstrapImportScope`, `SyncProjectionScope`).
 - `BranchSeq`: olay şube sayacından (`SyncCommandSequenceGenerator`) sıra alır. Sayaç ilk kullanımda olay
   outbox'ındaki en büyük değerden başlar; yeniden başlatılan kutu sırayı oradan sürdürür.
-- Tanım kanalı yukarı akan bir tipi (satınalma siparişi) yazar; uygulayıcı (`DefinitionSnapshotApplier`)
-  bunu `SyncCaptureSuppressionScope` içinde yapar ve yakalayıcı kapsam açıkken olay yazmaz. Kapsam yalnız
+- Tanım kanalı yukarı akan iki tipi (satınalma siparişi, transfer) yazar; uygulayıcı (`DefinitionSnapshotApplier`)
+  bunu `SyncCaptureSuppressionScope` içinde yapar ve yakalayıcı kapsam açıkken olay yazmaz. Kaynak kutunun
+  iptalde geri yüklediği stok kutunun kendi hareketidir: kapsam kapandıktan sonra, şube adına yazma
+  yetkisiyle yazılır ve olay olarak buluta gider. Kapsam yalnız
   yakalamayı kapatır; `BootstrapImportScope` bu iş için kullanılmaz, çünkü yerel olay işleyicilerini ve şube
   işletim durumunu da etkiler. Öteki aşağı kanallar (katalog, kimlik, yapılandırma) yukarı akan tip yazmaz;
   bunlardan biri yazmaya başlarsa aynı kapsamı kullanmalıdır, yoksa her uygulama buluta kutunun işlemi gibi
@@ -224,12 +226,24 @@ hesaplamaz; bakiye eksiye düşse de hareket uygulanır; stok dondurma ve iş g�
   kaynak oluşturur: bulutta olmayan transferin teslim alınmış ya da iptal edilmiş durumu kalıcı ret alır
   (`EventAggregateNotCreatable`). Durum geri gitmez: teslim alınmış ya da iptal edilmiş transfere gelen eski
   durum uygulanmaz ama olay kabul edilir, kaynağın akışı durmaz. İptal edilmiş transfere kaynağın gönderimi
-  gelirse gönderimin stok çıkışları uygulanmış olur; bulut `TransferRestorePending` işareti açar.
-- **Transfer iptali:** kutu yalnız kendi şubesinin stoğunu yazar (`InventoryHostOptions.IsBranchBox`); hedef
-  kutu gönderilmiş transferi iptal edince kaynağın stoğunu geri yüklemez. Bulut iptali yansıtırken kaynak
-  şubenin kutusu yoksa stoğu gönderilen miktar ve gönderim maliyetiyle geri yükler (dondurma ve iş günü
-  kontrolü atlanır, geçiş kilidi ve sahiplik sorulur); kutusu varsa stoğa dokunmaz ve `TransferRestorePending`
-  işareti açar. Transferin kutulara inmesi REST-358'dir.
+  gelirse gönderimin stok çıkışları uygulanır; iptal kaynak kutuya inince kutu stoğu geri yükler.
+- **Transferin kutulara inmesi:** tanım kanalının transfer bölümü şubenin taraf olduğu gönderilmiş transferlerin
+  hepsini ve kapanışı son 30 gün içinde olan teslim alınmış ya da iptal edilmiş transferleri taşır
+  (`DefinitionSyncConsts.ClosedTransferWindowDays`); taslak inmez. Kapanış zamanı teslimde `ReceivedAt`,
+  iptalde `CancelledAt`'tir. Kutu eksik transferi ekler; satır kimliği kutuda yerel üretilir. Var olan transfere
+  yalnız karşı tarafın ileri durumunu yazar: kaynak kutu hedefin teslimini ve iptalini transferin kendi
+  metotlarıyla uygular, gönderim maliyeti ve kaynak partileri kutudaki değeriyle kalır. Hedef kutu var olan
+  transfere dokunmaz. Doğru akışta oluşamayan bir geçiş gelirse transfer atlanır ve uyarı yazılır; tur düşmez
+  (`BranchTransferChannelApplier`). 30 günden uzun bağlantısız kalan kutu o sürede kapanan transferi almaz ve
+  yeniden kurulur.
+- **Transfer iptali:** gönderilmiş transferin iptalinde kaynak şubenin stoğunu kaynağın yazarı geri yükler.
+  Kutu yalnız kendi şubesinin stoğunu yazar (`InventoryHostOptions.IsBranchBox`); hedef kutu iptal edince
+  kaynağın stoğunu geri yüklemez. Kaynak şubenin kutusu yoksa geri yüklemeyi bulut yapar: bulutun kendi
+  iptalinde ve hedef kutunun iptalini yansıtırken gönderilen miktarı gönderim maliyetiyle yazar (yansıtmada
+  dondurma ve iş günü kontrolü atlanır, geçiş kilidi ve sahiplik sorulur). Kaynak şubenin kutusu varsa bulut
+  kaynağın stoğuna dokunmaz ve işaret açmaz; iptal tanım kanalıyla kaynak kutuya iner ve kutu stoğu iş günü
+  kapalıyken ya da sayım sürerken de geri yükler. Kaynak şubede geçiş kilidi sürerken bulutta yapılan iptal
+  reddedilir. `TransferRestorePending` türü bu işten önce açılmış işaretler okunabilsin diye kalır.
 - Sayımın şubeyi dondurması kutuda kalır; bulut kutulu şubeyi dondurmaz. Sayımın teorik miktarı, üretimin
   bileşen maliyeti ve belgelerin tutarları kutudan geldiği gibi yazılır.
 
