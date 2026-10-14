@@ -1,6 +1,7 @@
 # Spec 0014 — Replay altyapısı ve domain'deki replay dalları kaldırılır
 
-- Status: In progress
+- Status: Shipped
+  <!-- 2026-10-14'te Talip'in kararıyla kapatıldı. İnceleme 1 tur: 2 gerçek (plan izlenebilirliği, AC-8 test notu) düzeltildi, 2 bilgi/kalıntı B39 ve B40'ta. VERIFY açıkları kabul edilerek kapatıldı: AC-11a SQL Server uygulaması, AC-11b test adı, AC-8 ayırt edicilik. Triyaj plan 0014'te. -->
 - Approved by / on: Talip, 2026-10-14 (dört karar: K1 komut yolunun tabloları tek migration ile kalkar · K2 heartbeat'teki `DeadLetteredSyncCommandCount` alanı kalır, 0 gönderilir · K3 protokol sürümü yükselmez · K4 adlandırma kalıntıları kapsam dışı, bekleyen listeye. Öz-eleştiri önerileri 1–4 kabul edildi: cihaz kuyruğu için yeni kriter yok; AC-3, AC-8, AC-5b kalır)
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
@@ -132,8 +133,8 @@ Spec 0008–0013'teki terimler (olay, eski yol, yeni yol, gönderim sırası) ay
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (R6a dört alana genişletildi) |
+| Fix rounds | 1 (inceleme) |
+| Review findings: real / noise | 2 / 0 (2 bekleyen listeye: B39, B40) |
+| Regressions introduced | 0 bilinen |
+| Bugs escaped to production | — (sistem production'da değil) |
