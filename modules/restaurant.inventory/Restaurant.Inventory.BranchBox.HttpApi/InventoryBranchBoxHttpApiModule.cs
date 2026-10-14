@@ -18,7 +18,7 @@ namespace Restaurant.Inventory;
 /// </para>
 ///
 /// <para>
-/// Operasyonel yazmalar <c>[SyncCommand]</c> taşır ve aynı transaction'da outbox'a alınır.
+/// Operasyonel yazmaların sonucu aynı transaction'da olay olarak outbox'a alınır.
 /// Hammadde, tedarikçi, satınalma, alerjen ve ayar yönetimi bulut otoritesindedir.
 /// <b>Bu projeye controller eklemek, o uç noktayı ŞUBE LAN'INA AÇMAK demektir.</b>
 /// </para>

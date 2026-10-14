@@ -280,17 +280,12 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
         await OnShopAsync(shop, async () => cancelled = await orders.CreateAsync(new CreateOrderDto { ServiceType = 2, SalesChannel = 1 }));
         await OnShopAsync(shop, async () => cancelled = await orders.CancelAsync(cancelled.Id, new CancelOrderDto()));
 
-        (await CommandsAsync(shop)).ShouldBeEmpty();
         (await EventsOfAsync(shop, SyncEventTypes.Order)).Select(x => x.StreamId).Distinct().Count().ShouldBe(2);
     }
 
     [Fact]
     public void Should_Leave_No_Command_Mark_On_Order_Service_Operations()
     {
-        typeof(OrderAppService).GetMethods()
-            .Where(x => x.GetCustomAttribute<SyncCommandAttribute>(inherit: true) != null)
-            .Select(x => x.Name)
-            .ShouldBeEmpty();
         typeof(OrderAppService).GetMethods()
             .Count(x => x.GetCustomAttribute<BranchOperationAttribute>(inherit: true) != null)
             .ShouldBe(16);
@@ -372,6 +367,28 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
             .ShouldBe(new[] { shop.CardId, shop.SecondCardId!.Value }.OrderBy(x => x));
     }
 
+    // Aynı iş biriminde art arda çalışan şube işlemlerinin her birinin stok hareketi olay olur.
+    [Fact]
+    public async Task Should_Capture_Stock_Transaction_For_Every_Branch_Operation_In_One_Unit_Of_Work()
+    {
+        var shop = await ArrangeShopAsync();
+        var first = await OpenWithLineAsync(shop);
+        var second = await OpenWithLineAsync(shop);
+        var orders = shop.Get<IOrderAppService>();
+
+        await OnShopAsync(shop, async () =>
+        {
+            await orders.FireLinesAsync(first.Id, new OrderLineIdsDto { LineIds = { first.Lines.Single().Id } });
+            await orders.FireLinesAsync(second.Id, new OrderLineIdsDto { LineIds = { second.Lines.Single().Id } });
+        });
+
+        var transactions = await AllStockTransactionsAsync(shop);
+        transactions.Count(x => x.Type == StockTransactionType.Sale).ShouldBe(2);
+        var sales = await StockEventsAsync(shop, StockTransactionType.Sale);
+        sales.Select(x => x.Values["Id"].GetGuid()).OrderBy(x => x)
+            .ShouldBe(transactions.Where(x => x.Type == StockTransactionType.Sale).Select(x => x.Id).OrderBy(x => x));
+    }
+
     /* AC-5a, AC-5b */
 
     [Fact]
@@ -423,20 +440,13 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
 
         await RunCashDayAsync(shop);
 
-        (await CommandsAsync(shop)).ShouldBeEmpty();
+        (await EventsOfAsync(shop)).Select(x => x.EventType).Distinct().OrderBy(x => x, StringComparer.Ordinal)
+            .ShouldBe(new[] { SyncEventTypes.BusinessDay, SyncEventTypes.CashMovement, SyncEventTypes.CashSession });
     }
 
     [Fact]
     public void Should_Leave_No_Command_Mark_On_Cash_And_Business_Day_Operations()
     {
-        foreach (var type in new[] { typeof(CashSessionAppService), typeof(BusinessDayAppService) })
-        {
-            type.GetMethods()
-                .Where(x => x.GetCustomAttribute<SyncCommandAttribute>(inherit: true) != null)
-                .Select(x => x.Name)
-                .ShouldBeEmpty();
-        }
-
         typeof(CashSessionAppService).GetMethods()
             .Count(x => x.GetCustomAttribute<BranchOperationAttribute>(inherit: true) != null)
             .ShouldBe(3);
@@ -645,10 +655,6 @@ public class SyncEventCapture_Tests : SyncIntegrationTestBase
         await OnShopAsync(shop, () => sessions.CloseAsync(session.Id, new CloseCashSessionDto { CountedCash = 90m }));
         await OnShopAsync(shop, () => days.CloseAsync());
     }
-
-    private static Task<List<SyncCommand>> CommandsAsync(BoxShop shop) => shop.ReadAsync(async () =>
-        (await shop.Get<IRepository<SyncCommand, Guid>>().GetQueryableAsync())
-            .Where(x => x.OrganizationUnitId == shop.BranchId).OrderBy(x => x.Seq).ToList());
 
     private Task<List<SyncEventOutbox>> EventsOfAsync(BoxShop shop, string? eventType = null) => shop.ReadAsync(async () =>
         (await GetRequiredService<IRepository<SyncEventOutbox, Guid>>().GetQueryableAsync())

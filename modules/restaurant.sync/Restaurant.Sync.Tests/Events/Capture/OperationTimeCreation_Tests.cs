@@ -4,14 +4,13 @@ using Shouldly;
 using Volo.Abp.Auditing;
 using Xunit;
 
-namespace Restaurant.Sync.Tests.Replay;
+namespace Restaurant.Sync.Tests.Events.Capture;
 
 /// <summary>
-/// Komut sonucu <c>creationTime</c> taşır ve bulut replay'i onu tick eşitliğiyle karşılaştırır.
-/// Oluşturma zamanı "kaydın eklendiği an" olursa alt kayıt oluşturan her komut (CreateGoodsReceipt)
-/// kalıcı ResultMismatch alır; iki taraf da operasyon zamanını yazmalı.
+/// Şube işleminde oluşturma zamanı işlemin zamanıdır, kaydın eklendiği an değildir: olay gövdesi
+/// oluşturma zamanını taşır ve bulut kaydı bu zamanla yazar.
 /// </summary>
-public class ReplayCreationTime_Tests : SyncIntegrationTestBase
+public class OperationTimeCreation_Tests : SyncIntegrationTestBase
 {
     [Fact]
     public void Senkron_komutu_kapsaminda_olusturma_zamani_operasyon_zamani_olmali()
@@ -19,7 +18,7 @@ public class ReplayCreationTime_Tests : SyncIntegrationTestBase
         var operationTime = new DateTime(2026, 9, 26, 13, 38, 21, DateTimeKind.Local).AddTicks(7079034);
         var entity = new CreationTimeProbe();
 
-        using (ReplayContext.CaptureTime(operationTime))
+        using (OperationTime.Capture(operationTime))
         {
             GetRequiredService<IAuditPropertySetter>().SetCreationProperties(entity);
         }

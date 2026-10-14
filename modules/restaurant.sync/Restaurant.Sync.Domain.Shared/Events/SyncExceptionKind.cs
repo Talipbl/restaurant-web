@@ -1,14 +1,11 @@
 namespace Restaurant.Sync.Events;
 
 /// <summary>
-/// Senkron hata kaydının türü. Komut yolunun reddi ile olay yolunun mutabakat işaretleri aynı kayıtta
-/// tutulur; mutabakat ekranı tek kaynaktan okur.
+/// Olay yolunun senkron hata kaydının türü; mutabakat ekranı tek kaynaktan okur. Değerler veritabanında
+/// sayı olarak saklanır; bir değer silinince numarası yeniden kullanılmaz.
 /// </summary>
 public enum SyncExceptionKind
 {
-    /// <summary>Komut yolunda replay reddi.</summary>
-    CommandRejection = 0,
-
     /// <summary>Olayda boş olamayan ve varsayılanı olmayan bir alan eksik; akış bekletildi.</summary>
     FieldMissing = 1,
 

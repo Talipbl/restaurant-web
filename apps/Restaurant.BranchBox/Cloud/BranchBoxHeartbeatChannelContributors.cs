@@ -5,7 +5,6 @@ using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.BranchCommands;
 using Restaurant.Sync.Events;
 using Restaurant.Sync;
-using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Runtime;
 using System.Globalization;
 using Volo.Abp.MultiTenancy;
@@ -204,31 +203,22 @@ public sealed class DefinitionsChannelContributor : IBranchBoxHeartbeatChannelCo
 }
 
 /// <summary>
-/// Stok komutları İKİ yönlü tek kanal olarak raporlanır: kutudan buluta outbox ve buluttan
-/// kutuya envanter komutu inbox'ı. Operatörün sorusu "şubenin stok hareketleri akıyor mu"dur;
-/// yönü ayrı ayrı sormak ekranı ikiye bölerdi. Kendiliğinden düzelmeyen iş (outbox dead-letter
-/// + inbox elle müdahale) dead-letter olarak toplanır.
-///
-/// <para>
-/// Kutudan buluta giden olay outbox'ı da bu kanalda sayılır: aynı yön, aynı soru. Kalıcı retle
-/// durmuş olay akışı dead-letter'a eklenir. Olay hattı kapalıyken olay outbox'ı boştur ve kanal
-/// değişmez.
-/// </para>
+/// Stok hareketleri İKİ yönlü tek kanal olarak raporlanır: kutudan buluta olay outbox'ı ve buluttan
+/// kutuya şube komutu inbox'ı. Operatörün sorusu "şubenin stok hareketleri akıyor mu"dur;
+/// yönü ayrı ayrı sormak ekranı ikiye bölerdi. Kendiliğinden düzelmeyen iş (kalıcı retle durmuş
+/// olay akışı + inbox elle müdahale) dead-letter olarak toplanır.
 /// </summary>
 public sealed class StockCommandsChannelContributor : IBranchBoxHeartbeatChannelContributor
 {
-    private readonly ISyncCommandMetricsProvider _outboxMetrics;
     private readonly ISyncEventMetricsProvider _eventMetrics;
     private readonly IBranchCommandInboxMetricsProvider _inboxMetrics;
     private readonly DownstreamChannelStatus _channelStatus;
 
     public StockCommandsChannelContributor(
-        ISyncCommandMetricsProvider outboxMetrics,
         ISyncEventMetricsProvider eventMetrics,
         IBranchCommandInboxMetricsProvider inboxMetrics,
         DownstreamChannelStatus channelStatus)
     {
-        _outboxMetrics = outboxMetrics;
         _eventMetrics = eventMetrics;
         _inboxMetrics = inboxMetrics;
         _channelStatus = channelStatus;
@@ -238,10 +228,9 @@ public sealed class StockCommandsChannelContributor : IBranchBoxHeartbeatChannel
 
     public async Task<BranchBoxChannelReport?> CollectAsync(CancellationToken cancellationToken)
     {
-        var outbox = await _outboxMetrics.GetAsync(cancellationToken);
         var events = await _eventMetrics.GetAsync(cancellationToken);
         var inbox = await _inboxMetrics.GetAsync(cancellationToken);
-        var outboxError = outbox.LastError ?? events.LastError;
+        var outboxError = events.LastError;
 
         // Kutu merkez komutlarını hiç çekemiyorsa, işlenen tek tek komutların hatasından önce bu söylenir.
         var errorCode = _channelStatus.Get(Channel).IsBoxOutdated
@@ -253,10 +242,10 @@ public sealed class StockCommandsChannelContributor : IBranchBoxHeartbeatChannel
         {
             Channel = Channel,
             CapabilityVersion = BranchBoxChannelCapability.Current,
-            LastSuccessAt = Max(Max(outbox.LastSuccessAt, events.LastSuccessAt), inbox.LastCompletedAt),
-            PendingCount = outbox.PendingCount + events.PendingCount + inbox.PendingCount,
-            OldestPendingAgeSeconds = Max(Max(outbox.OldestPendingAgeSeconds, events.OldestPendingAgeSeconds), inbox.OldestPendingAgeSeconds),
-            DeadLetterCount = outbox.DeadLetteredCount + events.RejectedStreamCount + inbox.ManualInterventionCount,
+            LastSuccessAt = Max(events.LastSuccessAt, inbox.LastCompletedAt),
+            PendingCount = events.PendingCount + inbox.PendingCount,
+            OldestPendingAgeSeconds = Max(events.OldestPendingAgeSeconds, inbox.OldestPendingAgeSeconds),
+            DeadLetterCount = events.RejectedStreamCount + inbox.ManualInterventionCount,
             ErrorCode = errorCode,
             ErrorSummary = outboxError
         };

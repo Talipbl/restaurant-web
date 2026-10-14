@@ -8,13 +8,8 @@ using Volo.Abp.Users;
 namespace Restaurant.Shared.Sync;
 
 /// <summary>
-/// Şube işlemi ya da senkron komutu kapsamında oluşturulan kayıtların <c>CreationTime</c>'ını işlem zamanına bağlar.
-///
-/// Kutu komut sonucunu (<c>creationTime</c> dâhil) payload'a dondurur, bulut replay'de aynı sonucu
-/// üretmek zorundadır. Oluşturma zamanı her iki tarafta "kaydın eklendiği an" olursa değerler asla
-/// tutmaz ve alt kayıt oluşturan her komut (ör. <c>CreateGoodsReceipt</c>) kalıcı
-/// <c>ReplayResultMismatch</c> alır. Kutuda yakalanan zaman, bulutta zarfın <c>OccurredAt</c>'i
-/// aynı değer olduğundan iki taraf da aynı zamanı yazar.
+/// Şube işlemi kapsamında oluşturulan kayıtların <c>CreationTime</c>'ını işlem zamanına bağlar: kutu
+/// saati ABP saatinden ayrılabilir ve olay gövdesi oluşturma zamanını buluta taşır.
 ///
 /// <para>
 /// Yukarı kanal projeksiyonunda (<see cref="SyncProjectionScope"/>) yansıtılan aggregate'in hiçbir denetim alanına dokunmaz:

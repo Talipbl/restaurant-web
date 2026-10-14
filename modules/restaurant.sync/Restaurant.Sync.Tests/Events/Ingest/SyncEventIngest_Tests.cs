@@ -488,7 +488,6 @@ public class SyncEventIngest_Tests : SyncEventIngestTestBase
         await Ingest.SubmitAsync(input);
 
         var flag = (await FlagsAsync(box.TenantId, AggregateId(input))).Single();
-        flag.InboxId.ShouldBeNull();
         flag.EventInboxId.ShouldNotBeNull();
         flag.OrganizationUnitId.ShouldBe(box.BranchId);
         flag.Resolved.ShouldBeFalse();

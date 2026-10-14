@@ -60,8 +60,8 @@ namespace Restaurant.Shared.Controllers
         }
 
         // İş günü AYARININ güncellenmesi kutuda yayınlanmaz: ayar bulutta yönetilir ve kutuya
-        // yapılandırma kanalıyla iner. Kutuda yazılsaydı buluta gitmez (bu ucun [SyncCommand]'i
-        // yok) ve bir sonraki yapılandırma aynasında ezilirdi. Fiil BusinessDayAdminController'dadır;
+        // yapılandırma kanalıyla iner. Kutuda yazılsaydı olay olarak yakalanmaz, buluta gitmez ve
+        // bir sonraki yapılandırma aynasında ezilirdi. Fiil BusinessDayAdminController'dadır;
         // GET burada kalır, çünkü kutu gün başlangıç saatini bilmek zorundadır.
     }
 }

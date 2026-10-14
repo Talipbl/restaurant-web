@@ -18,7 +18,6 @@ namespace Restaurant.BranchBox.Controllers;
 [Route("api/branchbox/status")]
 public class BranchBoxStatusController : AbpControllerBase
 {
-    private readonly ISyncCommandMetricsProvider _syncCommandMetricsProvider;
     private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
     private readonly IConfigurationFreshnessProvider _configurationFreshnessProvider;
     private readonly IDefinitionFreshnessProvider _definitionFreshnessProvider;
@@ -27,7 +26,6 @@ public class BranchBoxStatusController : AbpControllerBase
     private readonly IBootstrapProgressProvider _bootstrapProgressProvider;
 
     public BranchBoxStatusController(
-        ISyncCommandMetricsProvider syncCommandMetricsProvider,
         ICatalogFreshnessProvider catalogFreshnessProvider,
         IConfigurationFreshnessProvider configurationFreshnessProvider,
         IDefinitionFreshnessProvider definitionFreshnessProvider,
@@ -35,7 +33,6 @@ public class BranchBoxStatusController : AbpControllerBase
         IBranchBoxIdentityStore identityStore,
         IBootstrapProgressProvider bootstrapProgressProvider)
     {
-        _syncCommandMetricsProvider = syncCommandMetricsProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
         _configurationFreshnessProvider = configurationFreshnessProvider;
         _definitionFreshnessProvider = definitionFreshnessProvider;
@@ -45,21 +42,19 @@ public class BranchBoxStatusController : AbpControllerBase
     }
 
     /// <summary>
-    /// Kutu outbox kuyruğu, katalog tazeliği ve yerel saat durumunu döner.
+    /// Katalog, yapılandırma ve tanım tazeliğini, yerel saati ve başlangıç aktarımını döner.
     /// </summary>
     [HttpGet]
     [AllowAnonymous]
     public async Task<BranchBoxStatusDto> GetStatusAsync(CancellationToken cancellationToken = default)
     {
-        var commandMetrics = await _syncCommandMetricsProvider.GetAsync(cancellationToken);
         var catalog = await _catalogFreshnessProvider.GetAsync();
         var configuration = await _configurationFreshnessProvider.GetAsync();
         var definition = await _definitionFreshnessProvider.GetAsync();
         var clockSnapshot = _clock.GetSnapshot();
         var identity = await _identityStore.ReadAsync(cancellationToken);
 
-        var hasSyncError = !string.IsNullOrWhiteSpace(commandMetrics.LastError)
-            || catalog.ConsecutiveFailureCount > 0
+        var hasSyncError = catalog.ConsecutiveFailureCount > 0
             || !string.IsNullOrWhiteSpace(catalog.LastError)
             || configuration.ConsecutiveFailureCount > 0
             || !string.IsNullOrWhiteSpace(configuration.LastError)
@@ -75,10 +70,11 @@ public class BranchBoxStatusController : AbpControllerBase
         return new BranchBoxStatusDto
         {
             IsCloudConnected = isCloudConnected,
-            PendingCommandCount = Math.Max(0, commandMetrics.PendingCount),
-            OldestPendingCommandAgeSeconds = commandMetrics.OldestPendingAgeSeconds,
-            DeadLetteredCommandCount = Math.Max(0, commandMetrics.DeadLetteredCount),
-            LastCommandSyncSuccessAt = commandMetrics.LastSuccessAt,
+            // Kutu buluta komut göndermez; alanlar SPA sözleşmesi değişmesin diye sabit döner.
+            PendingCommandCount = 0,
+            OldestPendingCommandAgeSeconds = null,
+            DeadLetteredCommandCount = 0,
+            LastCommandSyncSuccessAt = null,
             CatalogVersion = catalog.CatalogVersion,
             CatalogAgeSeconds = catalogAgeSeconds,
             IsCatalogStale = catalog.IsStale,
@@ -92,8 +88,7 @@ public class BranchBoxStatusController : AbpControllerBase
             DefinitionLastSuccessAt = definition.LastSuccessAt,
             IsDefinitionStale = definition.IsStale,
             BoxTime = clockSnapshot.BoxTime,
-            LastError = commandMetrics.LastError
-                ?? catalog.LastError
+            LastError = catalog.LastError
                 ?? configuration.LastError
                 ?? definition.LastError,
             ActivationPending = identity == null || identity.ActivationPending,
@@ -107,16 +102,16 @@ public class BranchBoxStatusDto
     /// <summary>Bulut ile son iletişim denemelerinin başarılı olup olmadığı.</summary>
     public bool IsCloudConnected { get; set; }
 
-    /// <summary>Buluta henüz iletilmemiş outbox komut sayısı.</summary>
+    /// <summary>Her zaman 0: kutu buluta komut göndermez.</summary>
     public int PendingCommandCount { get; set; }
 
-    /// <summary>En eski bekleyen komutun saniye cinsinden yaşı.</summary>
+    /// <summary>Her zaman boş: kutu buluta komut göndermez.</summary>
     public long? OldestPendingCommandAgeSeconds { get; set; }
 
-    /// <summary>Hata limitini aşıp dead-letter'a düşen komut sayısı.</summary>
+    /// <summary>Her zaman 0: kutu buluta komut göndermez.</summary>
     public int DeadLetteredCommandCount { get; set; }
 
-    /// <summary>Son başarılı komut senkronu zamanı.</summary>
+    /// <summary>Her zaman boş: kutu buluta komut göndermez.</summary>
     public DateTime? LastCommandSyncSuccessAt { get; set; }
 
     /// <summary>Kutudaki aktif katalog versiyonu damgası.</summary>

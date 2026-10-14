@@ -228,10 +228,8 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
 
                 closed.Status.ShouldBe((int)OrderStatus.Closed);
 
-                // Gerçek BranchBox kompozisyonunda sipariş işlemleri komut yazmaz; sipariş ve ödeme aynı
-                // iş biriminde olay outbox'ına yazılır ve şubenin ortak gönderim sırasından numara alır.
-                var syncRepository = scope.ServiceProvider.GetRequiredService<IRepository<SyncCommand, Guid>>();
-                (await syncRepository.GetListAsync(x => x.AggregateId == order.Id)).ShouldBeEmpty();
+                // Gerçek BranchBox kompozisyonunda sipariş ve ödeme aynı iş biriminde olay outbox'ına
+                // yazılır ve şubenin gönderim sırasından numara alır.
                 var eventRepository = scope.ServiceProvider.GetRequiredService<IRepository<SyncEventOutbox, Guid>>();
                 var events = (await eventRepository.GetListAsync(x => x.OrganizationUnitId == branchId))
                     .OrderBy(x => x.BranchSeq).ToList();

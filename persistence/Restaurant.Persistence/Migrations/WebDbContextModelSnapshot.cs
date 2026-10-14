@@ -6983,220 +6983,6 @@ namespace Restaurant.Persistence.Migrations
                     b.ToTable("Sync_ChangeOutboxes", (string)null);
                 });
 
-            modelBuilder.Entity("Restaurant.Sync.Entities.SyncCommand", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ActorUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("AggregateId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AggregateType")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<DateTime?>("CatalogVersion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CausationCommandId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("CommandName")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ConcurrencyStamp")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)")
-                        .HasColumnName("ConcurrencyStamp");
-
-                    b.Property<DateTime>("CreationTime")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("CreationTime");
-
-                    b.Property<Guid?>("CreatorId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("CreatorId");
-
-                    b.Property<Guid?>("DeleterId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("DeleterId");
-
-                    b.Property<DateTime?>("DeletionTime")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("DeletionTime");
-
-                    b.Property<string>("ExtraProperties")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("ExtraProperties");
-
-                    b.Property<bool>("IsDeleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false)
-                        .HasColumnName("IsDeleted");
-
-                    b.Property<DateTime?>("LastAttemptAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("LastError")
-                        .HasMaxLength(2048)
-                        .HasColumnType("nvarchar(2048)");
-
-                    b.Property<DateTime?>("LastModificationTime")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("LastModificationTime");
-
-                    b.Property<Guid?>("LastModifierId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("LastModifierId");
-
-                    b.Property<DateTime?>("LeaseExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("LeaseOwner")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<DateTime?>("NextAttemptAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("OccurredAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("OrganizationUnitId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("PayloadJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("PayloadVersion")
-                        .HasColumnType("int");
-
-                    b.Property<int>("RetryCount")
-                        .HasColumnType("int");
-
-                    b.Property<long>("Seq")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<Guid?>("TenantId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("TenantId");
-
-                    b.Property<Guid?>("TerminalId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CausationCommandId");
-
-                    b.HasIndex("TenantId", "OrganizationUnitId", "Seq")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Seq")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "OrganizationUnitId", "Status", "Seq")
-                        .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Status_Seq");
-
-                    b.ToTable("Sync_Commands", (string)null);
-                });
-
-            modelBuilder.Entity("Restaurant.Sync.Entities.SyncCommandInbox", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("AggregateId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("Applied")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid>("BoxId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CloudReceivedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("CommandId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ConcurrencyStamp")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)")
-                        .HasColumnName("ConcurrencyStamp");
-
-                    b.Property<string>("EnvelopeHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<string>("EnvelopeJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ErrorCode")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("ExtraProperties")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("ExtraProperties");
-
-                    b.Property<DateTime>("FirstAttemptAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("LastAttemptAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("OrganizationUnitId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("PayloadJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ResultJson")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<long>("Seq")
-                        .HasColumnType("bigint");
-
-                    b.Property<Guid?>("TenantId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("TenantId");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TenantId", "CommandId")
-                        .IsUnique();
-
-                    b.HasIndex("TenantId", "OrganizationUnitId", "Seq")
-                        .IsUnique();
-
-                    b.HasIndex("TenantId", "OrganizationUnitId", "AggregateId", "Seq");
-
-                    b.ToTable("Sync_CommandInboxes", (string)null);
-                });
-
             modelBuilder.Entity("Restaurant.Sync.Entities.SyncEventInbox", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7397,9 +7183,6 @@ namespace Restaurant.Persistence.Migrations
                     b.Property<DateTime>("FirstAttemptAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid?>("InboxId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Kind")
                         .HasColumnType("int");
 
@@ -7417,10 +7200,6 @@ namespace Restaurant.Persistence.Migrations
                         .HasColumnName("TenantId");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("InboxId")
-                        .IsUnique()
-                        .HasFilter("[InboxId] IS NOT NULL");
 
                     b.HasIndex("EventInboxId", "Kind")
                         .IsUnique()
@@ -10812,11 +10591,6 @@ namespace Restaurant.Persistence.Migrations
                     b.HasOne("Restaurant.Sync.Entities.SyncEventInbox", null)
                         .WithMany()
                         .HasForeignKey("EventInboxId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Restaurant.Sync.Entities.SyncCommandInbox", null)
-                        .WithMany()
-                        .HasForeignKey("InboxId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

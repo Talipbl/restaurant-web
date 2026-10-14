@@ -43,7 +43,7 @@ Rehberde sık geçen kelimeler:
 | **Host** | Platformu işleten taraf, yani biz. Kiracıların üstündeki yönetim seviyesi. |
 | **Senkron** | Kutu ile bulut arasında veri alışverişi. |
 | **Outbox** | "Gönderilecekler kutusu". Kutuda yapılan işlem önce yerel bir tabloya yazılır, sonra buluta gönderilir. |
-| **Replay** | Bulutun, kutudan gelen işlemi kendi veritabanında aynen yeniden çalıştırması. |
+| **Olay** | Kutuda değişen bir kaydın (sipariş, ödeme, kasa, iş günü, stok belgesi) kayıttan sonraki hâli. Kutu olayı buluta gönderir, bulut kaydı aynen yazar (yansıtma). |
 | **Snapshot / ayna** | Bir veri kümesinin tam kopyası. Kutu kendi kopyasını buna eşitler. |
 | **Delta** | Yalnız değişen kayıtlar. |
 | **Heartbeat** | Kutunun buluta düzenli "yaşıyorum" mesajı. İçinde sağlık bilgisi de taşır. |
@@ -265,7 +265,7 @@ Kutu çalışırken aşağıdaki döngüler sürekli döner. Aralıklar örnek a
 | Worker | Görevi | Aralık |
 | --- | --- | --- |
 | [`BranchBoxCloudWorker`](apps/Restaurant.BranchBox/Cloud/BranchBoxCloudWorker.cs) | Enrollment ve heartbeat. Bulut saatini alır, aktivasyon durumunu öğrenir. | 1 dk |
-| [`SyncCommandWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandWorker.cs) | Kutuda yapılan satış ve stok işlemlerini buluta gönderir. | 5 sn |
+| [`SyncEventWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventWorker.cs) | Kutuda yapılan satış, kasa ve stok işlemlerinin olaylarını buluta gönderir. | 5 sn |
 | [`CatalogSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncWorker.cs) | Ürün, fiyat, menü, kampanya kataloğunu çeker. | 5 dk |
 | [`IdentitySyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/IdentitySyncWorker.cs) | Kullanıcı, rol, yetki ve PIN'leri çeker. | 30 sn |
 | [`ConfigurationSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/ConfigurationSyncWorker.cs) | Kiracı ayarlarını ve özellik değerlerini çeker. | 2 dk |
@@ -420,8 +420,9 @@ Muaf olmasaydı arayüz giriş yapmak için gereken bilgiyi alamaz ve sonsuz dö
 bulut portalından doğrudan yazılamaz.
 
 - Kontrol: [`BranchOperationStateManager.EnsureBranchWritesAllowedAsync`](modules/restaurant.shared/Restaurant.Shared.Domain/Organizations/BranchOperationStateManager.cs#L38).
-- Kural yalnız **bulut adına** yapılan yazmalara uygulanır. Kutunun kendi yazmaları ve
-  bulutta yeniden oynatılan kutu işlemleri (replay) şube adına yürür ve geçer.
+- Kural yalnız **bulut adına** yapılan yazmalara uygulanır. Kutunun kendi yazmaları şube adına
+  yürür ve geçer. Bulut kutudan gelen olayı domain'den geçmeden yansıtır (8.3); sahiplik kuralı
+  yansıtmanın kendisindedir.
 - Bu ayrımı [`WriteAuthorityContext`](modules/restaurant.shared/Restaurant.Shared.Domain/Authority/WriteAuthorityContext.cs)
   taşır. Kutuda 5.2'deki ara katman bunu her istekte `Branch` olarak ayarlar.
 
@@ -828,7 +829,7 @@ uygulama dosyalarını siler; veri, kimlik, ayar, yedek ve loglar kalır.
 
 | Kanal | Yön | Uç nokta | Model | Kutu tarafı | Bulut tarafı |
 | --- | --- | --- | --- | --- | --- |
-| Satış ve stok işlemleri | Kutu → Bulut | `api/sync/commands` | Outbox + replay | [`SyncCommandDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandDispatchService.cs) | [`SyncCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncCommandAppService.cs) |
+| Satış, kasa ve stok işlemleri | Kutu → Bulut | `api/sync/events` | Olay outbox'ı + yansıtma | [`SyncEventDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventDispatchService.cs) | [`SyncEventAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncEventAppService.cs) |
 | Katalog | Bulut → Kutu | `api/sync/catalog` | Delta / change-feed | [`CatalogSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncService.cs) | [`CatalogSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/CatalogSyncAppService.cs) |
 | Kimlik | Bulut → Kutu | `api/sync/identity` | Kullanıcı delta + yetki tam ayna | [`IdentitySyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/IdentitySyncService.cs) | [`IdentitySyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/IdentitySyncAppService.cs) |
 | Yapılandırma | Bulut → Kutu | `api/sync/configuration` | Tam ayna + özet | [`ConfigurationSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/ConfigurationSyncService.cs) | [`ConfigurationSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/ConfigurationSyncAppService.cs) |
@@ -843,100 +844,60 @@ Her kanalın kutu tarafında aynı üçlü vardır: bir **Worker** (zamanlayıc�
 (tek turun işi: `RunOnceAsync`) ve bir **Http…Client** (HTTP çağrısı). Gelen veriyi yerel
 veritabanına yazan sınıflar `*SnapshotApplier` adını taşır.
 
-### 8.3 Satışın buluta gidişi (outbox → replay)
+### 8.3 Satışın buluta gidişi (olay outbox'ı → yansıtma)
 
-En önemli akış budur. Kutuda satılan her şey buluta ulaşmalı ve bulut aynı sonucu üretmelidir.
+En önemli akış budur. Kutuda satılan her şey buluta ulaşmalı ve bulutta kutudaki hâliyle durmalıdır.
+Ayrıntılı kurallar: [SYNC-EVENTS.md](modules/restaurant.sync/SYNC-EVENTS.md).
 
 ```text
 KUTU                                                          BULUT
 Terminal: "sipariş aç"
   │
   ▼
-OrderAppService.CreateAsync   [SyncCommand("CreateOrder", ...)]
-  │  1. SyncCommandInterceptor metodu sarar
+OrderAppService.CreateAsync   [BranchOperation]
+  │  1. BranchOperationTimeInterceptor işlem zamanını kutu saatinden kurar
   │  2. Sipariş yerel DB'ye yazılır
-  │  3. SyncCommandRecorder aynı işlemde SyncCommand satırı yazar
-  │     (şube başına artan sıra no: Seq)
+  │  3. SyncEventCaptureInterceptor kayıttan önce siparişin son hâlini
+  │     olay olarak yazar (akış sırası + şube sırası)
   ▼
-Yerel DB: Orders + SyncCommands  (ikisi AYNI transaction'da)
+Yerel DB: Orders + Sync_EventOutboxes  (ikisi AYNI transaction'da)
   │
-  │  SyncCommandWorker (5 sn'de bir)
+  │  SyncEventWorker (5 sn'de bir)
   ▼
-SyncCommandDispatchService.RunOnceAsync
-  │  en küçük bekleyen Seq'i kiralar ──── POST api/sync/commands ────▶ SyncCommandAppService.SubmitAsync
+SyncEventDispatchService.RunOnceAsync
+  │  her akışın en eski olayını gönderir ──── POST api/sync/events ────▶ SyncEventAppService.SubmitAsync
   │                                                                      │ 1. Kutu sırrını doğrula
   │                                                                      │ 2. Kiracı/şubeyi kutu kaydından al
-  │                                                                      │ 3. Payload hash'ini kontrol et
-  │                                                                      │ 4. SyncReplayRegistry'den komutu bul
-  │                                                                      │ 5. Aynı AppService metodunu çalıştır
-  │                                                                      │ 6. Sonucu karşılaştır
-  │                                                                      │ 7. SyncCommandInbox'a yaz (tekrarı önler)
+  │                                                                      │ 3. Zarfı ve gövdeyi oku (sürüm, eksik alan)
+  │                                                                      │ 4. Gelen kutusuna yaz (tekrarı önler)
+  │                                                                      │ 5. SyncEventProjector kaydı aynen yazar
   │  ◀──────────────────────────── kabul / geçici red / kalıcı red ──────┘
   ▼
-Kabul: satır tamamlandı, sıradaki gönderilir
-Geçici red: bekle, tekrar dene
-Kalıcı red: dead-letter; kuyruk görünür biçimde durur
+Kabul: olay gönderildi, akışın sıradaki olayı gider
+Geçici red: bekle, tekrar dene (15 sn'den 15 dk'ya)
+Kalıcı red: o akış durur, öteki akışlar gider; kanal sağlığında dead-letter sayılır
 ```
-
-**Hangi ret geçici?** Bulutun kendi hatası (beklenmeyen hata, veritabanı yazma hatası) ve bulutun
-tanımadığı komut adı ya da sürümü (kutu buluttan önce güncellendiyse) geçici rettir: kutu 15
-saniyeden başlayıp en çok 15 dakikaya çıkan aralıklarla yeniden dener; hata kalkınca komut
-uygulanır. Aynı komut 12 kez geçici ret alırsa kutu onu dead-letter'a alır ve 15 dakikada bir
-denemeye devam eder. İş kuralı retleri, yetki retleri ve çözülemeyen içerik kalıcıdır. Her ret
-bulutta senkron hata kaydı (`SyncException`) açar; deneme sayısı her retle artar, komut
-uygulanınca kayıt kendiliğinden kapanır. Kalıcı nitelikte olup iş kuralı olarak işaretlenmemiş
-bir hata (ör. komutun bağlı olduğu kaydın bulutta bulunmaması) bu yüzden düzelene kadar yeniden
-denenir: takılı şube senkron hata kaydından bulunur.
 
 Sınıflar:
 
-- **İşaretleme:** Buluta gitmesi gereken her AppService metodu `[SyncCommand]` özniteliği taşır
-  ([`SyncCommandAttribute`](modules/restaurant.shared/Restaurant.Shared.Domain.Shared/Sync/SyncCommandAttribute.cs)).
-  Bugün 34 metot işaretli: sipariş (16), kasa oturumu (3), iş günü (2) ve stok operasyonları (13).
-  Örnek: [`OrderAppService`](modules/restaurant.order/Restaurant.Order.Application/Services/OrderAppService.cs#L95).
-- **Yakalama:** [`SyncCommandInterceptor.InterceptAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandInterceptor.cs#L20)
-  metot çalıştıktan sonra [`SyncCommandRecorder.RecordAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandRecorder.cs#L66)'i
-  çağırır. Kayıt [`SyncCommand`](modules/restaurant.sync/Restaurant.Sync.Domain/Entities/SyncCommand.cs) entity'sidir.
-- **Gönderim:** [`SyncCommandDispatchService.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandDispatchService.cs#L43).
-  Sıra korunur: en eski kayıt tamamlanmadan sonraki gönderilmez.
-- **Yeniden oynatma:** [`SyncCommandAppService.SubmitAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncCommandAppService.cs#L60).
-  Bulut, istemcinin gönderdiği sınıf veya metot adını **asla** çalıştırmaz. Yalnız
-  [`SyncReplayRegistry`](modules/restaurant.sync/Restaurant.Sync.Application/Replay/SyncReplayRegistry.cs)'deki
-  kapalı listeden `CommandName + PayloadVersion` ile eşleşeni çalıştırır.
+- **İşaretleme:** Zamanını kutu saatinden alması gereken her AppService metodu
+  [`[BranchOperation]`](modules/restaurant.shared/Restaurant.Shared.Domain/Sync/BranchOperationAttribute.cs)
+  taşır: sipariş (16), kasa oturumu (3), iş günü (2) ve envanter (15). İşaret yakalamayı açmaz; olay,
+  yukarı akan bir kayıt değişince işaretten bağımsız yakalanır.
+- **Yakalama:** [`SyncEventCaptureInterceptor`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventCaptureInterceptor.cs).
+  Başlangıç paketi ve aşağı kanallar yazarken olay yazılmaz.
+- **Gönderim:** [`SyncEventDispatchService.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventDispatchService.cs).
+  Sıra akış başınadır: aynı kaydın sonraki olayı öncekinden önce gitmez. Kapanmış kasa oturumu ve
+  iş günü olayı şubenin önceki olaylarını bekler.
+- **Yansıtma:** [`SyncEventAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncEventAppService.cs)
+  ve [`SyncEventProjector`](modules/restaurant.sync/Restaurant.Sync.Domain/Events/SyncEventProjector.cs).
+  Bulut iş kuralı, fiyat, vergi, maliyet ve yetki çalıştırmaz: satırın değerleri, stok kararı ve
+  denetim alanları kutudan geldiği gibi yazılır. Stok hareketi bulutta malzeme bakiyesine uygulanır;
+  bakiye eksiye düşse de hareket yazılır. Yansıtma sırasında yan etkili yerel işleyiciler (mutfak
+  fişi, satıştan stok tüketimi) çalışmaz: tüketim kutunun gönderdiği stok hareketinden gelir.
 
-Replay sırasında "fiziksel" etkiler (yazıcı çıktısı, ödeme cihazı) bastırılır. Olgusal etkiler
-(stok düşümü, muhasebe) korunur.
-
-**Satır değerlerini kutu verir.** Bulut kutuda yapılmış satışı kendi güncel kataloğuyla yeniden
-fiyatlamaz: satırın fiyatı, KDV oranı, maliyeti, seçenek adı ve ek ücreti ile kampanya indirimi
-kutunun komut sonucundan alınır. Satış uygunluğu (ürün etkin menüde mi, şubede satışa açık mı,
-seçenek kuralları) replay'de yeniden sorgulanmaz; kesintide silinmiş ürün ve seçenek kabul edilir.
-Kiracıda hiç olmayan ürün ya da seçenek kalıcı reddedilir. Katalog değişikliği replay'i
-reddettirmez; replay koruması (`ReplayCatalogGuard`) yalnız aşağıdaki reçete kuralını uygular.
-Bulutta doğrudan açılan siparişte fiyat, KDV, maliyet, kampanya ve satış uygunluğu bugünkü gibi
-buluttan çözülür.
-
-**Stok kararını kutu verir** (ADR 0010, spec 0003). Satış, üretim, manuel satış/fire hareketi,
-transfer gönderimi ve tedarikçi iadesi kutuda eksi stok ayarına göre kabul ya da reddedilir. Bulut
-aynı komutu replay ederken kendi bakiyesi yetmese de reddetmez: bakiye eksiye düşer ve uygulama
-günlüğüne `Replay stoğu eksiye düşürdü` uyarısı yazılır (şube, stok kalemi, eksik miktar, komut
-kimliği). Şube dondurma, sahiplik ve iş günü kontrolleri replay'de de uygulanır. Uyarı yalnız
-günlüğe yazılır, kalıcı kayıt değildir: geri alınan bir deneme (eşzamanlılık çakışması, sonradan
-reddedilen komutun yeniden denenmesi) aynı satırı aynı komut kimliğiyle yeniden yazabilir.
-
-**Tüketim planı kutudan taşınır.** Dondurulmuş tüketim planı ayarları açıkken kutu satır eklerken
-dondurduğu planı komuta eklenti olarak yazar (`SyncInvocationPayload.Attachments`); bulut reçeteyi
-yeniden çözmez, aynı planı kendi satır kimliğiyle kaydeder. Bu ayarlar açıkken replay koruması
-(`ReplayCatalogGuard`) satıştan sonraki reçete ya da hammadde tanımı değişikliği yüzünden komutu
-reddetmez. Ayarlar kapalıyken koruma satıştan sonra reçete değiştiyse ya da hammadde tanımının
-**tüketimi etkileyen** bir bilgisi (birim dönüşümü) değiştiyse reddeder; ret kalıcıdır ve kuyruğu
-durdurur. Tanımın adı, açıklaması, alerjen bilgisi ve stok hareketleri reddettirmez
-(`IngredientDefinition.ConsumptionChangedAt`).
-Eklenti taşımayan (güncellenmemiş kutudan gelen) komutta bulut planı kendi reçetesiyle çözer.
-
-> **Dikkat — sürüm farkı:** Bulut replay sonucunu kutunun sonucuyla karşılaştırır. Tutarı
-> değiştiren bir kod düzeltmesi yapılırsa ve kutu ile bulut farklı sürümdeyse satış kalıcı
-> olarak reddedilebilir. Hesap değiştiren düzeltmelerden önce kutuları güncelleme planı yapılmalıdır.
+Bulut kutudan komut almaz: eski komut ucu (`api/sync/commands`) spec 0014'te silindi ve komut
+gönderen eski kutu 404 alır.
 
 ### 8.4 Katalog ve kimlik kanalları
 
@@ -1019,10 +980,11 @@ Kutu: BranchCommandWorker ── PullAsync ──▶ komutu alır
       BranchCommandExecutionService:
         - zarfı doğrular (kiracı, şube, süre, hash)
         - aktörün yetkisini kutuda yeniden kontrol eder
-        - işlemi yerelde uygular + inbox'a yazar + normal SyncCommand üretir (tek transaction)
+        - işlemi yerelde uygular + inbox'a yazar (tek transaction); işlemin olayı
+          merkez komutunun kimliğini taşır (CausationId)
         - sonucu buluta bildirir
-      Üretilen SyncCommand normal outbox yoluyla buluta replay edilir
-Bulut ─▶ komutu ancak replay kabul edilince "tamamlandı" sayar
+      Olay normal olay outbox'ı yoluyla buluta gider
+Bulut ─▶ komutu ancak bu olay yansıtılınca "tamamlandı" sayar
 ```
 
 - Kutu: [`BranchCommandExecutionService.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/BranchCommands/BranchCommandExecutionService.cs#L47),
@@ -1238,7 +1200,7 @@ teknik yürütme host'undur. Onaysız aktivasyon yapılamaz.
 
 | Program | Sorumluluğu | Yapamadıkları |
 | --- | --- | --- |
-| Bulut (`Restaurant.Web`) | Tüm veri, yönetim, replay, kutu kaydı, rollout, sertifika verme | Kutuya bağlanamaz; yalnız kutunun isteklerine cevap verir |
+| Bulut (`Restaurant.Web`) | Tüm veri, yönetim, kutudan gelen olayların yansıtılması, kutu kaydı, rollout, sertifika verme | Kutuya bağlanamaz; yalnız kutunun isteklerine cevap verir |
 | Kutu uygulaması | Satış, şube operasyonları, senkron, paket indirme, CSR üretme | Kendi güncellemesini kuramaz; yönetim uçları yoktur |
 | Bootstrapper | Aktif sürümü başlatmak, çökünce yeniden başlatmak | Bakım işareti varken başlatmaz |
 | UpdateAgent | Paketi yeniden doğrulayıp Updater'ı çalıştırmak | Ağa çıkmaz, bulutla konuşmaz |
@@ -1257,7 +1219,7 @@ teknik yürütme host'undur. Onaysız aktivasyon yapılamaz.
 | Giriş | Parola, OpenIddict, çerez | Yalnız PIN, kutunun kendi çerezi |
 | Onboarding | Var | Yok |
 | Arayüz | Razor + React (`/app`) | Yalnız React (`/app`) |
-| Senkron tarafı | Uç noktalar (`Sync.HttpApi`, `Device.HttpApi`), replay, change-feed üretimi, sertifika verme | Worker'lar ve istemciler (`Sync.BranchBox`, `Device.BranchBox`) |
+| Senkron tarafı | Uç noktalar (`Sync.HttpApi`, `Device.HttpApi`), olay yansıtma, change-feed üretimi, sertifika verme | Worker'lar ve istemciler (`Sync.BranchBox`, `Device.BranchBox`) |
 | Özel ara katmanlar | `TenantResolutionGuard`, `CurrentOrganizationUnit`, `OnboardingEnforcement` | `ApiAllowList`, `BranchBoxScope`, `BranchBoxSessionPolicy`, `TerminalClock` |
 
 Bulutta yalnız bulutun işi olan arka plan işleri çalışır: change-feed üretimi
@@ -1300,11 +1262,10 @@ migration → veri hazırlığı (backfill) → gözlem → bayrak.
 
 | Nerede | Ayar | Anlamı |
 | --- | --- | --- |
-| Bulut | `Sync:Replay:Enabled` | Kutudan gelen satışları kabul et. |
 | Bulut | `BranchBox:Releases:SigningKeysPath` | Paket doğrulama açık anahtarları. |
 | Bulut | `BranchBox:Certificates:*` | ACME ve Cloudflare yapılandırması. |
 | Kutu | `BranchBox:CloudAgent:Enabled` + `CloudBaseUrl` | Buluta bağlan. Kapalıysa bütün senkron kanalları durur. |
-| Kutu | `BranchBox:CommandSync:Enabled` | Satışları buluta gönder. |
+| Kutu | `BranchBox:CommandSync:Enabled` | Satış, kasa ve stok olaylarını buluta gönder (bölüm adı komut yolundan kalmıştır). |
 | Kutu | `BranchBox:Clock:Enabled` | Kutu saat otoritesi. |
 | Kutu | `BranchBox:OfflineSessionLifetime` | Çevrimdışı oturum süresi (varsayılan 7 gün). |
 
@@ -1323,7 +1284,7 @@ migration → veri hazırlığı (backfill) → gözlem → bayrak.
 | Kutuda bir API 404 dönüyor | Uç nokta beyaz listede değil veya yönetim ucu (kutuda yok). | [`BranchBoxOptions`](apps/Restaurant.BranchBox/BranchBoxOptions.cs) listelerini kontrol et. Yönetim işi bulutta yapılır. |
 | Kullanıcı 428 alıyor | PIN tanımlı değil. | PIN bulutta tanımlanır; kimlik senkronuyla kutuya iner. |
 | Terminaller bağlanamıyor | Sertifika süresi dolmuş, ad uyuşmuyor veya DNS özel IP döndürmüyor. | `/health`'e bak. [Runbook §10](etc/branchbox/REST-331-fleet-rollout-runbook.md) kurtarma adımları. |
-| Satış buluta gitmiyor | Bulutta `Sync:Replay:Enabled` kapalı, kutuda `CommandSync:Enabled` kapalı veya kuyruk dead-letter'da duruyor. | `GET /api/branchbox/status` → `PendingCommandCount`, `DeadLetteredCommandCount`, `LastError`. |
+| Satış buluta gitmiyor | Kutuda `CommandSync:Enabled` kapalı, bir olay akışı kalıcı retle durmuş ya da bulut olayı bekletiyor. | Bulutta kutunun stok komutları kanalının sağlığına (bekleyen ve dead-letter sayısı, hata kodu) ve `Sync_Exceptions` kayıtlarına bak. Kutu durum ucunun komut alanları her zaman 0'dır. |
 | Güncelleme `Scheduled`'da kalıyor | Bakım penceresi dışında veya kasa açık. | Pencere ayarını ve kasanın gece kapanıp kapanmadığını kontrol et. |
 
 Kutu logları: Windows Olay Görüntüleyicisi → Uygulama → `Restaurant BranchBox` ve
@@ -1354,9 +1315,9 @@ Yeni başlayan biri için önerilen okuma sırası:
 2. [`BranchBoxModule`](apps/Restaurant.BranchBox/BranchBoxModule.cs) — neyin kaydedildiği ve istek hattı.
 3. [`Program`](apps/Restaurant.BranchBox/Program.cs) — açılış sırası.
 4. [`BranchBoxCloudAgent`](apps/Restaurant.BranchBox/Cloud/BranchBoxCloudAgent.cs) — enrollment ve heartbeat.
-5. [`SyncCommandInterceptor`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandInterceptor.cs) →
-   [`SyncCommandDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandDispatchService.cs) →
-   [`SyncCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncCommandAppService.cs) — satışın buluta yolculuğu.
+5. [`SyncEventCaptureInterceptor`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventCaptureInterceptor.cs) →
+   [`SyncEventDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventDispatchService.cs) →
+   [`SyncEventAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncEventAppService.cs) — satışın buluta yolculuğu.
 6. [`CatalogSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncService.cs) — bir çekme kanalının tipik yapısı.
 7. [`BootstrapOrchestrator`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapOrchestrator.cs) — ilk kurulum aktarımı.
 8. [`BranchBoxManager`](modules/restaurant.device/Restaurant.Device.Domain/Services/BranchBoxManager.cs) — kutunun buluttaki yaşam döngüsü.

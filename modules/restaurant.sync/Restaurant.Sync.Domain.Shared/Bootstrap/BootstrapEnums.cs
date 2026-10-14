@@ -5,8 +5,8 @@ namespace Restaurant.Sync.Bootstrap;
 ///
 /// <para>
 /// Kapsam <b>default-deny</b>'dir: burada sınıflandırılmamış bir entity pakete giremez ve
-/// mimari test kırılır. Kalıp <c>SyncReplayRegistry</c>/<c>ReplayBehavior</c>'dan alındı —
-/// orada da sınıflandırılmamış bir komut veya event handler host'u açtırmıyor.
+/// mimari test kırılır. Kalıp <c>ReplayBehavior</c>'dan alındı — orada da sınıflandırılmamış bir
+/// event handler host'u açtırmıyor.
 /// </para>
 /// </summary>
 public enum BootstrapSectionKind

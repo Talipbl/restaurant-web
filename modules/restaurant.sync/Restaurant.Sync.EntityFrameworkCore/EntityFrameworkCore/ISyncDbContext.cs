@@ -18,15 +18,12 @@ public interface ISyncDbContext : IEfCoreDbContext
     /// <summary>Reçete/tanım kanalının kutu tarafı durumu.</summary>
     DbSet<DefinitionSyncState> DefinitionSyncStates { get; }
 
-    DbSet<SyncCommand> SyncCommands { get; }
-
     /// <summary>Kutunun buluta göndereceği olaylar; bulutta boş kalır.</summary>
     DbSet<SyncEventOutbox> SyncEventOutboxes { get; }
 
     /// <summary>Bulutun aldığı olaylar; kutuda boş kalır.</summary>
     DbSet<SyncEventInbox> SyncEventInboxes { get; }
 
-    DbSet<SyncCommandInbox> SyncCommandInboxes { get; }
     DbSet<BranchCommand> BranchCommands { get; }
     DbSet<BranchCommandInbox> BranchCommandInboxes { get; }
     DbSet<SyncChangeOutbox> SyncChangeOutboxes { get; }

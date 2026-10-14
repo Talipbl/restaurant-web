@@ -70,7 +70,7 @@ kod okumasıyla doğrulanır ve gözlem (komut + çıktı) kanıt olarak yazıl�
 - Yabancı anahtar ihlalleri (SQLite zorlamaz).
 - İstisna yolunda geri alınan yazımlar ve transaction sınırları (test host'u transaction'ı kapatır).
 - Migration betiğinin tek batch olarak çalışması (`dotnet ef migrations script` çıktısı okunur ve denenir).
-- Kutu ile bulutun farklı kod sürümünde olduğu replay karşılaştırmaları.
+- Kutu ile bulutun farklı kod sürümünde olduğu durumlar (eski kutudan gelen olay şeması).
 - Kurulum betikleri (Windows PowerShell 5.1) ve temiz makine davranışı.
 
 ## Bug fix

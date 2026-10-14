@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// Yerel olay işleyicileri bulutta yansıtma sırasında da sınıflandırmalarına göre davranır:
+/// Yerel olay işleyicileri bulutta yansıtma ve başlangıç paketi sırasında sınıflandırmalarına göre davranır:
 /// "dış etkiyi bastır" işaretli işleyici çalışmaz, "koru" işaretli işleyici çalışır. Sınıflanmamış
 /// işleyici adıyla yakalanır.
 /// </summary>
@@ -38,6 +38,21 @@ public class ReplayBehaviorScan_Tests : SharedIntegrationTestBase
 
         ProjectionProbeHandlers.SuppressedCalls.ShouldBe(1);
         ProjectionProbeHandlers.PreservedCalls.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Should_Not_Run_Suppressing_Handler_During_Bootstrap_Import()
+    {
+        var bus = GetRequiredService<ILocalEventBus>();
+        ProjectionProbeHandlers.Reset();
+
+        using (BootstrapImportScope.Begin())
+        {
+            await bus.PublishAsync(new ProjectionProbeEto(), onUnitOfWorkComplete: false);
+        }
+
+        ProjectionProbeHandlers.SuppressedCalls.ShouldBe(0);
+        ProjectionProbeHandlers.PreservedCalls.ShouldBe(1);
     }
 
     /* Spec 0009 AC-51 */

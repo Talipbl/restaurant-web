@@ -8,18 +8,13 @@ namespace Restaurant.Shared.Sync;
 ///
 /// <para>
 /// Import <b>fiziksel yan etki üretmez</b>: geçmiş siparişi yazmak fiş bastırmaz, çekmece açmaz,
-/// stok tüketmez ve buluta komut göndermez.
+/// ve stok tüketmez.
 /// </para>
 ///
 /// <para>
 /// <b>Ayrı sınıflandırma yoktur:</b> <see cref="ReplayBehaviorAttribute"/> aynı soruyu cevaplar ve
 /// <see cref="ReplayEventInterceptor"/> iki bağlamı birlikte sorar; ikinci sınıflandırma aynı handler
 /// için iki cevabı zamanla ayrıştırırdı.
-/// </para>
-///
-/// <para>
-/// <see cref="ReplayContext"/>'ten ayrıdır, çünkü replay komut kimliği ve zamanı taşıyan bir KOMUTU
-/// yeniden yürütür; import ise hazır satırların yazımıdır.
 /// </para>
 /// </summary>
 public static class BootstrapImportScope
@@ -30,8 +25,7 @@ public static class BootstrapImportScope
     public static bool IsImporting => Slot.Value;
 
     /// <summary>
-    /// Import bağlamını açar. İç içe çağrılarda ve paralel akışlarda önceki değer geri yüklenir
-    /// (<see cref="ReplayContext"/> ile aynı desen).
+    /// Import bağlamını açar. İç içe çağrılarda ve paralel akışlarda önceki değer geri yüklenir.
     /// </summary>
     public static IDisposable Begin()
     {

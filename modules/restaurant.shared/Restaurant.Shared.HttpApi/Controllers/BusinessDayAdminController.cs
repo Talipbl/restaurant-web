@@ -13,8 +13,8 @@ namespace Restaurant.Shared.Controllers
     /// <see cref="BusinessDayController"/>'dadır.
     ///
     /// <para>
-    /// Gün açma/kapama ŞUBENİN işlemidir ve kutuda kalır (<c>[SyncCommand]</c> ile buluta replay
-    /// edilir); gün başlangıç saati bulutta yönetilir ve kutuya yapılandırma kanalıyla iner.
+    /// Gün açma/kapama ŞUBENİN işlemidir ve kutuda kalır (sonucu buluta olay olarak gider);
+    /// gün başlangıç saati bulutta yönetilir ve kutuya yapılandırma kanalıyla iner.
     /// </para>
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]

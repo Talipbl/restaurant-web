@@ -29,7 +29,7 @@ public class OrderAppService_Authorization_Tests
             "Yeni Order mutasyonları sahiplik guard'ını açıkça bildirmelidir.");
     }
 
-    /// <summary>Kutuda sipariş işlemi komut yazmaz, zamanını kutu saatinden alır; sonucu buluta olay olarak gider.</summary>
+    /// <summary>Kutuda sipariş işlemi zamanını kutu saatinden alır; sonucu buluta olay olarak gider.</summary>
     [Fact]
     public void Should_Mark_Every_Offline_Order_Mutation_As_Branch_Operation_Without_Sync_Command()
     {
@@ -43,9 +43,6 @@ public class OrderAppService_Authorization_Tests
         mutations.Where(method => method.GetCustomAttribute<BranchOperationAttribute>() == null)
             .Select(method => method.Name)
             .ShouldBeEmpty("Yeni offline sipariş mutasyonları şube işlemi işaretini açıkça bildirmelidir.");
-        mutations.Where(method => method.GetCustomAttribute<SyncCommandAttribute>() != null)
-            .Select(method => method.Name)
-            .ShouldBeEmpty("Sipariş işlemleri komut olarak kaydedilmez; sonuç buluta olay olarak gider.");
     }
 
     [Theory]

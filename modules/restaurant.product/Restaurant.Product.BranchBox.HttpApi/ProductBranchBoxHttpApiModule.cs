@@ -13,7 +13,7 @@ namespace Restaurant.Products;
 /// <para>
 /// Neden ayrı bir proje (emsal <c>SharedBranchBoxHttpApiModule</c>): modülü referanslamak TÜM
 /// controller'larını map'ler; <c>ProductHttpApiModule</c> ürün, fiyat, kategori, menü, kampanya
-/// ve modifiye YAZMA uçlarını şube LAN'ına açardı. Bunlar <c>[SyncCommand]</c> taşımaz, kutuda
+/// ve modifiye YAZMA uçlarını şube LAN'ına açardı. Katalog olay olarak yakalanmaz, kutuda
 /// yazılan buluta gitmez. Önek bazlı beyaz liste de bunu perdelemez (<c>/api/products</c> altındaki
 /// her fiil geçer; <c>docs/pitfalls.md</c> → "Kiracı/şube izolasyonu ve HTTP yüzeyi").
 /// </para>

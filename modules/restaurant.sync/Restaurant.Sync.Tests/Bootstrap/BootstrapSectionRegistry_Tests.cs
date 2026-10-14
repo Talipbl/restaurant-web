@@ -122,8 +122,6 @@ public class BootstrapSectionRegistry_Tests
     [Theory]
     [InlineData(typeof(Restaurant.Devices.Entities.BranchBox))]
     [InlineData(typeof(Restaurant.Devices.Entities.BranchBoxEnrollmentToken))]
-    [InlineData(typeof(Restaurant.Sync.Entities.SyncCommandInbox))]
-    [InlineData(typeof(Restaurant.Sync.Entities.SyncCommand))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeOutbox))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeFeedEntry))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeFeedCheckpoint))]

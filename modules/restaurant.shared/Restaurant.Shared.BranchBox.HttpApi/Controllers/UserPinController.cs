@@ -38,11 +38,11 @@ namespace Restaurant.Shared.Controllers
         }
 
         // PIN MUTASYONU kutuda yayınlanmaz; otorite buluttur. set-initial/change/reset kutuda
-        // yazsaydı yeni hash buluta gitmez (bu uçların [SyncCommand]'i yok) ve bir sonraki kimlik
+        // yazsaydı yeni hash buluta gitmez (PIN olay olarak yakalanmaz) ve bir sonraki kimlik
         // snapshot'i onu ezerdi. Fiiller UserPinAdminController'dadır.
         //
         // Kabul edilen bedel: PIN merkezde silinmişse kullanıcı RequirePinSetupMiddleware'den 428
-        // alır ve bağlantı dönene kadar kutuda PIN belirleyemez. Kutudan buluta PIN komutu
-        // olmadıkça doğru davranış budur; alternatifi iki veritabanında farklı PIN'dir.
+        // alır ve bağlantı dönene kadar kutuda PIN belirleyemez. PIN kutudan buluta akmadıkça
+        // doğru davranış budur; alternatifi iki veritabanında farklı PIN'dir.
     }
 }

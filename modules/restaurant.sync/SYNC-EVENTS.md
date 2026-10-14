@@ -62,23 +62,20 @@ Kutu `SyncEventTypes.Live` listesindeki tipleri yakalar; listede bütün yukarı
 buluta hiç komut yazmaz. Sipariş servisinin 16 işlemi, kasa servisinin 3 işlemi, iş günü servisinin 2 işlemi
 ve envanterin 15 işlemi (sayım: oluşturma, başlatma, satır yazma, onay, iptal; transfer: oluşturma, gönderme,
 teslim alma, iptal; üretim emri; mal kabul; tedarikçi iadesi; elle stok hareketi; satınalma siparişi kapatma
-ve iptal) `[BranchOperation]` taşır. `SyncEventRegistryCoverage_Tests` kodda komut işareti kalmadığını ve
-listenin bütün yukarı akan tipleri kapsadığını sınar.
-
-Komut yakalayıcısının (`SyncCommandInterceptor`) "eski yol komutu" işareti ve yakalayıcıdaki stok hareketi
-dışlaması komut olmadığı için hiç tetiklenmez; komut altyapısıyla birlikte REST-356'da silinir.
+ve iptal) `[BranchOperation]` taşır. `SyncEventRegistryCoverage_Tests` listenin bütün yukarı akan tipleri
+kapsadığını sınar.
 
 Sipariş satırının stok hareketi satırı `OrderLineKey` ile gösterir (`OrderLine.LineKey`); `OrderLineId`
 yerel kimliktir. Tüketim planı (`OrderLineConsumptionPlan`) kutuda kalır, buluta gitmez.
 
 Kutuda sipariş, kasa ve iş günü işlemlerinin zamanı kutunun bulutla hizalı saatinden gelir:
-`[BranchOperation]` işlemlerinde de yakalayıcı `OperationTime`'ı kurar. Gün sonu raporu buluta gitmez;
+`[BranchOperation]` işlemlerinde `BranchOperationTimeInterceptor` `OperationTime`'ı kurar. Gün sonu raporu buluta gitmez;
 bulut kendi raporunu üretir (aşağıda).
 
-Kutunun komut yolunda yazdığı her aggregate listede olmak zorundadır: `SyncEventRegistryCoverage_Tests`
-koddaki `[SyncCommand]` işaretlerini tarar ve aggregate tipini `SyncEventCommandMap` ile olay tipine
-eşler. Komuttaki adı olay tipinden farklı olan tip `Renamed`'de (`StockTransactionBatch`), olay olarak
-akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
+Komut yolu (kutunun işlemi komut olarak kaydedip bulutun yeniden çalıştırdığı hat) spec 0014'te silindi;
+bulut komut almaz ve stok hareketi her işlemde aynı kuralla yakalanır. Komut adlarını olay tiplerine eşleyen
+`SyncEventCommandMap` yalnız kendi testince kullanılır; kaldırılması bekleyen bulgulardadır
+(`docs/analysis/sync-bekleyen-bulgular.md` B40).
 
 ## Kutuda yakalama
 
@@ -96,7 +93,8 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
   gönderilmiş olaylar silinmeye başlanırsa sayaç ayrı bir tabloya taşınmalıdır.
 - Başlangıç paketi içe aktarılırken ve bulut projeksiyonu sırasında olay yazılmaz
   (`BootstrapImportScope`, `SyncProjectionScope`).
-- `BranchSeq`: olay, komutlarla ortak şube sayacından (`SyncCommandSequenceGenerator`) sıra alır.
+- `BranchSeq`: olay şube sayacından (`SyncCommandSequenceGenerator`) sıra alır. Sayaç ilk kullanımda olay
+  outbox'ındaki en büyük değerden başlar; yeniden başlatılan kutu sırayı oradan sürdürür.
 - Tanım kanalı yukarı akan bir tipi (satınalma siparişi) yazar; uygulayıcı (`DefinitionSnapshotApplier`)
   bunu `SyncCaptureSuppressionScope` içinde yapar ve yakalayıcı kapsam açıkken olay yazmaz. Kapsam yalnız
   yakalamayı kapatır; `BootstrapImportScope` bu iş için kullanılmaz, çünkü yerel olay işleyicilerini ve şube
@@ -119,29 +117,21 @@ akmayan tip gerekçesiyle `Exceptions`'ta durur (`PurchaseOrder`).
 - Kalıcı ret: akış durur, kendiliğinden yeniden denenmez; stok komutları kanalında dead-letter olarak
   sayılır (`SyncEventMetricsProvider`). Kalıcı ret yalnız bulutun cevabındaki karardır; HTTP katmanının
   her hatası (vekil ya da WAF'ın 401/403'ü, olay ucu olmayan eski bulutun 404'ü) geçici sayılır.
-- Bulut adresi, kutu kimliği ve zaman aşımı komut yoluyla ortaktır (`SyncCommandOptions`). Komut yolu
-  yapılandırılmamış kutu olay da göndermez.
+- Bulut adresi, kutu kimliği, açma bayrağı ve zaman aşımı `BranchBox:CommandSync` bölümünden okunur
+  (`SyncCommandOptions`; bölüm ve sınıf adı komut yolundan kalmıştır). Bölümü yapılandırılmamış kutu olay
+  göndermez.
 
 ### Komut ve olaylar arasında gönderim sırası
 
-Kutu artık komut yazmaz; bu sıra kuralı yalnız kutuda eski biçimde bekleyen komut için çalışır ve komut
-altyapısıyla birlikte REST-356'da kalkar. Kural, bulutun eski komutu yeniden çalıştırırken yeni yoldan gelen
-veriye baktığı dönem için kurulmuştu. Komut ve olaylar şube başına tek sırayla gider:
-
-- Sayaç ortak: komutun `Seq`'i ve olayın `BranchSeq`'i aynı şube sayacından gelir. Sayaç ilk kullanımda
-  iki outbox'ın en büyük değerinden başlar. Bulut komut zincirini önceki komut bağıyla denetler; olayların
-  sayaçta bıraktığı boşluk zinciri bozmaz.
-- Komut göndericisi, şube sırasında komuttan önce gelen ve bulutta kabul edilmemiş bir olay varsa bekler.
-- Olay göndericisi, olaydan önce gelen ve kabul edilmemiş bir komut varsa olayı göndermez.
-- Bekletilen ya da kalıcı reddedilen bir olay aynı şubenin arkasındaki komutlarını da bekletir. Bu durum
-  kanal sağlığında ayrı sayılmaz; bekleyen ve dead-letter sayıları görünür. Başka şube etkilenmez.
+Komut yolu spec 0014'te silindi; komutla olay arasındaki sıra kuralı da onunla kalktı. Şube sırası
+(`BranchSeq`) yalnız kapanış olaylarının bekleme kuralında kullanılır (yukarıda).
 
 ## Bulutta alım ve yansıtma
 
 `SyncEventAppService` (`POST api/sync/events`) sırası:
 
-1. Zarf boşsa kalıcı ret; kutu kimliği (`BranchBoxRequestAuthenticator`, komut yoluyla ortak)
-   doğrulanmazsa kalıcı ret (`EventBoxRejected`).
+1. Zarf boşsa kalıcı ret; kutu kimliği (`BranchBoxRequestAuthenticator`) doğrulanmazsa kalıcı ret
+   (`EventBoxRejected`).
 2. Aynı `EventId` uygulanmışsa yinelenen kabul; farklı özetle gelmişse kalıcı ret (`EventConflict`).
 3. Okuma kararı (yukarıdaki tablo). Gövdenin (owned dahil) kiracı/şube alanı kutununkinden farklıysa
    kalıcı ret (`EventScopeMismatch`).
@@ -182,7 +172,7 @@ Kurallar:
   dokunmaz). Aynı kayıtta bulutun yazdığı kayıtlar (sahiplik devri) normal denetim alır.
 - Owned çocuk eşleme anahtarıyla eşlenir (`IsSyncMatchKey`, ör. `OrderLine.LineKey`); kendi kimliği
   her veritabanında yereldir. Başlangıç paketi bu seçeneği kullanmaz: kutu satır kimliğini korur.
-- Bekletme ve aktör işaretleri `SyncException`'a yazılır (`Kind`); komut reddiyle aynı tablo.
+- Bekletme ve aktör işaretleri `SyncException`'a yazılır (`Kind`).
 - Bekletilen olay kutuya geçici ret döner; kutu aynı olayı yeniden gönderir ve akışın sonrakini
   göndermez.
 - Projeksiyon sırasında `SuppressExternalEffect` işaretli yerel olay işleyicileri çalışmaz.
@@ -250,12 +240,10 @@ hat kapanırsa bu verinin buluta başka bir yolu yoktur.
 
 ## Eski biçimli komut
 
-Bulut kutudan gelen hiçbir komutu yeniden çalıştırmaz. `Order` aggregate tipli komut (sipariş ve ödeme)
-kalıcı retle `ReplayOrderCommandRetired`, `CashSession` ve `BusinessDay` tipli komut `ReplayCashCommandRetired`,
-envanter tipli komut (`StockCount`, `StockTransfer`, `ProductionOrder`, `GoodsReceipt`, `SupplierReturn`,
-`StockTransactionBatch`, `PurchaseOrder`) `ReplayInventoryCommandRetired` alır. Envanter kodundaki replay dalları
-(kimlik, numara ve zamanın komuttan alınması, replay'de eksi stok ve stok kontrolünün atlanması) silindi.
-Komut ucu, replay kayıt defteri, sonuç karşılaştırması ve `ReplayContext` REST-356'da sökülür.
+Bulut kutudan komut almaz: komut ucu (`api/sync/commands`) yoktur ve komut gönderen eski kutu 404 alır.
+Komut ucu, replay kayıt defteri, sonuç karşılaştırması, replay bağlamı (`ReplayContext`) ve komut tabloları
+spec 0014'te silindi. Protokol sürümü değişmedi. Kutuların eski outbox'ında bekleyen komut boşaltılmaz:
+sistem production'da değildir, geliştirme kutuları yeniden kurulur.
 
 ## Varsayılan işareti: nasıl çalışır
 

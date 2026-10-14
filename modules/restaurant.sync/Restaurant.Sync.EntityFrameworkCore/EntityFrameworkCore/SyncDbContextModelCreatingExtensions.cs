@@ -19,11 +19,8 @@ public static class SyncDbContextModelCreatingExtensions
             b.Property(x => x.ErrorCode).HasMaxLength(256).IsRequired();
             b.Property(x => x.Detail).HasMaxLength(SyncException.MaxDetailLength);
             b.Property(x => x.Kind).HasConversion<int>().IsRequired();
-            // Komut reddinde komut başına tek kayıt; olay yolunda olay ve işaret türü başına tek kayıt.
-            // Boş değerli satırlar (diğer yolun kayıtları) tekillik dışındadır.
-            b.HasIndex(x => x.InboxId).IsUnique();
+            // Olay ve işaret türü başına tek kayıt.
             b.HasIndex(x => new { x.EventInboxId, x.Kind }).IsUnique().HasFilter("[EventInboxId] IS NOT NULL");
-            b.HasOne<SyncCommandInbox>().WithMany().HasForeignKey(x => x.InboxId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<SyncEventInbox>().WithMany().HasForeignKey(x => x.EventInboxId).OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -44,18 +41,6 @@ public static class SyncDbContextModelCreatingExtensions
 
             // Akış sırası şube başına; aynı sıraya iki olay yazılamaz.
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.StreamId, x.StreamSeq }).IsUnique().HasFilter(null);
-        });
-
-        builder.Entity<SyncCommandInbox>(b =>
-        {
-            b.ToTable(SyncDbProperties.DbTablePrefix + "CommandInboxes", SyncDbProperties.DbSchema);
-            b.ConfigureByConvention();
-            b.Property(x => x.EnvelopeHash).HasMaxLength(64).IsRequired();
-            b.Property(x => x.PayloadJson).IsRequired();
-            b.Property(x => x.ErrorCode).HasMaxLength(256);
-            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Seq }).IsUnique().HasFilter(null);
-            b.HasIndex(x => new { x.TenantId, x.CommandId }).IsUnique().HasFilter(null);
-            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.AggregateId, x.Seq });
         });
 
         // Başlangıç paketinin manifesti. Payload BURADA DEĞİL, BlobStoring'de;
@@ -248,35 +233,8 @@ public static class SyncDbContextModelCreatingExtensions
             // Gönderici her akışın gönderilmemiş en küçük sıralı olayını bu indeksle bulur.
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.StreamId, x.StreamSeq });
 
-            // Komut göndericisi, komutundan önce gelen gönderilmemiş olayı bu indeksle arar.
+            // Gönderici şubenin gönderilmemiş olaylarını bu indeksle arar.
             b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.BranchSeq });
-        });
-
-        builder.Entity<SyncCommand>(b =>
-        {
-            b.ToTable(SyncDbProperties.DbTablePrefix + "Commands", SyncDbProperties.DbSchema);
-
-            b.ConfigureByConvention();
-
-            b.Property(x => x.AggregateType)
-                .IsRequired()
-                .HasMaxLength(SyncCommandConsts.MaxAggregateTypeLength);
-            b.Property(x => x.CommandName)
-                .IsRequired()
-                .HasMaxLength(SyncCommandConsts.MaxCommandNameLength);
-            b.Property(x => x.PayloadJson).IsRequired();
-            b.Property(x => x.Status).HasConversion<int>().IsRequired();
-            b.Property(x => x.LeaseOwner).HasMaxLength(SyncCommandConsts.MaxLeaseOwnerLength);
-            b.Property(x => x.LastError).HasMaxLength(SyncCommandConsts.MaxLastErrorLength);
-
-            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Seq })
-                .IsUnique()
-                .HasFilter("[IsDeleted] = 0")
-                .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Seq");
-
-            b.HasIndex(x => new { x.TenantId, x.OrganizationUnitId, x.Status, x.Seq })
-                .HasDatabaseName("IX_Sync_Commands_TenantId_OU_Status_Seq");
-            b.HasIndex(x => x.CausationCommandId);
         });
 
         builder.Entity<SyncChangeOutbox>(b =>

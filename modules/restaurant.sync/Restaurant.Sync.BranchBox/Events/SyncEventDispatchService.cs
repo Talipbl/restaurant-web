@@ -23,11 +23,6 @@ namespace Restaurant.Sync.Events;
 /// Olay outbox'ını akış bazında boşaltır. Her akışın gönderilmemiş en küçük sıralı olayı akışın
 /// başıdır; yalnız baş gönderilir, böylece aynı akışta sonraki olay öncekinden önce gitmez. Bir
 /// akışın başı beklerken ya da kalıcı retle durmuşken diğer akışların başları gönderilir.
-///
-/// <para>
-/// Şube sırasında olaydan önce gelen bir komut bulutta kabul edilmemişse olay gönderilmez: bulut
-/// olayı yazmadan önce komutun yarattığı kayda bakabilir.
-/// </para>
 /// </summary>
 public class SyncEventDispatchService : ITransientDependency
 {
@@ -128,13 +123,6 @@ public class SyncEventDispatchService : ITransientDependency
                             x.Status != SyncEventOutboxStatus.Sent)
                 .ToListAsync(cancellationToken);
 
-            var commands = await provider.GetRequiredService<IRepository<SyncCommand, Guid>>().GetQueryableAsync();
-            var firstUnsentCommand = await commands
-                .Where(x => x.TenantId == _boxOptions.TenantId &&
-                            x.OrganizationUnitId == _boxOptions.OrganizationUnitId &&
-                            x.Status != SyncCommandStatus.Sent)
-                .MinAsync(x => (long?)x.Seq, cancellationToken);
-
             var firstUnsentEvent = unsent.Count == 0 ? (long?)null : unsent.Min(x => x.BranchSeq);
 
             var now = _clock.Now;
@@ -142,7 +130,6 @@ public class SyncEventDispatchService : ITransientDependency
                 .GroupBy(x => x.StreamId, StringComparer.Ordinal)
                 .Select(stream => stream.OrderBy(x => x.StreamSeq).First())
                 .Where(head => head.IsDue(now))
-                .Where(head => !firstUnsentCommand.HasValue || head.BranchSeq < firstUnsentCommand.Value)
                 .Where(head => !head.WaitsForBranch || head.BranchSeq <= firstUnsentEvent)
                 .OrderBy(head => head.OccurredAt)
                 .ThenBy(head => head.StreamSeq)

@@ -30,9 +30,8 @@ namespace Restaurant.Sync.Bootstrap;
 ///
 /// <para>
 /// <b>Default-deny.</b> Bir entity burada sınıflandırılmamışsa pakete giremez ve
-/// <c>BootstrapSectionRegistry_Tests</c> kırılır. Kalıp <see cref="SyncReplayRegistry"/>'den
-/// alındı: orada da sınıflandırılmamış bir komut host'u açtırmıyor. Sebep aynı — kapsamı
-/// "unutulmuş" bir entity, sessizce ya eksik veri ya da <b>başka şubenin verisi</b> demektir ve
+/// <c>BootstrapSectionRegistry_Tests</c> kırılır. Sınıflandırılmamış yerel olay işleyicisi de
+/// host'u açtırmaz (<c>ReplayBehavior</c>). Sebep — kapsamı "unutulmuş" bir entity, sessizce ya eksik veri ya da <b>başka şubenin verisi</b> demektir ve
 /// kiracı/şube sınırını delen her bulgu P0'dır.
 /// </para>
 ///
@@ -247,12 +246,6 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<DeviceCommand>(
             "Cihaz komut kuyruğu kutuda yereldir ve buluttan çekilmez (bkz. ADR.md).");
 
-        Excluded<SyncCommand>(
-            "Kutunun outbox'ı; kutuda üretilir.");
-
-        Excluded<SyncCommandInbox>(
-            "Buluta özgü tekilleştirme defteri.");
-
         Excluded<SyncEventOutbox>(
             "Kutunun olay outbox'ı; kutuda üretilir.");
 
@@ -456,8 +449,8 @@ public class BootstrapSectionRegistry : ISingletonDependency
     }
 
     /// <summary>
-    /// Kayıt defterinin kendi tutarlılığı. <see cref="SyncReplayRegistry"/> gibi ctor'da patlar:
-    /// tutarsız bir kapsam tanımıyla host açılmamalıdır.
+    /// Kayıt defterinin kendi tutarlılığı. Ctor'da patlar: tutarsız bir kapsam tanımıyla host
+    /// açılmamalıdır.
     /// </summary>
     private void Validate()
     {

@@ -151,11 +151,8 @@ public class WebDbContext : OrganizationUnitFilteredDbContext<WebDbContext>,
     /// <summary>Reçete/tanım kanalının kutu tarafı durumu.</summary>
     public DbSet<DefinitionSyncState> DefinitionSyncStates { get; set; }
 
-    /// <summary>Şube satış mutasyonlarının atomik komut outbox'ı; bulut veritabanında boş kalır.</summary>
-    public DbSet<SyncCommand> SyncCommands { get; set; }
     public DbSet<SyncEventOutbox> SyncEventOutboxes { get; set; }
     public DbSet<SyncEventInbox> SyncEventInboxes { get; set; }
-    public DbSet<SyncCommandInbox> SyncCommandInboxes { get; set; }
     public DbSet<BranchCommand> BranchCommands { get; set; }
     public DbSet<BranchCommandInbox> BranchCommandInboxes { get; set; }
     public DbSet<SyncChangeOutbox> SyncChangeOutboxes { get; set; }
