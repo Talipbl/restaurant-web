@@ -39,6 +39,12 @@ namespace Restaurant.Inventory.Entities
 
         public Guid? ReceivedByUserId { get; private set; }
 
+        /// <summary>
+        /// İptalin işlem zamanı. Kapanmış transferin şube kutularına hangi süre boyunca ineceği bu zamana
+        /// ve <see cref="ReceivedAt"/>'e bağlıdır; iptal zamanı kaydedilmemiş eski transferde null.
+        /// </summary>
+        public DateTime? CancelledAt { get; private set; }
+
         public string? Notes { get; private set; }
 
         public Guid? TenantId { get; private set; }
@@ -163,11 +169,12 @@ namespace Restaurant.Inventory.Entities
             ReceivedByUserId = receivedByUserId;
         }
 
-        public void Cancel()
+        public void Cancel(DateTime cancelledAt)
         {
             EnsureTransition(StockTransferStatus.Cancelled);
 
             Status = StockTransferStatus.Cancelled;
+            CancelledAt = cancelledAt;
         }
 
         private void EnsureDraft()

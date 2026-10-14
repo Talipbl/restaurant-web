@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Linq;
 using System.Security.Claims;
@@ -538,6 +539,129 @@ public class StockTransferAppService_Tests : InventoryIntegrationTestBase
 
             var exception = await Assert.ThrowsAsync<BusinessException>(async () => await CancelAsDestinationAsync(transfer.Id));
             exception.Code.ShouldBe("Inventory:InvalidStockTransferStatusTransition");
+        });
+    }
+
+    [Fact]
+    public async Task Should_Record_Cancellation_Time_When_Cancelled()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Anason", "ING-TR-ANISE");
+            await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 10, unitCost: 5);
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 4);
+            await SendAsUserAsync(transfer.Id);
+            var before = _clock.Now;
+
+            await CancelAsDestinationAsync(transfer.Id);
+
+            var stored = await GetRequiredService<IRepository<StockTransfer, Guid>>().GetAsync(transfer.Id);
+            stored.CancelledAt.ShouldNotBeNull();
+            stored.CancelledAt!.Value.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(-1));
+            stored.CancelledAt.Value.ShouldBeLessThanOrEqualTo(_clock.Now.AddSeconds(1));
+        });
+    }
+
+    [Fact]
+    public async Task Should_Restore_Source_Stock_In_Cloud_When_Source_Has_No_Box()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Sumak", "ING-TR-SUMAC");
+            var sourceIngredient = await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 10, unitCost: 5);
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 4);
+            await SendAsUserAsync(transfer.Id);
+
+            await CancelAsDestinationAsync(transfer.Id);
+
+            (await _ingredientRepository.GetAsync(sourceIngredient.Id)).CurrentStock.ShouldBe(10m);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Cancel_Sent_Transfer_When_Source_Is_Boxed()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Pul biber", "ING-TR-CHILI");
+            await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 10, unitCost: 5);
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 4);
+            await SendAsUserAsync(transfer.Id);
+            await GetRequiredService<BranchOperationStateManager>().AssignBranchAuthorityAsync(_sourceOu.Id, Guid.NewGuid());
+
+            var cancelled = await CancelAsDestinationAsync(transfer.Id);
+
+            cancelled.Status.ShouldBe((int)StockTransferStatus.Cancelled);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Not_Write_Source_Card_When_Source_Is_Boxed()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Karabiber", "ING-TR-PEPPER");
+            var sourceIngredient = await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 10, unitCost: 5);
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 4);
+            await SendAsUserAsync(transfer.Id);
+            await GetRequiredService<BranchOperationStateManager>().AssignBranchAuthorityAsync(_sourceOu.Id, Guid.NewGuid());
+            var transactionsBefore = await _stockTransactionRepository.CountAsync(t => t.IngredientId == sourceIngredient.Id);
+
+            await CancelAsDestinationAsync(transfer.Id);
+
+            (await _ingredientRepository.GetAsync(sourceIngredient.Id)).CurrentStock.ShouldBe(6m);
+            (await _stockTransactionRepository.CountAsync(t => t.IngredientId == sourceIngredient.Id)).ShouldBe(transactionsBefore);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Cancel_Draft_Without_Writing_Source_Card_When_Source_Is_Boxed()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Kimyon", "ING-TR-CUMIN");
+            var sourceIngredient = await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 10, unitCost: 5);
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 4);
+            await GetRequiredService<BranchOperationStateManager>().AssignBranchAuthorityAsync(_sourceOu.Id, Guid.NewGuid());
+
+            var cancelled = await CancelAsDestinationAsync(transfer.Id);
+
+            cancelled.Status.ShouldBe((int)StockTransferStatus.Cancelled);
+            (await _ingredientRepository.GetAsync(sourceIngredient.Id)).CurrentStock.ShouldBe(10m);
+            (await _stockTransactionRepository.CountAsync(t => t.IngredientId == sourceIngredient.Id)).ShouldBe(0);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Reject_Cancel_And_Keep_Sent_When_Source_Is_Cutover_Locked()
+    {
+        var transferId = Guid.Empty;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var definition = await CreateDefinitionAsync("Zerdeçal", "ING-TR-TURMERIC");
+            await CreateIngredientAsync(definition, _sourceOu.Id, currentStock: 10, unitCost: 5);
+            var transfer = await CreateTransferAsync(definition.Id, sentQuantity: 4);
+            await SendAsUserAsync(transfer.Id);
+            await GetRequiredService<BranchOperationStateManager>().LockForCutoverAsync(_sourceOu.Id, Guid.NewGuid(), Guid.NewGuid());
+            transferId = transfer.Id;
+        });
+
+        // Reddedilen iptal, istekteki gibi transaction'lı bir iş biriminde denenir. Test host'u transaction'ı
+        // her yerde kapatır; içteki gerçek yönetici kullanılmazsa iptalin ara kaydı geri alınmaz.
+        var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+        {
+            using var scope = ServiceProvider.CreateScope();
+            Volo.Abp.Uow.IUnitOfWorkManager manager = scope.ServiceProvider.GetRequiredService<Volo.Abp.Uow.UnitOfWorkManager>();
+            using var uow = manager.Begin(new Volo.Abp.Uow.AbpUnitOfWorkOptions { IsTransactional = true }, requiresNew: true);
+            await CancelAsDestinationAsync(transferId);
+            await uow.CompleteAsync();
+        });
+        exception.Code.ShouldBe(Restaurant.Shared.SharedErrorCodes.BranchCutoverLocked);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var stored = await GetRequiredService<IRepository<StockTransfer, Guid>>().GetAsync(transferId);
+            stored.Status.ShouldBe(StockTransferStatus.Sent);
         });
     }
 

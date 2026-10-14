@@ -129,13 +129,14 @@ public class DefinitionSyncAppService : AppService, IDefinitionSyncAppService
         var content = new DefinitionSnapshotContentDto();
 
         // Sıra kutudaki uygulama sırasıdır: tedarikçi-hammadde fiyatı hammadde tanımına,
-        // sipariş tedarikçiye yabancı anahtarla bağlı.
+        // sipariş tedarikçiye, transfer satırı hammadde tanımına yabancı anahtarla bağlı.
         foreach (var sectionName in new[]
                  {
                      DefinitionSyncConsts.IngredientsSection,
                      DefinitionSyncConsts.RecipesSection,
                      DefinitionSyncConsts.SuppliersSection,
-                     DefinitionSyncConsts.PurchaseOrdersSection
+                     DefinitionSyncConsts.PurchaseOrdersSection,
+                     DefinitionSyncConsts.StockTransfersSection
                  })
         {
             var exporter = _channelSections.Find(sectionName)

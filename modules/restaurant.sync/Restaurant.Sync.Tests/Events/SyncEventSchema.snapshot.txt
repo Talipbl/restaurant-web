@@ -270,6 +270,7 @@ StockTransaction.ReferenceNumber | System.String | nullable | syncDefault=-
 StockTransaction.TenantId | System.Guid? | nullable | syncDefault=-
 StockTransaction.Type | Restaurant.Inventory.StockTransactionType | required | syncDefault=-
 StockTransaction.UnitCost | System.Decimal | required | syncDefault=-
+StockTransfer.CancelledAt | System.DateTime? | nullable | syncDefault=-
 StockTransfer.ConcurrencyStamp | System.String | required | syncDefault=-
 StockTransfer.CreationTime | System.DateTime | required | syncDefault=-
 StockTransfer.CreatorId | System.Guid? | nullable | syncDefault=-

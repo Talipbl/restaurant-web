@@ -1,5 +1,10 @@
+using Microsoft.Extensions.Localization;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Inventory.Entities;
+using Restaurant.Inventory.Localization;
+using Restaurant.Inventory.Services;
+using Restaurant.Recipes.BackgroundJobs;
+using Restaurant.Shared.Authority;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Sync;
 using Restaurant.Sync.Bootstrap;
@@ -13,6 +18,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
@@ -21,12 +27,17 @@ namespace Restaurant.Sync.Runtime;
 
 /// <summary>
 /// Tanım aynasını uygular. IngredientDefinition, Recipe ve tedarikçi ailelerine yazar; satınalma
-/// siparişini yalnız kutuda yoksa ekler. Ingredient bakiyesi, lotlar ve stok hareketleri bu
-/// sınıfın bağımlılıklarında dahi yoktur.
+/// siparişini yalnız kutuda yoksa ekler; transferi durum sırasıyla uygular. Stok kartına tek yazdığı
+/// şey, kaynağı bu şube olan ve gönderildikten sonra iptal edilen transferin geri yüklemesidir.
 /// </summary>
 public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientDependency
 {
     private readonly RowSectionImporter _importer;
+    private readonly BranchTransferChannelApplier _transferApplier;
+    private readonly InventoryManager _inventory;
+    private readonly IWriteAuthorityContext _writeAuthority;
+    private readonly IBackgroundJobManager _jobs;
+    private readonly IStringLocalizer<InventoryResource> _localizer;
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Restaurant.Recipes.Recipe, Guid> _recipeRepository;
     private readonly IDataFilter _dataFilter;
@@ -35,6 +46,11 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
 
     public DefinitionSnapshotApplier(
         RowSectionImporter importer,
+        BranchTransferChannelApplier transferApplier,
+        InventoryManager inventory,
+        IWriteAuthorityContext writeAuthority,
+        IBackgroundJobManager jobs,
+        IStringLocalizer<InventoryResource> localizer,
         IRepository<IngredientDefinition, Guid> definitionRepository,
         IRepository<Restaurant.Recipes.Recipe, Guid> recipeRepository,
         IDataFilter dataFilter,
@@ -42,6 +58,11 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
         DownstreamChannelStatus channelStatus)
     {
         _importer = importer;
+        _transferApplier = transferApplier;
+        _inventory = inventory;
+        _writeAuthority = writeAuthority;
+        _jobs = jobs;
+        _localizer = localizer;
         _definitionRepository = definitionRepository;
         _recipeRepository = recipeRepository;
         _dataFilter = dataFilter;
@@ -54,8 +75,58 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
         Guid branchBoxId,
         CancellationToken cancellationToken = default)
     {
-        // Satınalma siparişi kutudan buluta olay olarak da akar; buluttan inen sipariş geri gönderilmez.
-        using var captureSuppressed = SyncCaptureSuppressionScope.Begin();
+        SectionsResult result;
+
+        // Satınalma siparişi ve transfer kutudan buluta olay olarak da akar; buluttan inen kayıt geri gönderilmez.
+        using (SyncCaptureSuppressionScope.Begin())
+        {
+            result = await ApplySectionsAsync(snapshot, branchBoxId, cancellationToken);
+        }
+
+        // Geri yükleme kutunun kendi stok hareketidir: yakalama kapsamı dışında yazılır ve buluta olay
+        // olarak gider. Tanım işçisi HTTP ara katmanından geçmediği için şube adına yazma yetkisi burada açılır.
+        if (result.CancelledAfterSend.Count > 0)
+        {
+            using (_writeAuthority.Change(WriteAuthority.Branch(_options.OrganizationUnitId)))
+            {
+                await RestoreSourceStockAsync(result.CancelledAfterSend);
+            }
+        }
+
+        // Sayılar tur bütünüyle uygulandıktan sonra bildirilir: düşen bir tur yeniden denendiğinde aynı
+        // kayıtlar ikinci kez sayılmasın.
+        _channelStatus.AddSkippedRecords(BranchBoxChannel.Definitions, result.Skipped);
+        _channelStatus.AddUnknownEnumRecords(BranchBoxChannel.Definitions, result.UnknownEnumRecords);
+
+        return result.Applied;
+    }
+
+    private async Task RestoreSourceStockAsync(IReadOnlyList<StockTransfer> transfers)
+    {
+        var restoredDefinitionIds = new List<Guid>();
+
+        foreach (var transfer in transfers)
+        {
+            // Mal kaynağa fiziksel olarak döndü: gün kapalıysa ya da sayım sürüyorsa da yazılır, yoksa
+            // tanım turu her denemede düşerdi.
+            restoredDefinitionIds.AddRange(await _inventory.RestoreCancelledTransferToSourceAsync(
+                transfer, _localizer["Note:TransferCancelled", transfer.TransferNumber].Value, overrideBranchFreeze: true));
+        }
+
+        if (restoredDefinitionIds.Count > 0)
+        {
+            await _jobs.EnqueueAsync(new RecalculateRecipeCostsJobArgs
+            {
+                IngredientDefinitionIds = restoredDefinitionIds.Distinct().ToList()
+            });
+        }
+    }
+
+    private async Task<SectionsResult> ApplySectionsAsync(
+        DefinitionSnapshotContentDto snapshot,
+        Guid branchBoxId,
+        CancellationToken cancellationToken)
+    {
         var byName = snapshot.Sections.ToDictionary(x => x.Name, StringComparer.Ordinal);
         var ingredients = GetRequired(byName, DefinitionSyncConsts.IngredientsSection);
         var recipes = GetRequired(byName, DefinitionSyncConsts.RecipesSection);
@@ -92,6 +163,25 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
             await ImportAsync(purchaseOrders, RowImportMode.InsertOnly);
         }
 
+        // Transfer bölümü bulut sürümü yeniyse gelir. Var olan transfere yalnız karşı tarafın ileri durumu
+        // yazılır; hedef kutuda taslak duran transfer bütünüyle yazılır (bkz. BranchTransferChannelApplier).
+        IReadOnlyList<StockTransfer> cancelledAfterSend = Array.Empty<StockTransfer>();
+        if (byName.TryGetValue(DefinitionSyncConsts.StockTransfersSection, out var transfers))
+        {
+            var result = await _transferApplier.ApplyAsync(transfers.Content, context, cancellationToken);
+            if (result.Processed + result.SkippedUnknownType != transfers.RecordCount)
+            {
+                throw new BusinessException(SyncErrorCodes.BootstrapRecordCountMismatch)
+                    .WithData("Section", transfers.Name)
+                    .WithData("Expected", transfers.RecordCount)
+                    .WithData("Actual", result.Processed + result.SkippedUnknownType);
+            }
+
+            applied += result.Processed;
+            skipped += result.SkippedUnknownType;
+            cancelledAfterSend = result.CancelledAfterSend;
+        }
+
         // Full mirror'da kapsamdan çıkan kök, yeni satışta görünmemelidir. Fiziksel silme yok:
         // geçmiş sipariş ve RecipeVersion zinciri okunabilir kalır.
         using (_dataFilter.Disable<ISoftDelete>())
@@ -107,13 +197,11 @@ public class DefinitionSnapshotApplier : IDefinitionSnapshotApplier, ITransientD
                 cancellationToken);
         }
 
-        // Sayılar tüm bölümler uygulandıktan sonra bildirilir: düşen bir tur yeniden denendiğinde
-        // aynı kayıtlar ikinci kez sayılmasın.
-        _channelStatus.AddSkippedRecords(BranchBoxChannel.Definitions, skipped);
-        _channelStatus.AddUnknownEnumRecords(BranchBoxChannel.Definitions, unknownEnumRecords);
-
-        return checked((int)applied);
+        return new SectionsResult(checked((int)applied), skipped, unknownEnumRecords, cancelledAfterSend);
     }
+
+    private sealed record SectionsResult(
+        int Applied, long Skipped, long UnknownEnumRecords, IReadOnlyList<StockTransfer> CancelledAfterSend);
 
     private async Task<RowImportResult> ImportAndVerifyAsync(
         DefinitionSnapshotSectionDto section,
