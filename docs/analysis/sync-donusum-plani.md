@@ -250,6 +250,14 @@ domain'deki `ReplayContext` dalları, `InventoryManager.IsReplayingBranchDecisio
 
 Bitti ölçütü: `ReplayContext` için yapılan arama domain ve uygulama projelerinde sonuç vermez.
 
+Güncelleme (2026-10-14, spec 0014 / REST-356): söküm yapıldı. Kutunun komut kaydı, gönderimi ve ölçüsü;
+bulutun komut ucu (`api/sync/commands`), replay kayıt defteri ve sonuç karşılaştırması; domain'deki replay
+bağlamı ve komut eklenti düzeneği; `[SyncCommand]` işareti ve iki komut tablosu silindi (tek migration,
+`REST356_DropSyncCommandPath`). Kutu saati yakalama ayrı bir araca taşındı (`BranchOperationTimeInterceptor`);
+şube olay sırası yalnız olay outbox'ından sürer. Heartbeat'in ve kutu durum ucunun komut alanları yerinde
+kalır ve sabit değer taşır; protokol sürümü değişmedi. Adlandırma kalıntıları bekleyen bulgulardadır
+(`docs/analysis/sync-bekleyen-bulgular.md` B38).
+
 ## 4. Sürüm ve rollout kuralları
 
 1. **Önce bulut, sonra kutular.** Bulut her zaman kutunun gönderdiği olay sürümünü ve kutunun
@@ -260,7 +268,8 @@ Bitti ölçütü: `ReplayContext` için yapılan arama domain ve uygulama projel
    aynı adla asla değişmez.
 4. **Geçişte iki yol bir arada:** kutu güncellenince eski komutlar eski yoldan boşalır, yeniler
    olay olarak gider. Söküm (F8) bütün kutuların outbox'ındaki eski komut sayısı 0 olunca yapılır;
-   bu sayı kanal sağlığı raporunda görünür.
+   bu sayı kanal sağlığı raporunda görünür. Söküm yapıldı (2026-10-14, spec 0014): sistem production'da
+   olmadığı için madde 5 uygulandı, eski outbox'ların boşalması beklenmedi.
 5. **Production öncesi istisna (2026-10-10):** sistem production'da değilken bir tip doğrudan yeni yola
    geçebilir; kutularda bekleyen eski komut boşaltılmaz, geliştirme kutuları yeniden kurulur (F5'te
    uygulandı). Production'a çıkıldıktan sonra madde 4 geçerlidir.

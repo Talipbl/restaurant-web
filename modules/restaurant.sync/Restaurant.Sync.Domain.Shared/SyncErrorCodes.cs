@@ -10,21 +10,6 @@ namespace Restaurant.Sync;
 /// </summary>
 public static class SyncErrorCodes
 {
-    public const string ReplayUnsupportedCommand = "Sync:Replay:UnsupportedCommand";
-    public const string ReplayInvalidPayload = "Sync:Replay:InvalidPayload";
-    public const string ReplayResultMismatch = "Sync:Replay:ResultMismatch";
-    /// <summary>Sipariş ve ödeme kutudan yalnız olay olarak gelir; eski biçimli sipariş komutu kalıcı ret alır.</summary>
-    public const string ReplayOrderCommandRetired = "Sync:Replay:OrderCommandRetired";
-    /// <summary>Kasa oturumu, kasa hareketi ve iş günü kutudan yalnız olay olarak gelir; eski biçimli komutları kalıcı ret alır.</summary>
-    public const string ReplayCashCommandRetired = "Sync:Replay:CashCommandRetired";
-    /// <summary>Envanter belgeleri, satınalma siparişi ve stok hareketleri kutudan yalnız olay olarak gelir; eski biçimli komutları kalıcı ret alır.</summary>
-    public const string ReplayInventoryCommandRetired = "Sync:Replay:InventoryCommandRetired";
-    public const string ReplayRejected = "Sync:Replay:Rejected";
-    public const string ReplaySequenceMismatch = "Sync:Replay:SequenceMismatch";
-    public const string ReplayConflict = "Sync:Replay:Conflict";
-    public const string ReplayBlocked = "Sync:Replay:Blocked";
-    public const string ReplayDisabled = "Sync:Replay:Disabled";
-    public const string ReplayCatalogMismatch = "Sync:Replay:CatalogMismatch";
     public const string ReplayExecutionFailed = "Sync:Replay:ExecutionFailed";
     public const string CommandNotClaimable = "Sync:Command:NotClaimable";
 

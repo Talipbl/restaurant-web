@@ -55,8 +55,6 @@ namespace Restaurant.Devices.Services
             string idempotencyKey,
             string payload)
         {
-            // Replay fiziksel işi yeniden kuyruğa almaz; stok/muhasebe olayları bundan etkilenmez.
-            if (Restaurant.Shared.Sync.ReplayContext.Operation != null) return null;
             var existing = await _deviceCommandRepository.FindByIdempotencyKeyAsync(idempotencyKey);
             if (existing != null)
             {

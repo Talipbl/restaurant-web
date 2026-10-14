@@ -53,6 +53,8 @@ namespace Restaurant.Sync.Tests;
 /// </summary>
 [DependsOn(
     typeof(SyncApplicationModule),
+    // Sync controller'ları rotalanır: kaldırılan bir ucun 404'ü ancak komşu uç bulunurken anlamlıdır.
+    typeof(SyncHttpApiModule),
     // Kutu tarafı (applier, senkron servisi) da aynı host'ta doğrulanıyor; worker'ın kendisi
     // BİLEREK kaydedilmiyor - arka planda dönen bir döngü testlerin verisini altlarından çeker.
     typeof(SyncBranchBoxModule),
@@ -102,7 +104,6 @@ public class SyncTestsModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-        context.Services.GetConfiguration()["Sync:Replay:Enabled"] = "true";
         context.Services.AddAlwaysAllowAuthorization();
 
         // Mal kabul maliyet yeniden hesabını kuyruğa bırakır; testte kuyruk yeter, iş çalıştırılmaz.
@@ -274,9 +275,6 @@ public class SyncTestsModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<IBranchBoxClock>(serviceProvider =>
             serviceProvider.GetRequiredService<ShiftableBranchBoxClock>()));
 
-        context.Services.AddSingleton<FakeSyncCommandClient>();
-        context.Services.Replace(ServiceDescriptor.Singleton<ISyncCommandClient>(serviceProvider =>
-            serviceProvider.GetRequiredService<FakeSyncCommandClient>()));
         context.Services.AddSingleton<Events.Dispatch.FakeSyncEventClient>();
         context.Services.Replace(ServiceDescriptor.Singleton<Restaurant.Sync.Events.ISyncEventClient>(serviceProvider =>
             serviceProvider.GetRequiredService<Events.Dispatch.FakeSyncEventClient>()));

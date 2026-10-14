@@ -43,7 +43,6 @@ public class InventoryCapture_Tests : SyncIntegrationTestBase
     {
         var methods = InventoryServices.SelectMany(x => x.GetMethods()).ToList();
 
-        methods.Where(x => x.GetCustomAttribute<SyncCommandAttribute>(inherit: true) != null).Select(x => x.Name).ShouldBeEmpty();
         methods.Count(x => x.GetCustomAttribute<BranchOperationAttribute>(inherit: true) != null).ShouldBe(15);
     }
 
@@ -54,7 +53,6 @@ public class InventoryCapture_Tests : SyncIntegrationTestBase
 
         await shop.RunAsync(() => Counts(shop).CreateAsync(new CreateStockCountDto { IsFullCount = true }));
 
-        (await CommandsAsync(shop)).ShouldBeEmpty();
         (await EventsOfAsync(shop)).Select(x => x.EventType).ShouldBe(new[] { SyncEventTypes.StockCount });
     }
 
@@ -74,7 +72,6 @@ public class InventoryCapture_Tests : SyncIntegrationTestBase
             new SetStockCountLineActualQuantityDto { Quantity = 8m, UnitCode = "kg" }));
         await shop.RunAsync(() => Counts(shop).ApproveAsync(count.Id));
 
-        (await CommandsAsync(shop)).ShouldBeEmpty();
         var last = Body((await EventsOfAsync(shop, SyncEventTypes.StockCount)).Last());
         last.Values["Status"].GetInt32().ShouldBe((int)StockCountStatus.Approved);
         var adjustment = (await StockEventsAsync(shop)).ShouldHaveSingleItem();
@@ -96,7 +93,6 @@ public class InventoryCapture_Tests : SyncIntegrationTestBase
         }));
         await shop.RunAsync(() => Transfers(shop).SendAsync(transfer.Id));
 
-        (await CommandsAsync(shop)).ShouldBeEmpty();
         Body((await EventsOfAsync(shop, SyncEventTypes.StockTransfer)).Last())
             .Values["Status"].GetInt32().ShouldBe((int)StockTransferStatus.Sent);
         var movement = (await StockEventsAsync(shop)).ShouldHaveSingleItem();
@@ -154,7 +150,6 @@ public class InventoryCapture_Tests : SyncIntegrationTestBase
             await shop.Get<IRepository<ProductionOrder, Guid>>().InsertAsync(production, autoSave: true);
         });
 
-        (await CommandsAsync(shop)).ShouldBeEmpty();
         (await EventsOfAsync(shop, SyncEventTypes.ProductionOrder)).Count.ShouldBe(1);
         var movements = await StockEventsAsync(shop);
         movements.Count(x => x.Values["Quantity"].GetDecimal() < 0).ShouldBe(1);
@@ -176,7 +171,6 @@ public class InventoryCapture_Tests : SyncIntegrationTestBase
             Notes = "Kırık şişe"
         }));
 
-        (await CommandsAsync(shop)).ShouldBeEmpty();
         var waste = (await StockEventsAsync(shop)).ShouldHaveSingleItem();
         waste.Values["Type"].GetInt32().ShouldBe((int)StockTransactionType.Waste);
         var card = await shop.ReadAsync(() => shop.Get<IRepository<Ingredient, Guid>>().GetAsync(shop.CardId));
@@ -238,8 +232,6 @@ public class InventoryCapture_Tests : SyncIntegrationTestBase
     private static BootstrapRow Body(SyncEventOutbox @event) =>
         JsonSerializer.Deserialize<BootstrapRow>(@event.BodyJson, BootstrapJson.Options)!;
 
-    private static Task<List<SyncCommand>> CommandsAsync(BoxShop shop) => shop.ReadAsync(() =>
-        shop.Get<IRepository<SyncCommand, Guid>>().GetListAsync(x => x.OrganizationUnitId == shop.BranchId));
 
     private static Task<List<SyncEventOutbox>> EventsOfAsync(BoxShop shop, string? eventType = null) => shop.ReadAsync(async () =>
         (await shop.Get<IRepository<SyncEventOutbox, Guid>>().GetQueryableAsync())

@@ -16,7 +16,7 @@ namespace Restaurant.BranchBox.Tests;
 /// <para>
 /// Route tablosunu kutunun kendi sürecinden okur; ölçtüğü şey "beyaz liste ne diyor" değil,
 /// <b>hangi uç noktalar fiilen yayınlanmış</b>. Önek bazlı beyaz liste bir önekin altındaki bütün
-/// fiilleri açar; <c>[SyncCommand]</c>'siz yazmalar buluta gitmez ve iki veritabanı ayrışır.
+/// fiilleri açar; olay olarak yakalanmayan yazmalar buluta gitmez ve iki veritabanı ayrışır.
 /// </para>
 ///
 /// <para>
@@ -111,8 +111,8 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
             .ToList();
 
         offenders.ShouldBeEmpty(
-            "Kutuda yayınlanmaması gereken yönetim yazma uçları bulundu. Bu uçlar buluta replay " +
-            "edilmiyor; şubede yapılan değişiklik bulut veritabanıyla kalıcı olarak ayrışır. " +
+            "Kutuda yayınlanmaması gereken yönetim yazma uçları bulundu. Bu uçların yazdığı " +
+            "buluta gitmiyor; şubede yapılan değişiklik bulut veritabanıyla kalıcı olarak ayrışır. " +
             "Uç noktayı ilgili modülün BranchBox olmayan HttpApi projesine taşıyın (bkz. REST-325): " +
             string.Join(", ", offenders));
     }

@@ -22,6 +22,5 @@ public class OfflineSalesSyncContract_Tests
         // Kasa ve iş günü kutudan olay olarak gider; işlem zamanını kutu saatinden alması için şube işlemidir.
         method.ShouldNotBeNull();
         method!.GetCustomAttribute<BranchOperationAttribute>().ShouldNotBeNull();
-        method.GetCustomAttribute<SyncCommandAttribute>().ShouldBeNull();
     }
 }

@@ -51,7 +51,7 @@ public class BranchCommandInboxMetricsProvider : IBranchCommandInboxMetricsProvi
 
     /// <summary>
     /// Kendi scope'unda, kiracı + şube bağlamı kurularak okunur: çağıran heartbeat worker'ıdır
-    /// ve ortamda şube yoktur (bkz. <c>SyncCommandMetricsProvider</c>).
+    /// ve ortamda şube yoktur.
     /// </summary>
     public async Task<BranchCommandInboxMetrics> GetAsync(CancellationToken cancellationToken = default)
     {

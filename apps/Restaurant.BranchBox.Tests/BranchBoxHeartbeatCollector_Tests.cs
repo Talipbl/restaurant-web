@@ -92,6 +92,18 @@ public class BranchBoxHeartbeatCollector_Tests : BranchBoxIntegrationTestBase
         telemetry.Bootstrap.FailureCode.ShouldBe("Sync:Bootstrap:SectionHashMismatch");
     }
 
+    // Kutu buluta komut göndermez; bulutun okuduğu dört komut alanı yerinde kalır ve sabit gider.
+    [Fact]
+    public async Task Should_Send_Fixed_Values_In_Command_Fields()
+    {
+        var telemetry = await CollectAsync();
+
+        telemetry.PendingSyncCommandCount.ShouldBe(0);
+        telemetry.DeadLetteredSyncCommandCount.ShouldBe(0);
+        telemetry.OldestPendingSyncCommandAgeSeconds.ShouldBeNull();
+        telemetry.LastCommandSyncSuccessAt.ShouldBeNull();
+    }
+
     /* ========================================
      * YARDIMCILAR
      * ======================================== */

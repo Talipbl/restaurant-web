@@ -10,39 +10,10 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Events;
 
 /// <summary>
-/// Kutu buluta komut yazmaz; yazdığı her aggregate olay olarak akar. Komut işaretleri koddan okunur:
-/// yeni bir kutu işlemine komut işareti eklenirse test kendiliğinden yakalar.
+/// Kutunun yazdığı her yukarı akan aggregate olay olarak akar.
 /// </summary>
 public class SyncEventRegistryCoverage_Tests
 {
-    /// <summary>Komut işaretli kutu işlemlerini taşıyan uygulama katmanları.</summary>
-    private static readonly Assembly[] CommandAssemblies =
-    {
-        typeof(Restaurant.Order.Services.OrderAppService).Assembly,
-        typeof(Restaurant.Shared.Organizations.CashSessionAppService).Assembly,
-        typeof(Restaurant.Inventory.Services.StockCountAppService).Assembly
-    };
-
-    private static IReadOnlyList<string> CommandAggregateTypes()
-    {
-        return CommandAssemblies
-            .SelectMany(assembly => assembly.GetTypes())
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            .Select(method => method.GetCustomAttribute<SyncCommandAttribute>())
-            .Where(attribute => attribute != null)
-            .Select(attribute => attribute!.AggregateType)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-    }
-
-    [Fact]
-    public void Should_Find_No_Command_Mark_On_Box_Operations()
-    {
-        // Kutunun yazdığı her aggregate olay olarak akar. Yeni bir komut işareti eklenirse aggregate'i
-        // SyncEventTypes'a eklenmeli ve işaret kaldırılmalıdır; yoksa bulut onu reddeder.
-        CommandAggregateTypes().ShouldBeEmpty();
-    }
-
     [Fact]
     public void Should_Capture_Every_Upstream_Aggregate_On_Box()
     {

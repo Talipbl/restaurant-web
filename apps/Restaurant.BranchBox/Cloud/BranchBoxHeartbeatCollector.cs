@@ -25,7 +25,6 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
 {
     private readonly IQueueDepthProvider _queueDepthProvider;
     private readonly ICatalogFreshnessProvider _catalogFreshnessProvider;
-    private readonly ISyncCommandMetricsProvider _syncCommandMetricsProvider;
     private readonly IBranchBoxClock _clock;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly BranchBoxOptions _boxOptions;
@@ -35,7 +34,6 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     public BranchBoxHeartbeatCollector(
         IQueueDepthProvider queueDepthProvider,
         ICatalogFreshnessProvider catalogFreshnessProvider,
-        ISyncCommandMetricsProvider syncCommandMetricsProvider,
         IBranchBoxClock clock,
         IServiceScopeFactory scopeFactory,
         Microsoft.Extensions.Options.IOptions<BranchBoxOptions> boxOptions,
@@ -44,7 +42,6 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     {
         _queueDepthProvider = queueDepthProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
-        _syncCommandMetricsProvider = syncCommandMetricsProvider;
         _clock = clock;
         _scopeFactory = scopeFactory;
         _boxOptions = boxOptions.Value;
@@ -62,7 +59,6 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         var terminalCount = 0;
         var terminalClockWarningCount = 0;
         CatalogFreshnessDto? catalog = null;
-        SyncCommandMetrics? commandMetrics = null;
         BranchBoxBootstrapTelemetry? bootstrap = null;
 
         try
@@ -97,16 +93,6 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
 
         try
         {
-            commandMetrics = await _syncCommandMetricsProvider.GetAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            errors.Add("Senkron komut kuyruğu okunamadı");
-            _logger.LogWarning("Heartbeat için senkron komut kuyruğu okunamadı: {ExceptionType}", exception.GetType().Name);
-        }
-
-        try
-        {
             bootstrap = await GetBootstrapTelemetryAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -116,7 +102,6 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         }
 
         AddSanitized(errors, catalog?.LastError, credential);
-        AddSanitized(errors, commandMetrics?.LastError, credential);
         AddSanitized(errors, lastCloudError, credential);
 
         var channels = await CollectChannelsAsync(credential, cancellationToken);
@@ -134,10 +119,11 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
                 : null,
             IsCatalogStale = catalog?.IsStale ?? true,
             CatalogConsecutiveFailureCount = Math.Max(0, catalog?.ConsecutiveFailureCount ?? 0),
-            PendingSyncCommandCount = Math.Max(0, commandMetrics?.PendingCount ?? 0),
-            OldestPendingSyncCommandAgeSeconds = commandMetrics?.OldestPendingAgeSeconds,
-            DeadLetteredSyncCommandCount = Math.Max(0, commandMetrics?.DeadLetteredCount ?? 0),
-            LastCommandSyncSuccessAt = commandMetrics?.LastSuccessAt,
+            // Kutu buluta komut göndermez; alanlar kablo sözleşmesi ve bulut ekranı değişmesin diye sabit gider.
+            PendingSyncCommandCount = 0,
+            OldestPendingSyncCommandAgeSeconds = null,
+            DeadLetteredSyncCommandCount = 0,
+            LastCommandSyncSuccessAt = null,
             BoxTime = clock.BoxTime,
             ClockStatus = clock.Status,
             ClockLastSynchronizedAt = clock.LastSynchronizedAt,
@@ -236,7 +222,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     /// ve koşu kaydı <c>IMultiOrganizationUnit</c> filtresine tabi. Heartbeat bir arka plan
     /// worker'ından çağrılıyor, yani ortamda ne kiracı ne şube var — değiştirilmezse sorgu
     /// filtreye takılıp koşuyu HİÇ bulamaz ve ilerleme sessizce sıfır görünürdü
-    /// (<c>GetTerminalMetricsAsync</c> ve <c>SyncCommandMetricsProvider</c> ile aynı desen).
+    /// (<c>GetTerminalMetricsAsync</c> ile aynı desen).
     /// </para>
     /// </summary>
     private async Task<BranchBoxBootstrapTelemetry?> GetBootstrapTelemetryAsync(

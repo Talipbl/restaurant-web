@@ -16,8 +16,8 @@ namespace Restaurant.Shared.Sync;
 /// </para>
 ///
 /// <para>
-/// Projeksiyon fiziksel yan etki üretmez; <see cref="ReplayEventInterceptor"/> bu bağlamı replay ve
-/// başlangıç paketiyle birlikte sorar.
+/// Projeksiyon fiziksel yan etki üretmez; <see cref="ReplayEventInterceptor"/> bu bağlamı başlangıç
+/// paketiyle birlikte sorar.
 /// </para>
 /// </summary>
 public static class SyncProjectionScope

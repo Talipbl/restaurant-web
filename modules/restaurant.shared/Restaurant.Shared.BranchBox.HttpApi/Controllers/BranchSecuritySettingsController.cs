@@ -20,7 +20,7 @@ namespace Restaurant.Shared.Controllers
     ///
     /// <para>
     /// Yazma bilinçli olarak dışarıda: ayar kiracı otoritesindedir ve kutuda değiştirilse
-    /// buluta hiç gitmez (bu ucun <c>[SyncCommand]</c>'i yok), bir sonraki yapılandırma
+    /// buluta hiç gitmez (ayar olay olarak yakalanmaz), bir sonraki yapılandırma
     /// aynasında ezilirdi.
     /// </para>
     /// </summary>

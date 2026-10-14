@@ -359,7 +359,8 @@ public class BranchBoxModule : AbpModule
     }
 
     /// <summary>
-    /// Kutu, bulut host'uyla aynı komut senkronizasyonu modüllerini referanslar ama kutuda bulut istemcisi yoktur; kutu komutları buluta göndermez, buluttan alır. Bu nedenle kutuda yalnızca <see cref="SyncCommandWorker"/> çalışır.
+    /// Kutunun buluta olay gönderen hattı: bulut adresi ve kutunun kiracı ve şube kimliği
+    /// <see cref="SyncCommandOptions"/> bölümünden okunur.
     /// </summary>
     private void ConfigureCommandSync(
         ServiceConfigurationContext context,
@@ -376,10 +377,7 @@ public class BranchBoxModule : AbpModule
             syncOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
         });
 
-        context.Services.AddHttpClient(HttpSyncCommandClient.HttpClientName);
-        context.Services.AddHostedService<SyncCommandWorker>();
-
-        // Olay hattı komut yolunun bulut adresini ve kimliğini kullanır; ayrı bir açma bayrağı yoktur.
+        // Olay hattı bu bölümün açma bayrağını ve bulut adresini kullanır; kendi açma bayrağı yoktur.
         context.Services.AddHttpClient(Restaurant.Sync.Events.HttpSyncEventClient.HttpClientName);
         context.Services.AddHostedService<Restaurant.Sync.Events.SyncEventWorker>();
     }

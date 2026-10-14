@@ -16,9 +16,8 @@ namespace Restaurant.Recipes.Controllers
     /// host'unda yayınlanır.
     ///
     /// <para>
-    /// Reçete bulut otoritesindedir. Kutuda değiştirilseydi aynı satışın tüketim
-    /// hesabı iki tarafta farklı çıkar ve replay karşılaştırması o satışı
-    /// <c>ReplayResultMismatch</c> ile kalıcı olarak reddederdi.
+    /// Reçete bulut otoritesindedir. Kutuda değiştirilseydi değişiklik buluta gitmez ve
+    /// aynı satışın tüketim hesabı iki tarafta farklı çıkardı.
     /// </para>
     /// </summary>
     [Area(RecipeRemoteServiceConsts.ModuleName)]

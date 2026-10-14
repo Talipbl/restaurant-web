@@ -18,7 +18,6 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
-using Volo.Abp.Uow;
 using Volo.Abp.Users;
 
 namespace Restaurant.Sync.Events;
@@ -67,12 +66,9 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
             return;
         }
 
-        // Yalnız yukarı kanalda yeni yola geçmiş tipler yakalanır; eski yoldan giden bir komutun yazdığı
-        // stok hareketi bulutta o komutun yeniden çalıştırılmasıyla oluşur.
-        var legacyCommand = SyncCommandInterceptor.IsLegacyCommand(_services.GetRequiredService<IUnitOfWorkManager>().Current);
+        // Yalnız yukarı kanalda yeni yola geçmiş tipler yakalanır.
         var eventTypes = _services.GetRequiredService<IOptions<SyncEventOptions>>().Value.EventTypes.Values
             .Where(x => SyncEventTypes.Live.Contains(x.EventType))
-            .Where(x => !(legacyCommand && x.EventType == SyncEventTypes.StockTransaction))
             .ToDictionary(x => x.ClrType, x => x);
         if (eventTypes.Count == 0)
         {
@@ -94,7 +90,7 @@ public sealed class SyncEventCaptureInterceptor : SaveChangesInterceptor
 
         var tenantId = _services.GetRequiredService<ICurrentTenant>().Id;
         var occurredAt = BranchCommandExecutionContext.Current?.OccurredAt ??
-                         ReplayContext.GetOperationTime(_services.GetRequiredService<IClock>());
+                         OperationTime.Get(_services.GetRequiredService<IClock>());
         var actorUserId = _services.GetRequiredService<ICurrentUser>().Id;
         var terminalId = _services.GetRequiredService<ICurrentTerminal>().Id;
         var causationId = BranchCommandExecutionContext.Current?.CommandId;

@@ -17,7 +17,7 @@ namespace Restaurant.Products.Controllers
     ///
     /// <para>
     /// Katalog bulut otoritesindedir ve kutuya <c>CatalogSyncWorker</c> ile iner. Kutuda yapılan
-    /// bir katalog yazması buluta HİÇ gitmez (bu uçların hiçbiri <c>[SyncCommand]</c> taşımaz) ve
+    /// bir katalog yazması buluta HİÇ gitmez (katalog olay olarak yakalanmaz) ve
     /// bir sonraki snapshot'ta ezilir; bu yüzden kutuda yalnız okuma yayınlanır.
     /// </para>
     /// </summary>

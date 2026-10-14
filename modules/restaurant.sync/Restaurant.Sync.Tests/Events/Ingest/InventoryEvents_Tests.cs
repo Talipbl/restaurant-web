@@ -61,7 +61,6 @@ public class InventoryEvents_Tests : SyncIntegrationTestBase
         await OnBoxAsync(branch, () => GetRequiredService<IGoodsReceiptAppService>()
             .CreateAsync(Receipt(branch, (branch.LineIds[0], 5m))));
 
-        (await CommandsAsync(branch)).ShouldBeEmpty();
         var events = await EventsAsync(branch);
         events.Select(x => x.EventType).Distinct().OrderBy(x => x, StringComparer.Ordinal).ShouldBe(new[]
         {
@@ -491,15 +490,6 @@ public class InventoryEvents_Tests : SyncIntegrationTestBase
             });
         }
         finally { current.Change(previous); }
-    }
-
-    private async Task<List<SyncCommand>> CommandsAsync(BranchFixture branch)
-    {
-        List<SyncCommand> commands = null!;
-        await WithUnfilteredUow(async () =>
-            commands = await GetRequiredService<IRepository<SyncCommand, Guid>>()
-                .GetListAsync(x => x.OrganizationUnitId == branch.BranchId));
-        return commands;
     }
 
     /// <summary>Şubenin kutudaki olayları, gönderim sırasıyla.</summary>

@@ -6,7 +6,7 @@ public class SyncCommandOptions
 {
     public const string SectionName = "BranchBox:CommandSync";
 
-    /// <summary>Kutunun komutlarını buluta göndermesi; varsayılan kapalıdır, yapılandırmayla açılır.</summary>
+    /// <summary>Kutunun olaylarını buluta göndermesi; varsayılan kapalıdır, yapılandırmayla açılır.</summary>
     public bool Enabled { get; set; }
 
     public Guid? TenantId { get; set; }

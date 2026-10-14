@@ -5,7 +5,6 @@ using Restaurant.BranchBox.Controllers;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Identity;
 using Restaurant.Sync.Bootstrap;
-using Restaurant.Sync.Entities;
 using Restaurant.Sync.Outbox;
 using Restaurant.Sync.Runtime;
 using Shouldly;
@@ -15,16 +14,6 @@ namespace Restaurant.BranchBox.Tests;
 
 public class BranchBoxStatusController_Tests
 {
-    private class FakeSyncCommandMetricsProvider : ISyncCommandMetricsProvider
-    {
-        public SyncCommandMetrics Result { get; set; } = new(0, null, 0, null, null);
-
-        public Task<SyncCommandMetrics> GetAsync(CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(Result);
-        }
-    }
-
     private class FakeCatalogFreshnessProvider : ICatalogFreshnessProvider
     {
         public CatalogFreshnessDto Result { get; set; } = new();
@@ -108,15 +97,6 @@ public class BranchBoxStatusController_Tests
     public async Task GetStatusAsync_WhenEverythingHealthy_Returns_Online_And_Zero_Pending()
     {
         var now = new DateTime(2026, 9, 9, 12, 0, 0, DateTimeKind.Utc);
-        var commandMetricsProvider = new FakeSyncCommandMetricsProvider
-        {
-            Result = new SyncCommandMetrics(
-                PendingCount: 0,
-                OldestPendingAgeSeconds: null,
-                DeadLetteredCount: 0,
-                LastSuccessAt: now.AddMinutes(-5),
-                LastError: null)
-        };
 
         var catalogFreshnessProvider = new FakeCatalogFreshnessProvider
         {
@@ -175,7 +155,6 @@ public class BranchBoxStatusController_Tests
         };
 
         var controller = new BranchBoxStatusController(
-            commandMetricsProvider,
             catalogFreshnessProvider,
             configurationFreshnessProvider,
             definitionFreshnessProvider,
@@ -195,8 +174,6 @@ public class BranchBoxStatusController_Tests
         result.DefinitionHash.ShouldBe("definitions123");
         result.DefinitionVersion.ShouldBe(now.AddMinutes(-3));
         result.IsDefinitionStale.ShouldBeFalse();
-        result.PendingCommandCount.ShouldBe(0);
-        result.OldestPendingCommandAgeSeconds.ShouldBeNull();
         result.IsCatalogStale.ShouldBeFalse();
         result.CatalogAgeSeconds.ShouldBe(600);
         result.BoxTime.ShouldBe(now);
@@ -206,15 +183,6 @@ public class BranchBoxStatusController_Tests
     public async Task GetStatusAsync_WhenSyncFailed_Returns_CloudDisconnected_And_Error()
     {
         var now = new DateTime(2026, 9, 9, 12, 0, 0, DateTimeKind.Utc);
-        var commandMetricsProvider = new FakeSyncCommandMetricsProvider
-        {
-            Result = new SyncCommandMetrics(
-                PendingCount: 5,
-                OldestPendingAgeSeconds: 300,
-                DeadLetteredCount: 0,
-                LastSuccessAt: now.AddMinutes(-30),
-                LastError: "Connection refused: cloud.restaurant.test")
-        };
 
         var catalogFreshnessProvider = new FakeCatalogFreshnessProvider
         {
@@ -226,6 +194,7 @@ public class BranchBoxStatusController_Tests
                 Age = TimeSpan.FromHours(2),
                 IsStale = false,
                 ConsecutiveFailureCount = 3,
+                LastError = "Connection refused: cloud.restaurant.test",
                 CatalogVersion = now.AddHours(-2)
             }
         };
@@ -259,7 +228,6 @@ public class BranchBoxStatusController_Tests
         };
 
         var controller = new BranchBoxStatusController(
-            commandMetricsProvider,
             catalogFreshnessProvider,
             configurationFreshnessProvider,
             new FakeDefinitionFreshnessProvider(),
@@ -271,8 +239,6 @@ public class BranchBoxStatusController_Tests
 
         result.ShouldNotBeNull();
         result.IsCloudConnected.ShouldBeFalse();
-        result.PendingCommandCount.ShouldBe(5);
-        result.OldestPendingCommandAgeSeconds.ShouldBe(300);
         result.LastError.ShouldNotBeNull();
         result.LastError.ShouldContain("Connection refused");
     }
@@ -289,7 +255,6 @@ public class BranchBoxStatusController_Tests
             }
         };
         var controller = new BranchBoxStatusController(
-            new FakeSyncCommandMetricsProvider(),
             new FakeCatalogFreshnessProvider(),
             configuration,
             new FakeDefinitionFreshnessProvider(),
@@ -301,6 +266,26 @@ public class BranchBoxStatusController_Tests
 
         result.IsCloudConnected.ShouldBeFalse();
         result.LastError.ShouldBe("Yapılandırma özeti uyuşmuyor");
+    }
+
+    // Kutu buluta komut göndermez; SPA'nın okuduğu dört komut alanı yerinde kalır ve sabit döner.
+    [Fact]
+    public async Task Should_Return_Fixed_Values_In_Command_Fields()
+    {
+        var controller = new BranchBoxStatusController(
+            new FakeCatalogFreshnessProvider(),
+            new FakeConfigurationFreshnessProvider(),
+            new FakeDefinitionFreshnessProvider(),
+            new FakeBranchBoxClock(),
+            new FakeBranchBoxIdentityStore(),
+            new FakeBootstrapProgressProvider());
+
+        var result = await controller.GetStatusAsync();
+
+        result.PendingCommandCount.ShouldBe(0);
+        result.DeadLetteredCommandCount.ShouldBe(0);
+        result.OldestPendingCommandAgeSeconds.ShouldBeNull();
+        result.LastCommandSyncSuccessAt.ShouldBeNull();
     }
 
     /// <summary>
@@ -331,7 +316,6 @@ public class BranchBoxStatusController_Tests
             : null;
 
         var controller = new BranchBoxStatusController(
-            new FakeSyncCommandMetricsProvider(),
             new FakeCatalogFreshnessProvider(),
             new FakeConfigurationFreshnessProvider(),
             new FakeDefinitionFreshnessProvider(),
@@ -364,7 +348,6 @@ public class BranchBoxStatusController_Tests
         };
 
         var controller = new BranchBoxStatusController(
-            new FakeSyncCommandMetricsProvider(),
             new FakeCatalogFreshnessProvider(),
             new FakeConfigurationFreshnessProvider(),
             new FakeDefinitionFreshnessProvider(),
