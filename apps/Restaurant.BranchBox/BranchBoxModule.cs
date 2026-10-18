@@ -352,6 +352,8 @@ public class BranchBoxModule : AbpModule
             bootstrapOptions.TenantId = boxOptions.TenantId;
             bootstrapOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
             bootstrapOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
+            bootstrapOptions.StagingDirectory = new BranchBoxPaths(
+                Microsoft.Extensions.Options.Options.Create(cloudOptions)).BootstrapStagingDirectory;
         });
 
         context.Services.AddHttpClient(HttpBootstrapClient.HttpClientName);

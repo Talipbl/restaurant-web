@@ -16,8 +16,8 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// Bölüm içeriğini kutuya uygulayan GENEL importer; özel importer yalnız özel yazım gerektiren
-/// bölümler içindir.
+/// Bölüm içeriğini kutuya uygulayan importer: başlangıç paketinin partileri ve tanım kanalının bölümleri
+/// aynı doğrulama ve yazım döngüsünden geçer.
 ///
 /// <para>
 /// <b>Kapsam kayıt defteri İZİN LİSTESİDİR:</b> paketteki her tip sınıflandırılmış, <c>Excluded</c>
@@ -48,7 +48,9 @@ public class RowSectionImporter : ITransientDependency
     }
 
     /// <summary>
-    /// Başlangıç paketi için katı uygulama: kutunun tanımadığı bir tip pakette varsa bölüm reddedilir.
+    /// Bölümün bütün içeriğini tek seferde ve katı uygular: kutunun tanımadığı bir tip varsa bölüm reddedilir.
+    /// Üretimde çağıranı yoktur, yalnız <c>BootstrapOrdersSection_Tests</c> kullanır; başlangıç paketi
+    /// <see cref="ImportPartitionAsync"/> ile partili uygulanır.
     /// </summary>
     public async Task<long> ImportAsync(
         string sectionName,
@@ -87,7 +89,6 @@ public class RowSectionImporter : ITransientDependency
         // kümede fark edilseydi, ilk ikisi çoktan izlemeye alınmış olurdu.
         var targets = new List<(Type Type, List<BootstrapRow> Rows)>();
         var skipped = 0L;
-        var unknownEnumRecords = 0L;
 
         foreach (var (typeName, rows) in section.Entities)
         {
@@ -108,7 +109,85 @@ public class RowSectionImporter : ITransientDependency
         // yabancı anahtarları varsayılan olarak zorlamıyor.
         targets = await SortByDependencyAsync(targets);
 
+        var (applied, unknownEnumRecords) = await WriteAsync(targets, context, tolerant, mode, cancellationToken);
+
+        return new RowImportResult(applied, skipped, unknownEnumRecords);
+    }
+
+    /// <summary>
+    /// Başlangıç paketinin bir partisini yazar: kök gruplar ve bağlı satırları. Dönen değer yazılan kayıt
+    /// sayısıdır (kökler + bağlı satırlar; owned çocuklar sayılmaz).
+    ///
+    /// <para>
+    /// <b>Önce bütün parti doğrulanır, sonra yazılır.</b> Her tipin izin listesinde ve bu bölümde olması,
+    /// her satırın (owned çocuklarıyla) kiracı/şube kapsamı ve her bağlı satırın bağ alanının kökün
+    /// anahtarına eşitliği yazımdan önce denetlenir. Satır satır denetim, aynı partide daha önce
+    /// kaydedilmiş tipleri ancak transaction geri alınınca kaybettirirdi; ön doğrulama sonucu
+    /// transaction'dan bağımsız kılar. Bağ denetimi ödeme gibi şube alanı olmayan kaydı, şube denetiminden
+    /// geçmiş köküne bağlar: başka köke bağlı satır kapsam ihlalidir.
+    /// </para>
+    /// </summary>
+    public async Task<long> ImportPartitionAsync(
+        string sectionName,
+        BootstrapImportContext context,
+        IReadOnlyList<BootstrapRootGroup> groups,
+        CancellationToken cancellationToken = default)
+    {
+        var rowsByType = new Dictionary<Type, List<BootstrapRow>>();
+        var typeOrder = new List<Type>();
+
+        void Add(Type type, BootstrapRow row)
+        {
+            if (!rowsByType.TryGetValue(type, out var rows))
+            {
+                rows = new List<BootstrapRow>();
+                rowsByType[type] = rows;
+                typeOrder.Add(type);
+            }
+
+            rows.Add(row);
+        }
+
+        foreach (var group in groups)
+        {
+            var rootType = ResolveAllowedType(sectionName, group.Type);
+            var rootEntityType = await FindEntityTypeAsync(rootType);
+
+            EnsureInScopeRecursive(rootEntityType, group.Row, context);
+            Add(rootType, group.Row);
+
+            foreach (var attached in group.Attached)
+            {
+                var attachedType = ResolveAllowedType(sectionName, attached.Type);
+                var attachedEntityType = await FindEntityTypeAsync(attachedType);
+                var (rootKey, linkProperty) = ResolveLink(rootEntityType, attachedEntityType, attached.LinkProperty, group.Row);
+
+                foreach (var row in attached.Rows)
+                {
+                    EnsureInScopeRecursive(attachedEntityType, row, context);
+                    EnsureLinkedToRoot(attachedEntityType, linkProperty, row, rootKey);
+                    Add(attachedType, row);
+                }
+            }
+        }
+
+        var targets = await SortByDependencyAsync(typeOrder.Select(t => (t, rowsByType[t])).ToList());
+
+        var (applied, _) = await WriteAsync(targets, context, tolerant: false, RowImportMode.Upsert, cancellationToken);
+
+        return applied;
+    }
+
+    /// <summary>Doğrulanmış ve sıralanmış satırları yazar; başlangıç paketinin ve tanım kanalının ortak yazım döngüsü.</summary>
+    private async Task<(long Applied, long UnknownEnumRecords)> WriteAsync(
+        List<(Type Type, List<BootstrapRow> Rows)> targets,
+        BootstrapImportContext context,
+        bool tolerant,
+        RowImportMode mode,
+        CancellationToken cancellationToken)
+    {
         var applied = 0L;
+        var unknownEnumRecords = 0L;
 
         // Soft-delete filtresi kapalı: silinmiş bir satır mevcutken Find onu göremez, importer
         // "yok" sanıp ekler ve birincil anahtar çakışır. Şube filtresi kapalı: kapsamı bu sınıf
@@ -153,85 +232,16 @@ public class RowSectionImporter : ITransientDependency
             }
         }
 
-        return new RowImportResult(applied, skipped, unknownEnumRecords);
+        return (applied, unknownEnumRecords);
     }
 
     /// <summary>
-    /// Bölümdeki tipleri yabancı anahtar bağımlılığına göre sıralar: bir tipin
-    /// FK verdiği tip ondan ÖNCE yazılır. Owned çocukların yabancı anahtarları da köke sayılır
-    /// (ör. <c>OrderLine</c> → <c>ProductVariant</c>).
-    ///
-    /// <para>
-    /// Bölümün dışında kalan tipler bağımlılık sayılmaz: onlar ya daha önceki bir bölümde
-    /// yazılmıştır ya da kutuda zaten vardır. Çözülemeyen bir döngü kalırsa (karşılıklı FK)
-    /// kalan tipler paketteki sırasıyla yazılır — sıralama bir iyileştirmedir, kapı değil.
-    /// </para>
+    /// Bölümdeki tipleri yabancı anahtar bağımlılığına göre sıralar: bir tipin FK verdiği tip ondan
+    /// ÖNCE yazılır (kural ve gerekçe: <see cref="BootstrapTypeOrder"/>).
     /// </summary>
-    public async Task<List<(Type Type, List<BootstrapRow> Rows)>> SortByDependencyAsync(
-        List<(Type Type, List<BootstrapRow> Rows)> targets)
-    {
-        var dependencies = new Dictionary<Type, HashSet<Type>>();
-
-        foreach (var (type, _) in targets)
-        {
-            var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(_serviceProvider, type);
-            dependencies[type] = CollectPrincipals(dbContext.Model.FindEntityType(type)!, type);
-        }
-
-        var remaining = new List<(Type Type, List<BootstrapRow> Rows)>(targets);
-        var ordered = new List<(Type Type, List<BootstrapRow> Rows)>(targets.Count);
-        var written = new HashSet<Type>();
-
-        while (remaining.Count > 0)
-        {
-            var ready = remaining
-                .Where(x => dependencies[x.Type].All(d => written.Contains(d) || !dependencies.ContainsKey(d)))
-                .ToList();
-
-            if (ready.Count == 0)
-            {
-                ordered.AddRange(remaining);
-                break;
-            }
-
-            foreach (var target in ready)
-            {
-                ordered.Add(target);
-                written.Add(target.Type);
-                remaining.Remove(target);
-            }
-        }
-
-        return ordered;
-    }
-
-    /// <summary>Tipin (owned çocukları dâhil) FK verdiği kök tipler; kendine referans sayılmaz.</summary>
-    private static HashSet<Type> CollectPrincipals(IEntityType entityType, Type root)
-    {
-        var principals = new HashSet<Type>();
-
-        Collect(entityType);
-
-        return principals;
-
-        void Collect(IEntityType current)
-        {
-            foreach (var foreignKey in current.GetForeignKeys())
-            {
-                var principal = foreignKey.PrincipalEntityType;
-
-                if (!principal.IsOwned() && principal.ClrType != root)
-                {
-                    principals.Add(principal.ClrType);
-                }
-            }
-
-            foreach (var navigation in current.GetNavigations().Where(n => n.TargetEntityType.IsOwned()))
-            {
-                Collect(navigation.TargetEntityType);
-            }
-        }
-    }
+    public Task<List<(Type Type, List<BootstrapRow> Rows)>> SortByDependencyAsync(
+        List<(Type Type, List<BootstrapRow> Rows)> targets) =>
+        BootstrapTypeOrder.SortAsync(_serviceProvider, targets, x => x.Type);
 
     private Type ResolveAllowedType(string sectionName, string typeName)
     {
@@ -250,6 +260,61 @@ public class RowSectionImporter : ITransientDependency
         }
 
         return type;
+    }
+
+    private async Task<IEntityType> FindEntityTypeAsync(Type type)
+    {
+        var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(_serviceProvider, type);
+
+        return dbContext.Model.FindEntityType(type)!;
+    }
+
+    /// <summary>
+    /// Bağ alanını ve kökün anahtar değerini çözer. Alan bağlı tipte var olmalı ve kökün tek alanlı
+    /// anahtarıyla aynı tipte olmalıdır. Bağlı tipin köke yabancı anahtarı varsa bağ o yabancı anahtar
+    /// olmak zorundadır: başka bir alan seçilerek gerçek kök bağı denetimden kaçırılamaz. Yabancı anahtarı
+    /// olmayan mantıksal bağda (kasa hareketi → kasa oturumu) bildirilen alan kullanılır.
+    /// </summary>
+    private static (object? RootKey, IProperty LinkProperty) ResolveLink(
+        IEntityType rootEntityType,
+        IEntityType attachedEntityType,
+        string linkPropertyName,
+        BootstrapRow rootRow)
+    {
+        var rootKeyProperties = rootEntityType.FindPrimaryKey()!.Properties;
+        var linkProperty = string.IsNullOrEmpty(linkPropertyName) ? null : attachedEntityType.FindProperty(linkPropertyName);
+
+        var foreignKeysToRoot = attachedEntityType.GetForeignKeys()
+            .Where(fk => !fk.IsOwnership && fk.PrincipalEntityType.ClrType == rootEntityType.ClrType)
+            .ToList();
+
+        var isValidLink = rootKeyProperties.Count == 1
+            && linkProperty != null
+            && (Nullable.GetUnderlyingType(linkProperty.ClrType) ?? linkProperty.ClrType) == rootKeyProperties[0].ClrType
+            && (foreignKeysToRoot.Count == 0
+                || foreignKeysToRoot.Any(fk => fk.Properties.Count == 1 && fk.Properties[0] == linkProperty));
+
+        if (!isValidLink || !rootRow.Values.TryGetValue(rootKeyProperties[0].Name, out var rootKeyValue))
+        {
+            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
+                .WithData("EntityType", attachedEntityType.ClrType.FullName!)
+                .WithData("LinkProperty", linkPropertyName ?? string.Empty);
+        }
+
+        return (BootstrapRowSerializer.ReadValue(rootKeyProperties[0], rootKeyValue), linkProperty!);
+    }
+
+    private static void EnsureLinkedToRoot(IEntityType attachedEntityType, IProperty linkProperty, BootstrapRow row, object? rootKey)
+    {
+        var linked = row.Values.TryGetValue(linkProperty.Name, out var value)
+            && Equals(BootstrapRowSerializer.ReadValue(linkProperty, value), rootKey);
+
+        if (!linked)
+        {
+            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
+                .WithData("EntityType", attachedEntityType.ClrType.FullName!)
+                .WithData("LinkProperty", linkProperty.Name);
+        }
     }
 
     /// <summary>

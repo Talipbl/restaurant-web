@@ -4,11 +4,9 @@ using Restaurant.Sync.Bootstrap.Payloads;
 using Restaurant.Sync.Dtos;
 using Shouldly;
 using System;
-using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Xunit;
 
@@ -188,6 +186,24 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
         result.FailureCode.ShouldBe(SyncErrorCodes.BootstrapRequiredSectionMissing);
     }
 
+    /// <summary>
+    /// Bölüm toplamı manifestle tutmazsa kutu tamamlama raporu GÖNDERMEZ. Ready kararını bulut yalnız
+    /// bu raporla verir; rapor yoksa kutu Ready olamaz ve aktivasyon beklemede kalır.
+    /// </summary>
+    [Fact]
+    public async Task Should_Not_Report_Completion_When_Record_Count_Mismatches()
+    {
+        await SeedPackageAsync(NewSequence(), NewSequence());
+        _client.Manifest.Sections.Single(x => x.Name == "OrderSequences").RecordCount = 3;
+
+        await WithUnitOfWorkAsync(async () =>
+            (await Should.ThrowAsync<BusinessException>(() => _orchestrator.RunOnceAsync()))
+                .Code.ShouldBe(SyncErrorCodes.BootstrapRecordCountMismatch));
+
+        _client.LastCompletion.ShouldBeNull();
+        (await _identityStore.ReadAsync()).ShouldNotBeNull().ActivationPending.ShouldBeTrue();
+    }
+
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
@@ -205,25 +221,18 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
         new(Guid.NewGuid(), _ouId, Guid.NewGuid(), DateTime.UtcNow.Date);
 
     /// <summary>
-    /// Paketi gerçek satır serileştirmesiyle kurar; entity'ler veritabanına YAZILMAZ, yalnız
-    /// EF entry'si üzerinden satıra çevrilir (import testleriyle aynı desen).
+    /// Paketi gerçek satır serileştirmesiyle kök grup akışı olarak kurar; entity'ler veritabanına
+    /// YAZILMAZ, yalnız EF entry'si üzerinden satıra çevrilir (import testleriyle aynı desen).
     /// </summary>
     private async Task SeedPackageAsync(params OrderSequence[] sequences)
     {
-        var content = new BootstrapSectionContent();
+        System.Collections.Generic.List<BootstrapRootGroup> groups = null!;
 
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, typeof(OrderSequence));
-
-            content.Entities[typeof(OrderSequence).FullName!] = sequences
-                .Select(x => BootstrapRowSerializer.ToRow(dbContext.Entry(x)))
-                .ToList();
-        });
+        await WithUnitOfWorkAsync(async () => groups = await BootstrapTestPackage.RootsAsync(ServiceProvider, sequences));
 
         _client.SetSection(
             "OrderSequences",
-            Compress(JsonSerializer.SerializeToUtf8Bytes(content, BootstrapJson.Options)),
+            await BootstrapTestPackage.CompressAsync(groups),
             sequences.Length);
 
         _client.Manifest.PackageId = Guid.NewGuid();
@@ -232,16 +241,5 @@ public class BootstrapOrchestrator_Tests : SyncIntegrationTestBase
         _client.Manifest.TenantId = null;
         _client.Manifest.ProtocolVersion = BootstrapProtocol.Version;
         _client.Manifest.SchemaVersion = BootstrapSchemaVersion.Unknown;
-    }
-
-    private static byte[] Compress(byte[] content)
-    {
-        using var output = new MemoryStream();
-        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            gzip.Write(content, 0, content.Length);
-        }
-
-        return output.ToArray();
     }
 }

@@ -481,9 +481,9 @@ public class BootstrapSectionRegistry : ISingletonDependency
             }
         }
 
-        // Bir bölümün parçaları aynı atomik grupta olmak ZORUNDA: yarısı bir transaction'da,
-        // yarısı diğerinde uygulanan bir bölüm, doğrulamada "tamamlandı" görünüp FK olarak yarım
-        // kalabilirdi.
+        // Bir bölümün parçaları aynı atomik grupta olmak ZORUNDA. Atomik grup transaction sınırı değil,
+        // uygulama sırasının anahtarıdır (transaction sınırı partidir): bölümün tipleri
+        // farklı gruplara dağılırsa bölüm sırası FK bağımlılığıyla çelişebilir.
         foreach (var group in Transferable.GroupBy(x => x.SectionName))
         {
             if (group.Select(x => x.AtomicGroup).Distinct().Count() > 1)
@@ -494,7 +494,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
         }
 
         // Atomik grup sırası, bölüm sırasıyla aynı yönde ilerlemeli; aksi hâlde FK bağımlılığı
-        // olan bir grup kendinden önce gelen bir gruptan sonra uygulanırdı.
+        // olan bir bölüm kendinden önce gelmesi gereken bir bölümden önce uygulanırdı.
         var groupOrder = Transferable
             .GroupBy(x => x.AtomicGroup)
             .OrderBy(g => g.Key)

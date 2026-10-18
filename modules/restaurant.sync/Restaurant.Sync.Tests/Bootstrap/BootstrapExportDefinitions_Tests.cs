@@ -72,6 +72,48 @@ public class BootstrapExportDefinitions_Tests : SyncIntegrationTestBase
         registry.Transferable.ShouldNotContain(x => x.EntityType == type);
     }
 
+    /// <summary>
+    /// Yabancı anahtarla köke bağlı kümeler başlangıç paketinde köklerinin grubunda gider ve kutuda
+    /// aynı partide yazılır. Bir bağ eksik kalırsa bağlı satır ayrı bir kök sayılır ve kökünden ayrı
+    /// partiye düşebilir.
+    /// </summary>
+    [Fact]
+    public void Should_Attach_Every_Dependent_Set_To_Its_Root_By_Its_Foreign_Key()
+    {
+        var definitions = GetRequiredService<BootstrapExportDefinitions>();
+
+        var attachments = definitions.SectionNames
+            .SelectMany(section => definitions.SetsOf(section)
+                .Where(set => set.AttachedRootType != null)
+                .Select(set => (section, set.EntityType, set.AttachedRootType!, set.LinkProperty!)))
+            .OrderBy(x => x.EntityType.FullName)
+            .ToList();
+
+        attachments.ShouldBe(new[]
+        {
+            ("Orders", typeof(Restaurant.Order.Entities.OrderOwnershipTransfer), typeof(Restaurant.Order.Entities.Order), "OrderId"),
+            ("Orders", typeof(Restaurant.Order.Entities.Payment), typeof(Restaurant.Order.Entities.Order), "OrderId"),
+            ("Suppliers", typeof(Restaurant.Inventory.Entities.SupplierIngredient), typeof(Restaurant.Inventory.Entities.Supplier), "SupplierId"),
+            ("Recipes", typeof(Restaurant.Recipes.RecipeVersion), typeof(Restaurant.Recipes.Recipe), "RecipeId"),
+            ("CashSessions", typeof(Restaurant.Shared.Entities.CashMovement), typeof(Restaurant.Shared.Entities.CashSession), "CashSessionId")
+        }.OrderBy(x => x.Item2.FullName).ToList());
+    }
+
+    [Fact]
+    public void Should_Point_Every_Attachment_To_A_Root_Set_Of_The_Same_Section()
+    {
+        var definitions = GetRequiredService<BootstrapExportDefinitions>();
+
+        foreach (var section in definitions.SectionNames)
+        {
+            var sets = definitions.SetsOf(section);
+            var roots = sets.Where(x => x.AttachedRootType == null).Select(x => x.EntityType).ToHashSet();
+
+            sets.Where(x => x.AttachedRootType != null)
+                .ShouldAllBe(x => roots.Contains(x.AttachedRootType!), $"'{section}' bölümünde kökü olmayan bağ var.");
+        }
+    }
+
     [Fact]
     public void Catalog_definition_must_be_removed_but_cost_snapshots_must_remain()
     {

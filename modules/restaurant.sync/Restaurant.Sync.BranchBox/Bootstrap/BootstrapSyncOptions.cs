@@ -62,5 +62,18 @@ public class BootstrapSyncOptions
     /// </summary>
     public int MaxCatalogRounds { get; set; } = 50;
 
+    /// <summary>
+    /// Bir partideki kök kayıt sayısı (<c>BranchBox:Bootstrap:PartitionSize</c>). Metin olarak
+    /// bağlanır, sayıya <see cref="BootstrapPartitionSize.Resolve"/> çevirir: sayı tipli bir alana
+    /// "abc" yazılınca bağlayıcı istisna atar ve aktarım hiç başlamazdı. Tanımsızsa varsayılan kullanılır.
+    /// </summary>
+    public string? PartitionSize { get; set; }
+
+    /// <summary>
+    /// Paket bölümlerinin indirildiği dizin (<see cref="BootstrapSectionStaging"/>). Kutu host'u
+    /// <c>BranchBoxPaths.BootstrapStagingDirectory</c> ile doldurur; kurulumda <c>data/bootstrap</c>.
+    /// </summary>
+    public string? StagingDirectory { get; set; }
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(CloudBaseUrl);
 }

@@ -175,11 +175,14 @@ namespace Restaurant.Sync.Entities
         public bool IsApplied { get; private set; }
 
         /// <summary>
-        /// Fiilen uygulanan kayıt sayısı. Manifestteki sayıyla karşılaştırılır; tutmazsa
-        /// <c>Ready</c> verilmez.
+        /// Kalıcı olmuş partilerin kayıt toplamı; bölüm uygulanmadan önce de parti parti artar.
+        /// Kesintiden sonra devam noktası buradan türetilir: kutu akışı baştan okur ve bu sayıya
+        /// ulaşana kadar kök gruplarını yazmadan atlar. Bölüm sonunda manifestteki sayıyla
+        /// karşılaştırılır; tutmazsa <c>Ready</c> verilmez.
         /// </summary>
         public long AppliedRecordCount { get; private set; }
 
+        /// <summary>Son kalıcı partinin zamanı; bölüm uygulandıysa bölümün tamamlandığı an.</summary>
         public DateTime? AppliedAt { get; private set; }
 
         protected BootstrapCheckpoint() { }
@@ -202,11 +205,30 @@ namespace Restaurant.Sync.Entities
             }
         }
 
+        /// <summary>
+        /// Bir parti kalıcı oldu. Partinin satırlarıyla aynı transaction'da yazılır: toplam her zaman
+        /// tam kök gruplarının kayıt sayısının toplamıdır.
+        /// </summary>
+        public void RecordPartitionApplied(long recordCount, DateTime now)
+        {
+            AppliedRecordCount += recordCount;
+            AppliedAt = now;
+        }
+
         public void MarkApplied(long appliedRecordCount, DateTime now)
         {
             IsApplied = true;
             AppliedRecordCount = appliedRecordCount;
             AppliedAt = now;
+        }
+
+        /// <summary>
+        /// Bölümün diskteki chunk'ları özeti tutturamadı: indirme baştan yapılacak. Uygulama ilerlemesi
+        /// KORUNUR — aynı paketin içeriği yeniden indirildiğinde kalıcı olmuş partiler yine atlanır.
+        /// </summary>
+        public void ResetDownload()
+        {
+            DownloadedChunkCount = 0;
         }
 
         /// <summary>

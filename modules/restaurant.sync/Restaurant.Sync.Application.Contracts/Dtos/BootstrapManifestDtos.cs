@@ -12,16 +12,23 @@ namespace Restaurant.Sync.Dtos
         /// Paket sözleşmesinin sürümü. Kutu ile bulut aynı sürümde değilse import
         /// <b>başlamadan</b> reddedilir — yarım uygulanmış bir paket, yerel veriyi tanımsız
         /// bir hâlde bırakır.
+        ///
+        /// <para>
+        /// <b>2</b>: bölüm içeriği tip başına satır listesi değil, kök grup akışıdır
+        /// (<c>BootstrapRootGroupStream</c>): her satır bir kök kayıt ve ona bağlı bütün kayıtlar. Kutu
+        /// partiyi bu akıştan kendi parti boyutuyla keser.
+        /// </para>
         /// </summary>
-        public const int Version = 1;
+        public const int Version = 2;
 
         /// <summary>
         /// Bulutun ürettiği paketi okuyabilen en düşük kutu sürümü. Paket sözleşmesinin taşıma biçimi
         /// değişmeden <see cref="Version"/> artırılırsa bu değer eski kalır; böylece taşıma biçimini
         /// bilen kutu yeni sürümlü paketi de kabul eder. Kutu tarafında bu değerden eski sürümlü paket,
-        /// taşıma biçimi farklı olduğu için reddedilir.
+        /// taşıma biçimi farklı olduğu için reddedilir. Sürüm 2 taşıma biçimini değiştirdi: sürüm 1'in
+        /// tip başına listesini kök grup akışı bekleyen kutu okuyamaz, sürüm 1 kutusu da akışı okuyamaz.
         /// </summary>
-        public const int MinReaderVersion = 1;
+        public const int MinReaderVersion = 2;
 
         /// <summary>Paketin sıkıştırma biçimi; şimdilik tek değer.</summary>
         public const string GzipCompression = "gzip";
@@ -115,9 +122,10 @@ namespace Restaurant.Sync.Dtos
         public int Sequence { get; set; }
 
         /// <summary>
-        /// Atomik uygulama birimi: aynı numarayı taşıyan bölümler TEK transaction'da uygulanır.
-        /// Büyük geçmiş tek uzun transaction'a alınmaz; FK ile birbirine bağlı bölümler
-        /// gruplanır, gruplar arasında commit edilir; kesilen aktarım son grubun sonundan sürer.
+        /// Uygulama sırasının birinci anahtarı (sonra <see cref="Sequence"/>): FK ile birbirine bağlı bölümler
+        /// aynı grupta, bağımlı oldukları gruptan sonra gelir. Transaction sınırı DEĞİLDİR: kutu her bölümü
+        /// partiler hâlinde, her partiyi kendi transaction'ında yazar; kesilen aktarım kalıcı olmuş son
+        /// partiden sonraki partiden sürer.
         /// </summary>
         public int AtomicGroup { get; set; }
 
@@ -136,8 +144,9 @@ namespace Restaurant.Sync.Dtos
         public string Sha256 { get; set; } = string.Empty;
 
         /// <summary>
-        /// Bölümün kaç chunk'a bölündüğü. Chunk'lar ayrıca kendi özetleriyle doğrulanır;
-        /// bozuk veya sırası bozuk chunk uygulanmaz.
+        /// Bölümün kaç chunk'a bölündüğü (en fazla 4 MB). Chunk'ların ayrı özeti yoktur: kutu chunk'ları
+        /// diske indirir ve <see cref="Sha256"/>'yı bütün bölüm için, hiçbir parti yazılmadan önce doğrular.
+        /// Tutmazsa indirme sıfırlanır ve bölümden hiçbir şey uygulanmaz.
         /// </summary>
         public int ChunkCount { get; set; }
 

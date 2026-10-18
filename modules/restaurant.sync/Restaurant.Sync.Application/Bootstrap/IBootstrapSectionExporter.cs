@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Volo.Abp.BlobStoring;
 
@@ -38,6 +39,14 @@ public interface IBootstrapSectionExporter
     string SectionName { get; }
 
     Task<BootstrapSectionPayload> ExportAsync(BootstrapExportContext context);
+
+    /// <summary>
+    /// Bölümü başlangıç paketinin biçiminde, kök grup akışı olarak <paramref name="output"/>'a yazar
+    /// (<see cref="BootstrapRootGroupStream"/>): her satır bir kök kayıt ve ona bağlı bütün kayıtlar.
+    /// Kapsam <see cref="ExportAsync"/> ile aynıdır. Dönen değer okunan kayıt sayısıdır (kökler +
+    /// bağlı satırlar); içerikten ayrı sayılır, kutu ikisini karşılaştırır.
+    /// </summary>
+    Task<long> ExportForPackageAsync(BootstrapExportContext context, Stream output);
 }
 
 /// <summary>

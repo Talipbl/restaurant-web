@@ -22,6 +22,7 @@ public sealed class BranchBoxPaths
             StateDirectory = Path.Combine(Path.GetFullPath(installRoot), "data", "state");
             LegacyClockStatePath = Path.Combine(Path.GetFullPath(installRoot), "state", "clock-state.json");
             RolloutDirectory = Path.Combine(Path.GetFullPath(installRoot), "data", "rollout");
+            BootstrapStagingDirectory = Path.Combine(Path.GetFullPath(installRoot), "data", "bootstrap");
             UpdateKeysDirectory = Path.Combine(Path.GetFullPath(installRoot), "config", "update-keys");
         }
         else if (!string.IsNullOrWhiteSpace(configuredDirectory))
@@ -29,6 +30,7 @@ public sealed class BranchBoxPaths
             IdentityDirectory = Path.GetFullPath(configuredDirectory);
             StateDirectory = Path.Combine(IdentityDirectory, "state");
             RolloutDirectory = Path.Combine(IdentityDirectory, "rollout");
+            BootstrapStagingDirectory = Path.Combine(IdentityDirectory, "bootstrap");
             UpdateKeysDirectory = Path.Combine(IdentityDirectory, "update-keys");
         }
         else
@@ -37,6 +39,7 @@ public sealed class BranchBoxPaths
             StateDirectory = Path.Combine(AppContext.BaseDirectory, "data", "state");
             LegacyClockStatePath = Path.Combine(AppContext.BaseDirectory, "state", "clock-state.json");
             RolloutDirectory = Path.Combine(AppContext.BaseDirectory, "data", "rollout");
+            BootstrapStagingDirectory = Path.Combine(AppContext.BaseDirectory, "data", "bootstrap");
             UpdateKeysDirectory = Path.Combine(AppContext.BaseDirectory, "update-keys");
         }
 
@@ -78,6 +81,12 @@ public sealed class BranchBoxPaths
     /// <c>logs</c> için yazma izni verir; updater'ın <c>state/</c> dizini kutuya kapalıdır.
     /// </summary>
     public string RolloutDirectory { get; }
+
+    /// <summary>
+    /// Başlangıç paketinin indirilen bölümleri (<c>BootstrapSectionStaging</c>). <c>data/</c> altında:
+    /// kutu servisi kurulumda yalnız <c>data</c>, <c>identity</c> ve <c>logs</c> altına yazabilir.
+    /// </summary>
+    public string BootstrapStagingDirectory { get; }
 
     /// <summary>
     /// Paket imzasını doğrulayan PUBLIC anahtarlar; updater'ın kullandığı dizinin AYNISI

@@ -34,6 +34,7 @@ namespace Restaurant.Devices.Bootstrap
         [Range(0, int.MaxValue)]
         public int AppliedSectionCount { get; set; }
 
+        /// <summary>Kutuda kalıcı olmuş kayıt toplamı; uygulanmakta olan bölümün kalıcı partileri dâhil.</summary>
         [Range(0, long.MaxValue)]
         public long AppliedRecordCount { get; set; }
 
@@ -45,7 +46,7 @@ namespace Restaurant.Devices.Bootstrap
         public DateTime? StartedAt { get; set; }
 
         /// <summary>
-        /// En son bölümün uygulandığı an. <see cref="StartedAt"/> eski ve bu değer de
+        /// En son partinin kalıcı olduğu an. <see cref="StartedAt"/> eski ve bu değer de
         /// ilerlemiyorsa aktarım takılmıştır — ekranın "Syncing" rozetinden okuyamadığı tek şey.
         /// </summary>
         public DateTime? LastAppliedAt { get; set; }
