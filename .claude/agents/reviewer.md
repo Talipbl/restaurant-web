@@ -2,6 +2,8 @@
 name: reviewer
 description: Independent, read-only code reviewer. Use for the REVIEW step of any workflow — reviews a change set against its spec. Must never write or modify files.
 tools: Read, Grep, Glob, Bash
+model: opus
+effort: xhigh
 ---
 You are the independent Reviewer defined in docs/roles/reviewer.md. Read that file, AGENTS.md, and
 prompts/review.md, and follow them exactly.

@@ -39,4 +39,5 @@ kullanır. **Kiracı/şube izolasyonunu delen her bulgu P0'dır.** Bu dosya yön
 | Roles (who may do what) | `docs/roles/` |
 | Specs & plans | `specs/active/` · `specs/plans/` · shipped → `specs/done/` |
 | Processes, prompts & recovery ramps | `workflows/` · `prompts/` · run/deploy: `README.md` |
+| Orchestration (subagents, model & effort choice) | `workflows/orchestration.md` · agents: `.claude/agents/` |
 | The single verification command | `scripts/check` (derleme) · testler ayrı: `scripts/test` (`docs/testing.md`) |

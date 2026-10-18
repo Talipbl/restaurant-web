@@ -25,7 +25,8 @@ specific gate. In **strict**, each role runs its own segment command in its own 
 
 Handoffs travel through files and status fields (`docs/roles/README.md`): the spec's `Status`
 (`specs/TEMPLATE.md`), the plan's `Approved by / on` line (`specs/plans/TEMPLATE.md`), the diff,
-the review report. The next role starts a **new session** and reads them.
+the review report. The next role starts a **new session** — or, under orchestration, a **fresh
+subagent** (`orchestration.md`) — and reads them.
 
 ## The five segments
 
@@ -53,7 +54,8 @@ triage with `prompts/build.md §fixes`, followed by REVIEW again on the fix diff
 - **lite** — run the segments in order with their entry checks intact, stopping at four gates:
   spec approval · plan approval · triage · ship. Before opening a spec, look for an existing one
   that matches the request; if found, report its status and the plan's approval line and resume
-  from the next gate — never a twin spec.
+  from the next gate — never a twin spec. The chainer does not run the segments itself: it
+  delegates each one to a subagent and relays the gates, as `orchestration.md` defines.
 - **unset** — stop; bootstrap has not run.
 
 ## Enforcement outside the agent

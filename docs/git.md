@@ -6,7 +6,7 @@
   (`master` GitHub'da varsayılan dal olarak durur ama güncel değildir.)
 - **Belge ve süreç işi `DEV`'e doğrudan commit edilebilir**, şu iki koşulun ikisi de sağlanırsa:
   1. Değişiklik ürün davranışını değiştirmez. Yalnız şunlara dokunur: `docs/`, `workflows/`,
-     `prompts/`, `specs/` ve `specs/plans/` altındaki şablonlar, `AGENTS.md`, `CLAUDE.md`, `.claude/commands/`
+     `prompts/`, `specs/` ve `specs/plans/` altındaki şablonlar, `AGENTS.md`, `CLAUDE.md`, `.claude/commands/`, `.claude/agents/`
      ya da kod dosyalarındaki yorumlar. Kod dosyasında değişen her satır bir yorum satırı ya da boş
      satırdır ve `scripts/check` yeşildir.
   2. Kullanıcı bu commit'i sohbette açıkça onaylar. Onay o commit içindir, sonrakilere geçmez.
