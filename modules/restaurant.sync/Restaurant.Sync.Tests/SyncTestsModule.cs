@@ -96,6 +96,7 @@ public class SyncTestsModule : AbpModule
 
     private SqliteConnection? _keepAliveConnection;
     private string? _blobDirectory;
+    private string? _stagingDirectory;
 
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
@@ -117,6 +118,9 @@ public class SyncTestsModule : AbpModule
         // kullanılıyor; testte dosya sistemi yeterli ve hızlı. Klasör her koşuda benzersiz:
         // paralel çalışan test sınıfları birbirinin chunk'ını okumamalı.
         _blobDirectory = Path.Combine(Path.GetTempPath(), "restaurant-sync-tests", Guid.NewGuid().ToString("N"));
+
+        // Kutu paket bölümlerini diske indirir (BootstrapSectionStaging); blob klasörüyle aynı gerekçe.
+        _stagingDirectory = Path.Combine(Path.GetTempPath(), "restaurant-sync-tests-staging", Guid.NewGuid().ToString("N"));
 
         // ABP statik setting/feature tanımlarını başlangıçta arka planda veritabanına yazar; test
         // host'unda bu iş testlerin verisiyle yarışır ve bootstrap testlerinin sınadığı bir şey değil.
@@ -212,6 +216,7 @@ public class SyncTestsModule : AbpModule
             options.TenantId = null;
             options.OrganizationUnitId = SyncTestData.BranchId;
             options.CloudBaseUrl = "https://sync.test";
+            options.StagingDirectory = _stagingDirectory;
         });
 
         // Kutunun kalıcı kimliği ve kimlik kanalının bulut ucu: ikisi de test ikiziyle
@@ -304,19 +309,20 @@ public class SyncTestsModule : AbpModule
 
         // Geçici chunk klasörünü bırakma: her koşu benzersiz bir klasör açtığı için temizlenmezse
         // temp dizini koşu başına birikir.
-        TryDeleteBlobDirectory();
+        TryDeleteDirectory(_blobDirectory);
+        TryDeleteDirectory(_stagingDirectory);
     }
 
-    private void TryDeleteBlobDirectory()
+    private static void TryDeleteDirectory(string? directory)
     {
-        if (_blobDirectory == null || !Directory.Exists(_blobDirectory))
+        if (directory == null || !Directory.Exists(directory))
         {
             return;
         }
 
         try
         {
-            Directory.Delete(_blobDirectory, recursive: true);
+            Directory.Delete(directory, recursive: true);
         }
         catch (IOException)
         {

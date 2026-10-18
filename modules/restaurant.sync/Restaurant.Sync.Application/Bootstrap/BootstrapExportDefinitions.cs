@@ -116,7 +116,7 @@ public class BootstrapExportDefinitions : ITransientDependency
                 {
                     var supplierIds = ReferencedSupplierIds(db, c);
                     return q.Where(x => x.TenantId == c.TenantId && supplierIds.Contains(x.SupplierId));
-                })),
+                }).AttachedTo<Supplier>(nameof(SupplierIngredient.SupplierId))),
 
             /* ========================================
              * REÇETE
@@ -134,7 +134,7 @@ public class BootstrapExportDefinitions : ITransientDependency
                 {
                     var recipeIds = ApplicableRecipes(db.Set<Restaurant.Recipes.Recipe>(), c).Select(r => r.Id);
                     return q.Where(v => v.TenantId == c.TenantId && recipeIds.Contains(v.RecipeId));
-                })),
+                }).AttachedTo<Restaurant.Recipes.Recipe>(nameof(Restaurant.Recipes.RecipeVersion.RecipeId))),
 
             /* ========================================
              * STOK BELGELERİ
@@ -184,7 +184,7 @@ public class BootstrapExportDefinitions : ITransientDependency
                     return q.Where(m => m.OrganizationUnitId == c.OrganizationUnitId
                                         && m.TenantId == c.TenantId
                                         && sessionIds.Contains(m.CashSessionId));
-                })),
+                }).AttachedTo<CashSession>(nameof(CashMovement.CashSessionId))),
 
             ["DayEndReports"] = Sets(new BootstrapEntitySet<DayEndReport>((q, c) =>
                 Since(Branch(q.Where(x => x.OrganizationUnitId == c.OrganizationUnitId), c), c))),
@@ -213,13 +213,13 @@ public class BootstrapExportDefinitions : ITransientDependency
                 {
                     var orderIds = BranchOrders(db.Set<Order.Entities.Order>(), c).Select(o => o.Id);
                     return Branch(q.Where(p => orderIds.Contains(p.OrderId)), c);
-                }),
+                }).AttachedTo<Order.Entities.Order>(nameof(Payment.OrderId)),
                 new BootstrapEntitySet<OrderOwnershipTransfer>((db, q, c) =>
                 {
                     var orderIds = BranchOrders(db.Set<Order.Entities.Order>(), c).Select(o => o.Id);
                     return Branch(q.Where(t => t.OrganizationUnitId == c.OrganizationUnitId
                                                && orderIds.Contains(t.OrderId)), c);
-                }))
+                }).AttachedTo<Order.Entities.Order>(nameof(OrderOwnershipTransfer.OrderId)))
         };
 
     private readonly IServiceProvider _serviceProvider;
@@ -235,6 +235,10 @@ public class BootstrapExportDefinitions : ITransientDependency
 
     public IEnumerable<Type> TypesOf(string sectionName) =>
         Definitions.TryGetValue(sectionName, out var sets) ? sets.Select(x => x.EntityType) : Enumerable.Empty<Type>();
+
+    /// <summary>Bölümün entity kümeleri, bildirim sırasıyla; tanım yoksa boş.</summary>
+    public IReadOnlyList<IBootstrapEntitySet> SetsOf(string sectionName) =>
+        Definitions.TryGetValue(sectionName, out var sets) ? sets : Array.Empty<IBootstrapEntitySet>();
 
     /// <summary>Bölümün exporter'ı; tanım yoksa <c>null</c> (motor loglayıp atlar, Ready kapısı reddeder).</summary>
     public IBootstrapSectionExporter? Find(string sectionName) =>

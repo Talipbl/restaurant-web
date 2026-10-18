@@ -92,7 +92,8 @@ BEGIN
     FROM #map m
     JOIN Order_Orders o ON o.Id = m.OldId;
 
-    /* Satırlar: Id identity, yeniden üretilir; satır içi sıra (Position) korunur. */
+    /* Satırlar: Id identity, yeniden üretilir; satır içi sıra (Position) korunur. LineKey'in
+       varsayılanı yok ve (OrderId, LineKey) tekil: her kopya satır yeni anahtar alır. */
     IF OBJECT_ID('tempdb..#lineMap') IS NOT NULL DROP TABLE #lineMap;
     CREATE TABLE #lineMap (OldLineId int, NewLineId int);
 
@@ -106,12 +107,12 @@ BEGIN
     WHEN NOT MATCHED THEN
         INSERT (Quantity, UnitPrice, LineTotal, OrderId, UnitCost, FiredAt, Status, WasteReason,
                 WasteReasonNote, ProductVariantId, DiscountAmount, TaxAmount, TaxRate,
-                ModifierChargeAmount, CampaignId, DeliveredAt, ReadyAt, PreparationStartedAt)
+                ModifierChargeAmount, CampaignId, DeliveredAt, ReadyAt, PreparationStartedAt, LineKey)
         VALUES (source.Quantity, source.UnitPrice, source.LineTotal, source.NewOrderId, source.UnitCost,
                 source.FiredAt, source.Status, source.WasteReason, source.WasteReasonNote,
                 source.ProductVariantId, source.DiscountAmount, source.TaxAmount, source.TaxRate,
                 source.ModifierChargeAmount, source.CampaignId, source.DeliveredAt, source.ReadyAt,
-                source.PreparationStartedAt)
+                source.PreparationStartedAt, NEWID())
     OUTPUT source.Id, inserted.Id INTO #lineMap (OldLineId, NewLineId);
 
     INSERT INTO Order_OrderLineModifierSelections (OrderLineId, Position, ModifierGroupId, ModifierOptionId, Name, ExtraCharge)

@@ -302,7 +302,8 @@ Kurulum kökü (örneğin `C:\ProgramData\Restaurant\BranchBox`) şöyle düzenl
 │   └── lan-cert/                 LAN sertifikası: pending/, current/, previous/.
 ├── data/                    Kutunun yazdığı veriler.
 │   ├── state/               Saat durumu vb.
-│   └── rollout/             İndirilen paketler ve kurulum isteği.
+│   ├── rollout/             İndirilen paketler ve kurulum isteği.
+│   └── bootstrap/           Başlangıç paketinin indirilen bölümleri; bölüm uygulanınca silinir.
 ├── state/                   Updater ve UpdateAgent'ın dosyaları (kutu uygulaması yazamaz).
 ├── backups/                 Güncelleme öncesi veritabanı yedekleri.
 └── logs/
@@ -557,9 +558,34 @@ Adımlar:
 | Prepare | [`HostBranchBootstrapAppService.PrepareAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L99), paket: [`BranchBootstrapPackageBuilder`](modules/restaurant.sync/Restaurant.Sync.Application/Bootstrap/BranchBootstrapPackageBuilder.cs) |
 | Kutu tarafı akış | [`BootstrapOrchestrator.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapOrchestrator.cs#L69) |
 | Paketi uygulama | [`BootstrapImportService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapImportService.cs), [`RowSectionImporter`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/RowSectionImporter.cs) |
+| Bölümü diske indirme ve özet | [`BootstrapSectionStaging`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapSectionStaging.cs) |
+| Kök grup akışı (paket biçimi) | [`BootstrapRootGroupStream`](modules/restaurant.sync/Restaurant.Sync.Domain/Bootstrap/BootstrapRootGroupStream.cs), [`BootstrapRootGroup`](modules/restaurant.sync/Restaurant.Sync.Domain/Bootstrap/Payloads/BootstrapRootGroup.cs), tip sırası: [`BootstrapTypeOrder`](modules/restaurant.sync/Restaurant.Sync.Domain/Bootstrap/BootstrapTypeOrder.cs) |
+| Parti boyutu | [`BootstrapPartitionSize`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapPartitionSize.cs) |
+| Parti günlüğü | [`LoggingBootstrapPartitionListener`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/LoggingBootstrapPartitionListener.cs) |
 | Ready kararı | [`BranchBootstrapAppService.CompleteAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchBootstrapAppService.cs#L164) |
 | Aktivasyon | [`HostBranchBootstrapAppService.ActivateAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L118) → [`BranchBoxManager.ActivateAsync`](modules/restaurant.device/Restaurant.Device.Domain/Services/BranchBoxManager.cs#L238) |
 | İptal (yarıda kalan geçiş) | [`HostBranchBootstrapAppService.AbortCutoverAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L142) — kilidi açar, gerekçe ister |
+
+**Paket kutuda partiler hâlinde uygulanır.** Bulut her bölümü kök grupları akışı olarak üretir:
+akışın her satırı bir kök kayıt ve ona bağlı bütün kayıtlardır (sipariş, satırları, seçili
+modifiyeleri, ödemeleri, sahiplik geçmişi). Paket sözleşme sürümü 2'dir; sürüm 1 paketi reddedilir.
+Kutu bölümün chunk'larını `data/bootstrap/<paket>/<bölüm>/` altına indirir ve bölümün SHA-256 özetini
+diskteki dosyalar üzerinden, hiçbir parti yazılmadan önce doğrular. Sonra akışı okur ve her partiyi
+kendi transaction'ında yazar. Bölümün uygulanan kayıt sayısı partinin son yazımı olarak aynı
+transaction'da artar; durum ucu ve heartbeat bu yüzden parti parti ilerler. Süreç kesilirse kutu
+son commit edilen partiden sonrakinden devam eder. Kayıt sayısı bölüm sonunda manifestle
+karşılaştırılır; tutmazsa koşu `Failed` olur, yazılmış partiler kalır.
+
+Parti boyutu kutunun yerel ayarıdır:
+
+```json
+"BranchBox": { "Bootstrap": { "PartitionSize": "2000" } }
+```
+
+- Ayar yoksa 2.000 kök kayıt kullanılır, uyarı yazılmaz. `appsettings.json` bu ayarı içermez.
+- Değer boş, sayı değil, 0 ya da negatifse kutu 2.000 kullanır ve günlüğe uyarı yazar.
+- Kullanılan değer koşu başında günlüğe yazılır. Her parti commit'ten sonra bölüm, parti sırası,
+  kök sayısı, kayıt sayısı ve süreyle Information düzeyinde günlüğe yazılır.
 
 İki önemli ilke:
 

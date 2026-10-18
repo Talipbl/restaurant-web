@@ -9,8 +9,6 @@ using Restaurant.Sync.Localization;
 using Shouldly;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -284,12 +282,10 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     [Fact]
     public async Task Bilinmeyen_kayit_turu_baslangic_paketinde_reddedilir()
     {
-        var content = new BootstrapSectionContent();
-        content.Entities["Restaurant.Gelecek.YeniKayitTuru"] = new List<BootstrapRow>
-        {
-            new() { Values = { ["Id"] = JsonSerializer.SerializeToElement(Guid.NewGuid()) } }
-        };
-        _client.SetSection("OrderSequences", Compress(JsonSerializer.SerializeToUtf8Bytes(content, BootstrapJson.Options)), 1);
+        var unknown = BootstrapTestPackage.Root(
+            "Restaurant.Gelecek.YeniKayitTuru",
+            new BootstrapRow { Values = { ["Id"] = JsonSerializer.SerializeToElement(Guid.NewGuid()) } });
+        _client.SetSection("OrderSequences", await BootstrapTestPackage.CompressAsync(new[] { unknown }), 1);
         _client.Manifest.PackageId = Guid.NewGuid();
         _client.Manifest.BranchBoxId = _boxId;
         _client.Manifest.OrganizationUnitId = _ouId;
@@ -401,42 +397,21 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
         SeedContentAsync(sequences.Length, sequences.Cast<object>().ToArray());
 
     /// <summary>
-    /// "OrderSequences" bölümünü, verilen entity'lerin gerçek satır serileştirmesiyle kurar.
-    /// Entity'ler veritabanına YAZILMAZ; yalnız EF entry'si üzerinden satıra çevrilir.
+    /// "OrderSequences" bölümünü, verilen entity'lerin gerçek satır serileştirmesiyle kök grup akışı
+    /// olarak kurar. Entity'ler veritabanına YAZILMAZ; yalnız EF entry'si üzerinden satıra çevrilir.
     /// </summary>
     private async Task SeedContentAsync(long recordCount, params object[] entities)
     {
-        var content = new BootstrapSectionContent();
+        List<BootstrapRootGroup> groups = null!;
 
-        await WithUnitOfWorkAsync(async () =>
-        {
-            foreach (var group in entities.GroupBy(e => e.GetType()))
-            {
-                var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, group.Key);
+        await WithUnitOfWorkAsync(async () => groups = await BootstrapTestPackage.RootsAsync(ServiceProvider, entities));
 
-                content.Entities[group.Key.FullName!] = group
-                    .Select(e => BootstrapRowSerializer.ToRow(dbContext.Entry(e)))
-                    .ToList();
-            }
-        });
-
-        _client.SetSection("OrderSequences", Compress(JsonSerializer.SerializeToUtf8Bytes(content, BootstrapJson.Options)), recordCount);
+        _client.SetSection("OrderSequences", await BootstrapTestPackage.CompressAsync(groups), recordCount);
         _client.Manifest.PackageId = Guid.NewGuid();
         _client.Manifest.BranchBoxId = _boxId;
         _client.Manifest.OrganizationUnitId = _ouId;
         _client.Manifest.TenantId = null;
         _client.Manifest.ProtocolVersion = BootstrapProtocol.Version;
         _client.Manifest.SchemaVersion = BootstrapSchemaVersion.Unknown;
-    }
-
-    private static byte[] Compress(byte[] content)
-    {
-        using var output = new MemoryStream();
-        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            gzip.Write(content, 0, content.Length);
-        }
-
-        return output.ToArray();
     }
 }

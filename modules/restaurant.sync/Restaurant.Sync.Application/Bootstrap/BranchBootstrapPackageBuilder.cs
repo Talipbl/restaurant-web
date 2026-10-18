@@ -216,9 +216,7 @@ public class BranchBootstrapPackageBuilder : DomainService
                 baselineWatermark,
                 HistoryCutoffFor(section, baselineWatermark));
 
-            var payload = await exporter.ExportAsync(context);
-
-            var compressed = Compress(payload.Content);
+            var (recordCount, compressed) = await ExportCompressedAsync(exporter, context);
             var chunkCount = await WriteChunksAsync(package.Id, section.Name, compressed);
 
             package.AddOrReplaceSection(new BranchBootstrapPackageSection(
@@ -226,7 +224,7 @@ public class BranchBootstrapPackageBuilder : DomainService
                 section.Sequence,
                 section.AtomicGroup,
                 section.IsRequired,
-                payload.RecordCount,
+                recordCount,
                 compressed.Length,
                 ComputeHash(compressed),
                 chunkCount,
@@ -313,19 +311,27 @@ public class BranchBootstrapPackageBuilder : DomainService
         }
     }
 
-    private static byte[] Compress(byte[] content)
+    /// <summary>
+    /// Bölümü paket biçiminde, kök grup akışı olarak (sözleşme 2) doğrudan sıkıştırıcıya yazar: açılmış
+    /// içeriğin bellekte ayrı bir kopyası tutulmaz, yalnız sıkıştırılmış bayt durur. Kayıt sayısını
+    /// sağlayıcı içerikten ayrı sayar; kutu ikisini karşılaştırır.
+    /// </summary>
+    private static async Task<(long RecordCount, byte[] Compressed)> ExportCompressedAsync(
+        IBootstrapSectionExporter exporter,
+        BootstrapExportContext context)
     {
         using var output = new MemoryStream();
+        long recordCount;
 
         // Sıkıştırma deterministik olmalı: aynı içerik aynı byte'ları vermeli ki yeniden
         // istenen chunk'ın özeti tutsun. GZipStream'in son kullanma/isim alanları yazılmadığı
         // için varsayılan davranış bu koşulu sağlıyor.
-        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        await using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
         {
-            gzip.Write(content, 0, content.Length);
+            recordCount = await exporter.ExportForPackageAsync(context, gzip);
         }
 
-        return output.ToArray();
+        return (recordCount, output.ToArray());
     }
 
     private static string ComputeHash(byte[] content)

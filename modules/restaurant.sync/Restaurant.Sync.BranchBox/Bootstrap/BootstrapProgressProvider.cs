@@ -17,6 +17,12 @@ namespace Restaurant.Sync.Bootstrap;
 /// başlatılabilir ve bellekteki bir sayaç tam da operatörün "ne oluyor" diye baktığı anda
 /// sıfırlanmış olurdu.
 /// </para>
+///
+/// <para>
+/// Kontrol noktası parti başına güncellenir: uygulanan kayıt sayısı yarım bölümün kalıcı partilerini de
+/// sayar, son ilerleme anı son partinin zamanıdır. Durum ucu ve heartbeat aynı sağlayıcıyı okuduğu için
+/// ikisi de aktarım boyunca parti parti ilerler.
+/// </para>
 /// </summary>
 public interface IBootstrapProgressProvider
 {
@@ -92,6 +98,7 @@ public class BootstrapProgressDto
 
     public int AppliedSectionCount { get; set; }
 
+    /// <summary>Kalıcı olmuş kayıt toplamı; uygulanmakta olan bölümün kalıcı partileri dâhil.</summary>
     public long AppliedRecordCount { get; set; }
 
     /// <summary>İndirmesi başlamış ama henüz uygulanmamış bölüm; yoksa <c>null</c>.</summary>
@@ -104,7 +111,7 @@ public class BootstrapProgressDto
     public DateTime? FinalWatermark { get; set; }
 
     /// <summary>
-    /// En son bölümün uygulandığı an. "Aktarım ilerliyor mu, takıldı mı"
+    /// En son partinin kalıcı olduğu an. "Aktarım ilerliyor mu, takıldı mı"
     /// sorusunu bu cevaplar: <see cref="StartedAt"/> eski ve bu değer de ilerlemiyorsa koşu
     /// duruyordur.
     /// </summary>
