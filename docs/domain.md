@@ -1,8 +1,8 @@
 # Domain
 
 > İş, insan ve ajan arasındaki ortak dil. Burada olmayan bir terime ajan kendi anlamını uydurur.
-> Şube kutusu sözlüğünün tamamı ve anlatısı **[KUTU-REHBERI.md](../KUTU-REHBERI.md) §1–§2**'dedir;
-> aşağıdaki tablo oradaki terimleri kopyalamaz, yalnız en çok karıştırılanları sabitler.
+> Ajanın kullandığı terimler bu tablodadır. `KUTU-REHBERI.md` insanlar için yazılmış anlatıdır;
+> ajan onu okumaz. Bir kutu terimi burada yoksa ajan kodu okur ya da sorar.
 
 ## Ubiquitous language
 

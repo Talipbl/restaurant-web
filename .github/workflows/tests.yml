@@ -1,8 +1,15 @@
 name: tests
-# Tam test koşusu. Otomatik tetikleyici YOK (karar: docs/decisions/0007): PR ya da push bu iş akışını
-# başlatmaz. Yalnız elle çalışır (Actions sekmesi → tests → Run workflow).
+# Hedefli test koşusu: bir proje ve filtre ister; tam koşu yoktur (docs/testing.md). Otomatik
+# tetikleyici YOK (docs/decisions/0007): yalnız elle çalışır (Actions → tests → Run workflow).
 on:
   workflow_dispatch:
+    inputs:
+      project:
+        description: "scripts/test.conf'taki proje adı (ör. sync)"
+        required: true
+      filter:
+        description: 'dotnet test filtresi (ör. FullyQualifiedName~BranchTransferChannel_Tests)'
+        required: true
 
 jobs:
   tests:
@@ -15,5 +22,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Full test run
-        run: ./scripts/test
+      - name: Targeted test run
+        env:
+          PROJECT: ${{ inputs.project }}
+          FILTER: ${{ inputs.filter }}
+        run: ./scripts/test "$PROJECT" "$FILTER"

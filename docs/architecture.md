@@ -39,8 +39,8 @@ Her modül klasik dikey dilimdir (`Domain.Shared / Domain / Application.Contract
 EntityFrameworkCore / HttpApi`) ve kendi `*.Tests` projesini taşır. Kutuya açılan HTTP yüzeyi ayrı
 `*.BranchBox.HttpApi` projelerindedir.
 
-Ayrıntılı kaynaklar: şube kutusunun bütün hikâyesi `KUTU-REHBERI.md`; senkron kanalları
-`modules/restaurant.sync/*.md`; kurulum ve dağıtım `README.md` ile `etc/branchbox/*.md`.
+Ayrıntılı kaynaklar: senkron kanalları `modules/restaurant.sync/*.md`; kurulum ve dağıtım
+`README.md` ile `etc/branchbox/*.md`.
 
 ## Communication rules
 

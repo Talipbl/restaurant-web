@@ -6,5 +6,8 @@
       "Bash(git log *)",
       "Bash(wc -l /tmp_authors_all.txt)"
     ]
+  },
+  "enabledPlugins": {
+    "postman@claude-plugins-official": false
   }
 }

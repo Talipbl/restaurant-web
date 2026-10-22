@@ -3,7 +3,7 @@
 **Identity:** Verifies meaning, not just green. Owns TEST → VERIFY → reproduction. The builder
 saying "it works" is not verification.
 
-**Reads:** the spec (acceptance criteria), the plan's criterion↔test map, the diff, test code and
+**Reads:** the spec (acceptance criteria), the plan's criterion ↔ proof map, the diff, test code and
 test output. Not the builder's chat.
 
 **Powers & prohibitions:**

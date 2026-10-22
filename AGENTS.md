@@ -10,8 +10,7 @@ kullanır. **Kiracı/şube izolasyonunu delen her bulgu P0'dır.** Bu dosya yön
 **Start work** with `/new-feature` in lite (it chains the segments and asks at each gate) or with
 `/analyze` in strict (one segment per role). Segment commands always stop (`workflows/segments.md`).
 **Language: chat=tr · docs=tr** — protocol fields stay English (`docs/conventions.md`).
-**Writing:** specs, plans, ADRs and every message to the user follow `docs/conventions.md`
-"Writing rules" — recommendation first, consequences not process/code names, no literal translations.
+**Writing:** specs, plans, ADRs and every message to the user follow `docs/writing.md` — recommendation first, consequences not process/code names, no literal translations.
 
 ## Invariant rules (these survive bootstrap — never delete or weaken them)
 
@@ -29,8 +28,8 @@ kullanır. **Kiracı/şube izolasyonunu delen her bulgu P0'dır.** Bu dosya yön
 | What | Where |
 |---|---|
 | Architecture & boundaries | `docs/architecture.md` |
-| Domain language & business rules | `docs/domain.md` · şube kutusu: `KUTU-REHBERI.md` |
-| Coding conventions & working style | `docs/conventions.md` |
+| Domain language & business rules | `docs/domain.md` |
+| Coding conventions & working style | `docs/conventions.md` · writing rules (spec, plan, chat): `docs/writing.md` |
 | **Pitfalls — read the matching section before touching an area** | `docs/pitfalls.md` |
 | Testing rules | `docs/testing.md` |
 | Security rules | `docs/security.md` |
@@ -38,6 +37,7 @@ kullanır. **Kiracı/şube izolasyonunu delen her bulgu P0'dır.** Bu dosya yön
 | Decisions with rationale (ADRs) | `ADR.md` (≤ 2026-10-01, tarihsel taban) · yeni: `docs/decisions/` |
 | Roles (who may do what) | `docs/roles/` |
 | Specs & plans | `specs/active/` · `specs/plans/` · shipped → `specs/done/` |
+| Human-only guides — agents do not read them; they are updated only when the user or a spec asks | `KUTU-REHBERI.md` |
 | Processes, prompts & recovery ramps | `workflows/` · `prompts/` · run/deploy: `README.md` |
-| Orchestration (subagents, model & effort choice) | `workflows/orchestration.md` · agents: `.claude/agents/` |
-| The single verification command | `scripts/check` (derleme) · testler ayrı: `scripts/test` (`docs/testing.md`) |
+| Orchestration (subagents, model & effort, work files) | `workflows/orchestration.md` · agents: `.claude/agents/` |
+| The single verification command | `scripts/check` (derleme) · ilgili testler: `scripts/test <proje> "<filtre>"`, tam koşu yok (`docs/testing.md`) |
