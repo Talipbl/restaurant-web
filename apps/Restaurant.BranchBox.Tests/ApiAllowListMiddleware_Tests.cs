@@ -98,7 +98,7 @@ public class ApiAllowListMiddleware_Tests
     /// <b>Host uçları kutu beyaz listesinde bulunmaz.</b>
     ///
     /// <para>
-    /// Host yürütmesi (kutu envanteri, provizyon, paket üretimi, aktivasyon, acil iptal) şube
+    /// Host yürütmesi (kutu envanteri, provizyon, kurulum dosyası, geçişi başlatma, acil iptal) şube
     /// LAN'ına açılacak bir yüzey değildir. Koruma önek düzeyinde: bütün host uçları
     /// <c>/api/host/...</c> altındadır, yani beyaz listeye bir gün eklenen tek bir kiracı öneki
     /// onları kazara açamaz. Bu test o öneki bir sözleşme hâline getiriyor.
@@ -107,8 +107,8 @@ public class ApiAllowListMiddleware_Tests
     [Theory]
     [InlineData("/api/host/devices/branch-boxes", "GET")]
     [InlineData("/api/host/devices/branch-boxes", "POST")]
-    [InlineData("/api/host/sync/bootstrap/prepare", "POST")]
-    [InlineData("/api/host/sync/bootstrap/activate", "POST")]
+    [InlineData("/api/host/devices/branch-boxes/00000000-0000-0000-0000-000000000001/install-file", "POST")]
+    [InlineData("/api/host/sync/bootstrap/start-cutover", "POST")]
     [InlineData("/api/host/sync/bootstrap/abort-cutover", "POST")]
     public async Task Host_Endpoints_Should_Not_Be_Exposed_On_BranchBox(string path, string method)
     {

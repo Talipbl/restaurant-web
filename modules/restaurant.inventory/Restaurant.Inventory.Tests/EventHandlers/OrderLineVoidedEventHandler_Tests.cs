@@ -25,6 +25,7 @@ namespace Restaurant.Inventory.Tests.EventHandlers;
 /// </summary>
 public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
 {
+    private readonly OrderLineAddedEventHandler _addedHandler;
     private readonly OrderLineFiredEventHandler _firedHandler;
     private readonly OrderLineVoidedEventHandler _voidedHandler;
     private readonly IRepository<Recipe, Guid> _recipeRepository;
@@ -37,6 +38,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
 
     public OrderLineVoidedEventHandler_Tests()
     {
+        _addedHandler = GetRequiredService<OrderLineAddedEventHandler>();
         _firedHandler = GetRequiredService<OrderLineFiredEventHandler>();
         _voidedHandler = GetRequiredService<OrderLineVoidedEventHandler>();
         _recipeRepository = GetRequiredService<IRepository<Recipe, Guid>>();
@@ -91,7 +93,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
     private async Task<int> FireLineAsync(
         Guid orderId, Guid branchId, Guid productId, decimal quantity, string orderNumber, int orderLineId = 1)
     {
-        await _firedHandler.HandleEventAsync(new OrderLineFiredEto
+        var fired = new OrderLineFiredEto
         {
             OrderId = orderId,
             OrganizationUnitId = branchId,
@@ -101,7 +103,9 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
             {
                 new() { OrderLineId = orderLineId, ProductVariantId = productId, Quantity = quantity }
             }
-        });
+        };
+        await _addedHandler.FreezePlansAsync(fired);
+        await _firedHandler.HandleEventAsync(fired);
 
         return orderLineId;
     }
@@ -205,7 +209,7 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
             await _recipeRepository.InsertAsync(recipe, autoSave: true);
 
             const string orderNumber = "00001-20261010-0353";
-            await _firedHandler.HandleEventAsync(new OrderLineFiredEto
+            var fired = new OrderLineFiredEto
             {
                 OrderId = Guid.NewGuid(),
                 OrganizationUnitId = branchId,
@@ -215,7 +219,9 @@ public class OrderLineVoidedEventHandler_Tests : InventoryIntegrationTestBase
                 {
                     new() { OrderLineId = 7, OrderLineKey = lineKey, ProductVariantId = productId, Quantity = 1m }
                 }
-            });
+            };
+            await _addedHandler.FreezePlansAsync(fired);
+            await _firedHandler.HandleEventAsync(fired);
             await _voidedHandler.HandleEventAsync(new OrderLineVoidedEto
             {
                 OrderId = Guid.NewGuid(),

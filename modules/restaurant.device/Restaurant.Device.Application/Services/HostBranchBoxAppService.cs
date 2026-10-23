@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Entities;
+using Restaurant.Devices.Enums;
 using Restaurant.Devices.Permissions;
+using Restaurant.Shared.MultiTenancy;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.Auditing;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
@@ -40,6 +43,7 @@ namespace Restaurant.Devices.Services
         private readonly IRepository<BranchBoxLifecycleAuditLog, Guid> _lifecycleAuditRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly BranchBoxDtoFactory _dtoFactory;
+        private readonly TenantCloudAddressResolver _cloudAddressResolver;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
 
@@ -49,6 +53,7 @@ namespace Restaurant.Devices.Services
             IRepository<BranchBoxLifecycleAuditLog, Guid> lifecycleAuditRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             BranchBoxDtoFactory dtoFactory,
+            TenantCloudAddressResolver cloudAddressResolver,
             IDataFilter dataFilter,
             ICurrentTenant currentTenant)
         {
@@ -57,6 +62,7 @@ namespace Restaurant.Devices.Services
             _lifecycleAuditRepository = lifecycleAuditRepository;
             _organizationUnitRepository = organizationUnitRepository;
             _dtoFactory = dtoFactory;
+            _cloudAddressResolver = cloudAddressResolver;
             _dataFilter = dataFilter;
             _currentTenant = currentTenant;
         }
@@ -157,6 +163,44 @@ namespace Restaurant.Devices.Services
             });
         }
 
+        /// <summary>
+        /// Kurulum dosyası: kutunun kiracısı, şubesi, kimliği ve kiracının bulut adresi; kutu
+        /// <c>Pending</c> ise yeni bir enrollment token'ı (öncekiler geçersiz olur). Token
+        /// taşıdığı için izni token üretimiyle aynıdır ve denetim kaydına girmez.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.ManageCredentials)]
+        [DisableAuditing]
+        public async Task<BranchBoxInstallFileDto> GetInstallFileAsync(Guid id)
+        {
+            return await WithBoxAsync(id, async box =>
+            {
+                if (box.Status == BranchBoxStatus.Revoked)
+                {
+                    throw new BusinessException(DevicesErrorCodes.BranchBoxRevoked)
+                        .WithData("BoxId", box.Id);
+                }
+
+                var file = new BranchBoxInstallFileDto
+                {
+                    TenantId = box.TenantId,
+                    OrganizationUnitId = box.OrganizationUnitId,
+                    BoxId = box.Id,
+                    BoxName = box.Name,
+                    CloudBaseUrl = await _cloudAddressResolver.GetBaseUrlAsync(box.TenantId),
+                    IssuedAt = Clock.Now
+                };
+
+                // Kimliği olan kutu mevcut kimliğiyle yeniden kurulur; token yalnız ilk kurulum içindir.
+                if (box.Status == BranchBoxStatus.Pending)
+                {
+                    file.EnrollmentToken = await _boxManager.IssueEnrollmentTokenAsync(box.Id);
+                    file.EnrollmentTokenExpiresAt = Clock.Now.Add(BranchBoxManager.DefaultEnrollmentTokenLifetime);
+                }
+
+                return file;
+            });
+        }
+
         [Authorize(Policy = DevicesPermissions.HostBranchBoxes.ManageCredentials)]
         [DisableAuditing]
         public async Task<BranchBoxSecretDto> RotateCredentialAsync(Guid id)
@@ -176,23 +220,6 @@ namespace Restaurant.Devices.Services
                 await _dtoFactory.CreateAsync(await _boxManager.RevokeAsync(box.Id, input.Reason)));
         }
 
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder.
-        ///
-        /// <para>
-        /// Aktivasyonun kendisi <see cref="BranchBoxManager"/>'da; <b>kiracı onayının
-        /// tüketilmesi</b> Sync modülündedir (<c>BranchBootstrapAppService.ActivateAsync</c>)
-        /// çünkü onay kaydı orada yaşar. Bu uç, onay sözleşmesi yazılmadan önce eklenen doğrudan
-        /// yolun karşılığıdır ve <b>onay gerektirmeyen tek durum</b> için durur: kutu hiç
-        /// bootstrap'a tabi değilse (rollout bayrağı kapalı) ortada bir geçiş yoktur.
-        /// </para>
-        /// </summary>
-        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Activate)]
-        public async Task<BranchBoxDto> ActivateAsync(Guid id)
-        {
-            return await WithBoxAsync(id, async box =>
-                await _dtoFactory.CreateAsync(await _boxManager.ActivateAsync(box.Id)));
-        }
 
         /// <summary>
         /// Acil iptal: onaysız müdahale, ayrı izin, zorunlu gerekçe. Şubeyi

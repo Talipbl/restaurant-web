@@ -89,10 +89,20 @@ namespace Restaurant.Sync.Entities
         /// </summary>
         public void BindToPackage(Guid packageId, DateTime now)
         {
-            EnsureUsable(now, requireWithinLifetime: true);
+            EnsureCanStart(now);
 
             BoundPackageId = packageId;
             BoundAt = now;
+        }
+
+        /// <summary>
+        /// Onay yeni bir geçiş başlatmaya yetiyor mu: tüketilmemiş, geri alınmamış ve süresi
+        /// dolmamış. Paket üretimi bunu şubeyi kilitlemeden ÖNCE sorar; süresi dolmuş onayla
+        /// şube hiç kilitlenmez.
+        /// </summary>
+        public void EnsureCanStart(DateTime now)
+        {
+            EnsureUsable(now, requireWithinLifetime: true);
         }
 
         /// <summary>

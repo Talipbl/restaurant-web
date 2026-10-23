@@ -37,6 +37,7 @@ namespace Restaurant.Sync.Bootstrap
         private readonly IRepository<BranchBootstrapPackage, Guid> _packageRepository;
         private readonly BranchOperationStateManager _branchOperationStateManager;
         private readonly BranchBoxLifecycleAuditor _lifecycleAuditor;
+        private readonly BranchBoxManager _boxManager;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
 
@@ -45,6 +46,7 @@ namespace Restaurant.Sync.Bootstrap
             IRepository<BranchBootstrapPackage, Guid> packageRepository,
             BranchOperationStateManager branchOperationStateManager,
             BranchBoxLifecycleAuditor lifecycleAuditor,
+            BranchBoxManager boxManager,
             IDataFilter dataFilter,
             ICurrentTenant currentTenant)
         {
@@ -52,6 +54,7 @@ namespace Restaurant.Sync.Bootstrap
             _packageRepository = packageRepository;
             _branchOperationStateManager = branchOperationStateManager;
             _lifecycleAuditor = lifecycleAuditor;
+            _boxManager = boxManager;
             _dataFilter = dataFilter;
             _currentTenant = currentTenant;
         }
@@ -87,6 +90,14 @@ namespace Restaurant.Sync.Bootstrap
                 // Paket iptal edilmiş sayılır: kutu bir sonraki turunda yeni manifest bekler ve
                 // yarım kalmış bir paketi uygulamaya devam etmez.
                 await ExpirePackagesAsync(box.Id);
+
+                // Paketi geçersiz olan Syncing/Ready kutu öyle kalsaydı Geçişi başlat ne paket
+                // hazırlayabilir (hazırlık kartı Syncing'i engel sayar) ne aktive edebilirdi
+                // (aktive edilecek paket yok). Failed'dan Geçişi başlat yeni paket hazırlar.
+                if (box.Status is BranchBoxStatus.Syncing or BranchBoxStatus.Ready)
+                {
+                    await _boxManager.MarkBootstrapFailedAsync(box.Id, DevicesErrorCodes.BranchBoxCutoverAborted);
+                }
 
                 await _lifecycleAuditor.RecordSuccessAsync(
                     box.TenantId,

@@ -12,6 +12,7 @@ using Restaurant.Inventory;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.EntityFrameworkCore;
+using Restaurant.Recipes;
 using Restaurant.Recipes.EntityFrameworkCore;
 using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Organizations;
@@ -66,6 +67,9 @@ namespace Restaurant.Sync.Tests;
     typeof(InventoryApplicationModule),
     typeof(InventoryEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
+    // Reçete özelliğinin tanımı: yoksa özellik tanımsız sayılır ve satış tüketimi reçeteyi hiç
+    // çözmez (bulut ve kutu host'unda RecipeApplicationModule bunu yükler).
+    typeof(RecipeApplicationContractsModule),
     // Kimlik kanalı kullanıcı, rol, şube ataması ve izin kaydı okuyup yazıyor;
     // bunların şeması ABP'nin kendi modüllerinde.
     typeof(AbpIdentityEntityFrameworkCoreModule),

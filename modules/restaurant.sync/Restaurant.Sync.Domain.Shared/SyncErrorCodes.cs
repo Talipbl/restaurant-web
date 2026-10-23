@@ -142,10 +142,22 @@ public static class SyncErrorCodes
     public const string BootstrapPackageNotAvailable = "Sync:Bootstrap:PackageNotAvailable";
 
     /// <summary>
-    /// Geçiş önkoşulu sağlanmadı: şubede açık sipariş, açık kasa oturumu veya açık iş günü var.
-    /// Hangi kayıtların engel olduğu güvenli biçimde raporlanır.
+    /// Hazırlık kartında engel var (açık sipariş, açık kasa oturumu, açık iş günü, kutu durumu,
+    /// satışa açık ürün yok). Engeller adlarıyla (<c>Blockers</c>) ve sayılarla raporlanır.
     /// </summary>
     public const string BootstrapCutoverPreconditionsFailed = "Sync:Bootstrap:CutoverPreconditionsFailed";
+
+    /// <summary>
+    /// Kendiliğinden aktivasyon iş hatası dışında bir sebeple tamamlanamadı (eşzamanlı yazım ya da
+    /// beklenmeyen hata). Kutu <c>Ready</c> kalır; Geçişi başlat aktivasyonu yeniden dener.
+    /// </summary>
+    public const string BootstrapAutomaticActivationFailed = "Sync:Bootstrap:AutomaticActivationFailed";
+
+    /// <summary>
+    /// Geçişi başlat kutunun bu durumunda yürütülecek bir adım bulamadı (paket hazırlığı yalnız
+    /// <c>Enrolled</c>/<c>Failed</c>, aktivasyon yalnız <c>Ready</c> kutuda).
+    /// </summary>
+    public const string BootstrapCutoverBoxNotEligible = "Sync:Bootstrap:CutoverBoxNotEligible";
 
     /// <summary>Tamamlanmış bir koşu yeniden başlatılamaz; yeni paket için yeni koşu açılır.</summary>
     public const string BootstrapRunAlreadyCompleted = "Sync:Bootstrap:RunAlreadyCompleted";

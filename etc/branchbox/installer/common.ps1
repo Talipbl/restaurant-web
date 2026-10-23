@@ -184,6 +184,172 @@ function ConvertTo-BranchBoxAppSettingsJson {
     return ($sonuc | ConvertTo-Json -Depth 20)
 }
 
+# Bulut host ekranından indirilen kurulum dosyasının adı. Tarayıcı aynı adı ikinci kez indirince
+# "branchbox-install (1).json" yazar; bu yüzden ad önekle aranır.
+$script:KurulumDosyasiDeseni = "branchbox-install*.json"
+
+# Kutunun kimlik alanları: ayar yolu -> kurulum dosyasındaki alan adı.
+$script:KurulumKimlikAlanlari = [ordered]@{
+    "BranchBox:TenantId"                = "tenantId"
+    "BranchBox:OrganizationUnitId"      = "organizationUnitId"
+    "BranchBox:BoxId"                   = "boxId"
+    "BranchBox:CloudAgent:CloudBaseUrl" = "cloudBaseUrl"
+}
+
+# Paket klasöründeki kurulum dosyasını bulur. Birden fazla dosya hangi kutunun kurulacağını
+# belirsiz bıraktığı için hata olarak döner.
+function Find-KurulumDosyasi {
+    param([Parameter(Mandatory = $true)][string]$Klasor)
+
+    $dosyalar = @(Get-ChildItem -LiteralPath $Klasor -Filter $script:KurulumDosyasiDeseni -File -ErrorAction SilentlyContinue)
+    if ($dosyalar.Count -gt 1) {
+        $adlar = ($dosyalar | ForEach-Object { $_.Name }) -join ", "
+        return [pscustomobject]@{
+            Yol  = $null
+            Hata = "Klasörde birden fazla kurulum dosyası var: $adlar. Bu kutunun dosyasını bırakıp diğerlerini silin."
+        }
+    }
+
+    $yol = if ($dosyalar.Count -eq 1) { $dosyalar[0].FullName } else { $null }
+    return [pscustomobject]@{ Yol = $yol; Hata = $null }
+}
+
+# Kurulum dosyasını okur. Hata metni dosyanın içeriğini taşımaz: 5.1 JSON hatasında metnin tamamını
+# (token dahil) istisna mesajına koyar.
+function Read-KurulumDosyasi {
+    param([Parameter(Mandatory = $true)][string]$Yol)
+
+    $hatalar = New-Object System.Collections.Generic.List[string]
+    $dosya = $null
+    try {
+        $dosya = Get-Content -LiteralPath $Yol -Raw -Encoding UTF8 | ConvertFrom-Json
+    } catch {
+        $dosya = $null
+        $hatalar.Add("Kurulum dosyası geçerli JSON değil. Bulut host ekranından yeniden indirin.")
+    }
+
+    if ($dosya -and [string]$dosya.formatVersion -ne "1") {
+        $hatalar.Add("Kurulum dosyasının biçimi bu kurulum paketiyle uyumsuz. Paketin ve bulutun sürümünü kontrol edin.")
+    }
+
+    return [pscustomobject]@{ Dosya = $dosya; Hatalar = $hatalar.ToArray() }
+}
+
+# Ayar nesnesinde iki nokta üst üste ile ayrılmış yolun değeri; yol yoksa $null.
+function Get-AyarDegeri {
+    param($Ayar, [Parameter(Mandatory = $true)][string]$Yol)
+
+    $deger = $Ayar
+    foreach ($parca in $Yol.Split(':')) {
+        if ($null -eq $deger) { return $null }
+        $deger = $deger.$parca
+    }
+    return $deger
+}
+
+# Kutunun kimlik değerlerini çözer. Kurulum dosyası varsa değerler ondan gelir; şube ayar dosyası
+# aynı alanı FARKLI bir değerle taşıyorsa hangi kutunun kurulacağı belirsizdir ve kurulum durur.
+# Hata metinlerinde değer yoktur, yalnız alan adı vardır.
+function Resolve-KurulumKimligi {
+    param($KurulumDosyasi, $SubeAyari)
+
+    $hatalar = New-Object System.Collections.Generic.List[string]
+    $kimlik = [ordered]@{}
+    $eksik = $false
+
+    foreach ($yol in $script:KurulumKimlikAlanlari.Keys) {
+        $subeDegeri = [string](Get-AyarDegeri -Ayar $SubeAyari -Yol $yol)
+        $subeDolu = -not [string]::IsNullOrWhiteSpace($subeDegeri) -and $subeDegeri -notmatch '^<.*>$'
+
+        if ($KurulumDosyasi) {
+            $dosyaDegeri = [string]$KurulumDosyasi.($script:KurulumKimlikAlanlari[$yol])
+            $kimlik[$yol] = $dosyaDegeri
+            if ($subeDolu -and $subeDegeri.TrimEnd('/') -ne $dosyaDegeri.TrimEnd('/')) {
+                $hatalar.Add("branch-settings.json'daki $yol kurulum dosyasındakinden farklı. Alanı branch-settings.json'dan silin ya da bu kutunun kurulum dosyasını koyun.")
+            }
+        } else {
+            $kimlik[$yol] = $subeDegeri
+            if (-not $subeDolu) { $eksik = $true }
+        }
+    }
+
+    if ($eksik) {
+        $hatalar.Add("Kurulum dosyası yok. Bulut host ekranında Şube kutuları > bu kutu > 'Kurulum dosyasını indir'; dosyayı INSTALL.cmd'nin yanına koyun.")
+    }
+
+    return [pscustomobject]@{ Kimlik = $kimlik; Hatalar = $hatalar.ToArray() }
+}
+
+# Şube ayar dosyası yokken kullanılan değerler; branch-settings.template.json ile aynıdır.
+function Get-SubeAyarVarsayilanlari {
+    $varsayilan = [ordered]@{
+        Installation      = [ordered]@{ InstallRoot = "C:\ProgramData\Restaurant\BranchBox"; LanPort = 8443 }
+        ConnectionStrings = [ordered]@{ Default = "Server=.\SQLEXPRESS;Database=RestaurantBranchBox;Trusted_Connection=True;TrustServerCertificate=true" }
+    }
+    return ($varsayilan | ConvertTo-Json -Depth 5 | ConvertFrom-Json)
+}
+
+# Çözülen kimliği şube ayarına yazar; eksik bölümler oluşturulur ve bulut ajanı açık gelir.
+function Set-SubeAyariKimligi {
+    param([Parameter(Mandatory = $true)]$SubeAyari, [Parameter(Mandatory = $true)]$Kimlik)
+
+    if (-not $SubeAyari.BranchBox) {
+        $SubeAyari | Add-Member -NotePropertyName BranchBox -NotePropertyValue ([pscustomobject]@{}) -Force
+    }
+    if (-not $SubeAyari.BranchBox.CloudAgent) {
+        $SubeAyari.BranchBox | Add-Member -NotePropertyName CloudAgent -NotePropertyValue ([pscustomobject]@{ Enabled = $true }) -Force
+    }
+
+    $SubeAyari.BranchBox | Add-Member -NotePropertyName TenantId -NotePropertyValue $Kimlik["BranchBox:TenantId"] -Force
+    $SubeAyari.BranchBox | Add-Member -NotePropertyName OrganizationUnitId -NotePropertyValue $Kimlik["BranchBox:OrganizationUnitId"] -Force
+    $SubeAyari.BranchBox | Add-Member -NotePropertyName BoxId -NotePropertyValue $Kimlik["BranchBox:BoxId"] -Force
+    $SubeAyari.BranchBox.CloudAgent | Add-Member -NotePropertyName CloudBaseUrl -NotePropertyValue $Kimlik["BranchBox:CloudAgent:CloudBaseUrl"] -Force
+}
+
+# Kurulum dosyasının ekrana ve loga yazılan özeti. Token değeri yazılmaz; yalnız var olup olmadığı.
+function Write-KurulumDosyasiOzeti {
+    param([Parameter(Mandatory = $true)]$Dosya)
+
+    Write-KurulumTamam ("Kurulum dosyası: kutu '{0}' ({1})" -f $Dosya.boxName, $Dosya.boxId)
+    if ([string]::IsNullOrWhiteSpace([string]$Dosya.enrollmentToken)) {
+        Write-KurulumBilgi "Dosyada token yok; kutu kayıtlıysa mevcut kimliğiyle kurulur."
+    } else {
+        Write-KurulumBilgi "Dosyada enrollment token'ı var (son kullanma: $($Dosya.enrollmentTokenExpiresAt))."
+    }
+}
+
+# Kutuya konan token'ı kurulum dosyasından siler; kimlik değerleri yeniden kurulum için kalır.
+function Remove-KurulumDosyasiTokeni {
+    param([Parameter(Mandatory = $true)][string]$Yol)
+
+    $dosya = Get-Content -LiteralPath $Yol -Raw -Encoding UTF8 | ConvertFrom-Json
+    $dosya.PSObject.Properties.Remove("enrollmentToken")
+    $dosya.PSObject.Properties.Remove("enrollmentTokenExpiresAt")
+    [System.IO.File]::WriteAllText($Yol, ($dosya | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding($false)))
+}
+
+# Kurulumun son adımında söylenecekler, kutunun bulut kimliği durumuna göre.
+function Get-KurulumSonMesaji {
+    param([bool]$KimlikOnceVar, [bool]$KayitBekliyor)
+
+    $satirlar = New-Object System.Collections.Generic.List[string]
+    if ($KimlikOnceVar) {
+        $satirlar.Add("Kutu buluta zaten kayıtlı. Bulut host ekranında (Şube kutuları) durumunu kontrol edin.")
+    } elseif ($KayitBekliyor) {
+        $satirlar.Add("Kutu birkaç dakika içinde buluta kaydolur: bulut host ekranında (Şube kutuları) bu kutu")
+        $satirlar.Add("'Enrolled' görünmeli. Token kullanılınca kutudaki kopyası da silinir.")
+    } else {
+        $satirlar.Add("Kutunun bulut kimliği yok; buluta kaydolması için:")
+        $satirlar.Add("1. Bulut host ekranında Şube kutuları > bu kutu > 'Kurulum dosyasını indir'.")
+        $satirlar.Add("2. Dosyayı INSTALL.cmd'nin yanına koyun.")
+        $satirlar.Add("3. INSTALL.cmd'yi yeniden çalıştırın (kurulum ve veriler korunur).")
+    }
+    $satirlar.Add("")
+    $satirlar.Add("Terminal adresi ve QR kodu bulut kutu ekranındadır (Şube kutuları > bu kutu); kutu buluta")
+    $satirlar.Add("bağlandıktan sonra görünür. Gerçek LAN sertifikası gelene kadar tarayıcılar uyarı gösterir.")
+    return , $satirlar.ToArray()
+}
+
 # İki JSON metnini özellik sırasından bağımsız karşılaştırır.
 function ConvertTo-KanonikJson {
     # Mandatory DEĞİL: zorunlu parametre $null'u reddeder; eksik alan ve JSON null'u burada ele alınır.

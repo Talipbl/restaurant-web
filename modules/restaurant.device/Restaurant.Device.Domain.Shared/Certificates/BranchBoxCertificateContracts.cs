@@ -70,6 +70,11 @@ namespace Restaurant.Devices.Certificates
 
         public const int MaxLanAddressLength = 45;
 
+        /// <summary>Heartbeat'te bildirilen yerel ağ adresi sayısı ve saklanan listenin uzunluğu.</summary>
+        public const int MaxReportedLanAddressCount = 8;
+
+        public const int MaxReportedLanAddressesLength = 256;
+
         public const int MaxErrorCodeLength = 128;
 
         public const int MaxThumbprintLength = 64;

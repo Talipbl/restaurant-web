@@ -7,8 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// Kiracının kendi kutularının kanal sağlığı. Yalnız OKUMA; görünüm kiracıda
-    /// <c>Devices.ChannelHealth.Enabled</c> açılana kadar boş döner.
+    /// Kiracının kendi kutularının kanal sağlığı. Yalnız OKUMA; görünüm her kiracıda açıktır.
     /// </summary>
     public interface IBranchBoxChannelHealthAppService : IApplicationService
     {

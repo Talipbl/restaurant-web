@@ -1,7 +1,6 @@
 using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Enums;
-using Volo.Abp.SettingManagement;
 using Restaurant.Devices.Services;
 using Shouldly;
 using System;
@@ -27,13 +26,10 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     /// </summary>
     private readonly IHostBranchBoxAppService _hostAppService;
 
-    private readonly ISettingManager _settingManager;
-
     public BranchBoxAppService_Tests()
     {
         _appService = GetRequiredService<IBranchBoxAppService>();
         _hostAppService = GetRequiredService<IHostBranchBoxAppService>();
-        _settingManager = GetRequiredService<ISettingManager>();
     }
 
     [Fact]
@@ -63,6 +59,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 BoxId = box.Id,
                 EnrollmentToken = token.Secret
             });
+            await BranchBoxTestActivation.ActivateAsync(ServiceProvider, box.Id);
 
             enrolled.BoxId.ShouldBe(box.Id);
             enrolled.TenantId.ShouldBeNull();
@@ -219,9 +216,6 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Heartbeat_Should_Be_Accepted_While_Box_Is_Awaiting_Bootstrap()
     {
-        await _settingManager.SetForCurrentTenantAsync(
-            DevicesSettings.RequireBootstrapBeforeActivation, "true");
-
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
@@ -308,9 +302,9 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 BoxId = box.Id,
                 EnrollmentToken = token.Secret
             });
+            await BranchBoxTestActivation.ActivateAsync(ServiceProvider, box.Id);
 
-            // Enrollment kutuyu doğrudan Active yaptığı için (bayrak kapalı)
-            // normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
+            // Aktif kutunun normal iptali reddedilir; aktif kutunun yolu acil iptaldir.
             await _hostAppService.EmergencyRevokeAsync(box.Id, new RevokeBranchBoxDto { Reason = "kutu çalındı" });
 
             var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto

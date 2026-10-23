@@ -65,6 +65,12 @@ public static class DevicesErrorCodes
 
     /// <summary>Şubede iptal edilecek hazırlanmış bir geçiş yok.</summary>
     public const string BranchBoxNoCutoverInProgress = "Devices:BranchBox:NoCutoverInProgress";
+
+    /// <summary>
+    /// Geçiş iptal edildi: aktarımı süren ya da tamamlanmış kutu <c>Failed</c>'a düşer ki Geçişi
+    /// başlat yeni bir paket hazırlayabilsin. Kutunun hata kodu olarak yazılır.
+    /// </summary>
+    public const string BranchBoxCutoverAborted = "Devices:BranchBox:CutoverAborted";
     public const string BranchBoxAlreadyExistsForBranch = "Devices:BranchBox:AlreadyExistsForBranch";
     public const string EnrollmentTokenAlreadyUsed = "Devices:EnrollmentToken:AlreadyUsed";
     public const string EnrollmentTokenExpired = "Devices:EnrollmentToken:Expired";

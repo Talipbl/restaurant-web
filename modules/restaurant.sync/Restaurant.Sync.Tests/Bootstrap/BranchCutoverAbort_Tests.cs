@@ -4,7 +4,9 @@ using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap;
+using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Services;
 using Shouldly;
 using System;
 using System.Linq;
@@ -145,6 +147,56 @@ public class BranchCutoverAbort_Tests : SyncIntegrationTestBase
                 && x.FailureCode == DevicesErrorCodes.BranchBoxNoCutoverInProgress);
             logs.ShouldContain(x => x.IsSuccessful && x.Reason == "aktarım başarısız");
         });
+    }
+
+    /// <summary>
+    /// İptal paketi geçersiz kıldığı için aktarımı süren ya da tamamlanmış kutu <c>Failed</c>'a düşer;
+    /// öyle kalmasaydı Geçişi başlat ne paket hazırlayabilir ne aktive edebilirdi. <c>Failed</c>'dan
+    /// Geçişi başlat yeni paket hazırlar.
+    /// </summary>
+    [Theory]
+    [InlineData(BranchBoxStatus.Syncing)]
+    [InlineData(BranchBoxStatus.Ready)]
+    public async Task Should_Fail_Box_On_Abort_And_Let_Start_Cutover_Prepare_A_New_Package(BranchBoxStatus reached)
+    {
+        var ouId = Guid.NewGuid();
+        var boxId = await CreateEnrolledBoxAsync(ouId);
+        await CreateSaleEnabledProductAsync(ouId);
+
+        var first = await WithResultAsync(() => _builder.BuildAsync(boxId));
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _boxManager.BeginBootstrapAsync(boxId);
+            if (reached == BranchBoxStatus.Ready)
+            {
+                await _boxManager.MarkBootstrapReadyAsync(boxId);
+            }
+        });
+
+        await WithUnitOfWorkAsync(() => _abortService.AbortAsync(boxId, "kiracı vazgeçti"));
+
+        var box = await WithResultAsync(() => GetRequiredService<IRepository<BranchBox, Guid>>().GetAsync(boxId));
+        box.Status.ShouldBe(BranchBoxStatus.Failed);
+        box.BootstrapFailureCode.ShouldBe(DevicesErrorCodes.BranchBoxCutoverAborted);
+
+        var result = await WithResultAsync(() => GetRequiredService<IHostBranchBootstrapAppService>()
+            .StartCutoverAsync(new StartCutoverDto { BoxId = boxId }));
+
+        result.Step.ShouldBe(StartCutoverStep.PackagePrepared);
+        result.PackageId.ShouldNotBe(first.Id);
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await _packageRepository.GetAsync(result.PackageId!.Value)).Status.ShouldBe(BootstrapPackageStatus.Ready);
+            (await _branchOperationStateManager.IsCutoverLockedAsync(ouId)).ShouldBeTrue();
+        });
+    }
+
+    private async Task<T> WithResultAsync<T>(Func<Task<T>> action)
+    {
+        T result = default!;
+        await WithUnitOfWorkAsync(async () => result = await action());
+
+        return result;
     }
 
     private async Task<Guid> CreateEnrolledBoxAsync(Guid organizationUnitId)

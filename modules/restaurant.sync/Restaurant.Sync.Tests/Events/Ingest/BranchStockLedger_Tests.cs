@@ -9,6 +9,8 @@ using Shouldly;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.SettingManagement;
+using Volo.Abp.Settings;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.Events.Ingest;
@@ -181,6 +183,18 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
             (await BatchAsync(box, batchId))!.Quantity.ShouldBe(quantity);
         }
     }
+
+    /* Spec 0017 AC-27, AC-28: kutu satır eklerken tüketimi dondurur; satıştan önce ürünün stok bağlantısı
+       değişse de buluta giden stok hareketi dondurulmuş miktarı taşır. Kaldırılan iki ayarın veritabanında
+       kalmış "kapalı" satırı bunu değiştirmez. */
+
+    [Fact]
+    public Task Should_Carry_Frozen_Plan_Quantity_To_Cloud_When_No_Setting_Row_Exists() =>
+        ShouldCarryFrozenPlanQuantityToCloudAsync(writeRemovedSettingRows: false);
+
+    [Fact]
+    public Task Should_Carry_Frozen_Plan_Quantity_To_Cloud_When_Setting_Row_Is_False() =>
+        ShouldCarryFrozenPlanQuantityToCloudAsync(writeRemovedSettingRows: true);
 
     /* Bulut kartın birim maliyetini yeniden hesaplamaz; kutunun hareket sonrası maliyetini yazar. */
 
@@ -370,6 +384,66 @@ public class BranchStockLedger_Tests : SyncEventIngestTestBase
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
+
+    private async Task ShouldCarryFrozenPlanQuantityToCloudAsync(bool writeRemovedSettingRows)
+    {
+        var box = await ArrangeBoxAsync();
+        var shop = await BoxShop.ArrangeAsync(ServiceProvider, tenantId: box.TenantId, branchId: box.BranchId,
+            userId: box.UserId, boxId: box.BoxId);
+        if (writeRemovedSettingRows)
+        {
+            // Tanımı kalkan ayar yöneticiden yazılamaz; sahadaki satır önceki sürümden kalmıştır.
+            await shop.UowAsync(async () =>
+            {
+                var settings = shop.Get<ISettingRepository>();
+                foreach (var name in new[] { "Inventory.CaptureFrozenConsumptionPlans", "Inventory.UseFrozenConsumptionPlans" })
+                {
+                    await settings.InsertAsync(new Setting(Guid.NewGuid(), name, "false",
+                        TenantSettingValueProvider.ProviderName, box.TenantId.ToString()), autoSave: true);
+                    await settings.InsertAsync(new Setting(Guid.NewGuid(), name, "false",
+                        GlobalSettingValueProvider.ProviderName, null), autoSave: true);
+                }
+            });
+        }
+
+        var orders = shop.Get<Restaurant.Order.Services.IOrderAppService>();
+        var order = await shop.OpenWithLineAsync(quantity: 1m); // dondurulan plan: 1 adet × 2 kg
+
+        // Satır eklendikten sonra ürünün stok bağlantısı 2 kg'dan 7 kg'a değişiyor.
+        await shop.UowAsync(async () =>
+        {
+            var variants = shop.Get<IRepository<Restaurant.Products.Entities.ProductVariant, Guid>>();
+            var variant = await variants.GetAsync(shop.VariantId);
+            variant.SetStockMode(Restaurant.Products.Enums.ProductStockMode.DirectStockLink, shop.DefinitionId, 7m, "kg");
+            await variants.UpdateAsync(variant, autoSave: true);
+        });
+
+        // Bu anda yeniden çözülen tüketim 7 kg'dır; aşağıdaki 2 kg ancak dondurulmuş plandan gelebilir.
+        await shop.RunAsync(async () =>
+            (await shop.Get<Restaurant.Inventory.Services.ProductConsumptionResolver>().ResolveAsync(
+                new Restaurant.Inventory.Services.ProductConsumptionRequest
+                {
+                    ProductVariantId = shop.VariantId,
+                    OrganizationUnitId = shop.BranchId
+                }))[shop.DefinitionId].Quantity.ShouldBe(7m));
+
+        await shop.RunAsync(async () => order = await orders.FireLinesAsync(order.Id,
+            new Restaurant.Order.Dtos.OrderLineIdsDto { LineIds = order.Lines.Select(x => x.Id).ToList() }));
+
+        var boxCard = await shop.ReadAsync(() => shop.Get<IRepository<Ingredient, Guid>>().GetAsync(shop.CardId));
+        boxCard.CurrentStock.ShouldBe(8m); // 10 − 1 × donmuş 2 kg; güncel 7 kg değil.
+        var events = await shop.ReadAsync(async () =>
+            (await shop.Get<IRepository<SyncEventOutbox, Guid>>().GetListAsync(x =>
+                x.OrganizationUnitId == shop.BranchId && x.EventType == SyncEventTypes.StockTransaction))
+                .OrderBy(x => x.BranchSeq).ToList());
+        events.Count.ShouldBe(1);
+
+        await ForgetBoxStockAsync(shop, openingStock: 10m);
+        var result = await Ingest.SubmitAsync(HttpSyncEventClient.ToRequest(events[0].ToEvent(box.BoxId), box.Credential));
+        result.Error.ShouldBeNull();
+
+        (await CardAsync(box, shop.CardId)).CurrentStock.ShouldBe(8m);
+    }
 
     /// <summary>
     /// Bulut tarafını taklit eder: test host'unda kutu ile bulut aynı veritabanını kullanır. Kutunun stok

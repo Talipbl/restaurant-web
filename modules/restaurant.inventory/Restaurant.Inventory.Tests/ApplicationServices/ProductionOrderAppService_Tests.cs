@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Inventory.Dtos.ProductionOrderDtos;
 using Restaurant.Inventory.EventHandlers;
+using Restaurant.Inventory.Tests.EventHandlers;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Tests.Fakes;
@@ -295,6 +296,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
                 }
             };
 
+            await GetRequiredService<OrderLineAddedEventHandler>().FreezePlansAsync(eventData);
             await _orderLineFiredEventHandler.HandleEventAsync(eventData);
 
             var tomatoAfterSale = await GetIngredientAsync(tomato.Id);

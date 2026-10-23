@@ -19,7 +19,7 @@ namespace Restaurant.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("_Abp_DatabaseProvider", EfCoreDatabaseProvider.SqlServer)
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -190,6 +190,13 @@ namespace Restaurant.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("PendingSyncCommandCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReportedLanAddresses")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("ReportedLanPort")
                         .HasColumnType("int");
 
                     b.Property<string>("ReportedVersion")

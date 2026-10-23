@@ -4,6 +4,7 @@ using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Permissions;
+using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -38,19 +39,22 @@ namespace Restaurant.Devices.Services
         private readonly BranchBoxDtoFactory _dtoFactory;
         private readonly IDataFilter _dataFilter;
         private readonly BranchBoxChannelHealthManager _channelHealthManager;
+        private readonly IOrganizationUnitScopeProvider _organizationUnitScopeProvider;
 
         public BranchBoxAppService(
             BranchBoxManager boxManager,
             IRepository<BranchBox, Guid> boxRepository,
             BranchBoxDtoFactory dtoFactory,
             IDataFilter dataFilter,
-            BranchBoxChannelHealthManager channelHealthManager)
+            BranchBoxChannelHealthManager channelHealthManager,
+            IOrganizationUnitScopeProvider organizationUnitScopeProvider)
         {
             _boxManager = boxManager;
             _boxRepository = boxRepository;
             _dtoFactory = dtoFactory;
             _dataFilter = dataFilter;
             _channelHealthManager = channelHealthManager;
+            _organizationUnitScopeProvider = organizationUnitScopeProvider;
         }
 
         /// <summary>
@@ -67,7 +71,7 @@ namespace Restaurant.Devices.Services
                 var dtos = new List<BranchBoxDto>();
                 foreach (var box in boxes.OrderBy(b => b.Name))
                 {
-                    dtos.Add(await _dtoFactory.CreateAsync(box));
+                    dtos.Add(await CreateDtoAsync(box));
                 }
 
                 return dtos;
@@ -79,8 +83,18 @@ namespace Restaurant.Devices.Services
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
-                return await _dtoFactory.CreateAsync(await _boxRepository.GetAsync(id));
+                return await CreateDtoAsync(await _boxRepository.GetAsync(id));
             }
+        }
+
+        /// <summary>
+        /// Liste şube filtresi kapalı okunur; terminal adresi şubenin iç ağını gösterdiği için yalnız
+        /// kullanıcının erişebildiği şubede doldurulur.
+        /// </summary>
+        private async Task<BranchBoxDto> CreateDtoAsync(BranchBox box)
+        {
+            var accessible = await _organizationUnitScopeProvider.IsAccessibleAsync(box.OrganizationUnitId);
+            return await _dtoFactory.CreateAsync(box, showTerminalAddresses: accessible);
         }
 
         /* ========================================
@@ -176,7 +190,9 @@ namespace Restaurant.Devices.Services
 
                     // Aktarım telemetrisi göndermeyen eski kutu bu bölümü göndermez; null geçerli
                     // bir durumdur ve heartbeat yine kabul edilir.
-                    input.Bootstrap);
+                    input.Bootstrap,
+                    input.LanAddresses,
+                    input.LanPort);
 
                 // Kanal projeksiyonu AYNI iş biriminde yazılır: düz alanlar
                 // kaydedilip kanal satırları kaydedilmeseydi iki görünüm birbirini tutmazdı.

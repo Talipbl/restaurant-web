@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus;
-using Volo.Abp.Settings;
 
 namespace Restaurant.Inventory.EventHandlers;
 
@@ -20,26 +19,18 @@ public class OrderLineAddedEventHandler : ILocalEventHandler<OrderLineAddedEto>,
 {
     private readonly ProductConsumptionResolver _resolver;
     private readonly IRepository<OrderLineConsumptionPlan, Guid> _repository;
-    private readonly ISettingProvider _settingProvider;
 
     public OrderLineAddedEventHandler(
         ProductConsumptionResolver resolver,
-        IRepository<OrderLineConsumptionPlan, Guid> repository,
-        ISettingProvider settingProvider)
+        IRepository<OrderLineConsumptionPlan, Guid> repository)
     {
         _resolver = resolver;
         _repository = repository;
-        _settingProvider = settingProvider;
     }
 
+    /// <summary>Plan her kiracıda, her satır için dondurulur; açıp kapatan ayar yoktur.</summary>
     public async Task HandleEventAsync(OrderLineAddedEto eventData)
     {
-        if (!await _settingProvider.GetAsync<bool>(
-                Restaurant.Inventory.Settings.InventorySettings.CaptureFrozenConsumptionPlans))
-        {
-            return;
-        }
-
         if (await _repository.AnyAsync(x =>
                 x.OrderId == eventData.OrderId && x.OrderLineId == eventData.OrderLineId))
         {

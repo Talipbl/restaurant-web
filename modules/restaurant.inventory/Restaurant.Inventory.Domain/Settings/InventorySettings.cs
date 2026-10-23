@@ -22,18 +22,6 @@ public static class InventorySettings
     public const string RejectSaleWithoutRecipe = GroupName + ".RejectSaleWithoutRecipe";
 
     /// <summary>
-    /// Yeni sipariş satırları için tüketim planı üretilsin mi. Varsayılan kapalıdır;
-    /// kullanım bayrağından önce açılarak iki aşamalı rollout sağlar.
-    /// </summary>
-    public const string CaptureFrozenConsumptionPlans = GroupName + ".CaptureFrozenConsumptionPlans";
-
-    /// <summary>
-    /// Stok tüketiminde satır eklenirken dondurulmuş plan kullanılsın mı. Varsayılan
-    /// kapalıdır; plan üretimi açılıp eski açık satırlar boşaldıktan sonra açılır.
-    /// </summary>
-    public const string UseFrozenConsumptionPlans = GroupName + ".UseFrozenConsumptionPlans";
-
-    /// <summary>
     /// Mal kabulde fatura birim fiyatının, sipariş birim fiyatından yüzde kaç sapmasına kadar
     /// uyarı üretilmeyeceği eşiği. Bu eşik yalnızca kullanıcıya UYARI göstermek
     /// için kullanılır - sapma ne olursa olsun gerçekleşen (fatura) fiyat maliyete yazılır,

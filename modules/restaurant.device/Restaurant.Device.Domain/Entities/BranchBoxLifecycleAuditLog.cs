@@ -72,6 +72,11 @@ namespace Restaurant.Devices.Entities
         {
         }
 
+        /// <param name="creatorId">
+        /// Yalnız kendiliğinden aktivasyonda verilir: eylemi makine yapar ama kaydın kişisi geçişi
+        /// başlatan host kullanıcısıdır (<see cref="ActorSide"/> = <c>Machine</c>). Dolu
+        /// <c>CreatorId</c>'yi ABP ezmez; boşsa oturumdaki kullanıcıdan doldurur.
+        /// </param>
         public BranchBoxLifecycleAuditLog(
             Guid id,
             Guid? tenantId,
@@ -83,8 +88,10 @@ namespace Restaurant.Devices.Entities
             string? reason,
             BranchBoxActorSide actorSide = BranchBoxActorSide.Tenant,
             Guid? cutoverAuthorizationId = null,
-            Guid? bootstrapPackageId = null) : base(id)
+            Guid? bootstrapPackageId = null,
+            Guid? creatorId = null) : base(id)
         {
+            CreatorId = creatorId;
             TenantId = tenantId;
             OrganizationUnitId = organizationUnitId;
             BranchBoxId = branchBoxId;

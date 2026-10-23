@@ -468,8 +468,6 @@
     "Allergen_Sulphites": "Sulphites",
     "Allergen_Lupin": "Lupin",
     "Allergen_Molluscs": "Molluscs",
-    "Setting:CaptureFrozenConsumptionPlans": "Capture frozen consumption plans for new order lines",
-    "Setting:UseFrozenConsumptionPlans": "Use frozen consumption plans for order lines",
     "Inventory:OrderLineConsumptionPlanMissing": "No consumption plan exists for line '{OrderLineId}' of order '{OrderId}'"
   }
 }

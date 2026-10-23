@@ -33,10 +33,17 @@ namespace Restaurant.Sync.Controllers
         /* ========================================
          * KİRACI UÇLARI
          *
-         * Hazırlık sorgusu, paket üretimi ve aktivasyon host tarafına taşındı
-         * (api/host/sync/bootstrap). Kiracıda kalan tek yazma yolu geçişi İPTAL etmektir; onay
-         * verme ayrı bir yüzeydedir (api/sync/cutover-authorizations).
+         * Geçişi başlatmak host tarafındadır (api/host/sync/bootstrap). Kiracı hazırlık kartını
+         * okur; kalan tek yazma yolu geçişi İPTAL etmektir. Onay verme ayrı bir yüzeydedir
+         * (api/sync/cutover-authorizations). Bu önek kutunun API beyaz listesinde yoktur.
          * ======================================== */
+
+        /// <summary>Hazırlık kartı: engeller ve stok uyarısı. Yalnız okur.</summary>
+        [HttpGet("readiness/{boxId}")]
+        public Task<BootstrapCutoverReadinessDto> GetCutoverReadinessAsync(Guid boxId)
+        {
+            return _bootstrapAppService.GetCutoverReadinessAsync(boxId);
+        }
 
         /// <summary>
         /// Hazırlanmış ama tamamlanmamış geçişten tek işlemle çıkar; şube yeniden

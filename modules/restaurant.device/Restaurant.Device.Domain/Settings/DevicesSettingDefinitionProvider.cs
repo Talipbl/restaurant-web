@@ -29,28 +29,6 @@ namespace Restaurant.Devices
 
         public override void Define(ISettingDefinitionContext context)
         {
-            // Davranış değiştiren yenilik varsayılan KAPALI gelir; önce backfill,
-            // sonra bayrak (bkz. CLAUDE.md). İstemciye açılmaz: bu bir kurulum/rollout anahtarıdır,
-            // POS ekranının davranışını belirlemez.
-            context.Add(
-                new SettingDefinition(
-                    DevicesSettings.RequireBootstrapBeforeActivation,
-                    defaultValue: "false",
-                    displayName: L("Setting:RequireBootstrapBeforeActivation"),
-                    isVisibleToClients: false
-                )
-            );
-
-            // Görünüm bayrağı; yazma her durumda yapılır (bkz. DevicesSettings).
-            context.Add(
-                new SettingDefinition(
-                    DevicesSettings.ChannelHealthEnabled,
-                    defaultValue: "false",
-                    displayName: L("Setting:ChannelHealthEnabled"),
-                    isVisibleToClients: false
-                )
-            );
-
             // Davranış değiştiren kanal: varsayılan kapalı.
             context.Add(
                 new SettingDefinition(

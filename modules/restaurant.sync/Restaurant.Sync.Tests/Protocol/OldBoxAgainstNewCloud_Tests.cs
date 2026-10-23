@@ -189,6 +189,7 @@ public class OldBoxAgainstNewCloud_Tests : SyncIntegrationTestBase
             var box = await boxManager.CreateAsync(SyncTestData.BranchId, "Eski kutu");
             var token = await boxManager.IssueEnrollmentTokenAsync(box.Id);
             var (enrolled, credential) = await boxManager.EnrollAsync(box.Id, token);
+            await ActivateBoxForTestAsync(box.Id);
             result = (enrolled.Id, credential);
         });
 
@@ -286,6 +287,7 @@ public class OldBoxAgainstNewCloud_Tests : SyncIntegrationTestBase
         {
             var token = await manager.IssueEnrollmentTokenAsync(boxId);
             credential = (await manager.EnrollAsync(boxId, token)).Credential;
+            await ActivateBoxForTestAsync(boxId);
         });
         await WithUnfilteredUow(() => GetRequiredService<BranchOperationStateManager>()
             .AssignBranchAuthorityAsync(branchId, boxId));

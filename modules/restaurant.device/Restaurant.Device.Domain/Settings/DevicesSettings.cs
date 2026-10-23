@@ -5,36 +5,6 @@ namespace Restaurant.Devices
         public const string GroupName = "Devices";
 
         /// <summary>
-        /// Kutunun <c>Active</c> olabilmesi için başlangıç aktarımının (BranchBootstrapPackage)
-        /// tamamlanıp doğrulanmış olması şart mı.
-        ///
-        /// <para>
-        /// <b>Varsayılan kapalıdır</b> ve bu bilinçlidir: bayrak açıkken enrollment kutuyu
-        /// <c>Active</c> yapmaz, <c>Enrolled</c>'da bırakır. Başlangıç aktarımı o kiracıda
-        /// doğrulanmadan bayrağı açmak, provizyonlanan her kutuyu aktive edilemez bırakır.
-        /// </para>
-        ///
-        /// <para>
-        /// Ayar aktivasyon anında değil, enrollment anında okunur: bayrak açıldıktan sonra
-        /// provizyonlanan kutular aktarıma tabi olur, <c>Active</c> olanlar olduğu gibi kalır.
-        /// </para>
-        /// </summary>
-        public const string RequireBootstrapBeforeActivation =
-            GroupName + ".RequireBootstrapBeforeActivation";
-
-        /// <summary>
-        /// Kanal sağlığı görünümü bu kiracıda açık mı. <b>Varsayılan kapalı.</b>
-        ///
-        /// <para>
-        /// Bayrak YAZMAYI değil GÖSTERMEYİ açar: heartbeat kanal raporları her durumda kabul edilip
-        /// projeksiyona yazılır ve eski kutular düz alanlardan geriye doldurulur. Sıra: sözleşme
-        /// kabulü + backfill → gözlem → bayrak. Bayrak backfill bitmeden açılsaydı, raporlamayan
-        /// her kutu ekranda "bilinmiyor" dolu görünürdü.
-        /// </para>
-        /// </summary>
-        public const string ChannelHealthEnabled = GroupName + ".ChannelHealth.Enabled";
-
-        /// <summary>
         /// Bu kiracının kutuları yazılım hedefini ÇEKEBİLİR mi. <b>Varsayılan
         /// kapalı.</b> Kapalıyken kutu "kanal kapalı" cevabı alır ve kurulu sürümünde kalır; host
         /// planı açıp hedef yazabilir, ama hiçbir kutu onu almaz. Geri alma yolu da budur.

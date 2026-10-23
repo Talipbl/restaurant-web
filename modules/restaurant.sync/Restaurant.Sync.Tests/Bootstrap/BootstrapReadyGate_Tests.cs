@@ -11,7 +11,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.Bootstrap;
@@ -171,9 +170,6 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
 
     private async Task<(Guid BoxId, string Credential)> PrepareEnrolledBoxWithPackageAsync()
     {
-        await WithUnitOfWorkAsync(() => GetRequiredService<ISettingManager>()
-            .SetForCurrentTenantAsync(DevicesSettings.RequireBootstrapBeforeActivation, "true"));
-
         Guid boxId = default;
         var organizationUnitId = Guid.NewGuid();
         string credential = null!;

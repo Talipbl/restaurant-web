@@ -44,6 +44,18 @@ namespace Restaurant.Devices.Entities
 
         public bool IsUsable(DateTime now) => UsedAt == null && ExpiresAt > now;
 
+        /// <summary>
+        /// Token'ı hemen geçersiz kılar: bitiş zamanı "şimdi" olur, enrollment "süresi dolmuş"
+        /// hatası alır. Süresi zaten geçmiş token'a dokunulmaz.
+        /// </summary>
+        public void Expire(DateTime now)
+        {
+            if (ExpiresAt > now)
+            {
+                ExpiresAt = now;
+            }
+        }
+
         public void MarkUsed(DateTime now)
         {
             if (UsedAt != null)

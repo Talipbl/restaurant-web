@@ -406,6 +406,7 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
         if (enroll)
         {
             box.CompleteEnrollment("HASH", DateTime.UtcNow);
+            BranchBoxTestActivation.Activate(box, DateTime.UtcNow);
             box.RecordHeartbeat(DateTime.UtcNow, version, null, 0, 0, null, null, null, null, null, false, 0);
         }
 

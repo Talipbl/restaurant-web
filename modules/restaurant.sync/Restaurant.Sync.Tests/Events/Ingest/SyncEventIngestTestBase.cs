@@ -56,6 +56,7 @@ public abstract class SyncEventIngestTestBase : SyncIntegrationTestBase
                 var manager = GetRequiredService<BranchBoxManager>();
                 var token = await manager.IssueEnrollmentTokenAsync(boxId);
                 credential = (await manager.EnrollAsync(boxId, token)).Credential;
+                await ActivateBoxForTestAsync(boxId);
             });
         }
 

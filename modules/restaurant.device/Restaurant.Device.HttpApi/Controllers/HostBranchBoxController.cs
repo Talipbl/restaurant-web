@@ -74,6 +74,17 @@ namespace Restaurant.Devices.Controllers
             return _hostBranchBoxAppService.IssueEnrollmentTokenAsync(id);
         }
 
+        /// <summary>
+        /// Kurulum dosyasının içeriği; arayüz <c>branchbox-install.json</c> adıyla kaydeder.
+        /// <c>Pending</c> kutuda yeni bir enrollment token'ı taşır, düz metin yalnız bu cevapta döner.
+        /// </summary>
+        [HttpPost("{id}/install-file")]
+        [DisableAuditing]
+        public Task<BranchBoxInstallFileDto> GetInstallFileAsync(Guid id)
+        {
+            return _hostBranchBoxAppService.GetInstallFileAsync(id);
+        }
+
         /// <summary>Kimlik sırrını döndürür; eski sır anında geçersizleşir.</summary>
         [HttpPost("{id}/rotate-credential")]
         [DisableAuditing]
@@ -87,16 +98,6 @@ namespace Restaurant.Devices.Controllers
         public Task<BranchBoxDto> RevokeAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
         {
             return _hostBranchBoxAppService.RevokeAsync(id, input);
-        }
-
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder. Kiracı onayının tüketildiği yol
-        /// <c>POST api/host/sync/bootstrap/activate</c>'tir.
-        /// </summary>
-        [HttpPost("{id}/activate")]
-        public Task<BranchBoxDto> ActivateAsync(Guid id)
-        {
-            return _hostBranchBoxAppService.ActivateAsync(id);
         }
 
         /// <summary>AKTİF kutunun acil iptali; zorunlu gerekçe.</summary>

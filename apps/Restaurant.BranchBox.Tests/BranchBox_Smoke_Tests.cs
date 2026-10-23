@@ -91,6 +91,9 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
         typeof(HostBranchBoxAppService).GetMethod(nameof(HostBranchBoxAppService.RotateCredentialAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        // Kurulum dosyası Pending kutuda enrollment token'ı taşır.
+        typeof(HostBranchBoxAppService).GetMethod(nameof(HostBranchBoxAppService.GetInstallFileAsync))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
     }
 
     /// <summary>

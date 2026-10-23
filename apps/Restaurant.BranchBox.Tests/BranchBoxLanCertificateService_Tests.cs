@@ -524,6 +524,8 @@ public sealed class BranchBoxLanCertificateService_Tests : IDisposable
     private sealed class FixedAddress(string address) : IBranchBoxLanAddressResolver
     {
         public string? Resolve() => address;
+
+        public IReadOnlyList<string> ResolveAll() => [address];
     }
 
     private sealed class FixedIdentityStore(BranchBoxIdentity identity) : IBranchBoxIdentityStore

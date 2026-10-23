@@ -1,8 +1,10 @@
 using Restaurant.Devices.Bootstrap;
+using Restaurant.Devices.Certificates;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Rollout;
 using Restaurant.Shared.Organizations;
 using System;
+using System.Collections.Generic;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
@@ -153,6 +155,15 @@ namespace Restaurant.Devices.Entities
         /// </summary>
         public BranchBoxRing Ring { get; private set; } = BranchBoxRing.General;
 
+        /// <summary>
+        /// Kutunun bildirdiği yerel ağ IPv4 adresleri, virgülle ayrılmış ve kutunun verdiği sırada.
+        /// Terminal adresi yönetilen LAN sertifikası yoksa bunlardan kurulur.
+        /// </summary>
+        public string? ReportedLanAddresses { get; private set; }
+
+        /// <summary>Kutunun terminallere açtığı LAN portu.</summary>
+        public int? ReportedLanPort { get; private set; }
+
         protected BranchBox() { }
 
         public BranchBox(Guid id, Guid organizationUnitId, string name) : base(id)
@@ -184,14 +195,12 @@ namespace Restaurant.Devices.Entities
         /// açar; aksi hâlde çalınmış bir kutunun kaydı sessizce diriltilebilirdi.
         ///
         /// <para>
-        /// <paramref name="requireBootstrap"/> true ise kutu <c>Enrolled</c>'da
-        /// kalır: kimliği vardır, ama şubenin yazma otoritesi henüz kutuda değildir ve başlangıç
-        /// paketi uygulanıp doğrulanmadan <c>Active</c> olamaz. False ise eski davranış korunur
-        /// (doğrudan <c>Active</c>) — bayrak kapalıyken sahadaki kurulum akışı değişmesin diye.
-        /// Kararı çağıran verir, entity ayarı okumaz.
+        /// Kutu <c>Enrolled</c>'da kalır: kimliği vardır, ama şubenin yazma otoritesi henüz kutuda
+        /// değildir ve başlangıç paketi uygulanıp doğrulanmadan <c>Active</c> olamaz. Aktarımsız
+        /// doğrudan aktivasyon yolu yoktur.
         /// </para>
         /// </summary>
-        public void CompleteEnrollment(string credentialHash, DateTime now, bool requireBootstrap = false)
+        public void CompleteEnrollment(string credentialHash, DateTime now)
         {
             if (Status == BranchBoxStatus.Revoked)
             {
@@ -202,15 +211,7 @@ namespace Restaurant.Devices.Entities
             CredentialHash = Check.NotNullOrWhiteSpace(credentialHash, nameof(credentialHash));
             CredentialSetAt = now;
 
-            if (requireBootstrap)
-            {
-                TransitionTo(BranchBoxStatus.Enrolled, now);
-            }
-            else
-            {
-                TransitionTo(BranchBoxStatus.Active, now);
-                ActivatedAt = now;
-            }
+            TransitionTo(BranchBoxStatus.Enrolled, now);
         }
 
         /// <summary>
@@ -240,8 +241,10 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// Başlangıç aktarımı başarısız. <paramref name="failureCode"/> maskelenmiş bir hata
-        /// kodudur; serbest metin, payload veya kişisel veri taşımaz.
+        /// Başlangıç aktarımı başarısız ya da geçiş iptal edildi. <paramref name="failureCode"/>
+        /// maskelenmiş bir hata kodudur; serbest metin, payload veya kişisel veri taşımaz.
+        /// <c>Ready</c>'den de gelinir: iptal paketi geçersiz kıldığı için aktarımı tamamlanmış kutu
+        /// da yeni paketle yeniden başlamalıdır.
         /// </summary>
         public void MarkBootstrapFailed(string failureCode, DateTime now)
         {
@@ -250,6 +253,25 @@ namespace Restaurant.Devices.Entities
             BootstrapFailureCode = Check.NotNullOrWhiteSpace(
                 failureCode, nameof(failureCode), BranchBoxConsts.MaxFailureCodeLength);
             TransitionTo(BranchBoxStatus.Failed, now);
+        }
+
+        /// <summary>
+        /// Aktivasyon denemesi başarısız: kutu <c>Ready</c>'de kalır ve sebep
+        /// <see cref="BootstrapFailureCode"/>'a yazılır ki yönetim ekranı "neden aktive olmadı"
+        /// sorusunu cevaplayabilsin. Durum değişmediği için <see cref="BootstrapStateChangedAt"/>
+        /// ilerlemez. Başarılı aktivasyon kodu temizler.
+        /// </summary>
+        public void RecordActivationFailure(string failureCode)
+        {
+            if (Status != BranchBoxStatus.Ready)
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxNotReadyForActivation)
+                    .WithData("BoxId", Id)
+                    .WithData("Status", Status.ToString());
+            }
+
+            BootstrapFailureCode = Check.NotNullOrWhiteSpace(
+                failureCode, nameof(failureCode), BranchBoxConsts.MaxFailureCodeLength);
         }
 
         /// <summary>
@@ -354,7 +376,9 @@ namespace Restaurant.Devices.Entities
             int clockBackwardJumpCount = 0,
             DateTime? clockLastBackwardJumpAt = null,
             int terminalClockWarningCount = 0,
-            BranchBoxBootstrapTelemetry? bootstrap = null)
+            BranchBoxBootstrapTelemetry? bootstrap = null,
+            IReadOnlyCollection<string>? lanAddresses = null,
+            int? lanPort = null)
         {
             // Heartbeat Active'e bağlı DEĞİLDİR: bootstrap sırasındaki kutu da
             // sağlığını ve ilerlemesini bildirmek zorundadır, yoksa yönetim ekranı Syncing/Failed
@@ -385,6 +409,13 @@ namespace Restaurant.Devices.Entities
             ClockLastBackwardJumpAt = clockLastBackwardJumpAt;
             TerminalClockWarningCount = terminalClockWarningCount;
 
+            // Adres listesini göndermeyen kutu bilinen adresi silmez: null "bilgi yok" demektir.
+            if (lanAddresses != null)
+            {
+                ReportedLanAddresses = JoinLanAddresses(lanAddresses);
+                ReportedLanPort = lanPort is > 0 and <= 65535 ? lanPort : null;
+            }
+
             // Eski sürüm kutu bu bölümü hiç göndermez. Null gelmesi "ilerleme
             // yok" DEĞİL "bilgi yok" demektir; en son bilinen ilerlemeyi silmiyoruz, çünkü
             // silmek ekranda aktarımı başa dönmüş gibi gösterirdi.
@@ -411,6 +442,44 @@ namespace Restaurant.Devices.Entities
         /// doğrulama noktası değil: uzun bir bölüm adı yüzünden bildirimi reddetmek, kutuyu
         /// bulutun gözünde sessizce çevrimdışı yapardı.
         /// </summary>
+        /// <summary>Kutunun bildirdiği yerel ağ adresleri, bildirildiği sırada.</summary>
+        public IReadOnlyList<string> GetReportedLanAddresses()
+        {
+            return string.IsNullOrEmpty(ReportedLanAddresses)
+                ? Array.Empty<string>()
+                : ReportedLanAddresses.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        /// <summary>
+        /// Yalnız özel ağ IPv4'leri tutulur: terminal adresi olarak genel ya da döngü adresi
+        /// göstermek terminali yanlış yere yönlendirir. Kolon sınırını aşacak adres yarım yazılmaz.
+        /// </summary>
+        private static string? JoinLanAddresses(IReadOnlyCollection<string> addresses)
+        {
+            var accepted = new List<string>();
+            var length = 0;
+            foreach (var address in addresses)
+            {
+                if (accepted.Count == BranchBoxCertificateConsts.MaxReportedLanAddressCount ||
+                    !BranchBoxCertificateInspector.IsPrivateLanAddress(address) ||
+                    accepted.Contains(address))
+                {
+                    continue;
+                }
+
+                var added = length == 0 ? address.Length : length + 1 + address.Length;
+                if (added > BranchBoxCertificateConsts.MaxReportedLanAddressesLength)
+                {
+                    break;
+                }
+
+                accepted.Add(address);
+                length = added;
+            }
+
+            return accepted.Count == 0 ? null : string.Join(",", accepted);
+        }
+
         private static string? Truncate(string? value, int maximumLength)
         {
             if (string.IsNullOrWhiteSpace(value))
@@ -485,9 +554,9 @@ namespace Restaurant.Devices.Entities
                 // Ready'ye yalnız fiilen aktarım yapılmış bir koşudan gelinir.
                 BranchBoxStatus.Ready => Status == BranchBoxStatus.Syncing,
 
-                // Failed yalnız devam eden bir koşunun sonucudur; Ready'ye ulaşmış bir kutu
-                // yeniden denemeye Syncing üzerinden döner.
-                BranchBoxStatus.Failed => Status == BranchBoxStatus.Syncing,
+                // Failed devam eden bir koşunun sonucudur ya da geçiş iptalidir; iptal Ready'deki
+                // kutunun paketini de geçersiz kılar.
+                BranchBoxStatus.Failed => Status is BranchBoxStatus.Syncing or BranchBoxStatus.Ready,
 
                 // Yazma otoritesi YALNIZ doğrulanmış bir Ready'den devralınır.
                 BranchBoxStatus.Active => Status == BranchBoxStatus.Ready,

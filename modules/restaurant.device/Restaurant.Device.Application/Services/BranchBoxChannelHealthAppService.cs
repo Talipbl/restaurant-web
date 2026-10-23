@@ -5,7 +5,6 @@ using Restaurant.Devices.Entities;
 using Restaurant.Devices.Permissions;
 using Restaurant.Shared.Organizations;
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
@@ -23,29 +22,22 @@ namespace Restaurant.Devices.Services
     public class BranchBoxChannelHealthAppService : AppService, IBranchBoxChannelHealthAppService
     {
         private readonly BranchBoxChannelHealthQuery _query;
-        private readonly BranchBoxChannelHealthManager _channelHealthManager;
         private readonly IRepository<BranchBox, Guid> _boxRepository;
         private readonly IDataFilter _dataFilter;
 
         public BranchBoxChannelHealthAppService(
             BranchBoxChannelHealthQuery query,
-            BranchBoxChannelHealthManager channelHealthManager,
             IRepository<BranchBox, Guid> boxRepository,
             IDataFilter dataFilter)
         {
             _query = query;
-            _channelHealthManager = channelHealthManager;
             _boxRepository = boxRepository;
             _dataFilter = dataFilter;
         }
 
+        /// <remarks>Görünüm her kiracıda açıktır; cevaptaki <c>IsEnabled</c> her zaman true döner.</remarks>
         public async Task<BranchBoxChannelHealthListResultDto> GetListAsync(GetBranchBoxChannelHealthListDto input)
         {
-            if (!await _channelHealthManager.IsEnabledAsync(CurrentTenant.Id))
-            {
-                return Disabled();
-            }
-
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 return await _query.GetListAsync(input);
@@ -56,11 +48,6 @@ namespace Restaurant.Devices.Services
             Guid branchBoxId,
             GetBranchBoxChannelHealthHistoryDto input)
         {
-            if (!await _channelHealthManager.IsEnabledAsync(CurrentTenant.Id))
-            {
-                return new PagedResultDto<BranchBoxChannelHealthHistoryDto>();
-            }
-
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
                 // Kutu kiracı filtresiyle aranır: başka kiracının kutusu 404 verir, geçmişi
@@ -70,14 +57,6 @@ namespace Restaurant.Devices.Services
                 return await _query.GetHistoryAsync(box.Id, input);
             }
         }
-
-        private static BranchBoxChannelHealthListResultDto Disabled() =>
-            new()
-            {
-                IsEnabled = false,
-                TotalCount = 0,
-                Items = new List<BranchBoxHealthSummaryDto>()
-            };
     }
 
     /// <summary>

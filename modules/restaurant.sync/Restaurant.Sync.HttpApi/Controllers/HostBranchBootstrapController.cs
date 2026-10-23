@@ -9,8 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Sync.Controllers
 {
     /// <summary>
-    /// Geçişin <b>host</b> uçları: hazırlık durumu, paket üretimi, aktivasyon
-    /// ve geçişi iptal.
+    /// Geçişin <b>host</b> uçları: hazırlık durumu, Geçişi başlat ve geçişi iptal.
     ///
     /// <para>
     /// Önek bilinçli olarak <c>api/host/...</c>: kutunun LAN'a açtığı API beyaz listesi önek
@@ -38,24 +37,14 @@ namespace Restaurant.Sync.Controllers
         }
 
         /// <summary>
-        /// Paketi üretir ve kiracı onayını ürettiği pakete bağlar. Şube yazmalarını cutover
-        /// kilidiyle KAPATIR; onay yoksa ya da önkoşullar sağlanmıyorsa kilit konmadan açık bir
-        /// iş hatasıyla durur.
+        /// Geçişi başlat: kutunun durumuna göre paketi hazırlar (şubeyi kilitler) ya da
+        /// aktivasyonu yeniden dener. Engel, onay yokluğu ya da süresi dolmuş onay kilit
+        /// konmadan açık bir iş hatasıyla durur.
         /// </summary>
-        [HttpPost("prepare")]
-        public Task<BranchBootstrapManifestDto> PrepareAsync([FromBody] PrepareBootstrapPackageDto input)
+        [HttpPost("start-cutover")]
+        public Task<StartCutoverResultDto> StartCutoverAsync([FromBody] StartCutoverDto input)
         {
-            return _hostBootstrapAppService.PrepareAsync(input);
-        }
-
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder ve kiracı onayını tüketir; ikisi aynı iş
-        /// biriminde. Tüketilen onay bir daha kullanılamaz.
-        /// </summary>
-        [HttpPost("activate")]
-        public Task ActivateAsync([FromBody] ActivateBranchBoxDto input)
-        {
-            return _hostBootstrapAppService.ActivateAsync(input);
+            return _hostBootstrapAppService.StartCutoverAsync(input);
         }
 
         /// <summary>Yarıda kalan geçişten çıkış, host tarafı. Gerekçe zorunludur.</summary>

@@ -40,8 +40,8 @@ namespace Restaurant.Devices.Dtos
     }
 
     /// <summary>
-    /// Kanal sağlığı cevabı. <see cref="IsEnabled"/> false ise liste boştur:
-    /// görünüm, backfill tamamlanıp kiracıda bayrak açılana kadar kapalıdır.
+    /// Kanal sağlığı cevabı. Görünüm her kiracıda açık olduğu için <see cref="IsEnabled"/> her zaman
+    /// true döner; alan istemci sözleşmesi bozulmasın diye durur.
     /// </summary>
     public class BranchBoxChannelHealthListResultDto : PagedResultDto<BranchBoxHealthSummaryDto>
     {

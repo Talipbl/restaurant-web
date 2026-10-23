@@ -68,6 +68,10 @@ namespace Restaurant.Devices.Services
                 : BranchBoxActorSide.Host;
         }
 
+        /// <param name="activation">
+        /// Aktivasyon kaydında verilir. Kendiliğinden aktivasyonda taraf oturumdan çıkarılmaz:
+        /// <c>Machine</c> yazılır ve kaydın kişisi geçişi başlatan host kullanıcısıdır.
+        /// </param>
         public virtual Task RecordSuccessAsync(
             Guid? tenantId,
             Guid organizationUnitId,
@@ -75,11 +79,12 @@ namespace Restaurant.Devices.Services
             BranchBoxLifecycleOperation operation,
             string? reason,
             Guid? cutoverAuthorizationId = null,
-            Guid? bootstrapPackageId = null)
+            Guid? bootstrapPackageId = null,
+            BranchBoxActivationContext? activation = null)
         {
             return WriteAsync(
                 tenantId, organizationUnitId, branchBoxId, operation, true, null, reason,
-                cutoverAuthorizationId, bootstrapPackageId);
+                cutoverAuthorizationId, bootstrapPackageId, activation);
         }
 
         public virtual Task RecordRejectionAsync(
@@ -90,11 +95,12 @@ namespace Restaurant.Devices.Services
             string failureCode,
             string? reason,
             Guid? cutoverAuthorizationId = null,
-            Guid? bootstrapPackageId = null)
+            Guid? bootstrapPackageId = null,
+            BranchBoxActivationContext? activation = null)
         {
             return WriteAsync(
                 tenantId, organizationUnitId, branchBoxId, operation, false, failureCode, reason,
-                cutoverAuthorizationId, bootstrapPackageId);
+                cutoverAuthorizationId, bootstrapPackageId, activation);
         }
 
         private async Task WriteAsync(
@@ -106,8 +112,11 @@ namespace Restaurant.Devices.Services
             string? failureCode,
             string? reason,
             Guid? cutoverAuthorizationId,
-            Guid? bootstrapPackageId)
+            Guid? bootstrapPackageId,
+            BranchBoxActivationContext? activation)
         {
+            var isAutomatic = activation?.IsAutomatic == true;
+
             using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
             using (_currentTenant.Change(tenantId))
             {
@@ -121,9 +130,10 @@ namespace Restaurant.Devices.Services
                         isSuccessful,
                         failureCode,
                         reason,
-                        ResolveActorSide(),
+                        isAutomatic ? BranchBoxActorSide.Machine : ResolveActorSide(),
                         cutoverAuthorizationId,
-                        bootstrapPackageId),
+                        bootstrapPackageId,
+                        isAutomatic ? activation!.InitiatedByUserId : null),
                     autoSave: true);
             }
 

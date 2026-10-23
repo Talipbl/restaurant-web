@@ -102,6 +102,8 @@ public sealed class BranchBoxCloudAgent
                 ClockLastBackwardJumpAt = telemetry.ClockLastBackwardJumpAt,
                 TerminalClockWarningCount = telemetry.TerminalClockWarningCount,
                 Bootstrap = telemetry.Bootstrap,
+                LanAddresses = telemetry.LanAddresses?.ToList(),
+                LanPort = telemetry.LanPort,
                 LastErrorSummary = telemetry.LastErrorSummary
             }), cancellationToken);
             var roundTrip = _timeProvider.GetElapsedTime(heartbeatStartedAt, _timeProvider.GetTimestamp());
