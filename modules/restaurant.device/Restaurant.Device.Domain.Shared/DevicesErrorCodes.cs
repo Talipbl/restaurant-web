@@ -92,6 +92,12 @@ public static class DevicesErrorCodes
 
     public const string RolloutPackageTooLarge = "Devices:Rollout:PackageTooLarge";
 
+    /// <summary>Genel kurulum paketinin içerik listesi zipin dosyalarıyla tutmuyor.</summary>
+    public const string RolloutInvalidInstallerPackage = "Devices:Rollout:InvalidInstallerPackage";
+
+    /// <summary>Seçilen sürüm geri çekilmiş, yok ya da kurulum paketi taşımıyor.</summary>
+    public const string BranchBoxInstallPackageReleaseUnavailable = "Devices:Rollout:InstallPackageReleaseUnavailable";
+
     /// <summary>Bulutta paket doğrulama anahtarı dizini yapılandırılmamış.</summary>
     public const string RolloutSigningKeysNotConfigured = "Devices:Rollout:SigningKeysNotConfigured";
 

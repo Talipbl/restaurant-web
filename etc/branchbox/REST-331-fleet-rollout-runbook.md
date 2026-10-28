@@ -71,17 +71,19 @@ Updater olay günlüğüne yazmaz; hatası `state/update-state.json` → `lastEr
 
 ## 3. Sürüm yayınlama
 
-1. Paketi üret ve imzala (`README.md` → *BranchBox package…*):
+1. Kurulum paketini üret (`README.md` → *BranchBox package…*). Aynı paket yeni kurulumda ve filo
+   güncellemesinde kullanılır; sürüm paketi elle ayrıca üretilmez:
 
    ```powershell
-   ./etc/branchbox/build-package.ps1 -Version 1.6.0 -PrivateKeyPath C:\secure\private.pem `
-     -SigningKeyId production-2026 -MinimumCurrentVersion 1.5.0
+   ./etc/branchbox/build-installer.ps1 -Version 1.6.0 -MinimumCurrentVersion 1.5.0
    ```
 
    Çıktıda `tools/update-agent` dâhil üç araç self-contained yayınlanır.
-2. Buluta yükle: `POST api/host/devices/branch-box-releases` (multipart, `package`, isteğe bağlı
-   `isSecurityRequired`, `notes`). İmza, payload hash'i ve manifest bulutta updater'la aynı
-   kodla doğrulanır; sürüm alanları manifestten okunur.
+2. Buluta yükle: host ekranında Sürümler > Yeni Sürüm Yükle ya da
+   `POST api/host/devices/branch-box-releases` (multipart, `package`, isteğe bağlı
+   `isSecurityRequired`, `notes`). Bulut içerik listesini zip'le karşılaştırır; içteki sürüm
+   paketinin imzası, payload hash'i ve manifesti updater'la aynı kodla doğrulanır; sürüm alanları
+   manifestten okunur.
 3. Red kodları: `InvalidPackage` (imza/hash/manifest — ayrıntı sunucu günlüğünde),
    `ReleaseVersionExists` (aynı sürüm ikinci kez yüklenemez), `PackageTooLarge`.
 

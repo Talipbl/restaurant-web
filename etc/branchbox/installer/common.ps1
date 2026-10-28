@@ -274,7 +274,7 @@ function Resolve-KurulumKimligi {
     }
 
     if ($eksik) {
-        $hatalar.Add("Kurulum dosyası yok. Bulut host ekranında Şube kutuları > bu kutu > 'Kurulum dosyasını indir'; dosyayı INSTALL.cmd'nin yanına koyun.")
+        $hatalar.Add("Kurulum dosyası yok. Bulut host ekranında Şube kutuları > bu kutu > 'Kurulum Paketini İndir' ile kutuya özel zip'i indirin; ya da 'Kurulum dosyasını indir' ile yalnız dosyayı alıp INSTALL.cmd'nin yanına koyun.")
     }
 
     return [pscustomobject]@{ Kimlik = $kimlik; Hatalar = $hatalar.ToArray() }

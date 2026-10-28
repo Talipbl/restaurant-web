@@ -200,34 +200,31 @@ writes, back up the database and roll back on failure. For a local development d
 explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migrate-database`.
 
 **Field installation is two stages** (see `KUTU-REHBERI.md` §7): the release machine prepares one
-generic install package per version, and the box installs it with a double-click. Neither stage
-takes branch data on the command line; it comes from settings files filled from templates.
+generic install package per version, the host downloads a box-specific zip from the cloud, and the
+box installs it with a double-click. No stage takes branch data on the command line or in a file
+someone fills by hand.
 
 ```powershell
-# Stage 1 (release machine, PowerShell 7): fill the template once, then one command produces
-# artifacts/branchbox-installer/BranchBox-Installer-<version>.zip and its .sha256.
-Copy-Item ./etc/branchbox/installer-settings.template.json C:\secure\installer-settings.json
-./etc/branchbox/build-installer.ps1 -Settings C:\secure\installer-settings.json
+# Stage 1 (release machine, PowerShell 7): only the version is required. The first run creates the
+# signing key pair under %LOCALAPPDATA%\Restaurant\BranchBox\release-keys (never overwritten) and
+# produces artifacts/branchbox-installer/BranchBox-Installer-<version>.zip and its .sha256.
+./etc/branchbox/build-installer.ps1 -Version 1.8.0
 
-# Stage 2 (box): extract the zip, copy branch-settings.template.json to branch-settings.json and fill
-# it (optionally drop enrollment-token.txt next to it), then double-click INSTALL.cmd. UNINSTALL.cmd
-# uninstalls after confirmation.
+# Stage 2 (cloud, host screen): put <keyId>.pem into BranchBox:Releases:SigningKeysPath once, upload
+# the zip with Releases > Upload New Release, then download the box's own zip with
+# Branch boxes > box > Download Installer Package.
+
+# Stage 3 (box): extract the zip and double-click INSTALL.cmd. UNINSTALL.cmd uninstalls after
+# confirmation.
 ```
 
-The commands below are the engine those two stages use; they remain usable on their own.
+The same installer package also carries fleet updates: uploading it registers the release for both
+new installs and rollout. Update limits are passed to the same command; the signed release package is
+never built by hand (`build-package.ps1` is the step `build-installer.ps1` runs internally).
 
 ```powershell
-# One-time release-key creation (PowerShell 7, no openssl). Writes production-2026.private.pem
-# (release environment only) and production-2026.pem (public key for boxes and the cloud).
-# The script refuses to write inside the repository.
-./etc/branchbox/new-signing-key.ps1 -KeyId production-2026 -OutputDirectory C:\secure
-
-# Build React first, publish self-contained BranchBox/updater/bootstrapper artifacts,
-# create/sign the package and verify that the .NET runtime is embedded
-./etc/branchbox/build-package.ps1 `
+./etc/branchbox/build-installer.ps1 `
   -Version 1.5.0 `
-  -PrivateKeyPath C:\secure\production-2026.private.pem `
-  -SigningKeyId production-2026 `
   -MinimumCurrentVersion 1.4.0 `
   -MaximumCurrentVersion 1.4.99 `
   -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership

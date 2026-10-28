@@ -59,12 +59,16 @@ namespace Restaurant.Devices.Rollout
         /// </summary>
         public virtual async Task<BranchBoxReleasePackage> ReadAsync(Stream source, CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(_options.SigningKeysPath))
-            {
-                throw new BusinessException(DevicesErrorCodes.RolloutSigningKeysNotConfigured);
-            }
+            EnsureSigningKeysConfigured();
 
-            var bytes = await ReadBoundedAsync(source, cancellationToken);
+            return await ReadAsync(await ReadBoundedAsync(source, cancellationToken), cancellationToken);
+        }
+
+        /// <summary>Belleğe alınmış sürüm zipini doğrular (genel kurulum paketinin içinden çıkarılan zip).</summary>
+        public virtual async Task<BranchBoxReleasePackage> ReadAsync(byte[] bytes, CancellationToken cancellationToken = default)
+        {
+            EnsureSigningKeysConfigured();
+
             var packageSha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
             try
@@ -83,7 +87,15 @@ namespace Restaurant.Devices.Rollout
             }
         }
 
-        private static async Task<byte[]> ReadBoundedAsync(Stream source, CancellationToken cancellationToken)
+        private void EnsureSigningKeysConfigured()
+        {
+            if (string.IsNullOrWhiteSpace(_options.SigningKeysPath))
+            {
+                throw new BusinessException(DevicesErrorCodes.RolloutSigningKeysNotConfigured);
+            }
+        }
+
+        internal static async Task<byte[]> ReadBoundedAsync(Stream source, CancellationToken cancellationToken)
         {
             using var buffer = new MemoryStream();
             var chunk = new byte[81920];

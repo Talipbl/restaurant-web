@@ -32,6 +32,8 @@
     "Devices:Rollout:ReleaseWithdrawn": "Версия отозвана и не может быть назначена: {Version}",
     "Devices:Rollout:InvalidPackage": "Не удалось проверить пакет (недействительная подпись, хеш или манифест)",
     "Devices:Rollout:PackageTooLarge": "Пакет превышает допустимый размер",
+    "Devices:Rollout:InvalidInstallerPackage": "Не удалось проверить установочный пакет (список содержимого не совпадает с файлами пакета)",
+    "Devices:Rollout:InstallPackageReleaseUnavailable": "Нет версии с установочным пакетом; сначала загрузите установочный пакет через «Загрузить новую версию»",
     "Devices:Rollout:SigningKeysNotConfigured": "Ключи проверки пакетов не настроены",
     "Devices:Rollout:InvalidTransition": "Действие недоступно в текущем состоянии плана (состояние: {Status})",
     "Devices:Rollout:OverlappingPlan": "Существует незавершённый план с пересекающейся областью: {PlanName}",

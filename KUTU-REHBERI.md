@@ -655,36 +655,56 @@ Geliştirmede LAN sertifikası olarak `etc/dev-cert` altındaki mkcert sertifika
 | **Kutu donanımı** | Windows (x64) mini PC, SQL Server Express, BitLocker açık disk. .NET ve PowerShell 7 kurulmasına gerek yok; paket kendi runtime'ını taşır, betikler Windows PowerShell 5.1'de çalışır. |
 | **Kurulumu yapan hesap** | Yerel yönetici **ve** SQL Server'da `sysadmin` (SQL Express kurulumu, kuranı sysadmin yapar). |
 | **Ağ** | Şube ağı Windows'ta **Özel** profilde olmalı; güvenlik duvarı kuralı Genel profile açılmaz. |
-| **Bulut** | Kutu kaydı ve kurulum dosyası (`branchbox-install.json`; host ekranından indirilir, kimliği ve tek kullanımlık token'ı taşır). |
-| **Release hattı** | Kurulum paketi (`BranchBox-Installer-<sürüm>.zip` + `.sha256`, bkz. 7.3). İçinde imzalı sürüm paketi ve imzayı doğrulayan açık anahtar (`<keyId>.pem`) vardır. Özel anahtar **asla** kutuya konmaz. Anahtar çifti: [`new-signing-key.ps1`](etc/branchbox/new-signing-key.ps1) (tek seferlik). |
+| **Bulut** | Kutu kaydı ve buluta yüklenmiş en az bir genel kurulum paketi. Host, kutu ekranındaki **Kurulum Paketini İndir** ile o kutuya özel zip'i alır; zip, kurulum dosyasını (`branchbox-install.json`: kimlik, bulut adresi ve `Pending` kutuda tek kullanımlık token) `INSTALL.cmd`'nin yanında taşır. |
+| **Release hattı** | Genel kurulum paketi (`BranchBox-Installer-<sürüm>.zip` + `.sha256`, bkz. 7.3). İçinde imzalı sürüm paketi ve imzayı doğrulayan açık anahtar (`<keyId>.pem`) vardır. Özel anahtar **asla** kutuya ya da buluta konmaz; sürüm hazırlığı çifti ilk çalıştırmada kendisi üretir. |
 | **Şube ayar dosyası (isteğe bağlı)** | `branch-settings.json`, kurulum paketindeki şablondan ([`branch-settings.template.json`](etc/branchbox/installer/branch-settings.template.json)) kopyalanır; yalnız kurulum klasörü, LAN portu ya da SQL bağlantı dizesi varsayılandan farklıysa gerekir. Kimlik alanı taşırsa ve değer kurulum dosyasındakinden farklıysa kurulum ön kontrolde durur. Kutunun `config/appsettings.json`'u bu dosyadan (yoksa varsayılanlardan) ve kurulum dosyasındaki kimlikten üretilir. |
 
-Kurulum iki aşamadır ve ikisi de komut satırına parametre yazdırmaz: **paketi hazırlamak**
-(release makinesinde tek komut, 7.3) ve **paketi kurmak** (kutuda `INSTALL.cmd`, 7.4). Kutuya özel
-kimlik host ekranından indirilen kurulum dosyasından gelir, kurucu hiçbir alan doldurmaz; her adım
-numaralı ilerler ve bitince ya da düştüğünde sonraki adımı söyler.
+Kurulum üç aşamadır ve hiçbiri elle doldurulan bir dosya istemez: **sürüm hazırlığı** (release
+makinesinde, sürüm başına tek komut, 7.3), **buluta yükleme ve kutu paketini indirme** (host
+ekranı) ve **paketi kurmak** (kutuda `INSTALL.cmd`, 7.4). Kutuya özel kimlik zip'in içindeki
+kurulum dosyasından gelir, kurucu hiçbir alan doldurmaz; her adım numaralı ilerler ve bitince ya da
+düştüğünde sonraki adımı söyler.
 
 ### 7.3 Paketi üretmek
 
-Release makinesinde (PowerShell 7) şablonu bir kez doldurup tek komut çalıştırılır:
+Release makinesinde (PowerShell 7) yalnız sürüm numarası verilir:
 
 ```powershell
-Copy-Item ./etc/branchbox/installer-settings.template.json C:\secure\installer-settings.json   # doldurun
-./etc/branchbox/build-installer.ps1 -Settings C:\secure\installer-settings.json
+./etc/branchbox/build-installer.ps1 -Version 1.8.0
 ```
+
+İmza anahtar çifti `%LOCALAPPDATA%\Restaurant\BranchBox\release-keys` altındadır. Klasörde çift
+yoksa ilk çalıştırma `branchbox-<yyyyMMdd>` adıyla üretir; çift varsa onu kullanır ve **üzerine hiç
+yazmaz** (kurulmuş kutular yalnız kendi paketleriyle gelen açık anahtarı tanır). Klasörde birden çok
+çift varsa betik durur ve `-KeyId` ister. Bu klasörü yedekleyin: kaybolursa yeni anahtarla imzalanan
+sürümü eski kutular doğrulayamaz. İsteğe bağlı girdiler: `-MinimumCurrentVersion`,
+`-MaximumCurrentVersion`, `-UiRepoPath` (varsayılan `../restaurant-web-ui`), `-OutputDirectory`
+(varsayılan `artifacts/branchbox-installer`).
+
+Paket hazırlandıktan sonra bulutta:
+
+1. Açık anahtarı (`<keyId>.pem`) bulutun `BranchBox:Releases:SigningKeysPath` klasörüne koyun
+   (anahtar başına bir kez).
+2. Host ekranında **Sürümler > Yeni Sürüm Yükle** ile `BranchBox-Installer-<sürüm>.zip`'i yükleyin.
+   Bulut içerik listesini ve içteki sürüm paketinin imzasını doğrular; sürüm hem filo güncellemesine
+   hem kutu kurulumuna açılır. Yalnız sürüm paketi yüklenirse sürüm yalnız filo güncellemesinde
+   görünür.
+3. **Şube kutuları > kutu > Kurulum Paketini İndir** ile sürümü seçip kutuya özel zip'i alın
+   (`BranchBox-Installer-<kutu adı>-<sürüm>.zip`). `Pending` kutuda her indirme yeni token üretir ve
+   önceki zip'in token'ını geçersiz kılar; zip'i kurulumdan hemen önce indirin.
 
 [`build-installer.ps1`](etc/branchbox/build-installer.ps1) dört adımda ilerler:
 
-1. **Ayar doğrulama** (derlemeden önce): yer tutucu, sürüm biçimi, anahtar yolları, açık anahtar
-   dosyasının adı `<keyId>.pem`, açık anahtarın gerçekten açık ve özel anahtarın çifti olması, UI
-   deposu, aynı sürümün paketinin daha önce üretilmemiş olması.
+1. **Girdi ve anahtar doğrulama** (derlemeden önce): sürüm biçimi, anahtar çiftinin bulunması ya da
+   üretilmesi, açık anahtarın gerçekten açık ve özel anahtarın çifti olması, UI deposu, aynı sürümün
+   paketinin daha önce üretilmemiş olması.
 2. **Sürüm paketi:** aşağıdaki `build-package.ps1` aynen çalışır.
 3. **Kurulum paketi:** başlatıcılar, şablon, sürüm paketi, araçlar, açık anahtar ve betikler bir
    klasörde toplanır; **özel anahtar taraması** (anahtar uzantılı adlar, metin dosyalarında ve imzalı
    zip'in içinde PEM başlığı) bir şey bulursa paket oluşturulmaz; her dosyanın özeti
    `package-contents.sha256`'ya yazılır.
-4. **Zip ve özet:** `BranchBox-Installer-<sürüm>.zip` ve `.zip.sha256`. Son satırlar kutuda yapılacakları
-   sıralar.
+4. **Zip ve özet:** `BranchBox-Installer-<sürüm>.zip` ve `.zip.sha256`. Son satırlar açık anahtarın
+   yolunu ve buluttaki sonraki adımları sıralar.
 
 Paket **geneldir**: bir sürüm için tek paket bütün şubelere gider; içinde şube bilgisi, token ve
 özel anahtar yoktur.
@@ -698,8 +718,10 @@ BranchBox-Installer-<sürüm>/
   scripts/install.ps1  uninstall.ps1  common.ps1  install-service.ps1  uninstall-service.ps1
 ```
 
-Sürüm paketinin kendisini [`build-package.ps1`](etc/branchbox/build-package.ps1) üretir (filo
-güncellemesine yüklenen paket budur; tek başına da çalıştırılabilir):
+Sürüm paketinin kendisini, 2. adımda [`build-package.ps1`](etc/branchbox/build-package.ps1) üretir.
+Bu betik elle çalıştırılmaz: filo güncellemesi de aynı kurulum paketiyle yayınlanır; bulut, yüklenen
+kurulum paketindeki sürüm paketini hem kurulum hem güncelleme için saklar. `build-package.ps1` şunları
+yapar:
 
 1. React arayüzünü (`restaurant-web-ui` deposu) **`npm run build:box` ile** derler ve pakete koyar.
 2. Kutu uygulamasını, Updater'ı, Bootstrapper'ı ve UpdateAgent'ı `win-x64` için
@@ -712,9 +734,11 @@ güncellemesine yüklenen paket budur; tek başına da çalıştırılabilir):
 > der. Hata, log ya da 404 yoktur — belirti yalnızca `/api/branchbox/status` çağrısının ağ
 > kaydında **hiç görünmemesidir**.
 
+Güncelleme sınırları kurulum paketi komutuna verilir ve sürüm paketine aynen aktarılır:
+
 ```powershell
-./etc/branchbox/build-package.ps1 -Version 1.5.0 -PrivateKeyPath C:\secure\private.pem `
-  -SigningKeyId production-2026 -MinimumCurrentVersion 1.4.0
+./etc/branchbox/build-installer.ps1 -Version 1.5.0 -MinimumCurrentVersion 1.4.0 `
+  -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
 ```
 
 MSBuild özelliği geçen bu tür komutları PowerShell'de çalıştır (Git Bash `/p:` argümanını bozar).
@@ -723,10 +747,13 @@ MSBuild özelliği geçen bu tür komutları PowerShell'de çalıştır (Git Bas
 
 **Kutuda (önerilen yol):**
 
-1. Zip'i kutuya taşıyın, özetini `.sha256` dosyasıyla karşılaştırın, açın.
-2. Host ekranından indirilen kurulum dosyasını (`branchbox-install.json`) `INSTALL.cmd`'nin yanına koyun.
-   Kurulum klasörü, LAN portu ya da SQL bağlantısı varsayılandan farklıysa ayrıca
-   `branch-settings.template.json`'ı `branch-settings.json` adıyla kopyalayıp değiştirin.
+1. Host ekranından indirilen kutuya özel zip'i kutuya taşıyın ve açın. Kurulum dosyası
+   (`branchbox-install.json`) zaten `INSTALL.cmd`'nin yanındadır; zip'in bütünlüğünü kurulumun ön
+   kontrolü paketin içerik listesiyle sınar.
+2. Token'ın süresi dolduysa yalnız kurulum dosyasını yenileyin: kutu ekranında **Kurulum dosyasını
+   indir**, inen dosyayı `INSTALL.cmd`'nin yanındakinin üzerine koyun. Kurulum klasörü, LAN portu ya
+   da SQL bağlantısı varsayılandan farklıysa ayrıca `branch-settings.template.json`'ı
+   `branch-settings.json` adıyla kopyalayıp değiştirin.
 3. `INSTALL.cmd`'ye çift tıklayın. Önce paket dosyalarındaki "başka bilgisayardan geldi" engelini kaldırır.
    Yönetici değilseniz Windows izin ister. Betik çalıştırma izni yalnız bu işlem için verilir;
    makinenin çalıştırma ilkesi değişmez.

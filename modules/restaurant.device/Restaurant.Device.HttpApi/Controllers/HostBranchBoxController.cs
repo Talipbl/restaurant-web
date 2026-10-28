@@ -85,6 +85,27 @@ namespace Restaurant.Devices.Controllers
             return _hostBranchBoxAppService.GetInstallFileAsync(id);
         }
 
+        /// <summary>Kutu kurulum paketinde seçilebilen sürümler; en yeni yayın başta.</summary>
+        [HttpGet("install-package/releases")]
+        public Task<List<BranchBoxInstallableReleaseDto>> GetInstallableReleasesAsync()
+        {
+            return _hostBranchBoxAppService.GetInstallableReleasesAsync();
+        }
+
+        /// <summary>
+        /// Kutu kurulum paketi (zip). <c>POST</c>, çünkü <c>Pending</c> kutuda her indirme yeni token
+        /// üretir ve öncekini geçersiz kılar: yan etkili isteği tarayıcının ön yüklemesi tetiklememeli.
+        /// <c>File</c> ile döner: <c>IRemoteStreamContent</c> dönünce bu controller'da gövde akış yerine
+        /// akışın tanımı (JSON) olarak yazılıyordu.
+        /// </summary>
+        [HttpPost("{id}/install-package")]
+        [DisableAuditing]
+        public async Task<IActionResult> GetInstallPackageAsync(Guid id, [FromBody] GetBranchBoxInstallPackageDto input)
+        {
+            var content = await _hostBranchBoxAppService.GetInstallPackageAsync(id, input);
+            return File(content.GetStream(), content.ContentType, content.FileName);
+        }
+
         /// <summary>Kimlik sırrını döndürür; eski sır anında geçersizleşir.</summary>
         [HttpPost("{id}/rotate-credential")]
         [DisableAuditing]

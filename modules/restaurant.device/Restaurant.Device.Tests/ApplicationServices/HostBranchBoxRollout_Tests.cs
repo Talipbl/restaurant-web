@@ -62,6 +62,52 @@ public class HostBranchBoxRollout_Tests : DevicesIntegrationTestBase
         (await _blobContainer.GetAllBytesAsync(stored.BlobName)).ShouldBe(package);
     }
 
+    /// <summary>Tek yükleme sürümü hem filo güncellemesine hem kutu kurulum paketine açar (spec 0018 R5).</summary>
+    [Fact]
+    public async Task Installer_Package_Should_Register_Release_And_Be_Installable()
+    {
+        var installer = await _packages.BuildInstallerAsync("2.5.0");
+
+        var release = await UploadAsync(installer);
+
+        (await _releaseAppService.GetListAsync()).Select(x => x.Version).ShouldBe(new[] { "2.5.0" });
+        (await WithUowAsync(() => GetRequiredService<IHostBranchBoxAppService>().GetInstallableReleasesAsync()))
+            .Select(x => x.Id).ShouldBe(new[] { release.Id });
+
+        var stored = await WithUowAsync(() => GetRequiredService<IRepository<BranchBoxRelease, Guid>>().GetAsync(release.Id));
+        (await _blobContainer.GetAllBytesAsync(stored.InstallerBlobName!)).ShouldBe(installer);
+        (await _blobContainer.GetAllBytesAsync(stored.BlobName)).ShouldBe(ReadEntry(installer, "package/Restaurant.BranchBox-2.5.0-win-x64.zip"));
+    }
+
+    /// <summary>Reddedilen genel kurulum paketi ne sürüm kaydı ne blob bırakır.</summary>
+    [Theory]
+    [InlineData(TestReleasePackages.InstallerTampering.ChangedFile, DevicesErrorCodes.RolloutInvalidInstallerPackage)]
+    [InlineData(TestReleasePackages.InstallerTampering.UnlistedEntry, DevicesErrorCodes.RolloutInvalidInstallerPackage)]
+    [InlineData(TestReleasePackages.InstallerTampering.UnknownSigner, DevicesErrorCodes.RolloutInvalidPackage)]
+    public async Task Invalid_Installer_Package_Should_Be_Rejected_Without_Storing(
+        TestReleasePackages.InstallerTampering tampering, string expectedCode)
+    {
+        var installer = await _packages.BuildInstallerAsync("2.6.0", tampering);
+
+        var exception = await Should.ThrowAsync<BusinessException>(() => UploadAsync(installer));
+
+        exception.Code.ShouldBe(expectedCode);
+        (await _releaseAppService.GetListAsync()).ShouldBeEmpty();
+        var installerSha = Convert.ToHexString(SHA256.HashData(installer)).ToLowerInvariant();
+        var releaseSha = Convert.ToHexString(SHA256.HashData(ReadEntry(installer, "package/Restaurant.BranchBox-2.6.0-win-x64.zip"))).ToLowerInvariant();
+        (await _blobContainer.ExistsAsync($"2.6.0/installer-{installerSha}.zip")).ShouldBeFalse();
+        (await _blobContainer.ExistsAsync($"2.6.0/{releaseSha}.zip")).ShouldBeFalse();
+    }
+
+    private static byte[] ReadEntry(byte[] zip, string name)
+    {
+        using var archive = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
+        using var stream = archive.GetEntry(name)!.Open();
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
+    }
+
     /// <summary>Payload imzadan SONRA değiştirilmiş: manifest geçerli, özet tutmuyor.</summary>
     [Fact]
     public async Task Tampered_Payload_Should_Be_Rejected_Without_Registering()

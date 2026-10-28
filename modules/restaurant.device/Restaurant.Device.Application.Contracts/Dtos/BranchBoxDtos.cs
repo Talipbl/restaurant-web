@@ -283,6 +283,22 @@ namespace Restaurant.Devices.Dtos
         public DateTime IssuedAt { get; set; }
     }
 
+    /// <summary>Kutu kurulum paketinde seçilebilen sürüm: geri çekilmemiş ve kurulum paketi var.</summary>
+    public class BranchBoxInstallableReleaseDto
+    {
+        public Guid Id { get; set; }
+
+        public string Version { get; set; } = string.Empty;
+
+        public DateTime PublishedAt { get; set; }
+    }
+
+    public class GetBranchBoxInstallPackageDto
+    {
+        [Required]
+        public Guid ReleaseId { get; set; }
+    }
+
     public static class BranchBoxInstallFileConsts
     {
         public const int FormatVersion = 1;

@@ -142,6 +142,12 @@ namespace Restaurant.Devices.Rollout
         /// <summary>Yüklenebilir paketin üst sınırı. Self-contained üç çıktı sıkıştırılmış hâlde bunun çok altındadır.</summary>
         public const long MaxPackageBytes = 512L * 1024 * 1024;
 
+        /// <summary>Genel kurulum paketinin içerik listesi (<c>build-installer.ps1</c> yazar, kurulum doğrular).</summary>
+        public const string InstallerContentsListEntry = "package-contents.sha256";
+
+        /// <summary>Genel kurulum paketinde imzalı sürüm zipinin bulunduğu klasör.</summary>
+        public const string InstallerReleaseFolder = "package/";
+
         public const int DefaultFailureThresholdPercent = 20;
 
         /// <summary>Kutunun hedef durum sözleşme sürümü.</summary>

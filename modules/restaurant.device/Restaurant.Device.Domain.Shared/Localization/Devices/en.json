@@ -32,6 +32,8 @@
     "Devices:Rollout:ReleaseWithdrawn": "The release has been withdrawn and cannot be assigned: {Version}",
     "Devices:Rollout:InvalidPackage": "The package could not be verified (invalid signature, hash or manifest)",
     "Devices:Rollout:PackageTooLarge": "The package exceeds the allowed size",
+    "Devices:Rollout:InvalidInstallerPackage": "The installer package could not be verified (its contents list does not match the files in the package)",
+    "Devices:Rollout:InstallPackageReleaseUnavailable": "No release with an installer package is available; upload the installer package with Upload New Release first",
     "Devices:Rollout:SigningKeysNotConfigured": "Package verification keys are not configured",
     "Devices:Rollout:InvalidTransition": "This action is not allowed in the rollout plan's current state (status: {Status})",
     "Devices:Rollout:OverlappingPlan": "An unfinished plan with an overlapping scope exists: {PlanName}",

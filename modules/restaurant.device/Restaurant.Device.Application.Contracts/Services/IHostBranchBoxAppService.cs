@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Content;
 
 namespace Restaurant.Devices.Services
 {
@@ -37,6 +38,15 @@ namespace Restaurant.Devices.Services
         /// ise — yeni bir enrollment token'ı (öncekiler geçersiz olur). <c>Revoked</c> kutuda reddedilir.
         /// </summary>
         Task<BranchBoxInstallFileDto> GetInstallFileAsync(Guid id);
+
+        /// <summary>Kutu kurulum paketinde seçilebilen sürümler; en yeni yayın başta.</summary>
+        Task<List<BranchBoxInstallableReleaseDto>> GetInstallableReleasesAsync();
+
+        /// <summary>
+        /// Kutu kurulum paketi: seçilen sürümün genel kurulum paketi ve köküne eklenmiş kurulum
+        /// dosyası. Token kuralı <see cref="GetInstallFileAsync"/> ile aynıdır.
+        /// </summary>
+        Task<IRemoteStreamContent> GetInstallPackageAsync(Guid id, GetBranchBoxInstallPackageDto input);
 
         /// <summary>Kimlik sırrını döndürür; eski sır anında geçersizleşir.</summary>
         Task<BranchBoxSecretDto> RotateCredentialAsync(Guid id);

@@ -148,6 +148,7 @@ public static class DevicesDbContextModelCreatingExtensions
             b.Property(x => x.MinimumSyncProtocolVersion).HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
             b.Property(x => x.ManifestJson).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxManifestLength);
             b.Property(x => x.BlobName).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxBlobNameLength);
+            b.Property(x => x.InstallerBlobName).HasMaxLength(BranchBoxRolloutConsts.MaxBlobNameLength);
             b.Property(x => x.Notes).HasMaxLength(BranchBoxRolloutConsts.MaxNotesLength);
             b.Property(x => x.Status).HasConversion<int>().IsRequired();
 

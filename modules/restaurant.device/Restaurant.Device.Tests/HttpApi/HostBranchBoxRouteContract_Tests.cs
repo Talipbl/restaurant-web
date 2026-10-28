@@ -27,6 +27,8 @@ public class HostBranchBoxRouteContract_Tests : DevicesIntegrationTestBase
             .ToList();
 
         routes.ShouldContain("POST api/host/devices/branch-boxes/{id}/install-file");
+        routes.ShouldContain("POST api/host/devices/branch-boxes/{id}/install-package");
+        routes.ShouldContain("GET api/host/devices/branch-boxes/install-package/releases");
         routes.ShouldContain("POST api/host/devices/branch-boxes/{id}/revoke");
         routes.ShouldContain("POST api/host/devices/branch-boxes/{id}/enrollment-token");
         routes.ShouldNotContain(x => x.EndsWith("/{id}/activate"));

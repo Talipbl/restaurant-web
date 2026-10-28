@@ -32,6 +32,8 @@
     "Devices:Rollout:ReleaseWithdrawn": "Sürüm geri çekilmiş, atanamaz: {Version}",
     "Devices:Rollout:InvalidPackage": "Paket doğrulanamadı (imza, özet ya da manifest geçersiz)",
     "Devices:Rollout:PackageTooLarge": "Paket izin verilen boyutu aşıyor",
+    "Devices:Rollout:InvalidInstallerPackage": "Kurulum paketi doğrulanamadı (içerik listesi paketteki dosyalarla tutmuyor)",
+    "Devices:Rollout:InstallPackageReleaseUnavailable": "Kurulum paketi olan bir sürüm yok; önce Yeni Sürüm Yükle ile genel kurulum paketini yükleyin",
     "Devices:Rollout:SigningKeysNotConfigured": "Paket doğrulama anahtarları yapılandırılmamış",
     "Devices:Rollout:InvalidTransition": "Dağıtım planı bu durumdayken bu işlem yapılamaz (durum: {Status})",
     "Devices:Rollout:OverlappingPlan": "Kapsamı çakışan, sonuçlanmamış bir plan var: {PlanName}",
