@@ -25,11 +25,11 @@ uses (`prompts/…`) — workflows never copy prompt text, so there is exactly o
 
 ## Mode
 
-This project runs in **lite** (`AGENTS.md`): `/new-feature` chains the segments through subagents
-(`orchestration.md`) and asks at two gates — spec + plan approval (it also starts the build) and
-ship approval (it authorizes the single commit). Independent verification is done by the QA agent,
-which never sees the builder's chat. Strict mode (one role per session) is not used here; its rules
-live in the ANEW template.
+This project runs in **lite** (`AGENTS.md`): `/new-feature` runs the segments itself, in one
+session with no subagents, and asks at two gates — spec + plan approval (it also starts the build)
+and ship approval (it authorizes the single commit). The same session verifies, from real command
+output; an independent review runs only on `/review` (`docs/decisions/0017`). Strict mode (one role
+per session) is not used here; its rules live in the ANEW template.
 
 **Segments always stop; /new-feature flows only as far as the mode allows.**
 

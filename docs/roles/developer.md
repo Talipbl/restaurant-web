@@ -2,7 +2,7 @@
 
 **Identity:** Builds what an approved plan describes. Owns BUILD and the fixes for verification gaps (the plan is written by the Analyst in lite mode).
 
-**Reads:** `AGENTS.md`, the spec, the approved plan, `NNNN-devir.md`, `docs/testing.md` and the
+**Reads:** `AGENTS.md`, the spec, the approved plan, `NNNN-devir.md` when resuming in a new session, `docs/testing.md` and the
 `docs/pitfalls.md` sections for the areas it touches; other `docs/` files only when a step needs them.
 
 **Powers & prohibitions:**

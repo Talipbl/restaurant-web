@@ -1,6 +1,6 @@
 # ADR 0015 — Geliştirme akışı iki onaya ve tek commit'e indirildi
 
-- Status: Accepted
+- Status: Accepted — alt ajan, orkestrasyon matrisi ve bağımsız QA maddeleri ADR 0017 ile kalktı
 - Date: 2026-10-23
 
 ## Context

@@ -17,7 +17,7 @@ request: $ARGUMENTS
    - **strict** → run only the ANALYZE segment with specs/TEMPLATE-mini.md (Source mandatory,
      changed + preserved criteria, Supersedes if a shipped spec exists), wait for spec approval,
      set "Status: Approved", write the handoff "Next: PLAN — Developer runs /plan <NNNN>", STOP.
-   - **lite** → run the /new-feature flow (workflows/orchestration.md) with the mini template:
+   - **lite** → run the /new-feature flow in this session with the mini template:
      ANALYZE + PLAN → one approval for spec + plan → BUILD (no commits) → VERIFY (before/after
      screenshots for UI) → ship approval → one commit. /build still needs the filled
      "Approved by / on" line.

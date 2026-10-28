@@ -10,11 +10,12 @@ Read the Mode line in AGENTS.md first.
 
 **Mode: unset** — stop; bootstrap has not run (/bootstrap).
 
-**Mode: lite** — orchestrate ANALYZE + PLAN → BUILD → VERIFY → SHIP for: $ARGUMENTS
-Read workflows/orchestration.md and follow it: you are the orchestrator. Read the entry checks in
-workflows/segments.md only when you need one. Delegate each stage to its subagent with the model
-and effort the matrix gives (never above Opus / high); never run a stage yourself. Give each
-subagent only the files its brief lists. Stop at the two gates — spec + plan approval, ship
-approval — and continue only on explicit approval; the first starts BUILD, the second authorizes
-the single commit. Relay every KAPI block to the user and resume the same subagent with the
-user's answer, quoted.
+**Mode: lite** — run ANALYZE + PLAN → BUILD → VERIFY → SHIP for: $ARGUMENTS yourself, in this
+session, with no subagents (docs/decisions/0017). Follow workflows/segments.md: each stage's entry
+check and prompt. If a matching spec already exists in specs/active/, report its status and the
+plan's approval line and resume from the next stage — never open a twin spec.
+Stop at the two gates — spec + plan approval, ship approval — and continue only on explicit
+approval; the first starts BUILD, the second authorizes the single commit. Ask every deviation
+and open question here, before applying it. VERIFY writes specs/plans/NNNN-verify.md from real
+command output. Write specs/plans/NNNN-devir.md only when the work must continue in another
+session before ship.

@@ -8,7 +8,7 @@
 
 <!-- The plan does not restate the spec: link to its sections. Target size ≤ ~25 KB.
      Handoff notes, review reports and the evidence table live in their own files
-     (NNNN-devir.md, NNNN-verify.md — workflows/orchestration.md "İş dosyaları"). -->
+     (NNNN-devir.md, NNNN-verify.md — specs/plans/README.md). -->
 
 ## Files to change or add
 <!-- Path by path. This list is the blast radius; silent additions are plan drift (R-07). -->

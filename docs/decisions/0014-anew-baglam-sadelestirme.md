@@ -1,6 +1,6 @@
 # ADR 0014 — ANEW süreci bağlam boyuna göre sadeleştirildi
 
-- Status: Accepted — inceleme, triyaj ve birleşik inceleme + doğrulama maddeleri ADR 0015 ile değişti
+- Status: Accepted — inceleme, triyaj ve birleşik inceleme + doğrulama maddeleri ADR 0015 ile değişti; ajan, brief ve devir maddeleri ADR 0017 ile kalktı
 - Date: 2026-10-23
 
 ## Context

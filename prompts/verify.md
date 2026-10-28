@@ -13,8 +13,8 @@ Evidence = a named passing test (run it, show output) or a reproducible observat
 screenshots, covering preserved behavior too). For each test, check it would FAIL
 if the behavior broke — a test that can't fail is not evidence.
 
-Run only the related test classes of this work (listed in specs/plans/<NNNN>-devir.md, checked
-against the diff) with `./scripts/test <project> "<filter>"`, and show the summary line. Never a
+Run only the related test classes of this work (the test classes this work added or changed, and
+the classes that test the changed logic — check them against the diff) with `./scripts/test <project> "<filter>"`, and show the summary line. Never a
 full or whole-project run. For a criterion no test covers, read the diff against the spec or make a reproducible
 observation.
 

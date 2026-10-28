@@ -23,7 +23,7 @@ what is deliberately NOT being done. Decisions from clarifying questions are fol
 <!-- Hard limits (performance targets, compliance) and conscious V1 exclusions. -->
 
 ## Risk areas
-<!-- The orchestrator picks model and effort from this table (workflows/orchestration.md).
+<!-- Shows where the plan and VERIFY must look closer; with any "Evet" the user may run /review.
      Answer every row: Evet / Hayır / Dolaylı, with a one-line reason. No table = risk assumed. -->
 | Area | Touched | Why |
 |---|---|---|

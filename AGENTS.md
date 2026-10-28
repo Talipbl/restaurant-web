@@ -16,7 +16,7 @@ kullanır. **Kiracı/şube izolasyonunu delen her bulgu P0'dır.** Bu dosya yön
 
 1. **No spec, no code.** Every piece of work starts as a spec in `specs/active/` (from `specs/TEMPLATE.md`).
 2. **Plan before build.** A human approves the plan before any code is written.
-3. **The producer never verifies its own work.** Review and QA run in a separate session or a read-only subagent, working from files (diff + spec), never from the builder's chat.
+3. **Verification is proof, not opinion.** The session that builds also verifies: every acceptance criterion is mapped to real command output in `specs/plans/NNNN-verify.md`; a criterion without proof stays open. An independent review runs only when the user asks (`/review`, read-only). Rationale: `docs/decisions/0017`.
 4. **Evidence over claims.** "Done" requires `scripts/check` green and every acceptance criterion mapped to proof. Never claim completion without showing evidence.
 5. **Tests are protected.** Weakening asserts, deleting or skipping tests to get to green is forbidden — always.
 6. **Proposal rule.** Every question, option, or finding comes with your own recommendation and rationale. The human decides; nothing is applied without approval.
@@ -39,5 +39,5 @@ kullanır. **Kiracı/şube izolasyonunu delen her bulgu P0'dır.** Bu dosya yön
 | Specs & plans | `specs/active/` · `specs/plans/` · shipped → `specs/done/` |
 | Human-only guides — agents do not read them; they are updated only when the user or a spec asks | `KUTU-REHBERI.md` |
 | Processes, prompts & recovery ramps | `workflows/` · `prompts/` · run/deploy: `README.md` |
-| Orchestration (subagents, model & effort, work files) | `workflows/orchestration.md` · agents: `.claude/agents/` |
+| Work files next to a plan (verify table, handoff note) | `specs/plans/README.md` |
 | The single verification command | `scripts/check` (derleme) · ilgili testler: `scripts/test <proje> "<filtre>"`, tam koşu yok (`docs/testing.md`) |

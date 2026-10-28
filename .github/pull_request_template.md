@@ -12,12 +12,12 @@
 
 ## Gate records (copied from files, not from memory — workflows/segments.md)
 - Plan approval line, verbatim from the plan: `Approved by / on: `
-- Verify table: <!-- specs/plans/NNNN-verify.md — produced by the QA agent, independent of the builder -->
+- Verify table: <!-- specs/plans/NNNN-verify.md — written at VERIFY from real command output -->
 
 ## Gates
 - [ ] Spec was `Approved` before the plan; plan approval is recorded in the plan file (above)
 - [ ] `./scripts/check` green locally — output pasted below (CI does not run automatically, docs/decisions/0007)
-- [ ] Independent verification done by QA; every gap fixed or accepted by the human
+- [ ] Verify table filled from real command output; every gap fixed or accepted by the human
 - [ ] Every acceptance criterion has evidence (criterion ↔ evidence table above or in the spec)
 - [ ] Docs / ADRs updated if behavior or architecture changed
 - [ ] No tests weakened, deleted, or skipped

@@ -8,5 +8,5 @@ ANALYZE + PLAN → [approval: spec + plan] → BUILD (slices, no commits) → VE
 ```
 
 The stages, their entry checks, prompts and handoffs are defined once in `segments.md`. In this
-project `/new-feature` runs them through subagents as `orchestration.md` describes. If something
+project `/new-feature` runs them all in one session, with no subagents (`docs/decisions/0017`). If something
 goes wrong at any step: `prompts/recovery/README.md`.
