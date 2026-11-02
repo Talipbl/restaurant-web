@@ -92,34 +92,46 @@ Updater olay günlüğüne yazmaz; hatası `state/update-state.json` → `lastEr
 
 ### 3.1 Üretim imza anahtarının ilk kurulumu (bir kez)
 
-Bu adımları proje sahibi yapar (GitHub hesabı ve parola yöneticisi onun).
+Bu adımları proje sahibi yapar (GitHub hesabı ve parola yöneticisi onun). Sıra önemlidir: secret'lar
+ortama yazıldığı için GitHub ayarları önce yapılır. Komutlar PowerShell 7'de, depo kökünde çalışır.
 
-1. Anahtar çiftini geçici bir klasörde üret (PowerShell 7, depo kökü):
-   `./etc/branchbox/new-signing-key.ps1 -KeyId branchbox-prod-2026 -OutputDirectory $env:TEMP\bb-key`
-2. Özel yarıyı GitHub'a yaz:
-   `gh secret set BRANCHBOX_SIGNING_KEY --env branchbox-release < $env:TEMP\bb-key\branchbox-prod-2026.private.pem`
-3. Anahtar kimliğini yaz: `gh variable set BRANCHBOX_SIGNING_KEY_ID --env branchbox-release --body branchbox-prod-2026`
-4. Özel yarının şifreli yedeğini parola yöneticisine koy. GitHub secret'ı geri okunamaz; yedek
-   yoksa ve secret silinirse kurulu kutular güncellenemez.
-5. Açık yarıyı `etc/branchbox/keys/branchbox-prod-2026.pem` olarak commit et.
-6. Geçici klasörü sil: `Remove-Item $env:TEMP\bb-key -Recurse -Force`.
-
-GitHub ayarları (bir kez):
+GitHub ayarları:
 
 - Ortam `branchbox-release`: Settings > Environments; "Deployment branches and tags" = yalnız
   `v*` etiketleri. Planda "Required reviewers" varsa proje sahibi eklenir.
 - Etiket kuralı: Settings > Rules > Rulesets > New tag ruleset; hedef `v*`; oluşturma, silme ve
   güncelleme kısıtlı; bypass yalnız proje sahibi.
-- Arayüz deposu: Settings > Deploy keys > Add (salt okunur). Özel yarısı web deposunda secret
-  `UI_REPO_DEPLOY_KEY` (Settings > Secrets and variables > Actions, `branchbox-release` ortamı).
 - İş akışı dosyası `.github/workflows/branchbox-release.yml` varsayılan dalda olmalıdır; GitHub elle
   başlatılan iş akışını yalnız öyle gösterir.
+
+İmza anahtarı:
+
+1. Anahtar çiftini geçici bir klasörde üret:
+   `./etc/branchbox/new-signing-key.ps1 -KeyId branchbox-prod-2026 -OutputDirectory $env:TEMP\bb-key`
+2. Özel yarıyı GitHub'a yaz:
+   `Get-Content -Raw $env:TEMP\bb-key\branchbox-prod-2026.private.pem | gh secret set BRANCHBOX_SIGNING_KEY --env branchbox-release`
+3. Anahtar kimliğini yaz: `gh variable set BRANCHBOX_SIGNING_KEY_ID --env branchbox-release --body branchbox-prod-2026`
+4. Özel yarının şifreli yedeğini parola yöneticisine koy. GitHub secret'ı geri okunamaz; yedek
+   yoksa ve secret silinirse kurulu kutular güncellenemez.
+5. Açık yarıyı `etc/branchbox/keys/branchbox-prod-2026.pem` olarak commit et. Sürüm etiketi bu
+   commit'i içermelidir.
+
+Arayüz deposunun okuma anahtarı (yedek gerekmez, kaybolursa yenisi üretilir):
+
+6. Anahtarı üret, parola sorulunca boş geç:
+   `ssh-keygen -t ed25519 -C branchbox-release -f $env:TEMP\bb-key\ui-deploy`
+7. Açık yarıyı arayüz deposuna salt okunur ekle:
+   `gh repo deploy-key add $env:TEMP\bb-key\ui-deploy.pub --repo Talipbl/restaurant-web-ui --title branchbox-release`
+8. Özel yarıyı web deposunun ortamına yaz:
+   `Get-Content -Raw $env:TEMP\bb-key\ui-deploy | gh secret set UI_REPO_DEPLOY_KEY --env branchbox-release`
+
+Son adım: geçici klasörü sil: `Remove-Item $env:TEMP\bb-key -Recurse -Force`.
 
 ### 3.2 Anahtar değişimi
 
 Kutular güvendikleri anahtarları yalnız ekler; değişim iki sürümde yapılır ve kutulara gidilmez.
 
-1. 3.1'in 1., 4. ve 6. adımlarıyla yeni çifti üret (ör. `branchbox-prod-2027`); secret'a henüz
+1. 3.1'in 1. ve 4. adımlarıyla ve son adımıyla yeni çifti üret (ör. `branchbox-prod-2027`); secret'a henüz
    YAZMA.
 2. Yeni açık yarıyı `etc/branchbox/keys/`'e commit et (eski anahtar da klasörde kalır).
 3. Bir sürüm yayınla: hâlâ eski anahtarla imzalanır, `payload/trusted-keys/` yeni açık anahtarı taşır.
