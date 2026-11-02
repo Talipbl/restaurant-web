@@ -131,6 +131,36 @@ public class HostBranchBoxRollout_Tests : DevicesIntegrationTestBase
         exception.Code.ShouldBe(DevicesErrorCodes.RolloutInvalidPackage);
     }
 
+    /// <summary>Depoda (ve ek klasörde) olmayan bir anahtarla imzalanmış paket: hiçbir şey saklanmaz.</summary>
+    [Fact]
+    public async Task Package_Signed_With_Key_Outside_Repository_Should_Be_Rejected()
+    {
+        using var developmentKey = RSA.Create(2048);
+        var package = await _packages.BuildAsync("2.3.1", signer: developmentKey, signingKeyId: "dev-key");
+
+        var exception = await Should.ThrowAsync<BusinessException>(() => UploadAsync(package));
+
+        exception.Code.ShouldBe(DevicesErrorCodes.RolloutInvalidPackage);
+        (await _releaseAppService.GetListAsync()).ShouldBeEmpty();
+        var sha = Convert.ToHexString(SHA256.HashData(package)).ToLowerInvariant();
+        (await _blobContainer.ExistsAsync($"2.3.1/{sha}.zip")).ShouldBeFalse();
+    }
+
+    /// <summary>Geliştirme ortamı: ek klasördeki anahtarla imzalı paket kabul edilir.</summary>
+    [Fact]
+    public async Task Package_Signed_With_Extra_Directory_Key_Should_Be_Accepted()
+    {
+        using var developmentKey = RSA.Create(2048);
+        var extraKeys = GetRequiredService<IOptions<BranchBoxReleaseOptions>>().Value.ExtraSigningKeysPath!;
+        File.WriteAllText(Path.Combine(extraKeys, "dev-key.pem"), developmentKey.ExportSubjectPublicKeyInfoPem());
+        var package = await _packages.BuildAsync("2.3.2", signer: developmentKey, signingKeyId: "dev-key");
+
+        var release = await UploadAsync(package);
+
+        release.Version.ShouldBe("2.3.2");
+        release.SigningKeyId.ShouldBe("dev-key");
+    }
+
     [Fact]
     public async Task Same_Version_Should_Not_Be_Uploaded_Twice()
     {

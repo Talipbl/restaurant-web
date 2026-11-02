@@ -667,24 +667,28 @@ düştüğünde sonraki adımı söyler.
 
 ### 7.3 Paketi üretmek
 
-Release makinesinde (PowerShell 7) yalnız sürüm numarası verilir:
+Üretim paketi yalnız GitHub Actions'ta üretilir (spec 0019, ADR 0020):
 
-```powershell
-./etc/branchbox/build-installer.ps1 -Version 1.8.0
-```
+1. Web ve arayüz depolarında aynı `v<sürüm>` etiketini oluşturun.
+2. GitHub'da **Actions > branchbox-release > Run workflow**; "Use workflow from" alanında etiketi seçin,
+   sürümü yazın. İş akışı paketi temiz koddan derler, `branchbox-release` ortamındaki secret ile imzalar
+   ve `BranchBox-Installer-<sürüm>.zip` ile `.sha256`'yı etiketin Release'ine ekler. Etiket ile sürüm
+   eşleşmezse ya da arayüz deposunda etiket yoksa derleme başlamadan durur.
 
-İmza anahtar çifti `%LOCALAPPDATA%\Restaurant\BranchBox\release-keys` altındadır. Klasörde çift
-yoksa ilk çalıştırma `branchbox-<yyyyMMdd>` adıyla üretir; çift varsa onu kullanır ve **üzerine hiç
-yazmaz** (kurulmuş kutular yalnız kendi paketleriyle gelen açık anahtarı tanır). Klasörde birden çok
-çift varsa betik durur ve `-KeyId` ister. Bu klasörü yedekleyin: kaybolursa yeni anahtarla imzalanan
-sürümü eski kutular doğrulayamaz. İsteğe bağlı girdiler: `-MinimumCurrentVersion`,
-`-MaximumCurrentVersion`, `-UiRepoPath` (varsayılan `../restaurant-web-ui`), `-OutputDirectory`
-(varsayılan `artifacts/branchbox-installer`).
+Üretim özel anahtarı hiçbir makinede durmaz; açık yarısı depoda `etc/branchbox/keys/` altındadır ve
+bulut paketi onunla doğrular. İlk kurulum ve anahtar değişimi runbook §3.1–3.2'dedir.
+
+Geliştirme için aynı betik yerelde çalışır: `./etc/branchbox/build-installer.ps1 -Version 1.8.0`.
+Geliştirme anahtar çifti `%LOCALAPPDATA%\Restaurant\BranchBox\release-keys` altındadır; yoksa ilk
+çalıştırma üretir, varsa üzerine yazmaz. Bu paketleri üretim bulutu tanımaz; geliştirme bulutunda
+`BranchBox:Releases:ExtraSigningKeysPath` geliştirme açık anahtarının klasörünü göstermelidir.
+İsteğe bağlı girdiler: `-MinimumCurrentVersion`, `-MaximumCurrentVersion`, `-RollbackSchemaVersions`,
+`-UiRepoPath` (varsayılan `../restaurant-web-ui`), `-OutputDirectory` (varsayılan
+`artifacts/branchbox-installer`).
 
 Paket hazırlandıktan sonra bulutta:
 
-1. Açık anahtarı (`<keyId>.pem`) bulutun `BranchBox:Releases:SigningKeysPath` klasörüne koyun
-   (anahtar başına bir kez).
+1. Paketi Release sayfasından indirin.
 2. Host ekranında **Sürümler > Yeni Sürüm Yükle** ile `BranchBox-Installer-<sürüm>.zip`'i yükleyin.
    Bulut içerik listesini ve içteki sürüm paketinin imzasını doğrular; sürüm hem filo güncellemesine
    hem kutu kurulumuna açılır. Yalnız sürüm paketi yüklenirse sürüm yalnız filo güncellemesinde
@@ -727,6 +731,8 @@ yapar:
 2. Kutu uygulamasını, Updater'ı, Bootstrapper'ı ve UpdateAgent'ı `win-x64` için
    **self-contained** yayınlar.
 3. Paketi RSA ile imzalar. Paket içinde `manifest.json`, `manifest.sig` ve `payload/` bulunur.
+   `payload/trusted-keys/` depodaki bütün açık anahtarları taşır; kutu güncellemeyi sağlıklı
+   bitirince bilmediği anahtarları `config/update-keys/`'e ekler (anahtar değişimi, runbook §3.2).
 
 > **Arayüzü elle kurarken `build:box` kullanın.** Düz `npm run build`, `.env`'deki
 > `VITE_APP_ENV=Cloud` değerini bundle'a gömer ve kutuya özgü her dal (`isBoxEnvironment()`)
@@ -1316,7 +1322,8 @@ migration → veri hazırlığı (backfill) → gözlem → bayrak.
 
 | Nerede | Ayar | Anlamı |
 | --- | --- | --- |
-| Bulut | `BranchBox:Releases:SigningKeysPath` | Paket doğrulama açık anahtarları. |
+| Bulut | `BranchBox:Releases:SigningKeysPath` | Paket doğrulama açık anahtarları; varsayılan `branchbox-keys` (depodaki `etc/branchbox/keys/` derleme çıktısına kopyalanır). Elle değiştirilmez. |
+| Bulut | `BranchBox:Releases:ExtraSigningKeysPath` | Yalnız geliştirme: yerelde imzalanan paketler için ek açık anahtar klasörü. Üretimde boş. |
 | Bulut | `BranchBox:Certificates:*` | ACME ve Cloudflare yapılandırması. |
 | Kutu | `BranchBox:CloudAgent:Enabled` + `CloudBaseUrl` | Buluta bağlan. Kapalıysa bütün senkron kanalları durur. |
 | Kutu | `BranchBox:CommandSync:Enabled` | Satış, kasa ve stok olaylarını buluta gönder (bölüm adı komut yolundan kalmıştır). |

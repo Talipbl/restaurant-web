@@ -9,9 +9,13 @@
 # (-MinimumCurrentVersion, -MaximumCurrentVersion, -RollbackSchemaVersions) build-package.ps1'e aynen
 # aktarılır; sürüm paketi elle ayrıca üretilmez.
 #
-# İmza anahtar çifti %LOCALAPPDATA%\Restaurant\BranchBox\release-keys altındadır; yoksa ilk
-# çalıştırmada new-signing-key.ps1 ile üretilir, varsa üzerine yazılmaz. Klasörde birden çok çift
-# varsa -KeyId ile hangisinin kullanılacağı söylenir. Göreli yollar depo köküne göredir.
+# Geliştirme: imza anahtar çifti %LOCALAPPDATA%\Restaurant\BranchBox\release-keys altındadır; yoksa
+# ilk çalıştırmada new-signing-key.ps1 ile üretilir, varsa üzerine yazılmaz. Klasörde birden çok çift
+# varsa -KeyId ile hangisinin kullanılacağı söylenir. Bu paketleri üretim bulutu tanımaz.
+#
+# Üretim (yalnız CI, spec 0019): -Ci -SigningKeyPath <özel anahtar dosyası> -KeyId <kimlik>. Açık yarı
+# depodaki etc/branchbox/keys/<kimlik>.pem olmalıdır; anahtar üretilmez, kirli çalışma ağacında durulur.
+# Göreli yollar depo köküne göredir.
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$MinimumCurrentVersion = "",
@@ -19,7 +23,9 @@ param(
     [string[]]$RollbackSchemaVersions = @(),
     [string]$UiRepoPath = "../restaurant-web-ui",
     [string]$OutputDirectory = "artifacts/branchbox-installer",
-    [string]$KeyId = ""
+    [Alias("SigningKeyId")][string]$KeyId = "",
+    [switch]$Ci,
+    [string]$SigningKeyPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,7 +34,8 @@ $kurulumKaynak = Join-Path $PSScriptRoot "installer"
 . (Join-Path $kurulumKaynak "common.ps1")
 
 $toplam = 4
-$anahtarKlasoru = Join-Path $env:LOCALAPPDATA "Restaurant\BranchBox\release-keys"
+$anahtarKlasoru = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Restaurant\BranchBox\release-keys" } else { "" }
+$depoAnahtarKlasoru = Join-Path $repositoryRoot "etc/branchbox/keys"
 
 function Resolve-DepoYolu {
     param([string]$Yol)
@@ -55,6 +62,19 @@ foreach ($sinir in @(@("MinimumCurrentVersion", $MinimumCurrentVersion), @("Maxi
     if ($sinir[1] -and $sinir[1] -notmatch $surumKalibi) { $hatalar.Add("-$($sinir[0]) boş ya da 'ana.ara.yama' biçiminde olmalıdır.") }
 }
 
+if ($Ci) {
+    # Üretim: anahtar dışarıdan (secret) gelir, açık yarısı depodadır; hiçbir koşulda anahtar üretilmez.
+    $keyId = $KeyId
+    $ozelAnahtarYolu = $SigningKeyPath
+    $acikAnahtarYolu = if ($keyId) { Join-Path $depoAnahtarKlasoru "$keyId.pem" } else { "" }
+    if (-not $keyId) { $hatalar.Add("-Ci ile -KeyId zorunludur.") }
+    if (-not $ozelAnahtarYolu -or -not (Test-Path -LiteralPath $ozelAnahtarYolu -PathType Leaf)) {
+        $hatalar.Add("-Ci ile -SigningKeyPath mevcut bir özel anahtar dosyası olmalıdır.")
+    }
+    if ($keyId -and -not (Test-Path -LiteralPath $acikAnahtarYolu -PathType Leaf)) {
+        $hatalar.Add("Anahtarın açık yarısı depoda yok: etc/branchbox/keys/$keyId.pem")
+    }
+} else {
 # Anahtar çifti: klasördeki <keyId>.private.pem + <keyId>.pem. Hiç yoksa üretilir; var olanın üzerine
 # yazılmaz (kurulmuş kutular yalnız kendi paketleriyle gelen açık anahtarı tanır).
 $ciftler = @()
@@ -81,6 +101,7 @@ $ozelAnahtarYolu = if ($keyId) { Join-Path $anahtarKlasoru "$keyId.private.pem" 
 $acikAnahtarYolu = if ($keyId) { Join-Path $anahtarKlasoru "$keyId.pem" } else { "" }
 if ($keyId -and -not (Test-Path -LiteralPath $acikAnahtarYolu -PathType Leaf)) {
     $hatalar.Add("Açık anahtar bulunamadı: $acikAnahtarYolu")
+}
 }
 
 if ($hatalar.Count -eq 0) {
@@ -113,6 +134,16 @@ if (-not (Test-Path -LiteralPath (Join-Path $uiDeposu "package.json") -PathType 
 }
 $ciktiKlasoru = Resolve-DepoYolu $OutputDirectory
 
+if ($Ci) {
+    # Paket bir etikete bağlı olmalı: commit edilmemiş kod imzalı pakete girmez.
+    foreach ($depo in @($repositoryRoot, $uiDeposu)) {
+        if (Test-Path -LiteralPath (Join-Path $depo ".git")) {
+            $kirli = git -C $depo status --porcelain
+            if ($kirli) { $hatalar.Add("Çalışma ağacı kirli: $depo. CI paketi yalnız temiz koddan üretilir.") }
+        }
+    }
+}
+
 $paketAdi = "BranchBox-Installer-$surum"
 $zipYolu = if ($ciktiKlasoru) { Join-Path $ciktiKlasoru "$paketAdi.zip" } else { "" }
 if ($zipYolu -and (Test-Path -LiteralPath $zipYolu)) {
@@ -140,6 +171,16 @@ try {
     if ($MinimumCurrentVersion) { $derlemeParametreleri.MinimumCurrentVersion = $MinimumCurrentVersion }
     if ($MaximumCurrentVersion) { $derlemeParametreleri.MaximumCurrentVersion = $MaximumCurrentVersion }
     if ($RollbackSchemaVersions.Count -gt 0) { $derlemeParametreleri.RollbackSchemaVersions = $RollbackSchemaVersions }
+    # Kutunun güncellemeyle öğreneceği anahtarlar: üretimde depodakilerin hepsi (anahtar değişimi),
+    # geliştirmede yalnız yerel açık anahtar.
+    if ($Ci) {
+        $derlemeParametreleri.TrustedKeysDirectory = $depoAnahtarKlasoru
+    } else {
+        $yerelAnahtarlar = Join-Path $calisma "trusted-keys"
+        New-Item -ItemType Directory -Path $yerelAnahtarlar -Force | Out-Null
+        Copy-Item -LiteralPath $acikAnahtarYolu -Destination $yerelAnahtarlar
+        $derlemeParametreleri.TrustedKeysDirectory = $yerelAnahtarlar
+    }
     & (Join-Path $PSScriptRoot "build-package.ps1") @derlemeParametreleri
     $surumPaketi = Join-Path $derlemeCiktisi "Restaurant.BranchBox-$surum-win-x64.zip"
     if (-not (Test-Path -LiteralPath $surumPaketi -PathType Leaf)) { throw "Sürüm paketi üretilmedi: $surumPaketi" }
@@ -202,6 +243,8 @@ Write-KurulumSatiri ""
 Write-KurulumSatiri "  Açık anahtar : $acikAnahtarYolu"
 Write-KurulumSatiri ""
 Write-KurulumSatiri "Sonraki adım (bulutta):" -Renk Cyan
-Write-KurulumSatiri "  1. Açık anahtarı ($keyId.pem) bulutun BranchBox:Releases:SigningKeysPath klasörüne koyun (bir kez; özel anahtarı koymayın)."
-Write-KurulumSatiri "  2. Host ekranında Sürümler > Yeni Sürüm Yükle ile $paketAdi.zip dosyasını yükleyin."
-Write-KurulumSatiri "  3. Kutuya özel paketi Şube kutuları > kutu > Kurulum Paketini İndir ile alın."
+if (-not $Ci) {
+    Write-KurulumSatiri "  0. Geliştirme paketi: üretim bulutu tanımaz. Geliştirme bulutunda BranchBox:Releases:ExtraSigningKeysPath bu açık anahtarın klasörünü göstermeli (özel anahtarı koymayın)."
+}
+Write-KurulumSatiri "  1. Host ekranında Sürümler > Yeni Sürüm Yükle ile $paketAdi.zip dosyasını yükleyin."
+Write-KurulumSatiri "  2. Kutuya özel paketi Şube kutuları > kutu > Kurulum Paketini İndir ile alın."

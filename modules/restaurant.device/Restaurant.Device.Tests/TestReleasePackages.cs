@@ -78,7 +78,8 @@ public sealed class TestReleasePackages : IDisposable
         RSA? signer = null,
         bool tamperPayload = false,
         string? minimumCurrentVersion = "2.0.0",
-        DateTimeOffset? publishedAt = null)
+        DateTimeOffset? publishedAt = null,
+        string signingKeyId = KeyId)
     {
         var payloadDirectory = Path.Combine(Path.GetTempPath(), "rest331-payload-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(payloadDirectory);
@@ -97,7 +98,7 @@ public sealed class TestReleasePackages : IDisposable
                 TargetSchemaVersion = "20260918000000_REST331",
                 PayloadSha256 = await PackagePayloadHasher.ComputeDirectoryAsync(payloadDirectory),
                 PublishedAtUtc = publishedAt ?? DateTimeOffset.UtcNow,
-                SigningKeyId = KeyId
+                SigningKeyId = signingKeyId
             };
             var manifestBytes = JsonSerializer.SerializeToUtf8Bytes(manifest, new JsonSerializerOptions(JsonSerializerDefaults.Web));
             var signature = (signer ?? SigningKey).SignData(manifestBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
