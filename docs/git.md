@@ -26,8 +26,9 @@
 - Özet **yapılmış işi** söyler, yapılacak işi değil: fiil geçmiş zamandadır.
   Yanlış: `… commit izni ver`, `… doğrulaması ekle`. Doğru: `… commit izni verildi`, `… doğrulaması eklendi`.
 - Gövde isteğe bağlıdır; yazılırsa "ne" değil "neden"i anlatır.
-- Commit'ler plan adımı boyutundadır (`prompts/build.md`). Agent commits follow the same standard:
-  the agent writes the message, the human approves.
+- `/new-feature` akışında bir iş **tek commit**tir: kod, testler, iş dosyaları ve `specs/done/`'a
+  taşınan spec birlikte, teslim adımında atılır. Plan referansı `[plan NNNN]` olur. Geliştirme
+  dilimleri commit atmaz. The agent writes the message; the ship approval is the human's approval.
 - İlgisiz dosya düzenlenmez ve stage edilmez; çalışma ağacındaki kullanıcı değişiklikleri korunur.
 
 ## Forbidden

@@ -137,6 +137,7 @@ public class SyncChangeFeed_Tests : SyncIntegrationTestBase
         {
             var box = new BranchBox(boxId, SyncTestData.BranchId, "Aktif retention kutusu");
             box.CompleteEnrollment("HASH", now);
+            ActivateBoxForTest(box, now);
             box.RecordHeartbeat(now, null, null, 0, 0, null, null, null, null, null, false, 0);
             await _boxes.InsertAsync(box);
 

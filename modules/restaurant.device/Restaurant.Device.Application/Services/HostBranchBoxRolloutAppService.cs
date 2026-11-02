@@ -26,13 +26,13 @@ namespace Restaurant.Devices.Services
     public class HostBranchBoxReleaseAppService : AppService, IHostBranchBoxReleaseAppService
     {
         private readonly BranchBoxRolloutManager _rolloutManager;
-        private readonly BranchBoxReleasePackageReader _packageReader;
+        private readonly BranchBoxInstallerPackageReader _packageReader;
         private readonly IRepository<BranchBoxRelease, Guid> _releaseRepository;
         private readonly IBlobContainer<BranchBoxReleaseContainer> _blobContainer;
 
         public HostBranchBoxReleaseAppService(
             BranchBoxRolloutManager rolloutManager,
-            BranchBoxReleasePackageReader packageReader,
+            BranchBoxInstallerPackageReader packageReader,
             IRepository<BranchBoxRelease, Guid> releaseRepository,
             IBlobContainer<BranchBoxReleaseContainer> blobContainer)
         {
@@ -66,7 +66,8 @@ namespace Restaurant.Devices.Services
         public async Task<BranchBoxReleaseDto> UploadAsync(UploadBranchBoxReleaseDto input)
         {
             await using var source = input.Package.GetStream();
-            var package = await _packageReader.ReadAsync(source);
+            var uploaded = await _packageReader.ReadAsync(source);
+            var package = uploaded.Release;
             var manifest = package.Manifest;
 
             if (await _releaseRepository.AnyAsync(x => x.Version == manifest.Version))
@@ -96,6 +97,15 @@ namespace Restaurant.Devices.Services
                     blobName),
                 input.IsSecurityRequired,
                 input.Notes);
+
+            // Genel kurulum paketi yüklendiyse aynı sürüm kutu kurulumuna da açılır.
+            if (uploaded.InstallerContent != null)
+            {
+                var installerBlobName = $"{manifest.Version}/installer-{uploaded.InstallerSha256}.zip";
+                await _blobContainer.SaveAsync(installerBlobName, uploaded.InstallerContent, overrideExisting: true);
+                release.AttachInstaller(installerBlobName);
+                await _releaseRepository.UpdateAsync(release);
+            }
 
             return ObjectMapper.Map<BranchBoxRelease, BranchBoxReleaseDto>(release);
         }

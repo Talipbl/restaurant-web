@@ -107,7 +107,15 @@ public class DevicesTestsModule : AbpModule
         var keys = System.IO.Path.Combine(_scratchDirectory, "update-keys");
         System.IO.Directory.CreateDirectory(keys);
 
-        Configure<BranchBoxReleaseOptions>(options => options.SigningKeysPath = keys);
+        // Ek klasör boş başlar; geliştirme anahtarı senaryosu testinde içine anahtar yazılır.
+        var extraKeys = System.IO.Path.Combine(_scratchDirectory, "extra-keys");
+        System.IO.Directory.CreateDirectory(extraKeys);
+
+        Configure<BranchBoxReleaseOptions>(options =>
+        {
+            options.SigningKeysPath = keys;
+            options.ExtraSigningKeysPath = extraKeys;
+        });
         Configure<AbpBlobStoringOptions>(options =>
         {
             options.Containers.ConfigureAll((_, container) =>

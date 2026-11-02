@@ -93,18 +93,15 @@ sürümü değişmedi; dağıtım sırası önce bulut, sonra kutulardır.
 
 Reçeteyi mutfağa gönderme/teslim anında yeniden çözmek, açık adisyondaki bir satırın stok
 sonucunu merkezdeki daha sonraki bir reçete değişikliğine bağlardı. Bu nedenle
-`OrderLineAddedEto`, `Inventory.CaptureFrozenConsumptionPlans=true` iken Inventory-owned
-`OrderLineConsumptionPlan` üretir:
+`OrderLineAddedEto` her zaman Inventory-owned `OrderLineConsumptionPlan` üretir:
 
 - kullanılan kök/alt reçete kimlikleri ve sürüm numaraları,
 - modifier deltaları uygulanmış nihai ingredient miktarları
 
-satır eklenirken dondurulur. Fire/teslim tüketimi
-`Inventory.UseFrozenConsumptionPlans=true` iken yalnız bu plana bakar; plan yoksa güncel
-reçeteye sessizce düşmek yerine açık iş hatası verir. İki bayrak da varsayılan kapalıdır.
-Güvenli rollout: önce plan üretimini aç, yeni satırların planlandığını doğrula, bu tarihten
-önceki açık satırlar kalmayınca kullanım bayrağını aç. Böylece modüller arası doğrudan
-Order→Recipe bağımlılığı veya riskli bir cross-module backfill oluşmaz.
+satır eklenirken dondurulur. Fire/teslim tüketimi yalnız bu plana bakar; plan yoksa güncel
+reçeteye sessizce düşmek yerine açık iş hatası verir. Reçete satır eklenirken çözüldüğü için
+reçetesiz ya da stok bağlantısı eksik ürünün hatası da satır eklenirken çıkar. Böylece modüller
+arası doğrudan Order→Recipe bağımlılığı oluşmaz.
 
 **Replay'de plan yeniden çözülmez** (spec 0003, ADR 0010). Kutu satır eklerken dondurduğu planı
 komuta eklenti olarak yazar; bulut aynı planı kendi satır kimliğiyle kaydeder ve tüketimi ondan
@@ -123,6 +120,4 @@ sayısını şube başına tutar. `/api/branchbox/status`, `DefinitionHash`, `De
 çevrimdışı satışı durdurmaz.
 
 `Sync.DefinitionSyncEnabled` kiracı setting'i varsayılan kapalıdır ve bulutta değerlendirilir.
-Geri almak kanalı kapatır; kutu son tutarlı aynayla çalışır. Tüketim planı geçişi ayrıca
-`Inventory.CaptureFrozenConsumptionPlans` ve `Inventory.UseFrozenConsumptionPlans` ile geri
-alınabilir.
+Geri almak kanalı kapatır; kutu son tutarlı aynayla çalışır.

@@ -1,0 +1,5 @@
+# Sürüm imzası (spec 0019): iş akışı ve güvenilen açık anahtarlar yalnız proje sahibinin onayıyla değişir.
+/.github/ @Talipbl
+/etc/branchbox/keys/ @Talipbl
+/etc/branchbox/build-installer.ps1 @Talipbl
+/etc/branchbox/build-package.ps1 @Talipbl

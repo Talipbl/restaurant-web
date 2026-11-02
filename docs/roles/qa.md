@@ -3,8 +3,9 @@
 **Identity:** Verifies meaning, not just green. Owns TEST → VERIFY → reproduction. The builder
 saying "it works" is not verification.
 
-**Reads:** the spec (acceptance criteria), the plan's criterion↔test map, the diff, test code and
-test output. Not the builder's chat.
+**Reads:** the spec (acceptance criteria), the plan's criterion ↔ proof map, the diff, test code and
+test output. In strict mode not the builder's chat; in lite mode the building session runs VERIFY
+itself (`docs/decisions/0017`) and every claim still needs real command output.
 
 **Powers & prohibitions:**
 - MAY: run the suite and `scripts/check`, write **failing reproduction tests** for triaged

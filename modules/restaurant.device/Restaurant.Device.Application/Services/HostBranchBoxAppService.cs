@@ -1,16 +1,26 @@
 using Microsoft.AspNetCore.Authorization;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Entities;
+using Restaurant.Devices.Enums;
 using Restaurant.Devices.Permissions;
+using Restaurant.Devices.Rollout;
+using Restaurant.Shared.MultiTenancy;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
+using Volo.Abp;
 using Volo.Abp.Auditing;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.Content;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
+using Volo.Abp.Json;
 using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Devices.Services
@@ -40,8 +50,12 @@ namespace Restaurant.Devices.Services
         private readonly IRepository<BranchBoxLifecycleAuditLog, Guid> _lifecycleAuditRepository;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly BranchBoxDtoFactory _dtoFactory;
+        private readonly TenantCloudAddressResolver _cloudAddressResolver;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
+        private readonly IRepository<BranchBoxRelease, Guid> _releaseRepository;
+        private readonly IBlobContainer<BranchBoxReleaseContainer> _releaseBlobContainer;
+        private readonly IJsonSerializer _jsonSerializer;
 
         public HostBranchBoxAppService(
             BranchBoxManager boxManager,
@@ -49,14 +63,22 @@ namespace Restaurant.Devices.Services
             IRepository<BranchBoxLifecycleAuditLog, Guid> lifecycleAuditRepository,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             BranchBoxDtoFactory dtoFactory,
+            TenantCloudAddressResolver cloudAddressResolver,
             IDataFilter dataFilter,
-            ICurrentTenant currentTenant)
+            ICurrentTenant currentTenant,
+            IRepository<BranchBoxRelease, Guid> releaseRepository,
+            IBlobContainer<BranchBoxReleaseContainer> releaseBlobContainer,
+            IJsonSerializer jsonSerializer)
         {
+            _releaseRepository = releaseRepository;
+            _releaseBlobContainer = releaseBlobContainer;
+            _jsonSerializer = jsonSerializer;
             _boxManager = boxManager;
             _boxRepository = boxRepository;
             _lifecycleAuditRepository = lifecycleAuditRepository;
             _organizationUnitRepository = organizationUnitRepository;
             _dtoFactory = dtoFactory;
+            _cloudAddressResolver = cloudAddressResolver;
             _dataFilter = dataFilter;
             _currentTenant = currentTenant;
         }
@@ -157,6 +179,158 @@ namespace Restaurant.Devices.Services
             });
         }
 
+        /// <summary>
+        /// Kurulum dosyası: kutunun kiracısı, şubesi, kimliği ve kiracının bulut adresi; kutu
+        /// <c>Pending</c> ise yeni bir enrollment token'ı (öncekiler geçersiz olur). Token
+        /// taşıdığı için izni token üretimiyle aynıdır ve denetim kaydına girmez.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.ManageCredentials)]
+        [DisableAuditing]
+        public async Task<BranchBoxInstallFileDto> GetInstallFileAsync(Guid id)
+        {
+            return await WithBoxAsync(id, async box =>
+            {
+                EnsureNotRevoked(box);
+                return await CreateInstallFileAsync(box);
+            });
+        }
+
+        /// <summary>
+        /// Kutu kurulum paketinde seçilebilen sürümler. Sürüm filonun ortak malıdır (kiracısız);
+        /// liste kutudan bağımsızdır, izin yine kurulum dosyasınınkidir.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.ManageCredentials)]
+        [DisableAuditing]
+        public async Task<List<BranchBoxInstallableReleaseDto>> GetInstallableReleasesAsync()
+        {
+            var releases = await _releaseRepository.GetListAsync(
+                x => x.Status == BranchBoxReleaseStatus.Available && x.InstallerBlobName != null);
+
+            return releases
+                .OrderByDescending(x => x.PublishedAt)
+                .Select(x => new BranchBoxInstallableReleaseDto
+                {
+                    Id = x.Id,
+                    Version = x.Version,
+                    PublishedAt = x.PublishedAt
+                })
+                .ToList();
+        }
+
+        /// <summary>
+        /// Kutu kurulum paketi: genel kurulum paketinin girdileri olduğu gibi kopyalanır, köke
+        /// kurulum dosyası eklenir. Sürüm token üretilmeden ÖNCE sınanır: uygun olmayan sürüm
+        /// isteği <c>Pending</c> kutunun geçerli token'ını yakmamalı. Zip bellekte değil geçici
+        /// dosyada kurulur (paket ~200 MB).
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.ManageCredentials)]
+        [DisableAuditing]
+        public async Task<IRemoteStreamContent> GetInstallPackageAsync(Guid id, GetBranchBoxInstallPackageDto input)
+        {
+            return await WithBoxAsync(id, async box =>
+            {
+                EnsureNotRevoked(box);
+
+                var release = await _releaseRepository.FindAsync(input.ReleaseId);
+                if (release == null || !release.IsInstallable)
+                {
+                    throw new BusinessException(DevicesErrorCodes.BranchBoxInstallPackageReleaseUnavailable)
+                        .WithData("ReleaseId", input.ReleaseId);
+                }
+
+                await using var installer = await _releaseBlobContainer.GetAsync(release.InstallerBlobName!);
+                var installFile = await CreateInstallFileAsync(box);
+
+                var output = new FileStream(
+                    Path.Combine(Path.GetTempPath(), "branchbox-install-package-" + Guid.NewGuid().ToString("N") + ".zip"),
+                    FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920,
+                    FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+                try
+                {
+                    await WriteInstallPackageAsync(installer, installFile, output);
+                    output.Position = 0;
+                }
+                catch
+                {
+                    await output.DisposeAsync();
+                    throw;
+                }
+
+                return (IRemoteStreamContent)new RemoteStreamContent(
+                    output,
+                    BranchBoxInstallPackageNaming.GetFileName(box.Name, release.Version),
+                    "application/zip",
+                    disposeStream: true);
+            });
+        }
+
+        private async Task WriteInstallPackageAsync(Stream installer, BranchBoxInstallFileDto installFile, Stream output)
+        {
+            using var source = new ZipArchive(installer, ZipArchiveMode.Read, leaveOpen: true);
+            using var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+
+            foreach (var entry in source.Entries)
+            {
+                // İç zip zaten sıkıştırılmış; yeniden sıkıştırmak yalnız işlemci harcar.
+                var level = entry.FullName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                    ? CompressionLevel.NoCompression
+                    : CompressionLevel.Optimal;
+                var copy = target.CreateEntry(entry.FullName, level);
+                copy.LastWriteTime = entry.LastWriteTime;
+
+                if (entry.Name.Length == 0)
+                {
+                    continue;
+                }
+
+                await using var from = entry.Open();
+                await using var to = copy.Open();
+                await from.CopyToAsync(to);
+            }
+
+            var json = _jsonSerializer.Serialize(installFile, camelCase: true, indented: true);
+            var fileEntry = target.CreateEntry(BranchBoxInstallFileConsts.FileName, CompressionLevel.Optimal);
+            await using (var writer = new StreamWriter(fileEntry.Open(), new UTF8Encoding(false)))
+            {
+                await writer.WriteAsync(json);
+            }
+        }
+
+        private static void EnsureNotRevoked(BranchBox box)
+        {
+            if (box.Status == BranchBoxStatus.Revoked)
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxRevoked)
+                    .WithData("BoxId", box.Id);
+            }
+        }
+
+        /// <summary>
+        /// Kurulum dosyası: kutunun kiracısı, şubesi, kimliği ve kiracının bulut adresi; kutu
+        /// <c>Pending</c> ise yeni bir enrollment token'ı (öncekiler geçersiz olur).
+        /// </summary>
+        private async Task<BranchBoxInstallFileDto> CreateInstallFileAsync(BranchBox box)
+        {
+            var file = new BranchBoxInstallFileDto
+            {
+                TenantId = box.TenantId,
+                OrganizationUnitId = box.OrganizationUnitId,
+                BoxId = box.Id,
+                BoxName = box.Name,
+                CloudBaseUrl = await _cloudAddressResolver.GetBaseUrlAsync(box.TenantId),
+                IssuedAt = Clock.Now
+            };
+
+            // Kimliği olan kutu mevcut kimliğiyle yeniden kurulur; token yalnız ilk kurulum içindir.
+            if (box.Status == BranchBoxStatus.Pending)
+            {
+                file.EnrollmentToken = await _boxManager.IssueEnrollmentTokenAsync(box.Id);
+                file.EnrollmentTokenExpiresAt = Clock.Now.Add(BranchBoxManager.DefaultEnrollmentTokenLifetime);
+            }
+
+            return file;
+        }
+
         [Authorize(Policy = DevicesPermissions.HostBranchBoxes.ManageCredentials)]
         [DisableAuditing]
         public async Task<BranchBoxSecretDto> RotateCredentialAsync(Guid id)
@@ -176,23 +350,6 @@ namespace Restaurant.Devices.Services
                 await _dtoFactory.CreateAsync(await _boxManager.RevokeAsync(box.Id, input.Reason)));
         }
 
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder.
-        ///
-        /// <para>
-        /// Aktivasyonun kendisi <see cref="BranchBoxManager"/>'da; <b>kiracı onayının
-        /// tüketilmesi</b> Sync modülündedir (<c>BranchBootstrapAppService.ActivateAsync</c>)
-        /// çünkü onay kaydı orada yaşar. Bu uç, onay sözleşmesi yazılmadan önce eklenen doğrudan
-        /// yolun karşılığıdır ve <b>onay gerektirmeyen tek durum</b> için durur: kutu hiç
-        /// bootstrap'a tabi değilse (rollout bayrağı kapalı) ortada bir geçiş yoktur.
-        /// </para>
-        /// </summary>
-        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Activate)]
-        public async Task<BranchBoxDto> ActivateAsync(Guid id)
-        {
-            return await WithBoxAsync(id, async box =>
-                await _dtoFactory.CreateAsync(await _boxManager.ActivateAsync(box.Id)));
-        }
 
         /// <summary>
         /// Acil iptal: onaysız müdahale, ayrı izin, zorunlu gerekçe. Şubeyi

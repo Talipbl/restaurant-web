@@ -93,6 +93,7 @@ public static class Program
         {
             var state = await coordinator.ApplyAsync(Required(values, "package"));
             Console.WriteLine($"Güncelleme tamamlandı: {state.TargetVersion} ({state.Phase}).");
+            ImportTrustedKeys(state, options.SigningKeysPath);
             return UpdaterExitCodes.Success;
         }
         catch (BranchBoxNotQuiescentException exception)
@@ -111,6 +112,25 @@ public static class Program
             return state?.Phase == UpdatePhase.RolledBack
                 ? UpdaterExitCodes.RolledBack
                 : UpdaterExitCodes.Failed;
+        }
+    }
+
+    /// <summary>
+    /// Yalnız sağlıklı güncellemeden sonra. Kopya hatası güncellemeyi geri almaz: sürüm çalışıyor,
+    /// bir sonraki sağlıklı güncelleme yeniden dener.
+    /// </summary>
+    private static void ImportTrustedKeys(BranchBoxUpdateState state, string signingKeysPath)
+    {
+        try
+        {
+            foreach (var keyId in TrustedKeyImporter.ImportAfterUpdate(state, signingKeysPath))
+            {
+                Console.WriteLine($"Güvenilen anahtar eklendi: {keyId}");
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Güvenilen anahtarlar eklenemedi: {exception.Message}");
         }
     }
 

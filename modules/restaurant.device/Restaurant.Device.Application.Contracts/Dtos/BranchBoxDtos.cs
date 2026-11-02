@@ -1,4 +1,5 @@
 using Restaurant.Devices.Bootstrap;
+using Restaurant.Devices.Certificates;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Enums;
 using System;
@@ -118,6 +119,12 @@ namespace Restaurant.Devices.Dtos
 
         /// <summary>İptal acil yoldan mı yapıldı (aktif kutu kapatıldı mı).</summary>
         public bool IsEmergencyRevoked { get; set; }
+
+        /// <summary>
+        /// Terminal tarayıcısının açacağı adresler (<c>https://ad:port/app</c>); ekran QR kodunu ilkinden
+        /// çizer. Kutu adresini bildirmemişse ya da kullanıcı şubeye erişemiyorsa boştur.
+        /// </summary>
+        public List<string> TerminalAddresses { get; set; } = new();
 
         /* ----------------------------------------
          * ŞUBENİN durumu; kutu kaydından DEĞİL BranchOperationState'ten gelir.
@@ -243,6 +250,61 @@ namespace Restaurant.Devices.Dtos
         public string Secret { get; set; }
 
         public DateTime? ExpiresAt { get; set; }
+    }
+
+    /// <summary>
+    /// Kurulum dosyası (<c>branchbox-install.json</c>): kurulumun kutunun kimlik değerlerini ve
+    /// bulut adresini aldığı tek kaynak. Enrollment token'ı dışında sır taşımaz (imza özel
+    /// anahtarı, kutunun kalıcı sırrı, SQL parolası yok); token yalnız <c>Pending</c> kutuda
+    /// doludur ve her indirme öncekini geçersiz kılar.
+    /// </summary>
+    public class BranchBoxInstallFileDto
+    {
+        /// <summary>Dosya biçiminin sürümü; kurulum betiği tanımadığı sürümde durur.</summary>
+        public int FormatVersion { get; set; } = BranchBoxInstallFileConsts.FormatVersion;
+
+        public Guid? TenantId { get; set; }
+
+        public Guid OrganizationUnitId { get; set; }
+
+        public Guid BoxId { get; set; }
+
+        public string BoxName { get; set; } = string.Empty;
+
+        /// <summary>Kiracının bulut adresi (kök URL, <c>/</c> ile biter).</summary>
+        public string CloudBaseUrl { get; set; } = string.Empty;
+
+        /// <summary>Yalnız <c>Pending</c> kutuda dolu; düz metin yalnız bu cevapta döner.</summary>
+        [DisableAuditing]
+        public string? EnrollmentToken { get; set; }
+
+        public DateTime? EnrollmentTokenExpiresAt { get; set; }
+
+        public DateTime IssuedAt { get; set; }
+    }
+
+    /// <summary>Kutu kurulum paketinde seçilebilen sürüm: geri çekilmemiş ve kurulum paketi var.</summary>
+    public class BranchBoxInstallableReleaseDto
+    {
+        public Guid Id { get; set; }
+
+        public string Version { get; set; } = string.Empty;
+
+        public DateTime PublishedAt { get; set; }
+    }
+
+    public class GetBranchBoxInstallPackageDto
+    {
+        [Required]
+        public Guid ReleaseId { get; set; }
+    }
+
+    public static class BranchBoxInstallFileConsts
+    {
+        public const int FormatVersion = 1;
+
+        /// <summary>Arayüzün dosyayı kaydettiği ad; kurulum betiği paket klasöründe bu adı arar.</summary>
+        public const string FileName = "branchbox-install.json";
     }
 
     /* ========================================
@@ -374,6 +436,16 @@ namespace Restaurant.Devices.Dtos
         /// </summary>
         [MaxLength(BranchBoxChannelHealthConsts.MaxChannelCount)]
         public List<BranchBoxChannelReport>? Channels { get; set; }
+
+        /// <summary>
+        /// Kutunun yerel ağ IPv4 adresleri; terminal adresi bunlardan kurulur. Adres göndermeyen
+        /// eski kutu için <c>null</c> gelir ve bulut bilinen adresi silmez.
+        /// </summary>
+        [MaxLength(BranchBoxCertificateConsts.MaxReportedLanAddressCount)]
+        public List<string>? LanAddresses { get; set; }
+
+        [Range(1, 65535)]
+        public int? LanPort { get; set; }
     }
 
     /// <summary>

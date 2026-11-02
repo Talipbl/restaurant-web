@@ -13,7 +13,7 @@
 
 ## Changed behavior
 <!-- 3–5 atomic, testable criteria describing the NEW behavior.
-     Writing: docs/conventions.md "Writing rules" Y2 (one condition per criterion) and Y3 (no
+     Writing: docs/writing.md Y2 (one behavior per criterion) and Y3 (no
      unmeasurable qualifiers). Same rules apply to Preserved behavior. -->
 - [ ] CB-1 —
 - [ ] CB-2 —
@@ -31,7 +31,7 @@ from observation (run it, screenshot it), not from assumption. -->
 
 ## Definition of Done
 - [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale
+- [ ] Independent verification by QA done; every gap fixed or accepted by the human
 - [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots)
-- [ ] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [ ] Learning pass only if a trigger occurred (`docs/conventions.md` "Öğrenme turu"); otherwise skip this line
+- [ ] Spec moved to `specs/done/` in the same commit as the code (immutable there)

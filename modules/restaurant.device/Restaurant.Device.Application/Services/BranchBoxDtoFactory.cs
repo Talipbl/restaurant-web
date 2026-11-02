@@ -3,6 +3,8 @@ using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Entities;
 using Restaurant.Shared.Organizations;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
@@ -27,21 +29,28 @@ namespace Restaurant.Devices.Services
         private readonly IObjectMapper<DevicesApplicationModule> _objectMapper;
         private readonly IRepository<OrganizationUnit, Guid> _organizationUnitRepository;
         private readonly BranchOperationStateManager _branchOperationStateManager;
+        private readonly IRepository<BranchBoxLanCertificate, Guid> _certificateRepository;
         private readonly IClock _clock;
 
         public BranchBoxDtoFactory(
             IObjectMapper<DevicesApplicationModule> objectMapper,
             IRepository<OrganizationUnit, Guid> organizationUnitRepository,
             BranchOperationStateManager branchOperationStateManager,
+            IRepository<BranchBoxLanCertificate, Guid> certificateRepository,
             IClock clock)
         {
             _objectMapper = objectMapper;
             _organizationUnitRepository = organizationUnitRepository;
             _branchOperationStateManager = branchOperationStateManager;
+            _certificateRepository = certificateRepository;
             _clock = clock;
         }
 
-        public virtual async Task<BranchBoxDto> CreateAsync(BranchBox box)
+        /// <param name="showTerminalAddresses">
+        /// Kiracı yüzeyi, kullanıcının erişemediği şubenin kutusu için false verir: terminal adresi
+        /// şubenin iç ağını gösterir.
+        /// </param>
+        public virtual async Task<BranchBoxDto> CreateAsync(BranchBox box, bool showTerminalAddresses = true)
         {
             var dto = _objectMapper.Map<BranchBox, BranchBoxDto>(box);
 
@@ -60,7 +69,31 @@ namespace Restaurant.Devices.Services
             dto.RecoveryRequiredAt = state?.RecoveryRequiredAt;
             dto.RecoveryReason = state?.RecoveryReason;
 
+            if (showTerminalAddresses)
+            {
+                dto.TerminalAddresses = await GetTerminalAddressesAsync(box);
+            }
+
             return dto;
+        }
+
+        /// <summary>
+        /// Yönetilen sertifika varsa terminal onun adıyla bağlanır; IP ile açılan adres sertifika
+        /// uyarısı verir. Port bilinmiyorsa adres kurulamaz ve liste boş döner.
+        /// </summary>
+        private async Task<List<string>> GetTerminalAddressesAsync(BranchBox box)
+        {
+            if (box.ReportedLanPort is not { } port)
+            {
+                return new List<string>();
+            }
+
+            var certificate = await _certificateRepository.FindAsync(x => x.BranchBoxId == box.Id);
+            var hosts = certificate is { CertificateChainPem: not null } && certificate.NotAfter > _clock.Now
+                ? new[] { certificate.HostName }
+                : box.GetReportedLanAddresses();
+
+            return hosts.Select(host => $"https://{host}:{port}/app").ToList();
         }
     }
 }

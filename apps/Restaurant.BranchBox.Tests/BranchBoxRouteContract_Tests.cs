@@ -66,7 +66,8 @@ public class BranchBoxRouteContract_Tests : BranchBoxIntegrationTestBase
         "api/inventory/settings",
         "api/inventory/order-suggestions",
         "api/inventory/supplier-ingredients",
-        "api/order-admin/orders"
+        "api/order-admin/orders",
+        "api/sync/bootstrap/readiness"
     };
 
     private static readonly string[] WriteMethods =

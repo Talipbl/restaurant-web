@@ -74,6 +74,38 @@ namespace Restaurant.Devices.Controllers
             return _hostBranchBoxAppService.IssueEnrollmentTokenAsync(id);
         }
 
+        /// <summary>
+        /// Kurulum dosyasının içeriği; arayüz <c>branchbox-install.json</c> adıyla kaydeder.
+        /// <c>Pending</c> kutuda yeni bir enrollment token'ı taşır, düz metin yalnız bu cevapta döner.
+        /// </summary>
+        [HttpPost("{id}/install-file")]
+        [DisableAuditing]
+        public Task<BranchBoxInstallFileDto> GetInstallFileAsync(Guid id)
+        {
+            return _hostBranchBoxAppService.GetInstallFileAsync(id);
+        }
+
+        /// <summary>Kutu kurulum paketinde seçilebilen sürümler; en yeni yayın başta.</summary>
+        [HttpGet("install-package/releases")]
+        public Task<List<BranchBoxInstallableReleaseDto>> GetInstallableReleasesAsync()
+        {
+            return _hostBranchBoxAppService.GetInstallableReleasesAsync();
+        }
+
+        /// <summary>
+        /// Kutu kurulum paketi (zip). <c>POST</c>, çünkü <c>Pending</c> kutuda her indirme yeni token
+        /// üretir ve öncekini geçersiz kılar: yan etkili isteği tarayıcının ön yüklemesi tetiklememeli.
+        /// <c>File</c> ile döner: <c>IRemoteStreamContent</c> dönünce bu controller'da gövde akış yerine
+        /// akışın tanımı (JSON) olarak yazılıyordu.
+        /// </summary>
+        [HttpPost("{id}/install-package")]
+        [DisableAuditing]
+        public async Task<IActionResult> GetInstallPackageAsync(Guid id, [FromBody] GetBranchBoxInstallPackageDto input)
+        {
+            var content = await _hostBranchBoxAppService.GetInstallPackageAsync(id, input);
+            return File(content.GetStream(), content.ContentType, content.FileName);
+        }
+
         /// <summary>Kimlik sırrını döndürür; eski sır anında geçersizleşir.</summary>
         [HttpPost("{id}/rotate-credential")]
         [DisableAuditing]
@@ -87,16 +119,6 @@ namespace Restaurant.Devices.Controllers
         public Task<BranchBoxDto> RevokeAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
         {
             return _hostBranchBoxAppService.RevokeAsync(id, input);
-        }
-
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder. Kiracı onayının tüketildiği yol
-        /// <c>POST api/host/sync/bootstrap/activate</c>'tir.
-        /// </summary>
-        [HttpPost("{id}/activate")]
-        public Task<BranchBoxDto> ActivateAsync(Guid id)
-        {
-            return _hostBranchBoxAppService.ActivateAsync(id);
         }
 
         /// <summary>AKTİF kutunun acil iptali; zorunlu gerekçe.</summary>

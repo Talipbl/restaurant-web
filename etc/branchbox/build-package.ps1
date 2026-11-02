@@ -6,6 +6,9 @@ param(
     [string]$MinimumCurrentVersion,
     [string]$MaximumCurrentVersion,
     [string[]]$RollbackSchemaVersions = @(),
+    # Kutunun güvendiği açık anahtarlar (spec 0019): payload/trusted-keys altına girer; kutu sağlıklı
+    # güncellemeden sonra eksik olanları config/update-keys'e ekler. Anahtar değişimi böyle yürür.
+    [string]$TrustedKeysDirectory = "",
     [string]$UiRepoPath = (Join-Path $PSScriptRoot "../../../restaurant-web-ui"),
     [string]$OutputDirectory = (Join-Path $PSScriptRoot "../../artifacts/branchbox")
 )
@@ -96,6 +99,19 @@ try {
     dotnet publish $branchBoxProject -c Release -r $RuntimeIdentifier --self-contained true -o $payloadPath /p:Version=$Version /p:InformationalVersion=$Version /p:IncludeSourceRevisionInInformationalVersion=false /p:ContinuousIntegrationBuild=true /p:Deterministic=true
     if ($LASTEXITCODE -ne 0) { throw "BranchBox publish başarısız oldu." }
     Assert-SelfContainedPublish -PublishPath $payloadPath -ExecutableName "Restaurant.BranchBox.exe" -ComponentName "BranchBox"
+
+    if ($TrustedKeysDirectory) {
+        $trustedKeys = @(Get-ChildItem -LiteralPath $TrustedKeysDirectory -Filter "*.pem" -File)
+        if ($trustedKeys.Count -eq 0) { throw "Güvenilen anahtar klasöründe .pem yok: $TrustedKeysDirectory" }
+        $trustedKeysPayloadPath = Join-Path $payloadPath "trusted-keys"
+        New-Item -ItemType Directory -Path $trustedKeysPayloadPath -Force | Out-Null
+        foreach ($key in $trustedKeys) {
+            if ((Get-Content -LiteralPath $key.FullName -Raw) -match "PRIVATE KEY") {
+                throw "Güvenilen anahtar klasöründe özel anahtar var: $($key.Name). Paket oluşturulmadı."
+            }
+            Copy-Item -LiteralPath $key.FullName -Destination $trustedKeysPayloadPath
+        }
+    }
 
     $publishedExecutable = Join-Path $payloadPath "Restaurant.BranchBox.exe"
     $publishedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($publishedExecutable).ProductVersion

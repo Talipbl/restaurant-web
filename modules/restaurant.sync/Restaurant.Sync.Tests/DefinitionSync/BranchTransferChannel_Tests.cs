@@ -597,6 +597,7 @@ public class BranchTransferChannel_Tests : SyncIntegrationTestBase
         {
             var token = await manager.IssueEnrollmentTokenAsync(boxId);
             credential = (await manager.EnrollAsync(boxId, token)).Credential;
+            await ActivateBoxForTestAsync(boxId);
         });
         await WithUnfilteredUow(() => GetRequiredService<BranchOperationStateManager>().AssignBranchAuthorityAsync(branchId, boxId));
         await WithUow(() => GetRequiredService<ISettingManager>().SetAsync(

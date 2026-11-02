@@ -13,8 +13,8 @@ namespace Restaurant.Devices.ChannelHealth
     ///
     /// <para>
     /// <b>İdempotent:</b> kanal satırı olan kutuya dokunmaz, yani seed tekrar çalıştırılınca
-    /// ne yeni satır ne de canlı raporun üzerine eski veri yazılır. Rollout sırası: migration +
-    /// bu backfill → gözlem → <c>Devices.ChannelHealth.Enabled</c>.
+    /// ne yeni satır ne de canlı raporun üzerine eski veri yazılır. Görünüm her kiracıda açık
+    /// olduğu için raporlamayan eski kutu da ekranda bu satırlarla görünür.
     /// </para>
     /// </summary>
     public class BranchBoxChannelHealthBackfillContributor : IDataSeedContributor, ITransientDependency

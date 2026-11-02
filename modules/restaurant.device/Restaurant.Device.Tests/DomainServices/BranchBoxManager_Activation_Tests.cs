@@ -6,7 +6,6 @@ using System;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace Restaurant.Devices.Tests.DomainServices;
@@ -25,41 +24,20 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
 {
     private readonly BranchBoxManager _manager;
     private readonly IRepository<BranchBox, Guid> _boxRepository;
-    private readonly ISettingManager _settingManager;
 
     public BranchBoxManager_Activation_Tests()
     {
         _manager = GetRequiredService<BranchBoxManager>();
         _boxRepository = GetRequiredService<IRepository<BranchBox, Guid>>();
-        _settingManager = GetRequiredService<ISettingManager>();
     }
 
     /* ========================================
-     * ROLLOUT BAYRAĞI
+     * ENROLLMENT SONRASI DURUM
      * ======================================== */
-
-    /// <summary>
-    /// Bayrak KAPALIYKEN eski davranış birebir korunur. Bu, kararın en önemli yarısı: bootstrap
-    /// hattı sahada çalışır hâle gelmeden bayrağı açmak, provizyonlanan her kutuyu aktive
-    /// edilemez hâlde bırakırdı.
-    /// </summary>
-    [Fact]
-    public async Task Enrollment_Should_Activate_Directly_When_Bootstrap_Not_Required()
-    {
-        await WithUnitOfWorkAsync(async () =>
-        {
-            var (enrolled, _) = await EnrollNewBoxAsync();
-
-            enrolled.Status.ShouldBe(BranchBoxStatus.Active);
-            enrolled.ActivatedAt.ShouldNotBeNull();
-        });
-    }
 
     [Fact]
     public async Task Enrollment_Should_Stop_At_Enrolled_When_Bootstrap_Required()
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var (enrolled, credential) = await EnrollNewBoxAsync();
@@ -84,8 +62,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Enrolled_Box_Should_Be_Connectable_But_Not_Active()
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var (box, credential) = await EnrollNewBoxAsync();
@@ -108,8 +84,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Heartbeat_Should_Be_Accepted_While_Bootstrapping()
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var (box, _) = await EnrollNewBoxAsync();
@@ -130,8 +104,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Bootstrap_Should_Walk_From_Enrolled_To_Active()
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var (box, _) = await EnrollNewBoxAsync();
@@ -152,8 +124,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     [InlineData(true)]  // Syncing  - aktarım sürüyor, doğrulama geçmedi
     public async Task Activation_Should_Be_Rejected_Before_Ready(bool startBootstrap)
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var (box, _) = await EnrollNewBoxAsync();
@@ -184,8 +154,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Failed_Box_Should_Stay_Connectable_So_The_Retry_Can_Start()
     {
-        await RequireBootstrapAsync();
-
         Guid boxId = default;
         var credential = string.Empty;
 
@@ -225,8 +193,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Failed_Bootstrap_Should_Be_Retryable()
     {
-        await RequireBootstrapAsync();
-
         Guid boxId = default;
 
         await WithUnitOfWorkAsync(async () =>
@@ -255,19 +221,18 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// Geçiş tablosunun default-deny tarafı: <c>Ready</c>'ye ulaşmış bir kutu doğrudan
-    /// <c>Failed</c>'a düşürülemez, yeniden denemeye <c>Syncing</c> üzerinden döner.
+    /// Geçiş tablosunun default-deny tarafı: yazma otoritesini devralmış (<c>Active</c>) bir kutu
+    /// aktarım hatasıyla <c>Failed</c>'a düşürülemez.
     /// </summary>
     [Fact]
     public async Task Invalid_Transition_Should_Be_Rejected()
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var (box, _) = await EnrollNewBoxAsync();
             await _manager.BeginBootstrapAsync(box.Id);
             await _manager.MarkBootstrapReadyAsync(box.Id);
+            await _manager.ActivateAsync(box.Id);
 
             var exception = await Should.ThrowAsync<BusinessException>(
                 () => _manager.MarkBootstrapFailedAsync(box.Id, "Bootstrap:Whatever"));
@@ -283,8 +248,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Revoked_Box_Should_Not_Re_Enter_Lifecycle()
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var (box, _) = await EnrollNewBoxAsync();
@@ -301,14 +264,6 @@ public class BranchBoxManager_Activation_Tests : DevicesIntegrationTestBase
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
-
-    private async Task RequireBootstrapAsync()
-    {
-        // Varsayılan "false"; "true" yazdığımız için ABP satırı silmiyor (varsayılana EŞİT değer
-        // yazılsaydı satır silinirdi ve forceToSet gerekirdi - bkz. CLAUDE.md).
-        await _settingManager.SetForCurrentTenantAsync(
-            DevicesSettings.RequireBootstrapBeforeActivation, "true");
-    }
 
     private async Task<(BranchBox Box, string Credential)> EnrollNewBoxAsync()
     {

@@ -109,11 +109,29 @@ namespace Restaurant.Sync.Dtos
         public List<string> MissingSections { get; set; } = new();
     }
 
-    /// <summary>Yöneticinin paket üretim isteği.</summary>
-    public class PrepareBootstrapPackageDto
+    /// <summary>Host'un tek geçiş eylemi: Geçişi başlat.</summary>
+    public class StartCutoverDto
     {
         [Required]
         public Guid BoxId { get; set; }
+    }
+
+    /// <summary>Geçişi başlatın kutunun durumuna göre yürüttüğü adım.</summary>
+    public enum StartCutoverStep
+    {
+        /// <summary>Kutu <c>Enrolled</c>/<c>Failed</c> idi: başlangıç paketi hazırlandı, şube kilitlendi.</summary>
+        PackagePrepared = 1,
+
+        /// <summary>Kutu <c>Ready</c> idi: aktivasyon yapıldı, şubenin yazma otoritesi kutuda.</summary>
+        Activated = 2
+    }
+
+    public class StartCutoverResultDto
+    {
+        public StartCutoverStep Step { get; set; }
+
+        /// <summary>Hazırlanan paket; aktivasyonda <c>null</c>.</summary>
+        public Guid? PackageId { get; set; }
     }
 
     /// <summary>
@@ -131,8 +149,8 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// Geçiş önkoşullarının durumu. Yönetim ekranı "neyi kapatmam gerekiyor"
-    /// sorusunu buradan cevaplar; kayıt kimliği veya adisyon içeriği taşımaz.
+    /// Geçişin hazırlık kartı. Yönetim ekranı "neyi kapatmam gerekiyor" sorusunu buradan
+    /// cevaplar; kayıt kimliği veya adisyon içeriği taşımaz.
     /// </summary>
     public class BootstrapCutoverReadinessDto
     {
@@ -142,6 +160,40 @@ namespace Restaurant.Sync.Dtos
 
         public bool IsBusinessDayOpen { get; set; }
 
+        /// <summary>Kutunun durumu (<c>BranchBoxStatus</c> adı, ör. <c>Enrolled</c>).</summary>
+        public string BoxStatus { get; set; } = string.Empty;
+
+        /// <summary>Şubede satış kaydı açık, kendisi ve ürünü aktif varyant sayısı.</summary>
+        public int SaleEnabledProductCount { get; set; }
+
+        /// <summary>
+        /// Uyarı: satışa açık ürünlerden kutunun 1 adetlik satışta "yetersiz stok" diye
+        /// reddedeceklerinin sayısı. Eksi stok açıkken ya da stok takibi kapalıyken <c>null</c>.
+        /// </summary>
+        public int? InsufficientStockProductCount { get; set; }
+
+        /// <summary>Engellerin kodları (<see cref="BootstrapCutoverBlockers"/>); boşsa geçiş başlatılabilir.</summary>
+        public List<string> Blockers { get; set; } = new();
+
+        /// <summary>Engel yok; uyarı bu değeri etkilemez.</summary>
         public bool IsSatisfied { get; set; }
+    }
+
+    /// <summary>Hazırlık kartının engel kodları. Ekran metni <see cref="LocalizationKey"/> anahtarındadır.</summary>
+    public static class BootstrapCutoverBlockers
+    {
+        /// <summary>Kutu <c>Enrolled</c>, <c>Failed</c> ya da <c>Ready</c> değil (ör. buluta kaydolmadı).</summary>
+        public const string BoxNotEnrolled = "BoxNotEnrolled";
+
+        public const string OpenOrders = "OpenOrders";
+
+        public const string OpenCashSessions = "OpenCashSessions";
+
+        public const string BusinessDayOpen = "BusinessDayOpen";
+
+        /// <summary>Şubede satışa açık ürün yok; kutu hiçbir şey satamazdı.</summary>
+        public const string NoSaleEnabledProducts = "NoSaleEnabledProducts";
+
+        public static string LocalizationKey(string code) => "Sync:CutoverBlocker:" + code;
     }
 }

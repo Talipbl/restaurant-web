@@ -2,9 +2,7 @@
 description: "Chainer: in lite mode runs the segments with gate approvals; in strict mode refuses and redirects to the segment commands"
 argument-hint: short feature description
 ---
-Read AGENTS.md and workflows/segments.md ("The chainer"). Determine the Mode line first.
-
-Rule: Segments always stop; /new-feature flows only as far as the mode allows.
+Read the Mode line in AGENTS.md first.
 
 **Mode: strict** — refuse before starting any stage. Reply exactly with:
 "Mode is strict: stages are role-owned. Analyst starts with /analyze; subsequent roles run
@@ -12,12 +10,12 @@ Rule: Segments always stop; /new-feature flows only as far as the mode allows.
 
 **Mode: unset** — stop; bootstrap has not run (/bootstrap).
 
-**Mode: lite** — orchestrate ANALYZE → PLAN → BUILD → REVIEW → VERIFY for: $ARGUMENTS
-Read workflows/orchestration.md and follow it: you are the orchestrator. Delegate each segment to
-its subagent (`analyst`, `developer`, `reviewer`, `qa`) with the model and effort the matrix gives;
-do not run a segment yourself. Entry checks stay intact — never skip one. Stop at the four gates
-(spec approval, plan approval, triage, ship) and continue only on explicit approval; relay every
-KAPI block to the user and resume the same subagent with the user's answer, quoted.
-If a matching spec already exists in specs/active/, report its status and the plan's approval
-line and resume from the next gate — never open a twin spec. For REVIEW, delegate to the
-`reviewer` subagent; record its report and the triage in the plan before any fixes.
+**Mode: lite** — run ANALYZE + PLAN → BUILD → VERIFY → SHIP for: $ARGUMENTS yourself, in this
+session, with no subagents (docs/decisions/0017). Follow workflows/segments.md: each stage's entry
+check and prompt. If a matching spec already exists in specs/active/, report its status and the
+plan's approval line and resume from the next stage — never open a twin spec.
+Stop at the two gates — spec + plan approval, ship approval — and continue only on explicit
+approval; the first starts BUILD, the second authorizes the single commit. Ask every deviation
+and open question here, before applying it. VERIFY writes specs/plans/NNNN-verify.md from real
+command output. Write specs/plans/NNNN-devir.md only when the work must continue in another
+session before ship.

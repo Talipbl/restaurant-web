@@ -42,4 +42,15 @@ public class DevicesApplicationModule : AbpModule
             });
         });
     }
+
+    public override void PostConfigureServices(ServiceConfigurationContext context)
+    {
+        // Kaba özel ayar verilince kap varsayılanın sağlayıcısını devralmıyor; host'un seçtiği
+        // sağlayıcı (bulutta ve kutuda Database) burada açıkça kopyalanır.
+        PostConfigure<AbpBlobStoringOptions>(options =>
+        {
+            var container = options.Containers.GetConfiguration<BranchBoxReleaseContainer>();
+            container.ProviderType ??= options.Containers.GetConfiguration<DefaultContainer>().ProviderType;
+        });
+    }
 }

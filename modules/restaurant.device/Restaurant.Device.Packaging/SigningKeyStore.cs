@@ -31,19 +31,33 @@ public sealed class DirectorySigningKeyStore : ISigningKeyStore
         "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    private readonly string _directory;
+    private readonly string[] _directories;
 
-    public DirectorySigningKeyStore(string directory)
+    /// <summary>
+    /// Birden çok dizin sırayla aranır; ilk bulunan anahtar kullanılır. Bulutta depodaki anahtarların
+    /// yanına geliştirme anahtarı klasörü eklenebilsin diye.
+    /// </summary>
+    public DirectorySigningKeyStore(params string[] directories)
     {
-        _directory = Path.GetFullPath(directory);
+        if (directories.Length == 0)
+        {
+            throw new ArgumentException("En az bir anahtar dizini gerekir.", nameof(directories));
+        }
+
+        _directories = directories.Select(Path.GetFullPath).ToArray();
     }
+
+    public static bool IsValidKeyId(string? signingKeyId) =>
+        !string.IsNullOrWhiteSpace(signingKeyId) && KeyIdPattern.IsMatch(signingKeyId);
 
     public RSA Load(string signingKeyId)
     {
         EnsureValidKeyId(signingKeyId);
 
-        var keyPath = Path.Combine(_directory, signingKeyId + ".pem");
-        if (!File.Exists(keyPath))
+        var keyPath = _directories
+            .Select(directory => Path.Combine(directory, signingKeyId + ".pem"))
+            .FirstOrDefault(File.Exists);
+        if (keyPath == null)
         {
             throw new CryptographicException(
                 $"Paketi imzalayan anahtar bu kutuda tanımlı değil: {signingKeyId}.");
@@ -65,17 +79,17 @@ public sealed class DirectorySigningKeyStore : ISigningKeyStore
     /// <summary>Kurulumun anahtarsız kalmadığını açılışta söyler; ilk paket gelene kadar beklemez.</summary>
     public void EnsureAnyKeyExists()
     {
-        if (!Directory.Exists(_directory) ||
-            !Directory.EnumerateFiles(_directory, "*.pem").Any())
+        if (!_directories.Any(directory =>
+                Directory.Exists(directory) && Directory.EnumerateFiles(directory, "*.pem").Any()))
         {
             throw new InvalidOperationException(
-                $"Paket doğrulama anahtarı bulunamadı: {_directory}. En az bir <keyId>.pem gerekir.");
+                $"Paket doğrulama anahtarı bulunamadı: {string.Join(", ", _directories)}. En az bir <keyId>.pem gerekir.");
         }
     }
 
     private static void EnsureValidKeyId(string signingKeyId)
     {
-        if (string.IsNullOrWhiteSpace(signingKeyId) || !KeyIdPattern.IsMatch(signingKeyId))
+        if (!IsValidKeyId(signingKeyId))
         {
             throw new InvalidDataException($"Geçersiz imzalama anahtarı kimliği: {signingKeyId}.");
         }

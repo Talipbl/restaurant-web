@@ -20,8 +20,8 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// Geçişin <b>host</b> ucu: hazırlık durumu, paket üretimi, aktivasyon ve
-    /// geçişi iptal.
+    /// Geçişin <b>host</b> ucu: hazırlık durumu, Geçişi başlat (paket üretimi ya da aktivasyon)
+    /// ve geçişi iptal.
     ///
     /// <para>
     /// Bütün uçlar host-only izinle korunur ve hepsi <b>geçerli bir kiracı onayı</b> ister
@@ -39,10 +39,8 @@ namespace Restaurant.Sync.Application.Services
         private readonly BranchBootstrapPackageBuilder _packageBuilder;
         private readonly BranchCutoverAbortService _cutoverAbortService;
         private readonly BootstrapCutoverPreconditionChecker _preconditionChecker;
-        private readonly CutoverAuthorizationManager _authorizationManager;
-        private readonly IRepository<BranchBootstrapPackage, Guid> _packageRepository;
+        private readonly BranchCutoverActivator _activator;
         private readonly IRepository<BranchBox, Guid> _boxRepository;
-        private readonly BranchBoxManager _boxManager;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
 
@@ -50,25 +48,21 @@ namespace Restaurant.Sync.Application.Services
             BranchBootstrapPackageBuilder packageBuilder,
             BranchCutoverAbortService cutoverAbortService,
             BootstrapCutoverPreconditionChecker preconditionChecker,
-            CutoverAuthorizationManager authorizationManager,
-            IRepository<BranchBootstrapPackage, Guid> packageRepository,
+            BranchCutoverActivator activator,
             IRepository<BranchBox, Guid> boxRepository,
-            BranchBoxManager boxManager,
             IDataFilter dataFilter,
             ICurrentTenant currentTenant)
         {
             _packageBuilder = packageBuilder;
             _cutoverAbortService = cutoverAbortService;
             _preconditionChecker = preconditionChecker;
-            _authorizationManager = authorizationManager;
-            _packageRepository = packageRepository;
+            _activator = activator;
             _boxRepository = boxRepository;
-            _boxManager = boxManager;
             _dataFilter = dataFilter;
             _currentTenant = currentTenant;
         }
 
-        /// <summary>Geçiş önkoşullarının durumu; yalnızca okur, kilit koymaz, onay istemez.</summary>
+        /// <summary>Hazırlık kartı (engeller ve stok uyarısı); yalnızca okur, kilit koymaz, onay istemez.</summary>
         [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Prepare)]
         public async Task<BootstrapCutoverReadinessDto> GetCutoverReadinessAsync(Guid boxId)
         {
@@ -77,59 +71,56 @@ namespace Restaurant.Sync.Application.Services
             using (_currentTenant.Change(box.TenantId))
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
-                var result = await _preconditionChecker.CheckAsync(box.OrganizationUnitId);
-
-                return new BootstrapCutoverReadinessDto
-                {
-                    OpenOrderCount = result.OpenOrderCount,
-                    OpenCashSessionCount = result.OpenCashSessionCount,
-                    IsBusinessDayOpen = result.IsBusinessDayOpen,
-                    IsSatisfied = result.IsSatisfied
-                };
+                return (await _preconditionChecker.EvaluateAsync(box)).ToDto();
             }
         }
 
         /// <summary>
-        /// Paket üretimi. Şube yazmalarını KAPATIR, yani aktivasyonla aynı ağırlıkta bir
-        /// operasyondur; geçerli kiracı onayı olmadan çalışmaz. Onayın
-        /// varlığı ve pakete bağlanması <see cref="BranchBootstrapPackageBuilder"/> içinde,
-        /// yani kilidi koyan yerin yanında.
-        /// </summary>
-        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Prepare)]
-        public async Task<BranchBootstrapManifestDto> PrepareAsync(PrepareBootstrapPackageDto input)
-        {
-            var package = await _packageBuilder.BuildAsync(input.BoxId);
-
-            return MapToManifest(package);
-        }
-
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder ve <b>kiracı onayını
-        /// tüketir</b>; ikisi AYNI iş biriminde.
+        /// Host'un tek geçiş eylemi. Önce hazırlık kartı değerlendirilir; engel varsa engelleri
+        /// adıyla taşıyan hatayla durur (uyarı durdurmaz). Sonra kutunun durumuna göre:
+        /// <c>Enrolled</c>/<c>Failed</c> → başlangıç paketi hazırlanır ve şube kilitlenir (geçerli
+        /// kiracı onayı <see cref="BranchBootstrapPackageBuilder"/> içinde, kilidin yanında
+        /// denetlenir); <c>Ready</c> → aktivasyon yeniden denenir ve onay tüketilir
+        /// (<see cref="BranchCutoverActivator"/>; kutunun tamamlama raporu da aynı sınıfı kullanır,
+        /// eşzamanlı iki denemede onay yalnız bir kez tüketilir).
         ///
         /// <para>
-        /// Eşzamanlı iki aktivasyonda onay yalnız bir kez tüketilir: ikinci yazım onayın
-        /// <c>ConcurrencyStamp</c>'ine çarpar. Ayrı iş birimlerinde yapılsaydı
-        /// ya onay tüketilip aktivasyon geri alınır (kiracı yeniden onay vermek zorunda kalırdı)
-        /// ya da kutu Active olup onay açık kalırdı.
+        /// İki izin birlikte istenir: başlatmak aktivasyonu da yürütüyor; yalnız paket hazırlama
+        /// izni olan kullanıcı dolaylı olarak aktive edememeli. ABP metottaki bütün
+        /// <c>[Authorize]</c> özniteliklerini birlikte uygular.
         /// </para>
         /// </summary>
+        [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Prepare)]
         [Authorize(Policy = DevicesPermissions.HostBranchBoxes.Activate)]
-        public async Task ActivateAsync(ActivateBranchBoxDto input)
+        public async Task<StartCutoverResultDto> StartCutoverAsync(StartCutoverDto input)
         {
             var box = await FindAcrossTenantsAsync(input.BoxId);
 
             using (_currentTenant.Change(box.TenantId))
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
-                var package = await GetActivatablePackageAsync(box.Id);
+                await _preconditionChecker.EnsureSatisfiedAsync(box);
+            }
 
-                var authorization = await _authorizationManager.ConsumeAsync(
-                    box.OrganizationUnitId, box.Id, package.Id);
+            switch (box.Status)
+            {
+                case BranchBoxStatus.Enrolled:
+                case BranchBoxStatus.Failed:
+                    var package = await _packageBuilder.BuildAsync(box.Id);
+                    return new StartCutoverResultDto
+                    {
+                        Step = StartCutoverStep.PackagePrepared,
+                        PackageId = package.Id
+                    };
 
-                // İz, geçişin DAYANDIĞI onayı ve paketi de taşır: "bu geçişe kim, hangi izinle
-                // karar verdi" sorusu tek satırdan cevaplanabilmeli.
-                await _boxManager.ActivateAsync(box.Id, authorization.Id, package.Id);
+                case BranchBoxStatus.Ready:
+                    await _activator.ActivateAsync(box);
+                    return new StartCutoverResultDto { Step = StartCutoverStep.Activated };
+
+                default:
+                    throw new BusinessException(SyncErrorCodes.BootstrapCutoverBoxNotEligible)
+                        .WithData("BoxId", box.Id)
+                        .WithData("Status", box.Status.ToString());
             }
         }
 
@@ -142,23 +133,6 @@ namespace Restaurant.Sync.Application.Services
         public async Task AbortCutoverAsync(AbortCutoverDto input)
         {
             await _cutoverAbortService.AbortAsync(input.BoxId, input.Reason);
-        }
-
-        /// <summary>
-        /// Aktivasyonun dayandığı paket: kutunun uyguladığı, hâlâ geçerli olan en yeni paket.
-        /// Onay bu pakete bağlı olmalıdır — kutunun fiilen uyguladığı paket dışındaki bir onay,
-        /// kiracının izin verdiği geçiş değildir.
-        /// </summary>
-        private async Task<BranchBootstrapPackage> GetActivatablePackageAsync(Guid boxId)
-        {
-            var packages = await _packageRepository.GetListAsync(x => x.BranchBoxId == boxId);
-
-            return packages
-                .Where(x => x.Status == BootstrapPackageStatus.Ready)
-                .OrderByDescending(x => x.CreationTime)
-                .FirstOrDefault()
-                ?? throw new BusinessException(SyncErrorCodes.BootstrapPackageNotAvailable)
-                    .WithData("BoxId", boxId);
         }
 
         private async Task<BranchBox> FindAcrossTenantsAsync(Guid boxId)
@@ -176,11 +150,6 @@ namespace Restaurant.Sync.Application.Services
 
                 return box;
             }
-        }
-
-        private static BranchBootstrapManifestDto MapToManifest(BranchBootstrapPackage package)
-        {
-            return BootstrapManifestMapper.Map(package);
         }
     }
 }

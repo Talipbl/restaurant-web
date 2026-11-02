@@ -346,8 +346,9 @@ public class InventoryEvents_Tests : SyncIntegrationTestBase
         {
             var token = await manager.IssueEnrollmentTokenAsync(boxId);
             credential = (await manager.EnrollAsync(boxId, token)).Credential;
+            await ActivateBoxForTestAsync(boxId);
         });
-        // Test host'unda kurulum paketi zorunlu değil: kayıt kutuyu doğrudan aktif yapar. Şubenin
+        // Kutu test yardımcısıyla aktif yapıldı; yardımcı şube sahipliği yazmaz. Şubenin
         // sahipliğini aktivasyonun yaptığı gibi kutuya veriyoruz; bulut artık doğrudan yazamaz.
         await WithUnfilteredUow(() => GetRequiredService<BranchOperationStateManager>()
             .AssignBranchAuthorityAsync(branchId, boxId));

@@ -1,7 +1,9 @@
 using Restaurant.Devices.Bootstrap;
+using Restaurant.Devices.Certificates;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
+using Restaurant.BranchBox.Security.Certificates;
 using Restaurant.Devices.Runtime;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Bootstrap;
@@ -30,6 +32,8 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
     private readonly BranchBoxOptions _boxOptions;
     private readonly ILogger<BranchBoxHeartbeatCollector> _logger;
     private readonly IReadOnlyList<IBranchBoxHeartbeatChannelContributor> _channelContributors;
+    private readonly IBranchBoxLanAddressResolver _lanAddressResolver;
+    private readonly IConfiguration _configuration;
 
     public BranchBoxHeartbeatCollector(
         IQueueDepthProvider queueDepthProvider,
@@ -38,7 +42,9 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         IServiceScopeFactory scopeFactory,
         Microsoft.Extensions.Options.IOptions<BranchBoxOptions> boxOptions,
         ILogger<BranchBoxHeartbeatCollector> logger,
-        IEnumerable<IBranchBoxHeartbeatChannelContributor> channelContributors)
+        IEnumerable<IBranchBoxHeartbeatChannelContributor> channelContributors,
+        IBranchBoxLanAddressResolver lanAddressResolver,
+        IConfiguration configuration)
     {
         _queueDepthProvider = queueDepthProvider;
         _catalogFreshnessProvider = catalogFreshnessProvider;
@@ -47,6 +53,8 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         _boxOptions = boxOptions.Value;
         _logger = logger;
         _channelContributors = channelContributors.ToList();
+        _lanAddressResolver = lanAddressResolver;
+        _configuration = configuration;
     }
 
     public async Task<BranchBoxHeartbeatSnapshot> CollectAsync(
@@ -105,6 +113,7 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         AddSanitized(errors, lastCloudError, credential);
 
         var channels = await CollectChannelsAsync(credential, cancellationToken);
+        var (lanAddresses, lanPort) = GetLanEndpoint();
 
         var clock = _clock.GetSnapshot();
         return new BranchBoxHeartbeatSnapshot
@@ -134,6 +143,8 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
             TerminalClockWarningCount = Math.Max(0, terminalClockWarningCount),
             Bootstrap = bootstrap,
             Channels = channels,
+            LanAddresses = lanAddresses,
+            LanPort = lanPort,
             LastErrorSummary = errors.Count == 0 ? null : Truncate(string.Join("; ", errors), 1024)
         };
     }
@@ -305,6 +316,34 @@ public sealed class BranchBoxHeartbeatCollector : IBranchBoxHeartbeatCollector
         }
     }
 
+    /// <summary>
+    /// Terminallerin bağlanacağı adres ve port. Port, Kestrel'in HTTPS ucundan okunur; kurulum betiği
+    /// bu ucu LAN portundan üretir. Ağ arayüzü okunamazsa heartbeat düşmez, alan boş gider.
+    /// </summary>
+    private const int DefaultLanPort = 8443;
+
+    private (IReadOnlyList<string>? Addresses, int? Port) GetLanEndpoint()
+    {
+        IReadOnlyList<string>? addresses = null;
+        try
+        {
+            addresses = _lanAddressResolver.ResolveAll()
+                .Take(BranchBoxCertificateConsts.MaxReportedLanAddressCount)
+                .ToList();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning("Heartbeat için yerel ağ adresi okunamadı: {ExceptionType}", exception.GetType().Name);
+        }
+
+        var url = _configuration["Kestrel:Endpoints:Https:Url"]?
+            .Replace("://*:", "://localhost:", StringComparison.Ordinal)
+            .Replace("://+:", "://localhost:", StringComparison.Ordinal);
+        int? port = Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Port > 0 ? uri.Port : DefaultLanPort;
+
+        return (addresses, port);
+    }
+
     private static void AddSanitized(ICollection<string> errors, string? value, string credential)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -348,6 +387,11 @@ public sealed class BranchBoxHeartbeatSnapshot
 
     /// <summary>Kanal raporları; hata özetleri maskelenmiş.</summary>
     public IReadOnlyList<BranchBoxChannelReport> Channels { get; init; } = [];
+
+    /// <summary>Terminal adresi için yerel ağ IPv4 adresleri; okunamazsa <c>null</c> (bulut bilinen adresi korur).</summary>
+    public IReadOnlyList<string>? LanAddresses { get; init; }
+
+    public int? LanPort { get; init; }
 
     public string? LastErrorSummary { get; init; }
 }

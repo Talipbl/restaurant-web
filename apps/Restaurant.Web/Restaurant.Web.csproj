@@ -122,6 +122,10 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
+    <!-- Kutu sürüm paketlerinin açık doğrulama anahtarları (spec 0019): depodan derleme çıktısına. -->
+    <None Include="..\..\etc\branchbox\keys\*.pem" Link="branchbox-keys\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Remove="Localization\Web\*.json" />
     <EmbeddedResource Include="Localization\Web\*.json" />
   </ItemGroup>

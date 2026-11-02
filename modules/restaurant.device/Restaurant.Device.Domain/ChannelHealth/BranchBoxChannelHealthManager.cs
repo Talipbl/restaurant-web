@@ -194,14 +194,6 @@ namespace Restaurant.Devices.ChannelHealth
             return result;
         }
 
-        public virtual async Task<bool> IsEnabledAsync(Guid? tenantId)
-        {
-            using (CurrentTenant.Change(tenantId))
-            {
-                return await _settingProvider.IsTrueAsync(DevicesSettings.ChannelHealthEnabled);
-            }
-        }
-
         private async Task ApplyAsync(BranchBox box, IReadOnlyList<BranchBoxChannelReport> reports, DateTime now)
         {
             using (CurrentTenant.Change(box.TenantId))

@@ -135,6 +135,10 @@ public class BranchBootstrapPackageBuilder : DomainService
 
         authorization.EnsureBelongsTo(box.OrganizationUnitId, box.Id);
 
+        // Süre de kilitten ÖNCE: süresi dolmuş onayla şubeyi kapatıp paketi ürettikten sonra
+        // reddetmek, şubeyi gereksiz yere kilitli bırakırdı.
+        authorization.EnsureCanStart(Clock.Now);
+
         // 2) Geçiş kapalı dönem sınırında yapılır. Kilitten ÖNCE kontrol ediyoruz: kilidi koyup
         //    sonra reddetmek, şubeyi gereksiz yere kapatıp bırakırdı.
         await _preconditionChecker.EnsureSatisfiedAsync(box.OrganizationUnitId);

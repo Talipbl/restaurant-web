@@ -9,7 +9,7 @@
 
 ## Decision
 <!-- The decision, in one or two active-voice sentences that say who does what.
-     Writing: docs/conventions.md "Writing rules" Y3 — no "gerekirse" / "uygun" / "makul";
+     Writing: docs/writing.md Y3 — no "gerekirse" / "uygun" / "makul";
      state the concrete condition. Y5 — the decision comes first, the rationale follows. -->
 
 ## Consequences

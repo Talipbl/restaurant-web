@@ -381,6 +381,7 @@ public class ConfigurationSyncAppService_Tests : SyncIntegrationTestBase
             var box = await _boxManager.CreateAsync(organizationUnitId, $"Kutu {organizationUnitId:N}");
             var token = await _boxManager.IssueEnrollmentTokenAsync(box.Id);
             var (enrolled, secret) = await _boxManager.EnrollAsync(box.Id, token);
+            await ActivateBoxForTestAsync(box.Id);
 
             boxId = enrolled.Id;
             credential = secret;

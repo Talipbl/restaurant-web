@@ -120,21 +120,36 @@ namespace Restaurant.Inventory.Services
                     continue;
                 }
 
-                var definition = definitionDict[ingredient.IngredientDefinitionId];
-                var requiredInBase = definition.ConvertToBaseUnit(quantity, unitCode);
-                var isAvailable = ingredient.CurrentStock >= requiredInBase;
-
-                result[ingredientId] = new StockAvailabilityResult
-                {
-                    IsAvailable = isAvailable,
-                    CurrentStock = ingredient.CurrentStock,
-                    RequiredStock = requiredInBase,
-                    BaseUnitCode = definition.BaseUnit.Code,
-                    Reason = isAvailable ? null : "Insufficient stock"
-                };
+                result[ingredientId] = EvaluateAvailability(
+                    ingredient, definitionDict[ingredient.IngredientDefinitionId], quantity, unitCode);
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Tek bir stok kartının istenen miktarı karşılayıp karşılamadığı: miktar tanımın temel
+        /// birimine çevrilir ve kartın bakiyesiyle karşılaştırılır. Kart yoksa bakiye 0 sayılır.
+        /// Satış yolu ile geçiş hazırlık sayımı aynı kararı buradan alır (<c>SaleStockRule</c>).
+        /// </summary>
+        public static StockAvailabilityResult EvaluateAvailability(
+            Ingredient? card,
+            IngredientDefinition definition,
+            decimal quantity,
+            string unitCode)
+        {
+            var currentStock = card?.CurrentStock ?? 0m;
+            var requiredInBase = definition.ConvertToBaseUnit(quantity, unitCode);
+            var isAvailable = currentStock >= requiredInBase;
+
+            return new StockAvailabilityResult
+            {
+                IsAvailable = isAvailable,
+                CurrentStock = currentStock,
+                RequiredStock = requiredInBase,
+                BaseUnitCode = definition.BaseUnit.Code,
+                Reason = isAvailable ? null : "Insufficient stock"
+            };
         }
 
         /// <summary>

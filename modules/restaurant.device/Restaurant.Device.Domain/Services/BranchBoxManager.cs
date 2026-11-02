@@ -2,6 +2,7 @@ using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using System;
+using System.Collections.Generic;
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,7 +12,6 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Restaurant.Shared.Organizations;
-using Volo.Abp.Settings;
 using Volo.Abp.Uow;
 
 namespace Restaurant.Devices.Services
@@ -34,7 +34,6 @@ namespace Restaurant.Devices.Services
 
         private readonly IRepository<BranchBox, Guid> _boxRepository;
         private readonly IRepository<BranchBoxEnrollmentToken, Guid> _tokenRepository;
-        private readonly ISettingProvider _settingProvider;
         private readonly IUnitOfWorkManager _unitOfWorkManager;
         private readonly BranchOperationStateManager _branchOperationStateManager;
         private readonly BranchBoxLifecycleAuditor _lifecycleAuditor;
@@ -42,14 +41,12 @@ namespace Restaurant.Devices.Services
         public BranchBoxManager(
             IRepository<BranchBox, Guid> boxRepository,
             IRepository<BranchBoxEnrollmentToken, Guid> tokenRepository,
-            ISettingProvider settingProvider,
             IUnitOfWorkManager unitOfWorkManager,
             BranchOperationStateManager branchOperationStateManager,
             BranchBoxLifecycleAuditor lifecycleAuditor)
         {
             _boxRepository = boxRepository;
             _tokenRepository = tokenRepository;
-            _settingProvider = settingProvider;
             _unitOfWorkManager = unitOfWorkManager;
             _branchOperationStateManager = branchOperationStateManager;
             _lifecycleAuditor = lifecycleAuditor;
@@ -81,6 +78,12 @@ namespace Restaurant.Devices.Services
         /// <summary>
         /// Tek kullanımlık enrollment token'ı üretir. Düz metin YALNIZCA burada döner; saklanan
         /// yalnızca hash'tir.
+        ///
+        /// <para>
+        /// Kutunun daha önce üretilmiş ve kullanılmamış token'ları geçersiz olur: geçerli olan
+        /// yalnız son indirilen kurulum dosyasındaki token'dır, eski bir dosyanın token'ı
+        /// "süresi dolmuş" hatası alır.
+        /// </para>
         /// </summary>
         public async Task<string> IssueEnrollmentTokenAsync(Guid boxId, TimeSpan? lifetime = null)
         {
@@ -90,6 +93,14 @@ namespace Restaurant.Devices.Services
             {
                 throw new BusinessException(DevicesErrorCodes.BranchBoxRevoked)
                     .WithData("BoxId", boxId);
+            }
+
+            var now = Clock.Now;
+            var unused = await _tokenRepository.GetListAsync(t => t.BranchBoxId == boxId && t.UsedAt == null);
+            foreach (var previous in unused)
+            {
+                previous.Expire(now);
+                await _tokenRepository.UpdateAsync(previous, autoSave: true);
             }
 
             var rawToken = GenerateSecret();
@@ -135,14 +146,10 @@ namespace Restaurant.Devices.Services
             matched.MarkUsed(now);
             await _tokenRepository.UpdateAsync(matched, autoSave: true);
 
-            // Bayrak AÇIKSA kutu Enrolled'da kalır ve yazma otoritesini ancak
-            // doğrulanmış bir bootstrap'tan sonra devralır. Ayar enrollment anında okunur:
-            // sonradan açılan bayrak, hâlihazırda Active olan sahadaki kutuları etkilemez.
-            var requireBootstrap = await _settingProvider.IsTrueAsync(
-                DevicesSettings.RequireBootstrapBeforeActivation);
-
+            // Kutu Enrolled'da kalır; yazma otoritesini ancak doğrulanmış bir başlangıç
+            // aktarımından sonra geçişle devralır.
             var credential = GenerateSecret();
-            box.CompleteEnrollment(ComputeHash(credential), now, requireBootstrap);
+            box.CompleteEnrollment(ComputeHash(credential), now);
             await _boxRepository.UpdateAsync(box, autoSave: true);
 
             return (box, credential);
@@ -234,10 +241,15 @@ namespace Restaurant.Devices.Services
         /// ile kendi iş biriminde ize yazılır.
         /// </para>
         /// </summary>
+        /// <param name="activation">
+        /// Kendiliğinden aktivasyonda denetim kaydının tarafı ve kişisi buradan gelir
+        /// (<see cref="BranchBoxActivationContext"/>); verilmezse oturumdaki kullanıcının eylemidir.
+        /// </param>
         public async Task<BranchBox> ActivateAsync(
             Guid boxId,
             Guid? cutoverAuthorizationId = null,
-            Guid? bootstrapPackageId = null)
+            Guid? bootstrapPackageId = null,
+            BranchBoxActivationContext? activation = null)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -251,7 +263,8 @@ namespace Restaurant.Devices.Services
                     new BusinessException(DevicesErrorCodes.BranchBoxNotReadyForActivation)
                         .WithData("BoxId", boxId)
                         .WithData("Status", box.Status.ToString()),
-                    reason: null);
+                    reason: null,
+                    activation);
             }
 
             box.Activate(Clock.Now);
@@ -270,7 +283,7 @@ namespace Restaurant.Devices.Services
             }
             catch (BusinessException exception)
             {
-                throw await RejectAsync(box, BranchBoxLifecycleOperation.Activate, exception, reason: null);
+                throw await RejectAsync(box, BranchBoxLifecycleOperation.Activate, exception, reason: null, activation);
             }
 
             var activated = await _boxRepository.UpdateAsync(box, autoSave: true);
@@ -284,9 +297,39 @@ namespace Restaurant.Devices.Services
                 BranchBoxLifecycleOperation.Activate,
                 reason: null,
                 cutoverAuthorizationId,
-                bootstrapPackageId);
+                bootstrapPackageId,
+                activation);
 
             return activated;
+        }
+
+        /// <summary>
+        /// Aktivasyon denemesi düştü; sebep kutu kaydına yazılır, kutu <c>Ready</c>'de kalır.
+        /// Kutu artık <c>Ready</c> değilse (ör. eşzamanlı deneme onu aktive etti) hiçbir şey
+        /// yazılmaz ve <c>false</c> döner.
+        ///
+        /// <para>
+        /// <b>Kendi iş biriminde yazar</b> (<see cref="MarkBootstrapFailedAsync"/> ile aynı gerekçe):
+        /// çağıran bir hata yolundadır ve aktivasyonun iş birimi geri alınmıştır.
+        /// </para>
+        /// </summary>
+        public async Task<bool> RecordActivationFailureAsync(Guid boxId, string failureCode)
+        {
+            using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+
+            var box = await _boxRepository.GetAsync(boxId);
+
+            if (box.Status != BranchBoxStatus.Ready)
+            {
+                return false;
+            }
+
+            box.RecordActivationFailure(failureCode);
+            await _boxRepository.UpdateAsync(box, autoSave: true);
+
+            await uow.CompleteAsync();
+
+            return true;
         }
 
         /// <summary>
@@ -413,7 +456,8 @@ namespace Restaurant.Devices.Services
             BranchBox box,
             BranchBoxLifecycleOperation operation,
             BusinessException exception,
-            string? reason)
+            string? reason,
+            BranchBoxActivationContext? activation = null)
         {
             await _lifecycleAuditor.RecordRejectionAsync(
                 box.TenantId,
@@ -421,7 +465,8 @@ namespace Restaurant.Devices.Services
                 box.Id,
                 operation,
                 exception.Code ?? string.Empty,
-                reason);
+                reason,
+                activation: activation);
 
             return exception;
         }
@@ -454,7 +499,9 @@ namespace Restaurant.Devices.Services
             int clockBackwardJumpCount = 0,
             DateTime? clockLastBackwardJumpAt = null,
             int terminalClockWarningCount = 0,
-            BranchBoxBootstrapTelemetry? bootstrap = null)
+            BranchBoxBootstrapTelemetry? bootstrap = null,
+            IReadOnlyCollection<string>? lanAddresses = null,
+            int? lanPort = null)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -482,7 +529,9 @@ namespace Restaurant.Devices.Services
                 clockBackwardJumpCount,
                 clockLastBackwardJumpAt,
                 terminalClockWarningCount,
-                bootstrap);
+                bootstrap,
+                lanAddresses,
+                lanPort);
 
             return await _boxRepository.UpdateAsync(box, autoSave: true);
         }
@@ -520,5 +569,28 @@ namespace Restaurant.Devices.Services
 
             return CryptographicOperations.FixedTimeEquals(storedBytes, candidateBytes);
         }
+    }
+
+    /// <summary>
+    /// Aktivasyonu kim yaptı. Host'un eylemi oturumdaki kullanıcıdır. Kendiliğinden aktivasyonda
+    /// (aktarım tamamlanınca bulut yapar) oturum kutunundur; denetim kaydına taraf <c>Machine</c>
+    /// ve kişi olarak geçişi başlatan host kullanıcısı yazılır.
+    /// </summary>
+    public sealed class BranchBoxActivationContext
+    {
+        private BranchBoxActivationContext(bool isAutomatic, Guid? initiatedByUserId)
+        {
+            IsAutomatic = isAutomatic;
+            InitiatedByUserId = initiatedByUserId;
+        }
+
+        public bool IsAutomatic { get; }
+
+        /// <summary>Geçişi başlatan host kullanıcısı; yalnız kendiliğinden aktivasyonda anlamlıdır.</summary>
+        public Guid? InitiatedByUserId { get; }
+
+        public static BranchBoxActivationContext Manual { get; } = new(false, null);
+
+        public static BranchBoxActivationContext Automatic(Guid? initiatedByUserId) => new(true, initiatedByUserId);
     }
 }

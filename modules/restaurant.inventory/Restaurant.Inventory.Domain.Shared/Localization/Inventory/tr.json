@@ -469,8 +469,6 @@
     "Allergen_Sulphites": "Sülfit",
     "Allergen_Lupin": "Acı Bakla (Lupin)",
     "Allergen_Molluscs": "Yumuşakçalar",
-    "Setting:CaptureFrozenConsumptionPlans": "Yeni sipariş satırları için dondurulmuş tüketim planı üret",
-    "Setting:UseFrozenConsumptionPlans": "Sipariş satırlarında dondurulmuş tüketim planını kullan",
     "Inventory:OrderLineConsumptionPlanMissing": "'{OrderId}' siparişinin '{OrderLineId}' satırı için tüketim planı bulunamadı"
   }
 }

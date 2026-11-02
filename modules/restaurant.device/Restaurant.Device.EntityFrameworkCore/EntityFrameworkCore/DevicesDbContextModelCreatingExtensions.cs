@@ -41,6 +41,8 @@ public static class DevicesDbContextModelCreatingExtensions
                 .HasMaxLength(BranchBoxConsts.MaxSectionNameLength);
             b.Property(x => x.BootstrapRunFailureCode)
                 .HasMaxLength(BranchBoxConsts.MaxFailureCodeLength);
+            b.Property(x => x.ReportedLanAddresses)
+                .HasMaxLength(BranchBoxCertificateConsts.MaxReportedLanAddressesLength);
 
             // Bir şubede aynı anda tek AKTİF kutu olabilir: kutu o şubenin tek yazma otoritesidir.
             // Filtre Status'ü içerir, böylece arızalı kutu iptal edilip yenisi kurulabilir.
@@ -146,6 +148,7 @@ public static class DevicesDbContextModelCreatingExtensions
             b.Property(x => x.MinimumSyncProtocolVersion).HasMaxLength(BranchBoxRolloutConsts.MaxVersionLength);
             b.Property(x => x.ManifestJson).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxManifestLength);
             b.Property(x => x.BlobName).IsRequired().HasMaxLength(BranchBoxRolloutConsts.MaxBlobNameLength);
+            b.Property(x => x.InstallerBlobName).HasMaxLength(BranchBoxRolloutConsts.MaxBlobNameLength);
             b.Property(x => x.Notes).HasMaxLength(BranchBoxRolloutConsts.MaxNotesLength);
             b.Property(x => x.Status).HasConversion<int>().IsRequired();
 
