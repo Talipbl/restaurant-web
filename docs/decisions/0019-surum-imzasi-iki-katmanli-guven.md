@@ -1,6 +1,6 @@
 # ADR 0019 — Kutu sürüm imzası iki katmanlı güvene dayanır; sürüm paketi yalnız CI'da üretilir
 
-- Status: Accepted
+- Status: Superseded by ADR-0020
 - Date: 2026-10-28
 
 ## Context
