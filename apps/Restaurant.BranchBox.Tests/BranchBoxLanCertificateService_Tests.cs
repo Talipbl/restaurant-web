@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - kutunun LAN sertifikası turu: anahtar + CSR üretimi, bekleme, doğrulama,
+/// Kutunun LAN sertifikası turu: anahtar + CSR üretimi, bekleme, doğrulama,
 /// TLS sınaması ve dizin değişimiyle etkinleştirme. Sertifika GERÇEK (sahte CA imzalı) ve mutlu yolda
 /// el sıkışma sınaması gerçek bir loopback TLS bağlantısıdır.
 /// </summary>
@@ -270,7 +270,7 @@ public sealed class BranchBoxLanCertificateService_Tests : IDisposable
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 5/6 - sunulan sertifikanın süresi kanala düşer. Öncelik: süresi dolmuş →
+    /// Sunulan sertifikanın süresi kanala düşer. Öncelik: süresi dolmuş →
     /// döngünün kendi hatası (yenilemenin neden yürümediği) → uyarı eşiği.
     /// </summary>
     [Fact]
@@ -524,6 +524,8 @@ public sealed class BranchBoxLanCertificateService_Tests : IDisposable
     private sealed class FixedAddress(string address) : IBranchBoxLanAddressResolver
     {
         public string? Resolve() => address;
+
+        public IReadOnlyList<string> ResolveAll() => [address];
     }
 
     private sealed class FixedIdentityStore(BranchBoxIdentity identity) : IBranchBoxIdentityStore

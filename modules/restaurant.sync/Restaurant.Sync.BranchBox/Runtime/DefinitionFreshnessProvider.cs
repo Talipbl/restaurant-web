@@ -13,7 +13,7 @@ using Volo.Abp.Uow;
 
 namespace Restaurant.Sync.Runtime;
 
-/// <summary>REST-327 uygulanmış tanım sürümü, özeti ve tazelik bilgisini raporlar.</summary>
+/// <summary>Uygulanmış tanım sürümü, özeti ve tazelik bilgisini raporlar.</summary>
 public class DefinitionFreshnessProvider : IDefinitionFreshnessProvider, ITransientDependency
 {
     private readonly IServiceScopeFactory _scopeFactory;

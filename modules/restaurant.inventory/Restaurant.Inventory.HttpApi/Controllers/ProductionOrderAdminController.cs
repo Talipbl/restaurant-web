@@ -11,7 +11,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Üretim emri önizleme ve oluşturma — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Üretim emri önizleme ve oluşturma — yalnız bulut host'unda yayınlanır.
     /// Kutuda yayınlanan okuma yüzeyi <see cref="ProductionOrderController"/>'dadır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

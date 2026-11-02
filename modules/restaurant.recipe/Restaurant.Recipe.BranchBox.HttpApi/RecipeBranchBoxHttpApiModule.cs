@@ -9,10 +9,9 @@ namespace Restaurant.Recipes;
 /// maliyetlerinin OKUNMASI.
 ///
 /// <para>
-/// Neden ayrı bir proje (REST-325): reçete bulut otoritesindedir. Kutuda bir reçete
-/// değiştirilseydi bu değişiklik buluta hiç gitmez (uçların <c>[SyncCommand]</c>'i yok), üstelik
-/// aynı satışın tüketim hesabı iki tarafta farklı çıkardı — replay karşılaştırması da bunu
-/// <c>ReplayResultMismatch</c> ile kalıcı olarak reddederdi.
+/// Neden ayrı bir proje: reçete bulut otoritesindedir. Kutuda bir reçete
+/// değiştirilseydi bu değişiklik olay olarak yakalanmaz ve buluta hiç gitmezdi, üstelik
+/// aynı satışın tüketim hesabı iki tarafta farklı çıkardı.
 /// </para>
 ///
 /// <para>

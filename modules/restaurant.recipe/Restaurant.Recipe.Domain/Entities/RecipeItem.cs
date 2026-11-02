@@ -15,7 +15,7 @@ namespace Restaurant.Recipes
         /// </summary>
         public Guid Id { get; private set; }//sos ıd
         /// <summary>
-        /// Hangi malzeme TANIMI (Inventory.IngredientDefinition, tenant geneli - bkz. REST-199,
+        /// Hangi malzeme TANIMI (Inventory.IngredientDefinition, tenant geneli -
         /// şubeye özel Ingredient/stok kaydı DEĞİL).
         /// </summary>
         public Guid IngredientDefinitionId { get; private set; }

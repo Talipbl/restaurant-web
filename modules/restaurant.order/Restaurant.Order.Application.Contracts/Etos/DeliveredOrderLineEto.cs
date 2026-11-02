@@ -8,11 +8,14 @@ namespace Restaurant.Order.Etos
     {
         public int OrderLineId { get; set; }
 
+        /// <summary>Satırın kutu ile bulutta aynı olan anahtarı; stok hareketi satırı bu anahtarla gösterir.</summary>
+        public Guid OrderLineKey { get; set; }
+
         public Guid ProductVariantId { get; set; }
 
         public decimal Quantity { get; set; }
 
-        /// <summary>bkz. REST-183 - ProductConsumptionResolver'ın reçete delta'sını uygulayabilmesi için.</summary>
+        /// <summary>ProductConsumptionResolver'ın reçete delta'sını uygulayabilmesi için.</summary>
         public List<Guid> SelectedModifierOptionIds { get; set; } = new();
     }
 }

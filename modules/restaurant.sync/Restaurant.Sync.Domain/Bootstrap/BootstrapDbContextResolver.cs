@@ -11,7 +11,7 @@ using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bir entity tipinin yaşadığı <see cref="DbContext"/>'i bulur.
+/// Bir entity tipinin yaşadığı <see cref="DbContext"/>'i bulur.
 ///
 /// <para>
 /// Bulutta ve kutuda bütün modül context'leri <c>WebDbContext</c>'e yönlendirilir; test
@@ -49,7 +49,7 @@ public static class BootstrapDbContextResolver
 
     /// <summary>
     /// Yazılabilir repository'si BİLEREK kaydedilmemiş tipler için (ör. <c>Payment</c>: tek yazma
-    /// yolu <c>Order.AddPayment</c>, bkz. REST-217) salt-okunur repository. Buradan yalnız
+    /// yolu <c>Order.AddPayment</c>) salt-okunur repository. Buradan yalnız
     /// DbContext alınır; bootstrap domain'i atlayan bir kopya olduğu için yazımı zaten DbContext
     /// üzerinden yapar — domain kodu için yazılabilir bir yol açılmıyor.
     /// </summary>

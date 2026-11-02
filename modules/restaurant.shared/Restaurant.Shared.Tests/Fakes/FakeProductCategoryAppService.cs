@@ -8,7 +8,7 @@ using Volo.Abp.Application.Dtos;
 
 namespace Restaurant.Shared.Tests.Fakes
 {
-    /// <summary>bkz. REST-222 - FakeDepartmentAppService İLE AYNI desen/gerekçe: SharedTestsModule gerçek Product modülünü yüklemiyor.</summary>
+    /// <summary>FakeDepartmentAppService İLE AYNI desen/gerekçe: SharedTestsModule gerçek Product modülünü yüklemiyor.</summary>
     public class FakeProductCategoryAppService : IProductCategoryAppService
     {
         private readonly Dictionary<Guid, VariantCategoryDto> _categoriesByVariant = new();

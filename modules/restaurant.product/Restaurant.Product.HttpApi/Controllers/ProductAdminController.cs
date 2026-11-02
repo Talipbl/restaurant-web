@@ -11,12 +11,12 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Ürünlerin, varyantların, barkodların, fiyatlandırmanın ve kompozit bileşenlerin YÖNETİMİ —
-    /// yalnız bulut host'unda yayınlanır (bkz. REST-325). POS'un okuma yüzeyi
+    /// yalnız bulut host'unda yayınlanır. POS'un okuma yüzeyi
     /// <see cref="ProductController"/>'dadır ve şube kutusunda da yayınlanır.
     ///
     /// <para>
-    /// Route öneki bilinçli olarak aynıdır (<c>api/products</c>): istemci sözleşmesi değişmez,
-    /// değişen yalnız hangi fiilin hangi assembly'de yayınlandığıdır. Şablon+fiil çiftleri
+    /// Route öneki bilinçli olarak aynıdır (<c>api/products</c>): ayrılan yalnız hangi fiilin hangi
+    /// assembly'de yayınlandığıdır. Şablon+fiil çiftleri
     /// çakışmadığı için iki controller aynı öneki paylaşabilir.
     /// </para>
     /// </summary>
@@ -127,7 +127,7 @@ namespace Restaurant.Products.Controllers
             return await _productBarcodesAppService.DeactivateAsync(barcodeId);
         }
 
-        /// <summary>bkz. REST-182 - var olan bir ürüne EK (varsayılan olmayan) bir varyant ekler</summary>
+        /// <summary>Var olan bir ürüne EK (varsayılan olmayan) bir varyant ekler</summary>
         [HttpPost("{productId}/variants")]
         public async Task<ProductVariantDto> CreateVariantAsync(Guid productId, [FromBody] CreateProductVariantDto input)
         {

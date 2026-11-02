@@ -8,7 +8,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.AspNetCore;
 
 /// <summary>
-/// bkz. REST-332 (specs/active/0001-davet-linki-kotasi.md) - bulut host'unun istek kotası kararı.
+/// Bulut host'unun istek kotası kararı.
 ///
 /// Kota kararı host'un içinde bir lambda iken test edilemiyordu; hangi adresin hangi kotaya
 /// düştüğü burada sabitlenir. "Sınırlayıcı" testleri kararı gerçek <see cref="PartitionedRateLimiter"/>
@@ -61,9 +61,9 @@ public class WebRateLimitPolicy_Tests
     /// <summary>
     /// KARAKTERİZASYON: bu test önek LİSTESİNİ sabitler, gerçek rotaları değil. Listedeki
     /// "/api/product" ve "/api/recipe" önekleri segment sınırı yüzünden gerçek rotalarla
-    /// ("api/products", "api/recipes") eşleşmez; onlar ve başka uçlar bugün kotasızdır (tam liste:
-    /// docs/security.md "Input and output"). Bu, REST-332 incelemesinde bulunan ayrı bir açıktır ve
-    /// kendi spec'ini bekler; burada bilerek "doğru davranış" diye sabitlenmedi.
+    /// ("api/products", "api/recipes") eşleşmez; onlar ve başka uçlar kotasızdır (tam liste:
+    /// docs/security.md "Input and output"). Bu bilinen ayrı bir açıktır; burada bilerek "doğru
+    /// davranış" diye sabitlenmedi.
     /// </summary>
     [Theory]
     [InlineData("/api/order/orders")]
@@ -102,9 +102,7 @@ public class WebRateLimitPolicy_Tests
     }
 
     /// <summary>
-    /// CB-6: davet adresi ve altındaki her yol davet kotasına girer; eşleşme büyük/küçük harfe
-    /// duyarsızdır. (Plan 0001 adım 1'de bu adresin KOTASIZ olduğu karakterize edilmişti - REST-332'nin
-    /// düzelttiği hata; o test burada bilerek tersine çevrildi.)
+    /// Davet adresi ve altındaki her yol davet kotasına girer; eşleşme büyük/küçük harfe duyarsızdır.
     /// </summary>
     [Theory]
     [InlineData("/onboarding")]
@@ -118,7 +116,17 @@ public class WebRateLimitPolicy_Tests
         WebRateLimitPolicy.Classify("POST", path).ShouldBe(WebRateLimitScope.OnboardingInvite);
     }
 
-    /// <summary>CB-6: eşleşme segment sınırına saygı duyar; benzer adlı yollar davet kotasına girmez.</summary>
+    /// <summary>Şube kutusunun anonim olay ucu kendi kotasına girer; komut ucu bu işin kapsamı değildir.</summary>
+    [Theory]
+    [InlineData("/api/sync/events", WebRateLimitScope.BranchBoxEvents)]
+    [InlineData("/API/Sync/Events", WebRateLimitScope.BranchBoxEvents)]
+    [InlineData("/api/sync/eventsx", WebRateLimitScope.Unlimited)]
+    public void Branch_Box_Events_Should_Fall_Into_Their_Own_Quota(string path, WebRateLimitScope expected)
+    {
+        WebRateLimitPolicy.Classify("POST", path).ShouldBe(expected);
+    }
+
+    /// <summary>Eşleşme segment sınırına saygı duyar; benzer adlı yollar davet kotasına girmez.</summary>
     [Theory]
     [InlineData("/onboardingx", WebRateLimitScope.Unlimited)]
     [InlineData("/onboarding-status", WebRateLimitScope.Unlimited)]
@@ -157,7 +165,19 @@ public class WebRateLimitPolicy_Tests
         options.AutoReplenishment.ShouldBeTrue();
     }
 
-    /// <summary>CB-1 / CB-2: davet kotası dakikada 10 istektir; pencere 1 dakikada yenilenir.</summary>
+    [Fact]
+    public void Branch_Box_Events_Quota_Should_Be_One_Hundred_Twenty_Per_Minute_Without_Queueing()
+    {
+        var options = WebRateLimitPolicy.CreateOptions(WebRateLimitScope.BranchBoxEvents);
+
+        options.ShouldNotBeNull();
+        options.PermitLimit.ShouldBe(120);
+        options.Window.ShouldBe(TimeSpan.FromMinutes(1));
+        options.QueueLimit.ShouldBe(0);
+        options.AutoReplenishment.ShouldBeTrue();
+    }
+
+    /// <summary>Davet kotası dakikada 10 istektir; pencere 1 dakikada yenilenir.</summary>
     [Fact]
     public void Invite_Quota_Should_Be_Ten_Per_Minute_Without_Queueing()
     {
@@ -170,15 +190,16 @@ public class WebRateLimitPolicy_Tests
         options.AutoReplenishment.ShouldBeTrue();
     }
 
-    /// <summary>CB-5: her kapsamın sayaç anahtarı ayrıdır ve IP'yi taşır.</summary>
+    /// <summary>Her kapsamın sayaç anahtarı ayrıdır ve IP'yi taşır.</summary>
     [Fact]
     public void Each_Scope_Should_Have_Its_Own_Counter_Per_Ip()
     {
         var invite = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.OnboardingInvite, IpA);
         var wizard = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.OnboardingWizard, IpA);
         var api = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.ApplicationApi, IpA);
+        var events = WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.BranchBoxEvents, IpA);
 
-        new[] { invite, wizard, api }.ShouldBeUnique();
+        new[] { invite, wizard, api, events }.ShouldBeUnique();
         invite.ShouldContain(IpA);
         WebRateLimitPolicy.GetPartitionKey(WebRateLimitScope.OnboardingInvite, IpB).ShouldNotBe(invite);
     }
@@ -193,7 +214,7 @@ public class WebRateLimitPolicy_Tests
 
     #region Sınırlayıcı
 
-    /// <summary>CB-1: aynı IP'den bir pencerede ilk 10 davet isteği işlenir, 11. ve sonrası reddedilir.</summary>
+    /// <summary>Aynı IP'den bir pencerede ilk 10 davet isteği işlenir, 11. ve sonrası reddedilir.</summary>
     [Fact]
     public void Invite_Link_Should_Allow_Ten_Requests_Per_Ip_Then_Reject()
     {
@@ -209,7 +230,7 @@ public class WebRateLimitPolicy_Tests
         TryAcquire(limiter, "/onboarding/token-11", IpA).ShouldBeFalse();
     }
 
-    /// <summary>CB-3: bir adresin kotasını doldurması başka adresi etkilemez.</summary>
+    /// <summary>Bir adresin kotasını doldurması başka adresi etkilemez.</summary>
     [Fact]
     public void Invite_Quota_Should_Be_Per_Ip()
     {
@@ -221,7 +242,7 @@ public class WebRateLimitPolicy_Tests
         CountAcquired(limiter, "/onboarding/abc123", IpB, attempts: 10).ShouldBe(10);
     }
 
-    /// <summary>CB-5 / PB-3 / PB-4: davet, wizard ve API kotaları birbirinin sayacını tüketmez.</summary>
+    /// <summary>Davet, wizard ve API kotaları birbirinin sayacını tüketmez.</summary>
     [Fact]
     public void Invite_Wizard_And_Api_Should_Not_Consume_Each_Others_Quota()
     {

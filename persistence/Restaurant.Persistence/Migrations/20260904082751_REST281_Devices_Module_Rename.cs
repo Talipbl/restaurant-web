@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Restaurant.Persistence.Migrations
 {
     /// <summary>
-    /// bkz. REST-281 - cihaz ve şube kutusu varlıkları `restaurant.shared`'dan yeni
+    /// Cihaz ve şube kutusu varlıkları `restaurant.shared`'dan yeni
     /// `restaurant.devices` modülüne taşındı; tablo ön eki `Shared_` → `Devices_`, ve
     /// `SiteControllerBox` adı `BranchBox` oldu (ASP.NET'in "Controller"ıyla çakışıyordu).
     ///

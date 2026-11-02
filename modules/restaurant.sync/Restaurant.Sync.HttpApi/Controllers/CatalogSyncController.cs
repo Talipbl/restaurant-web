@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Sync.Controllers
 {
     /// <summary>
-    /// bkz. REST-296 - kutunun katalog anlık görüntüsünü çektiği uç nokta.
+    /// Kutunun katalog anlık görüntüsünü çektiği uç nokta.
     ///
     /// <b>POST kullanılıyor, GET değil.</b> Story "GET /api/sync/catalog?since=" diyordu ama
     /// istek kutunun kimlik sırrını taşıyor; sır bir query string'e konursa sunucu erişim

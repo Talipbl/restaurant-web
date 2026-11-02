@@ -7,7 +7,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-330 - kanal durumunun tek tanımı. Öncelik:
+/// Kanal durumunun tek tanımı. Öncelik:
 /// <c>Unknown → Blocked → Failed → Stale → CatchingUp → Healthy</c>.
 /// </summary>
 public class BranchBoxChannelHealthEvaluator_Tests
@@ -24,7 +24,7 @@ public class BranchBoxChannelHealthEvaluator_Tests
         Evaluate(BranchBoxChannel.Identity, health: null).State.ShouldBe(BranchBoxChannelState.Unknown);
     }
 
-    /// <summary>REST-331 öncesi rollout/sertifika: kanal tanınıyor, olgu yok.</summary>
+    /// <summary>Yazılım ve sertifika kanalı olmayan eski kutu: kanal tanınıyor, olgu yok.</summary>
     [Fact]
     public void Capability_Zero_Should_Be_Unknown_Even_With_Errors()
     {
@@ -251,6 +251,28 @@ public class BranchBoxChannelHealthEvaluator_Tests
         health.ErrorCode.ShouldBeNull();
         health.ErrorSince.ShouldBeNull();
         Evaluate(BranchBoxChannel.Catalog, health).State.ShouldBe(BranchBoxChannelState.Healthy);
+    }
+
+    /// <summary>
+    /// Kutu atladığı kayıt ve tanınmayan enum değeri taşıyan kayıt sayısını raporlar; bulut
+    /// son rapordaki değeri saklar. Bu alanları bilmeyen eski kutu 0 gönderir ve sayı sıfırlanır.
+    /// </summary>
+    [Fact]
+    public void ApplyReport_Should_Store_Skipped_And_Unknown_Enum_Counts()
+    {
+        var health = Health(BranchBoxChannel.Definitions, r =>
+        {
+            r.SkippedRecordCount = 4;
+            r.UnknownEnumRecordCount = 7;
+        });
+
+        health.SkippedRecordCount.ShouldBe(4);
+        health.UnknownEnumRecordCount.ShouldBe(7);
+
+        health.ApplyReport(Report(BranchBoxChannel.Definitions), Now.AddMinutes(1), out _);
+
+        health.SkippedRecordCount.ShouldBe(0);
+        health.UnknownEnumRecordCount.ShouldBe(0);
     }
 
     /* ========================================

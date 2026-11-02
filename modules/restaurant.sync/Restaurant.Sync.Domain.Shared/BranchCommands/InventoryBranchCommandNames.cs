@@ -15,5 +15,7 @@ public static class InventoryBranchCommandNames
     public const string SendStockTransfer = "Inventory.SendStockTransfer";
     public const string ReceiveStockTransfer = "Inventory.ReceiveStockTransfer";
     public const string CancelStockTransfer = "Inventory.CancelStockTransfer";
+    public const string ClosePurchaseOrder = "Inventory.ClosePurchaseOrder";
+    public const string CancelPurchaseOrder = "Inventory.CancelPurchaseOrder";
 }
 

@@ -17,9 +17,9 @@ using Xunit;
 namespace Restaurant.Recipes.Tests.BackgroundJobs;
 
 /// <summary>
-/// bkz. REST-179 - RecalculateIngredientAllergenInfoJob'ın doğrudan/dolaylı (Items VE SubRecipes
+/// RecalculateIngredientAllergenInfoJob'ın doğrudan/dolaylı (Items VE SubRecipes
 /// üzerinden) etkilenen üretim reçetelerini doğru bulup hedef IngredientDefinition'ın
-/// AllergenTags/nutrisyon alanlarını doğru türettiğini doğrular. Özellikle REST-202'nin "hem
+/// AllergenTags/nutrisyon alanlarını doğru türettiğini doğrular. Özellikle "hem
 /// satılan hem malzeme" kalıbındaki (stoklanan ara ürünün bir SONRAKİ reçetede SubRecipe DEĞİL,
 /// doğrudan Item olarak kullanılması) zincirleme etkiyi kapsar.
 /// </summary>
@@ -91,7 +91,7 @@ public class RecalculateIngredientAllergenInfoJob_Tests : RecipeIntegrationTestB
 
     /// <summary>
     /// Zincir: Un (X, Gluten+kalori) -> S1 (çıktı D1 "Ekmek") -> S2 (D1'i Item olarak kullanır,
-    /// SubRecipe DEĞİL - bkz. REST-202 "hem satılan hem malzeme" kalıbı), çıktı D2 "Sandviç Ekmeği".
+    /// SubRecipe DEĞİL - "hem satılan hem malzeme" kalıbı), çıktı D2 "Sandviç Ekmeği".
     /// X değiştiğinde TEK job çalışmasında hem D1 hem D2 doğru güncellenmeli - bu, BFS'in yalnızca
     /// GetListBySubRecipeIdAsync ile değil GetListByIngredientDefinitionIdAsync ile de yukarı
     /// yürümesi GEREKTİĞİNİ doğrular (D1'in D2'de Item olarak kullanılması).

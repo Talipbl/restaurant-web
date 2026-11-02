@@ -20,9 +20,29 @@ namespace Restaurant.Inventory.Entities
         public int? OrderLineId { get; private set; }
 
         /// <summary>
+        /// Hareketi yaratan sipariş satırının kutu ile bulutta aynı olan anahtarı. <see cref="OrderLineId"/>
+        /// veritabanının kendi sayısıdır ve kutu ile bulutta farklıdır; bulut satırı bu anahtarla bulur.
+        /// </summary>
+        public Guid? OrderLineKey { get; private set; }
+
+        /// <summary>
         /// Hareketin bağlı olduğu parti; parti takibi yoksa null kalır.
         /// </summary>
         public Guid? BatchId { get; private set; }
+
+        /// <summary>
+        /// Partinin numarası ve son kullanma tarihi. Parti kimliği bu iki değerden türetilir ve geri
+        /// çözülemez; partisi olmayan bir veritabanı partiyi bu değerlerle açar.
+        /// </summary>
+        public string? BatchNumber { get; private set; }
+
+        public DateTime? ExpirationDate { get; private set; }
+
+        /// <summary>
+        /// Stok kartının bu hareketten sonraki birim maliyeti. Hareketi yansıtan veritabanı kartın
+        /// maliyetini yeniden hesaplamaz, bu değeri yazar.
+        /// </summary>
+        public decimal? IngredientUnitCostAfter { get; private set; }
 
         public Guid? TenantId { get; private set; }
 
@@ -43,7 +63,11 @@ namespace Restaurant.Inventory.Entities
             string? referenceNumber = null,
             int? orderLineId = null,
             string? notes = null,
-            Guid? batchId = null
+            Guid? batchId = null,
+            Guid? orderLineKey = null,
+            string? batchNumber = null,
+            DateTime? expirationDate = null,
+            decimal? ingredientUnitCostAfter = null
         ) : base(id)
         {
             IngredientId = ingredientId;
@@ -55,6 +79,10 @@ namespace Restaurant.Inventory.Entities
             OrderLineId = orderLineId;
             Notes = notes;
             BatchId = batchId;
+            OrderLineKey = orderLineKey;
+            BatchNumber = batchNumber;
+            ExpirationDate = expirationDate;
+            IngredientUnitCostAfter = ingredientUnitCostAfter;
         }
     }
 }

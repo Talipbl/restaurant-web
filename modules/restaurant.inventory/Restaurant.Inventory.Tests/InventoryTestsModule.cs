@@ -29,14 +29,13 @@ using Volo.Abp.Uow;
 namespace Restaurant.Inventory.Tests;
 
 /// <summary>
-/// IngredientAppService.CreateAsync artık tenant'ın tüm OrganizationUnit'ları için stok kaydı
-/// açtığından (bkz. Faz B), IRepository&lt;OrganizationUnit, Guid&gt;'e ihtiyaç var. Bu entity
+/// IngredientAppService.CreateAsync tenant'ın tüm OrganizationUnit'ları için stok kaydı
+/// açtığından IRepository&lt;OrganizationUnit, Guid&gt;'e ihtiyaç var. Bu entity
 /// Identity modülüne ait ve SharedDbContext (restaurant.shared) tarafından ConfigureIdentity()
 /// ile modele dahil ediliyor - Recipe.Tests'teki Product/Inventory DbContext paylaşımıyla aynı
 /// desen: SharedDbContext de aynı SQLite bağlantısına eklenip tabloları oluşturuluyor.
-/// RecipeEntityFrameworkCoreModule/RecipeDbContext ise IngredientAppService.DeleteAsync'in artık
-/// kullandığı IRecipeRepository için gerekli (bkz. REST-77 - malzeme aktif bir reçetede
-/// kullanılıyorsa silinemiyor).
+/// RecipeEntityFrameworkCoreModule/RecipeDbContext ise IngredientAppService.DeleteAsync'in
+/// kullandığı IRecipeRepository için gerekli (malzeme aktif bir reçetede kullanılıyorsa silinemez).
 /// </summary>
 [DependsOn(
     typeof(InventoryApplicationModule),
@@ -77,7 +76,7 @@ public class InventoryTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-259/REST-260 - bu test host'unda tam ABP Feature Management modülü yok (bkz.
+    /// Bu test host'unda tam ABP Feature Management modülü yok (bkz.
     /// FakeFeatureChecker sınıf üstü açıklaması); Inventory/Order feature guard'larını testlerden
     /// kontrol edilebilir kılmak için gerçek IFeatureChecker bu sahte ile değiştirilir.
     /// </summary>
@@ -87,7 +86,7 @@ public class InventoryTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-215 - InventoryManager artık her stok-etkili adımda IBusinessDayGuard'a bakıyor;
+    /// InventoryManager her stok-etkili adımda IBusinessDayGuard'a bakar;
     /// FakeOrderAppService/FakeStockVisibilityGuard ile AYNI gerekçe.
     /// </summary>
     private static void ConfigureFakeBusinessDayGuard(ServiceConfigurationContext context)
@@ -96,7 +95,7 @@ public class InventoryTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-211 - AddAlwaysAllowAuthorization() gercek StockVisibilityGuard'in "izinsiz"
+    /// AddAlwaysAllowAuthorization() gercek StockVisibilityGuard'in "izinsiz"
     /// dalini bu test host'unda tetiklenemez kildigindan, AppService testleri gizleme senaryosunu
     /// bu sahte uzerinden kurar (bkz. FakeStockVisibilityGuard).
     /// </summary>
@@ -106,9 +105,8 @@ public class InventoryTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-208 - StockCountAppService.StartAsync açık adisyon sayısını sorar. bkz. REST-264 -
-    /// artık Order'ın IOrderAppService'i DEĞİL, Shared'ın IOpenOrderCountProvider sözleşmesi
-    /// üzerinden - gerçek OrderApplicationModule'ü (+ kendi DbContext'ini) bu izole modül testine
+    /// StockCountAppService.StartAsync açık adisyon sayısını Shared'ın IOpenOrderCountProvider
+    /// sözleşmesi üzerinden sorar - gerçek OrderApplicationModule'ü (+ kendi DbContext'ini) bu izole modül testine
     /// eklemek yerine hafif bir test double'ı ile değiştiriyoruz (bkz. FakeOpenOrderCountProvider).
     /// </summary>
     private static void ConfigureFakeOpenOrderCountProvider(ServiceConfigurationContext context)
@@ -233,7 +231,7 @@ public class InventoryTestsModule : AbpModule
 
     private void ConfigureDatabaseTransactions(ServiceConfigurationContext context)
     {
-        // Artık aynı SQLite bağlantısını paylaşan iki DbContext var (InventoryDbContext +
+        // Aynı SQLite bağlantısını paylaşan iki DbContext var (InventoryDbContext +
         // SharedDbContext); Recipe.Tests'teki aynı desen: TransactionBehavior=Disabled TEK
         // BAŞINA yeterli değil çünkü WithUnitOfWorkAsync'in kullandığı `new AbpUnitOfWorkOptions()`
         // IsTransactional'ı zaten true isteyebiliyor - AddAlwaysDisableUnitOfWorkTransaction bunu

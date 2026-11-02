@@ -6,23 +6,18 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-322 - kiracının verdiği <b>cutover onayı</b>: hangi şubede, hangi kutu için,
-    /// hangi süre içinde geçiş başlatılabilir.
+    /// Kiracının verdiği <b>cutover onayı</b>: hangi şubede, hangi kutu için, hangi süre içinde
+    /// geçiş başlatılabilir.
     ///
     /// <para>
-    /// Karar (ADR 2026-09-12): <b>host yürütür, kiracı izin verir.</b> Kurulumu yapan ve arızayı
-    /// çözen taraf host; şubenin yazmaya kapanması ve yazma otoritesinin devri ise kiracının
-    /// ticari kararıdır — zararı o öder. Bu kayıt o iznin kendisidir; host <c>prepare</c> ve
-    /// <c>activate</c>'i ancak geçerli bir onayla çalıştırabilir.
+    /// <b>Host yürütür, kiracı izin verir</b> (ADR.md, 2026-09-12): şubenin yazmaya kapanması
+    /// kiracının ticari kararıdır. Host <c>prepare</c> ve <c>activate</c>'i ancak geçerli bir onayla çalıştırır.
     /// </para>
     ///
     /// <para>
-    /// <b><see cref="Restaurant.Shared.Organizations.IMultiOrganizationUnit"/> uygulanmaz</b> ve
-    /// bu bilinçlidir: onayı veren kişi
-    /// şube kapsamında yetkilendirilir, ama onayı TÜKETEN host kullanıcısının şube kapsamı yoktur.
-    /// Şube filtresi uygulansaydı host, kiracının verdiği onayı hiç göremezdi. Şube yetkisi
-    /// yazma anında <c>IOrganizationUnitScopeProvider.IsAccessibleAsync</c> ile ayrıca sorulur —
-    /// aynı gerekçe <c>BranchOperationState</c>'te de geçerli (guard fail-open olmamalı).
+    /// <b><see cref="Restaurant.Shared.Organizations.IMultiOrganizationUnit"/> bilinçli olarak uygulanmaz:</b>
+    /// onayı TÜKETEN host kullanıcısının şube kapsamı yoktur, şube filtresi onayı ondan gizlerdi. Şube
+    /// yetkisi yazma anında <c>IOrganizationUnitScopeProvider.IsAccessibleAsync</c> ile ayrıca sorulur.
     /// </para>
     /// </summary>
     public class BranchBoxCutoverAuthorization : FullAuditedAggregateRoot<Guid>, IMultiTenant
@@ -90,14 +85,24 @@ namespace Restaurant.Sync.Entities
         /// <summary>
         /// Onayı bir pakete bağlar. <b>Aynı onay yeniden bağlanabilir</b> (idempotent değil,
         /// yeniden bağlanabilir): teknik bir sebeple paket yeniden üretildiğinde kiracıyı her
-        /// denemede yeniden onaya çağırmak geçişi imkânsız kılardı (kabul kriteri 7).
+        /// denemede yeniden onaya çağırmak geçişi imkânsız kılardı.
         /// </summary>
         public void BindToPackage(Guid packageId, DateTime now)
         {
-            EnsureUsable(now, requireWithinLifetime: true);
+            EnsureCanStart(now);
 
             BoundPackageId = packageId;
             BoundAt = now;
+        }
+
+        /// <summary>
+        /// Onay yeni bir geçiş başlatmaya yetiyor mu: tüketilmemiş, geri alınmamış ve süresi
+        /// dolmamış. Paket üretimi bunu şubeyi kilitlemeden ÖNCE sorar; süresi dolmuş onayla
+        /// şube hiç kilitlenmez.
+        /// </summary>
+        public void EnsureCanStart(DateTime now)
+        {
+            EnsureUsable(now, requireWithinLifetime: true);
         }
 
         /// <summary>
@@ -122,7 +127,7 @@ namespace Restaurant.Sync.Entities
 
         /// <summary>
         /// Onayı geri alır. <c>prepare</c> başlamadan serbesttir; sonrasında da yeni bir geçiş
-        /// başlatılmasını engeller, ama fiilen kilitli kalmış bir şubenin çıkış yolu REST-321'deki
+        /// başlatılmasını engeller, ama fiilen kilitli kalmış bir şubenin çıkış yolu
         /// <c>abort-cutover</c>'dır — geri alma tek başına kilidi açmaz.
         /// </summary>
         public void Revoke(string reason, DateTime now)
@@ -147,7 +152,7 @@ namespace Restaurant.Sync.Entities
         /// <summary>
         /// Onayın <paramref name="organizationUnitId"/>/<paramref name="branchBoxId"/> ikilisine
         /// ait olduğunu doğrular. Kiracı sınırını EF filtresi korur; bu kontrol <b>şube ve kutu</b>
-        /// sınırını korur (kabul kriteri 3).
+        /// sınırını korur.
         /// </summary>
         public void EnsureBelongsTo(Guid organizationUnitId, Guid branchBoxId)
         {
@@ -181,7 +186,7 @@ namespace Restaurant.Sync.Entities
             }
 
             // Süre yalnız YENİ bir geçiş başlatmayı engeller; pakete bağlanmış onay, süresi dolsa
-            // da tüketilebilir (kabul kriteri 5).
+            // da tüketilebilir.
             if (requireWithinLifetime && now > ExpiresAt)
             {
                 throw new BusinessException(SyncErrorCodes.CutoverAuthorizationExpired)

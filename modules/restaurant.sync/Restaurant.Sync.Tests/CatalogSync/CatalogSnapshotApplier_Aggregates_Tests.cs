@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.CatalogSync;
 
 /// <summary>
-/// bkz. REST-296 dilim 2 - ürün ailesi dışındaki aggregate'lerin uygulanması: menü, kampanya,
+/// Ürün ailesi dışındaki aggregate'lerin uygulanması: menü, kampanya,
 /// modifiye grupları ve masalar.
 ///
 /// Bunların ortak zorluğu owned koleksiyonlar: <c>CampaignProductVariant</c> gibi ilişki

@@ -4,15 +4,11 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-227 - bahşişin DOĞRU ÖLÇÜMÜ ve raporlanması. Payment.Tip üstündeki yorumun vaat
-    /// ettiği Faz 5 raporu budur. Havuz DAĞITIMI (kıdem/pozisyon/saat kuralına göre paylaştırma)
-    /// BİLİNÇLİ olarak KAPSAM DIŞI - işletmeye göre çok değişken, ihtiyaç netleşirse ayrı bir issue
-    /// açılmalı (bkz. Jira "Dağıtım (havuz) — kapsam sınırı").
+    /// Bahşişin ölçümü ve raporlanması (bkz. Payment.Tip). Havuz DAĞITIMI (kıdem/pozisyon/saat
+    /// kuralına göre paylaştırma) bilinçli olarak YOK: işletmeye göre çok değişkendir.
     ///
-    /// "Kişi" burada Payment.ReceivedByUserId'dir (REST-216/217 - ödemeyi/bahşişi TAHSİL EDEN) -
-    /// REST-223'ün Order.CreatorId için işaret ettiği "garson kimliği" belirsizliğine BURADA
-    /// KONU DEĞİL: bahşiş bir SİPARİŞE değil bir ÖDEMEYE bağlıdır, ve ödemeyi kimin aldığı zaten
-    /// doğrudan izlenen bir alandır.
+    /// "Kişi" Payment.ReceivedByUserId'dir (ödemeyi/bahşişi TAHSİL EDEN). Garson performans
+    /// raporundaki "garson kimliği" belirsizliği burada yoktur: bahşiş bir ÖDEMEYE bağlıdır.
     /// </summary>
     public class TipReportDto
     {
@@ -28,10 +24,8 @@ namespace Restaurant.Order.Dtos
         public List<StaffTipItemDto> ByStaff { get; set; } = new();
 
         /// <summary>
-        /// Saat dilimi (0-23) bazında - bkz. Jira "vardiya/saat bazında dağılım". Bu sistemde ayrı
-        /// bir Vardiya (Shift) kavramı MODELLENMEDİĞİNDEN (CashSession kişisel bir kasiyer oturumu,
-        /// bir "vardiyayı" temsil etmez) saat dilimi bu eksenin YERİNE geçer - REST-226'daki AYNI
-        /// tasarım kararı.
+        /// Saat dilimi (0-23) bazında. Vardiya (Shift) kavramı modellenmediği için (CashSession kişisel
+        /// bir kasiyer oturumudur) saat dilimi bu eksenin YERİNE geçer.
         /// </summary>
         public List<HourlyTipItemDto> ByHour { get; set; } = new();
 
@@ -58,7 +52,7 @@ namespace Restaurant.Order.Dtos
 
     public class StaffTipItemDto
     {
-        /// <summary>bkz. Payment.ReceivedByUserId - null, REST-217 ÖNCESİ (kasiyeri bilinmeyen) geçmiş ödemeler için "Bilinmiyor" anlamına gelir, sahte bir kullanıcıya atanmaz.</summary>
+        /// <summary>bkz. Payment.ReceivedByUserId - null, kasiyeri kaydedilmemiş eski ödemeler için "Bilinmiyor" anlamına gelir, sahte bir kullanıcıya atanmaz.</summary>
         public Guid? StaffUserId { get; set; }
 
         public decimal TipAmount { get; set; }
@@ -74,7 +68,7 @@ namespace Restaurant.Order.Dtos
         public decimal TipAmount { get; set; }
     }
 
-    /// <summary>bkz. GetCashSessionReportInput (REST-220) İLE AYNI iş günü aralığı deseni.</summary>
+    /// <summary>bkz. GetCashSessionReportInput İLE AYNI iş günü aralığı deseni.</summary>
     public class GetTipReportInput
     {
         public Guid? OrganizationUnitId { get; set; }

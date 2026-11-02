@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kutunun kalıcı kimliğinin test ikizi.
+/// Kutunun kalıcı kimliğinin test ikizi.
 ///
 /// <para>
 /// Test host'unda gerçek depo <c>UnprovisionedIdentityStore</c>'dur ve her zaman <c>null</c>

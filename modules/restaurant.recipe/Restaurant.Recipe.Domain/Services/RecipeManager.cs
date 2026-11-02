@@ -69,8 +69,8 @@ namespace Restaurant.Recipes.Services
 
         /// <summary>
         /// Tek bir malzeme kalemi için maliyet hesabı - CalculateRecipeCost'un Items döngüsünden
-        /// AYRIŞTIRILDI (bkz. REST-174) çünkü stoklanan alt reçeteler (referans verilen reçetenin
-        /// OutputIngredientDefinitionId'si dolu - bkz. REST-202) maliyet açısından normal bir
+        /// AYRIDIR, çünkü stoklanan alt reçeteler (referans verilen reçetenin
+        /// OutputIngredientDefinitionId'si dolu) maliyet açısından normal bir
         /// RecipeItem ile YAPISAL OLARAK AYNIDIR (bir IngredientDefinition + miktar + birim) -
         /// RecipeAppService bu metodu hem Items hem stoklanan alt reçete satırları için tekrar kullanır.
         /// </summary>

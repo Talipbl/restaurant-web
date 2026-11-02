@@ -23,22 +23,23 @@ uses (`prompts/…`) — workflows never copy prompt text, so there is exactly o
 - **Role:** who executes the step (see `docs/roles/`). In strict mode, role = separate session.
 - **Evidence:** what must exist before the step counts as done.
 
-## Modes
+## Mode
 
-Set at bootstrap, recorded in `AGENTS.md`:
+This project runs in **lite** (`AGENTS.md`): `/new-feature` runs the segments itself, in one
+session with no subagents, and asks at two gates — spec + plan approval (it also starts the build)
+and ship approval (it authorizes the single commit). The same session verifies, from real command
+output; an independent review runs only on `/review` (`docs/decisions/0017`). Strict mode (one role
+per session) is not used here; its rules live in the ANEW template.
 
-- **lite** — Spec → **[GATE: light]** → Plan → **[GATE: human]** → Build → Independent Review →
-  Verify (`/new-feature` also asks at triage and ship).
-  For solo developers and low-risk work. Independent review is still non-negotiable — it's cheap
-  (a subagent or second window) and catches what the producer can't.
-- **strict** — Intent → Clarify → Spec → **[GATE]** → Plan → **[GATE]** → Build → Independent
-  Review → **[GATE: triage]** → Verify → **[GATE: ship]**. For teams and critical systems.
-
-**Segments and the chainer** (`segments.md`). Each stage is a *segment* — ANALYZE, PLAN, BUILD,
-REVIEW, VERIFY — canonical, entry-checked, and always ending at a handoff. Adapters expose them
-as `/analyze`, `/plan`, … `/new-feature` is a *chainer*. The rule everywhere:
 **Segments always stop; /new-feature flows only as far as the mode allows.**
-Lite lives with `/new-feature` (it chains the segments and asks at each gate); strict lives with
-the segment commands (`/new-feature` refuses and redirects to them, one role per session).
+
+## Skills used inside the workflows
+
+| Step | Skill | When |
+|---|---|---|
+| Incident, ASSESS → POSTMORTEM | `engineering:incident-response` | `incident.md` step 1 and the postmortem |
+| Ship, before the PR | `engineering:deploy-checklist` | the change has an EF migration or a box update |
+| Code search in any segment | `codebase-memory` (MCP) | before Grep/Glob over C# code |
+| Jira fields, comments, transitions | Atlassian Rovo (MCP) | only the fields the step needs |
 
 If things go wrong at any step, don't improvise: `prompts/recovery/README.md` has the ramp.

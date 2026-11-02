@@ -19,7 +19,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - kutunun LAN sertifikası ucu ve bulut verme turu. Otorite sahte ama
+/// Kutunun LAN sertifikası ucu ve bulut verme turu. Otorite sahte ama
 /// sertifika GERÇEK (sahte CA imzalı): anahtar eşleştirme ve zincir çözme gerçekten çalışır.
 /// </summary>
 public class BranchBoxCertificateAgent_Tests : DevicesIntegrationTestBase
@@ -342,7 +342,7 @@ public class BranchBoxCertificateAgent_Tests : DevicesIntegrationTestBase
         _settingManager.SetForTenantAsync(tenantId, DevicesSettings.CertificatesEnabled, "true");
 
     /* ----------------------------------------
-     * Okuma uçları (bkz. REST-331 Faz 5/6)
+     * Okuma uçları
      * ---------------------------------------- */
 
     /// <summary>

@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Stok transferi geçmişini ve REST-329 operasyonel create/send/receive/cancel akışlarını
+    /// Stok transferi geçmişini ve kutudaki operasyonel create/send/receive/cancel akışlarını
     /// yayınlar. Yazmalar aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

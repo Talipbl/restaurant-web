@@ -9,12 +9,18 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Tests.ConfigurationSync;
 
 /// <summary>
-/// bkz. REST-326 - bulut ucunun test ikizi. Gerçeği HTTP ister; burada ölçmek istediğimiz şey
+/// Bulut ucunun test ikizi. Gerçeği HTTP ister; burada ölçmek istediğimiz şey
 /// taşıma değil, kutunun gelen snapshot'a nasıl davrandığı.
 /// </summary>
 public sealed class FakeConfigurationSyncClient : IConfigurationSyncClient
 {
     private readonly Queue<ConfigurationSnapshotDto> _responses = new();
+
+    /// <summary>Doluysa istekler kuyruk yerine bu istemciye (ör. gerçek bulut servisine) yönlenir.</summary>
+    public IConfigurationSyncClient? Delegate { get; private set; }
+
+    /// <summary>Yöntem olarak yazıldı: genel setter'lı özelliği konteyner enjekte eder ve kayıtlı ikiz kendi kendine bağlanıp taşar.</summary>
+    public void ForwardTo(IConfigurationSyncClient? client) => Delegate = client;
 
     public int FetchCount { get; private set; }
 
@@ -26,6 +32,7 @@ public sealed class FakeConfigurationSyncClient : IConfigurationSyncClient
     public void Reset()
     {
         _responses.Clear();
+        Delegate = null;
         FetchCount = 0;
         LastKnownHash = null;
         FailNextFetch = false;
@@ -69,6 +76,11 @@ public sealed class FakeConfigurationSyncClient : IConfigurationSyncClient
         {
             FailNextFetch = false;
             throw new TimeoutException("Bulut erişilemez taklidi.");
+        }
+
+        if (Delegate != null)
+        {
+            return Delegate.FetchAsync(knownHash, cancellationToken);
         }
 
         if (_responses.Count > 0)

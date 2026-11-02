@@ -57,7 +57,7 @@ public class Order_Ownership_Tests
         order.AcquireOwnership(owner, DateTime.UtcNow, expectedVersion: 0);
         var context = new WriteAuthorityContext();
 
-        // bkz. REST-319 - guard artık şube geçiş kilidini de soruyor. Bu test sahiplik/fencing
+        // Guard şube geçiş kilidini de sorar. Bu test sahiplik/fencing
         // davranışını izole ölçtüğü için kilitsiz bir şube taklit ediliyor; kilidin kendisi
         // Shared.Tests/BranchCutoverLock_Tests'te sınanır.
         var guard = new OrderWriteAuthorityGuard(context, new UnlockedBranchOperationGuard());
@@ -96,7 +96,7 @@ public class Order_Ownership_Tests
         new(Guid.NewGuid(), Guid.NewGuid(), "00001-20260904-0001");
 
     /// <summary>
-    /// bkz. REST-319 - hiçbir şubesi kilitli olmayan bir dünya. Sahiplik testleri geçiş
+    /// Hiçbir şubesi kilitli olmayan bir dünya. Sahiplik testleri geçiş
     /// kilidinden bağımsız çalışmalı; kilidin davranışı Shared tarafında sınanır.
     /// </summary>
     private sealed class UnlockedBranchOperationGuard : IBranchOperationGuard

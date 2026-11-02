@@ -18,7 +18,7 @@ public class WebPermissionDefinitionProvider : PermissionDefinitionProvider
             L("Permission:TenantQuotas"),
             MultiTenancySides.Host);
 
-        // bkz. REST-268 - TenantQuotas İLE AYNI gerekçe/desen.
+        // TenantQuotas İLE AYNI gerekçe/desen.
         myGroup.AddPermission(
             WebPermissions.Tenants.ManageInvite,
             L("Permission:Tenants.ManageInvite"),

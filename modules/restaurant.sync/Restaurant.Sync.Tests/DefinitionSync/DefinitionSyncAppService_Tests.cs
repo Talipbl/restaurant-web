@@ -19,7 +19,7 @@ using Xunit;
 
 namespace Restaurant.Sync.Tests.DefinitionSync;
 
-/// <summary>REST-327 bulut tanım aynasının kimlik, kapsam ve idempotentlik sözleşmesi.</summary>
+/// <summary>Bulut tanım aynasının kimlik, kapsam ve idempotentlik sözleşmesi.</summary>
 public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
 {
     private readonly IDefinitionSyncAppService _sync;
@@ -87,6 +87,10 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
             Guid.NewGuid(), "Un", "REST327-UN", UnitOfMeasure.Kilogram);
         definition.AddUnitConversion(UnitOfMeasure.Gram, isForRecipe: true);
         definition.SetAllergenInfo(AllergenType.Gluten, 3m, 1m, 0m, 2m);
+        // Alan tanım kanalıyla kutuya aynalanır (korumayı bulut çalıştırır; kutunun kopyası
+        // bulutla aynı kalmalı).
+        var consumptionChangedAt = new DateTime(2026, 10, 6, 12, 30, 0);
+        definition.MarkConsumptionChanged(consumptionChangedAt);
 
         var applicable = new Recipe(
             Guid.NewGuid(), null, name: "Şube reçetesi",
@@ -119,6 +123,8 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
         var ingredientRow = RowsOf<IngredientDefinition>(ingredients).Single(x => IdOf(x) == definition.Id);
         ingredientRow.Values[nameof(IngredientDefinition.AllergenTags)].GetInt64()
             .ShouldBe((long)AllergenType.Gluten);
+        ingredientRow.Values[nameof(IngredientDefinition.ConsumptionChangedAt)].GetDateTime()
+            .ShouldBe(consumptionChangedAt);
         var conversionRow = ingredientRow.Owned[nameof(IngredientDefinition.UnitConversions)].Single();
         ingredientRow.Owned[nameof(IngredientDefinition.BaseUnit)].Single()
             .Values[nameof(UnitOfMeasure.Code)].GetString().ShouldBe("kg");
@@ -133,6 +139,203 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
         recipeRow.Owned[nameof(Recipe.OrganizationUnits)].Select(x =>
                 x.Values[nameof(RecipeOrganizationUnit.OrganizationUnitId)].GetGuid())
             .ShouldBe(new[] { branchId });
+    }
+
+    /// <summary>
+    /// Kanal kiracının bütün tedarikçilerini (silinmiş dâhil) ve yalnız kutunun şubesinin
+    /// gönderilmiş siparişlerini taşır. Komşu şubenin siparişi içerikte bulunmaz (izolasyon).
+    /// </summary>
+    [Fact]
+    public async Task Snapshot_Should_Carry_All_Suppliers_And_Only_Own_Sent_Purchase_Orders()
+    {
+        var branchId = Guid.NewGuid();
+        var otherBranchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        await EnableChannelAsync();
+
+        var definition = new IngredientDefinition(
+            Guid.NewGuid(), "Domates", "REST344-DOMATES", UnitOfMeasure.Kilogram);
+        var supplier = new Supplier(Guid.NewGuid(), "Kullanılmayan tedarikçi", "1234500001", "REST344-S1");
+        var deletedSupplier = new Supplier(Guid.NewGuid(), "Silinen tedarikçi", "1234500002", "REST344-S2");
+        var price = new SupplierIngredient(
+            Guid.NewGuid(), supplier.Id, definition.Id, 12m, 1m, "TRY", "kg", new DateTime(2026, 1, 1));
+
+        var ownSent = SentOrder(branchId, supplier.Id, definition.Id, "REST344-OWN-SENT");
+        var ownDraft = new PurchaseOrder(Guid.NewGuid(), branchId, supplier.Id, "REST344-OWN-DRAFT", DateTime.UtcNow, "TRY");
+        var foreignSent = SentOrder(otherBranchId, supplier.Id, definition.Id, "REST344-FOREIGN-SENT");
+
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>()
+                .InsertAsync(definition, autoSave: true));
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var suppliers = GetRequiredService<IRepository<Supplier, Guid>>();
+            await suppliers.InsertAsync(supplier, autoSave: true);
+            await suppliers.InsertAsync(deletedSupplier, autoSave: true);
+            await GetRequiredService<IRepository<SupplierIngredient, Guid>>().InsertAsync(price, autoSave: true);
+        });
+        // Satınalma siparişi, transfer ve mal kabul kutudan olay olarak akar; buluttaki hazırlık olay yazmaz.
+        using (AsCloudWrite())
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await GetRequiredService<IRepository<Supplier, Guid>>().DeleteAsync(deletedSupplier.Id, autoSave: true);
+            var orders = GetRequiredService<IRepository<PurchaseOrder, Guid>>();
+            await orders.InsertAsync(ownSent, autoSave: true);
+            await orders.InsertAsync(ownDraft, autoSave: true);
+            await orders.InsertAsync(foreignSent, autoSave: true);
+        });
+
+        var result = await _sync.GetDefinitionsAsync(Request(boxId, credential));
+        var snapshot = DefinitionSnapshotSerializer.Deserialize(result.Content);
+
+        var suppliersSection = Section(snapshot, DefinitionSyncConsts.SuppliersSection);
+        var supplierRows = RowsOf<Supplier>(suppliersSection);
+        supplierRows.Select(IdOf).ShouldContain(supplier.Id);
+        supplierRows.Single(x => IdOf(x) == deletedSupplier.Id)
+            .Values[nameof(Supplier.IsDeleted)].GetBoolean().ShouldBeTrue();
+        RowsOf<SupplierIngredient>(suppliersSection).Select(IdOf).ShouldContain(price.Id);
+
+        var orderRows = RowsOf<PurchaseOrder>(Section(snapshot, DefinitionSyncConsts.PurchaseOrdersSection));
+        orderRows.Select(IdOf).ShouldBe(new[] { ownSent.Id });
+        orderRows.Single().Owned[nameof(PurchaseOrder.Lines)].Count.ShouldBe(2);
+    }
+
+    private static PurchaseOrder SentOrder(Guid branchId, Guid supplierId, Guid definitionId, string number)
+    {
+        var order = new PurchaseOrder(Guid.NewGuid(), branchId, supplierId, number, DateTime.UtcNow, "TRY");
+        order.AddLine(definitionId, 5m, "kg", 10m, 1m);
+        order.AddLine(definitionId, 3m, "kg", 20m, 1m);
+        order.SubmitForApproval();
+        order.Approve(Guid.NewGuid(), DateTime.UtcNow);
+        order.MarkAsSent();
+        return order;
+    }
+
+    /* Transfer bölümü: gönderilmiş transferin hepsi, kapanmış transferin kapanışından sonraki 30 günü. */
+
+    [Fact]
+    public async Task Should_Include_Transfer_Cancelled_29_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(branchId, Guid.NewGuid(), t => t.Cancel(Now.AddDays(-29)), send: true);
+
+        (await TransferIdsAsync(request)).ShouldContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Cancelled_31_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(branchId, Guid.NewGuid(), t => t.Cancel(Now.AddDays(-31)), send: true);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Received_31_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), branchId,
+            t => t.Receive(Guid.NewGuid(), Now.AddDays(-31), t.Lines.ToDictionary(x => x.Id, x => x.SentQuantity)), send: true);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Include_Sent_Transfer_Created_60_Days_Ago()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), branchId, _ => { }, send: true, createdAt: Now.AddDays(-60));
+
+        (await TransferIdsAsync(request)).ShouldContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Draft_Transfer()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(branchId, Guid.NewGuid(), _ => { }, send: false);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Of_Other_Branches()
+    {
+        var (_, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), Guid.NewGuid(), _ => { }, send: true);
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    [Fact]
+    public async Task Should_Exclude_Transfer_Of_Other_Tenant()
+    {
+        var (branchId, request) = await ArrangeTransferChannelAsync();
+        var transfer = await InsertTransferAsync(Guid.NewGuid(), branchId, _ => { }, send: true, tenantId: Guid.NewGuid());
+
+        (await TransferIdsAsync(request)).ShouldNotContain(transfer.Id);
+    }
+
+    private DateTime Now => GetRequiredService<Volo.Abp.Timing.IClock>().Now;
+
+    private async Task<(Guid BranchId, DefinitionSyncRequestDto Request)> ArrangeTransferChannelAsync()
+    {
+        var branchId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        await EnableChannelAsync();
+        return (branchId, Request(boxId, credential));
+    }
+
+    /// <summary>Bulutta duran tek satırlı transfer.</summary>
+    private async Task<StockTransfer> InsertTransferAsync(Guid source, Guid destination, Action<StockTransfer> close,
+        bool send, DateTime? createdAt = null, Guid? tenantId = null)
+    {
+        var code = Guid.NewGuid().ToString("N")[..8];
+        using var tenant = GetRequiredService<Volo.Abp.MultiTenancy.ICurrentTenant>().Change(tenantId);
+        var definition = new IngredientDefinition(Guid.NewGuid(), $"Transfer {code}", $"TRF-{code}", UnitOfMeasure.Kilogram);
+        var transfer = new StockTransfer(Guid.NewGuid(), source, destination, $"TR-{code}");
+
+        await WithUnitOfWorkAsync(async () =>
+            await GetRequiredService<IRepository<IngredientDefinition, Guid>>().InsertAsync(definition, autoSave: true));
+
+        transfer.AddLines(new[] { (definition.Id, 3m, "kg") });
+        if (send)
+        {
+            transfer.Send(Guid.NewGuid(), Now, transfer.Lines.ToDictionary(x => x.IngredientDefinitionId, _ => 2m));
+        }
+
+        // Satır kimliği kaydedilince oluşur; teslim satır kimliğiyle yapıldığı için kapanış kayıttan sonradır.
+        using (AsCloudWrite())
+        {
+            await WithUnitOfWorkAsync(async () =>
+                await GetRequiredService<IRepository<StockTransfer, Guid>>().InsertAsync(transfer, autoSave: true));
+            await WithUnitOfWorkAsync(async () =>
+            {
+                var repository = GetRequiredService<IRepository<StockTransfer, Guid>>();
+                var stored = await repository.GetAsync(transfer.Id);
+                close(stored);
+                if (createdAt.HasValue)
+                {
+                    Volo.Abp.ObjectHelper.TrySetProperty(stored, x => x.CreationTime, () => createdAt.Value);
+                }
+
+                await repository.UpdateAsync(stored, autoSave: true);
+            });
+        }
+
+        return transfer;
+    }
+
+    private async Task<Guid[]> TransferIdsAsync(DefinitionSyncRequestDto request)
+    {
+        var result = await _sync.GetDefinitionsAsync(request);
+        var section = Section(DefinitionSnapshotSerializer.Deserialize(result.Content), DefinitionSyncConsts.StockTransfersSection);
+        var content = JsonSerializer.Deserialize<BootstrapSectionContent>(section.Content, BootstrapJson.Options)!;
+
+        return content.Entities.TryGetValue(typeof(StockTransfer).FullName!, out var rows)
+            ? rows.Select(IdOf).ToArray()
+            : Array.Empty<Guid>();
     }
 
     [Fact]
@@ -175,6 +378,7 @@ public class DefinitionSyncAppService_Tests : SyncIntegrationTestBase
             var box = await _boxManager.CreateAsync(organizationUnitId, $"Kutu {organizationUnitId:N}");
             var token = await _boxManager.IssueEnrollmentTokenAsync(box.Id);
             var (enrolled, credential) = await _boxManager.EnrollAsync(box.Id, token);
+            await ActivateBoxForTestAsync(box.Id);
             result = (enrolled.Id, credential);
         });
         return result;

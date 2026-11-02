@@ -34,7 +34,9 @@ public class InventoryBranchCommandRegistry : ISingletonDependency
             [InventoryBranchCommandNames.CreateStockTransfer] = Entry.For<IStockTransferAppService>(nameof(IStockTransferAppService.CreateAsync)),
             [InventoryBranchCommandNames.SendStockTransfer] = Entry.For<IStockTransferAppService>(nameof(IStockTransferAppService.SendAsync)),
             [InventoryBranchCommandNames.ReceiveStockTransfer] = Entry.For<IStockTransferAppService>(nameof(IStockTransferAppService.ReceiveAsync)),
-            [InventoryBranchCommandNames.CancelStockTransfer] = Entry.For<IStockTransferAppService>(nameof(IStockTransferAppService.CancelAsync))
+            [InventoryBranchCommandNames.CancelStockTransfer] = Entry.For<IStockTransferAppService>(nameof(IStockTransferAppService.CancelAsync)),
+            [InventoryBranchCommandNames.ClosePurchaseOrder] = Entry.For<IPurchaseOrderAppService>(nameof(IPurchaseOrderAppService.CloseAsync)),
+            [InventoryBranchCommandNames.CancelPurchaseOrder] = Entry.For<IPurchaseOrderAppService>(nameof(IPurchaseOrderAppService.CancelAsync))
         };
     }
 

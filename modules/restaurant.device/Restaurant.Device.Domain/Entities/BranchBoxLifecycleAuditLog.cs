@@ -6,20 +6,17 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-321 - şubenin yazma otoritesini değiştiren (ya da değiştirmeye çalışan)
-    /// operasyonların denetim izi.
+    /// Şubenin yazma otoritesini değiştiren (ya da değiştirmeye çalışan) operasyonların denetim izi.
     ///
     /// <para>
-    /// <b>Neden ABP'nin istek denetim kaydı yetmiyor:</b> REST-319'da reddedilen aktivasyonun izi
-    /// oraya bırakılmıştı, ama orası isteği kaydeder — hangi ŞUBENİN sahipliğinin neden
-    /// değişmediğini iş anlamıyla sorgulanabilir kılmaz. "Bu şubede ne oldu" sorusu şube ve kutu
-    /// kırılımında cevaplanabilmeli.
+    /// <b>Neden ABP'nin istek denetim kaydı yetmiyor:</b> o, isteği kaydeder; hangi ŞUBENİN
+    /// sahipliğinin neden değişmediğini şube ve kutu kırılımında sorgulanabilir kılmaz.
     /// </para>
     ///
     /// <para>
     /// <b>Kayıt kendi iş biriminde yazılır</b> (bkz. <c>BranchBoxLifecycleAuditor</c>): reddedilen
-    /// deneme tanımı gereği istisna atar ve çağıranın iş birimine yazılan satır geri alınırdı —
-    /// iz yalnız BAŞARILI işlemleri gösterirdi (bkz. CLAUDE.md → UoW geri alması sayaç/audit yutar).
+    /// deneme istisna atar ve çağıranın iş birimine yazılan satır geri alınırdı (<c>docs/pitfalls.md</c>
+    /// → "İş birimi, transaction ve arka plan işleri").
     /// </para>
     ///
     /// <para>
@@ -54,7 +51,7 @@ namespace Restaurant.Devices.Entities
         public string? Reason { get; private set; }
 
         /// <summary>
-        /// bkz. REST-322 - eylemi HANGİ TARAFIN yaptığı: host mu, kiracı mı.
+        /// Eylemi HANGİ TARAFIN yaptığı: host mu, kiracı mı.
         ///
         /// <para>
         /// <c>CreatorId</c>'den çıkarılamaz: host ve kiracı kullanıcıları aynı kullanıcı
@@ -65,16 +62,21 @@ namespace Restaurant.Devices.Entities
         /// </summary>
         public BranchBoxActorSide ActorSide { get; private set; }
 
-        /// <summary>bkz. REST-322 - eylemin dayandığı kiracı onayı; onaysız yollarda null.</summary>
+        /// <summary>Eylemin dayandığı kiracı onayı; onaysız yollarda null.</summary>
         public Guid? CutoverAuthorizationId { get; private set; }
 
-        /// <summary>bkz. REST-322 - eylemin dayandığı başlangıç paketi; ilgisiz yollarda null.</summary>
+        /// <summary>Eylemin dayandığı başlangıç paketi; ilgisiz yollarda null.</summary>
         public Guid? BootstrapPackageId { get; private set; }
 
         protected BranchBoxLifecycleAuditLog()
         {
         }
 
+        /// <param name="creatorId">
+        /// Yalnız kendiliğinden aktivasyonda verilir: eylemi makine yapar ama kaydın kişisi geçişi
+        /// başlatan host kullanıcısıdır (<see cref="ActorSide"/> = <c>Machine</c>). Dolu
+        /// <c>CreatorId</c>'yi ABP ezmez; boşsa oturumdaki kullanıcıdan doldurur.
+        /// </param>
         public BranchBoxLifecycleAuditLog(
             Guid id,
             Guid? tenantId,
@@ -86,8 +88,10 @@ namespace Restaurant.Devices.Entities
             string? reason,
             BranchBoxActorSide actorSide = BranchBoxActorSide.Tenant,
             Guid? cutoverAuthorizationId = null,
-            Guid? bootstrapPackageId = null) : base(id)
+            Guid? bootstrapPackageId = null,
+            Guid? creatorId = null) : base(id)
         {
+            CreatorId = creatorId;
             TenantId = tenantId;
             OrganizationUnitId = organizationUnitId;
             BranchBoxId = branchBoxId;

@@ -103,7 +103,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = ProcurementPermissions.GoodsReceipts.Create)]
-        [SyncCommand("CreateGoodsReceipt", "GoodsReceipt", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<GoodsReceiptDto> CreateAsync(CreateGoodsReceiptDto input)
         {
             if (input.Lines.Count == 0)
@@ -118,7 +118,7 @@ namespace Restaurant.Inventory.Services
 
             var purchaseOrder = await _purchaseOrderRepository.GetAsync(input.PurchaseOrderId);
 
-            // bkz. REST-321 - mal kabul şubeye yazılan bir BELGEdir. Stok hareketi guard'ı
+            // Mal kabul şubeye yazılan bir BELGEdir. Stok hareketi guard'ı
             // InventoryManager'da zaten var, ama belge başlığı ve satın alma siparişinin
             // güncellenmesi ondan önce oluyor; guard'ı burada, yazmadan ÖNCE soruyoruz.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(purchaseOrder.OrganizationUnitId);
@@ -149,7 +149,7 @@ namespace Restaurant.Inventory.Services
             var threshold = await SettingProvider.GetAsync<decimal>(InventorySettings.PriceDeviationWarningThreshold);
 
             var goodsReceipt = new GoodsReceipt(
-                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
+                BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 purchaseOrder.Id,
                 purchaseOrder.OrganizationUnitId,
                 input.ReceiptDate,

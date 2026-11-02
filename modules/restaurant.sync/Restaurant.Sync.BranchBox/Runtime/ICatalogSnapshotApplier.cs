@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - snapshot'ı kutunun veritabanına uygulayan sözleşme. Commit ETMEZ;
+    /// Snapshot'ı kutunun veritabanına uygulayan sözleşme. Commit ETMEZ;
     /// atomiklik çağıranın açtığı iş biriminde sağlanır.
     /// </summary>
     public interface ICatalogSnapshotApplier

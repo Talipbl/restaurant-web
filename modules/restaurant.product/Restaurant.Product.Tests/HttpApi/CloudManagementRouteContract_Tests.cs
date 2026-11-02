@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Products.Tests.HttpApi;
 
 /// <summary>
-/// bkz. REST-325 - yönetim uçları şube kutusundan çıkarıldı; bu test onların BULUTTA
+/// Yönetim uçları şube kutusundan çıkarıldı; bu test onların BULUTTA
 /// <b>geriye uyumlu biçimde</b> durduğunu ölçer (ana Story'nin 3. kabul kriteri).
 ///
 /// <para>

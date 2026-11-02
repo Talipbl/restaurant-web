@@ -16,7 +16,7 @@ namespace Restaurant.Devices.Adapters.Simulation
     /// <remarks>
     /// Singleton'dır: bir adaptör örneği bir FİZİKSEL cihazı temsil eder. Transient olsaydı
     /// "ne basıldı" birikimi her çözümlemede sıfırlanır ve simülatörün tek varlık sebebi olan
-    /// çift baskı senaryosu doğrulanamaz hâle gelirdi (bkz. REST-310).
+    /// çift baskı senaryosu doğrulanamaz hâle gelirdi.
     /// </remarks>
     [ExposeServices(typeof(IDeviceAdapter), typeof(IPrinterAdapter))]
     public class SimulatedPrinterAdapter : IPrinterAdapter, ISingletonDependency

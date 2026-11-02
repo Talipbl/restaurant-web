@@ -5,13 +5,13 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - kod yazılmadan da geçerli olan iki kabul kriterini BAĞLAYAN testler.
+/// Kod yazılmadan da geçerli olan iki kabul kriterini BAĞLAYAN testler.
 ///
 /// <para>
-/// Kutu bugün zaten tenant resolver zinciri taşımıyor ve kendi Data Protection anahtarlarını
-/// kullanıyor; yani iki kriter de fiilen karşılanıyordu ama hiçbir test onları tutmuyordu.
-/// Test yoksa garanti de yok: birisi ileride kutuya <c>UseMultiTenancy()</c> eklediğinde ya da
-/// anahtarları bulutla paylaştırdığında hiçbir şey kırılmaz, sızıntı sessizce açılır.
+/// Kutu tenant resolver zinciri taşımaz ve kendi Data Protection anahtarlarını kullanır; iki
+/// kriter bu yüzden ayrı kod gerektirmez. Testler bu durumu sabitler: kutuya
+/// <c>UseMultiTenancy()</c> eklenirse ya da anahtarlar bulutla paylaştırılırsa başka hiçbir şey
+/// kırılmaz, sızıntı sessizce açılır.
 /// </para>
 /// </summary>
 public class BranchBoxTenantAndCookieIsolation_Tests : BranchBoxIntegrationTestBase
@@ -20,8 +20,8 @@ public class BranchBoxTenantAndCookieIsolation_Tests : BranchBoxIntegrationTestB
     private const string ProtectedPath = "/api/shared/business-days/current";
 
     /// <summary>
-    /// <c>?__tenant=</c> kutuda kiracıyı DEĞİŞTİREMEZ. Bulutta bu parametre bir kez sızıntı
-    /// üretmişti (REST-245); kutuda karşılığı hiç oluşmasın diye resolver zinciri yok ve kiracı
+    /// <c>?__tenant=</c> kutuda kiracıyı DEĞİŞTİREMEZ. Bu parametre kiracı sızıntısı üretebilir;
+    /// kutuda karşılığı hiç oluşmasın diye resolver zinciri yok ve kiracı
     /// yapılandırmadan sabitleniyor.
     /// </summary>
     [Fact]
@@ -41,13 +41,10 @@ public class BranchBoxTenantAndCookieIsolation_Tests : BranchBoxIntegrationTestB
 
     /// <summary>
     /// Kutu, kendi vermediği bir çerezi kabul etmez. Bulut çerezi kutuda çözülemez çünkü Data
-    /// Protection anahtarları kutuya özeldir (bkz. REST-317, <c>identity/keys</c>) ve çerez adı
-    /// da ayrıdır.
+    /// Protection anahtarları kutuya özeldir (<c>identity/keys</c>) ve çerez adı da ayrıdır.
     ///
-    /// Test bunu yaklaşık olarak kanıtlıyor: kutunun çerez ADIYLA ama başka bir anahtarla
-    /// üretilmiş (burada: rastgele) bir değer gönderiliyor ve istek kimliksiz sayılıyor.
-    /// Gerçek bir bulut çerezi üretmek ikinci bir host ayağa kaldırmayı gerektirirdi; kritik
-    /// olan davranış aynı: kutunun çözemediği çerez oturum açmaz.
+    /// Test bunu yaklaşık kanıtlar: kutunun çerez ADIYLA ama rastgele bir değer gönderilir ve istek
+    /// kimliksiz sayılır; kutunun çözemediği çerez oturum açmaz.
     ///
     /// Doğrulama KİMLİK üzerinden yapılıyor, yetki üzerinden değil: test host'u
     /// <c>AddAlwaysAllowAuthorization()</c> kullandığı için korumalı bir uca bakmak yanıltıcı

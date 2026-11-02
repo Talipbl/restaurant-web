@@ -50,6 +50,8 @@
     "Permission:TenantProfiles": "Профиль заведения",
     "Permission:TenantProfiles.Manage": "Управление профилем заведения",
     "Permission:TenantProfiles.ViewAll": "Просмотр всех профилей заведений",
+    "Permission:Workspaces": "Рабочие области",
+    "Permission:Workspaces.Management": "Доступ к экранам управления",
     "Shared:TenantProfile:TermsVersionRequired": "Согласие невозможно записать без версии условий.",
     "Shared:TenantProfile:TermsVersionMismatch": "Условия были обновлены. Обновите страницу и примите актуальную версию.",
     "Shared:TenantProfile:TenantRequired": "Профиль заведения доступен только в контексте арендатора.",

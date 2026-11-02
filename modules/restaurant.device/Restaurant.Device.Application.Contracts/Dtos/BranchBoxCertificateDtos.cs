@@ -6,7 +6,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Devices.Dtos
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutunun LAN sertifikası çağrısı. Tek uç: kutu adını öğrenir, çalışan
+    /// Kutunun LAN sertifikası çağrısı. Tek uç: kutu adını öğrenir, çalışan
     /// sertifikasını ve LAN adresini bildirir, gerekiyorsa CSR gönderir ve verilmiş sertifikayı
     /// alır. Özel anahtar hiçbir alanda taşınmaz.
     /// </summary>
@@ -37,7 +37,7 @@ namespace Restaurant.Devices.Dtos
     }
 
     /* ========================================
-     * OKUMA UÇLARI (bkz. REST-331 Faz 5/6)
+     * OKUMA UÇLARI
      * ======================================== */
 
     /// <summary>

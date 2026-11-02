@@ -10,7 +10,7 @@ namespace Restaurant.Products.Repositories
     public interface IProductOrganizationUnitRepository : IRepository<ProductOrganizationUnit, Guid>
     {
         /// <summary>
-        /// bkz. REST-203 - belirtilen şubede satışa açık ürün VARYANTLARINI (sahibi Product'ın
+        /// Belirtilen şubede satışa açık ürün VARYANTLARINI (sahibi Product'ın
         /// filtre alanlarına - kategori/aktiflik/menü/isim - göre süzülmüş) getirir. Şube ID'si
         /// açıkça verildiğinden, ambient/current-OU'ya göre çalışan global IMultiOrganizationUnit
         /// filtresi bu metot içinde bilinçli olarak devre dışı bırakılır (bkz. ProductAvailabilityAppService).

@@ -11,6 +11,7 @@
     "Inventory:UnitConversionNotFound": "Преобразование для единицы '{UnitCode}' не найдено у ингредиента '{IngredientName}'",
     "Inventory:InsufficientStock": "Недостаточно запасов для '{IngredientName}'. Требуется: {Required} {UnitCode}, Доступно: {Available} {UnitCode}",
     "Inventory:BulkInsufficientStock": "Недостаточно запасов для: {Ingredients}",
+    "Inventory:ProductVariantStockLinkMissing": "Товар отмечен как напрямую связанный со складом, но складская позиция не задана. Вариант товара: {ProductVariantId}",
     "Inventory:DuplicateIngredientCode": "Ингредиент с кодом '{Code}' уже существует",
     "Inventory:OrganizationUnitNotFound": "Один или несколько выбранных филиалов не существуют",
     "Inventory:InvalidUnit": "Единица '{UnitCode}' не поддерживается. Поддерживаемые единицы: kg, g, lt, ml, pcs",
@@ -103,8 +104,6 @@
     "WithinDays": "Порог (дней)",
     "Inventory:BatchNumberRequiredWhenExpirationDateSet": "При указании срока годности номер партии обязателен.",
     "Setting:ExpirationWarningDays": "Порог предупреждения о сроке годности (дней)",
-    "Setting:CaptureFrozenConsumptionPlans": "Фиксировать планы расхода для новых строк заказа",
-    "Setting:UseFrozenConsumptionPlans": "Использовать зафиксированные планы расхода для строк заказа",
     "Inventory:OrderLineConsumptionPlanMissing": "Для строки '{OrderLineId}' заказа '{OrderId}' отсутствует план расхода"
   }
 }

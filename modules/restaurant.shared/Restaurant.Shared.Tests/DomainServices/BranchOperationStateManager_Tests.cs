@@ -123,8 +123,8 @@ public class BranchOperationStateManager_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// Enum bugün tek değerli (StockCount); ileride eklenecek sebebi (bakım/geçici kapanış) taklit
-    /// etmek için tanımsız bir değer kullanılıyor - asıl korunan senaryo bu: başka bir akışın
+    /// Enum'ın StockCount dışındaki bir sebebini (ör. bakım/geçici kapanış) taklit etmek için
+    /// tanımsız bir değer kullanılıyor - asıl korunan senaryo bu: başka bir akışın
     /// koyduğu dondurmayı sayım onayı sessizce kaldırmamalı.
     /// </summary>
     [Fact]
@@ -244,7 +244,7 @@ public class BranchOperationStateManager_Tests : SharedIntegrationTestBase
 
             exception.Code.ShouldBe("Shared:BranchOperation:StockFrozen");
 
-            // bkz. REST-209 - "hangi şube, hangi sayım, kim ne zaman başlattı" kabul kriteri
+            // "hangi şube, hangi sayım, kim ne zaman başlattı" kabul kriteri
             exception.Data["FrozenReferenceId"].ShouldBe(referenceId);
             exception.Data["FrozenByUserId"].ShouldBe(frozenByUserId);
             exception.Data["FrozenAt"].ShouldNotBeNull();

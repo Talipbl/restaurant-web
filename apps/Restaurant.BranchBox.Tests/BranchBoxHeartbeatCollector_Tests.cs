@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-320 - kutunun buluta bildirdiği aktarım telemetrisi.
+/// Kutunun buluta bildirdiği aktarım telemetrisi.
 ///
 /// <para>
 /// Test <b>entegrasyon</b> olmak zorunda: doğrulanan asıl şey, heartbeat'in arka plan
@@ -77,8 +77,8 @@ public class BranchBoxHeartbeatCollector_Tests : BranchBoxIntegrationTestBase
     }
 
     /// <summary>
-    /// Başarısız koşunun maskelenmiş kodu buluta gider — bulut bugün kutunun yeniden denerken
-    /// takılıp takılmadığını başka hiçbir kanaldan göremiyor.
+    /// Başarısız koşunun maskelenmiş kodu buluta gider; bulut, kutunun yeniden denerken
+    /// takılıp takılmadığını başka hiçbir kanaldan göremez.
     /// </summary>
     [Fact]
     public async Task Collect_Should_Report_Masked_Failure_Code()
@@ -90,6 +90,18 @@ public class BranchBoxHeartbeatCollector_Tests : BranchBoxIntegrationTestBase
         telemetry.Bootstrap.ShouldNotBeNull();
         telemetry.Bootstrap!.RunStatus.ShouldBe(BranchBoxBootstrapRunStatus.Failed);
         telemetry.Bootstrap.FailureCode.ShouldBe("Sync:Bootstrap:SectionHashMismatch");
+    }
+
+    // Kutu buluta komut göndermez; bulutun okuduğu dört komut alanı yerinde kalır ve sabit gider.
+    [Fact]
+    public async Task Should_Send_Fixed_Values_In_Command_Fields()
+    {
+        var telemetry = await CollectAsync();
+
+        telemetry.PendingSyncCommandCount.ShouldBe(0);
+        telemetry.DeadLetteredSyncCommandCount.ShouldBe(0);
+        telemetry.OldestPendingSyncCommandAgeSeconds.ShouldBeNull();
+        telemetry.LastCommandSyncSuccessAt.ShouldBeNull();
     }
 
     /* ========================================

@@ -21,6 +21,8 @@ public static class InventoryErrorCodes
     public const string InsufficientStock = "Inventory:InsufficientStock";
     public const string BulkInsufficientStock = "Inventory:BulkInsufficientStock";
     public const string IngredientDefinitionNotFound = "Inventory:IngredientDefinitionNotFound";
+    /// <summary>Stoğa doğrudan bağlı varyantın stok kalemi ya da miktarı tanımsız.</summary>
+    public const string ProductVariantStockLinkMissing = "Inventory:ProductVariantStockLinkMissing";
     public const string StockConcurrencyConflict = "Inventory:StockConcurrencyConflict";
     public const string IngredientUsedInActiveRecipe = "Inventory:IngredientUsedInActiveRecipe";
 
@@ -127,6 +129,7 @@ public static class InventoryErrorCodes
      * STOCK BATCH / EXPIRATION TRACKING
      * ======================================== */
     public const string BatchNumberRequiredWhenExpirationDateSet = "Inventory:BatchNumberRequiredWhenExpirationDateSet";
+    public const string BranchStockTransactionScopeMismatch = "Inventory:BranchStockTransactionScopeMismatch";
 
     /* ========================================
      * SUPPLIER RETURN

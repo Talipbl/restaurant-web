@@ -14,8 +14,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - "yapılandırmam ne kadar eski ve hangi sürümdeyim" sorusunun cevabı
-    /// (kabul kriteri 7).
+    /// "yapılandırmam ne kadar eski ve hangi sürümdeyim" sorusunun cevabı.
     ///
     /// <para>
     /// <see cref="CatalogFreshnessProvider"/> ile aynı kalıp; tek farkı UYGULANMIŞ ÖZETİ de
@@ -97,7 +96,7 @@ namespace Restaurant.Sync.Runtime
         Task<ConfigurationFreshnessDto> GetAsync();
     }
 
-    /// <summary>Kutunun yapılandırma sağlığı; kutu durum ucu ve (REST-330 ile) heartbeat gösterir.</summary>
+    /// <summary>Kutunun yapılandırma sağlığı; kutu durum ucu ve heartbeat gösterir.</summary>
     public class ConfigurationFreshnessDto
     {
         public bool HasEverSynced { get; set; }

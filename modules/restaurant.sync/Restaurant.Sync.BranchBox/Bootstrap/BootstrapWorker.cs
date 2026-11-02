@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - başlangıç aktarımını koşturan döngü.
+/// Başlangıç aktarımını koşturan döngü.
 ///
 /// <para>
 /// Döngü provizyonlanmamış kutuda SONLANMAZ, bekler: enrollment aynı süreçte tamamlandığında
@@ -20,7 +20,7 @@ namespace Restaurant.Sync.Bootstrap;
 /// <c>Ready</c> olduktan sonra da durmaz: kutu artık yöneticinin aktivasyonunu bekliyor ve
 /// aktivasyon heartbeat ile öğrenilip kimlik dosyasına yazılıyor. O an geldiğinde tur
 /// <c>NotNeeded</c> döner ve döngü uykuya geçer. Tamamlanmış bir koşuyu yeniden çalıştırmak
-/// yan etkisizdir (kabul kriteri 6).
+/// yan etkisizdir.
 /// </para>
 /// </summary>
 public class BootstrapWorker : BackgroundService

@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.Enums
 {
     /// <summary>
-    /// bkz. REST-281 - kutu içi cihaz komut kuyruğundaki bir işin durumu.
+    /// Kutu içi cihaz komut kuyruğundaki bir işin durumu.
     ///
     /// <see cref="Failed"/> ile <see cref="Unknown"/> ayrı tutulur ve bu ayrım kuyruğun bütün
     /// davranışını belirler: Failed, komutun çalışmadığını BİLDİĞİMİZ durumdur ve güvenle tekrar

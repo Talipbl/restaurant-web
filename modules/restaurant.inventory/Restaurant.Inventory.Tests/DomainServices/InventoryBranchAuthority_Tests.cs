@@ -14,14 +14,12 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-321 - envanterin şube yazma yollarında tek yazar garantisi.
+/// Envanterin şube yazma yollarında tek yazar garantisi.
 ///
 /// <para>
-/// Buradaki asıl bulgu <see cref="Override_Should_Skip_Only_The_Stock_Freeze"/>: REST-209'da
-/// eklenen <c>overrideBranchFreeze</c> bayrağı tek başına ÜÇ kontrolü birden kapatıyordu (stok
-/// dondurma, geçiş kilidi, şubenin sahipliği). Sayım onayı bu bayrakla çağrıldığı için, cutover
-/// sırasında ya da aktif kutulu bir şubede stok hareketi yazabiliyordu — yani guard'sız bir
-/// yazma yolu vardı ve yeşil testlerin arkasında duruyordu.
+/// Kritik test <see cref="Override_Should_Skip_Only_The_Stock_Freeze"/>: <c>overrideBranchFreeze</c>
+/// yalnız stok dondurmayı atlamalı. Geçiş kilidini ve şube sahipliğini de atlasaydı, sayım onayı
+/// cutover sırasında ya da aktif kutulu şubede stok hareketi yazabilirdi.
 /// </para>
 /// </summary>
 public class InventoryBranchAuthority_Tests : InventoryIntegrationTestBase
@@ -92,7 +90,7 @@ public class InventoryBranchAuthority_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// Bayrak stok dondurmayı atlar — bu davranış REST-209'dan beri doğru ve korunuyor — ama
+    /// Bayrak stok dondurmayı atlar ama
     /// geçiş kilidini ve şubenin sahipliğini ATLAMAZ. Sayım onayı şubeyi kendisi dondurduğu için
     /// birinciye ihtiyaç duyar; ikincisine hakkı yoktur.
     /// </summary>

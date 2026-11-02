@@ -11,7 +11,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-331 Faz 2 - kutunun çağırdığı rollout uçları (heartbeat'le aynı önek ve kimlik
+    /// Kutunun çağırdığı rollout uçları (heartbeat'le aynı önek ve kimlik
     /// modeli). Bulut kutuya komut itmez; kutu hedefini çeker, paketi indirir, sonucu bildirir.
     /// </summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]

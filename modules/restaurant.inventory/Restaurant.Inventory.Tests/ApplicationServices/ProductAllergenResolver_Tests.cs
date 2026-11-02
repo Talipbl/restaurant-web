@@ -11,8 +11,8 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-179 - ProductAllergenResolver'ın reçetesiz üründe "bilinmiyor" döndüğünü, Items'tan
-/// doğrudan türetim yaptığını, stoklanan alt reçetede RECURSE ETMEDEN (bkz. REST-174/202) doğrudan
+/// ProductAllergenResolver'ın reçetesiz üründe "bilinmiyor" döndüğünü, Items'tan
+/// doğrudan türetim yaptığını, stoklanan alt reçetede RECURSE ETMEDEN doğrudan
 /// hedef tanımdan okuduğunu ve elle eklenen (ProductOrganizationUnit) alerjenlerin türetilen
 /// "bilinmiyor" durumunda BİLE kaybolmadığını doğrular.
 /// </summary>
@@ -75,7 +75,7 @@ public class ProductAllergenResolver_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-174/202 - stoklanan alt reçete (OutputIngredientDefinitionId dolu) KENDİ tanımından okunur, bileşenlerine RECURSE EDİLMEZ.</summary>
+    /// <summary>Stoklanan alt reçete (OutputIngredientDefinitionId dolu) KENDİ tanımından okunur, bileşenlerine RECURSE EDİLMEZ.</summary>
     [Fact]
     public async Task Should_Read_Stocked_SubRecipe_Directly_Without_Recursing_Into_Components()
     {
@@ -129,7 +129,7 @@ public class ProductAllergenResolver_Tests : InventoryIntegrationTestBase
 
     #region Helpers
 
-    /// <summary>bkz. REST-203 - dönen ProductVariant, resolver'ın/Recipe'nin/ProductOrganizationUnit'in referans aldığı asıl birim.</summary>
+    /// <summary>Dönen ProductVariant, resolver'ın/Recipe'nin/ProductOrganizationUnit'in referans aldığı asıl birim.</summary>
     private async Task<ProductVariant> CreateProductAsync()
     {
         var product = new Product(

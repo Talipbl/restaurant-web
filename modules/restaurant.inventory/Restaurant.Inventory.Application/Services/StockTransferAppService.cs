@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 using Restaurant.Inventory.Dtos.StockTransferDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Permissions;
@@ -110,7 +111,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Create)]
-        [SyncCommand("CreateStockTransfer", "StockTransfer", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<StockTransferDto> CreateAsync(CreateStockTransferDto input)
         {
             if (!_currentOu.Id.HasValue)
@@ -121,7 +122,7 @@ namespace Restaurant.Inventory.Services
 
             var sourceOuId = _currentOu.Id.Value;
 
-            // bkz. REST-321 - transfer belgesi kaynak şubeye yazılır.
+            // Transfer belgesi kaynak şubeye yazılır.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(sourceOuId);
 
             // Hedef şubenin var olduğunu doğrula - yoksa GetAsync EntityNotFoundException fırlatır.
@@ -144,12 +145,10 @@ namespace Restaurant.Inventory.Services
                 }
             }
 
-            var transferNumber = ReplayContext.Operation is { } replay
-                ? replay.SourceResult.GetProperty("transferNumber").GetString()!
-                : await GenerateTransferNumberAsync(sourceOuId);
+            var transferNumber = await GenerateTransferNumberAsync(sourceOuId);
 
             var stockTransfer = new StockTransfer(
-                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
+                BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 sourceOuId, input.DestinationOrganizationUnitId, transferNumber, input.Notes);
             stockTransfer.AddLines(input.Lines.Select(l => (l.IngredientDefinitionId, l.SentQuantity, l.UnitCode)));
 
@@ -159,7 +158,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Send)]
-        [SyncCommand("SendStockTransfer", "StockTransfer")]
+        [BranchOperation]
         public async Task<StockTransferDto> SendAsync(Guid id)
         {
             var stockTransfer = await GetVisibleOrThrowAsync(id);
@@ -168,7 +167,7 @@ namespace Restaurant.Inventory.Services
             // şubenin üzerinde artık hiçbir kontrolü kalmaz (bkz. ReceiveAsync/CancelAsync).
             EnsureCurrentBranchIs(stockTransfer.SourceOrganizationUnitId, InventoryErrorCodes.StockTransferOnlySourceBranchCanSend);
 
-            // bkz. REST-321 - satırsız bir transferde stok hareketi hiç oluşmaz ve guard
+            // Satırsız bir transferde stok hareketi hiç oluşmaz ve guard
             // InventoryManager'a HİÇ uğramazdı; belgenin durumu yine de değişirdi.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(stockTransfer.SourceOrganizationUnitId);
 
@@ -190,7 +189,7 @@ namespace Restaurant.Inventory.Services
                 }
 
                 // Önce tüm satırların stoğu yeterli mi kontrol edilir; yetersizse hiçbir hareket oluşmaz
-                // ve belge Taslak'ta kalır.
+                // ve belge Taslak'ta kalır. Transfer eksi stok ayarına bakmaz, kontrol her zaman yapılır.
                 var availability = await _inventoryManager.CheckStockAvailabilityAsync(requirements);
                 var insufficientIngredientIds = availability.Where(x => !x.Value.IsAvailable).Select(x => x.Key).ToList();
 
@@ -203,7 +202,7 @@ namespace Restaurant.Inventory.Services
                 }
 
                 stockTransfer.Send(CurrentUser.GetId(),
-                    BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock),
+                    BranchCommandExecutionContext.Current?.OccurredAt ?? OperationTime.Get(Clock),
                     unitCostsAtSendByDefinition);
                 await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
 
@@ -235,7 +234,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Receive)]
-        [SyncCommand("ReceiveStockTransfer", "StockTransfer")]
+        [BranchOperation]
         public async Task<StockTransferDto> ReceiveAsync(Guid id, ReceiveStockTransferDto input)
         {
             var stockTransfer = await GetVisibleOrThrowAsync(id);
@@ -247,7 +246,7 @@ namespace Restaurant.Inventory.Services
             var receivedQuantitiesByLineId = input.Lines.ToDictionary(l => l.LineId, l => l.ReceivedQuantity);
 
             stockTransfer.Receive(CurrentUser.GetId(),
-                BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock),
+                BranchCommandExecutionContext.Current?.OccurredAt ?? OperationTime.Get(Clock),
                 receivedQuantitiesByLineId);
 
             await _stockTransferRepository.UpdateAsync(stockTransfer, autoSave: true);
@@ -336,7 +335,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransfers.Cancel)]
-        [SyncCommand("CancelStockTransfer", "StockTransfer")]
+        [BranchOperation]
         public async Task<StockTransferDto> CancelAsync(Guid id)
         {
             var stockTransfer = await GetVisibleOrThrowAsync(id);
@@ -345,43 +344,25 @@ namespace Restaurant.Inventory.Services
             // kaynak şube Taslak durumunda dahi tek taraflı iptal edemez, karar hedefe bırakılır.
             EnsureCurrentBranchIs(stockTransfer.DestinationOrganizationUnitId, InventoryErrorCodes.StockTransferOnlyDestinationBranchCanCancel);
 
-            stockTransfer.Cancel();
+            stockTransfer.Cancel(BranchCommandExecutionContext.Current?.OccurredAt ?? OperationTime.Get(Clock));
 
             await _stockTransferRepository.UpdateAsync(stockTransfer);
 
-            // İptal edilen transferin kaynak şubeden düşülen stoğu geri yüklenir.
-            var restoredDefinitionIds = new List<Guid>();
-
-            foreach (var line in stockTransfer.Lines)
+            // Kaynak şubeden düşülen stoğu kaynak şubenin yazarı geri yükler. Kutu yalnız kendi şubesine yazar;
+            // kutulu kaynağın stoğunu, iptal transferle birlikte o kutuya inince kaynağın kutusu yükler.
+            if (await IsSourceStockWrittenHereAsync(stockTransfer))
             {
-                if (line.ReceivedQuantity is null)
+                var restoredDefinitionIds = await _inventoryManager.RestoreCancelledTransferToSourceAsync(
+                    stockTransfer, L["Note:TransferCancelled", stockTransfer.TransferNumber].Value, overrideBranchFreeze: false);
+
+                // Bu iptaldeki tüm malzeme tanımları tek job'ta yeniden hesaplanır.
+                if (restoredDefinitionIds.Count > 0)
                 {
-                    // Kaynak şube ambient current OU'dan farklı olabilir; aynı nedenle burada da filtre kapatılır.
-                    using (_dataFilter.Disable<IMultiOrganizationUnit>())
+                    await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
                     {
-                        var sourceIngredient = await _inventoryManager.GetOrCreateIngredientAsync(line.IngredientDefinitionId, stockTransfer.SourceOrganizationUnitId);
-
-                        await _inventoryManager.AddStockAsync(
-                            sourceIngredient.Id,
-                            line.SentQuantity,
-                            line.UnitCode,
-                            StockTransactionType.Transfer,
-                            unitCost: line.UnitCostAtSend,
-                            referenceNumber: stockTransfer.TransferNumber,
-                            notes: L["Note:TransferCancelled", stockTransfer.TransferNumber].Value);
-
-                        restoredDefinitionIds.Add(line.IngredientDefinitionId);
-                    }
+                        IngredientDefinitionIds = restoredDefinitionIds
+                    });
                 }
-            }
-
-            // Bu iptaldeki tüm malzeme tanımları tek job'ta yeniden hesaplanır.
-            if (restoredDefinitionIds.Count > 0)
-            {
-                await _backgroundJobManager.EnqueueAsync<RecalculateRecipeCostsJobArgs>(new RecalculateRecipeCostsJobArgs
-                {
-                    IngredientDefinitionIds = restoredDefinitionIds.Distinct().ToList()
-                });
             }
 
             return await BuildDtoAsync(stockTransfer);
@@ -390,6 +371,23 @@ namespace Restaurant.Inventory.Services
         /* ========================================
          * PRIVATE HELPERS
          * ======================================== */
+
+        /// <summary>
+        /// Kaynak şubenin stoğunu bu host mu yazar. Kutu yalnız kendi şubesine yazar; bulut, yazma otoritesi
+        /// kutuda olan şubeye yazmaz. Geçiş kilidi süren şube kutulu sayılmaz: yazım denenir ve koruma reddeder.
+        /// </summary>
+        private async Task<bool> IsSourceStockWrittenHereAsync(StockTransfer stockTransfer)
+        {
+            if (LazyServiceProvider.LazyGetRequiredService<IOptions<InventoryHostOptions>>().Value.IsBranchBox)
+            {
+                return false;
+            }
+
+            var sourceState = await LazyServiceProvider.LazyGetRequiredService<BranchOperationStateManager>()
+                .FindAsync(stockTransfer.SourceOrganizationUnitId);
+
+            return sourceState?.IsAuthorityHeldByBox != true;
+        }
 
         /// <summary>
         /// StockTransfer IMultiOrganizationUnit uygulamadığından (bkz. entity XML doc) GetAsync

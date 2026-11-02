@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-271 - profil kaydının oluşturulması, kiracı izolasyonu ve silinmesi.</summary>
+/// <summary>Profil kaydının oluşturulması, kiracı izolasyonu ve silinmesi.</summary>
 public class TenantProfileManager_Tests : SharedIntegrationTestBase
 {
     private readonly TenantProfileManager _manager;

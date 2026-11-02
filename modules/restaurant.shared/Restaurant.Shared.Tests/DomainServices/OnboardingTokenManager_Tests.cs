@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-267 - davet token'ının üretilmesi, doğrulanması, tüketilmesi ve iptali.</summary>
+/// <summary>Davet token'ının üretilmesi, doğrulanması, tüketilmesi ve iptali.</summary>
 public class OnboardingTokenManager_Tests : SharedIntegrationTestBase
 {
     private readonly OnboardingTokenManager _manager;
@@ -216,7 +216,7 @@ public class OnboardingTokenManager_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// Yeniden davet gönderimi (REST-268) yarım kalmış ilerlemeyi silmemeli: yalnızca token
+    /// Yeniden davet gönderimi yarım kalmış ilerlemeyi silmemeli: yalnızca token
     /// yenilenir, akışın durumu olduğu gibi kalır.
     /// </summary>
     [Fact]

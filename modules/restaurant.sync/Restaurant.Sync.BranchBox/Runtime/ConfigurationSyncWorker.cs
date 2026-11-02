@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - yapılandırma senkronunu periyodik koşturan döngü.
+    /// Yapılandırma senkronunu periyodik koşturan döngü.
     ///
     /// <para>
     /// <see cref="CatalogSyncWorker"/> ile aynı desen; tek farkı "kanal kapalı" durumunun ayrı

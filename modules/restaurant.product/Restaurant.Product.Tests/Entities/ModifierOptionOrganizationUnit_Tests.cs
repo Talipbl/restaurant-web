@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
 
-/// <summary>bkz. REST-183b - bir ModifierOption'ın şubeye özel satış uygunluğu/fiyatı - saf domain testleri.</summary>
+/// <summary>Bir ModifierOption'ın şubeye özel satış uygunluğu/fiyatı - saf domain testleri.</summary>
 public class ModifierOptionOrganizationUnit_Tests
 {
     [Fact]

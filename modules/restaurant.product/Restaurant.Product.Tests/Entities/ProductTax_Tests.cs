@@ -6,7 +6,7 @@ using Xunit;
 namespace Restaurant.Products.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-181 - Product.TaxRate/ProductCategory.TaxRate ikisi de ürün seviyesinde OPSİYONEL bir
+/// Product.TaxRate/ProductCategory.TaxRate ikisi de ürün seviyesinde OPSİYONEL bir
 /// override; sınır değer doğrulaması (0-100) - saf domain testleri, DB gerektirmiyor.
 /// </summary>
 public class ProductTax_Tests

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Inventory.Dtos.ProductionOrderDtos;
 using Restaurant.Inventory.EventHandlers;
+using Restaurant.Inventory.Tests.EventHandlers;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
 using Restaurant.Inventory.Tests.Fakes;
@@ -20,11 +21,11 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// ProductionOrderAppService (bkz. REST-175): fire-brütlenmiş bileşen tüketimi, gerçek maliyetten
+/// ProductionOrderAppService: fire-brütlenmiş bileşen tüketimi, gerçek maliyetten
 /// ağırlıklı ortalama ile güncellenen ara ürün birim maliyeti ve üretim verimi kaybı (teorik -
 /// fiili fark) davranışlarını doğrular. Ayrıca ÇİFT DÜŞÜM regresyon testi: üretilen ara ürün
 /// başka bir reçetede stoklanan alt reçete olarak satıldığında, bileşenlerin İKİNCİ KEZ
-/// düşmediğini kanıtlar (bkz. OrderLineFiredEventHandler_Tests - REST-174).
+/// düşmediğini kanıtlar (bkz. OrderLineFiredEventHandler_Tests).
 /// </summary>
 public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
 {
@@ -71,7 +72,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         return await _definitionRepository.InsertAsync(definition, autoSave: true);
     }
 
-    /// <summary>bkz. REST-201/203: ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
+    /// <summary>ProductConsumptionResolver gerçek bir ProductVariant satırı üzerinden StockMode okuyor.</summary>
     private async Task<Guid> CreateProductAsync()
     {
         var product = new Product(
@@ -105,7 +106,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     /// <summary>portionSize=1, portionUnit="kg" - tek bir bileşenli, stoklanan (üretilebilir) reçete.</summary>
     private async Task<Recipe> CreateProducibleRecipeAsync(Guid componentDefinitionId, decimal quantityPerPortion, Guid outputDefinitionId)
     {
-        // bkz. REST-202: çıktısı ara ürün olan bir reçete aynı anda Product çıktısına sahip OLAMAZ.
+        // Çıktısı ara ürün olan bir reçete aynı anda Product çıktısına sahip OLAMAZ.
         var recipe = new Recipe(Guid.NewGuid(), outputProductVariantId: null, portionSize: 1, portionUnit: "kg");
         recipe.AddItem(componentDefinitionId, quantityPerPortion, "kg");
         recipe.SetOutputIngredientDefinition(outputDefinitionId);
@@ -246,7 +247,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// ÇİFT DÜŞÜM REGRESYONU (REST-174/175): bir ara ürün üretilip stoğa girdikten sonra, onu
+    /// ÇİFT DÜŞÜM: bir ara ürün üretilip stoğa girdikten sonra, onu
     /// stoklanan alt reçete olarak kullanan bir ürün satıldığında yalnızca ara ürünün KENDİ stoğu
     /// düşmeli - üretimde tüketilen bileşenler (domates) satışta İKİNCİ KEZ düşmemeli.
     /// </summary>
@@ -275,10 +276,10 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
             var tomatoAfterProduction = await GetIngredientAsync(tomato.Id);
             tomatoAfterProduction.CurrentStock.ShouldBe(90m); // 100 - 10
 
-            // Pizza reçetesi: sosu STOKLANAN alt reçete olarak kullanır (bkz. REST-174).
+            // Pizza reçetesi: sosu STOKLANAN alt reçete olarak kullanır.
             var pizzaProductId = await CreateProductAsync();
             var pizzaRecipe = new Recipe(Guid.NewGuid(), pizzaProductId, portionSize: 1);
-            // bkz. REST-202: stoklanan/phantom ayrımı artık sauceRecipe'nin KENDİ
+            // Stoklanan/phantom ayrımı sauceRecipe'nin KENDİ
             // OutputIngredientDefinitionId'sinden türetiliyor (CreateProducibleRecipeAsync zaten ayarladı).
             pizzaRecipe.AddSubRecipe(sauceRecipe.Id, quantity: 2m);
             await _recipeRepository.InsertAsync(pizzaRecipe, autoSave: true);
@@ -295,6 +296,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
                 }
             };
 
+            await GetRequiredService<OrderLineAddedEventHandler>().FreezePlansAsync(eventData);
             await _orderLineFiredEventHandler.HandleEventAsync(eventData);
 
             var tomatoAfterSale = await GetIngredientAsync(tomato.Id);
@@ -305,7 +307,7 @@ public class ProductionOrderAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-209 - üretim emri (hem bileşen tüketimi hem çıktı girişi) şube "Sayımda" iken reddedilir.</summary>
+    /// <summary>Üretim emri (hem bileşen tüketimi hem çıktı girişi) şube "Sayımda" iken reddedilir.</summary>
     [Fact]
     public async Task CreateAsync_Should_Reject_When_Branch_Is_Frozen()
     {

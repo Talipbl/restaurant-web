@@ -47,7 +47,7 @@ public class OrganizationUnitContextAppService_Tests : SharedIntegrationTestBase
     public async Task Should_Persist_Current_OrganizationUnit_Setting_When_Accessible_To_User()
     {
         // Not: kurulum (OU oluşturma + kullanıcıyı üye yapma) AYRI bir WithUnitOfWorkAsync'te commit
-        // ediliyor. OrganizationUnitScopeProvider artık erişilebilir OU listesini TAZE bir
+        // ediliyor. OrganizationUnitScopeProvider erişilebilir OU listesini TAZE bir
         // IServiceScopeFactory scope'unda (dolayısıyla ayrı bir DbContext/transaction'da) yüklüyor;
         // aynı (henüz commit edilmemiş) transaction içindeki üyelik değişikliği bu yeni scope'a
         // görünmez olurdu - production'da bu senaryo zaten iki ayrı istek arasında gerçekleşir.
@@ -77,17 +77,11 @@ public class OrganizationUnitContextAppService_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// BİLİNEN, KABUL EDİLEN SINIRLAMA (düzeltilmedi): .NET'in AsyncLocal semantiği gereği, bir
-    /// metodun içinde set edilen AsyncLocal değeri, o metot geri döndükten sonra ÇAĞIRANA (ya da
-    /// çağıranın yaptığı BAŞKA bir SIBLING çağrıya) sızmaz - sadece o çağrının kendi İÇİNDEKİ
-    /// (nested) çağrılara akar. Bu yüzden SetCurrentOrganizationUnitAsync'i çağırıp hemen ardından
-    /// AYNI request içinde GetAsync çağırmak, CurrentOrganizationUnitId'nin hâlâ null görünmesine
-    /// yol açar. Kalıcı/güvenilir garanti (setting'in veritabanına yazılması ve middleware'in
-    /// SONRAKİ istekte bunu doğru okuması) ayrı bir testte doğrulandı ve çalışıyor. Bu davranışı
-    /// "düzeltmek" (ör. OrganizationUnitScopeProvider'daki gibi Singleton+AsyncLocal yerine Scoped
-    /// paylaşımlı state'e dönmek), OrganizationUnitScopeProvider'da bulunup düzeltilen çok daha
-    /// ciddi "EF filtresi bir kullanıcının verisine kilitlenir" hatasını geri getirir. Bu yüzden
-    /// bilinçli olarak düzeltilmedi; test kalıcı olarak Skip ile işaretlendi.
+    /// BİLİNEN, KABUL EDİLEN SINIRLAMA: AsyncLocal değeri metot dönünce ÇAĞIRANA ve sibling çağrılara
+    /// sızmaz, yalnız iç çağrılara akar. Bu yüzden aynı request'te SetCurrentOrganizationUnitAsync'ten
+    /// sonra GetAsync CurrentOrganizationUnitId'yi null görür. Kalıcı garanti (ayarın yazılıp sonraki
+    /// istekte okunması) ayrı bir testte doğrulanır. Scoped paylaşımlı state'e dönmek EF filtresini
+    /// bir kullanıcının şubesine kilitlerdi; bu yüzden test kalıcı olarak Skip ile işaretlidir.
     /// </summary>
     [Fact(Skip = "Bilinen/kabul edilen AsyncLocal sınırlaması - ana yapı bilerek değiştirilmedi, bkz. XML doc.")]
     public async Task Should_Reflect_Current_OrganizationUnit_Immediately_For_A_Subsequent_Call_In_Same_Request()

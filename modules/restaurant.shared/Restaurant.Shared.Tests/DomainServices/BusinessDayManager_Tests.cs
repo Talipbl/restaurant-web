@@ -1,10 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using System.Text.Json;
 using Restaurant.Shared.Entities;
 using Restaurant.Shared.Enums;
 using Restaurant.Shared.Organizations;
-using Restaurant.Shared.Sync;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -46,7 +44,7 @@ public class BusinessDayManager_Tests : SharedIntegrationTestBase
     {
         var ouId = Guid.NewGuid();
         var openedByUserId = Guid.NewGuid();
-        // bkz. REST-215 Problem - varsayılan gün başlangıcı 06:00; 01:30'daki bir açılış bir
+        // Varsayılan gün başlangıcı 06:00; 01:30'daki bir açılış bir
         // önceki takvim gününün iş günü olmalı.
         var now = new DateTime(2026, 8, 23, 1, 30, 0, DateTimeKind.Utc);
 
@@ -56,31 +54,6 @@ public class BusinessDayManager_Tests : SharedIntegrationTestBase
 
             day.BusinessDate.ShouldBe(new DateOnly(2026, 8, 22));
         });
-    }
-
-    [Fact]
-    public async Task Replay_Should_Preserve_Offline_BusinessDate()
-    {
-        var ouId = Guid.NewGuid();
-        var operation = new ReplayOperation(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            new DateTime(2026, 8, 23, 1, 30, 0, DateTimeKind.Utc),
-            JsonSerializer.Deserialize<JsonElement>("{\"businessDate\":\"2026-08-22\"}"));
-
-        using (new ReplayContext().Change(operation))
-        {
-            await WithUnitOfWorkAsync(async () =>
-            {
-                var day = await _manager.OpenDayAsync(
-                    ouId,
-                    Guid.NewGuid(),
-                    new DateTime(2026, 9, 6, 12, 0, 0, DateTimeKind.Utc));
-
-                day.BusinessDate.ShouldBe(new DateOnly(2026, 8, 22));
-                day.Id.ShouldBe(operation.AggregateId);
-            });
-        }
     }
 
     [Fact]
@@ -134,7 +107,7 @@ public class BusinessDayManager_Tests : SharedIntegrationTestBase
             isOpen.ShouldBeFalse();
         });
 
-        // bkz. REST-215 kabul kriteri - önceki gün kapatıldıktan sonra yenisi açılabilmeli.
+        // Önceki gün kapatıldıktan sonra yenisi açılabilmeli.
         await WithUnitOfWorkAsync(async () =>
         {
             var reopened = await _manager.OpenDayAsync(ouId, userId, closedAt.AddHours(4));

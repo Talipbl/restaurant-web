@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Restaurant.Persistence.Migrations
 {
     /// <summary>
-    /// bkz. REST-320 - <c>StockTransaction.Ingredient</c> ilişkisinin ters navigasyonu
+    /// <c>StockTransaction.Ingredient</c> ilişkisinin ters navigasyonu
     /// (<c>Ingredient.StockTransactions</c>) açıkça bağlandı; EF'in convention ile keşfettiği
     /// İKİNCİ ilişki ve onun gölge <c>IngredientId1</c> yabancı anahtarı modelden kalktı.
     ///

@@ -8,7 +8,7 @@ using Volo.Abp.EntityFrameworkCore;
 namespace Restaurant.Sync.EntityFrameworkCore;
 
 /// <summary>
-/// bkz. REST-319 - şema sürümünü EF'in migration geçmişinden okur: en son uygulanmış
+/// Şema sürümünü EF'in migration geçmişinden okur: en son uygulanmış
 /// migration'ın adı.
 ///
 /// <para>

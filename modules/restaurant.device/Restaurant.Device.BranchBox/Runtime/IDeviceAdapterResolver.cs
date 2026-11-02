@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Devices.Runtime
 {
     /// <summary>
-    /// bkz. REST-310 - komutun hedeflediği cihazı, onu sürebilecek adaptöre bağlar.
+    /// Komutun hedeflediği cihazı, onu sürebilecek adaptöre bağlar.
     ///
     /// Eşleme anahtarı <c>(DriverKey, Kind)</c> ikilisidir, tek başına <c>DriverKey</c> değil:
     /// tek bir sürücü birden çok cihaz türünü sürebilir (simülatör tam olarak bunu yapar, üç

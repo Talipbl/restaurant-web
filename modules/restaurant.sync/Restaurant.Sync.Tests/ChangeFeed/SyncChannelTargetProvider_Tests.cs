@@ -14,7 +14,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.ChangeFeed;
 
 /// <summary>
-/// bkz. REST-330 - kanal hedefi bulutun kendi kaydından gelir; kutu hedef bildirmez.
+/// Kanal hedefi bulutun kendi kaydından gelir; kutu hedef bildirmez.
 /// </summary>
 public class SyncChannelTargetProvider_Tests : SyncIntegrationTestBase
 {

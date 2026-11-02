@@ -11,11 +11,11 @@ namespace Restaurant.Recipes.Dtos
         public Guid RecipeId { get; set; }
         public string RecipeName { get; set; }
 
-        /// <summary>bkz. REST-202/203 - reçetenin çıktısı ProductVariant ise dolu.</summary>
+        /// <summary>Reçetenin çıktısı ProductVariant ise dolu.</summary>
         public Guid? OutputProductVariantId { get; set; }
         public string? OutputProductName { get; set; }
 
-        /// <summary>bkz. REST-202 - reçetenin çıktısı stoklanan bir ara ürünse dolu.</summary>
+        /// <summary>Reçetenin çıktısı stoklanan bir ara ürünse dolu.</summary>
         public Guid? OutputIngredientDefinitionId { get; set; }
         public string? OutputIngredientDefinitionName { get; set; }
 

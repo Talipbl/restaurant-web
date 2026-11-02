@@ -78,7 +78,7 @@ namespace Restaurant.Shared.Organizations
             return new PagedResultDto<DayEndReportDto>(totalCount, await Task.WhenAll(reports.Select(MapToDtoAsync)));
         }
 
-        /// <summary>bkz. REST-219 kabul kriteri - yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
+        /// <summary>Yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
         [Authorize(Policy = SharedPermissions.DayEndReports.Regenerate)]
         public async Task<DayEndReportDto> RegenerateAsync(Guid id)
         {
@@ -128,7 +128,7 @@ namespace Restaurant.Shared.Organizations
                     NetRevenueAfterDiscount = report.NetRevenueAfterDiscount,
                     NetRevenueExcludingVat = report.NetRevenueExcludingVat,
                     OrderCount = report.OrderCount,
-                    // bkz. REST-219 - misafir/kuver sayısı bu sistemde takip edilmiyor; sahte bir
+                    // Misafir/kuver sayısı bu sistemde takip edilmiyor; sahte bir
                     // değer üretmek yerine BİLEREK null bırakılır (bkz. DayEndReportSalesSectionDto
                     // sınıf üstü açıklaması).
                     AveragePerPerson = null,

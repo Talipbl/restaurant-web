@@ -7,25 +7,22 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-330 - bir kutunun TEK bir kanal için son bildirdiği olgular (bulut projeksiyonu).
+    /// Bir kutunun TEK bir kanal için son bildirdiği olgular (bulut projeksiyonu).
     ///
     /// <para>
-    /// <b>Neden <see cref="BranchBox"/> üzerinde kolon değil:</b> sekiz kanalın her biri on
-    /// kadar alan taşıyor; aggregate'a seksen kolon eklemek hem onu şişirir hem de "hangi
-    /// şubelerde kimlik kanalı bayat" sorusunu sorgulanamaz yapardı. Satır başına kanal, kanal
-    /// sayısı büyüdükçe şemayı değiştirmeden genişler.
+    /// <b>Neden <see cref="BranchBox"/> üzerinde kolon değil:</b> sekiz kanalın her biri on kadar
+    /// alan taşır; aggregate'a seksen kolon eklemek onu şişirir ve "hangi şubelerde kimlik kanalı
+    /// bayat" sorusunu sorgulanamaz yapar. Satır başına kanal, şemayı değiştirmeden genişler.
     /// </para>
     ///
     /// <para>
-    /// <b>Durum SAKLANMAZ.</b> Durum hedefe (bulutun güncel sürümüne) ve okuma anına bağlıdır;
-    /// saklansaydı hedef ilerledikçe ya da süre geçtikçe bayatlardı. Burada yalnız olgular ve
-    /// bulut saatiyle alım zamanı durur; durum <c>BranchBoxChannelHealthEvaluator</c>'da hesaplanır.
+    /// <b>Durum SAKLANMAZ:</b> hedefe ve okuma anına bağlıdır, saklansaydı bayatlardı. Burada yalnız
+    /// olgular ve bulut saatiyle alım zamanı durur; durum <c>BranchBoxChannelHealthEvaluator</c>'da hesaplanır.
     /// </para>
     ///
     /// <para>
-    /// Eşzamanlılık damgası yok (<see cref="BasicAggregateRoot{TKey}"/>): satırın tek yazarı
-    /// kutunun kendi heartbeat'idir ve son yazan kazanır; damga yalnızca sıradan bir yarışta
-    /// heartbeat'i reddedip kutuyu bulutun gözünde çevrimdışı gösterirdi.
+    /// Eşzamanlılık damgası yok (<see cref="BasicAggregateRoot{TKey}"/>): tek yazar kutunun heartbeat'idir
+    /// ve son yazan kazanır; damga sıradan bir yarışta heartbeat'i reddedip kutuyu çevrimdışı gösterirdi.
     /// </para>
     /// </summary>
     public class BranchBoxChannelHealth : BasicAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
@@ -70,6 +67,12 @@ namespace Restaurant.Devices.Entities
         public int DeadLetterCount { get; private set; }
 
         public bool FullResyncRequired { get; private set; }
+
+        /// <summary>Kutunun tanımadığı için atladığı kayıt sayısı; kutunun son raporundaki değer.</summary>
+        public int SkippedRecordCount { get; private set; }
+
+        /// <summary>Tanınmayan enum değeri taşıyıp olduğu gibi yazılan kayıt sayısı; kutunun son raporundaki değer.</summary>
+        public int UnknownEnumRecordCount { get; private set; }
 
         /// <summary>
         /// Raporun buluta ulaştığı an, BULUT saatiyle. Bayatlık bununla ölçülür: kutunun saati
@@ -131,6 +134,8 @@ namespace Restaurant.Devices.Entities
             OldestPendingAgeSeconds = report.OldestPendingAgeSeconds is < 0 ? null : report.OldestPendingAgeSeconds;
             DeadLetterCount = Math.Max(0, report.DeadLetterCount);
             FullResyncRequired = report.FullResyncRequired;
+            SkippedRecordCount = Math.Max(0, report.SkippedRecordCount);
+            UnknownEnumRecordCount = Math.Max(0, report.UnknownEnumRecordCount);
             ReportedAt = now;
 
             if (!HasError)
@@ -146,7 +151,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-330 - bulutun bu kutuya sunduğu ayna içeriğin özeti. Kutunun "hedefim şu"
+        /// Bulutun bu kutuya sunduğu ayna içeriğin özeti. Kutunun "hedefim şu"
         /// demesine güvenilmez; hedefi yalnız sunan taraf yazar.
         /// </summary>
         public void RecordServedTarget(string version, DateTime now)
@@ -155,7 +160,7 @@ namespace Restaurant.Devices.Entities
             ServedTargetAt = now;
         }
 
-        /// <summary>bkz. REST-331 - hedef geri çekildi; kanalın yetişeceği bir sürüm yok.</summary>
+        /// <summary>Hedef geri çekildi; kanalın yetişeceği bir sürüm yok.</summary>
         public void ClearServedTarget(DateTime now)
         {
             ServedTargetVersion = null;
@@ -179,7 +184,7 @@ namespace Restaurant.Devices.Entities
     }
 
     /// <summary>
-    /// bkz. REST-330 - kanalın hata/blokaj/yeniden eşitleme koşulundaki değişimlerin izi.
+    /// Kanalın hata/blokaj/yeniden eşitleme koşulundaki değişimlerin izi.
     /// Kutu + kanal başına <see cref="BranchBoxChannelHealthConsts.MaxHistoryPerChannel"/> kayıtla
     /// sınırlıdır: bu bir denetim günlüğü değil, "bu kanal son zamanlarda ne yaşadı" cevabıdır.
     /// </summary>

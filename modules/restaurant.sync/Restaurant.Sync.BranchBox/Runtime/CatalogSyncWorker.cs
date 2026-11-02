@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - katalog senkronunu periyodik koşturan döngü.
+    /// Katalog senkronunu periyodik koşturan döngü.
     ///
     /// Döngünün tek işi zamanlama: bir turun nasıl yürüdüğü <see cref="CatalogSyncService"/>'in
     /// işidir. Başarısızlıkta bekleme üstel olarak büyür - internet kesikken bulutu her beş

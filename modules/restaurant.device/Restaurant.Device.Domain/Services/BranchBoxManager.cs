@@ -2,6 +2,7 @@ using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using System;
+using System.Collections.Generic;
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,13 +12,12 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Restaurant.Shared.Organizations;
-using Volo.Abp.Settings;
 using Volo.Abp.Uow;
 
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-281 - şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon
+    /// Şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon
     /// (enrollment), sır rotasyonu, iptal ve heartbeat.
     ///
     /// Sırlar ve token'lar **düz metin saklanmaz**; yalnızca SHA-256 hash'leri tutulur ve
@@ -34,7 +34,6 @@ namespace Restaurant.Devices.Services
 
         private readonly IRepository<BranchBox, Guid> _boxRepository;
         private readonly IRepository<BranchBoxEnrollmentToken, Guid> _tokenRepository;
-        private readonly ISettingProvider _settingProvider;
         private readonly IUnitOfWorkManager _unitOfWorkManager;
         private readonly BranchOperationStateManager _branchOperationStateManager;
         private readonly BranchBoxLifecycleAuditor _lifecycleAuditor;
@@ -42,14 +41,12 @@ namespace Restaurant.Devices.Services
         public BranchBoxManager(
             IRepository<BranchBox, Guid> boxRepository,
             IRepository<BranchBoxEnrollmentToken, Guid> tokenRepository,
-            ISettingProvider settingProvider,
             IUnitOfWorkManager unitOfWorkManager,
             BranchOperationStateManager branchOperationStateManager,
             BranchBoxLifecycleAuditor lifecycleAuditor)
         {
             _boxRepository = boxRepository;
             _tokenRepository = tokenRepository;
-            _settingProvider = settingProvider;
             _unitOfWorkManager = unitOfWorkManager;
             _branchOperationStateManager = branchOperationStateManager;
             _lifecycleAuditor = lifecycleAuditor;
@@ -81,6 +78,12 @@ namespace Restaurant.Devices.Services
         /// <summary>
         /// Tek kullanımlık enrollment token'ı üretir. Düz metin YALNIZCA burada döner; saklanan
         /// yalnızca hash'tir.
+        ///
+        /// <para>
+        /// Kutunun daha önce üretilmiş ve kullanılmamış token'ları geçersiz olur: geçerli olan
+        /// yalnız son indirilen kurulum dosyasındaki token'dır, eski bir dosyanın token'ı
+        /// "süresi dolmuş" hatası alır.
+        /// </para>
         /// </summary>
         public async Task<string> IssueEnrollmentTokenAsync(Guid boxId, TimeSpan? lifetime = null)
         {
@@ -90,6 +93,14 @@ namespace Restaurant.Devices.Services
             {
                 throw new BusinessException(DevicesErrorCodes.BranchBoxRevoked)
                     .WithData("BoxId", boxId);
+            }
+
+            var now = Clock.Now;
+            var unused = await _tokenRepository.GetListAsync(t => t.BranchBoxId == boxId && t.UsedAt == null);
+            foreach (var previous in unused)
+            {
+                previous.Expire(now);
+                await _tokenRepository.UpdateAsync(previous, autoSave: true);
             }
 
             var rawToken = GenerateSecret();
@@ -135,14 +146,10 @@ namespace Restaurant.Devices.Services
             matched.MarkUsed(now);
             await _tokenRepository.UpdateAsync(matched, autoSave: true);
 
-            // bkz. REST-319 - bayrak AÇIKSA kutu Enrolled'da kalır ve yazma otoritesini ancak
-            // doğrulanmış bir bootstrap'tan sonra devralır. Ayar enrollment anında okunur:
-            // sonradan açılan bayrak, hâlihazırda Active olan sahadaki kutuları etkilemez.
-            var requireBootstrap = await _settingProvider.IsTrueAsync(
-                DevicesSettings.RequireBootstrapBeforeActivation);
-
+            // Kutu Enrolled'da kalır; yazma otoritesini ancak doğrulanmış bir başlangıç
+            // aktarımından sonra geçişle devralır.
             var credential = GenerateSecret();
-            box.CompleteEnrollment(ComputeHash(credential), now, requireBootstrap);
+            box.CompleteEnrollment(ComputeHash(credential), now);
             await _boxRepository.UpdateAsync(box, autoSave: true);
 
             return (box, credential);
@@ -152,9 +159,8 @@ namespace Restaurant.Devices.Services
         /// Kutunun kimlik sırrını doğrular.
         ///
         /// <para>
-        /// bkz. REST-319 - <paramref name="access"/> varsayılan olarak
-        /// <see cref="BranchBoxAccessLevel.Active"/>'dir; yani mevcut çağıranların davranışı
-        /// değişmez ve yeni bir uç nokta kazara gevşek seviyeye düşmez. Bootstrap paketini
+        /// <paramref name="access"/> varsayılan olarak <see cref="BranchBoxAccessLevel.Active"/>'dir;
+        /// böylece yeni bir uç nokta kazara gevşek seviyeye düşmez. Bootstrap paketini
         /// indiren uçlar <see cref="BranchBoxAccessLevel.Connectable"/> ister — kutu o sırada
         /// tanım gereği henüz <c>Active</c> değildir.
         /// </para>
@@ -175,7 +181,7 @@ namespace Restaurant.Devices.Services
         }
 
         /* ========================================
-         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON (bkz. REST-319)
+         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON
          * ======================================== */
 
         /// <summary>Başlangıç paketinin indirilmesi/uygulanması başladı veya kesintiden sonra devam ediyor.</summary>
@@ -225,20 +231,25 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-319 - şubenin yazma otoritesini kutuya geçirir. Bu, enrollment'ın devamı
+        /// Şubenin yazma otoritesini kutuya geçirir. Bu, enrollment'ın devamı
         /// değil AYRI ve atomik bir operasyondur: yalnız <c>Ready</c> durumundaki, yani başlangıç
         /// paketi uygulanıp doğrulanmış bir kutu aktive edilebilir.
         ///
         /// <para>
         /// Reddediliş durumu DEĞİŞTİRMEZ — kutu <c>Ready</c> ise orada, değilse olduğu yerde
-        /// kalır; bkz. REST-321 - reddedilen deneme de <see cref="BranchBoxLifecycleAuditor"/>
+        /// kalır; reddedilen deneme de <see cref="BranchBoxLifecycleAuditor"/>
         /// ile kendi iş biriminde ize yazılır.
         /// </para>
         /// </summary>
+        /// <param name="activation">
+        /// Kendiliğinden aktivasyonda denetim kaydının tarafı ve kişisi buradan gelir
+        /// (<see cref="BranchBoxActivationContext"/>); verilmezse oturumdaki kullanıcının eylemidir.
+        /// </param>
         public async Task<BranchBox> ActivateAsync(
             Guid boxId,
             Guid? cutoverAuthorizationId = null,
-            Guid? bootstrapPackageId = null)
+            Guid? bootstrapPackageId = null,
+            BranchBoxActivationContext? activation = null)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -252,31 +263,32 @@ namespace Restaurant.Devices.Services
                     new BusinessException(DevicesErrorCodes.BranchBoxNotReadyForActivation)
                         .WithData("BoxId", boxId)
                         .WithData("Status", box.Status.ToString()),
-                    reason: null);
+                    reason: null,
+                    activation);
             }
 
             box.Activate(Clock.Now);
 
-            // bkz. REST-319 - yazma otoritesi kutuya geçtiği anda cutover kilidi kalkar; ikisi aynı
+            // Yazma otoritesi kutuya geçtiği anda cutover kilidi kalkar; ikisi aynı
             // iş biriminde. Ayrı yapılsaydı ya kutu Active iken şube kilitli kalır (bulut replay'i
             // dâhil hiçbir yazım geçmez) ya da kilit kalkar ama aktivasyon geri alınır ve şube iki
             // yazarlı bir ara duruma düşerdi. Kilit başka bir kutuya aitse aktivasyon reddedilir.
             await _branchOperationStateManager.ReleaseCutoverLockAsync(box.OrganizationUnitId, box.Id);
 
-            // bkz. REST-321 - "şubenin sahibi kim" AYNI iş biriminde yazılır. Kurtarma bekleyen
-            // şubede burası reddeder (kabul kriteri 6): önceki kutu hâlâ satıyor olabilir.
+            // "Şubenin sahibi kim" AYNI iş biriminde yazılır. Kurtarma bekleyen şubede burası
+            // reddeder: önceki kutu hâlâ satıyor olabilir.
             try
             {
                 await _branchOperationStateManager.AssignBranchAuthorityAsync(box.OrganizationUnitId, box.Id);
             }
             catch (BusinessException exception)
             {
-                throw await RejectAsync(box, BranchBoxLifecycleOperation.Activate, exception, reason: null);
+                throw await RejectAsync(box, BranchBoxLifecycleOperation.Activate, exception, reason: null, activation);
             }
 
             var activated = await _boxRepository.UpdateAsync(box, autoSave: true);
 
-            // bkz. REST-322 - iz, eylemin DAYANDIĞI onayı ve paketi de taşır: "bu geçişe kim,
+            // İz, eylemin DAYANDIĞI onayı ve paketi de taşır: "bu geçişe kim,
             // hangi izinle karar verdi" sorusu tek satırdan cevaplanabilmeli.
             await _lifecycleAuditor.RecordSuccessAsync(
                 box.TenantId,
@@ -285,13 +297,43 @@ namespace Restaurant.Devices.Services
                 BranchBoxLifecycleOperation.Activate,
                 reason: null,
                 cutoverAuthorizationId,
-                bootstrapPackageId);
+                bootstrapPackageId,
+                activation);
 
             return activated;
         }
 
         /// <summary>
-        /// bkz. REST-321 - kurtarmayı tamamlar: şubenin bulut yazması yeniden açılır ve yeni bir
+        /// Aktivasyon denemesi düştü; sebep kutu kaydına yazılır, kutu <c>Ready</c>'de kalır.
+        /// Kutu artık <c>Ready</c> değilse (ör. eşzamanlı deneme onu aktive etti) hiçbir şey
+        /// yazılmaz ve <c>false</c> döner.
+        ///
+        /// <para>
+        /// <b>Kendi iş biriminde yazar</b> (<see cref="MarkBootstrapFailedAsync"/> ile aynı gerekçe):
+        /// çağıran bir hata yolundadır ve aktivasyonun iş birimi geri alınmıştır.
+        /// </para>
+        /// </summary>
+        public async Task<bool> RecordActivationFailureAsync(Guid boxId, string failureCode)
+        {
+            using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+
+            var box = await _boxRepository.GetAsync(boxId);
+
+            if (box.Status != BranchBoxStatus.Ready)
+            {
+                return false;
+            }
+
+            box.RecordActivationFailure(failureCode);
+            await _boxRepository.UpdateAsync(box, autoSave: true);
+
+            await uow.CompleteAsync();
+
+            return true;
+        }
+
+        /// <summary>
+        /// Kurtarmayı tamamlar: şubenin bulut yazması yeniden açılır ve yeni bir
         /// kutu aktive edilebilir hâle gelir.
         ///
         /// <para>
@@ -345,7 +387,7 @@ namespace Restaurant.Devices.Services
 
             try
             {
-                // bkz. REST-321 - Active kutu bu yoldan geçemez; acil iptal ayrı izin ister.
+                // Active kutu bu yoldan geçemez; acil iptal ayrı izin ister.
                 box.Revoke(reason, Clock.Now);
             }
             catch (BusinessException exception)
@@ -362,13 +404,13 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// bkz. REST-321 - acil iptal: aktif kutunun kimliğini kapatır ve şubeyi
+        /// Acil iptal: aktif kutunun kimliğini kapatır ve şubeyi
         /// <c>RecoveryRequired</c> yapar.
         ///
         /// <para>
         /// <b>Şubenin bulut yazması AÇILMAZ.</b> Kutu açık iş gününü kapatana kadar satmaya devam
-        /// edebilir ve askıdaki satışlarını buluta gönderir; bunlar kabul edilir (kabul kriteri 7 —
-        /// satış fiilen yapıldı, reddetmek kasayı ve stoku tutarsız bırakır). Şubenin yeniden
+        /// edebilir ve askıdaki satışlarını buluta gönderir; bunlar kabul edilir (satış fiilen
+        /// yapıldı, reddetmek kasayı ve stoku tutarsız bırakır). Şubenin yeniden
         /// buluttan yönetilebilmesi <see cref="CompleteRecoveryAsync"/> ile, insan onayıyla olur.
         /// </para>
         /// </summary>
@@ -393,7 +435,7 @@ namespace Restaurant.Devices.Services
         }
 
         /// <summary>
-        /// Gerekçe zorunludur (kabul kriteri 2). Boş gerekçe entity'de de reddedilirdi, ama hata
+        /// Gerekçe zorunludur. Boş gerekçe entity'de de reddedilirdi, ama hata
         /// <c>ArgumentException</c> olurdu; burada iş hatasına çeviriyoruz ki istemci
         /// lokalize bir mesaj görsün.
         /// </summary>
@@ -414,7 +456,8 @@ namespace Restaurant.Devices.Services
             BranchBox box,
             BranchBoxLifecycleOperation operation,
             BusinessException exception,
-            string? reason)
+            string? reason,
+            BranchBoxActivationContext? activation = null)
         {
             await _lifecycleAuditor.RecordRejectionAsync(
                 box.TenantId,
@@ -422,7 +465,8 @@ namespace Restaurant.Devices.Services
                 box.Id,
                 operation,
                 exception.Code ?? string.Empty,
-                reason);
+                reason,
+                activation: activation);
 
             return exception;
         }
@@ -455,7 +499,9 @@ namespace Restaurant.Devices.Services
             int clockBackwardJumpCount = 0,
             DateTime? clockLastBackwardJumpAt = null,
             int terminalClockWarningCount = 0,
-            BranchBoxBootstrapTelemetry? bootstrap = null)
+            BranchBoxBootstrapTelemetry? bootstrap = null,
+            IReadOnlyCollection<string>? lanAddresses = null,
+            int? lanPort = null)
         {
             var box = await _boxRepository.GetAsync(boxId);
 
@@ -483,7 +529,9 @@ namespace Restaurant.Devices.Services
                 clockBackwardJumpCount,
                 clockLastBackwardJumpAt,
                 terminalClockWarningCount,
-                bootstrap);
+                bootstrap,
+                lanAddresses,
+                lanPort);
 
             return await _boxRepository.UpdateAsync(box, autoSave: true);
         }
@@ -521,5 +569,28 @@ namespace Restaurant.Devices.Services
 
             return CryptographicOperations.FixedTimeEquals(storedBytes, candidateBytes);
         }
+    }
+
+    /// <summary>
+    /// Aktivasyonu kim yaptı. Host'un eylemi oturumdaki kullanıcıdır. Kendiliğinden aktivasyonda
+    /// (aktarım tamamlanınca bulut yapar) oturum kutunundur; denetim kaydına taraf <c>Machine</c>
+    /// ve kişi olarak geçişi başlatan host kullanıcısı yazılır.
+    /// </summary>
+    public sealed class BranchBoxActivationContext
+    {
+        private BranchBoxActivationContext(bool isAutomatic, Guid? initiatedByUserId)
+        {
+            IsAutomatic = isAutomatic;
+            InitiatedByUserId = initiatedByUserId;
+        }
+
+        public bool IsAutomatic { get; }
+
+        /// <summary>Geçişi başlatan host kullanıcısı; yalnız kendiliğinden aktivasyonda anlamlıdır.</summary>
+        public Guid? InitiatedByUserId { get; }
+
+        public static BranchBoxActivationContext Manual { get; } = new(false, null);
+
+        public static BranchBoxActivationContext Automatic(Guid? initiatedByUserId) => new(true, initiatedByUserId);
     }
 }

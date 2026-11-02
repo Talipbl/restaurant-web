@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Restaurant.BranchBox.Cloud;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Shared.Data;
+using Restaurant.Sync;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Runtime;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
@@ -15,7 +17,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-330 - kutunun kanal raporları. Entegrasyon testi: katkıcılar arka plan
+/// Kutunun kanal raporları. Entegrasyon testi: katkıcılar arka plan
 /// worker'ından çağrılır ve kayıtlar şube filtresine tabidir; kiracı/şube bağlamını kurmayan
 /// bir katkıcı sessizce "hiç senkron olmamış" raporlardı.
 /// </summary>
@@ -23,7 +25,7 @@ public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
 {
     /// <summary>
     /// Bütün bilinen kanallar raporlanır. Hiç yoklama yapılmamış yazılım ve sertifika kanalları
-    /// (REST-331 Faz 2/4 — ikisi de kendi döngüsünde çalışır) ve hiç aktarım koşusu olmayan aktarım
+    /// (ikisi de kendi döngüsünde çalışır) ve hiç aktarım koşusu olmayan aktarım
     /// kanalı HİÇ gönderilmez ("bilgi yok", "başarısız" değil).
     /// </summary>
     [Fact]
@@ -92,6 +94,60 @@ public class BranchBoxHeartbeatChannels_Tests : BranchBoxIntegrationTestBase
 
         identity.ErrorSummary.ShouldNotBeNull();
         identity.ErrorSummary.ShouldNotContain(credential);
+    }
+
+    /// <summary>
+    /// Kutunun protokol sürümü bulutun desteklediği aralığın altındaysa kanal raporu bunu hata kodu
+    /// olarak taşır; operatör "kutu yazılımını güncelleyin" der. Üç aşağı kanalın hepsi için.
+    /// </summary>
+    [Fact]
+    public async Task Kutu_guncellenmeli_durumu_kanal_raporunda_hata_kodu_olarak_gorunur()
+    {
+        var status = ServiceProvider.GetRequiredService<DownstreamChannelStatus>();
+        status.SetBoxOutdated(BranchBoxChannel.Definitions);
+        status.SetBoxOutdated(BranchBoxChannel.Configuration);
+        status.SetBoxOutdated(BranchBoxChannel.StockCommands);
+
+        var snapshot = await CollectAsync();
+
+        foreach (var channel in new[]
+                 {
+                     BranchBoxChannel.Definitions, BranchBoxChannel.Configuration, BranchBoxChannel.StockCommands
+                 })
+        {
+            snapshot.Channels.Single(x => x.Channel == channel).ErrorCode
+                .ShouldBe(SyncErrorCodes.ProtocolBoxOutdated);
+        }
+
+        snapshot.Channels.Single(x => x.Channel == BranchBoxChannel.Catalog).ErrorCode.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// Kutunun tanımadığı için atladığı kayıt sayısı ve tanınmayan enum değeri taşıyan kayıt sayısı
+    /// kanal raporuyla buluta gider; sayı taşımayan kanal 0 raporlar.
+    /// </summary>
+    [Fact]
+    public async Task Atlanan_kayit_ve_taninmayan_enum_sayilari_kanal_raporuna_yansir()
+    {
+        var status = ServiceProvider.GetRequiredService<DownstreamChannelStatus>();
+        status.AddSkippedRecords(BranchBoxChannel.Definitions, 3);
+        status.AddUnknownEnumRecords(BranchBoxChannel.Definitions, 2);
+        status.AddSkippedRecords(BranchBoxChannel.Catalog, 5);
+        status.AddUnknownEnumRecords(BranchBoxChannel.Catalog, 4);
+        status.AddSkippedRecords(BranchBoxChannel.Identity, 1);
+
+        var channels = (await CollectAsync()).Channels;
+
+        var definitions = channels.Single(x => x.Channel == BranchBoxChannel.Definitions);
+        definitions.SkippedRecordCount.ShouldBe(3);
+        definitions.UnknownEnumRecordCount.ShouldBe(2);
+        var catalog = channels.Single(x => x.Channel == BranchBoxChannel.Catalog);
+        catalog.SkippedRecordCount.ShouldBe(5);
+        catalog.UnknownEnumRecordCount.ShouldBe(4);
+        channels.Single(x => x.Channel == BranchBoxChannel.Identity).SkippedRecordCount.ShouldBe(1);
+        var configuration = channels.Single(x => x.Channel == BranchBoxChannel.Configuration);
+        configuration.SkippedRecordCount.ShouldBe(0);
+        configuration.UnknownEnumRecordCount.ShouldBe(0);
     }
 
     private async Task<BranchBoxHeartbeatSnapshot> CollectAsync(string credential = "sır")

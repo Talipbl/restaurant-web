@@ -17,21 +17,11 @@ namespace Restaurant.BranchBox.Tests;
 /// Kutu ile bulut host'unun MVC seçeneklerinin AYRIŞMAMASI gerektiğinin sözleşme testi.
 ///
 /// <para>
-/// İki host aynı React istemcisine ve aynı DTO'lara hizmet ediyor; seçeneklerin ayrışması
-/// "aynı istek bulutta 200, kutuda 400" demek. Canlıda tam olarak bu oldu:
-/// <c>SuppressImplicitRequiredAttributeForNonNullableReferenceTypes</c> yalnız
-/// <c>WebModule</c>'de kayıtlıydı, kutuda değildi. Her iki proje de
-/// <c>&lt;Nullable&gt;enable&lt;/Nullable&gt;</c> olduğu için non-nullable her referans tipi
-/// query parametresi (<c>string Filter</c>, <c>List&lt;Guid&gt; CategoryIds</c>) örtük
-/// <c>[Required]</c> sayıldı ve istemcinin göndermediği opsiyonel filtreler
-/// <c>400 - The Filter field is required</c> ile düştü. POS ürün listesi, ürün yönetimi,
-/// reçeteler ve stok ekranı kutuda hiç yüklenmiyordu.
-/// </para>
-///
-/// <para>
-/// Derleme bunu yakalamaz, modül grafiği de çözülür: hata yalnız istek fiilen bağlanırken
-/// çıkar. Bu yüzden test seçeneği değil <b>etkisini</b> ölçüyor — model metadata'sının
-/// gerçekten opsiyonel olduğunu.
+/// İki host aynı React istemcisine ve DTO'lara hizmet eder; seçenekler ayrışırsa aynı istek bulutta
+/// 200, kutuda 400 döner. <c>SuppressImplicitRequiredAttributeForNonNullableReferenceTypes</c> bir
+/// host'ta eksikse non-nullable query parametreleri (<c>string Filter</c>) örtük <c>[Required]</c>
+/// sayılır ve opsiyonel filtreler 400 alır (<c>docs/pitfalls.md</c> → "Şube kutusu: çalışma zamanı,
+/// kurulum ve betikler"). Derleme bunu yakalamaz; test seçeneği değil <b>etkisini</b> ölçer.
 /// </para>
 /// </summary>
 public class BranchBoxOptionalQueryBinding_Tests : BranchBoxIntegrationTestBase

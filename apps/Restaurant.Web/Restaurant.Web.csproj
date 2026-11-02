@@ -32,11 +32,11 @@
     <ProjectReference Include="../../modules/restaurant.recipe/Restaurant.Recipe.HttpApi/Restaurant.Recipe.HttpApi.csproj" />
     <ProjectReference Include="../../modules/restaurant.recipe/Restaurant.Recipe.EntityFrameworkCore/Restaurant.Recipe.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../../modules/restaurant.shared/Restaurant.Shared.Domain/Restaurant.Shared.Domain.csproj" />
-    <!-- bkz. REST-297 - PIN ve oturum kilidi ara katmanları; iki host'ta da aynı sınıflar. -->
+    <!-- PIN ve oturum kilidi ara katmanları; iki host'ta da aynı sınıflar. -->
     <ProjectReference Include="../../modules/restaurant.shared/Restaurant.Shared.AspNetCore/Restaurant.Shared.AspNetCore.csproj" />
     <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.Application/Restaurant.Device.Application.csproj" />
     <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.HttpApi/Restaurant.Device.HttpApi.csproj" />
-    <!-- bkz. REST-331 Faz 4 - sertifika verme worker'ı YALNIZ bulutta; kutu bu projeyi referanslamaz. -->
+    <!-- Sertifika verme worker'ı YALNIZ bulutta; kutu bu projeyi referanslamaz. -->
     <ProjectReference Include="../../modules/restaurant.device/Restaurant.Device.Certificates/Restaurant.Device.Certificates.csproj" />
     <!-- Katalog senkronu YALNIZCA bulutta sunulur; kutu bu uç noktayı çağırır, sunmaz. -->
     <ProjectReference Include="../../modules/restaurant.sync/Restaurant.Sync.Application/Restaurant.Sync.Application.csproj" />
@@ -120,6 +120,10 @@
     <EmbeddedResource Include="openiddict.pfx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Kutu sürüm paketlerinin açık doğrulama anahtarları (spec 0019): depodan derleme çıktısına. -->
+    <None Include="..\..\etc\branchbox\keys\*.pem" Link="branchbox-keys\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Content Remove="Localization\Web\*.json" />

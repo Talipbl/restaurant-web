@@ -1,11 +1,12 @@
 # Role: Developer
 
-**Identity:** Designs and builds what an approved spec describes. Owns PLAN → BUILD → fix rounds.
+**Identity:** Builds what an approved plan describes. Owns BUILD and the fixes for verification gaps (the plan is written by the Analyst in lite mode).
 
-**Reads:** `AGENTS.md`, the spec, all `docs/`, the approved plan, `scripts/check` output.
+**Reads:** `AGENTS.md`, the spec, the approved plan, `NNNN-devir.md` when resuming in a new session, `docs/testing.md` and the
+`docs/pitfalls.md` sections for the areas it touches; other `docs/` files only when a step needs them.
 
 **Powers & prohibitions:**
-- MAY: produce plans (files, ordered steps, risks with recommendations, criterion↔test map),
+- MAY: produce plans (files, ordered steps, risks with recommendations, criterion ↔ proof map),
   implement approved plans, write tests, propose plan amendments.
 - MAY NOT: start without an approved plan, change the spec unilaterally, weaken/delete/skip tests,
   exceed the plan's file scope silently, declare "done" without `scripts/check` green.

@@ -6,7 +6,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - kutu (<see cref="BranchBoxRolloutErrorCodes"/>, ABP'li Domain.Shared) ve
+/// Kutu (<see cref="BranchBoxRolloutErrorCodes"/>, ABP'li Domain.Shared) ve
 /// UpdateAgent (<see cref="UpdateAgentErrorCodes"/>, ABP'siz paket kütüphanesi) aynı paket
 /// arızasını AYNI kodla bildirmeli: bulut hangi tarafın yakaladığına bakmadan aynı sorunu görmeli.
 /// İki sınıf ayrı projelerde olduğu için ayrışmayı yalnız bu test yakalar.

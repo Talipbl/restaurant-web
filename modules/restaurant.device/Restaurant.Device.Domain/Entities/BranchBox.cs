@@ -1,8 +1,10 @@
 using Restaurant.Devices.Bootstrap;
+using Restaurant.Devices.Certificates;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Rollout;
 using Restaurant.Shared.Organizations;
 using System;
+using System.Collections.Generic;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
@@ -10,7 +12,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-281 - bir şubede çalışan kutunun (Site Controller) bulut tarafındaki kaydı.
+    /// Bir şubede çalışan kutunun (Site Controller) bulut tarafındaki kaydı.
     ///
     /// Sınıf adı bilerek <c>BranchBox</c>'tır, <c>BranchBox</c> değil: kutu host'unun
     /// kök ad alanı <c>Restaurant.BranchBox</c> olduğu için aynı adlı bir tip, kutunun kendi
@@ -40,7 +42,7 @@ namespace Restaurant.Devices.Entities
          * HEARTBEAT ile bildirilen alanlar
          * ======================================== */
 
-        /// <summary>Kutunun çalışan sürümü; asgari desteklenen sürüm kontrolü buna bakar (bkz. REST-309).</summary>
+        /// <summary>Kutunun çalışan sürümü; asgari desteklenen sürüm kontrolü buna bakar.</summary>
         public string? ReportedVersion { get; private set; }
 
         public string? OperatingSystem { get; private set; }
@@ -93,14 +95,14 @@ namespace Restaurant.Devices.Entities
         public string? RevokeReason { get; private set; }
 
         /// <summary>
-        /// bkz. REST-321 - iptal ACİL yoldan mı yapıldı. Normal iptal yalnızca aktive edilmemiş
+        /// İptal ACİL yoldan mı yapıldı. Normal iptal yalnızca aktive edilmemiş
         /// kutuyu kapatır; acil iptal aktif bir kutuyu kapatır ve şubeyi kurtarma bekler hâle
         /// getirir. Yönetim ekranının "şube neden kurtarma bekliyor" sorusu buradan cevaplanır.
         /// </summary>
         public bool IsEmergencyRevoked { get; private set; }
 
         /* ========================================
-         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON (bkz. REST-319)
+         * BAŞLANGIÇ AKTARIMI ve AKTİVASYON
          * ======================================== */
 
         /// <summary>Şubenin yazma otoritesinin kutuya geçtiği an. Aktivasyon yapılmadıysa null.</summary>
@@ -108,7 +110,7 @@ namespace Restaurant.Devices.Entities
 
         /// <summary>
         /// Son başlangıç aktarımı denemesinin başarısızlık sebebi — <b>maskelenmiş hata kodu</b>,
-        /// serbest metin veya payload değil (loglarda kişisel veri ve gövde bulunmaz, bkz. REST-319).
+        /// serbest metin veya payload değil (loglarda kişisel veri ve gövde bulunmaz).
         /// Yeni bir deneme başladığında temizlenir.
         /// </summary>
         public string? BootstrapFailureCode { get; private set; }
@@ -117,7 +119,7 @@ namespace Restaurant.Devices.Entities
         public DateTime? BootstrapStateChangedAt { get; private set; }
 
         /* ----------------------------------------
-         * KUTUNUN BİLDİRDİĞİ AKTARIM İLERLEMESİ (bkz. REST-320)
+         * KUTUNUN BİLDİRDİĞİ AKTARIM İLERLEMESİ
          *
          * Yukarıdaki BootstrapFailureCode/BootstrapStateChangedAt bulutun KENDİ durum
          * makinesinden yazılır; buradakiler kutunun heartbeat'iyle gelir. Ayrı tutulmalarının
@@ -148,10 +150,19 @@ namespace Restaurant.Devices.Entities
         public string? BootstrapRunFailureCode { get; private set; }
 
         /// <summary>
-        /// bkz. REST-331 - kademeli dağıtım halkası. Yeni kutu <see cref="BranchBoxRing.General"/>
+        /// Kademeli dağıtım halkası. Yeni kutu <see cref="BranchBoxRing.General"/>
         /// doğar: erken halkaya almak (pilot/test şubesi) host'un bilinçli kararıdır.
         /// </summary>
         public BranchBoxRing Ring { get; private set; } = BranchBoxRing.General;
+
+        /// <summary>
+        /// Kutunun bildirdiği yerel ağ IPv4 adresleri, virgülle ayrılmış ve kutunun verdiği sırada.
+        /// Terminal adresi yönetilen LAN sertifikası yoksa bunlardan kurulur.
+        /// </summary>
+        public string? ReportedLanAddresses { get; private set; }
+
+        /// <summary>Kutunun terminallere açtığı LAN portu.</summary>
+        public int? ReportedLanPort { get; private set; }
 
         protected BranchBox() { }
 
@@ -184,14 +195,12 @@ namespace Restaurant.Devices.Entities
         /// açar; aksi hâlde çalınmış bir kutunun kaydı sessizce diriltilebilirdi.
         ///
         /// <para>
-        /// bkz. REST-319 - <paramref name="requireBootstrap"/> true ise kutu <c>Enrolled</c>'da
-        /// kalır: kimliği vardır, ama şubenin yazma otoritesi henüz kutuda değildir ve başlangıç
-        /// paketi uygulanıp doğrulanmadan <c>Active</c> olamaz. False ise eski davranış korunur
-        /// (doğrudan <c>Active</c>) — bayrak kapalıyken sahadaki kurulum akışı değişmesin diye.
-        /// Kararı çağıran verir, entity ayarı okumaz.
+        /// Kutu <c>Enrolled</c>'da kalır: kimliği vardır, ama şubenin yazma otoritesi henüz kutuda
+        /// değildir ve başlangıç paketi uygulanıp doğrulanmadan <c>Active</c> olamaz. Aktarımsız
+        /// doğrudan aktivasyon yolu yoktur.
         /// </para>
         /// </summary>
-        public void CompleteEnrollment(string credentialHash, DateTime now, bool requireBootstrap = false)
+        public void CompleteEnrollment(string credentialHash, DateTime now)
         {
             if (Status == BranchBoxStatus.Revoked)
             {
@@ -202,15 +211,7 @@ namespace Restaurant.Devices.Entities
             CredentialHash = Check.NotNullOrWhiteSpace(credentialHash, nameof(credentialHash));
             CredentialSetAt = now;
 
-            if (requireBootstrap)
-            {
-                TransitionTo(BranchBoxStatus.Enrolled, now);
-            }
-            else
-            {
-                TransitionTo(BranchBoxStatus.Active, now);
-                ActivatedAt = now;
-            }
+            TransitionTo(BranchBoxStatus.Enrolled, now);
         }
 
         /// <summary>
@@ -240,8 +241,10 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// Başlangıç aktarımı başarısız. <paramref name="failureCode"/> maskelenmiş bir hata
-        /// kodudur; serbest metin, payload veya kişisel veri taşımaz.
+        /// Başlangıç aktarımı başarısız ya da geçiş iptal edildi. <paramref name="failureCode"/>
+        /// maskelenmiş bir hata kodudur; serbest metin, payload veya kişisel veri taşımaz.
+        /// <c>Ready</c>'den de gelinir: iptal paketi geçersiz kıldığı için aktarımı tamamlanmış kutu
+        /// da yeni paketle yeniden başlamalıdır.
         /// </summary>
         public void MarkBootstrapFailed(string failureCode, DateTime now)
         {
@@ -253,7 +256,26 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// Şubenin yazma otoritesini kutuya geçirir. bkz. REST-319 - yalnızca <c>Ready</c>'den
+        /// Aktivasyon denemesi başarısız: kutu <c>Ready</c>'de kalır ve sebep
+        /// <see cref="BootstrapFailureCode"/>'a yazılır ki yönetim ekranı "neden aktive olmadı"
+        /// sorusunu cevaplayabilsin. Durum değişmediği için <see cref="BootstrapStateChangedAt"/>
+        /// ilerlemez. Başarılı aktivasyon kodu temizler.
+        /// </summary>
+        public void RecordActivationFailure(string failureCode)
+        {
+            if (Status != BranchBoxStatus.Ready)
+            {
+                throw new BusinessException(DevicesErrorCodes.BranchBoxNotReadyForActivation)
+                    .WithData("BoxId", Id)
+                    .WithData("Status", Status.ToString());
+            }
+
+            BootstrapFailureCode = Check.NotNullOrWhiteSpace(
+                failureCode, nameof(failureCode), BranchBoxConsts.MaxFailureCodeLength);
+        }
+
+        /// <summary>
+        /// Şubenin yazma otoritesini kutuya geçirir. Yalnızca <c>Ready</c>'den
         /// gelinir; enrollment cevabı, heartbeat veya paketin inmiş olması tek başına yetmez.
         /// Çağıran tarafın bunu tek ve atomik bir işlemde, audit ile yapması gerekir.
         /// </summary>
@@ -282,11 +304,10 @@ namespace Restaurant.Devices.Entities
         /// sırrı tutması, iptalin yarım kalması demektir.
         ///
         /// <para>
-        /// bkz. REST-321 - <b><c>Active</c> kutu bu yoldan iptal EDİLEMEZ.</b> Eskiden edilebiliyordu
-        /// ve sonucu sinsiydi: bulut kaydı iptal olurken kutu satmaya devam ediyordu (kutu tarafında
-        /// iptal yalnız yeni iş günü açılmasını engelliyor), yani "acil müdahale" tam da müdahale
-        /// anında iki yazarlı duruma yol açıyordu. Aktif kutu <see cref="EmergencyRevoke"/> ile,
-        /// ayrı izin ve kurtarma prosedürüyle kapatılır.
+        /// <b><c>Active</c> kutu bu yoldan iptal EDİLEMEZ:</b> bulut kaydı iptal olurken kutu satmaya
+        /// devam eder (kutu tarafında iptal yalnız yeni iş günü açılmasını engeller), yani müdahale
+        /// anında iki yazarlı durum doğar. Aktif kutu <see cref="EmergencyRevoke"/> ile, ayrı izin
+        /// ve kurtarma prosedürüyle kapatılır.
         /// </para>
         /// </summary>
         public void Revoke(string reason, DateTime now)
@@ -301,7 +322,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-321 - acil iptal: <c>Active</c> kutu dâhil her durumdan çağrılabilir.
+        /// Acil iptal: <c>Active</c> kutu dâhil her durumdan çağrılabilir.
         ///
         /// <para>
         /// <b>Bu tek başına şubeyi durdurmaz.</b> Kutu açık iş gününü kapatana kadar satmaya
@@ -355,9 +376,11 @@ namespace Restaurant.Devices.Entities
             int clockBackwardJumpCount = 0,
             DateTime? clockLastBackwardJumpAt = null,
             int terminalClockWarningCount = 0,
-            BranchBoxBootstrapTelemetry? bootstrap = null)
+            BranchBoxBootstrapTelemetry? bootstrap = null,
+            IReadOnlyCollection<string>? lanAddresses = null,
+            int? lanPort = null)
         {
-            // bkz. REST-319 - heartbeat Active'e bağlı DEĞİLDİR: bootstrap sırasındaki kutu da
+            // Heartbeat Active'e bağlı DEĞİLDİR: bootstrap sırasındaki kutu da
             // sağlığını ve ilerlemesini bildirmek zorundadır, yoksa yönetim ekranı Syncing/Failed
             // durumundaki bir kutuyu hiç göremez.
             EnsureConnectable();
@@ -386,7 +409,14 @@ namespace Restaurant.Devices.Entities
             ClockLastBackwardJumpAt = clockLastBackwardJumpAt;
             TerminalClockWarningCount = terminalClockWarningCount;
 
-            // bkz. REST-320 - eski sürüm kutu bu bölümü hiç göndermez. Null gelmesi "ilerleme
+            // Adres listesini göndermeyen kutu bilinen adresi silmez: null "bilgi yok" demektir.
+            if (lanAddresses != null)
+            {
+                ReportedLanAddresses = JoinLanAddresses(lanAddresses);
+                ReportedLanPort = lanPort is > 0 and <= 65535 ? lanPort : null;
+            }
+
+            // Eski sürüm kutu bu bölümü hiç göndermez. Null gelmesi "ilerleme
             // yok" DEĞİL "bilgi yok" demektir; en son bilinen ilerlemeyi silmiyoruz, çünkü
             // silmek ekranda aktarımı başa dönmüş gibi gösterirdi.
             if (bootstrap == null)
@@ -412,6 +442,44 @@ namespace Restaurant.Devices.Entities
         /// doğrulama noktası değil: uzun bir bölüm adı yüzünden bildirimi reddetmek, kutuyu
         /// bulutun gözünde sessizce çevrimdışı yapardı.
         /// </summary>
+        /// <summary>Kutunun bildirdiği yerel ağ adresleri, bildirildiği sırada.</summary>
+        public IReadOnlyList<string> GetReportedLanAddresses()
+        {
+            return string.IsNullOrEmpty(ReportedLanAddresses)
+                ? Array.Empty<string>()
+                : ReportedLanAddresses.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        /// <summary>
+        /// Yalnız özel ağ IPv4'leri tutulur: terminal adresi olarak genel ya da döngü adresi
+        /// göstermek terminali yanlış yere yönlendirir. Kolon sınırını aşacak adres yarım yazılmaz.
+        /// </summary>
+        private static string? JoinLanAddresses(IReadOnlyCollection<string> addresses)
+        {
+            var accepted = new List<string>();
+            var length = 0;
+            foreach (var address in addresses)
+            {
+                if (accepted.Count == BranchBoxCertificateConsts.MaxReportedLanAddressCount ||
+                    !BranchBoxCertificateInspector.IsPrivateLanAddress(address) ||
+                    accepted.Contains(address))
+                {
+                    continue;
+                }
+
+                var added = length == 0 ? address.Length : length + 1 + address.Length;
+                if (added > BranchBoxCertificateConsts.MaxReportedLanAddressesLength)
+                {
+                    break;
+                }
+
+                accepted.Add(address);
+                length = added;
+            }
+
+            return accepted.Count == 0 ? null : string.Join(",", accepted);
+        }
+
         private static string? Truncate(string? value, int maximumLength)
         {
             if (string.IsNullOrWhiteSpace(value))
@@ -433,7 +501,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-319 - şubenin yazma otoritesi kutuda mı. Satış ve komut gönderimi bunu ister.
+        /// Şubenin yazma otoritesi kutuda mı. Satış ve komut gönderimi bunu ister.
         /// </summary>
         private void EnsureActive()
         {
@@ -446,7 +514,7 @@ namespace Restaurant.Devices.Entities
         }
 
         /// <summary>
-        /// bkz. REST-319 - kutu kimliği geçerli ve buluta bağlanabilir mi. Heartbeat, bootstrap
+        /// Kutu kimliği geçerli ve buluta bağlanabilir mi. Heartbeat, bootstrap
         /// paketi ve sır rotasyonu bunu ister; yazma otoritesi ARANMAZ.
         /// </summary>
         private void EnsureConnectable()
@@ -486,9 +554,9 @@ namespace Restaurant.Devices.Entities
                 // Ready'ye yalnız fiilen aktarım yapılmış bir koşudan gelinir.
                 BranchBoxStatus.Ready => Status == BranchBoxStatus.Syncing,
 
-                // Failed yalnız devam eden bir koşunun sonucudur; Ready'ye ulaşmış bir kutu
-                // yeniden denemeye Syncing üzerinden döner.
-                BranchBoxStatus.Failed => Status == BranchBoxStatus.Syncing,
+                // Failed devam eden bir koşunun sonucudur ya da geçiş iptalidir; iptal Ready'deki
+                // kutunun paketini de geçersiz kılar.
+                BranchBoxStatus.Failed => Status is BranchBoxStatus.Syncing or BranchBoxStatus.Ready,
 
                 // Yazma otoritesi YALNIZ doğrulanmış bir Ready'den devralınır.
                 BranchBoxStatus.Active => Status == BranchBoxStatus.Ready,
@@ -524,11 +592,11 @@ namespace Restaurant.Devices.Entities
 
         public const int MaxErrorSummaryLength = 1024;
 
-        /// <summary>Maskelenmiş bootstrap hata kodu; serbest metin için değil (bkz. REST-319).</summary>
+        /// <summary>Maskelenmiş bootstrap hata kodu; serbest metin için değil.</summary>
         public const int MaxFailureCodeLength = 128;
 
         /// <summary>
-        /// bkz. REST-320 - kutunun bildirdiği bölüm adı. Sync tarafındaki
+        /// Kutunun bildirdiği bölüm adı. Sync tarafındaki
         /// <c>BootstrapRunConsts.MaxSectionNameLength</c> ile aynı; iki modül birbirini bilmediği
         /// için sabit burada da tanımlı.
         /// </summary>

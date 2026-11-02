@@ -18,9 +18,10 @@
 - Antiforgery: header `RequestVerificationToken`; bearer token filtreyi atlar.
 - İstek kotası kararı (hangi adres hangi kotaya düşer) `WebRateLimitPolicy`'dedir
   (`Restaurant.Shared.AspNetCore`): davet linki ve wizard IP başına 10/dk; önek listesindeki iş API'leri
-  120/dk; listede olmayan her yol kotasızdır. **Liste eksiktir:** fiilen yalnız `api/order`,
-  `api/inventory` ve `api/shared` sınırlıdır; `api/products`, `api/recipes`, `api/menus`,
-  `api/campaigns`, `api/modifier-groups`, `api/devices`, `api/sync`, `api/host`, `api/order-admin` ve
+  120/dk; şube kutusunun olay ucu (`api/sync/events`) ayrı sayaçla IP başına 120/dk; listede olmayan
+  her yol kotasızdır. **Liste eksiktir:** fiilen yalnız `api/order`, `api/inventory`, `api/shared` ve
+  `api/sync/events` sınırlıdır; `api/products`, `api/recipes`, `api/menus`, `api/campaigns`,
+  `api/modifier-groups`, `api/devices`, `api/sync` (komut ucu), `api/host`, `api/order-admin` ve
   `api/onboarding` kotasızdır (REST-332 incelemesi; düzeltmesi ayrı iş). Yeni bir anonim uç ya da modül
   öneki eklerken burada sınıflandır ve `WebRateLimitPolicy_Tests`'e ekle.
 - Kota anahtarı istemci IP'sidir (`RemoteIpAddress`). Uygulamaya loopback dışı bir adresten bağlanan

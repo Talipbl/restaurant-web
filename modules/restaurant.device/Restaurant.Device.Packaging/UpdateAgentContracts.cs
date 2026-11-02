@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Restaurant.Devices.Packaging;
 
 /// <summary>
-/// bkz. REST-331 - kutunun (LocalService) yetkili UpdateAgent'a bıraktığı kurulum İSTEĞİ.
+/// Kutunun (LocalService) yetkili UpdateAgent'a bıraktığı kurulum İSTEĞİ.
 ///
 /// <para>
 /// <b>Güven sınırı:</b> dosya kutunun yazabildiği dizindedir; yani içeriği ele geçirilmiş bir
@@ -60,7 +60,7 @@ public enum UpdateAgentOutcome
 }
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - agent'ın bildirdiği hata kodları. Paket doğrulama kodları kutununkilerle
+/// Agent'ın bildirdiği hata kodları. Paket doğrulama kodları kutununkilerle
 /// AYNI değerdedir (<c>BranchBoxRolloutErrorCodes</c>): bulut aynı arızayı hangi tarafın
 /// yakaladığından bağımsız aynı kodla görmeli.
 /// </summary>
@@ -86,7 +86,7 @@ public static class UpdateAgentErrorCodes
     public const string UpdaterFailed = "Updater:Failed";
 }
 
-/// <summary>bkz. REST-331 - agent'ın istek için yazdığı sonuç; kutu bunu buluta bildirir.</summary>
+/// <summary>Agent'ın istek için yazdığı sonuç; kutu bunu buluta bildirir.</summary>
 public sealed record UpdateAgentStatus
 {
     public required long Sequence { get; init; }
@@ -102,7 +102,7 @@ public sealed record UpdateAgentStatus
 }
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - updater'ın <c>apply</c> çıkış kodları. Agent sonucu metinden değil
+/// Updater'ın <c>apply</c> çıkış kodları. Agent sonucu metinden değil
 /// koddan okur: "açık kasa yüzünden ertelendi" ile "sağlık kontrolünde geri alındı" aynı
 /// sayılırsa, gün içinde kasası açık her kutu dağıtım planını yanlışlıkla durdururdu.
 /// </summary>

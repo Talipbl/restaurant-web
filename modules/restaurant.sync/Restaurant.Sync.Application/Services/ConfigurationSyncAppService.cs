@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 using Restaurant.Devices.ChannelHealth;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
@@ -7,6 +8,7 @@ using Restaurant.Shared.Entities;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Configuration;
 using Restaurant.Sync.Dtos;
+using Restaurant.Sync.Protocol;
 using Restaurant.Sync.Services;
 using System;
 using System.Collections.Generic;
@@ -22,15 +24,12 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-326 - aktif kutuya yapılandırma anlık görüntüsü veren servis.
+    /// Aktif kutuya yapılandırma anlık görüntüsü veren servis.
     ///
     /// <para>
-    /// <b>Neden bir kanal gerekti:</b> ayarlar, feature'lar ve şube politikaları yalnız
-    /// BAŞLANGIÇ PAKETİNDE taşınıyordu; <c>BootstrapOrchestrator</c> ise aktivasyon
-    /// beklenmediğinde <c>NotNeeded</c> dönüp hiç koşmuyor. Yani aktif bir kutuda merkezî bir
-    /// ayar değişikliğinin şubeye ulaşmasının HİÇBİR yolu yoktu: "negatif stok izni",
-    /// "reçetesiz satışı reddet", "azami PIN denemesi", "iş günü başlangıç saati" bulutta
-    /// değişiyor, şube eski kuralla satmaya devam ediyordu.
+    /// <b>Neden ayrı kanal:</b> başlangıç paketi yalnız aktivasyonda koşar. Bu kanal olmasaydı
+    /// aktif kutuda merkezî bir ayar değişikliği ("negatif stok izni", "azami PIN denemesi",
+    /// "iş günü başlangıç saati") şubeye hiç ulaşmaz, şube eski kuralla satardı.
     /// </para>
     ///
     /// <para>
@@ -50,6 +49,10 @@ namespace Restaurant.Sync.Application.Services
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
         private readonly BranchBoxChannelHealthManager _channelHealthManager;
+        private readonly IOptions<SyncProtocolOptions> _protocolOptions;
+
+        private SyncProtocolRange ProtocolRange =>
+            _protocolOptions.Value.Get(SyncProtocolChannel.Configuration);
 
         public ConfigurationSyncAppService(
             IRepository<BranchBox, Guid> boxRepository,
@@ -60,9 +63,11 @@ namespace Restaurant.Sync.Application.Services
             IRepository<BranchDaySettings, Guid> branchDayRepository,
             IDataFilter dataFilter,
             ICurrentTenant currentTenant,
-            BranchBoxChannelHealthManager channelHealthManager)
+            BranchBoxChannelHealthManager channelHealthManager,
+            IOptions<SyncProtocolOptions> protocolOptions)
         {
             _channelHealthManager = channelHealthManager;
+            _protocolOptions = protocolOptions;
             _boxRepository = boxRepository;
             _boxManager = boxManager;
             _settingRepository = settingRepository;
@@ -83,9 +88,9 @@ namespace Restaurant.Sync.Application.Services
         {
             // Sözleşme sürümü kimlik doğrulamasından ÖNCE bakılır: anlaşamadığımız bir kutuya
             // yapılandırma üretmenin anlamı yok ve sırrı doğrulamak da gerekmez.
-            if (input.ProtocolVersion != ConfigurationSyncConsts.ProtocolVersion)
+            if (!ProtocolRange.Accepts(input.ProtocolVersion))
             {
-                return NotAccepted(isRevoked: false);
+                return NotAccepted(isRevoked: false, ProtocolRange.Current);
             }
 
             // Kutu isteği hiçbir şube bağlamı taşımaz; kaydı bulmak için şube filtresi kapatılır.
@@ -95,28 +100,29 @@ namespace Restaurant.Sync.Application.Services
 
                 if (box == null)
                 {
-                    return NotAccepted(isRevoked: false);
+                    return NotAccepted(isRevoked: false, input.ProtocolVersion);
                 }
 
                 if (box.Status == BranchBoxStatus.Revoked)
                 {
-                    return NotAccepted(isRevoked: true);
+                    return NotAccepted(isRevoked: true, input.ProtocolVersion);
                 }
 
                 // Seviye Active (varsayılan): bu kanal AKTİF kutunun sorunudur. Aktivasyondan
                 // önceki yapılandırma başlangıç paketiyle iner.
                 if (!await _boxManager.ValidateCredentialAsync(input.BoxId, input.Credential))
                 {
-                    return NotAccepted(isRevoked: false);
+                    return NotAccepted(isRevoked: false, input.ProtocolVersion);
                 }
 
                 // Kiracı kutunun KAYDINDAN gelir; istekte taşınsaydı çalınmış bir sır başka
                 // kiracının yapılandırmasını açardı.
                 using (_currentTenant.Change(box.TenantId))
                 {
-                    var snapshot = await BuildSnapshotAsync(box.TenantId, box.OrganizationUnitId, input.KnownHash);
+                    var snapshot = await BuildSnapshotAsync(
+                        box.TenantId, box.OrganizationUnitId, input.KnownHash, input.ProtocolVersion);
 
-                    // bkz. REST-330 - sunulan özet kanalın HEDEFİdir. Kutunun "elimde şu var"
+                    // Sunulan özet kanalın HEDEFİdir. Kutunun "elimde şu var"
                     // dediği özet ancak bununla karşılaştırılınca anlam kazanır; hedefi kutudan
                     // almak, geride kalmış bir kutunun kendini güncel ilan etmesine izin verirdi.
                     if (snapshot.IsEnabled)
@@ -131,12 +137,14 @@ namespace Restaurant.Sync.Application.Services
         }
 
         private async Task<ConfigurationSnapshotDto> BuildSnapshotAsync(
-            Guid? tenantId, Guid organizationUnitId, string? knownHash)
+            Guid? tenantId, Guid organizationUnitId, string? knownHash, int boxProtocolVersion)
         {
             var snapshot = new ConfigurationSnapshotDto
             {
                 Accepted = true,
                 IsRevoked = false,
+                // Yanıt kutunun sürümüyle verilir: kutu özeti kendi sürümüyle yeniden hesaplar.
+                ProtocolVersion = boxProtocolVersion,
                 ServerTime = Clock.Now,
                 Version = Clock.Now
             };
@@ -156,7 +164,7 @@ namespace Restaurant.Sync.Application.Services
             var branchDay = await LoadBranchDayAsync(organizationUnitId);
 
             snapshot.Hash = ConfigurationSnapshotHasher.Compute(
-                settings, features, branchSecurity, branchDay);
+                settings, features, branchSecurity, branchDay, boxProtocolVersion);
 
             // Kutunun elindeki özet aynıysa gövdeyi doldurmuyoruz. Yapılandırma nadiren değişir;
             // her turda tam gövde göndermek şube hattını boşuna yorar. "Değişmedi" ile
@@ -245,18 +253,18 @@ namespace Restaurant.Sync.Application.Services
         }
 
         /// <summary>
-        /// Reddedilen istek. <see cref="ConfigurationSnapshotDto.ProtocolVersion"/> daima
-        /// BULUTUN sürümüdür: sözleşme uyuşmazlığında kutu kendi sürümüyle karşılaştırıp
-        /// "ben eskiyim" sonucunu çıkarabilmeli, bunu "tanınmıyorum"dan ayırabilmelidir.
+        /// Reddedilen istek. Aralık dışı retde <see cref="ConfigurationSnapshotDto.ProtocolVersion"/>
+        /// BULUTUN sürümüdür: kutu kendi sürümüyle karşılaştırıp "ben eskiyim" sonucunu çıkarabilmeli.
+        /// Diğer retlerde kutunun kendi sürümüdür; kutu "tanınmıyorum"u sürüm uyuşmazlığı sanmaz.
         /// </summary>
-        private ConfigurationSnapshotDto NotAccepted(bool isRevoked)
+        private ConfigurationSnapshotDto NotAccepted(bool isRevoked, int protocolVersion)
         {
             return new ConfigurationSnapshotDto
             {
                 Accepted = false,
                 IsRevoked = isRevoked,
                 IsEnabled = false,
-                ProtocolVersion = ConfigurationSyncConsts.ProtocolVersion,
+                ProtocolVersion = protocolVersion,
                 ServerTime = Clock.Now,
                 Version = default,
                 IsUnchanged = false,

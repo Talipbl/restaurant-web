@@ -31,7 +31,7 @@ public abstract class BranchBoxIntegrationTestBase : AbpWebApplicationFactoryInt
     }
 
     /// <summary>
-    /// bkz. REST-297 - kutuyu "az önce senkron oldu" durumuna getirir.
+    /// Kutuyu "az önce senkron oldu" durumuna getirir.
     ///
     /// <para>
     /// Kimlik doğrulaması gerektiren her test bunu çağırmak zorunda: çevrimdışı oturum ömrü

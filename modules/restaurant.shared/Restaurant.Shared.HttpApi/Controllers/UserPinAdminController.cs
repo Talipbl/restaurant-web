@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Shared.Controllers
 {
     /// <summary>
-    /// PIN MUTASYONU — yalnız bulut host'unda yayınlanır (bkz. REST-325). Kutuda yayınlanan
+    /// PIN MUTASYONU — yalnız bulut host'unda yayınlanır. Kutuda yayınlanan
     /// durum sorgusu <see cref="UserPinController"/>'dadır.
     ///
     /// <para>

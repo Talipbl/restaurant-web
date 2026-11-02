@@ -11,13 +11,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - Ready kapısı: kutunun "paketi uyguladım" raporu manifestle ve kapsam kayıt
+/// Ready kapısı: kutunun "paketi uyguladım" raporu manifestle ve kapsam kayıt
 /// defteriyle karşılaştırılır. Kutunun "hazırım" demesi tek başına hiçbir şey ifade etmez.
 /// </summary>
 public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
@@ -49,7 +48,7 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
 
     /// <summary>
     /// Kimlik kanalı bitmeden kutu Ready olamaz: kullanıcı, rol, izin ve PIN pakete girmiyor
-    /// (karar b), ama kutuya ulaşmaları zorunlu.
+    /// ama kutuya ulaşmaları zorunlu.
     /// </summary>
     [Fact]
     public async Task Incomplete_identity_channel_should_fail_the_box()
@@ -95,9 +94,9 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı henüz yazılmamış bölüm de
-    /// buraya düşer: yarım bir kutu Ready olamaz. Beklenen eksik küme registry'den HESAPLANIYOR —
-    /// bütün bölümlerin tanımı tamamlandığında küme boşalır ve test yine doğru kalır.
+    /// Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı olmayan bölüm de buraya düşer:
+    /// yarım bir kutu Ready olamaz. Beklenen eksik küme registry'den HESAPLANIR; bütün bölümler
+    /// tanımlıysa küme boştur ve test yine doğru kalır.
     /// </summary>
     [Fact]
     public async Task Every_required_registry_section_must_be_in_the_package()
@@ -171,9 +170,6 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
 
     private async Task<(Guid BoxId, string Credential)> PrepareEnrolledBoxWithPackageAsync()
     {
-        await WithUnitOfWorkAsync(() => GetRequiredService<ISettingManager>()
-            .SetForCurrentTenantAsync(DevicesSettings.RequireBootstrapBeforeActivation, "true"));
-
         Guid boxId = default;
         var organizationUnitId = Guid.NewGuid();
         string credential = null!;
@@ -186,7 +182,7 @@ public class BootstrapReadyGate_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
-        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz.
+        // Paket üretimi kiracı onayı olmadan çalışmaz.
         await ApproveCutoverAsync(organizationUnitId, boxId);
 
         await WithUnitOfWorkAsync(() => _builder.BuildAsync(boxId));

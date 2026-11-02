@@ -6,7 +6,7 @@ namespace Restaurant.Recipes.Dtos
 {
     public class RecipeDto : EntityDto<Guid>
     {
-        /// <summary>bkz. REST-202/203 - reçetenin çıktısı satılan bir ürün varyantıysa dolu. OutputIngredientDefinitionId ile en fazla biri dolu olabilir.</summary>
+        /// <summary>Reçetenin çıktısı satılan bir ürün varyantıysa dolu. OutputIngredientDefinitionId ile en fazla biri dolu olabilir.</summary>
         public Guid? OutputProductVariantId { get; set; }
 
         /// <summary>Cross-module data - yalnızca OutputProductVariantId doluysa.</summary>
@@ -34,13 +34,13 @@ namespace Restaurant.Recipes.Dtos
 
         public List<RecipeSubRecipeDto> SubRecipes { get; set; } = new();
 
-        /// <summary>bkz. REST-175/REST-202 - null ise bu reçete üretim emrine konu olamaz / stoklanan alt reçete olarak kullanılamaz. OutputProductVariantId ile en fazla biri dolu olabilir.</summary>
+        /// <summary>Null ise bu reçete üretim emrine konu olamaz / stoklanan alt reçete olarak kullanılamaz. OutputProductVariantId ile en fazla biri dolu olabilir.</summary>
         public Guid? OutputIngredientDefinitionId { get; set; }
 
         /// <summary>Cross-module (Inventory) - OutputIngredientDefinitionId doluysa tanımın adı.</summary>
         public string? OutputIngredientDefinitionName { get; set; }
 
-        // Maliyet bilgisi (hesaplanmış) - yalnızca çıktısı ProductVariant olan reçeteler için anlamlıdır (bkz. REST-202/203).
+        // Maliyet bilgisi (hesaplanmış) - yalnızca çıktısı ProductVariant olan reçeteler için anlamlıdır.
         public decimal? CostPerPortion { get; set; }
         public string Currency { get; set; }
 

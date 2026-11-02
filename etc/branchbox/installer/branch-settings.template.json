@@ -1,0 +1,9 @@
+{
+  "Installation": {
+    "InstallRoot": "C:\\ProgramData\\Restaurant\\BranchBox",
+    "LanPort": 8443
+  },
+  "ConnectionStrings": {
+    "Default": "Server=.\\SQLEXPRESS;Database=RestaurantBranchBox;Trusted_Connection=True;TrustServerCertificate=true"
+  }
+}

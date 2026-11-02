@@ -8,7 +8,7 @@ using Restaurant.Devices.Dtos;
 namespace Restaurant.BranchBox.Cloud;
 
 /// <summary>
-/// bkz. REST-330 - kanal hata metninin buluta çıkmadan önceki SON durağı.
+/// Kanal hata metninin buluta çıkmadan önceki SON durağı.
 ///
 /// <para>
 /// Hata metinleri istisna mesajlarından gelir ve içerikleri kutunun kontrolünde değildir:
@@ -81,7 +81,7 @@ public static partial class BranchBoxHeartbeatSanitizer
 }
 
 /// <summary>
-/// bkz. REST-330 - heartbeat gövdesini <see cref="BranchBoxChannelHealthConsts.MaxHeartbeatPayloadBytes"/>
+/// Heartbeat gövdesini <see cref="BranchBoxChannelHealthConsts.MaxHeartbeatPayloadBytes"/>
 /// sınırına sığdırır. Bulut sınırı aşan gövdeyi reddeder; reddedilen heartbeat kutuyu
 /// bulutun gözünde çevrimdışı yapacağı için sınıra kutu tarafında uyulur ve önce en az
 /// değerli bilgi (serbest metin özetler) atılır — kodlar ve sayaçlar korunur.

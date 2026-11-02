@@ -8,7 +8,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-271 - entity'nin doğrulama, normalizasyon ve tamamlanma yüzdesi davranışı.
+/// Entity'nin doğrulama, normalizasyon ve tamamlanma yüzdesi davranışı.
 /// Veritabanına ihtiyaç duymaz: kurallar entity'nin setter'larında yaşıyor, hiçbir çağrı yolu
 /// onları atlayamıyor.
 /// </summary>

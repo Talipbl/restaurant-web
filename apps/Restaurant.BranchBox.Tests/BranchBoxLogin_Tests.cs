@@ -16,7 +16,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - kutuda yerel giriş.
+/// Kutuda yerel giriş.
 ///
 /// Kabul kriterinin özü: internet olmadan da giriş yapılabilmeli. Test host'u zaten ulaşılamaz
 /// bir bulut adresiyle koşuyor (bkz. TestProgram), yani buradaki her başarılı giriş fiilen
@@ -91,7 +91,7 @@ public class BranchBoxLogin_Tests : BranchBoxIntegrationTestBase
 
     /// <summary>
     /// İptal edilen kullanıcı kutuda oturum AÇAMAZ. Kimlik senkronu iptali kullanıcıyı
-    /// pasifleştirerek taşıyor (bkz. REST-297 → kimlik kanalı); burada o pasifliğin fiilen
+    /// pasifleştirerek taşır (kimlik kanalı); burada o pasifliğin fiilen
     /// girişi kapattığı doğrulanıyor.
     /// </summary>
     [Fact]
@@ -164,8 +164,8 @@ public class BranchBoxLogin_Tests : BranchBoxIntegrationTestBase
 
     private async Task<string> CreateUserAsync()
     {
-        // Çevrimdışı oturum ömrü politikası hiç senkron olmamış kutuda girişi reddediyor
-        // (bkz. REST-297 → P4); testin ilgilendiği şey o değil, kutuyu taze sayıyoruz.
+        // Çevrimdışı oturum ömrü politikası hiç senkron olmamış kutuda girişi reddeder
+        // (BranchBoxSessionPolicyMiddleware); testin ilgilendiği şey o değil, kutuyu taze sayıyoruz.
         await MarkIdentitySyncedAsync();
 
         var userName = $"kasiyer-{Guid.NewGuid():N}";

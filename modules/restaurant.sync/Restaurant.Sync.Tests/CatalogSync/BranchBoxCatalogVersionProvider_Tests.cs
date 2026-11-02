@@ -9,7 +9,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.CatalogSync;
 
 /// <summary>
-/// bkz. REST-296 dilim 3 - kutuda siparişe vurulacak katalog sürümü.
+/// Kutuda siparişe vurulacak katalog sürümü.
 ///
 /// Order modülünün varsayılanı "sürüm yok"tur (bulut kataloğun kaynağıdır); kutu bu dikişi
 /// kendi sağlayıcısıyla değiştirir. Bu testler değiştirmenin fiilen olduğunu ve doğru değeri

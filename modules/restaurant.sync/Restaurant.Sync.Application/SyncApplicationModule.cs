@@ -13,7 +13,7 @@ namespace Restaurant.Sync;
     typeof(Restaurant.Recipes.RecipeDomainModule),
     typeof(Restaurant.Inventory.InventoryDomainModule),
     typeof(AbpDddApplicationModule),
-    // bkz. REST-319 - başlangıç paketinin chunk'ları blob olarak saklanır; hangi sağlayıcının
+    // Başlangıç paketinin chunk'ları blob olarak saklanır; hangi sağlayıcının
     // kullanılacağını host belirler (bulutta veritabanı blob'u, testlerde dosya sistemi).
     typeof(AbpBlobStoringModule),
     // Kutunun kimliğini BranchBoxManager doğruluyor; senkron kendi kimlik mekanizmasını

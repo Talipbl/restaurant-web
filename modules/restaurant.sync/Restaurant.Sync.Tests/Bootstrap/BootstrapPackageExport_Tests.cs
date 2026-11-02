@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 kabul kriteri 3 - <b>başka tenant veya başka şubeye ait tek bir kayıt bile
+/// <b>Başka tenant veya başka şubeye ait tek bir kayıt bile
 /// pakette bulunmaz.</b>
 ///
 /// <para>

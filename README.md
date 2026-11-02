@@ -199,27 +199,41 @@ pending migrations, startup fails deliberately: run the signed-package updater s
 writes, back up the database and roll back on failure. For a local development database, the
 explicit equivalent is `dotnet run --project apps/Restaurant.BranchBox -- --migrate-database`.
 
-```powershell
-# One-time release-key creation (PowerShell 7, no openssl). Writes production-2026.private.pem
-# (release environment only) and production-2026.pem (public key for boxes and the cloud).
-# The script refuses to write inside the repository.
-./etc/branchbox/new-signing-key.ps1 -KeyId production-2026 -OutputDirectory C:\secure
+**Field installation is three stages** (see `KUTU-REHBERI.md` §7): GitHub Actions builds one generic
+install package per version, the host downloads a box-specific zip from the cloud, and the box
+installs it with a double-click. No stage takes branch data on the command line or in a file
+someone fills by hand.
 
-# Build React first, publish self-contained BranchBox/updater/bootstrapper artifacts,
-# create/sign the package and verify that the .NET runtime is embedded
-./etc/branchbox/build-package.ps1 `
-  -Version 1.5.0 `
-  -PrivateKeyPath C:\secure\production-2026.private.pem `
-  -SigningKeyId production-2026 `
-  -MinimumCurrentVersion 1.4.0 `
-  -MaximumCurrentVersion 1.4.99 `
-  -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
+1. **Release (GitHub, spec 0019):** create tag `v<version>` in both repositories, then run
+   Actions > `branchbox-release` > Run workflow on that tag with the same version. The workflow builds
+   from clean code, signs with the production key held in the `branchbox-release` environment secret,
+   and attaches `BranchBox-Installer-<version>.zip` and its `.sha256` to the tag's GitHub Release.
+   No machine holds the production private key.
+2. **Cloud (host screen):** download the zip from the Release, upload it with Releases > Upload New
+   Release, then download the box's own zip with Branch boxes > box > Download Installer Package. The
+   cloud verifies with the public keys committed in `etc/branchbox/keys/`; no key is placed by hand.
+3. **Box:** extract the zip and double-click `INSTALL.cmd`. `UNINSTALL.cmd` uninstalls after
+   confirmation.
+
+The same installer package also carries fleet updates: uploading it registers the release for both
+new installs and rollout. Update limits (`-MinimumCurrentVersion`, `-MaximumCurrentVersion`,
+`-RollbackSchemaVersions`) are `build-installer.ps1` inputs; add them to the workflow's build step
+when a release needs them. The signed release package is never built by hand. For development only, the script runs locally
+with a development key (created on first run under `%LOCALAPPDATA%\Restaurant\BranchBox\release-keys`);
+production clouds reject those packages. A development cloud accepts them when
+`BranchBox:Releases:ExtraSigningKeysPath` points at a folder holding the development public key.
+
+```powershell
+./etc/branchbox/build-installer.ps1 -Version 1.8.0
 ```
+
+Production key setup and key rotation are in `etc/branchbox/REST-331-fleet-rollout-runbook.md` §3.1–3.2.
 
 Run the initial installation from an elevated PowerShell prompt (Windows PowerShell 5.1 is enough)
 by an account that is also `sysadmin` on the local SQL Server. Fill the box configuration from
 `etc/branchbox/branchbox-appsettings.template.json`; the installer refuses placeholders and empty
-IDs. Before the first `apply` it runs `Updater provision-database` (creates the database, Windows
+IDs (rules shared with `INSTALL.cmd` in `etc/branchbox/installer/common.ps1`, which must stay next to the
+script). Before the first `apply` it runs `Updater provision-database` (creates the database, Windows
 logins for LocalService/LocalSystem as `db_owner`, `dbcreator` for the agent, and SQL Server
 write access to `backups/`) and opens the LAN port in the firewall for Domain/Private profiles.
 A box without any LAN certificate generates a self-signed bootstrap pair under
@@ -283,7 +297,8 @@ The box service (LocalService) only downloads and verifies the package and leave
 request; the separate `Restaurant BranchBox UpdateAgent` service (LocalSystem, installed by
 `install-service.ps1`) re-verifies its own copy and runs the updater inside the tenant's
 maintenance window. The feature is off per tenant until `Devices.Rollout.Enabled` is set, and
-the cloud needs `BranchBox:Releases:SigningKeysPath` (public keys only). Updater exit codes are a
+the cloud verifies packages with the public keys from `etc/branchbox/keys/` (copied to
+`branchbox-keys/` in the build output; `BranchBox:Releases:SigningKeysPath`). Updater exit codes are a
 contract: `0` healthy, `3` deferred (open cash session), `4` rolled back, `1` failed without a safe
 rollback. Operations, recovery and the pilot checklist are in
 `etc/branchbox/REST-331-fleet-rollout-runbook.md`.

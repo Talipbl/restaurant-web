@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - buluttan gelen yapılandırmayı kutunun yereline AYNALAR.
+    /// Buluttan gelen yapılandırmayı kutunun yereline AYNALAR.
     ///
     /// <para>
     /// Uygulama, çağıranın açtığı iş biriminin İÇİNDE koşar: yazmalar ile watermark aynı

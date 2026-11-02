@@ -10,7 +10,7 @@ namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
 /// Order.Status'un satır bazlı yaşam döngüsünden (OrderLine.Status) ve ödeme durumundan nasıl
-/// türetildiğini doğrular (bkz. REST-98). Order.Status artık elle set edilemez - yalnızca
+/// türetildiğini doğrular. Order.Status elle set edilemez - yalnızca
 /// Close()/Cancel() üzerinden, kendi iç koşulları sağlandığında değişir.
 /// </summary>
 public class Order_StatusTransition_Tests
@@ -221,7 +221,7 @@ public class Order_StatusTransition_Tests
     }
 
     /// <summary>
-    /// REST-194: "sebep verilmeden işlem reddedilir." WasteReason C#'ta non-nullable enum
+    /// Sebep verilmeden işlem reddedilir. WasteReason C#'ta non-nullable enum
     /// olduğundan, istekte alan boş bırakılırsa (WasteReason)0 gibi TANIMSIZ bir değere düşebilir -
     /// yalnızca Other özel durumunu değil, geçersiz her enum değerini de reddetmek gerekiyor.
     /// </summary>

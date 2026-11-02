@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Recipes.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-261 - RecipePermissionDefinitionProvider'daki RequireFeatures bağının fiilen çalıştığını
+/// RecipePermissionDefinitionProvider'daki RequireFeatures bağının fiilen çalıştığını
 /// doğrular (Inventory_FeatureGating_Tests İLE AYNI desen).
 /// </summary>
 public class Recipe_FeatureGating_Tests : RecipeIntegrationTestBase

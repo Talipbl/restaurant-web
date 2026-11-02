@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Satınalma siparişi yaşam döngüsü (oluşturma, onay, gönderme, kapatma, iptal) — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Satınalma siparişi yaşam döngüsü (oluşturma, onay, gönderme, kapatma, iptal) — yalnız bulut host'unda yayınlanır.
     /// Kutuda yayınlanan okuma yüzeyi <see cref="PurchaseOrderController"/>'dadır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

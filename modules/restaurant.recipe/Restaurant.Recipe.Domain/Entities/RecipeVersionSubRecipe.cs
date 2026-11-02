@@ -4,7 +4,7 @@ namespace Restaurant.Recipes
 {
     /// <summary>
     /// Bir <see cref="RecipeVersion"/>'ın donmuş anındaki tek bir alt reçete bağlantısı - <see cref="RecipeSubRecipe"/>'ın
-    /// salt-okunur kopyası (bkz. REST-177). Kapanmış bir dönemi temsil ettiğinden hiçbir setter yok.
+    /// salt-okunur kopyası. Kapanmış bir dönemi temsil ettiğinden hiçbir setter yok.
     /// </summary>
     public class RecipeVersionSubRecipe
     {

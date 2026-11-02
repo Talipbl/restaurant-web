@@ -9,25 +9,18 @@ namespace Restaurant.Inventory;
 
 /// <summary>
 /// Inventory modülünün şube kutusunda sunulabilen HTTP yüzeyi: stok geçmişi/tanım okumaları ve
-/// REST-329 ile açıkça izin verilen operasyonel stok yazmaları.
+/// açıkça izin verilen operasyonel stok yazmaları.
 ///
 /// <para>
-/// Neden ayrı bir proje (REST-325): kutu <c>InventoryHttpApiModule</c>'ü bütün olarak
-/// referanslarken mal kabul, sayım, üretim, transfer, satın alma, hammadde ve tedarikçi YAZMA
-/// uçları da şube LAN'ına map'leniyordu. Bunlar <c>ApiAllowListMiddleware</c>'in fiil kısıtıyla
-/// 404'e düşüyordu ama <b>perdelemek kaldırmak değildir</b>: ara katman kaldırılsa ya da bir
-/// önek yanlışlıkla <c>AllowedApiPrefixes</c>'e yazılsa yüzey anında açılırdı.
+/// Neden ayrı bir proje: <c>InventoryHttpApiModule</c>'ü referanslamak bütün yönetim yazma uçlarını
+/// şube LAN'ına map'lerdi. Ara katmanla 404'e düşürmek yetmez, <b>perdelemek kaldırmak değildir</b>:
+/// ara katman kaldırılsa ya da önek yanlışlıkla <c>AllowedApiPrefixes</c>'e yazılsa yüzey açılırdı.
 /// </para>
 ///
 /// <para>
-/// Operasyonel yazmalar <c>[SyncCommand]</c> taşır ve yerel değişiklikle aynı transaction'da
-/// outbox'a alınır. Hammadde, tedarikçi, satınalma, alerjen ve ayar yönetimi bu yüzeye girmez;
-/// bunlar bulut otoritesindedir.
-/// </para>
-///
-/// <para>
-/// <b>Bu projeye controller eklemek, o uç noktayı ŞUBE LAN'INA AÇMAK demektir.</b> Yönetim uç
-/// noktaları <c>Restaurant.Inventory.HttpApi</c>'de kalır.
+/// Operasyonel yazmaların sonucu aynı transaction'da olay olarak outbox'a alınır.
+/// Hammadde, tedarikçi, satınalma, alerjen ve ayar yönetimi bulut otoritesindedir.
+/// <b>Bu projeye controller eklemek, o uç noktayı ŞUBE LAN'INA AÇMAK demektir.</b>
 /// </para>
 /// </summary>
 [DependsOn(

@@ -1,13 +1,14 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Restaurant.Shared.Sync;
+using Restaurant.Sync.Bootstrap.Payloads;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp;
@@ -20,24 +21,23 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - kutunun başlangıç paketini uygulayan motor.
+/// Kutunun başlangıç paketini uygulayan motor. Bölüm-agnostiktir: tipleri ve kapsamı satır importer'ı
+/// denetler; motor sözleşmeyi doğrular, bölümü diske indirip özetini kontrol eder
+/// (<see cref="BootstrapSectionStaging"/>), partileri ve checkpoint'i yönetir.
 ///
 /// <para>
-/// Motor <b>bölüm-agnostiktir</b>: neyin nasıl yazılacağını bölüm importer'ları bilir, motor
-/// sözleşme doğrulamasını, indirmeyi, özet kontrolünü, atomik grupları ve checkpoint'i yapar.
-/// </para>
-///
-/// <para>
-/// <b>Dayanıklılık sözleşmesi</b> (kabul kriteri 6): işlem her zaman son DOĞRULANMIŞ
-/// checkpoint'ten devam eder. Uygulanmış bölüm tekrar uygulanmaz; yarım kalmış bölüm baştan
-/// uygulanır. Aynı paketin ikinci kez işlenmesi duplicate kayıt veya yan etki üretmez.
+/// <b>Uygulama birimi partidir:</b> her parti kendi transaction'ında kalıcı olur, bellekte bölümün tamamı
+/// değil bir parti durur. Koşu son doğrulanmış checkpoint'ten, yarım bölümde kalıcı olmuş son partiden
+/// sonra sürer; aynı paketin ikinci kez işlenmesi duplicate kayıt ya da yan etki üretmez.
 /// </para>
 /// </summary>
 public class BootstrapImportService : ITransientDependency
 {
     private readonly IBootstrapClient _client;
-    private readonly IEnumerable<IBootstrapSectionImporter> _importers;
+    private readonly BootstrapSectionStaging _staging;
     private readonly RowSectionImporter _rowImporter;
+    private readonly IEnumerable<IBootstrapPartitionListener> _partitionListeners;
+    private readonly IOptions<BootstrapSyncOptions> _options;
     private readonly IRepository<BootstrapRun, Guid> _runRepository;
     private readonly IBootstrapSchemaVersionProvider _schemaVersionProvider;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
@@ -47,8 +47,10 @@ public class BootstrapImportService : ITransientDependency
 
     public BootstrapImportService(
         IBootstrapClient client,
-        IEnumerable<IBootstrapSectionImporter> importers,
+        BootstrapSectionStaging staging,
         RowSectionImporter rowImporter,
+        IEnumerable<IBootstrapPartitionListener> partitionListeners,
+        IOptions<BootstrapSyncOptions> options,
         IRepository<BootstrapRun, Guid> runRepository,
         IBootstrapSchemaVersionProvider schemaVersionProvider,
         IUnitOfWorkManager unitOfWorkManager,
@@ -57,8 +59,10 @@ public class BootstrapImportService : ITransientDependency
         ILogger<BootstrapImportService> logger)
     {
         _client = client;
-        _importers = importers;
+        _staging = staging;
         _rowImporter = rowImporter;
+        _partitionListeners = partitionListeners;
+        _options = options;
         _runRepository = runRepository;
         _schemaVersionProvider = schemaVersionProvider;
         _unitOfWorkManager = unitOfWorkManager;
@@ -86,7 +90,7 @@ public class BootstrapImportService : ITransientDependency
         var run = await GetOrCreateRunAsync(manifest, branchBoxId, organizationUnitId);
 
         // Tamamlanmış paket yeniden çalıştırılırsa hiçbir şey yapılmaz. "Aynı paketin ikinci kez
-        // uygulanması duplicate kayıt veya yan etki üretmez" (kabul kriteri 6) yalnız bölüm
+        // uygulanması duplicate kayıt veya yan etki üretmez" yalnız bölüm
         // atlamayla değil, koşunun kendisinin idempotent olmasıyla sağlanır — kutu yeniden
         // başladığında elindeki manifest hâlâ aynı pakete işaret ediyor olabilir.
         if (run.Status == BootstrapRunStatus.Completed)
@@ -96,9 +100,14 @@ public class BootstrapImportService : ITransientDependency
 
         try
         {
+            // Yarım kalmış eski paketlerin dosyaları disk doldurmasın.
+            TryCleanUp(() => _staging.DeleteOtherPackages(manifest.PackageId));
+
             await ApplySectionsAsync(run, manifest, tenantId, cancellationToken);
 
             await CompleteRunAsync(run.Id);
+
+            TryCleanUp(() => _staging.DeletePackage(manifest.PackageId));
 
             return await _runRepository.GetAsync(run.Id);
         }
@@ -117,7 +126,7 @@ public class BootstrapImportService : ITransientDependency
 
     /// <summary>
     /// Paket <b>uygulanmadan önce</b> reddedilir: yarım uygulanmış bir paket yerel veriyi
-    /// tanımsız bir hâlde bırakır (kabul kriteri 8).
+    /// tanımsız bir hâlde bırakır.
     /// </summary>
     private static void EnsureManifestIsApplicable(
         BranchBootstrapManifestDto manifest,
@@ -125,7 +134,15 @@ public class BootstrapImportService : ITransientDependency
         Guid? tenantId,
         Guid organizationUnitId)
     {
-        if (manifest.ProtocolVersion != BootstrapProtocol.Version)
+        // Okuyucu sürümü bildiren bulut, taşıma biçimi değişmeden artan sürümleri kutuya kabul ettirir.
+        // Kutunun taşıma biçiminden eski bir paket (sürümü kutunun okuyucu sürümünün altında) okunamaz.
+        // Alanı bilmeyen bulutta (0) sürümler birebir eşit olmak zorundadır.
+        var isReadable = manifest.MinReaderProtocolVersion > 0
+            ? manifest.MinReaderProtocolVersion <= BootstrapProtocol.Version
+                && manifest.ProtocolVersion >= BootstrapProtocol.MinReaderVersion
+            : manifest.ProtocolVersion == BootstrapProtocol.Version;
+
+        if (!isReadable)
         {
             throw new BusinessException(SyncErrorCodes.BootstrapProtocolMismatch)
                 .WithData("PackageVersion", manifest.ProtocolVersion)
@@ -146,7 +163,7 @@ public class BootstrapImportService : ITransientDependency
 
     private async Task EnsureSchemaMatchesAsync(BranchBootstrapManifestDto manifest)
     {
-        // bkz. REST-320 - şema sürümü EF migration geçmişinden, yani bir DbContext üzerinden
+        // Şema sürümü EF migration geçmişinden, yani bir DbContext üzerinden
         // okunuyor; ABP DbContext'i iş birimi DIŞINDA kurmayı reddediyor. Import, arka plan
         // worker'ının turundan çağrıldığı için ortamda iş birimi YOKTUR: kontrol
         // "A DbContext can only be created inside a unit of work!" ile düşüyor ve aktarım daha
@@ -188,75 +205,154 @@ public class BootstrapImportService : ITransientDependency
         Guid? tenantId,
         CancellationToken cancellationToken)
     {
-        var importers = _importers.ToDictionary(x => x.SectionName, StringComparer.Ordinal);
         var context = new BootstrapImportContext(
             run.Id, manifest.PackageId, manifest.BranchBoxId, tenantId, manifest.OrganizationUnitId);
 
-        // FK bağımlılık grupları sırayla ve her biri KENDİ transaction'ında uygulanır. Tek uzun
-        // transaction, bir yıllık geçmişte kilit süresi ve log büyümesi nedeniyle sürdürülemez.
-        foreach (var group in manifest.Sections
+        // Koşu başında bir kez çözülür: koşunun ortasında değişen bir ayar partileri karıştırmasın.
+        var partitionSize = BootstrapPartitionSize.Resolve(_options.Value.PartitionSize, _logger);
+        _logger.LogInformation(
+            "Başlangıç paketi {PackageId} uygulanıyor; parti boyutu {PartitionSize} kök kayıt.",
+            manifest.PackageId,
+            partitionSize);
+
+        // Bölümler atomik gruba, sonra sıraya göre uygulanır: atomik grup FK bağımlılığına göre uygulama
+        // sırasının anahtarıdır; transaction sınırı partidir.
+        foreach (var section in manifest.Sections
                      .OrderBy(x => x.AtomicGroup)
-                     .ThenBy(x => x.Sequence)
-                     .GroupBy(x => x.AtomicGroup))
+                     .ThenBy(x => x.Sequence))
         {
-            await ApplyAtomicGroupAsync(run.Id, context, group.ToList(), importers, cancellationToken);
+            await ApplySectionAsync(context, section, partitionSize, cancellationToken);
         }
     }
 
-    private async Task ApplyAtomicGroupAsync(
-        Guid runId,
+    private async Task ApplySectionAsync(
         BootstrapImportContext context,
-        IReadOnlyList<BranchBootstrapSectionManifestDto> sections,
-        IReadOnlyDictionary<string, IBootstrapSectionImporter> importers,
+        BranchBootstrapSectionManifestDto section,
+        int partitionSize,
         CancellationToken cancellationToken)
     {
-        // İçerik transaction'ın DIŞINDA indiriliyor: ağ beklemesi boyunca veritabanı kilidi
-        // tutmak, yavaş bir hattı veritabanı sorununa çevirirdi.
-        var payloads = new Dictionary<string, (BranchBootstrapSectionManifestDto Section, byte[] Content)>(
-            StringComparer.Ordinal);
+        var (isApplied, alreadyApplied) = await GetSectionProgressAsync(context.RunId, section.Name);
 
-        foreach (var section in sections)
-        {
-            if (await IsSectionAppliedAsync(runId, section.Name))
-            {
-                continue;
-            }
-
-            // Her bölümün bir uygulayıcısı VAR: özel importer yoksa genel satır importer'ı
-            // devreye girer ve paketteki tipleri kapsam kayıt defterine karşı doğrular.
-            payloads[section.Name] = (section, await DownloadAndVerifyAsync(runId, section, context, cancellationToken));
-        }
-
-        if (payloads.Count == 0)
+        if (isApplied)
         {
             return;
         }
 
-        using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+        // İçerik transaction'ın DIŞINDA ve diske indiriliyor; özet hiçbir parti yazılmadan önce bütün
+        // bölüm için doğrulanır.
+        await _staging.DownloadAndVerifyAsync(context.RunId, context.PackageId, section, cancellationToken);
 
-        // Fiziksel yan etkiler bastırılır: geçmiş bir siparişi yazmak fiş bastırmamalı, stok
-        // tüketmemeli, buluta komut göndermemelidir (bkz. BootstrapImportScope).
-        using (BootstrapImportScope.Begin())
+        var applied = alreadyApplied;
+        var skipped = 0L;
+        var skippedRoots = 0;
+        var partitionIndex = 0;
+        var partition = new List<BootstrapRootGroup>(Math.Min(partitionSize, 4096));
+
+        await using (var content = _staging.OpenContent(context.PackageId, section.Name, section.ChunkCount))
         {
-            foreach (var (section, content) in payloads.Values.OrderBy(x => x.Section.Sequence))
+            await foreach (var group in BootstrapRootGroupStream.ReadAsync(content, section.Name, cancellationToken))
             {
-                var applied = importers.TryGetValue(section.Name, out var specific)
-                    ? await specific.ImportAsync(context, content, cancellationToken)
-                    : await _rowImporter.ImportAsync(section.Name, context, content, cancellationToken);
+                // Kalıcı olmuş partilerin kök grupları yazılmadan atlanır. Devam noktası parti sayısına
+                // değil kayıt toplamına bağlıdır: parti boyutu iki koşu arasında değişse de doğru kalır.
+                if (skipped < alreadyApplied)
+                {
+                    skipped += group.CountRecords();
+                    skippedRoots++;
 
-                EnsureRecordCountMatches(section, applied);
+                    if (skipped > alreadyApplied)
+                    {
+                        throw DivergedProgress(section, alreadyApplied);
+                    }
 
-                await RecordSectionAppliedAsync(runId, section.Name, applied);
+                    if (skipped == alreadyApplied)
+                    {
+                        partitionIndex = (skippedRoots + partitionSize - 1) / partitionSize;
+                    }
+
+                    continue;
+                }
+
+                partition.Add(group);
+
+                if (partition.Count == partitionSize)
+                {
+                    applied = await ApplyPartitionAsync(context, section.Name, partition, partitionIndex++, applied, cancellationToken);
+                    partition.Clear();
+                }
             }
         }
 
-        await uow.CompleteAsync();
+        if (skipped < alreadyApplied)
+        {
+            throw DivergedProgress(section, alreadyApplied);
+        }
+
+        if (partition.Count > 0)
+        {
+            applied = await ApplyPartitionAsync(context, section.Name, partition, partitionIndex, applied, cancellationToken);
+        }
+
+        // Doğrulama bölüm sonunda, kesintiden önce kalıcı olmuş partiler dâhil bütün partilerin toplamıyla
+        // yapılır. Tutmazsa koşu başarısız olur, kalıcı partiler SİLİNMEZ: düzeltme yeni bir paketle yapılır
+        // ve yeni paket aynı kayıtların üzerine duplicate üretmeden yazar.
+        EnsureRecordCountMatches(section, applied);
+
+        await MarkSectionAppliedAsync(context.RunId, section.Name, applied);
+
+        TryCleanUp(() => _staging.DeleteSection(context.PackageId, section.Name));
     }
 
     /// <summary>
-    /// Manifestteki sayı ile fiilen yazılan sayı tutmalı (kabul kriteri 10). Tutmuyorsa grup
-    /// transaction'ı geri alınır — eksik uygulanmış bir bölümle devam etmek, doğrulamayı
-    /// sonraya erteleyip yanlış veriyle Ready vermek olurdu.
+    /// Bir partiyi kendi transaction'ında yazar; kontrol noktasının toplamı aynı transaction'ın son
+    /// yazımıdır. Koşu satırı en son okunup güncellendiği için üzerindeki kilit commit'e kadar kısa sürer
+    /// ve durum ucu ile heartbeat beklemez.
+    /// </summary>
+    private async Task<long> ApplyPartitionAsync(
+        BootstrapImportContext context,
+        string sectionName,
+        IReadOnlyList<BootstrapRootGroup> partition,
+        int partitionIndex,
+        long appliedBefore,
+        CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        BootstrapPartitionInfo info;
+
+        using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+        {
+            // Fiziksel yan etkiler bastırılır: geçmiş bir siparişi yazmak fiş bastırmamalı, stok
+            // tüketmemeli, buluta olay göndermemelidir (bkz. BootstrapImportScope).
+            using (BootstrapImportScope.Begin())
+            {
+                var records = await _rowImporter.ImportPartitionAsync(sectionName, context, partition, cancellationToken);
+
+                info = new BootstrapPartitionInfo(
+                    context.RunId, sectionName, partitionIndex, partition.Count, records, appliedBefore + records, stopwatch.Elapsed);
+
+                foreach (var listener in _partitionListeners)
+                {
+                    await listener.OnPartitionWrittenAsync(info, cancellationToken);
+                }
+
+                await RecordPartitionAppliedAsync(context.RunId, sectionName, records);
+            }
+
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        info = info with { Elapsed = stopwatch.Elapsed };
+
+        foreach (var listener in _partitionListeners)
+        {
+            await listener.OnPartitionCommittedAsync(info, cancellationToken);
+        }
+
+        return info.SectionAppliedRecordCount;
+    }
+
+    /// <summary>
+    /// Bölüm sonunda toplam, manifestteki sayıyla tutmalı. Tutmuyorsa bölüm uygulanmış sayılmaz ve
+    /// koşu Ready vermez — eksik uygulanmış bir bölümle devam etmek yanlış veriyle Ready vermek olurdu.
     /// </summary>
     private static void EnsureRecordCountMatches(BranchBootstrapSectionManifestDto section, long applied)
     {
@@ -269,62 +365,24 @@ public class BootstrapImportService : ITransientDependency
         }
     }
 
-    /* ========================================
-     * İNDİRME ve ÖZET DOĞRULAMASI
-     * ======================================== */
+    /// <summary>
+    /// Kontrol noktasının toplamı bir kök grubun ortasına düştü ya da akış toplama ulaşmadan bitti: içerik ile
+    /// ilerleme ayrışmıştır, devam edilemez. Koşu <c>Sync:Bootstrap:ImportFailed</c> ile durur; yeni paket gerekir.
+    /// </summary>
+    private static InvalidOperationException DivergedProgress(BranchBootstrapSectionManifestDto section, long alreadyApplied) =>
+        new($"'{section.Name}' bölümünde kalıcı ilerleme ({alreadyApplied} kayıt) içeriğin kök gruplarıyla örtüşmüyor.");
 
-    private async Task<byte[]> DownloadAndVerifyAsync(
-        Guid runId,
-        BranchBootstrapSectionManifestDto section,
-        BootstrapImportContext context,
-        CancellationToken cancellationToken)
+    private void TryCleanUp(Action cleanUp)
     {
-        using var buffer = new MemoryStream();
-
-        for (var index = 0; index < section.ChunkCount; index++)
+        // Aktarım dizininin temizliği koşunun sonucunu değiştirmez; kilitli bir dosya uyarıyla geçilir.
+        try
         {
-            var chunk = await _client.GetChunkAsync(
-                context.PackageId, section.Name, index, cancellationToken);
-
-            // Sırası bozuk veya başka bölüme ait chunk uygulanmaz (kabul kriteri 7).
-            if (chunk.ChunkIndex != index
-                || !string.Equals(chunk.SectionName, section.Name, StringComparison.Ordinal)
-                || chunk.PackageId != context.PackageId)
-            {
-                throw new BusinessException(SyncErrorCodes.BootstrapHashMismatch)
-                    .WithData("Section", section.Name)
-                    .WithData("ExpectedChunkIndex", index)
-                    .WithData("ReceivedChunkIndex", chunk.ChunkIndex);
-            }
-
-            await buffer.WriteAsync(chunk.Content, cancellationToken);
-
-            await RecordChunkDownloadedAsync(runId, section.Name, index);
+            cleanUp();
         }
-
-        var content = buffer.ToArray();
-
-        // Bozuk veya değiştirilmiş içerik UYGULANMAZ.
-        var digest = Convert.ToBase64String(SHA256.HashData(content));
-
-        if (!string.Equals(digest, section.Sha256, StringComparison.Ordinal))
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new BusinessException(SyncErrorCodes.BootstrapHashMismatch)
-                .WithData("Section", section.Name);
+            _logger.LogWarning(exception, "Başlangıç aktarımı dizini temizlenemedi.");
         }
-
-        return Decompress(content);
-    }
-
-    private static byte[] Decompress(byte[] compressed)
-    {
-        using var input = new MemoryStream(compressed);
-        using var gzip = new GZipStream(input, CompressionMode.Decompress);
-        using var output = new MemoryStream();
-
-        gzip.CopyTo(output);
-
-        return output.ToArray();
     }
 
     /* ========================================
@@ -332,8 +390,7 @@ public class BootstrapImportService : ITransientDependency
      * ======================================== */
 
     /// <summary>
-    /// Aynı paket için ikinci koşu AÇILMAZ; mevcut koşu devam eder. Bu, kabul kriteri 6'nın
-    /// ("son doğrulanmış checkpoint'ten devam") kalıcı tarafıdır.
+    /// Aynı paket için ikinci koşu AÇILMAZ; mevcut koşu son doğrulanmış checkpoint'ten devam eder.
     /// </summary>
     private async Task<BootstrapRun> GetOrCreateRunAsync(
         BranchBootstrapManifestDto manifest, Guid branchBoxId, Guid organizationUnitId)
@@ -350,7 +407,7 @@ public class BootstrapImportService : ITransientDependency
             {
                 existing.Resume(_clock.Now);
 
-                // bkz. REST-320 - koşu bu alan eklenmeden önce açılmış olabilir; paket aynı
+                // Koşu bu alan eklenmeden önce açılmış olabilir; paket aynı
                 // olduğu için manifestteki watermark burada doldurulur.
                 existing.EnsureFinalWatermark(manifest.FinalWatermark);
                 await _runRepository.UpdateAsync(existing, autoSave: true);
@@ -377,40 +434,37 @@ public class BootstrapImportService : ITransientDependency
         return run;
     }
 
-    private async Task<bool> IsSectionAppliedAsync(Guid runId, string sectionName)
+    /// <summary>Bölüm uygulandı mı ve kalıcı olmuş partilerin kayıt toplamı.</summary>
+    private async Task<(bool IsApplied, long AppliedRecordCount)> GetSectionProgressAsync(Guid runId, string sectionName)
     {
         using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
 
         var run = await _runRepository.GetAsync(runId);
-        var applied = run.IsSectionApplied(sectionName);
+        var checkpoint = run.Checkpoints.FirstOrDefault(x => x.SectionName == sectionName);
 
         await uow.CompleteAsync();
 
-        return applied;
+        return (checkpoint?.IsApplied == true, checkpoint?.AppliedRecordCount ?? 0);
     }
 
-    /// <summary>
-    /// Checkpoint ilerlemesi <b>kendi iş biriminde</b> yazılır: bir sonraki chunk veya bölüm
-    /// patlarsa, o ana kadar doğrulanmış ilerleme kaybolmamalıdır — kaybolursa her kesinti
-    /// aktarımı baştan başlatır.
-    /// </summary>
-    private async Task RecordChunkDownloadedAsync(Guid runId, string sectionName, int chunkIndex)
+    /// <summary>Çağıranın (partinin) iş biriminde yazılır: parti ile toplam birlikte kalıcı olur.</summary>
+    private async Task RecordPartitionAppliedAsync(Guid runId, string sectionName, long recordCount)
     {
-        using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
-
         var run = await _runRepository.GetAsync(runId);
-        run.GetOrAddCheckpoint(sectionName).RecordDownloadedChunk(chunkIndex);
+        run.GetOrAddCheckpoint(sectionName).RecordPartitionApplied(recordCount, _clock.Now);
 
         await _runRepository.UpdateAsync(run, autoSave: true);
-        await uow.CompleteAsync();
     }
 
-    private async Task RecordSectionAppliedAsync(Guid runId, string sectionName, long appliedRecordCount)
+    private async Task MarkSectionAppliedAsync(Guid runId, string sectionName, long appliedRecordCount)
     {
+        using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+
         var run = await _runRepository.GetAsync(runId);
         run.GetOrAddCheckpoint(sectionName).MarkApplied(appliedRecordCount, _clock.Now);
 
         await _runRepository.UpdateAsync(run, autoSave: true);
+        await uow.CompleteAsync();
     }
 
     private async Task CompleteRunAsync(Guid runId)

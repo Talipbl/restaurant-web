@@ -8,7 +8,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-281 - kutuya bağlı bir satış terminali (kasa bilgisayarı, tablet). Terminal,
+    /// Kutuya bağlı bir satış terminali (kasa bilgisayarı, tablet). Terminal,
     /// kutunun LAN'ında yaşayan bir istemcidir; kendi veritabanı yoktur.
     /// </summary>
     public class HardwareTerminal : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
@@ -62,7 +62,7 @@ namespace Restaurant.Devices.Entities
     }
 
     /// <summary>
-    /// bkz. REST-281 - kutuya bağlı bir cihaz (yazıcı, çekmece, ÖKC, barkod okuyucu).
+    /// Kutuya bağlı bir cihaz (yazıcı, çekmece, ÖKC, barkod okuyucu).
     ///
     /// <see cref="DriverKey"/> hangi adaptörün kullanılacağını söyler (ör. "escpos-network",
     /// "simulator"); <see cref="ConnectionInfo"/> ise o adaptörün anlayacağı bağlantı bilgisidir

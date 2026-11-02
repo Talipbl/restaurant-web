@@ -134,7 +134,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Seçilen satırları mutfağa göndermeden doğrudan teslim eder (yalnızca reçetesiz ürünler, bkz. REST-200/201).
+        /// Seçilen satırları mutfağa göndermeden doğrudan teslim eder (yalnızca reçetesiz ürünler).
         /// </summary>
         [HttpPost("{id}/lines/deliver-directly")]
         public async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, [FromBody] OrderLineIdsDto input)
@@ -179,7 +179,7 @@ namespace Restaurant.Order.Controllers
         }
 
         /// <summary>
-        /// Sipariş toplamına indirim uygular (satırlara orantısal dağıtılır, bkz. REST-204).
+        /// Sipariş toplamına indirim uygular (satırlara orantısal dağıtılır).
         /// </summary>
         [HttpPost("{id}/discount")]
         public async Task<OrderDto> ApplyDiscountAsync(Guid id, [FromBody] ApplyDiscountDto input)
@@ -187,21 +187,21 @@ namespace Restaurant.Order.Controllers
             return await _orderAppService.ApplyDiscountAsync(id, input);
         }
 
-        /// <summary>bkz. REST-208 - StockCountAppService, tam sayımı başlatıp şubeyi dondurmadan önce açık adisyon sayısını kontrol eder (cross-module).</summary>
+        /// <summary>StockCountAppService, tam sayımı başlatıp şubeyi dondurmadan önce açık adisyon sayısını kontrol eder (cross-module).</summary>
         [HttpGet("open-count")]
         public async Task<int> GetOpenOrderCountAsync([FromQuery] Guid organizationUnitId)
         {
             return await _orderAppService.GetOpenOrderCountAsync(organizationUnitId);
         }
 
-        /// <summary>bkz. REST-216 - CashSessionAppService, kasa oturumunu kapatmadan önce ödeme tipi bazında toplamı sorar (cross-module).</summary>
+        /// <summary>CashSessionAppService, kasa oturumunu kapatmadan önce ödeme tipi bazında toplamı sorar (cross-module).</summary>
         [HttpGet("cash-session-payment-summary/{cashSessionId}")]
         public async Task<CashSessionPaymentSummaryDto> GetCashSessionPaymentSummaryAsync(Guid cashSessionId)
         {
             return await _orderAppService.GetCashSessionPaymentSummaryAsync(cashSessionId);
         }
 
-        /// <summary>bkz. REST-220 - birden çok kasa oturumunu TEK seferde raporlar (cross-module).</summary>
+        /// <summary>Birden çok kasa oturumunu TEK seferde raporlar (cross-module).</summary>
         [HttpGet("cash-session-payment-summaries")]
         public async Task<Dictionary<Guid, CashSessionPaymentSummaryDto>> GetCashSessionPaymentSummariesAsync([FromQuery] List<Guid> cashSessionIds)
         {

@@ -78,7 +78,7 @@ namespace Restaurant.Shared.Dtos
         /// <summary>Ayrı ve isteğe bağlı; varsayılanı kapalı.</summary>
         public bool MarketingConsent { get; set; }
 
-        /* Hesaplanmış - profil tamamlama kartı (FED-175) bunları kullanır. */
+        /* Hesaplanmış - ön yüzdeki profil tamamlama kartı bunları kullanır. */
 
         public int CompletionPercentage { get; set; }
 

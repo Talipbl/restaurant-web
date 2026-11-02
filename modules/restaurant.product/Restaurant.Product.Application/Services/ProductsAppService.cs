@@ -422,7 +422,6 @@ namespace Restaurant.Products.Services
             dto.StockQuantity = defaultVariant.StockQuantity;
             dto.StockUnitCode = defaultVariant.StockUnitCode;
 
-            // bkz. REST-181
             dto.EffectiveTaxRate = await _productManager.GetEffectiveTaxRateAsync(product);
 
             // Maliyet, stok modunun gerçek kaynağından aktif şube için çözülür.
@@ -430,12 +429,12 @@ namespace Restaurant.Products.Services
             {
                 var resolvedCost = await _productVariantCostResolver.ResolveAsync(defaultVariant, _currentOu.Id.Value);
 
-                // bkz. REST-181 - kâr marjı/tutarı NET fiyat üzerinden (Price artık BRÜT, Cost hep NET'ti).
+                // Kâr marjı/tutarı NET fiyat üzerinden hesaplanır: Price BRÜT (KDV dahil), Cost NET'tir.
                 var netPrice = defaultVariant.Price / (1 + dto.EffectiveTaxRate / 100m);
                 ApplyCost(dto, netPrice, resolvedCost?.Cost);
             }
 
-            // bkz. REST-200: StockIngredientDefinitionId doluysa (DirectStockLink) cross-module isim gösterimi.
+            // StockIngredientDefinitionId doluysa (DirectStockLink) cross-module isim gösterimi.
             if (defaultVariant.StockIngredientDefinitionId.HasValue)
             {
                 var definition = await _ingredientDefinitionRepository.FindAsync(defaultVariant.StockIngredientDefinitionId.Value);

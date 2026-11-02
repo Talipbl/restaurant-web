@@ -414,8 +414,8 @@ public class WebModule : AbpModule
         context.Services.Configure<AbpClaimsPrincipalFactoryOptions>(options =>
         {
             options.IsDynamicClaimsEnabled = true;
-            // Oturum kilidi katkı sağlayıcısı SharedAspNetCoreModule'e taşındı (bkz. REST-297):
-            // zorlama ara katmanıyla aynı yerde dursun ki bir host'ta biri olup diğeri olmasın.
+            // Oturum kilidi katkı sağlayıcısı SharedAspNetCoreModule'dedir: zorlama ara katmanıyla
+            // aynı yerde durur ki bir host'ta biri olup diğeri olmasın.
             // Onboarding yalnız bulutta var; kutu provizyonlanmış bir şubeye kurulur.
             options.DynamicContributors.Add(typeof(OnboardingDynamicClaimsContributor));
         });

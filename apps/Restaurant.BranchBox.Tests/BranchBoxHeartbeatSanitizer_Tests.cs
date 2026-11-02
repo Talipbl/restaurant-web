@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-330 - buluta giden kanal hata metninin sızıntı sınırı ve v2 gövde boyutu.
+/// Buluta giden kanal hata metninin sızıntı sınırı ve v2 gövde boyutu.
 /// </summary>
 public class BranchBoxHeartbeatSanitizer_Tests
 {

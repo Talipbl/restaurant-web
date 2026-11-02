@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-185 - kampanyaların CRUD'u ve branch/kanal/ürün/kategori/menü tam-replace diff davranışı.</summary>
+/// <summary>Kampanyaların CRUD'u ve branch/kanal/ürün/kategori/menü tam-replace diff davranışı.</summary>
 public class CampaignsAppService_Tests : ProductIntegrationTestBase
 {
     private readonly ICampaignsAppService _campaignsAppService;

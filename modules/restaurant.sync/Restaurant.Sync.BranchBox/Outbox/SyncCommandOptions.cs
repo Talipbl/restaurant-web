@@ -6,7 +6,7 @@ public class SyncCommandOptions
 {
     public const string SectionName = "BranchBox:CommandSync";
 
-    /// <summary>REST-299 bulut replay uç noktası hazır olana kadar varsayılan kapalıdır.</summary>
+    /// <summary>Kutunun olaylarını buluta göndermesi; varsayılan kapalıdır, yapılandırmayla açılır.</summary>
     public bool Enabled { get; set; }
 
     public Guid? TenantId { get; set; }

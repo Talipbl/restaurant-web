@@ -1,0 +1,77 @@
+name: branchbox-release
+# Kutu sürüm paketi yalnız burada üretilir (spec 0019, ADR 0020). Otomatik tetikleyici YOK (ADR 0007):
+# Actions → branchbox-release → Run workflow → "Use workflow from" alanında v<sürüm> ETİKETİ seçilir.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Sürüm (ana.ara.yama). Seçilen etiket v<sürüm> olmalı."
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    # Ortamın dağıtım kuralı yalnız v* etiketlerine izin verir; imza anahtarı secret'ı bu ortamdadır.
+    environment: branchbox-release
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Etiket ve sürüm eşleşmesi
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { Write-Error "Sürüm 'ana.ara.yama' biçiminde olmalı: $env:VERSION"; exit 1 }
+          if ($env:REF_TYPE -ne 'tag' -or $env:REF_NAME -ne "v$env:VERSION") {
+            Write-Error "İş akışı v$env:VERSION etiketinden başlatılmalı; başlatılan: $env:REF_TYPE $env:REF_NAME"
+            exit 1
+          }
+
+      - uses: actions/checkout@v4
+
+      - name: Arayüz deposu (aynı etiket)
+        uses: actions/checkout@v4
+        with:
+          repository: Talipbl/restaurant-web-ui
+          ref: v${{ inputs.version }}
+          ssh-key: ${{ secrets.UI_REPO_DEPLOY_KEY }}
+          path: ui
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Kurulum paketi
+        env:
+          SIGNING_KEY: ${{ secrets.BRANCHBOX_SIGNING_KEY }}
+          SIGNING_KEY_ID: ${{ vars.BRANCHBOX_SIGNING_KEY_ID }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          $key = Join-Path $env:RUNNER_TEMP "branchbox-signing.private.pem"
+          [System.IO.File]::WriteAllText($key, $env:SIGNING_KEY)
+          ./etc/branchbox/build-installer.ps1 -Ci -Version $env:VERSION -KeyId $env:SIGNING_KEY_ID `
+            -SigningKeyPath $key -UiRepoPath ui -OutputDirectory artifacts/branchbox-installer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Özel anahtarı sil
+        if: always()
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP "branchbox-signing.private.pem") -Force -ErrorAction SilentlyContinue
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          $zip = "artifacts/branchbox-installer/BranchBox-Installer-$env:VERSION.zip"
+          gh release create "v$env:VERSION" $zip "$zip.sha256" `
+            --title "BranchBox $env:VERSION" `
+            --notes "Genel kurulum paketi. Host ekranında Sürümler > Yeni Sürüm Yükle ile buluta yükleyin."

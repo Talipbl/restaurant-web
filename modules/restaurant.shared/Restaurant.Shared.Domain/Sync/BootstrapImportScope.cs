@@ -4,26 +4,17 @@ using System.Threading;
 namespace Restaurant.Shared.Sync;
 
 /// <summary>
-/// bkz. REST-319 - kutunun başlangıç paketini uyguladığı bağlam.
+/// Kutunun başlangıç paketini uyguladığı bağlam.
 ///
 /// <para>
-/// Import, normal bir kullanıcı komutu gibi <b>fiziksel yan etki üretmemelidir</b>: geçmiş bir
-/// siparişi yazmak mutfağa fiş bastırmamalı, çekmece açmamalı, stok tüketmemeli veya buluta
-/// komut göndermemelidir. Bunlar zaten geçmişte olmuş şeylerdir.
+/// Import <b>fiziksel yan etki üretmez</b>: geçmiş siparişi yazmak fiş bastırmaz, çekmece açmaz,
+/// ve stok tüketmez.
 /// </para>
 ///
 /// <para>
-/// Bunun için <b>ayrı bir sınıflandırma kurulmadı</b>: <see cref="ReplayBehaviorAttribute"/>
-/// aynı soruyu zaten cevaplıyor ("bu tüketici gecikmeli/yeniden kurulan bir yazımda çalışmalı
-/// mı") ve her event tüketicisi onunla sınıflandırılmadan host açılmıyor. İkinci bir
-/// sınıflandırma, aynı handler için iki farklı cevabın zamanla ayrışması demek olurdu.
-/// <see cref="ReplayEventInterceptor"/> bu iki bağlamı birlikte sorar.
-/// </para>
-///
-/// <para>
-/// <see cref="ReplayContext"/>'ten ayrı durmasının sebebi ise semantik: replay bir KOMUTU
-/// yeniden yürütür ve komut kimliği/zamanı taşır; bootstrap import ise komut değil, hazır
-/// satırların yazımıdır — taşıyacak bir komut kimliği yoktur.
+/// <b>Ayrı sınıflandırma yoktur:</b> <see cref="ReplayBehaviorAttribute"/> aynı soruyu cevaplar ve
+/// <see cref="ReplayEventInterceptor"/> iki bağlamı birlikte sorar; ikinci sınıflandırma aynı handler
+/// için iki cevabı zamanla ayrıştırırdı.
 /// </para>
 /// </summary>
 public static class BootstrapImportScope
@@ -34,8 +25,7 @@ public static class BootstrapImportScope
     public static bool IsImporting => Slot.Value;
 
     /// <summary>
-    /// Import bağlamını açar. İç içe çağrılarda ve paralel akışlarda önceki değer geri yüklenir
-    /// (<see cref="ReplayContext"/> ile aynı desen).
+    /// Import bağlamını açar. İç içe çağrılarda ve paralel akışlarda önceki değer geri yüklenir.
     /// </summary>
     public static IDisposable Begin()
     {

@@ -145,7 +145,12 @@ maliyet verisi olduğu için paket içinde ayrı ve opsiyonel kalır.
 
 ## Bölüm sırası (FK bağımlılık grupları)
 
-Import bu sırayla, grup başına atomik uygulanır:
+Import bölümleri bu sırayla uygular. Grup bir transaction sınırı değildir, yalnız sıranın
+anahtarıdır: her bölüm kutunun parti boyutuna göre (varsayılan 2.000 kök kayıt,
+`BranchBox:Bootstrap:PartitionSize`) partiler hâlinde, her parti kendi transaction'ında yazılır.
+Kök kayıt bağlı kayıtlarıyla (siparişte satırlar, ödemeler, sahiplik geçmişi) aynı partide kalır.
+Kesintiden sonra kutu son commit edilen partiden sonrakinden devam eder. Karar:
+`docs/decisions/0013-baslangic-paketi-kok-gruplu-akis.md`.
 
 1. Kiracı → OrganizationUnit → Setting/FeatureValue
 2. IdentityRole → PermissionGrant → IdentityUser (+ rol/OU üyelikleri) → UserPin

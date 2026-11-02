@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - başlangıç paketi kapsamının MİMARİ testi.
+/// Başlangıç paketi kapsamının MİMARİ testi.
 ///
 /// <para>
 /// Buradaki asıl test <see cref="Every_entity_must_be_classified"/>: yeni bir entity eklendiğinde
@@ -122,8 +122,6 @@ public class BootstrapSectionRegistry_Tests
     [Theory]
     [InlineData(typeof(Restaurant.Devices.Entities.BranchBox))]
     [InlineData(typeof(Restaurant.Devices.Entities.BranchBoxEnrollmentToken))]
-    [InlineData(typeof(Restaurant.Sync.Entities.SyncCommandInbox))]
-    [InlineData(typeof(Restaurant.Sync.Entities.SyncCommand))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeOutbox))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeFeedEntry))]
     [InlineData(typeof(Restaurant.Sync.Entities.SyncChangeFeedCheckpoint))]

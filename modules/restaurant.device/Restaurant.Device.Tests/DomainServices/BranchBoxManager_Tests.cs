@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-281 - şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon, rotasyon,
+/// Şube kutusunun bulut tarafındaki yaşam döngüsü: kayıt, provizyon, rotasyon,
 /// iptal ve heartbeat.
 /// </summary>
 public class BranchBoxManager_Tests : DevicesIntegrationTestBase
@@ -82,7 +82,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
      * ======================================== */
 
     [Fact]
-    public async Task Enroll_Should_Activate_Box_And_Return_Credential_Once()
+    public async Task Enroll_Should_Return_Credential_Once_And_Store_Only_Its_Hash()
     {
         await WithUnitOfWorkAsync(async () =>
         {
@@ -91,7 +91,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
 
             var (enrolled, credential) = await _manager.EnrollAsync(box.Id, token);
 
-            enrolled.Status.ShouldBe(BranchBoxStatus.Active);
+            enrolled.Status.ShouldBe(BranchBoxStatus.Enrolled);
             credential.ShouldNotBeNullOrWhiteSpace();
 
             // Sır düz metin SAKLANMAZ; kayıtta yalnızca hash'i vardır.
@@ -99,7 +99,63 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             stored.CredentialHash.ShouldNotBeNull();
             stored.CredentialHash.ShouldNotBe(credential);
 
-            (await _manager.ValidateCredentialAsync(box.Id, credential)).ShouldBeTrue();
+            (await _manager.ValidateCredentialAsync(box.Id, credential, BranchBoxAccessLevel.Connectable))
+                .ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// Aktarımsız doğrudan aktivasyon yolu yoktur: yeni kutu kimliğini alır, bağlanabilir, ama şubenin
+    /// yazma otoritesini ancak geçişle devralır (AC-25).
+    /// </summary>
+    [Fact]
+    public async Task Should_Leave_New_Box_Enrolled_After_Enrollment()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+
+            var (enrolled, credential) = await _manager.EnrollAsync(box.Id, token);
+
+            enrolled.Status.ShouldBe(BranchBoxStatus.Enrolled);
+            enrolled.ActivatedAt.ShouldBeNull();
+
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.Status.ShouldBe(BranchBoxStatus.Enrolled);
+            stored.ActivatedAt.ShouldBeNull();
+
+            (await _manager.ValidateCredentialAsync(box.Id, credential, BranchBoxAccessLevel.Connectable))
+                .ShouldBeTrue();
+            (await _manager.ValidateCredentialAsync(box.Id, credential, BranchBoxAccessLevel.Active))
+                .ShouldBeFalse();
+        });
+    }
+
+    /// <summary>
+    /// Önceki sürümde aktive olmuş kutu bu değişiklikten sonra da aktiftir: heartbeat durumuna dokunmaz,
+    /// kimliği aktif seviyede geçerli kalır (AC-26).
+    /// </summary>
+    [Fact]
+    public async Task Should_Keep_Active_Box_Active_After_Heartbeat()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
+            var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
+            var (_, credential) = await _manager.EnrollAsync(box.Id, token);
+            await BranchBoxTestActivation.ActivateAsync(ServiceProvider, box.Id);
+            var activatedAt = (await _boxRepository.GetAsync(box.Id)).ActivatedAt;
+
+            await _manager.RecordHeartbeatAsync(box.Id, "1.2.3", "Windows 11", queueDepth: 0, terminalCount: 1, null);
+
+            var stored = await _boxRepository.GetAsync(box.Id);
+            stored.Status.ShouldBe(BranchBoxStatus.Active);
+            stored.ActivatedAt.ShouldNotBeNull();
+            stored.ActivatedAt.ShouldBe(activatedAt);
+            stored.LastSeenAt.ShouldNotBeNull();
+            (await _manager.ValidateCredentialAsync(box.Id, credential, BranchBoxAccessLevel.Active))
+                .ShouldBeTrue();
         });
     }
 
@@ -164,6 +220,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
             var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
             var (_, oldCredential) = await _manager.EnrollAsync(box.Id, token);
+            await BranchBoxTestActivation.ActivateAsync(ServiceProvider, box.Id);
 
             var newCredential = await _manager.RotateCredentialAsync(box.Id);
 
@@ -181,9 +238,9 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
             var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
             var (_, credential) = await _manager.EnrollAsync(box.Id, token);
+            await BranchBoxTestActivation.ActivateAsync(ServiceProvider, box.Id);
 
-            // bkz. REST-321 - kutu enrollment ile doğrudan Active olduğu için (bayrak kapalı)
-            // normal iptal artık reddedilir; aktif kutunun yolu acil iptaldir.
+            // Aktif kutunun normal iptali reddedilir; aktif kutunun yolu acil iptaldir.
             await _manager.EmergencyRevokeAsync(box.Id, "kutu çalındı");
 
             (await _manager.ValidateCredentialAsync(box.Id, credential)).ShouldBeFalse();
@@ -265,7 +322,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - aktarım ilerlemesi buluta yazılır: yönetici ekranı "Syncing" rozetinin
+    /// Aktarım ilerlemesi buluta yazılır: yönetici ekranı "Syncing" rozetinin
     /// ötesinde bölüm/kayıt ilerlemesini buradan görür.
     /// </summary>
     [Fact]
@@ -316,9 +373,8 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 kabul kriteri 2 - REST-320 öncesi sürüm çalıştıran kutu telemetri
-    /// göndermez. Bu, bilinen ilerlemeyi SİLMEZ: null "ilerleme yok" değil "bilgi yok"tur ve
-    /// sıfırlamak ekranda aktarımı başa dönmüş gibi gösterirdi.
+    /// Aktarım telemetrisi göndermeyen eski kutu bilinen ilerlemeyi SİLMEZ: null "ilerleme yok"
+    /// değil "bilgi yok"tur ve sıfırlamak ekranda aktarımı başa dönmüş gibi gösterirdi.
     /// </summary>
     [Fact]
     public async Task Heartbeat_Without_Bootstrap_Should_Keep_Last_Known_Progress()
@@ -356,7 +412,7 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - kutunun bildirdiği metin kolon sınırını aşarsa KESİLİR, heartbeat
+    /// Kutunun bildirdiği metin kolon sınırını aşarsa KESİLİR, heartbeat
     /// reddedilmez: uzun bir bölüm adı yüzünden bildirimi düşürmek kutuyu bulutun gözünde
     /// sessizce çevrimdışı yapardı.
     /// </summary>
@@ -410,15 +466,15 @@ public class BranchBoxManager_Tests : DevicesIntegrationTestBase
             var box = await _manager.CreateAsync(Guid.NewGuid(), "Kutu");
             var token = await _manager.IssueEnrollmentTokenAsync(box.Id);
             await _manager.EnrollAsync(box.Id, token);
-            // bkz. REST-321 - aktif kutunun iptal yolu acil iptaldir.
+            // Aktif kutunun iptal yolu acil iptaldir.
             await _manager.EmergencyRevokeAsync(box.Id, "şube kapandı");
 
             var exception = await Assert.ThrowsAsync<BusinessException>(
                 async () => await _manager.RecordHeartbeatAsync(box.Id, "1.0.0", "Windows", 0, 0, null));
 
-            // bkz. REST-319 - heartbeat artık Active DEĞİL "bağlanabilir" ister (bootstrap yapan
-            // kutu da ilerlemesini bildirmeli), o yüzden reddediliş kodu NotConnectable'dır.
-            // Davranış aynı: iptal edilmiş kutunun heartbeat'i kabul edilmiyor.
+            // Heartbeat Active DEĞİL "bağlanabilir" ister (bootstrap yapan kutu da ilerlemesini
+            // bildirmeli), o yüzden reddediliş kodu NotConnectable'dır: iptal edilmiş kutunun
+            // heartbeat'i kabul edilmez.
             exception.Code.ShouldBe(DevicesErrorCodes.BranchBoxNotConnectable);
         });
     }

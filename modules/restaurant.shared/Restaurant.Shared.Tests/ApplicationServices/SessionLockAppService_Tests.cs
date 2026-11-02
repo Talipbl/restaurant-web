@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-231 - ISessionLockAppService her zaman ÇAĞIRANIN kendi kullanıcısı üzerinde çalışır.</summary>
+/// <summary>ISessionLockAppService her zaman ÇAĞIRANIN kendi kullanıcısı üzerinde çalışır.</summary>
 public class SessionLockAppService_Tests : SharedIntegrationTestBase
 {
     private readonly ISessionLockAppService _sessionLockAppService;

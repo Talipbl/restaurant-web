@@ -26,13 +26,12 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - başlangıç paketinin kapsam kayıt defteri.
+/// Başlangıç paketinin kapsam kayıt defteri.
 ///
 /// <para>
 /// <b>Default-deny.</b> Bir entity burada sınıflandırılmamışsa pakete giremez ve
-/// <c>BootstrapSectionRegistry_Tests</c> kırılır. Kalıp <see cref="SyncReplayRegistry"/>'den
-/// alındı: orada da sınıflandırılmamış bir komut host'u açtırmıyor. Sebep aynı — kapsamı
-/// "unutulmuş" bir entity, sessizce ya eksik veri ya da <b>başka şubenin verisi</b> demektir ve
+/// <c>BootstrapSectionRegistry_Tests</c> kırılır. Sınıflandırılmamış yerel olay işleyicisi de
+/// host'u açtırmaz (<c>ReplayBehavior</c>). Sebep — kapsamı "unutulmuş" bir entity, sessizce ya eksik veri ya da <b>başka şubenin verisi</b> demektir ve
 /// kiracı/şube sınırını delen her bulgu P0'dır.
 /// </para>
 ///
@@ -247,11 +246,11 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<DeviceCommand>(
             "Cihaz komut kuyruğu kutuda yereldir ve buluttan çekilmez (bkz. ADR.md).");
 
-        Excluded<SyncCommand>(
-            "Kutunun outbox'ı; kutuda üretilir.");
+        Excluded<SyncEventOutbox>(
+            "Kutunun olay outbox'ı; kutuda üretilir.");
 
-        Excluded<SyncCommandInbox>(
-            "Buluta özgü tekilleştirme defteri.");
+        Excluded<SyncEventInbox>(
+            "Buluta özgü olay gelen kutusu.");
 
         Excluded<BranchCommand>(
             "Buluttan kutuya komut kuyruğu; bootstrap verisi değil, ayrı teslim kanalıdır.");
@@ -276,7 +275,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
         Excluded<IdentitySyncState>(
             "CatalogSyncState ile aynı gerekçe.");
 
-        // bkz. REST-326 - yapılandırma kanalının kutu tarafı durumu. Pakete girmemesinin ayrıca
+        // Yapılandırma kanalının kutu tarafı durumu. Pakete girmemesinin ayrıca
         // KENDİNE ÖZGÜ bir gerekçesi var: satır UYGULANMIŞ ÖZETİ taşıyor ve paketle gelen ayar
         // kümesi ile sürekli kanalın ürettiği küme bire bir aynı olmayabilir (paket üretildiği
         // andaki hâli taşır). Kopyalanan bir özet, kutunun aslında uygulamadığı bir yapılandırmayı
@@ -422,7 +421,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
         => Add<TEntity>("(excluded)", BootstrapSectionKind.Excluded, BootstrapScopeFilter.Manual, 0, 0, reason);
 
     /// <summary>
-    /// bkz. REST-319 karar (b) - kutuya ulaşması zorunlu ama başka bir kanalın (kimlik senkronu)
+    /// Kutuya ulaşması zorunlu ama başka bir kanalın (kimlik senkronu)
     /// taşıdığı tip. Bölüm adı korunur: kapsam belgesiyle eşleşsin ve kutu "bu tip neden pakette"
     /// sorusuna hangi kanalın sahibi olduğuyla cevap verebilsin.
     /// </summary>
@@ -450,8 +449,8 @@ public class BootstrapSectionRegistry : ISingletonDependency
     }
 
     /// <summary>
-    /// Kayıt defterinin kendi tutarlılığı. <see cref="SyncReplayRegistry"/> gibi ctor'da patlar:
-    /// tutarsız bir kapsam tanımıyla host açılmamalıdır.
+    /// Kayıt defterinin kendi tutarlılığı. Ctor'da patlar: tutarsız bir kapsam tanımıyla host
+    /// açılmamalıdır.
     /// </summary>
     private void Validate()
     {
@@ -482,9 +481,9 @@ public class BootstrapSectionRegistry : ISingletonDependency
             }
         }
 
-        // Bir bölümün parçaları aynı atomik grupta olmak ZORUNDA: yarısı bir transaction'da,
-        // yarısı diğerinde uygulanan bir bölüm, doğrulamada "tamamlandı" görünüp FK olarak yarım
-        // kalabilirdi.
+        // Bir bölümün parçaları aynı atomik grupta olmak ZORUNDA. Atomik grup transaction sınırı değil,
+        // uygulama sırasının anahtarıdır (transaction sınırı partidir): bölümün tipleri
+        // farklı gruplara dağılırsa bölüm sırası FK bağımlılığıyla çelişebilir.
         foreach (var group in Transferable.GroupBy(x => x.SectionName))
         {
             if (group.Select(x => x.AtomicGroup).Distinct().Count() > 1)
@@ -495,7 +494,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
         }
 
         // Atomik grup sırası, bölüm sırasıyla aynı yönde ilerlemeli; aksi hâlde FK bağımlılığı
-        // olan bir grup kendinden önce gelen bir gruptan sonra uygulanırdı.
+        // olan bir bölüm kendinden önce gelmesi gereken bir bölümden önce uygulanırdı.
         var groupOrder = Transferable
             .GroupBy(x => x.AtomicGroup)
             .OrderBy(g => g.Key)
@@ -513,7 +512,7 @@ public class BootstrapSectionRegistry : ISingletonDependency
     }
 }
 
-/// <summary>bkz. REST-319 - tek bir entity'nin kapsam sınıflandırması.</summary>
+/// <summary>Tek bir entity'nin kapsam sınıflandırması.</summary>
 public sealed record BootstrapEntityRegistration(
     Type EntityType,
     string SectionName,
@@ -523,7 +522,7 @@ public sealed record BootstrapEntityRegistration(
     int AtomicGroup,
     string Reason);
 
-/// <summary>bkz. REST-319 - manifest bölümüne karşılık gelen gruplanmış görünüm.</summary>
+/// <summary>Manifest bölümüne karşılık gelen gruplanmış görünüm.</summary>
 public sealed record BootstrapSectionView(
     string Name,
     int Sequence,

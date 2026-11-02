@@ -109,7 +109,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /* ========================================
-         * KUTU GEÇİŞ KİLİDİ (bkz. REST-319)
+         * KUTU GEÇİŞ KİLİDİ
          * ======================================== */
 
         /// <summary>
@@ -157,7 +157,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         /* ========================================
-         * ŞUBENİN SAHİBİ ve KURTARMA (bkz. REST-321)
+         * ŞUBENİN SAHİBİ ve KURTARMA
          * ======================================== */
 
         /// <summary>
@@ -219,21 +219,18 @@ namespace Restaurant.Shared.Organizations
         }
 
         /// <summary>
-        /// bkz. REST-321 - şubeye <b>bulut adına</b> yazılabilir mi.
+        /// Şubeye <b>bulut adına</b> yazılabilir mi.
         ///
         /// <para>
-        /// Kural bilinçli olarak <b>yazma otoritesine</b> bağlıdır, "çağrı bulut host'unda mı"
-        /// sorusuna değil. Sebebi kabul kriteri 4: replay bulutta koşar ama
-        /// <see cref="WriteAuthorityKind.Branch"/> bağlamındadır; host'a bakan bir kural kutunun
-        /// gönderdiği satışları da reddeder ve çevrimdışı satış buluta hiç giremezdi.
+        /// Kural <b>yazma otoritesine</b> bağlıdır, "çağrı bulut host'unda mı" sorusuna değil: replay
+        /// bulutta ama <see cref="WriteAuthorityKind.Branch"/> bağlamında koşar; host'a bakan kural
+        /// kutunun satışlarını da reddederdi.
         /// </para>
         ///
         /// <para>
-        /// Aynı seçim, <see cref="BranchOperationState"/>'in başlangıç paketiyle KOPYALANMASINDAN
-        /// doğan tuzağı da kapatıyor: paket kilit konduktan SONRA üretildiği için kutuya giden
-        /// kopya <c>CutoverLockedAt</c> dolu gelir ve kutuda kilidi kaldıran hiçbir akış yoktur.
-        /// Kilidi her otorite için uygulasaydık aktive edilen kutu kendi veritabanında satış
-        /// yapamazdı. Kilit ve sahiplik <b>bulut tarafının</b> kurallarıdır.
+        /// Başlangıç paketi kilitten SONRA üretildiği için kutuya giden <see cref="BranchOperationState"/>
+        /// kopyasında <c>CutoverLockedAt</c> doludur ve kutuda kilidi kaldıran akış yoktur. Kilit ve
+        /// sahiplik bu yüzden <b>bulut tarafının</b> kurallarıdır (<c>docs/pitfalls.md</c> → "Senkron, replay ve replikasyon").
         /// </para>
         /// </summary>
         private void EnsureCloudWriteAllowed(BranchOperationState? state)

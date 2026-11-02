@@ -1,0 +1,45 @@
+{
+  "values": {
+    "Id": "1235224f-dc11-9deb-e831-53a1ee7e976f",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "f6d3cdc9-2f48-96f3-e94a-07f12e164343",
+    "DeleterId": "789073db-f3ae-15cc-a219-73874bb83d2a",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "DocumentNumber": "\u00F6rnek-DocumentNumber",
+    "ExtraProperties": {},
+    "IsDeleted": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "c5132ea8-23ab-b215-13ef-18bae3d75d2e",
+    "Notes": "\u00F6rnek-Notes",
+    "OrganizationUnitId": "cba7d971-d3ee-b982-bc96-3a93bfa92601",
+    "PurchaseOrderId": "42d60a04-7c8e-bcfb-d3cc-30737ef4137c",
+    "ReceiptDate": "2026-01-02T03:04:05Z",
+    "TenantId": "ccf23aef-a360-2c8d-0985-588aa00dc4cb",
+    "TotalNetAmount": 12.5,
+    "TotalTaxAmount": 12.5
+  },
+  "owned": {
+    "Lines": [
+      {
+        "values": {
+          "Id": 7,
+          "BatchNumber": "\u00F6rnek-BatchNumber",
+          "ExpirationDate": "2026-01-02T03:04:05Z",
+          "IngredientDefinitionId": "f9599341-bf44-86e8-d6d4-25e8282a71bd",
+          "IsOverReceipt": true,
+          "LineNetAmount": 12.5,
+          "LineTaxAmount": 12.5,
+          "PriceDeviationPercent": 12.5,
+          "PurchaseOrderLineId": 7,
+          "PurchaseUnitCode": "\u00F6rnek-PurchaseUnitCode",
+          "Quantity": 12.5,
+          "TaxRate": 12.5,
+          "UnitPrice": 12.5,
+          "LineKey": "731c11df-8488-58c8-b747-82cb5eae3aee"
+        },
+        "owned": {}
+      }
+    ]
+  }
+}

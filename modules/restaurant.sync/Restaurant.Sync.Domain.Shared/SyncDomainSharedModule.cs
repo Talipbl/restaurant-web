@@ -10,13 +10,11 @@ using Volo.Abp.VirtualFileSystem;
 namespace Restaurant.Sync;
 
 /// <summary>
-/// bkz. REST-296 - şube kutusu ile bulut arasındaki senkronizasyon modülü.
+/// Şube kutusu ile bulut arasındaki senkronizasyon modülü (iki yönde).
 ///
-/// Neden ayrı bir modül: senkron, tek bir iş alanının değil, satış için gereken TÜM katalog
-/// verisinin (ürün, menü, kampanya, masa) kutuya taşınmasıdır ve doğası gereği modüller
-/// üstüdür. <c>restaurant.shared</c>'a koymak onu tekrar çöplüğe çevirirdi (bkz. ADR.md),
-/// <c>restaurant.device</c> ise donanım alanıdır - katalog oraya ait değil. REST-277 (kutu→bulut)
-/// da buraya gelecek.
+/// Neden ayrı bir modül: senkron tek bir iş alanının değil, satış için gereken TÜM verinin
+/// (ürün, menü, kampanya, masa) taşınmasıdır ve modüller üstüdür. <c>restaurant.shared</c>'a
+/// koymak onu tekrar çöplüğe çevirirdi (bkz. ADR.md); <c>restaurant.device</c> ise donanım alanıdır.
 /// </summary>
 [DependsOn(
     typeof(AbpValidationModule),

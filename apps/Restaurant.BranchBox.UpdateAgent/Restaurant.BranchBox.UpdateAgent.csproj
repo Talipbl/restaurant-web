@@ -3,7 +3,7 @@
   <Import Project="..\..\common.props" />
 
   <!--
-    bkz. REST-331 Faz 3 - kutuda YETKİLİ (LocalSystem) çalışan, ağa açılmayan küçük servis.
+    Kutuda YETKİLİ (LocalSystem) çalışan, ağa açılmayan küçük servis.
     Kutu (LocalService) güncellemeyi kendisi uygulayamaz; bu servis kutunun bıraktığı isteği okur,
     paketi kendi dizinine kopyalayıp imzasını YENİDEN doğrular ve updater'ı çalıştırır.
     Bulutla konuşmaz; ABP'ye bağımlı değildir.

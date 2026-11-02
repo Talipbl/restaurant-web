@@ -3,7 +3,7 @@
   <Import Project="..\..\..\common.props" />
 
   <!--
-    bkz. REST-331 - BranchBox paket sözleşmesi (manifest, imza, payload hash'i, anahtar deposu).
+    BranchBox paket sözleşmesi (manifest, imza, payload hash'i, anahtar deposu).
     ABP'ye BAĞIMLI DEĞİL: aynı doğrulama hem self-contained updater'da hem bulutta (paket yüklenirken)
     çalışır; iki ayrı kopya zamanla farklı paketleri kabul ederdi.
   -->

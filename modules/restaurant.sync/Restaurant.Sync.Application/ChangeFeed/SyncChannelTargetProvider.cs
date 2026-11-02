@@ -17,21 +17,19 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.ChangeFeed;
 
 /// <summary>
-/// bkz. REST-330 - Sync kanallarının bulut tarafı hedefleri (<see cref="IBranchBoxChannelTargetProvider"/>).
+/// Sync kanallarının bulut tarafı hedefleri (<see cref="IBranchBoxChannelTargetProvider"/>).
 ///
 /// <list type="bullet">
-/// <item><b>Katalog / kimlik:</b> hedef, şubenin change-feed akışının son sırası ve nesli
-/// (<see cref="SyncChangeFeedStream"/>). Akış kiracıda kapalıysa kutu eski zaman damgası yolunu
-/// kullanır; sıra karşılaştırması anlamsız olduğu için hedef DÖNDÜRÜLMEZ (kanal kapalı da
-/// değildir — çalışır, yalnız sırası yoktur).</item>
-/// <item><b>Yapılandırma / tanım:</b> hedef özet, bulut kutuya sunduğu anda projeksiyona
-/// yazılır (sunumda zaten hesaplanıyor; burada yeniden hesaplamak her okuma için bütün
-/// reçeteleri dışa aktarmak olurdu). Buradan yalnız kanalın kiracıda KAPALI olduğu bildirilir.</item>
+/// <item><b>Katalog / kimlik:</b> hedef, change-feed akışının son sırası ve nesli
+/// (<see cref="SyncChangeFeedStream"/>). Akış kiracıda kapalıysa kutu zaman damgası yolunu
+/// kullanır ve hedef DÖNDÜRÜLMEZ; kanal kapalı değildir, yalnız sırası yoktur.</item>
+/// <item><b>Yapılandırma / tanım:</b> hedef özet, bulut kutuya sunduğu anda projeksiyona yazılır;
+/// buradan yalnız kanalın kiracıda KAPALI olduğu bildirilir.</item>
 /// </list>
 ///
 /// <para>
-/// Kutu kaydı hangi kiracıdaysa ayarlar o kiracının bağlamında okunur; akış satırları kiracı
-/// ve şube kimliğiyle açıkça süzülür, ambient filtreye güvenilmez (host okuması filtreyi kapatır).
+/// Ayarlar kutunun kiracısının bağlamında okunur; akış satırları kiracı ve şube kimliğiyle açıkça
+/// süzülür (host okuması ambient filtreyi kapatır).
 /// </para>
 /// </summary>
 [ExposeServices(typeof(IBranchBoxChannelTargetProvider), IncludeSelf = true)]

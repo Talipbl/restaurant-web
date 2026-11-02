@@ -1,4 +1,5 @@
 using Restaurant.Shared.Entities;
+using Restaurant.Shared.Permissions;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Runtime;
 using Shouldly;
@@ -16,7 +17,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.IdentitySync;
 
 /// <summary>
-/// bkz. REST-297 - kimlik snapshot'ının KUTU ucu.
+/// Kimlik snapshot'ının KUTU ucu.
 ///
 /// Buradaki asıl mesele silme yayılımı: merkezde geri alınan bir izin ya da şubeden çıkarılan
 /// bir kullanıcı kutuya "yok" olarak ulaşmak zorunda. Ulaşmazsa iptal işlemi sessizce etkisiz
@@ -371,6 +372,36 @@ public class IdentitySnapshotApplier_Tests : SyncIntegrationTestBase
         });
     }
 
+    // İzin kutuya inmezse kutuda çalışan müdür yönetim ekranlarına giremez.
+    [Fact]
+    public async Task Should_Mirror_Management_Workspace_Grant_To_The_Box()
+    {
+        await ApplyAsync(new IdentitySnapshotDto
+        {
+            Accepted = true,
+            ContainsAuthorizationSet = true,
+            PermissionGrants =
+            {
+                new PermissionGrantSnapshotDto
+                {
+                    Name = SharedPermissions.Workspaces.Management,
+                    ProviderName = RolePermissionValueProvider.ProviderName,
+                    ProviderKey = "Müdür"
+                }
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var grants = await _permissionGrantRepository.GetListAsync();
+
+            grants.ShouldContain(g =>
+                g.Name == SharedPermissions.Workspaces.Management &&
+                g.ProviderName == RolePermissionValueProvider.ProviderName &&
+                g.ProviderKey == "Müdür");
+        });
+    }
+
     /// <summary>
     /// Şubeden çıkarılan kullanıcı PASİFLEŞTİRİLİR, silinmez: kutuda o kullanıcının açtığı iş
     /// günü, kasa oturumu ve siparişler duruyor olabilir ve denetim izi kırılmamalı.
@@ -404,7 +435,7 @@ public class IdentitySnapshotApplier_Tests : SyncIntegrationTestBase
     /// <summary>
     /// <c>ContainsAuthorizationSet=false</c> gelen bir yanıtta yerel yetki kümesine DOKUNULMAZ.
     ///
-    /// Bugünkü sunucu her kabul edilen yanıtta bu kümeyi dolduruyor, yani bayrak pratikte hep
+    /// Sunucu her kabul edilen yanıtta bu kümeyi doldurur, yani bayrak pratikte hep
     /// true. Yine de savunma burada duruyor: boş bir kümeyi "aynalanacak liste" sanmak, tek bir
     /// eksik alan yüzünden şubedeki bütün rolleri ve izinleri silmek demektir.
     /// </summary>

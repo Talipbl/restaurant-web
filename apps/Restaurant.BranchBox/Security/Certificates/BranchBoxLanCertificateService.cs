@@ -24,7 +24,7 @@ public enum BranchBoxLanCertificateRunStatus
     Failed
 }
 
-/// <summary>bkz. REST-331 Faz 4 - kutunun sertifika ucuna istemcisi.</summary>
+/// <summary>Kutunun bulut sertifika ucuna istemcisi.</summary>
 public interface IBranchBoxLanCertificateClient
 {
     Task<BranchBoxCertificateExchangeResponseDto> ExchangeAsync(
@@ -67,7 +67,7 @@ public sealed class BranchBoxLanCertificateClient : IBranchBoxLanCertificateClie
 }
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - kutunun LAN sertifikasını yenileyen tur.
+/// Kutunun LAN sertifikasını yenileyen tur.
 ///
 /// <para>
 /// <b>Kutu anahtarı üretir, bulut sertifikayı alır.</b> Tur: adı öğren + çalışan sertifikayı ve LAN
@@ -77,10 +77,9 @@ public sealed class BranchBoxLanCertificateClient : IBranchBoxLanCertificateClie
 /// </para>
 ///
 /// <para>
-/// Etkinleştirmeden önceki üç denetim bağımsızdır ve her biri tek başına reddeder: sertifikanın
-/// genel anahtarı bekleyen anahtarla aynı, zincir güvenilir köke bağlanıyor ve adı/süresi tutuyor,
-/// çift gerçek bir TLS el sıkışmasında sunulabiliyor. Reddedilen sertifika sunulmaz; kutu elindeki
-/// sertifikayla devam eder, hata kanal raporuna düşer.
+/// Üç bağımsız denetimden biri reddederse sertifika sunulmaz: genel anahtar bekleyen anahtarla
+/// aynı mı, zincir güvenilir köke bağlanıp adı ve süresi tutuyor mu, çift TLS el sıkışmasında
+/// sunulabiliyor mu. Kutu elindeki sertifikayla devam eder; hata kanal raporuna düşer.
 /// </para>
 /// </summary>
 public sealed class BranchBoxLanCertificateService

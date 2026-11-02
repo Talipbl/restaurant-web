@@ -9,7 +9,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-181 - OrderLine.TaxRate'in satır oluşturulurken donduğunu ve TaxAmount'ın LineTotal
+/// OrderLine.TaxRate'in satır oluşturulurken donduğunu ve TaxAmount'ın LineTotal
 /// (brüt, indirim/terminal-durum sonrası) içinden doğru ayrıştırıldığını doğruluyor - DB
 /// gerektirmiyor, Order_Discount_Tests.cs ile AYNI desen.
 /// </summary>

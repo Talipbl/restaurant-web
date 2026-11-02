@@ -13,6 +13,13 @@ namespace Restaurant.Inventory.Entities
     {
         public int Id { get; private set; }
 
+        /// <summary>
+        /// Satırın her veritabanında aynı kalan kimliği. <see cref="Id"/> her veritabanında ayrı
+        /// üretilir; kutuda yazılan satır bulutta bu anahtarla bulunur. Satır oluşturulurken bir kez
+        /// üretilir ve değişmez.
+        /// </summary>
+        public Guid LineKey { get; private set; }
+
         public Guid IngredientDefinitionId { get; private set; }
 
         /// <summary>NetQuantity/GrossQuantity'nin ifade edildiği birim (reçetedeki RecipeItem.UnitCode ile aynı).</summary>
@@ -41,6 +48,7 @@ namespace Restaurant.Inventory.Entities
             decimal unitCost,
             decimal totalCost)
         {
+            LineKey = Guid.NewGuid();
             if (netQuantity <= 0)
             {
                 throw new BusinessException(InventoryErrorCodes.ProductionQuantityMustBePositive)

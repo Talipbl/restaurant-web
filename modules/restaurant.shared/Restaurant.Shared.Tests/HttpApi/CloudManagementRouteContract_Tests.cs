@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.HttpApi;
 
 /// <summary>
-/// bkz. REST-325 - PIN mutasyonu ve iş günü AYARI kutudan çıkarıldı; bu test onların bulutta
+/// PIN mutasyonu ve iş günü AYARI kutudan çıkarıldı; bu test onların bulutta
 /// geriye uyumlu biçimde durduğunu ölçer.
 /// </summary>
 public class CloudManagementRouteContract_Tests

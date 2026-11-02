@@ -8,7 +8,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-331 - filo sürümleri (host). Paket yüklenirken imza, payload hash'i ve manifest
+    /// Filo sürümleri (host). Paket yüklenirken imza, payload hash'i ve manifest
     /// bulutta doğrulanır; doğrulanmayan paket kayda girmez.
     /// </summary>
     public interface IHostBranchBoxReleaseAppService : IApplicationService
@@ -24,7 +24,7 @@ namespace Restaurant.Devices.Services
         Task<BranchBoxReleaseDto> SetSecurityRequiredAsync(Guid id, SetBranchBoxReleaseSecurityDto input);
     }
 
-    /// <summary>bkz. REST-331 - rollout planları, kutu hedefleri ve denetim izi (host).</summary>
+    /// <summary>Rollout planları, kutu hedefleri ve denetim izi (host).</summary>
     public interface IHostBranchBoxRolloutAppService : IApplicationService
     {
         Task<List<BranchBoxRolloutPlanDto>> GetListAsync();
@@ -55,7 +55,7 @@ namespace Restaurant.Devices.Services
 
         Task<PagedResultDto<BranchBoxRolloutAuditLogDto>> GetAuditLogsAsync(GetBranchBoxRolloutAuditLogsDto input);
 
-        /// <summary>bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutular ve durumları.</summary>
+        /// <summary>Asgari güvenli sürümün altındaki kutular ve durumları.</summary>
         Task<BranchBoxRolloutComplianceDto> GetComplianceAsync();
     }
 }

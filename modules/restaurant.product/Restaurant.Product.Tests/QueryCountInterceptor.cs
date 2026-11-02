@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace Restaurant.Products.Tests;
 
 /// <summary>
-/// REST-75: N+1 regresyon testleri için - bu bağlantıya bağlı DbContext'in çalıştırdığı SELECT
+/// N+1 testleri için - bu bağlantıya bağlı DbContext'in çalıştırdığı SELECT
 /// sorgusu sayısını sayar.
 /// </summary>
 public class QueryCountInterceptor : DbCommandInterceptor

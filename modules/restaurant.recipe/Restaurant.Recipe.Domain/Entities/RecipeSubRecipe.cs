@@ -3,23 +3,16 @@ using System;
 namespace Restaurant.Recipes
 {
     /// <summary>
-    /// Bir reçetenin alt reçete olarak kullandığı başka bir reçeteye bağlantısı (bkz. REST-174).
-    /// SubRecipeId her zaman doludur (dolaylı/özyinelemeli maliyet hesabı VE üretim emri - REST-175
-    /// - için "nasıl yapılır" bilgisi hep gerekir).
+    /// Bir reçetenin alt reçete olarak kullandığı başka bir reçeteye bağlantısı. SubRecipeId her
+    /// zaman doludur: maliyet hesabı ve üretim emri için "nasıl yapılır" bilgisi gerekir.
     ///
-    /// İKİ MODEL - artık burada bir bayrakla DEĞİL, referans verilen reçetenin KENDİ
-    /// OutputIngredientDefinitionId'sinden türetilir (bkz. REST-202 - "tek doğruluk kaynağı"):
-    /// - Phantom (alt reçetenin OutputIngredientDefinitionId'si null): stok kartı yok, her satışta
-    ///   bileşenlerine PATLATILIR.
-    /// - Stoklanan (alt reçetenin OutputIngredientDefinitionId'si dolu): ara ürünün kendi stok
-    ///   kartı var - maliyet ve stok düşümü tıpkı normal bir RecipeItem gibi işler, alt reçetenin
-    ///   Items'ı DEĞİL ara ürünün kendisi düşer.
+    /// İKİ MODEL, referans verilen reçetenin KENDİ OutputIngredientDefinitionId'sinden türetilir:
+    /// - Phantom (null): stok kartı yok, her satışta bileşenlerine PATLATILIR.
+    /// - Stoklanan (dolu): ara ürünün kendi stok kartı var; maliyet ve stok düşümü bir RecipeItem
+    ///   gibi işler, alt reçetenin Items'ı DEĞİL ara ürün düşer.
     ///
-    /// Her iki durumda da Quantity, alt reçetenin KENDİ PortionUnit'i cinsindendir (örtük - ayrı
-    /// bir UnitCode alanı YOK); stoklanan alt reçetelerde bu PortionUnit'in ilgili
-    /// IngredientDefinition için geçerli bir birim olduğu zaten reçete kaydedilirken doğrulanmıştır
-    /// (bkz. RecipeAppService.ValidateAndSetOutputIngredientDefinitionAsync), bu yüzden burada
-    /// ayrıca bir birim/tanım kopyası tutulmaz.
+    /// Quantity alt reçetenin KENDİ PortionUnit'i cinsindendir; birimin tanım için geçerliliği
+    /// reçete kaydedilirken doğrulanır (RecipeAppService.ValidateAndSetOutputIngredientDefinitionAsync).
     /// </summary>
     public class RecipeSubRecipe
     {

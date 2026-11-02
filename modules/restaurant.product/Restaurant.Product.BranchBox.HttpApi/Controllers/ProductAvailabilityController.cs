@@ -10,8 +10,8 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Ürünün şube bazlı satışa açıklık durumunun POS yüzeyi (yalnız okuma). Açma, kapatma ve
-    /// toplu sorgulama fiilleri <c>ProductAvailabilityAdminController</c>'dadır
-    /// (bkz. REST-325): şube uygunluğu bulut otoritesindedir ve kutuya katalog snapshot'ıyla iner.
+    /// toplu sorgulama fiilleri <c>ProductAvailabilityAdminController</c>'dadır:
+    /// şube uygunluğu bulut otoritesindedir ve kutuya katalog snapshot'ıyla iner.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]

@@ -1,0 +1,40 @@
+{
+  "values": {
+    "Id": "2d9fe29e-9b95-c5ca-6cc1-5d633a150984",
+    "ApprovedAt": "2026-01-02T03:04:05Z",
+    "ApprovedByUserId": "8d7b5219-d0e2-9890-20f1-1d975049a020",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CountNumber": "\u00F6rnek-CountNumber",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "7ceac9ce-ae7c-50d8-f38f-17c7a91175e9",
+    "DeleterId": "ef92429f-e09a-fad5-d5e3-c9cfc17066d2",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "ExtraProperties": {},
+    "IsDeleted": true,
+    "IsFullCount": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "7797a31e-b571-dd3d-9e71-21aba7aed063",
+    "Notes": "\u00F6rnek-Notes",
+    "OrganizationUnitId": "afbb981a-c319-c05a-45b3-92c548605571",
+    "ScopeIngredientIdsCsv": "\u00F6rnek-ScopeIngredientIdsCsv",
+    "SnapshotTime": "2026-01-02T03:04:05Z",
+    "Status": 1,
+    "TenantId": "cbbad644-b92e-e834-c248-c5e9bd1492c6"
+  },
+  "owned": {
+    "Lines": [
+      {
+        "values": {
+          "Id": 7,
+          "ActualQuantity": 12.5,
+          "CountedAt": "2026-01-02T03:04:05Z",
+          "IngredientId": "6c5882ee-3f10-9969-10a5-4dc82c79e384",
+          "TheoreticalQuantity": 12.5,
+          "UnitCostAtSnapshot": 12.5,
+          "LineKey": "59a88448-4229-5c77-85de-03d4080da13c"
+        },
+        "owned": {}
+      }
+    ]
+  }
+}

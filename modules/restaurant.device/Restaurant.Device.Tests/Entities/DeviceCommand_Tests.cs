@@ -8,7 +8,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-281 - kutu içi cihaz komut kuyruğunun davranış kuralları. Saf domain testleri,
+/// Kutu içi cihaz komut kuyruğunun davranış kuralları. Saf domain testleri,
 /// veritabanı gerektirmiyor. Zaman dışarıdan verildiği için kira ve backoff hesapları
 /// deterministik doğrulanıyor.
 /// </summary>

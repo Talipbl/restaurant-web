@@ -6,7 +6,7 @@ using System.Globalization;
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - REST-330 öncesi kutunun düz heartbeat alanlarından kanal raporu türetir.
+    /// Kanal raporu üretmeyen eski kutunun düz heartbeat alanlarından kanal raporu türetir.
     ///
     /// <para>
     /// İki yerde kullanılır ve ikisi de AYNI eşlemeyi kullanmak zorundadır: eski sürüm kutunun
@@ -16,7 +16,7 @@ namespace Restaurant.Devices.ChannelHealth
     /// </para>
     ///
     /// <para>
-    /// Eski kutu yalnız katalog, komut kuyruğu ve başlangıç aktarımı bildiriyordu; öteki
+    /// Eski kutu yalnız katalog, komut kuyruğu ve başlangıç aktarımı bildirir; öteki
     /// kanallar için rapor ÜRETİLMEZ ve ekranda <c>Unknown</c> görünürler — tahmin
     /// yürütmek, bilinmeyeni sağlıklı göstermek olurdu.
     /// </para>

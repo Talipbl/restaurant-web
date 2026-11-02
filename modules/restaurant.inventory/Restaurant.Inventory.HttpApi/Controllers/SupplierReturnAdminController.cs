@@ -11,7 +11,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Tedarikçi iadesi oluşturma — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Tedarikçi iadesi oluşturma — yalnız bulut host'unda yayınlanır.
     /// Kutuda yayınlanan okuma yüzeyi <see cref="SupplierReturnController"/>'dadır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

@@ -13,19 +13,11 @@ namespace Restaurant.Persistence.Data;
 /// <summary>
 /// `WebDbContext` ve migration setini taşıyan projenin ABP modülü.
 ///
-/// Bu modülün VAR OLMASI şart, sadece düzen için değil: ABP, DbContext tiplerini **modül
-/// assembly'lerini tarayarak** konteynere kaydeder. REST-278'de `WebDbContext` host projesinden
-/// buraya taşınınca bu assembly modül grafiğinde olmadığı için taranmadı ve `WebDbContext`
-/// KAYITSIZ kaldı. Sonuçları sessizdi ve iki tanesi ciddiydi:
-///
-/// <list type="bullet">
-/// <item>`--migrate-database` şema göçünü yapamadı (`ComponentNotRegistered`).</item>
-/// <item>`[ReplaceDbContext]` devre dışı kaldı: modül arayüzleri tek `WebDbContext` yerine kendi
-/// ayrı context'lerine düştü — yani "tek DbContext, tek migration seti" kararı fiilen bozuldu.</item>
-/// </list>
-///
-/// Bu yüzden bu modülü referanslayan her host (`Restaurant.Web`, `Restaurant.BranchBox`)
-/// onu <c>DependsOn</c> ile bildirmek zorundadır.
+/// Bu modülün VAR OLMASI şarttır: ABP DbContext tiplerini **modül assembly'lerini tarayarak** kaydeder.
+/// Assembly modül grafiğinde olmazsa `WebDbContext` KAYITSIZ kalır: `--migrate-database` çalışmaz
+/// (`ComponentNotRegistered`) ve `[ReplaceDbContext]` devre dışı kalır, modüller kendi ayrı
+/// context'lerine düşer. Bu yüzden her host (`Restaurant.Web`, `Restaurant.BranchBox`) bu modülü
+/// <c>DependsOn</c> ile bildirmek zorundadır.
 /// </summary>
 [DependsOn(
     typeof(AbpEntityFrameworkCoreModule),

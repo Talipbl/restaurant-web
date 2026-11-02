@@ -7,7 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-296 - kutunun katalog senkron durumu. Şube başına TEK satır.
+    /// Kutunun katalog senkron durumu. Şube başına TEK satır.
     ///
     /// Tablo ortak şemada durur ama <b>bulut veritabanında boş kalır</b>: senkron durumu kutunun
     /// kendi bilgisidir, bulut onu heartbeat'ten öğrenir (aynı desen için bkz. ADR.md → Cihaz ve
@@ -34,7 +34,7 @@ namespace Restaurant.Sync.Entities
         /// </summary>
         public DateTime? LastSyncedVersion { get; private set; }
 
-        /// <summary>REST-328 sequence feed nesli. Null ise kutu hâlâ legacy timestamp yolundadır.</summary>
+        /// <summary>Sequence feed nesli. Null ise kutu zaman damgası (legacy) yolundadır.</summary>
         public Guid? FeedGeneration { get; private set; }
 
         /// <summary>Projection ve inbox ile aynı transaction'da uygulanan son feed sırası.</summary>
@@ -54,12 +54,27 @@ namespace Restaurant.Sync.Entities
         /// </summary>
         public int ConsecutiveFailureCount { get; private set; }
 
+        /// <summary>
+        /// Son başarılı turda kutunun çalıştırdığı yazılım sürümü. Sürüm değişince kanal bir kez
+        /// tam eşitleme yapar: önceki sürümün tanımayıp atladığı veri yalnız tam veriyle gelir.
+        /// </summary>
+        public string? LastSyncedSoftwareVersion { get; private set; }
+
         protected CatalogSyncState() { }
 
         public CatalogSyncState(Guid id, Guid organizationUnitId) : base(id)
         {
             OrganizationUnitId = organizationUnitId;
         }
+
+        /// <summary>Kutunun yazılım sürümü son başarılı turdakinden farklı mı (hiç kaydedilmemişse de farklıdır).</summary>
+        public bool IsSoftwareVersionChanged(string? currentVersion) =>
+            SyncSoftwareVersion.IsChanged(
+                LastSyncedSoftwareVersion, currentVersion, CatalogSyncStateConsts.MaxSoftwareVersionLength);
+
+        public void RecordSoftwareVersion(string? currentVersion) =>
+            LastSyncedSoftwareVersion = SyncSoftwareVersion.Normalize(
+                currentVersion, CatalogSyncStateConsts.MaxSoftwareVersionLength);
 
         /// <summary>
         /// Başarılı senkronu kaydeder. Sürüm GERİYE ALINMAZ: bulutun saati sıçrasa bile kutu
@@ -148,5 +163,6 @@ namespace Restaurant.Sync.Entities
     public static class CatalogSyncStateConsts
     {
         public const int MaxErrorLength = 1024;
+        public const int MaxSoftwareVersionLength = 64;
     }
 }

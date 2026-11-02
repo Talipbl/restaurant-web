@@ -15,19 +15,12 @@ public sealed class HttpBranchBoxHealthProbe : IBranchBoxHealthProbe, IDisposabl
     }
 
     /// <summary>
-    /// Kutunun sertifikası kendi DNS adına verilir (bkz. REST-307); probe ise makinenin kendi
-    /// üzerinden <c>127.0.0.1</c>'e bağlanır. Bu ikisi TANIM GEREĞİ uyuşmaz, ve uyuşmazlığın
-    /// bedeli burada yüksektir: health "başarısız" okunduğunda SAĞLIKLI bir sürüm rollback edilir.
-    /// Bu yüzden loopback'te zincir/ad doğrulaması atlanır.
+    /// Kutunun sertifikası kendi DNS adına verilir, probe ise <c>127.0.0.1</c>'e bağlanır; ikisi
+    /// TANIM GEREĞİ uyuşmaz ve "başarısız" okunan health SAĞLIKLI bir sürümü rollback ettirir. Bu
+    /// yüzden loopback'te zincir/ad doğrulaması atlanır.
     ///
-    /// Gevşetmenin güvenlik bedeli yok, çünkü tehdit modelinin karşılığı yok: bağlantı makinenin
-    /// dışına çıkmıyor: araya girebilecek biri zaten kutunun üzerinde kod çalıştırıyor ve
-    /// güncelleyiciyi doğrudan yönlendirebilirdi. Paketin bütünlüğü ayrı bir mekanizmayla
-    /// (imza + payload hash) korunuyor; TLS'in burada taşıdığı şey güven değil, yalnızca taşıma.
-    ///
-    /// Loopback OLMAYAN bir adres için doğrulama tam uygulanır: uzaktaki bir uca güvenilmeyen
-    /// sertifikayla bağlanmak, güncelleme kararını ağdaki herhangi birinin etkileyebilmesi
-    /// demek olurdu.
+    /// Güvenlik bedeli yoktur: bağlantı makineden çıkmaz, araya girebilen zaten kutuda kod çalıştırır;
+    /// paket bütünlüğü imza + payload hash ile korunur. Loopback OLMAYAN adreste doğrulama tam uygulanır.
     /// </summary>
     private static HttpMessageHandler CreateHandler(Uri healthUri)
     {

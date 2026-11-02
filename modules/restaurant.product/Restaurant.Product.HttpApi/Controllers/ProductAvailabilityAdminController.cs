@@ -10,7 +10,7 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Ürünlerin şube bazlı satışa açılma/kapatılma YÖNETİMİ — yalnız bulut host'unda yayınlanır
-    /// (bkz. REST-325). POS'un okuma yüzeyi <see cref="ProductAvailabilityController"/>'dadır.
+    /// POS'un okuma yüzeyi <see cref="ProductAvailabilityController"/>'dadır.
     ///
     /// <para>
     /// Toplu sorgulama ucu (<c>POST api/products/availability/organization-unit-ids</c>) burada

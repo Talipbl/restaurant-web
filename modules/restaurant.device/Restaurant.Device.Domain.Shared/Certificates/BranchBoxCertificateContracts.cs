@@ -6,7 +6,7 @@ using System.Text;
 namespace Restaurant.Devices.Certificates
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutunun SON gönderdiği CSR'ın durumu. Yeni anahtarlı bir CSR eskisinin
+    /// Kutunun SON gönderdiği CSR'ın durumu. Yeni anahtarlı bir CSR eskisinin
     /// yerini alır (kutu başına tek aktif talep).
     /// </summary>
     public enum BranchBoxCertificateRequestStatus
@@ -23,7 +23,7 @@ namespace Restaurant.Devices.Certificates
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 5/6 - kutunun LAN sertifikasının operasyonel durumu. Sıra önem sırasıdır:
+    /// Kutunun LAN sertifikasının operasyonel durumu. Sıra önem sırasıdır:
     /// büyük değer daha acildir (liste bu sırayla dizilir).
     /// </summary>
     public enum BranchBoxCertificateHealth
@@ -70,6 +70,11 @@ namespace Restaurant.Devices.Certificates
 
         public const int MaxLanAddressLength = 45;
 
+        /// <summary>Heartbeat'te bildirilen yerel ağ adresi sayısı ve saklanan listenin uzunluğu.</summary>
+        public const int MaxReportedLanAddressCount = 8;
+
+        public const int MaxReportedLanAddressesLength = 256;
+
         public const int MaxErrorCodeLength = 128;
 
         public const int MaxThumbprintLength = 64;
@@ -82,7 +87,7 @@ namespace Restaurant.Devices.Certificates
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - sertifika akışının hata KODLARI (kutu ve bulut aynı kodları kullanır).
+    /// Sertifika akışının hata KODLARI (kutu ve bulut aynı kodları kullanır).
     /// </summary>
     public static class BranchBoxCertificateErrorCodes
     {
@@ -113,12 +118,12 @@ namespace Restaurant.Devices.Certificates
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutunun LAN adı. <b>Opak</b>: kutu kimliğinin özetinden türetilir.
+    /// Kutunun LAN adı. <b>Opak</b>: kutu kimliğinin özetinden türetilir.
     ///
     /// <para>
     /// Sertifikadaki her ad Certificate Transparency günlüklerinde herkese açık yayımlanır;
     /// kiracı ya da şube adı taşıyan bir etiket müşteri listesini ve şube adlarını kamuya açardı,
-    /// yeniden adlandırmada da sertifika değişmek zorunda kalırdı (kullanıcı kararı, 18 Eylül 2026).
+    /// yeniden adlandırmada da sertifika değişmek zorunda kalırdı (bilinçli karar).
     /// Ad kutunun ömrü boyunca sabittir; terminaller onu kurulumda bir kez alır.
     /// </para>
     /// </summary>

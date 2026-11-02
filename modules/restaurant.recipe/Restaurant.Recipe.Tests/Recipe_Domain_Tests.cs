@@ -12,9 +12,7 @@ namespace Restaurant.Recipes.Tests;
 public class Recipe_Domain_Tests
 {
     /// <summary>
-    /// bkz. REST-174: Recipe.SubRecipes artık gerçek bir owned koleksiyon (eski JSON string
-    /// implementasyonunda "Subrecipes is null" her zaman false olduğundan IsSubRecipe girdiden
-    /// bağımsız her zaman false dönüyordu).
+    /// Recipe.SubRecipes gerçek bir owned koleksiyondur; IsSubRecipe girdiye göre doğru cevap vermeli.
     /// </summary>
     [Fact]
     public void IsSubRecipe_Should_Distinguish_Between_Recipes_With_And_Without_Subrecipes()
@@ -27,7 +25,7 @@ public class Recipe_Domain_Tests
         withoutSubrecipes.IsSubRecipe.ShouldNotBe(withSubrecipes.IsSubRecipe);
     }
 
-    /// <summary>REST-174 madde 3: bir reçete kendisini alt reçete olarak referans veremez.</summary>
+    /// <summary>Bir reçete kendisini alt reçete olarak referans veremez.</summary>
     [Fact]
     public void AddSubRecipe_Should_Reject_Self_Reference()
     {
@@ -55,7 +53,7 @@ public class Recipe_Domain_Tests
     }
 
     /// <summary>
-    /// bkz. REST-202: bir reçetenin çıktısı en fazla bir türden olabilir - hem satılan bir ürün
+    /// Bir reçetenin çıktısı en fazla bir türden olabilir - hem satılan bir ürün
     /// hem stoklanan bir ara ürün OLAMAZ. OutputProductVariantId constructor'da set edildikten sonra
     /// SetOutputIngredientDefinition çağrısı bunu reddetmeli.
     /// </summary>

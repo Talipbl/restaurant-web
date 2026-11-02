@@ -4,7 +4,7 @@
 with exactly as much ceremony as the *behavior* demands, never as little as the request *looks*.
 
 ```
-TRIAGE → [BUG → bug-fix.md] | [TRIVIAL lane] | [CHANGE lane: mini-spec → plan → build → review → verify → ship]
+TRIAGE → [BUG → bug-fix.md] | [TRIVIAL lane] | [CHANGE lane: mini-spec + plan → build → verify → ship]
 ```
 
 ## Triage rubric — run it in this order, every time
@@ -38,13 +38,10 @@ Same segments as `feature-development.md` (see `segments.md`), same gates, small
 
 | Step | Role | Prompt / template | Gate / evidence |
 |---|---|---|---|
-| **MINI-SPEC** — `specs/active/NNNN-<name>.md` from `specs/TEMPLATE-mini.md` | Analyst | `prompts/spec.md` (mini template) | `Source:` work item is mandatory. **Changed behavior** criteria and **Preserved behavior** (regression) criteria are written together; out of scope listed. If the old behavior has a spec in `specs/done/`, add `Supersedes: <NNNN>/AC-x` — the shipped spec is never edited. **[GATE: human]** spec approval → `Status: Approved`. |
-| **PLAN** — `specs/plans/NNNN-plan.md` | Developer | `prompts/plan.md` | Short: files + steps + criterion↔test map covering *both* changed and preserved criteria. **[GATE: human]** plan approval — **never skipped in this lane**; `Approved by / on` must be filled before build. |
-| **BUILD** | Developer | `prompts/build.md` | Spec → `In progress`; `scripts/check` green; changed files match the plan. |
-| **REVIEW** — narrow: the change diff | Reviewer (fresh session / read-only subagent) | `prompts/review.md` | Findings or "clean". |
-| **TRIAGE** | Human | — | **[GATE: human]** real / noise / investigate. |
-| **VERIFY** | QA | `prompts/verify.md` | Criterion ↔ evidence table for changed **and** preserved criteria. **UI change: before/after screenshots are the evidence.** |
-| **SHIP** | Human | — | **[GATE: human]** DoD → PR → merge → mini-spec moves to `specs/done/`, `Status: Shipped`. |
+| **MINI-SPEC + PLAN** — `specs/active/NNNN-<name>.md` from `specs/TEMPLATE-mini.md`, `specs/plans/NNNN-plan.md` | Analyst | `prompts/spec.md` (mini template), `prompts/plan.md` | `Source:` work item is mandatory. **Changed behavior** and **Preserved behavior** (regression) criteria are written together; out of scope listed. If the old behavior has a spec in `specs/done/`, add `Supersedes: <NNNN>/AC-x` — the shipped spec is never edited. Plan: files + steps + criterion ↔ proof map covering *both* changed and preserved criteria. **[GATE: human]** one approval for spec + plan → `Status: Approved` + `Approved by / on`; the approval starts the build. |
+| **BUILD** | Developer | `prompts/build.md` | Spec → `In progress`; `scripts/check` green; changed files match the plan; no commits. |
+| **VERIFY** | QA | `prompts/verify.md` | Criterion ↔ evidence table for changed **and** preserved criteria, from the tests written in this work. **UI change: before/after screenshots are the evidence.** |
+| **SHIP** | Orchestrator | — | **[GATE: human]** ship approval → mini-spec moves to `specs/done/`, `Status: Shipped`, one commit. |
 
 The status machine is the one in `specs/TEMPLATE.md`: Draft → Approved → In progress → Shipped.
 `scripts/doctor` applies the same spec/plan consistency checks to mini-specs.

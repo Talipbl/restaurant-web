@@ -29,7 +29,7 @@ namespace Restaurant.Devices.Tests;
 
 [DependsOn(
     typeof(DevicesApplicationModule),
-    // bkz. REST-330 - route sözleşme testleri fiilî route tablosunu okur; uygulama parçası
+    // Route sözleşme testleri fiilî route tablosunu okur; uygulama parçası
     // kaydı bu modülün PreConfigureServices'inde (yoksa uçlar test host'unda hiç görünmez).
     typeof(DevicesHttpApiModule),
     typeof(DevicesBranchBoxModule),
@@ -62,7 +62,7 @@ public class DevicesTestsModule : AbpModule
     private SqliteConnection? _keepAliveConnection;
 
     /// <summary>
-    /// bkz. REST-331 - release paketlerinin blob'ları ve paket doğrulama anahtarları için uygulama
+    /// Release paketlerinin blob'ları ve paket doğrulama anahtarları için uygulama
     /// başına geçici klasör. Testler anahtarı <see cref="BranchBoxReleaseOptions.SigningKeysPath"/>
     /// altına kendileri yazar.
     /// </summary>
@@ -88,7 +88,7 @@ public class DevicesTestsModule : AbpModule
     public const string CertificateZone = "box.test.local";
 
     /// <summary>
-    /// bkz. REST-331 Faz 4 - ACME ve Cloudflare yerine sahte otorite. Worker kaydedilmez
+    /// ACME ve Cloudflare yerine sahte otorite. Worker kaydedilmez
     /// (<c>Restaurant.Device.Certificates</c> bağımlanmıyor); testler turu doğrudan sürer.
     /// </summary>
     private void ConfigureCertificates(ServiceConfigurationContext context)
@@ -107,7 +107,15 @@ public class DevicesTestsModule : AbpModule
         var keys = System.IO.Path.Combine(_scratchDirectory, "update-keys");
         System.IO.Directory.CreateDirectory(keys);
 
-        Configure<BranchBoxReleaseOptions>(options => options.SigningKeysPath = keys);
+        // Ek klasör boş başlar; geliştirme anahtarı senaryosu testinde içine anahtar yazılır.
+        var extraKeys = System.IO.Path.Combine(_scratchDirectory, "extra-keys");
+        System.IO.Directory.CreateDirectory(extraKeys);
+
+        Configure<BranchBoxReleaseOptions>(options =>
+        {
+            options.SigningKeysPath = keys;
+            options.ExtraSigningKeysPath = extraKeys;
+        });
         Configure<AbpBlobStoringOptions>(options =>
         {
             options.Containers.ConfigureAll((_, container) =>
@@ -118,7 +126,7 @@ public class DevicesTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-310 - worker'ın kapsamı testte de yapılandırmadan gelir; kutu host'unda bunu
+    /// Worker'ın kapsamı testte de yapılandırmadan gelir; kutu host'unda bunu
     /// <c>BranchBoxModule</c> yapar.
     ///
     /// <see cref="DeviceCommandWorker"/> BİLEREK kaydedilmez: arka planda dönen bir döngü,

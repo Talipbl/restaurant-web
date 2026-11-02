@@ -6,7 +6,7 @@ using Volo.Abp.MultiTenancy;
 
 namespace Restaurant.Sync.Entities;
 
-/// <summary>REST-327 tam tanım aynasının kutu tarafındaki atomik watermark'ı.</summary>
+/// <summary>Tam tanım aynasının kutu tarafındaki atomik watermark'ı.</summary>
 public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
 {
     public Guid? TenantId { get; set; }
@@ -18,12 +18,27 @@ public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant,
     public string? LastError { get; private set; }
     public int ConsecutiveFailureCount { get; private set; }
 
+    /// <summary>
+    /// Son başarılı turda kutunun çalıştırdığı yazılım sürümü. Sürüm değişince kanal bir kez
+    /// tam eşitleme yapar: önceki sürümün tanımayıp atladığı veri yalnız tam veriyle gelir.
+    /// </summary>
+    public string? LastSyncedSoftwareVersion { get; private set; }
+
     protected DefinitionSyncState() { }
 
     public DefinitionSyncState(Guid id, Guid organizationUnitId) : base(id)
     {
         OrganizationUnitId = organizationUnitId;
     }
+
+    /// <summary>Kutunun yazılım sürümü son başarılı turdakinden farklı mı (hiç kaydedilmemişse de farklıdır).</summary>
+    public bool IsSoftwareVersionChanged(string? currentVersion) =>
+        SyncSoftwareVersion.IsChanged(
+            LastSyncedSoftwareVersion, currentVersion, DefinitionSyncStateConsts.MaxSoftwareVersionLength);
+
+    public void RecordSoftwareVersion(string? currentVersion) =>
+        LastSyncedSoftwareVersion = SyncSoftwareVersion.Normalize(
+            currentVersion, DefinitionSyncStateConsts.MaxSoftwareVersionLength);
 
     public void RecordSuccess(DateTime now, DateTime version, string hash)
     {
@@ -51,7 +66,7 @@ public class DefinitionSyncState : FullAuditedAggregateRoot<Guid>, IMultiTenant,
     }
 
     /// <summary>
-    /// bkz. REST-331 - kanal kiracıda KAPALI: başarı değil (<see cref="LastSuccessAt"/> değişmez),
+    /// Kanal kiracıda KAPALI: başarı değil (<see cref="LastSuccessAt"/> değişmez),
     /// ama aktivasyondan önce biriken hata temizlenir; yoksa kapalı kanal "arızalı" kalır.
     /// </summary>
     /// <returns>Temizlenecek bir hata vardı mı.</returns>
@@ -88,4 +103,5 @@ public static class DefinitionSyncStateConsts
 {
     public const int MaxErrorLength = 1024;
     public const int MaxHashLength = 64;
+    public const int MaxSoftwareVersionLength = 64;
 }

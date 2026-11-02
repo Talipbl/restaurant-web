@@ -1,7 +1,7 @@
 namespace Restaurant.BranchBox.Updater;
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - kutuda açık kasa oturumu var; güncelleme şimdi yapılamaz.
+/// Kutuda açık kasa oturumu var; güncelleme şimdi yapılamaz.
 ///
 /// <para>
 /// Ayrı tip olmasının sebebi çağıranın ayrımıdır: bu bir ARIZA değil ERTELEMEDİR. Kontrol servis

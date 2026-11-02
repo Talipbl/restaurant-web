@@ -22,7 +22,7 @@ namespace Restaurant.Order.Dtos
 
         public decimal UnitPrice { get; set; }
 
-        /// <summary>bkz. REST-183 - seçili modifier opsiyonlarının (adet başına) ExtraCharge toplamı, donuk.</summary>
+        /// <summary>Seçili modifier opsiyonlarının (adet başına) ExtraCharge toplamı, donuk.</summary>
         public decimal ModifierChargeAmount { get; set; }
 
         public List<OrderLineModifierSelectionDto> SelectedModifiers { get; set; } = new();
@@ -32,18 +32,18 @@ namespace Restaurant.Order.Dtos
         /// </summary>
         public decimal? UnitCost { get; set; }
 
-        /// <summary>bkz. REST-204 - sipariş toplamına uygulanan indirimden bu satıra pro-rata düşen pay.</summary>
+        /// <summary>Sipariş toplamına uygulanan indirimden bu satıra pro-rata düşen pay.</summary>
         public decimal DiscountAmount { get; set; }
 
-        /// <summary>bkz. REST-185 - bu satıra o an uygulanmış kampanyanın Id'si (varsa; manuel indirimde null).</summary>
+        /// <summary>Bu satıra o an uygulanmış kampanyanın Id'si (varsa; manuel indirimde null).</summary>
         public Guid? CampaignId { get; set; }
 
         public decimal LineTotal { get; set; }
 
-        /// <summary>bkz. REST-181 - satır oluşturulduğunda donmuş KDV oranı yüzdesi.</summary>
+        /// <summary>Satır oluşturulduğunda donmuş KDV oranı yüzdesi.</summary>
         public decimal TaxRate { get; set; }
 
-        /// <summary>bkz. REST-181 - LineTotal (brüt) içinden ayrıştırılan KDV payı.</summary>
+        /// <summary>LineTotal (brüt) içinden ayrıştırılan KDV payı.</summary>
         public decimal TaxAmount { get; set; }
 
         public OrderLineStatus Status { get; set; }
@@ -57,7 +57,7 @@ namespace Restaurant.Order.Dtos
         public string? WasteReasonNote { get; set; }
     }
 
-    /// <summary>bkz. REST-183 - satır eklenirken donmuş modifier seçimi (Name/ExtraCharge o anki değerlerinden kopyalanmış).</summary>
+    /// <summary>Satır eklenirken donmuş modifier seçimi (Name/ExtraCharge o anki değerlerinden kopyalanmış).</summary>
     public class OrderLineModifierSelectionDto
     {
         public Guid ModifierGroupId { get; set; }

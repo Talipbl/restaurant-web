@@ -19,20 +19,20 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-331 - filo sürümlerinin host yüzeyi. Kural manager'da
+    /// Filo sürümlerinin host yüzeyi. Kural manager'da
     /// (<see cref="BranchBoxRolloutManager"/>); burası paketi okur, doğrular ve saklar.
     /// </summary>
     [Authorize(Policy = DevicesPermissions.HostBranchBoxRollouts.Default)]
     public class HostBranchBoxReleaseAppService : AppService, IHostBranchBoxReleaseAppService
     {
         private readonly BranchBoxRolloutManager _rolloutManager;
-        private readonly BranchBoxReleasePackageReader _packageReader;
+        private readonly BranchBoxInstallerPackageReader _packageReader;
         private readonly IRepository<BranchBoxRelease, Guid> _releaseRepository;
         private readonly IBlobContainer<BranchBoxReleaseContainer> _blobContainer;
 
         public HostBranchBoxReleaseAppService(
             BranchBoxRolloutManager rolloutManager,
-            BranchBoxReleasePackageReader packageReader,
+            BranchBoxInstallerPackageReader packageReader,
             IRepository<BranchBoxRelease, Guid> releaseRepository,
             IBlobContainer<BranchBoxReleaseContainer> blobContainer)
         {
@@ -66,7 +66,8 @@ namespace Restaurant.Devices.Services
         public async Task<BranchBoxReleaseDto> UploadAsync(UploadBranchBoxReleaseDto input)
         {
             await using var source = input.Package.GetStream();
-            var package = await _packageReader.ReadAsync(source);
+            var uploaded = await _packageReader.ReadAsync(source);
+            var package = uploaded.Release;
             var manifest = package.Manifest;
 
             if (await _releaseRepository.AnyAsync(x => x.Version == manifest.Version))
@@ -97,6 +98,15 @@ namespace Restaurant.Devices.Services
                 input.IsSecurityRequired,
                 input.Notes);
 
+            // Genel kurulum paketi yüklendiyse aynı sürüm kutu kurulumuna da açılır.
+            if (uploaded.InstallerContent != null)
+            {
+                var installerBlobName = $"{manifest.Version}/installer-{uploaded.InstallerSha256}.zip";
+                await _blobContainer.SaveAsync(installerBlobName, uploaded.InstallerContent, overrideExisting: true);
+                release.AttachInstaller(installerBlobName);
+                await _releaseRepository.UpdateAsync(release);
+            }
+
             return ObjectMapper.Map<BranchBoxRelease, BranchBoxReleaseDto>(release);
         }
 
@@ -116,7 +126,7 @@ namespace Restaurant.Devices.Services
     }
 
     /// <summary>
-    /// bkz. REST-331 - rollout planları ve kutu hedefleri (host). Kutu okumaları filo kapsamındadır;
+    /// Rollout planları ve kutu hedefleri (host). Kutu okumaları filo kapsamındadır;
     /// kiracı/şube filtresi burada kontrollü kapatılır (bkz. <see cref="HostBranchBoxAppService"/>).
     /// </summary>
     [Authorize(Policy = DevicesPermissions.HostBranchBoxRollouts.Default)]

@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.Enums
 {
     /// <summary>
-    /// bkz. REST-281, REST-319 - bir şube kutusunun bulut tarafındaki yaşam döngüsü.
+    /// Bir şube kutusunun bulut tarafındaki yaşam döngüsü.
     ///
     /// <para>
     /// <b>Mantıksal sıra sayısal sıra DEĞİLDİR:</b>
@@ -20,7 +20,7 @@ namespace Restaurant.Devices.Enums
         /// <summary>
         /// Şubenin yazma otoritesi kutuya geçti; satış ve komut gönderimi açık.
         /// Buraya yalnızca <see cref="Ready"/>'den, tek ve atomik bir aktivasyon
-        /// operasyonuyla gelinir (bkz. REST-319).
+        /// operasyonuyla gelinir.
         /// </summary>
         Active = 2,
 
@@ -31,7 +31,7 @@ namespace Restaurant.Devices.Enums
         Revoked = 3,
 
         /// <summary>
-        /// bkz. REST-319 - kalıcı kimlik sırrı alındı, kutu buluta bağlanabiliyor; ama şubenin
+        /// Kalıcı kimlik sırrı alındı, kutu buluta bağlanabiliyor; ama şubenin
         /// yazma otoritesi HENÜZ kutuda değil. Enrollment cevabı tek başına kutuyu
         /// <see cref="Active"/> yapmaz.
         /// </summary>
@@ -55,7 +55,7 @@ namespace Restaurant.Devices.Enums
     }
 
     /// <summary>
-    /// bkz. REST-319 - bir kutu uç noktasının istediği asgari erişim seviyesi.
+    /// Bir kutu uç noktasının istediği asgari erişim seviyesi.
     /// Kimlik doğrulaması ile YAZMA OTORİTESİ ayrı sorulardır; ikisini tek
     /// <c>Status == Active</c> kontrolüne bağlamak, bootstrap sırasında kutunun kendi paketini
     /// indiremmesine yol açardı.
@@ -77,14 +77,14 @@ namespace Restaurant.Devices.Enums
         Active = 1
     }
 
-    /// <summary>bkz. REST-319 - durum sorularının tek yeri; çağıranlar enum değerlerini elle karşılaştırmaz.</summary>
+    /// <summary>Durum sorularının tek yeri; çağıranlar enum değerlerini elle karşılaştırmaz.</summary>
     public static class BranchBoxStatusExtensions
     {
         /// <summary>
         /// Kutu buluta bağlanabilir mi (kimliği geçerli, iptal edilmemiş, provizyonu tamamlanmış).
         ///
         /// <para>
-        /// bkz. REST-331 - <c>Failed</c> DAHİL: başarısız aktarım kutunun kimliğini geçersiz kılmaz
+        /// <c>Failed</c> DAHİL: başarısız aktarım kutunun kimliğini geçersiz kılmaz
         /// ve yeniden deneme <c>Failed → Syncing</c> geçişini manifest isteği tetikler
         /// (bkz. <c>BranchBootstrapAppService.GetManifestAsync</c>). Dışarıda bırakılınca kutu
         /// manifesti ve kimlik snapshot'ını da alamıyor, yani <c>IsBootstrapping</c>'in
@@ -119,7 +119,7 @@ namespace Restaurant.Devices.Enums
     }
 
     /// <summary>
-    /// bkz. REST-320 - kutunun bildirdiği başlangıç aktarımı KOŞUSUNUN durumu.
+    /// Kutunun bildirdiği başlangıç aktarımı KOŞUSUNUN durumu.
     ///
     /// <para>
     /// <see cref="BranchBoxStatus"/> ile karıştırılmamalı: kutu durumu bulutun kendi durum
@@ -155,7 +155,7 @@ namespace Restaurant.Devices.Enums
     }
 
     /// <summary>
-    /// bkz. REST-281 - kutuya bağlı cihaz türü. Kutu tarafındaki adaptör sözleşmeleri
+    /// Kutuya bağlı cihaz türü. Kutu tarafındaki adaptör sözleşmeleri
     /// (<c>IPrinterAdapter</c>, <c>ICashDrawerAdapter</c>, <c>IPaymentTerminalAdapter</c>) bu
     /// türle eşleşir; tür bulut kaydında da tutulur ki sağlık görünümü cihazı tanıyabilsin.
     /// </summary>

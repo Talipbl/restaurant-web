@@ -10,7 +10,7 @@ namespace Restaurant.Order.Services;
 
 /// <summary>
 /// Senkron uygulayıcısının sahipliği güvenli biçimde bırakabildiği domain sınırı. HTTP yüzeyine
-/// açılmaz; REST-299 inbox işlemi kapanış replay'iyle aynı Unit of Work içinde çağıracaktır.
+/// açılmaz; replay inbox işlemi bunu kapanış replay'iyle aynı Unit of Work içinde çağırır.
 /// </summary>
 public class OrderOwnershipManager : DomainService
 {

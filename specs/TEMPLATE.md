@@ -15,13 +15,29 @@
 what is deliberately NOT being done. Decisions from clarifying questions are folded in here. -->
 
 ## Requirements
-<!-- Behavior, not technical solutions. No endpoints, tables, or caches here — the plan owns "how". -->
+<!-- Behavior, not technical solutions. No endpoints, tables, or caches here — the plan owns "how".
+     Writing: docs/writing.md Y1 (one term, one meaning; domain.md names) and
+     Y3 (no unmeasurable qualifiers: "gerekirse", "uygun", "hızlı" → a number or a concrete condition). -->
 
 ## Constraints & out of scope
 <!-- Hard limits (performance targets, compliance) and conscious V1 exclusions. -->
 
+## Risk areas
+<!-- Shows where the plan and VERIFY must look closer; with any "Evet" the user may run /review.
+     Answer every row: Evet / Hayır / Dolaylı, with a one-line reason. No table = risk assumed. -->
+| Area | Touched | Why |
+|---|---|---|
+| Kiracı/şube izolasyonu | | |
+| Senkron/replikasyon | | |
+| EF migration | | |
+| Auth/CSRF | | |
+| Kutunun çevrimdışı çalışması | | |
+
 ## Acceptance criteria
-<!-- Each line independently testable. Cover the happy path, boundaries, empties, and error cases. -->
+<!-- Each line independently testable. Cover the happy path, boundaries, empties, and error cases.
+     At most 15 criteria — more means the work should be split into two specs.
+     Writing: docs/writing.md Y2 — one behavior per criterion; conditions proven by the same test
+     may share a criterion. Y3 — no unmeasurable qualifiers. -->
 - [ ] AC-1 —
 - [ ] AC-2 —
 - [ ] AC-3 —
@@ -29,10 +45,10 @@ what is deliberately NOT being done. Decisions from clarifying questions are fol
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
 - [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale
+- [ ] Independent verification by QA done; every gap fixed or accepted by the human
 - [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Learning pass done (`docs/conventions.md` "Öğrenme turu"): pitfall / ADR added, or "nothing new" stated
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [ ] Learning pass only if a trigger occurred (`docs/conventions.md` "Öğrenme turu"); otherwise skip this line
+- [ ] Spec moved to `specs/done/` in the same commit as the code (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |

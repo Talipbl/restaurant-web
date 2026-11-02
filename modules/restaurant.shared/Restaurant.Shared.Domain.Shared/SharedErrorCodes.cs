@@ -21,32 +21,32 @@ public static class SharedErrorCodes
     public const string BranchFreezeOwnerMismatch = "Shared:BranchOperation:FreezeOwnerMismatch";
 
     /// <summary>
-    /// bkz. REST-319 - şube kutu geçişi (cutover) için kilitli; yazma otoritesi devredilirken
+    /// Şube kutu geçişi (cutover) için kilitli; yazma otoritesi devredilirken
     /// bulut yazmaları kapalıdır. <see cref="BranchStockFrozen"/>'dan AYRI: o yalnız stok
     /// işlemlerini kapatır, bu şubeye ait HER yazmayı kapatır.
     /// </summary>
     public const string BranchCutoverLocked = "Shared:BranchOperation:CutoverLocked";
 
-    /// <summary>bkz. REST-319 - geçiş kilidi başka bir kutunun geçişine ait; kilidi o çözebilir.</summary>
+    /// <summary>Geçiş kilidi başka bir kutunun geçişine ait; kilidi o çözebilir.</summary>
     public const string BranchCutoverLockedByAnotherBox = "Shared:BranchOperation:CutoverLockedByAnotherBox";
 
     /// <summary>
-    /// bkz. REST-321 - şubenin yazma otoritesi kutuda; buluttan yazma reddedildi. Aynı şubeye
+    /// Şubenin yazma otoritesi kutuda; buluttan yazma reddedildi. Aynı şubeye
     /// iki yerden yazmak kasa, stok ve sipariş numarasında tutarsızlık üretir.
     /// </summary>
     public const string BranchAuthorityHeldByBox = "Shared:BranchOperation:AuthorityHeldByBox";
 
     /// <summary>
-    /// bkz. REST-321 - şube acil iptalden sonra kurtarma bekliyor. Kurtarma tamamlanana kadar
+    /// Şube acil iptalden sonra kurtarma bekliyor. Kurtarma tamamlanana kadar
     /// bulut yazması KENDİLİĞİNDEN açılmaz: kutu bir süre daha satmaya devam ediyor olabilir.
     /// </summary>
     public const string BranchRecoveryRequired = "Shared:BranchOperation:RecoveryRequired";
 
-    /// <summary>bkz. REST-321 - kurtarma bekleyen şubede tamamlanmadan yeni kutu aktive edilemez.</summary>
+    /// <summary>Kurtarma bekleyen şubede tamamlanmadan yeni kutu aktive edilemez.</summary>
     public const string BranchRecoveryNotRequired = "Shared:BranchOperation:RecoveryNotRequired";
 
     /* ========================================
-     * YAZMA OTORİTESİ (bkz. REST-295)
+     * YAZMA OTORİTESİ
      * ======================================== */
     /// <summary>Aggregate başka bir yazma otoritesine ait; tek yazar garantisi gereği reddedildi.</summary>
     public const string WriteAuthorityMismatch = "Shared:WriteAuthority:Mismatch";
@@ -117,7 +117,7 @@ public static class SharedErrorCodes
     public const string SessionPinAttemptsExceeded = "Shared:SessionLock:PinAttemptsExceeded";
 
     /* ========================================
-     * ŞUBE KUTUSUNDA YEREL GİRİŞ (bkz. REST-297)
+     * ŞUBE KUTUSUNDA YEREL GİRİŞ
      * ======================================== */
 
     /// <summary>

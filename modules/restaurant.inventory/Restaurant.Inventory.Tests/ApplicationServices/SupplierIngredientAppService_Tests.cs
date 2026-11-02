@@ -104,7 +104,7 @@ public class SupplierIngredientAppService_Tests : InventoryIntegrationTestBase
             var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
             {
                 // Aynı gün başlayan ikinci fiyat - açık uçlu ilkiyle çakışıyor, otomatik kapatma
-                // yalnızca yeni fiyat ÖNCEKİNDEN SONRA başladığında devreye girer (bkz. REST-150).
+                // yalnızca yeni fiyat ÖNCEKİNDEN SONRA başladığında devreye girer.
                 await _supplierIngredientAppService.CreateAsync(NewPrice(supplierId, definition.Id, new DateTime(2026, 1, 1)));
             });
 

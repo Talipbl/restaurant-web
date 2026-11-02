@@ -4,7 +4,9 @@ using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap;
+using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Services;
 using Shouldly;
 using System;
 using System.Linq;
@@ -16,13 +18,11 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-321 - yarıda kalan geçişten çıkış.
+/// Yarıda kalan geçişten çıkış.
 ///
 /// <para>
-/// Korunan davranış tek cümle: <b>hazırlanmış ama tamamlanmamış bir geçişten tek işlemle
-/// çıkılabilmeli ve şube yeniden satış yapabilmeli</b> (kabul kriteri 1). REST-319'da kilidi
-/// kaldıran tek yol aktivasyondu; aktarım kalıcı olarak başarısız olursa ya da kiracı
-/// vazgeçerse tek çıkış veritabanına elle müdahaleydi.
+/// Korunan davranış: <b>hazırlanmış ama tamamlanmamış bir geçişten tek işlemle çıkılabilmeli ve
+/// şube yeniden satış yapabilmeli</b>. Bu yol olmasaydı kilidi yalnız aktivasyon kaldırırdı.
 /// </para>
 /// </summary>
 public class BranchCutoverAbort_Tests : SyncIntegrationTestBase
@@ -149,6 +149,56 @@ public class BranchCutoverAbort_Tests : SyncIntegrationTestBase
         });
     }
 
+    /// <summary>
+    /// İptal paketi geçersiz kıldığı için aktarımı süren ya da tamamlanmış kutu <c>Failed</c>'a düşer;
+    /// öyle kalmasaydı Geçişi başlat ne paket hazırlayabilir ne aktive edebilirdi. <c>Failed</c>'dan
+    /// Geçişi başlat yeni paket hazırlar.
+    /// </summary>
+    [Theory]
+    [InlineData(BranchBoxStatus.Syncing)]
+    [InlineData(BranchBoxStatus.Ready)]
+    public async Task Should_Fail_Box_On_Abort_And_Let_Start_Cutover_Prepare_A_New_Package(BranchBoxStatus reached)
+    {
+        var ouId = Guid.NewGuid();
+        var boxId = await CreateEnrolledBoxAsync(ouId);
+        await CreateSaleEnabledProductAsync(ouId);
+
+        var first = await WithResultAsync(() => _builder.BuildAsync(boxId));
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _boxManager.BeginBootstrapAsync(boxId);
+            if (reached == BranchBoxStatus.Ready)
+            {
+                await _boxManager.MarkBootstrapReadyAsync(boxId);
+            }
+        });
+
+        await WithUnitOfWorkAsync(() => _abortService.AbortAsync(boxId, "kiracı vazgeçti"));
+
+        var box = await WithResultAsync(() => GetRequiredService<IRepository<BranchBox, Guid>>().GetAsync(boxId));
+        box.Status.ShouldBe(BranchBoxStatus.Failed);
+        box.BootstrapFailureCode.ShouldBe(DevicesErrorCodes.BranchBoxCutoverAborted);
+
+        var result = await WithResultAsync(() => GetRequiredService<IHostBranchBootstrapAppService>()
+            .StartCutoverAsync(new StartCutoverDto { BoxId = boxId }));
+
+        result.Step.ShouldBe(StartCutoverStep.PackagePrepared);
+        result.PackageId.ShouldNotBe(first.Id);
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await _packageRepository.GetAsync(result.PackageId!.Value)).Status.ShouldBe(BootstrapPackageStatus.Ready);
+            (await _branchOperationStateManager.IsCutoverLockedAsync(ouId)).ShouldBeTrue();
+        });
+    }
+
+    private async Task<T> WithResultAsync<T>(Func<Task<T>> action)
+    {
+        T result = default!;
+        await WithUnitOfWorkAsync(async () => result = await action());
+
+        return result;
+    }
+
     private async Task<Guid> CreateEnrolledBoxAsync(Guid organizationUnitId)
     {
         Guid boxId = default;
@@ -161,7 +211,7 @@ public class BranchCutoverAbort_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
-        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz.
+        // Paket üretimi kiracı onayı olmadan çalışmaz.
         await ApproveCutoverAsync(organizationUnitId, boxId);
 
         return boxId;

@@ -7,7 +7,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-297 - kutunun kimlik senkron durumu. Şube başına TEK satır.
+    /// Kutunun kimlik senkron durumu. Şube başına TEK satır.
     ///
     /// <para>
     /// Katalog durumundan (<see cref="CatalogSyncState"/>) AYRI tutulur, aynı satıra bir kanal
@@ -47,12 +47,27 @@ namespace Restaurant.Sync.Entities
 
         public int ConsecutiveFailureCount { get; private set; }
 
+        /// <summary>
+        /// Son başarılı turda kutunun çalıştırdığı yazılım sürümü. Sürüm değişince kanal bir kez
+        /// tam eşitleme yapar: önceki sürümün tanımayıp atladığı veri yalnız tam veriyle gelir.
+        /// </summary>
+        public string? LastSyncedSoftwareVersion { get; private set; }
+
         protected IdentitySyncState() { }
 
         public IdentitySyncState(Guid id, Guid organizationUnitId) : base(id)
         {
             OrganizationUnitId = organizationUnitId;
         }
+
+        /// <summary>Kutunun yazılım sürümü son başarılı turdakinden farklı mı (hiç kaydedilmemişse de farklıdır).</summary>
+        public bool IsSoftwareVersionChanged(string? currentVersion) =>
+            SyncSoftwareVersion.IsChanged(
+                LastSyncedSoftwareVersion, currentVersion, IdentitySyncStateConsts.MaxSoftwareVersionLength);
+
+        public void RecordSoftwareVersion(string? currentVersion) =>
+            LastSyncedSoftwareVersion = SyncSoftwareVersion.Normalize(
+                currentVersion, IdentitySyncStateConsts.MaxSoftwareVersionLength);
 
         /// <summary>
         /// Başarılı senkronu kaydeder. Sürüm GERİYE ALINMAZ; bulutun saati sıçrasa bile kutu
@@ -106,8 +121,7 @@ namespace Restaurant.Sync.Entities
 
         /// <summary>
         /// Kimlik verisi bayat mı. Bayatlık girişi DURDURMAZ; yönetici ekranında görünür olması
-        /// için ölçülür (bkz. REST-297 → "son bilinen durum geçerlidir ve bu durum yönetici
-        /// ekranında görünür").
+        /// için ölçülür: kesintide son bilinen kimlik durumu geçerli kalır.
         /// </summary>
         public bool IsStale(DateTime now, TimeSpan threshold)
         {
@@ -140,5 +154,6 @@ namespace Restaurant.Sync.Entities
     public static class IdentitySyncStateConsts
     {
         public const int MaxErrorLength = 1024;
+        public const int MaxSoftwareVersionLength = 64;
     }
 }

@@ -1,0 +1,41 @@
+{
+  "values": {
+    "Id": "5833e6c9-8f57-9308-8985-d76b66f1043a",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "3e1a8415-fbb7-a3dc-952d-4ef15f6b23ff",
+    "DeleterId": "30a40287-b4f4-f88c-6168-b7854c4a950d",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "DestinationOrganizationUnitId": "d4ae5dfd-16b9-b903-2b2a-a31dd7d4964f",
+    "ExtraProperties": {},
+    "IsDeleted": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "4ee978cb-a4dd-ad6a-167c-586960d6df5b",
+    "Notes": "\u00F6rnek-Notes",
+    "ReceivedAt": "2026-01-02T03:04:05Z",
+    "ReceivedByUserId": "b83e9396-f8dc-c098-93a2-96011c807ddb",
+    "SentAt": "2026-01-02T03:04:05Z",
+    "SentByUserId": "15376898-6bef-78a6-e560-3a6110c68ee8",
+    "SourceOrganizationUnitId": "4761ba7d-cd36-79de-cde8-86978d051e76",
+    "Status": 1,
+    "TenantId": "09a15097-4e82-6889-a400-744a8d0c9d44",
+    "TransferNumber": "\u00F6rnek-TransferNumber"
+  },
+  "owned": {
+    "Lines": [
+      {
+        "values": {
+          "Id": 7,
+          "IngredientDefinitionId": "1184329e-f66e-45ea-bf5d-a96b1ef8db04",
+          "ReceivedQuantity": 12.5,
+          "SentQuantity": 12.5,
+          "SourceBatchAllocationsJson": "\u00F6rnek-SourceBatchAllocationsJson",
+          "UnitCode": "\u00F6rnek-UnitCode",
+          "UnitCostAtSend": 12.5,
+          "LineKey": "68942952-59d8-59fa-b49c-5294a1308a86"
+        },
+        "owned": {}
+      }
+    ]
+  }
+}

@@ -81,7 +81,8 @@ namespace Restaurant.Inventory.EventHandlers
                     StockTransactionType.Sale,
                     unitCost: transaction.UnitCost,
                     referenceNumber: eventData.OrderNumber,
-                    orderLineId: eventData.OrderLineId);
+                    orderLineId: eventData.OrderLineId,
+                    orderLineKey: eventData.OrderLineKey);
 
                 await _inventoryManager.ConsumeStockAsync(
                     transaction.IngredientId,
@@ -90,7 +91,8 @@ namespace Restaurant.Inventory.EventHandlers
                     StockTransactionType.Waste,
                     referenceNumber: eventData.OrderNumber,
                     notes: BuildWasteNote(eventData.WasteReason),
-                    orderLineId: eventData.OrderLineId);
+                    orderLineId: eventData.OrderLineId,
+                    orderLineKey: eventData.OrderLineKey);
             }
         }
 

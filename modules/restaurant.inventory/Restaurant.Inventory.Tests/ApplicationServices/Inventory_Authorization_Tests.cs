@@ -38,7 +38,7 @@ public class IngredientAppService_Authorization_Tests
 
     /// <summary>
     /// GetAsync/GetListAsync/GetLowStockListAsync ortak Ingredients.View politikasıyla korunuyor
-    /// (bkz. REST-73: kritik stok listesine yetkisiz kullanıcı erişemesin).
+    /// (kritik stok listesine yetkisiz kullanıcı erişemesin).
     /// </summary>
     [Theory]
     [InlineData(nameof(IngredientAppService.GetAsync), InventoryPermissions.Ingredients.View)]
@@ -62,7 +62,7 @@ public class IngredientAppService_Authorization_Tests
 
 /// <summary>
 /// InventorySettingsAppService metotlarının InventoryPermissions.Settings.Manage policy'siyle
-/// korunduğunu doğrular (bkz. REST-74: negatif stok izni/varsayılan fire oranı ayarları).
+/// korunduğunu doğrular (negatif stok izni/varsayılan fire oranı ayarları).
 /// </summary>
 public class InventorySettingsAppService_Authorization_Tests
 {

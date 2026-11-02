@@ -66,7 +66,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.StockTransactions.Create)]
-        [SyncCommand("CreateStockTransaction", "StockTransactionBatch", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<List<StockTransactionDto>> CreateAsync(CreateStockTransactionDto input)
         {
             if (!Enum.IsDefined(typeof(StockTransactionType), input.Type))
@@ -82,7 +82,7 @@ namespace Restaurant.Inventory.Services
             var type = (StockTransactionType)input.Type;
 
             // Malzeme seçimi tenant geneli tanım üzerinden yapılıyor; o anki şubede bu tanım için
-            // henüz stok kaydı yoksa burada otomatik açılıyor (bkz. Madde 4).
+            // henüz stok kaydı yoksa burada otomatik açılıyor (bkz. InventoryManager.GetOrCreateIngredientAsync).
             var ingredient = await _inventoryManager.GetOrCreateIngredientAsync(input.IngredientDefinitionId);
 
             List<StockTransaction> transactions;

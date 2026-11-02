@@ -17,7 +17,7 @@ namespace Restaurant.Products.Repositories
 
         /// <summary>
         /// bkz. ProductsAppService.GetLookupAsync / RecipeAppService, Recipes/Edit.cshtml.cs - aktif
-        /// varyantları, gösterim adı için Product ile birlikte tek sorguda döner (REST-75 deseni).
+        /// varyantları, gösterim adı için Product ile birlikte tek sorguda döner (N+1 yok).
         /// </summary>
         Task<List<ProductVariant>> GetActiveListWithProductAsync(CancellationToken cancellationToken = default);
     }

@@ -88,7 +88,7 @@ namespace Restaurant.Shared.Entities
         }
 
         /* ========================================
-         * KUTU GEÇİŞ KİLİDİ (bkz. REST-319)
+         * KUTU GEÇİŞ KİLİDİ
          * ======================================== */
 
         /// <summary>
@@ -151,7 +151,7 @@ namespace Restaurant.Shared.Entities
         }
 
         /* ========================================
-         * ŞUBENİN SAHİBİ ve KURTARMA (bkz. REST-321)
+         * ŞUBENİN SAHİBİ ve KURTARMA
          * ======================================== */
 
         /// <summary>
@@ -185,7 +185,7 @@ namespace Restaurant.Shared.Entities
         /// kutu <c>Active</c> olup satır yazılmazsa şube iki yazarlı bir ara duruma düşerdi.
         ///
         /// <para>
-        /// Kurtarma bekleyen şubede reddedilir (kabul kriteri 6) — önceki kutu hâlâ satıyor
+        /// Kurtarma bekleyen şubede reddedilir — önceki kutu hâlâ satıyor
         /// olabilir ve ikinci bir kutuyu aktive etmek tam da kaçındığımız durumu üretir.
         /// </para>
         /// </summary>
@@ -213,7 +213,7 @@ namespace Restaurant.Shared.Entities
         /// <summary>
         /// Acil iptal: kutunun otoritesi kayda alınmaz olur, ama <b>bulut yazması açılmaz</b> —
         /// şube kurtarma bekler. Buluttaki düğme tek başına şubeyi durdurmaz: kutu açık iş
-        /// gününü kapatana kadar satmaya devam edebilir (bkz. ADR.md, REST-321 kararı).
+        /// gününü kapatana kadar satmaya devam edebilir (bkz. ADR.md).
         /// </summary>
         public void RequireRecovery(string reason, DateTime now)
         {

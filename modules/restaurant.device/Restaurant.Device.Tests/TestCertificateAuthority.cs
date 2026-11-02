@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Devices.Tests;
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - ACME yerine geçen sahte otorite ve DNS. CSR'dan GERÇEK bir sertifika
+/// ACME yerine geçen sahte otorite ve DNS. CSR'dan GERÇEK bir sertifika
 /// üretir (kendi CA'sıyla imzalı), böylece anahtar eşleştirme ve zincir çözme gerçekten sınanır.
 /// </summary>
 public sealed class TestCertificateAuthority : IBranchBoxCertificateIssuer, IBranchBoxLanDnsPublisher, IDisposable

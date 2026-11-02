@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.Rollout
 {
     /// <summary>
-    /// bkz. REST-331 - kutunun kademeli dağıtım halkası. Sıra önemlidir: plan halkaları
+    /// Kutunun kademeli dağıtım halkası. Sıra önemlidir: plan halkaları
     /// küçükten büyüğe açar. Yeni kutu <see cref="General"/> doğar; host kutuyu erken halkaya
     /// bilinçli olarak alır (pilot/test şubeleri).
     /// </summary>
@@ -21,7 +21,7 @@ namespace Restaurant.Devices.Rollout
     }
 
     /// <summary>
-    /// bkz. REST-331 - rollout planının yaşam döngüsü.
+    /// Rollout planının yaşam döngüsü.
     /// <c>Halted</c> ile <c>Paused</c> ayrıdır: duraklatmayı host ister, durdurmayı başarısızlık
     /// eşiği tetikler ve host'un gerekçeyle devam ettirmesi gerekir.
     /// </summary>
@@ -36,7 +36,7 @@ namespace Restaurant.Devices.Rollout
     }
 
     /// <summary>
-    /// bkz. REST-331 - kutunun bildirdiği güncelleme durumu (Faz 2'de heartbeat/rapor ile gelir).
+    /// Kutunun rapor uçlarıyla bildirdiği güncelleme durumu.
     /// Değerler kalıcıdır ve tel üzerinde sayı olarak taşınır.
     /// </summary>
     public enum BranchBoxSoftwareUpdateState
@@ -62,7 +62,7 @@ namespace Restaurant.Devices.Rollout
         Rollout = 2,
 
         /// <summary>
-        /// bkz. REST-331 Faz 5 - kutu asgari güvenli sürümün altında; bulut hedefi KENDİSİ atadı.
+        /// Kutu asgari güvenli sürümün altında; bulut hedefi KENDİSİ atadı.
         /// Doğrudan atamayı ve planı geçersiz kılar (yalnız daha yeni bir sürüm onu geçebilir).
         /// </summary>
         Security = 3
@@ -85,7 +85,7 @@ namespace Restaurant.Devices.Rollout
         AssignmentCleared = 21,
         RingChanged = 22,
 
-        /// <summary>bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutuya otomatik hedef.</summary>
+        /// <summary>Asgari güvenli sürümün altındaki kutuya otomatik hedef.</summary>
         SecurityAssigned = 23,
 
         /// <summary>Kutu bir hedefin SONUCUNU bildirdi (sağlıklı / geri alındı / başarısız / engellendi).</summary>
@@ -93,7 +93,7 @@ namespace Restaurant.Devices.Rollout
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 2 - kutunun (ve Faz 3'te UpdateAgent'ın) buluta bildirdiği hata KODLARI.
+    /// Kutunun ve UpdateAgent'ın buluta bildirdiği hata KODLARI.
     /// Serbest metin buluta taşınmaz; ayrıntı kutunun günlüğündedir.
     /// </summary>
     public static class BranchBoxRolloutErrorCodes
@@ -142,9 +142,15 @@ namespace Restaurant.Devices.Rollout
         /// <summary>Yüklenebilir paketin üst sınırı. Self-contained üç çıktı sıkıştırılmış hâlde bunun çok altındadır.</summary>
         public const long MaxPackageBytes = 512L * 1024 * 1024;
 
+        /// <summary>Genel kurulum paketinin içerik listesi (<c>build-installer.ps1</c> yazar, kurulum doğrular).</summary>
+        public const string InstallerContentsListEntry = "package-contents.sha256";
+
+        /// <summary>Genel kurulum paketinde imzalı sürüm zipinin bulunduğu klasör.</summary>
+        public const string InstallerReleaseFolder = "package/";
+
         public const int DefaultFailureThresholdPercent = 20;
 
-        /// <summary>bkz. REST-331 Faz 2 - kutunun hedef durum sözleşme sürümü.</summary>
+        /// <summary>Kutunun hedef durum sözleşme sürümü.</summary>
         public const int DesiredStateProtocolVersion = 1;
 
         /// <summary>

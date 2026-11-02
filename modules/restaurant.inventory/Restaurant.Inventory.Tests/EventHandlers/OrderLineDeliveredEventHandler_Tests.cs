@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.EventHandlers;
 
 /// <summary>
-/// bkz. REST-200/201: "kolayı mutfağa gönderemem" - mutfak gerektirmeyen (StockMode≠Recipe)
+/// "kolayı mutfağa gönderemem" - mutfak gerektirmeyen (StockMode≠Recipe)
 /// ürünler mutfak atlanarak doğrudan Teslim'e geçtiğinde de stoktan düşmeli. Bu handler,
 /// OrderLineFiredEventHandler ile AYNI OrderLineStockConsumptionService'i paylaştığından (bkz. o
 /// servisin ve OrderLineFiredEventHandler_Tests'in kapsamlı testleri), burada yalnızca "olay
@@ -25,6 +25,7 @@ namespace Restaurant.Inventory.Tests.EventHandlers;
 public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
 {
     private readonly OrderLineDeliveredEventHandler _handler;
+    private readonly OrderLineAddedEventHandler _addedHandler;
     private readonly IRepository<IngredientDefinition, Guid> _definitionRepository;
     private readonly IRepository<Ingredient, Guid> _ingredientRepository;
     private readonly IRepository<StockTransaction, Guid> _stockTransactionRepository;
@@ -34,6 +35,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
     public OrderLineDeliveredEventHandler_Tests()
     {
         _handler = GetRequiredService<OrderLineDeliveredEventHandler>();
+        _addedHandler = GetRequiredService<OrderLineAddedEventHandler>();
         _definitionRepository = GetRequiredService<IRepository<IngredientDefinition, Guid>>();
         _ingredientRepository = GetRequiredService<IRepository<Ingredient, Guid>>();
         _stockTransactionRepository = GetRequiredService<IRepository<StockTransaction, Guid>>();
@@ -133,6 +135,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
                 new() { OrderLineId = 1, ProductVariantId = colaProductId, Quantity = 5m } // 5 kola * 1kg = 5kg
             });
 
+            await _addedHandler.FreezePlansAsync(eventData);
             await _handler.HandleEventAsync(eventData);
 
             var ingredient = (await _ingredientRepository.GetListAsync(
@@ -157,6 +160,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
                 new() { OrderLineId = 7, ProductVariantId = colaProductId, Quantity = 2m }
             });
 
+            await _addedHandler.FreezePlansAsync(eventData);
             await _handler.HandleEventAsync(eventData);
 
             var transaction = (await _stockTransactionRepository.GetListAsync(
@@ -180,6 +184,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
                 new() { OrderLineId = 1, ProductVariantId = kuverProductId, Quantity = 1m }
             });
 
+            await _addedHandler.FreezePlansAsync(eventData);
             await Should.NotThrowAsync(() => _handler.HandleEventAsync(eventData));
 
             var transactions = await _stockTransactionRepository.GetListAsync(x => x.Type == StockTransactionType.Sale);
@@ -202,6 +207,7 @@ public class OrderLineDeliveredEventHandler_Tests : InventoryIntegrationTestBase
                 new() { OrderLineId = 1, ProductVariantId = colaProductId, Quantity = 1m }
             });
 
+            await _addedHandler.FreezePlansAsync(eventData);
             var exception = await Record.ExceptionAsync(() => _handler.HandleEventAsync(eventData));
 
             exception.ShouldNotBeNull();

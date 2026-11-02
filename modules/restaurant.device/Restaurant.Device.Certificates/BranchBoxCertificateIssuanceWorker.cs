@@ -8,7 +8,7 @@ using Volo.Abp.Threading;
 namespace Restaurant.Devices.Certificates
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - sırası gelen sertifika taleplerini verir, A kayıtlarını günceller.
+    /// Sırası gelen sertifika taleplerini verir, A kayıtlarını günceller.
     /// Yalnız bulutta kayıtlıdır (<see cref="DevicesCertificatesModule"/>).
     /// </summary>
     public class BranchBoxCertificateIssuanceWorker : AsyncPeriodicBackgroundWorkerBase, ITransientDependency

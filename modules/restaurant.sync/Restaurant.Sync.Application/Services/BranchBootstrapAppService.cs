@@ -3,6 +3,7 @@ using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Permissions;
 using Restaurant.Devices.Services;
+using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Dtos;
@@ -13,15 +14,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Auditing;
+using Volo.Abp.Authorization;
 using Volo.Abp.BlobStoring;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Uow;
 
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-319 - başlangıç paketinin bulut ucu. İş kuralları
+    /// Başlangıç paketinin bulut ucu. İş kuralları
     /// <see cref="BranchBootstrapPackageBuilder"/> ve <see cref="BootstrapCutoverPreconditionChecker"/>
     /// içinde; bu servis ince kalır.
     /// </summary>
@@ -37,6 +40,8 @@ namespace Restaurant.Sync.Application.Services
         private readonly BootstrapSectionRegistry _registry;
         private readonly IDataFilter _dataFilter;
         private readonly ICurrentTenant _currentTenant;
+        private readonly IOrganizationUnitScopeProvider _organizationUnitScopeProvider;
+        private readonly BranchCutoverActivator _activator;
 
         public BranchBootstrapAppService(
             BranchBootstrapPackageBuilder packageBuilder,
@@ -48,8 +53,12 @@ namespace Restaurant.Sync.Application.Services
             IBlobContainer<BootstrapPackageContainer> blobContainer,
             BootstrapSectionRegistry registry,
             IDataFilter dataFilter,
-            ICurrentTenant currentTenant)
+            ICurrentTenant currentTenant,
+            IOrganizationUnitScopeProvider organizationUnitScopeProvider,
+            BranchCutoverActivator activator)
         {
+            _organizationUnitScopeProvider = organizationUnitScopeProvider;
+            _activator = activator;
             _packageBuilder = packageBuilder;
             _cutoverAbortService = cutoverAbortService;
             _preconditionChecker = preconditionChecker;
@@ -67,7 +76,28 @@ namespace Restaurant.Sync.Application.Services
          * ======================================== */
 
         /// <summary>
-        /// bkz. REST-321 - yarıda kalan geçişten çıkış. <see cref="DevicesPermissions.BranchBoxes.AbortCutover"/>
+        /// Kiracının hazırlık kartı: geçişten önce neyin eksik olduğu. Yalnız okur. Kutu kiracı
+        /// filtresiyle bulunur; şube kapsamı ayrıca sorulur, çünkü izin kiracı genelindedir ve
+        /// kullanıcı erişemediği şubenin açık sipariş ve stok durumunu görmemelidir.
+        /// </summary>
+        [Authorize(Policy = DevicesPermissions.BranchBoxes.Default)]
+        public async Task<BootstrapCutoverReadinessDto> GetCutoverReadinessAsync(Guid boxId)
+        {
+            var box = await GetBoxAsync(boxId);
+
+            if (!await _organizationUnitScopeProvider.IsAccessibleAsync(box.OrganizationUnitId))
+            {
+                throw new AbpAuthorizationException();
+            }
+
+            using (_dataFilter.Disable<IMultiOrganizationUnit>())
+            {
+                return (await _preconditionChecker.EvaluateAsync(box)).ToDto();
+            }
+        }
+
+        /// <summary>
+        /// Yarıda kalan geçişten çıkış. <see cref="DevicesPermissions.BranchBoxes.AbortCutover"/>
         /// ile korunuyor ve bu izin bilinçli olarak <c>Activate</c>'ten AYRI: geçişi başlatamayan
         /// bir kiracı bile kendi dükkânını yeniden açabilmelidir, aksi hâlde kilitli kalma süresi
         /// host'un müsaitliğine bağlanırdı.
@@ -150,7 +180,7 @@ namespace Restaurant.Sync.Application.Services
         }
 
         /// <summary>
-        /// bkz. REST-319 - Ready kapısı. Kutunun raporu manifestle ve kapsam kayıt defteriyle
+        /// Ready kapısı. Kutunun raporu manifestle ve kapsam kayıt defteriyle
         /// karşılaştırılır; kutunun "hazırım" demesi tek başına hiçbir şey ifade etmez.
         ///
         /// <para>
@@ -194,7 +224,17 @@ namespace Restaurant.Sync.Application.Services
                     return result;
                 }
 
-                await _boxManager.MarkBootstrapReadyAsync(box.Id);
+                // Ready kararı KENDİ transaction'lı iş biriminde tamamlanır; kendiliğinden
+                // aktivasyon ayrı bir transaction'da kutuyu yeniden okur. İsteğin iş birimi kutu
+                // satırını yazmaz: aynı satırı güncelleyen iç içe iki transaction SQL Server'da
+                // birbirini beklerdi. Aktivasyon düşerse kutu Ready kalır ve rapor yine kabul edilir.
+                using (var readyUow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+                {
+                    await _boxManager.MarkBootstrapReadyAsync(box.Id);
+                    await readyUow.CompleteAsync();
+                }
+
+                await _activator.TryActivateAutomaticallyAsync(box.Id);
 
                 return new BootstrapCompletionResultDto { IsReady = true };
             }
@@ -231,7 +271,7 @@ namespace Restaurant.Sync.Application.Services
                 return result;
             }
 
-            // 2) Her zorunlu bölüm manifestteki sayıyla uygulanmış olmalı (kabul kriteri 10).
+            // 2) Her zorunlu bölüm manifestteki sayıyla uygulanmış olmalı.
             foreach (var section in package.Sections.Where(x => x.IsRequired))
             {
                 if (!reported.TryGetValue(section.Name, out var applied) || applied != section.RecordCount)
@@ -241,8 +281,8 @@ namespace Restaurant.Sync.Application.Services
                 }
             }
 
-            // 3) Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı henüz yazılmamış
-            //    bölüm de buraya düşer: yarım kutu Ready olamaz.
+            // 3) Registry'nin zorunlu saydığı her bölüm pakette olmalı. Tanımı olmayan bölüm de
+            //    buraya düşer: yarım kutu Ready olamaz.
             if (result.MissingSections.Count > 0)
             {
                 result.FailureCode = SyncErrorCodes.BootstrapRequiredSectionMissing;
@@ -260,7 +300,7 @@ namespace Restaurant.Sync.Application.Services
         ///
         /// <para>
         /// Kiracı ve şube <b>kutunun kaydından</b> okunur, istekten değil. Bu, çalınmış bir
-        /// sırrın başka şubenin geçmişini indirmesini imkânsız kılar (kabul kriteri 3).
+        /// sırrın başka şubenin geçmişini indirmesini imkânsız kılar.
         /// </para>
         /// </summary>
         private async Task<(BranchBox Box, BranchBootstrapPackage Package)> ResolveDownloadAsync(

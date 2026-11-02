@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-218 - departman (gelir merkezi) CRUD'u. ProductCategoryAppService_Tests İLE AYNI desen, ama OU-scoped (her testte _currentOu.Change gerekir).</summary>
+/// <summary>Departman (gelir merkezi) CRUD'u. ProductCategoryAppService_Tests İLE AYNI desen, ama OU-scoped (her testte _currentOu.Change gerekir).</summary>
 public class DepartmentAppService_Tests : ProductIntegrationTestBase
 {
     private readonly IDepartmentAppService _departmentAppService;
@@ -194,7 +194,7 @@ public class DepartmentAppService_Tests : ProductIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-218 kabul kriteri - "Departman silinirken bağlı varyant varsa engelleniyor".</summary>
+    /// <summary>Departman silinirken bağlı varyant varsa engellenir.</summary>
     [Fact]
     public async Task Should_Throw_When_Deleting_Department_With_Assigned_Variant()
     {

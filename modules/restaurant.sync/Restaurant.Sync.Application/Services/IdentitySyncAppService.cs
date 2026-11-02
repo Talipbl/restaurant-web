@@ -26,14 +26,12 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-297 - kutuya yerel giriş için gereken kimlik verisini veren servis.
+    /// Kutuya yerel giriş için gereken kimlik verisini veren servis.
     ///
     /// <para>
-    /// <b>Kapsam şubenin kendisi ve ATALARI.</b> Bulutta bir kullanıcının eriştiği şubeler,
-    /// atandığı şube ve onun ALTLARIdır (bkz. <c>CurrentOrganizationUnitAccessor</c>). Kutunun
-    /// sorusu bunun tersidir: "bu şubede kim çalışabilir?" — cevap, bu şubeye ya da onun bir
-    /// üstüne atanmış herkestir. Yalnız şubenin kendisine bakılsaydı, bölge müdürü kendi
-    /// şubesinde giriş yapamazdı.
+    /// <b>Kapsam şubenin kendisi ve ATALARI.</b> Bulutta kullanıcı atandığı şubeye ve onun altlarına
+    /// erişir (<c>CurrentOrganizationUnitAccessor</c>); kutunun sorusu tersidir: "bu şubede kim
+    /// çalışabilir?" Yalnız şubenin kendisine bakılsaydı bölge müdürü şubede giriş yapamazdı.
     /// </para>
     ///
     /// <para>
@@ -111,11 +109,11 @@ namespace Restaurant.Sync.Application.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                // bkz. REST-320 - seviye AÇIKÇA Connectable: kimlik snapshot'ı aktivasyondan
-                // ÖNCE gelir (karar b — kullanıcı/rol/izin pakete girmez, kendi kanalıyla taşınır)
-                // ve bootstrap orkestratörü onu paketten önce sonuna kadar koşturur. Varsayılan
-                // (Active) seviyesiyle kanal, tam da ihtiyaç duyulduğu anda reddediliyordu: kutu
-                // o sırada tanım gereği Enrolled/Syncing'dir.
+                // Seviye AÇIKÇA Connectable: kimlik snapshot'ı aktivasyondan
+                // ÖNCE gelir (kullanıcı/rol/izin pakete girmez, kendi kanalıyla taşınır) ve
+                // bootstrap orkestratörü onu paketten önce sonuna kadar koşturur. Varsayılan
+                // (Active) seviyesi kanalı tam da ihtiyaç duyulduğu anda reddeder: kutu o sırada
+                // tanım gereği Enrolled/Syncing'dir.
                 if (!await _boxManager.ValidateCredentialAsync(
                         input.BoxId, input.Credential, BranchBoxAccessLevel.Connectable))
                 {

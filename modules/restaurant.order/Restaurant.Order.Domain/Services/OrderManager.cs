@@ -28,7 +28,7 @@ namespace Restaurant.Order.Services
     /// Bu sınıf saf domain katmanındadır - event publish etme sorumluluğu YOKTUR (Domain projesi
     /// Application.Contracts'a veya event bus paketine bağımlı değildir); hangi satırların
     /// mutfağa gittiğini/İkram-Zayi olduğunu geriye OrderLine listesi olarak döner, bu listeleri
-    /// Etos'a çevirip yayınlamak OrderAppService'in işidir (bkz. REST-103/104/130/192).
+    /// Etos'a çevirip yayınlamak OrderAppService'in işidir.
     /// </summary>
     public class OrderManager : DomainService
     {
@@ -109,7 +109,7 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// DineIn siparişte masayı doldurulmuş işaretler (zaten doluysa reddeder) - REST-128.
+        /// DineIn siparişte masayı doldurulmuş işaretler (zaten doluysa reddeder).
         /// Diğer servis tiplerinde tableId null olmalı (bkz. Order.SetServiceType).
         /// </summary>
         public virtual async Task<Entities.Order> CreateOrderAsync(
@@ -118,34 +118,29 @@ namespace Restaurant.Order.Services
             Guid? tableId = null,
             SalesChannel salesChannel = SalesChannel.InStore)
         {
-            // bkz. REST-210 - yeni sipariş stoğa gideceğinden, şube "Sayımda" iken açılamaz. Order,
+            // Yeni sipariş stoğa gideceğinden, şube "Sayımda" iken açılamaz. Order,
             // Inventory'ye bağımlı olmadan (bkz. OrderApplicationModule DependsOn - değişmez)
             // doğrudan Shared'daki guard'a bakar.
             await _branchOperationGuard.EnsureStockOperationsAllowedAsync(organizationUnitId);
 
-            // bkz. REST-215 - iş günü açık değilken satış (yeni sipariş) yapılamaz.
+            // İş günü açık değilken satış (yeni sipariş) yapılamaz.
             await _businessDayGuard.EnsureDayOpenAsync(organizationUnitId);
 
-            var replay = Restaurant.Shared.Sync.ReplayContext.Operation;
-            var orderNumber = replay?.SourceResult.GetProperty("orderNumber").GetString()
-                ?? await GenerateOrderNumberAsync(organizationUnitId);
+            var orderNumber = await GenerateOrderNumberAsync(organizationUnitId);
             var order = new Entities.Order(
-                replay?.AggregateId ?? GuidGenerator.Create(),
+                GuidGenerator.Create(),
                 organizationUnitId,
                 orderNumber,
                 serviceType,
                 tableId,
                 salesChannel,
-                // bkz. REST-294 - numarayı üreten terminal siparişe de yazılır; numara sonradan
+                // Numarayı üreten terminal siparişe de yazılır; numara sonradan
                 // değişse bile siparişin hangi terminalde açıldığı izlenebilir kalır.
                 ResolveTerminalId());
 
-            // bkz. REST-296 - sipariş, açıldığı andaki katalog sürümüyle damgalanır. Kutuda bu
+            // Sipariş, açıldığı andaki katalog sürümüyle damgalanır. Kutuda bu
             // "hangi kopyayla fiyatladım" bilgisidir; bulutta null kalır.
-            order.StampCatalogVersion(replay != null && replay.SourceResult.TryGetProperty("catalogVersion", out var stamp)
-                && stamp.ValueKind == System.Text.Json.JsonValueKind.String
-                ? stamp.GetDateTime() : await _catalogVersionProvider.GetCurrentVersionAsync());
-            if (replay != null) order.CreationTime = replay.OccurredAt;
+            order.StampCatalogVersion(await _catalogVersionProvider.GetCurrentVersionAsync());
 
             var authority = _writeAuthorityContext.Current;
             if (authority.Kind == WriteAuthorityKind.Branch)
@@ -157,7 +152,7 @@ namespace Restaurant.Order.Services
                         .WithData("CurrentOrganizationUnitId", authority.OrganizationUnitId);
                 }
 
-                order.AcquireOwnership(organizationUnitId, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock), expectedVersion: 0);
+                order.AcquireOwnership(organizationUnitId, Restaurant.Shared.Sync.OperationTime.Get(Clock), expectedVersion: 0);
             }
 
             if (serviceType == ServiceType.DineIn)
@@ -208,11 +203,11 @@ namespace Restaurant.Order.Services
         /// <summary>
         /// order.Close()'u masa serbest bırakma ile birlikte yürütür. DineIn siparişlerde
         /// order.Close()'u DOĞRUDAN çağırmak yerine bu metod kullanılmalı - aksi halde masa
-        /// dolu kalır (bkz. REST-128).
+        /// dolu kalır.
         /// </summary>
         public virtual async Task CloseOrderAsync(Entities.Order order)
         {
-            order.Close(Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.Close(Restaurant.Shared.Sync.OperationTime.Get(Clock));
             await ReleaseTableIfNeededAsync(order);
         }
 
@@ -220,7 +215,7 @@ namespace Restaurant.Order.Services
         /// Tüm siparişi iptal eder ve mutfağa gönderilmiş (dolayısıyla stoktan düşülmüş olabilecek)
         /// satırları Zayi'ye çevirir. Bu dönüşümün YENİ olarak hangi satırlarda gerçekleştiğini
         /// (Cancel() çağrılmadan önceki duruma göre) geriye döner - çağıran taraf (OrderAppService)
-        /// bu satırlar için Inventory'ye stok telafi bildirimi yayınlar (bkz. REST-137).
+        /// bu satırlar için Inventory'ye stok telafi bildirimi yayınlar.
         /// </summary>
         public virtual async Task<IReadOnlyList<OrderLine>> CancelOrderAsync(
             Entities.Order order, WasteReason? wasteReason, string? wasteReasonNote)
@@ -229,7 +224,7 @@ namespace Restaurant.Order.Services
                 .Where(l => l.FiredAt != null && NonTerminalLineStatuses.Contains(l.Status))
                 .ToList();
 
-            order.Cancel(wasteReason, wasteReasonNote, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.Cancel(wasteReason, wasteReasonNote, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             await ReleaseTableIfNeededAsync(order);
 
             return linesBecomingWaste;
@@ -248,11 +243,11 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-180 - siparişe satır ekler; birim FİYAT artık istemciden GELMEZ, siparişin
+        /// Siparişe satır ekler; birim FİYAT istemciden GELMEZ, siparişin
         /// kendi şube+kanalından (ProductVariantPrice fallback zinciri: varyant+şube+kanal →
         /// varyant+şube → varyant varsayılanı) sunucu tarafından çözülüp donduğu gibi, birim maliyet
         /// de siparişin açıldığı şubenin ProductOrganizationUnit.Cost'undan otomatik okunup satıra
-        /// donuk olarak yazılır (REST-99). Şube için kayıt yoksa veya Cost hesaplanmamışsa (null),
+        /// donuk olarak yazılır. Şube için kayıt yoksa veya Cost hesaplanmamışsa (null),
         /// satır yine oluşur - maliyet null kalır, 0 ile karıştırılmaz.
         /// </summary>
         public virtual async Task<OrderLine> AddLineAsync(
@@ -261,10 +256,10 @@ namespace Restaurant.Order.Services
             decimal quantity,
             List<Guid>? selectedModifierOptionIds = null)
         {
-            // bkz. REST-210 - mevcut adisyona satır eklemek de stoğa gidecek, aynı guard uygulanır.
+            // Mevcut adisyona satır eklemek de stoğa gidecek, aynı guard uygulanır.
             await _branchOperationGuard.EnsureStockOperationsAllowedAsync(order.OrganizationUnitId);
 
-            // bkz. REST-215 - AYNI gerekçe: satır eklemek de satıştır.
+            // AYNI gerekçe: satır eklemek de satıştır.
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var variant = await _productVariantRepository.GetAsync(productVariantId);
@@ -277,7 +272,7 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-184 - satır eklenen varyantın, siparişin ANDAKİ şube/kanal/saat/gününde
+        /// Satır eklenen varyantın, siparişin ANDAKİ şube/kanal/saat/gününde
         /// geçerli en az bir Menu'ye ait olduğunu doğrular. KRİTİK geriye-uyumluluk kuralı: bir
         /// varyant HİÇBİR menüye atanmamışsa kısıtlanmaz - aksi halde bu ticket'tan ÖNCE var olan
         /// (menüsüz) tüm ürünler menüye atanana kadar satılamaz hale gelirdi.
@@ -294,7 +289,7 @@ namespace Restaurant.Order.Services
             }
 
             var menus = await _menuRepository.GetListAsync(m => menuIds.Contains(m.Id) && m.IsActive, includeDetails: true);
-            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
+            var now = Restaurant.Shared.Sync.OperationTime.Get(Clock);
 
             var isOnValidMenu = menus.Any(m =>
                 m.IsAvailableIn(organizationUnitId) && m.IsAvailableForChannel(salesChannel) && m.IsValidAt(now));
@@ -307,11 +302,11 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-185 - siparişin geçerli (terminal olmayan) satırları için aktif kampanyaları
+        /// Siparişin geçerli (terminal olmayan) satırları için aktif kampanyaları
         /// çözer, her satır için EN İYİ (tek) kampanyanın indirim tutarını hesaplar ve
         /// Order.ApplyCampaignDiscounts ile idempotent uygular (additif/stacking DEĞİL - kullanıcı
         /// kararı). Ödeme ALINMIŞSA (kısmi dahi olsa) SESSİZCE HİÇBİR ŞEY YAPMADAN döner -
-        /// Order.AddLine bugün EnsureNoPaymentReceived KONTROLÜ YAPMADIĞINDAN (yalnızca EnsureOpen),
+        /// Order.AddLine EnsureNoPaymentReceived KONTROLÜ YAPMADIĞINDAN (yalnızca EnsureOpen),
         /// kısmi ödemeli açık bir siparişe hâlâ satır eklenebiliyor; bu durumda
         /// ApplyCampaignDiscounts'u çağırmak DiscountCannotBeChangedAfterPayment fırlatıp
         /// AddLineAsync/VoidLineAsync/... akışlarını KIRARDI - bu yüzden burada ÖNCEDEN guard'lanır.
@@ -333,7 +328,7 @@ namespace Restaurant.Order.Services
                 return;
             }
 
-            var now = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock);
+            var now = Restaurant.Shared.Sync.OperationTime.Get(Clock);
             var activeCampaigns = (await _campaignRepository.GetListAsync(c => c.IsActive, includeDetails: true))
                 .Where(c => c.IsAvailableIn(order.OrganizationUnitId) && c.IsAvailableForChannel(order.SalesChannel) && c.IsValidAt(now))
                 .OrderBy(c => c.DisplayOrder)
@@ -406,13 +401,13 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-183 - seçili modifier opsiyonlarını ürüne atanmış AKTİF gruplara/opsiyonlara
+        /// Seçili modifier opsiyonlarını ürüne atanmış AKTİF gruplara/opsiyonlara
         /// göre doğrular (listede KOPYA varsa/zorunlu grup atlanmışsa/single-select grupta birden fazla seçim varsa/
         /// opsiyon bu ürüne ait değilse ya da BU ŞUBEDE satışa açık değilse hata) ve Name+ExtraCharge'ı
         /// O ANDAKİ değerlerinden DONDURUP OrderLineModifierSelection listesi olarak döner (UnitPrice/
         /// UnitCost/TaxRate ile AYNI freeze-at-add-time deseni).
         ///
-        /// bkz. REST-183b - ExtraCharge ve satış uygunluğu artık ModifierOption'ın kendi alanı DEĞİL,
+        /// ExtraCharge ve satış uygunluğu ModifierOption'ın kendi alanı DEĞİL,
         /// ŞUBEYE ÖZEL (ModifierOptionOrganizationUnit) - GetProductCostAsync İLE AYNI şekilde ambient
         /// OU filtresi devre dışı bırakılıp organizationUnitId AÇIKÇA sorguya verilir.
         /// </summary>
@@ -520,7 +515,7 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-181 - Product.TaxRate (override) → ProductCategory.TaxRate (kategori
+        /// Product.TaxRate (override) → ProductCategory.TaxRate (kategori
         /// varsayılanı) → ProductSettings.DefaultTaxRatePercentage (tenant ayarı, her zaman bir
         /// değeri var) zincirini Order.Domain'den DOĞRUDAN çözer - Restaurant.Product.Domain'in
         /// ProductManager.GetEffectiveTaxRateAsync'ini DomainService-to-DomainService çağırmak bu
@@ -550,7 +545,7 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-180 - varyant+şube+kanal → varyant+şube (kanaldan bağımsız) → ProductVariant.Price
+        /// Varyant+şube+kanal → varyant+şube (kanaldan bağımsız) → ProductVariant.Price
         /// (varsayılan) zincirini Order.Domain'den DOĞRUDAN çözer - GetEffectiveTaxRateAsync'in
         /// zaten yaptığı gibi Restaurant.Product.Domain'in ProductManager'ını DomainService-to-
         /// DomainService çağırmak bu modüldeki desende YOK, Order kendi repository'lerine bakar.
@@ -564,15 +559,14 @@ namespace Restaurant.Order.Services
         #region Satır yaşam döngüsü (REST-104/119/192/193/194)
 
         /// <summary>
-        /// Seçili satırları Mutfakta'ya alır; FiredAt damgasını Order kendisi atar (bkz. REST-104
-        /// sorumluluk dağılımı - Order, Inventory'nin stok düşümünün gerçekten başarılı olup
+        /// Seçili satırları Mutfakta'ya alır; FiredAt damgasını Order kendisi atar (Order,
+        /// Inventory'nin stok düşümünün gerçekten başarılı olup
         /// olmadığını bilemeyeceğinden, damga "mutfağa gönderildi" anlamına gelir, "stok düşüldü"
         /// anlamına gelmez). Geriye dönen liste, OrderAppService'in OrderLineFiredEto yayınlaması
         /// için kullanılır.
         ///
-        /// bkz. REST-210 - mutfağa geçiş asıl stok hareketini TETİKLEYEN adım olduğundan guard
-        /// burada da uygulanır (bu yüzden metot async'e çevrildi - tek çağıran yer
-        /// OrderAppService.FireLinesAsync).
+        /// Mutfağa geçiş stok hareketini TETİKLEYEN adım olduğundan şube dondurma guard'ı burada da
+        /// uygulanır (tek çağıran yer OrderAppService.FireLinesAsync).
         /// </summary>
         public virtual async Task<IReadOnlyList<OrderLine>> FireLinesAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
@@ -580,22 +574,22 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.FireLines(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.FireLines(lines, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             return lines;
         }
 
         /// <summary>KDS'nin satırı üstlenme eylemi; yaşam döngüsü durumunu değiştirmez.</summary>
         public virtual void StartPreparingLines(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
-            order.StartPreparingLines(ResolveLines(order, lineIds), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.StartPreparingLines(ResolveLines(order, lineIds), Restaurant.Shared.Sync.OperationTime.Get(Clock));
         }
 
-        /// <summary>bkz. REST-229 - ReadyAt damgası için Clock.Now burada, FireLinesAsync İLE AYNI şekilde açıkça geçirilir.</summary>
+        /// <summary>ReadyAt damgası için Clock.Now burada, FireLinesAsync İLE AYNI şekilde açıkça geçirilir.</summary>
         public virtual void MarkLinesReady(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineReady(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+                order.MarkLineReady(line, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             }
         }
 
@@ -604,20 +598,19 @@ namespace Restaurant.Order.Services
         {
             foreach (var line in ResolveLines(order, lineIds))
             {
-                order.MarkLineDelivered(line, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+                order.MarkLineDelivered(line, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             }
         }
 
         /// <summary>
-        /// bkz. REST-200/201: mutfak gerektirmeyen satırları doğrudan Teslim'e geçirir. Hangi
+        /// Mutfak gerektirmeyen satırları doğrudan Teslim'e geçirir. Hangi
         /// ürünlerin bu yola girebileceğinin (StockMode) doğrulanması OrderAppService'te (cross-module)
         /// yapılır - bu metod çağrıldığında zaten doğrulanmış olduğunu varsayar. Geriye dönen liste,
         /// OrderAppService'in OrderLineDeliveredEto yayınlaması için kullanılır.
         ///
-        /// bkz. REST-210 - mutfaksız ürünler için bu, FireLinesAsync'in TAM fonksiyonel eşdeğeri
-        /// (stok hareketini tetikleyen adım burası) - aynı guard, aynı gerekçeyle uygulanır. Guard
-        /// olmadan Order satırı "Teslim Edildi" işaretlerdi ama Inventory'nin event handler'ı
-        /// REST-209 guard'ına takılıp stok hiç düşmezdi - sessiz bir tutarsızlık.
+        /// Mutfaksız ürünler için FireLinesAsync'in eşdeğeridir (stok hareketini bu adım tetikler),
+        /// aynı guard uygulanır. Guard olmasaydı satır "Teslim Edildi" olur ama Inventory'nin
+        /// handler'ı dondurma guard'ına takılıp stok düşmezdi - sessiz bir tutarsızlık.
         /// </summary>
         public virtual async Task<IReadOnlyList<OrderLine>> DeliverLinesDirectlyAsync(Entities.Order order, IReadOnlyCollection<int> lineIds)
         {
@@ -625,7 +618,7 @@ namespace Restaurant.Order.Services
             await _businessDayGuard.EnsureDayOpenAsync(order.OrganizationUnitId);
 
             var lines = ResolveLines(order, lineIds);
-            order.DeliverLinesDirectly(lines, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+            order.DeliverLinesDirectly(lines, Restaurant.Shared.Sync.OperationTime.Get(Clock));
             return lines;
         }
 
@@ -680,20 +673,14 @@ namespace Restaurant.Order.Services
         #endregion
 
         /// <summary>
-        /// bkz. REST-294 / REST-308 - sipariş numarasını şube + terminal + gün sayacından üretir.
-        ///
-        /// Önceki uygulama 4 haneli RASTGELE bir son ek kullanıyordu ve numarada saat bileşeni
-        /// yoktu; bir şubenin o günkü tüm siparişleri 65.536'lık tek havuzu paylaşıyordu. Doğum
-        /// günü paradoksu gereği günde 200 siparişte çakışma olasılığı %26'ya çıkıyor, çakışma
-        /// anında unique index ihlali fırlıyor ve <b>sipariş hiç açılamıyordu</b> (REST-308).
-        ///
-        /// Sayaç deterministik olduğu için çakışma artık imkânsızdır — olasılık düşürülmedi,
-        /// ortadan kaldırıldı.
+        /// Sipariş numarasını şube + terminal + gün sayacından üretir. Sayaç deterministik olduğu için
+        /// çakışma imkânsızdır; rastgele son ek doğum günü paradoksu yüzünden günde 200 siparişte %26
+        /// olasılıkla çakışır ve unique index ihlaliyle siparişi açtırmazdı.
         /// </summary>
         public virtual async Task<string> GenerateOrderNumberAsync(Guid organizationUnitId)
         {
             var terminalId = ResolveTerminalId();
-            var sequenceDate = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock).Date;
+            var sequenceDate = Restaurant.Shared.Sync.OperationTime.Get(Clock).Date;
 
             var sequence = await _orderSequenceRepository.GetOrCreateAsync(
                 organizationUnitId,

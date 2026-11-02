@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
 
-/// <summary>bkz. REST-218 - Department entity'sinin yapısal kurallarını (DB gerektirmeden) doğrular.</summary>
+/// <summary>Department entity'sinin yapısal kurallarını (DB gerektirmeden) doğrular.</summary>
 public class Department_Tests
 {
     [Fact]

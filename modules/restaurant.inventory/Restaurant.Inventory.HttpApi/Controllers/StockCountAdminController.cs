@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Stok sayımı başlatma, sayım girişi, onay ve iptal — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Stok sayımı başlatma, sayım girişi, onay ve iptal — yalnız bulut host'unda yayınlanır.
     /// Kutuda yayınlanan okuma yüzeyi <see cref="StockCountController"/>'dadır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

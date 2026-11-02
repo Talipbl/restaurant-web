@@ -14,7 +14,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-297 - "kullanıcı listem ne kadar eski" sorusunun cevabı.
+    /// "kullanıcı listem ne kadar eski" sorusunun cevabı.
     ///
     /// <para>
     /// Katalog bayatlığından (<see cref="CatalogFreshnessProvider"/>) AYRI bir soru ve sonucu da
@@ -113,13 +113,13 @@ namespace Restaurant.Sync.Runtime
 
         public int ConsecutiveFailureCount { get; set; }
 
-        /// <summary>bkz. REST-330 - zaman damgası yolunda uygulanan son sürüm.</summary>
+        /// <summary>Zaman damgası yolunda uygulanan son sürüm.</summary>
         public DateTime? IdentityVersion { get; set; }
 
-        /// <summary>bkz. REST-330 - change-feed nesli; kanal zaman damgası yolundaysa null.</summary>
+        /// <summary>Change-feed nesli; kanal zaman damgası yolundaysa null.</summary>
         public Guid? FeedGeneration { get; set; }
 
-        /// <summary>bkz. REST-330 - uygulanan son feed sırası; kanal zaman damgası yolundaysa null.</summary>
+        /// <summary>Uygulanan son feed sırası; kanal zaman damgası yolundaysa null.</summary>
         public long? LastAppliedSequence { get; set; }
     }
 }

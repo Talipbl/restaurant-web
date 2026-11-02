@@ -7,24 +7,14 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Recipes
 {
     /// <summary>
-    /// Bir <see cref="Recipe"/>'in KAPANMIŞ (artık geçerli olmayan) bir geçmiş halinin donmuş
-    /// görüntüsü (bkz. REST-177). Bilerek YENİ bir Recipe satırı DEĞİL, ayrı bir aggregate -
-    /// <see cref="Recipe"/> "canlı baş kayıt" olarak kalır (Recipe.Id hiç değişmez), bu sayede
-    /// ProductConsumptionResolver.FindApplicableRecipeAsync'in "OutputProductId + IsActive" sorgusu
-    /// hiç dokunulmadan doğru çalışmaya devam eder - versiyon bir Recipe satırı olsaydı aynı ürün
-    /// için birden fazla aktif Recipe oluşur, o sorgu rastgele/yanlış versiyonu seçerdi.
+    /// Bir <see cref="Recipe"/>'in KAPANMIŞ bir geçmiş halinin donmuş görüntüsü. Ayrı bir aggregate'tir,
+    /// yeni Recipe satırı DEĞİL: Recipe.Id hiç değişmez ve "OutputProductId + IsActive" sorgusu
+    /// (ProductConsumptionResolver.FindApplicableRecipeAsync) tek aktif reçete bulur. Owned koleksiyon
+    /// da değildir, ki sık çağrılan Recipe.GetAsync büyüyen versiyon geçmişini yüklemesin.
     ///
-    /// StockTransaction'ın Ingredient'e göre AYRI bir aggregate olması gibi: Recipe.GetAsync sık
-    /// çağrılan yollarda (maliyet hesabı, sipariş event handler'ı) potansiyel olarak büyüyen
-    /// versiyon geçmişini YÜKLEMEMEK için owned koleksiyon değil, kendi repository'si olan ayrı
-    /// bir aggregate olarak modellenmiştir.
-    ///
-    /// Geçerlilik aralıkları BOŞLUKSUZ/ÇAKIŞMASIZDIR: bu satırın ValidTo'su bir sonraki versiyonun
-    /// ValidFrom'una (o da yoksa Recipe.CurrentVersionValidFrom'a) eşittir - bkz.
-    /// RecipeAppService.UpdateAsync'teki snapshot mantığı.
-    ///
-    /// Constructor'dan sonra hiçbir setter yok - StockTransaction/GoodsReceiptLine ile aynı
-    /// "geçmişe dönük kayıt" felsefesi.
+    /// Geçerlilik aralıkları BOŞLUKSUZ/ÇAKIŞMASIZDIR: ValidTo bir sonraki versiyonun ValidFrom'una
+    /// (yoksa Recipe.CurrentVersionValidFrom'a) eşittir (bkz. RecipeAppService.UpdateAsync).
+    /// Constructor'dan sonra setter yoktur: geçmişe dönük kayıttır.
     /// </summary>
     public class RecipeVersion : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {

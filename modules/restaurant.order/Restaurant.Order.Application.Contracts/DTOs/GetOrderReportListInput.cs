@@ -4,7 +4,7 @@ using Volo.Abp.Application.Dtos;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-221 - adisyon raporu, GetCashSessionReportInput (REST-220) İLE AYNI iş günü
+    /// Adisyon raporu, GetCashSessionReportInput İLE AYNI iş günü
     /// aralığı deseni: OrganizationUnitId BİLEREK zorunlu-ambient-fallback'lidir - iş günü sınırları
     /// şubeye özel olduğundan (DayStartHour) tek bir şube olmadan tarih aralığı hesaplanamaz.
     /// </summary>

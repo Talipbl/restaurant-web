@@ -3,7 +3,7 @@ using System;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - kutunun yapılandırma senkron ayarları.
+    /// Kutunun yapılandırma senkron ayarları.
     ///
     /// <para>
     /// <see cref="CatalogSyncOptions"/> ile aynı desen: kiracı ve şube yapılandırmadan

@@ -12,7 +12,7 @@ namespace Restaurant.Inventory.Controllers
     /// <summary>
     /// Satınalma siparişlerinin OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
     /// için. Yazma fiilleri <c>PurchaseOrderAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
+    /// host'unda yayınlanır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]

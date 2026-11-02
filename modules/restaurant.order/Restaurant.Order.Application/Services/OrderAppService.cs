@@ -92,7 +92,7 @@ namespace Restaurant.Order.Services
         }
 
         [Authorize(Policy = OrderPermissions.Orders.Create)]
-        [SyncCommand("CreateOrder", "Order", AggregateIdFromResult = true)]
+        [BranchOperation]
         public virtual async Task<OrderDto> CreateAsync(CreateOrderDto input)
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
@@ -106,7 +106,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.Create)]
         [OrderWriteGuarded]
-        [SyncCommand("UpdateServiceContext", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> UpdateServiceContextAsync(Guid id, UpdateOrderServiceContextDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -118,7 +118,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.AddLine)]
         [OrderWriteGuarded]
-        [SyncCommand("AddLine", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> AddLineAsync(Guid id, AddOrderLineDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -146,7 +146,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.RemoveLine)]
         [OrderWriteGuarded]
-        [SyncCommand("RemoveLine", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> RemoveLineAsync(Guid id, int lineId)
         {
             var order = await GetForMutationAsync(id);
@@ -168,7 +168,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.Close)]
         [OrderWriteGuarded]
-        [SyncCommand("CloseOrder", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> CloseAsync(Guid id)
         {
             var order = await GetForMutationAsync(id);
@@ -181,7 +181,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.Cancel)]
         [OrderWriteGuarded]
-        [SyncCommand("CancelOrder", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> CancelAsync(Guid id, CancelOrderDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -195,7 +195,7 @@ namespace Restaurant.Order.Services
                     OrderId = order.Id,
                     OrganizationUnitId = order.OrganizationUnitId,
                     OrderNumber = order.OrderNumber,
-                    CancelledAt = Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock)
+                    CancelledAt = Restaurant.Shared.Sync.OperationTime.Get(Clock)
                 },
                 onUnitOfWorkComplete: false);
 
@@ -209,7 +209,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.FireToKitchen)]
         [OrderWriteGuarded]
-        [SyncCommand("FireLines", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> FireLinesAsync(Guid id, OrderLineIdsDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -227,6 +227,7 @@ namespace Restaurant.Order.Services
                     Lines = lines.Select(l => new FiredOrderLineEto
                     {
                         OrderLineId = l.Id,
+                        OrderLineKey = l.LineKey,
                         ProductVariantId = l.ProductVariantId,
                         Quantity = l.Quantity,
                         SelectedModifierOptionIds = l.SelectedModifiers.Select(m => m.ModifierOptionId).ToList()
@@ -239,7 +240,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
         [OrderWriteGuarded]
-        [SyncCommand("StartPreparingLines", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> StartPreparingLinesAsync(Guid id, OrderLineIdsDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -252,7 +253,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.MarkReady)]
         [OrderWriteGuarded]
-        [SyncCommand("MarkLinesReady", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> MarkLinesReadyAsync(Guid id, OrderLineIdsDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -265,7 +266,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.MarkDelivered)]
         [OrderWriteGuarded]
-        [SyncCommand("MarkLinesDelivered", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> MarkLinesDeliveredAsync(Guid id, OrderLineIdsDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -278,7 +279,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.DeliverDirectly)]
         [OrderWriteGuarded]
-        [SyncCommand("DeliverLinesDirectly", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> DeliverLinesDirectlyAsync(Guid id, OrderLineIdsDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -308,6 +309,7 @@ namespace Restaurant.Order.Services
                     Lines = lines.Select(l => new DeliveredOrderLineEto
                     {
                         OrderLineId = l.Id,
+                        OrderLineKey = l.LineKey,
                         ProductVariantId = l.ProductVariantId,
                         Quantity = l.Quantity,
                         SelectedModifierOptionIds = l.SelectedModifiers.Select(m => m.ModifierOptionId).ToList()
@@ -320,7 +322,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.Void)]
         [OrderWriteGuarded]
-        [SyncCommand("VoidLine", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> VoidLineAsync(Guid id, int lineId)
         {
             var order = await GetForMutationAsync(id);
@@ -334,7 +336,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.Comp)]
         [OrderWriteGuarded]
-        [SyncCommand("CompLine", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> CompLineAsync(Guid id, int lineId)
         {
             var order = await GetForMutationAsync(id);
@@ -350,7 +352,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.Waste)]
         [OrderWriteGuarded]
-        [SyncCommand("WasteLine", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> WasteLineAsync(Guid id, int lineId, WasteOrderLineDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -366,7 +368,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.TakePayment)]
         [OrderWriteGuarded]
-        [SyncCommand("AddPayment", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> AddPaymentAsync(Guid id, AddPaymentDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -379,10 +381,7 @@ namespace Restaurant.Order.Services
                 await _cashSessionGuard.EnsureCashSessionOpenAsync(cashierId);
             }
 
-            var replay = ReplayContext.Operation;
-            Guid? paymentId = replay == null ? null : replay.SourceResult.GetProperty("payments").EnumerateArray()
-                .Select(p => p.GetProperty("id").GetGuid()).Single(id => order.Payments.All(p => p.Id != id));
-            order.AddPayment(input.PaymentType, input.Amount, input.Tip, ReplayContext.GetOperationTime(Clock), cashierId, cashSessionId, paymentId);
+            order.AddPayment(input.PaymentType, input.Amount, input.Tip, OperationTime.Get(Clock), cashierId, cashSessionId);
             await _orderRepository.UpdateAsync(order, autoSave: true);
 
             return ObjectMapper.Map<OrderEntity, OrderDto>(order);
@@ -390,7 +389,7 @@ namespace Restaurant.Order.Services
 
         [Authorize(Policy = OrderPermissions.Orders.ApplyDiscount)]
         [OrderWriteGuarded]
-        [SyncCommand("ApplyDiscount", "Order")]
+        [BranchOperation]
         public virtual async Task<OrderDto> ApplyDiscountAsync(Guid id, ApplyDiscountDto input)
         {
             var order = await GetForMutationAsync(id);
@@ -469,6 +468,7 @@ namespace Restaurant.Order.Services
                     OrderNumber = order.OrderNumber,
                     OrganizationUnitId = order.OrganizationUnitId,
                     OrderLineId = line.Id,
+                    OrderLineKey = line.LineKey,
                     Type = line.Status,
                     WasteReason = line.WasteReason
                 },
@@ -499,7 +499,7 @@ namespace Restaurant.Order.Services
         }
 
         /// <summary>
-        /// bkz. REST-296 - merkezde pasifleştirilen (ya da kaldırılan) ürün YENİ satışa eklenemez.
+        /// Merkezde pasifleştirilen (ya da kaldırılan) ürün YENİ satışa eklenemez.
         ///
         /// Bu kontrol şube uygunluğundan ayrıdır: uygunluk "bu şube bu ürünü satıyor mu", aktiflik
         /// ise "bu ürün hâlâ satılıyor mu" sorusudur ve ikincisi merkezin kararıdır. Kutuya inen
@@ -546,7 +546,7 @@ namespace Restaurant.Order.Services
                 return;
             }
 
-            // bkz. REST-296 - soft delete filtresi KAPALI okunur. Merkezde kaldırılan bir ürün
+            // Soft delete filtresi KAPALI okunur. Merkezde kaldırılan bir ürün
             // kutuya "silinmiş" olarak iner; filtre açık kalsaydı açık adisyondaki satırın adı ve
             // stok modu çözülemez, kasiyer masada duran hesabı okuyamazdı. Satırın kendisi zaten
             // korunuyor; onu OKUNAMAZ hâle getirmek de bozmakla aynı kapıya çıkar.

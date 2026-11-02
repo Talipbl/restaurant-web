@@ -6,7 +6,9 @@ using Restaurant.Inventory.Dtos.PurchaseOrderDtos;
 using Restaurant.Inventory.Dtos.SupplierDtos;
 using Restaurant.Inventory.Entities;
 using Restaurant.Inventory.Services;
+using Restaurant.Shared;
 using Restaurant.Shared.Data;
+using Restaurant.Shared.Organizations;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -176,8 +178,7 @@ public class PurchaseOrderAppService_Tests : InventoryIntegrationTestBase
             var afterSecond = await _purchaseOrderAppService.AddLineAsync(order.Id, NewLine(definition.Id, 1, 10.005m, 0));
 
             // Toplam, satır bazında yuvarlanmış değerlerin toplamı olmalı: 30.02 + 10.01 = 40.03
-            // (ham toplamın yuvarlanması 3*10.005 + 1*10.005 = 40.02 verirdi - REST-152'nin
-            // yasakladığı tam olarak bu).
+            // (ham toplamı yuvarlamak 3*10.005 + 1*10.005 = 40.02 verirdi; kural satır bazında yuvarlamaktır).
             afterSecond.TotalNetAmount.ShouldBe(40.03m);
         });
     }
@@ -295,7 +296,7 @@ public class PurchaseOrderAppService_Tests : InventoryIntegrationTestBase
             var reverted = await _purchaseOrderAppService.RevertToDraftAsync(order.Id);
 
             reverted.Status.ShouldBe(1); // Draft
-            reverted.ApprovedByUserId.ShouldBe(approverId); // bkz. REST-153 - audit izi korunur
+            reverted.ApprovedByUserId.ShouldBe(approverId); // Audit izi korunur
             reverted.ApprovedAt.ShouldNotBeNull();
         });
     }
@@ -378,6 +379,115 @@ public class PurchaseOrderAppService_Tests : InventoryIntegrationTestBase
             });
 
             exception.Code.ShouldBe("Inventory:PurchaseOrderNotEditableInCurrentStatus");
+        });
+    }
+
+    #endregion
+
+    #region Şube otoritesi
+
+    // Gönderilmiş siparişin yazarı şubedir: kutulu şubede buluttan doğrudan kapatma ve iptal
+    // reddedilir, gönderim öncesi işlemler ve kutusuz şube değişmez.
+
+    // Tanım başına tek çağrı: UnitOfMeasure.Kilogram paylaşılan bir owned örnek, aynı iş biriminde
+    // ikinci tanıma verilemez.
+    private async Task<(Guid SupplierId, Guid DefinitionId)> CreateOrderReferencesAsync(string code)
+    {
+        var supplierId = await CreateSupplierAsync($"Supplier {code}", $"SUP-{code}");
+        var definition = await CreateDefinitionAsync($"Ingredient {code}", $"ING-{code}");
+        return (supplierId, definition.Id);
+    }
+
+    private async Task<PurchaseOrderDto> CreateApprovedOrderAsync(string code)
+    {
+        var (supplierId, definitionId) = await CreateOrderReferencesAsync(code);
+        return await CreateApprovedOrderAsync(supplierId, definitionId);
+    }
+
+    private async Task<PurchaseOrderDto> CreateApprovedOrderAsync(Guid supplierId, Guid definitionId)
+    {
+        var order = await CreateDraftOrderAsync(supplierId);
+
+        await _purchaseOrderAppService.AddLineAsync(order.Id, NewLine(definitionId, 2, 10, 0));
+        await _purchaseOrderAppService.SubmitForApprovalAsync(order.Id);
+
+        using (SetCurrentUser(Guid.NewGuid()))
+        {
+            return await _purchaseOrderAppService.ApproveAsync(order.Id);
+        }
+    }
+
+    private async Task<PurchaseOrderDto> CreateSentOrderAsync(string code)
+    {
+        var approved = await CreateApprovedOrderAsync(code);
+        return await _purchaseOrderAppService.MarkAsSentAsync(approved.Id);
+    }
+
+    private Task AssignBoxAuthorityAsync() =>
+        GetRequiredService<BranchOperationStateManager>()
+            .AssignBranchAuthorityAsync(_currentOu.Id!.Value, Guid.NewGuid());
+
+    [Fact]
+    public async Task Close_Of_Sent_Order_Should_Be_Rejected_When_Branch_Has_Active_Box()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var sent = await CreateSentOrderAsync("PO-BOX-CLOSE");
+            await AssignBoxAuthorityAsync();
+
+            var exception = await Should.ThrowAsync<BusinessException>(
+                () => _purchaseOrderAppService.CloseAsync(sent.Id));
+
+            exception.Code.ShouldBe(SharedErrorCodes.BranchAuthorityHeldByBox);
+            (await _purchaseOrderAppService.GetAsync(sent.Id)).Status.ShouldBe((int)PurchaseOrderStatus.Sent);
+        });
+    }
+
+    [Fact]
+    public async Task Cancel_Of_Sent_Order_Should_Be_Rejected_When_Branch_Has_Active_Box()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var sent = await CreateSentOrderAsync("PO-BOX-CANCEL");
+            await AssignBoxAuthorityAsync();
+
+            var exception = await Should.ThrowAsync<BusinessException>(
+                () => _purchaseOrderAppService.CancelAsync(sent.Id));
+
+            exception.Code.ShouldBe(SharedErrorCodes.BranchAuthorityHeldByBox);
+            (await _purchaseOrderAppService.GetAsync(sent.Id)).Status.ShouldBe((int)PurchaseOrderStatus.Sent);
+        });
+    }
+
+    [Fact]
+    public async Task Cancel_Of_Approved_Order_Should_Succeed_When_Branch_Has_Active_Box()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var approved = await CreateApprovedOrderAsync("PO-BOX-APPROVED");
+            await AssignBoxAuthorityAsync();
+
+            var cancelled = await _purchaseOrderAppService.CancelAsync(approved.Id);
+
+            cancelled.Status.ShouldBe((int)PurchaseOrderStatus.Cancelled);
+        });
+    }
+
+    [Fact]
+    public async Task Close_And_Cancel_Of_Sent_Order_Should_Succeed_Without_Box()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var (supplierId, definitionId) = await CreateOrderReferencesAsync("PO-NOBOX");
+            var toClose = await _purchaseOrderAppService.MarkAsSentAsync(
+                (await CreateApprovedOrderAsync(supplierId, definitionId)).Id);
+            var toCancel = await _purchaseOrderAppService.MarkAsSentAsync(
+                (await CreateApprovedOrderAsync(supplierId, definitionId)).Id);
+
+            (await _purchaseOrderAppService.CloseAsync(toClose.Id)).Status
+                .ShouldBe((int)PurchaseOrderStatus.Closed);
+            (await _purchaseOrderAppService.CancelAsync(toCancel.Id)).Status
+                .ShouldBe((int)PurchaseOrderStatus.Cancelled);
         });
     }
 

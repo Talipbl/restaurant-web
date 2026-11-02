@@ -13,7 +13,7 @@ namespace Restaurant.Inventory.Entities
     /// </summary>
     public class PurchaseOrder : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit
     {
-        /// <summary>Geçerli durum geçişleri (bkz. REST-153).</summary>
+        /// <summary>Geçerli durum geçişleri.</summary>
         private static readonly Dictionary<PurchaseOrderStatus, PurchaseOrderStatus[]> AllowedTransitions = new()
         {
             [PurchaseOrderStatus.Draft] = new[] { PurchaseOrderStatus.PendingApproval, PurchaseOrderStatus.Cancelled },
@@ -180,8 +180,7 @@ namespace Restaurant.Inventory.Entities
 
         /// <summary>
         /// Onaylama izni (Procurement.PurchaseOrders.Approve) AppService seviyesinde kontrol
-        /// edilir - burada yalnızca durum geçişi doğrulanır (bkz. REST-153: onay, oluşturma
-        /// izninden ayrı tutulur).
+        /// edilir - burada yalnızca durum geçişi doğrulanır (onay, oluşturma izninden ayrı tutulur).
         /// </summary>
         public void Approve(Guid approvedByUserId, DateTime approvedAt)
         {
@@ -194,7 +193,7 @@ namespace Restaurant.Inventory.Entities
 
         /// <summary>
         /// Onaylandı/Onay Bekliyor durumundan Taslak'a döner - satırlarda değişiklik gerektiğinde
-        /// kullanılır (bkz. REST-153). ApprovedByUserId/ApprovedAt bilerek TEMİZLENMEZ.
+        /// kullanılır. ApprovedByUserId/ApprovedAt bilerek TEMİZLENMEZ.
         /// </summary>
         public void RevertToDraft()
         {
@@ -211,8 +210,8 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Elle kapatma (bkz. REST-153: "hem otomatik ... hem elle mümkün"). Otomatik kapatma
-        /// için bkz. CloseIfFullyReceived (REST-158).
+        /// Elle kapatma; sipariş hem elle hem otomatik kapanabilir. Otomatik kapatma için bkz.
+        /// CloseIfFullyReceived.
         /// </summary>
         public void Close()
         {
@@ -222,8 +221,8 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// İptal. REST-153: "hiç mal kabul yapılmamış siparişler için mümkün; kısmi kabul görmüş
-        /// sipariş iptal edilemez, Kapalı'ya alınır" - bkz. REST-158.
+        /// İptal: yalnız hiç mal kabul yapılmamış siparişte mümkündür; kısmi kabul görmüş sipariş
+        /// iptal edilemez, Kapalı'ya alınır.
         /// </summary>
         public void Cancel()
         {
@@ -261,8 +260,7 @@ namespace Restaurant.Inventory.Entities
         }
 
         /// <summary>
-        /// Tüm satırlarda kalan miktar &lt;= 0 olduğunda siparişi otomatik Kapalı'ya taşır (bkz.
-        /// REST-158: "Tüm satırlarda kalan &lt;= 0 olduğunda sipariş otomatik Kapalı'ya geçer").
+        /// Tüm satırlarda kalan miktar &lt;= 0 olduğunda siparişi otomatik Kapalı'ya taşır.
         /// Sent dışı bir durumda (örn. zaten Kapalı) çağrılırsa sessizce hiçbir şey yapmaz.
         /// </summary>
         public void CloseIfFullyReceived()

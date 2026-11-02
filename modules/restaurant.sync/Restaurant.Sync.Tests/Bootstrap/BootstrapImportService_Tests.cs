@@ -1,24 +1,26 @@
+using Microsoft.Extensions.Localization;
 using Restaurant.Devices.Entities;
 using Restaurant.Order.Entities;
 using Restaurant.Sync.Bootstrap;
 using Restaurant.Sync.Bootstrap.Payloads;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Localization;
 using Shouldly;
 using System;
-using System.IO;
-using System.IO.Compression;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Localization;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - kutu tarafı import motoru: sözleşme doğrulaması, özet kontrolü, izin listesi,
+/// Kutu tarafı import motoru: sözleşme doğrulaması, özet kontrolü, izin listesi,
 /// dayanıklılık ve tekrar teslim.
 ///
 /// <para>
@@ -71,7 +73,7 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - koşu, paketin kapsadığı son anı saklar. Manifest diskteki chunk'larla
+    /// Koşu, paketin kapsadığı son anı saklar. Manifest diskteki chunk'larla
     /// birlikte silinebildiği için bu bilgi başka hiçbir yerde kalıcı değil; bulut da kutunun
     /// "hangi ana kadar olan veriye sahip" olduğunu heartbeat'te buradan öğrenir.
     /// </summary>
@@ -103,9 +105,8 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Faz 4 regresyonu: sayaç DEĞERİYLE gelmeli. <c>LastNumber</c> private setter'lı; CLR
-    /// property serileştirmesi onu 0'lıyordu ve kutu buluttaki numaralarla çakışan numara
-    /// üretecekti.
+    /// Sayaç DEĞERİYLE gelmeli. <c>LastNumber</c> private setter'lıdır; CLR property serileştirmesi
+    /// onu 0'lar ve kutu buluttaki numaralarla çakışan numara üretirdi.
     /// </summary>
     [Fact]
     public async Task Import_should_preserve_the_order_number_counter()
@@ -142,6 +143,85 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
             (await _sequenceRepository.GetListAsync(x => x.OrganizationUnitId == _ouId)).ShouldBeEmpty();
             (await _runRepository.GetListAsync()).ShouldBeEmpty();
         });
+    }
+
+    /// <summary>
+    /// Taşıma biçimi değişmeden protokol sürümü artan paket, okuyucu sürümünü bilen kutuya
+    /// kabul ettirilir. Sürümü bilinmeyen alanla (0) gelen paket için eşitlik kuralı yukarıdaki testte durur.
+    /// </summary>
+    [Fact]
+    public async Task Okuyucu_surumu_uyan_yeni_protokollu_paket_kabul_edilir()
+    {
+        await SeedSequencesAsync(NewSequence());
+        _client.Manifest.ProtocolVersion = BootstrapProtocol.Version + 1;
+        _client.Manifest.MinReaderProtocolVersion = BootstrapProtocol.Version;
+
+        BootstrapRun run = null!;
+        await WithUnitOfWorkAsync(async () => run = await _service.RunAsync(_boxId, null, _ouId));
+
+        run.Status.ShouldBe(BootstrapRunStatus.Completed);
+    }
+
+    [Fact]
+    public async Task Okuyucu_surumu_kutudan_yuksek_paket_reddedilir_ve_yerel_veri_degismez()
+    {
+        await SeedSequencesAsync(NewSequence());
+        _client.Manifest.ProtocolVersion = BootstrapProtocol.Version + 1;
+        _client.Manifest.MinReaderProtocolVersion = BootstrapProtocol.Version + 1;
+
+        await WithUnitOfWorkAsync(async () =>
+            (await Should.ThrowAsync<BusinessException>(() => _service.RunAsync(_boxId, null, _ouId)))
+                .Code.ShouldBe(SyncErrorCodes.BootstrapProtocolMismatch));
+
+        await WithUnitOfWorkAsync(async () =>
+            (await _sequenceRepository.GetListAsync(x => x.OrganizationUnitId == _ouId)).ShouldBeEmpty());
+    }
+
+    /// <summary>
+    /// Kutunun taşıma biçiminden eski paket, okuyucu sürümü kutuya uysa da reddedilir.
+    /// </summary>
+    [Fact]
+    public async Task Kutunun_tasima_biciminden_eski_paket_reddedilir_ve_yerel_veri_degismez()
+    {
+        await SeedSequencesAsync(NewSequence());
+        _client.Manifest.ProtocolVersion = BootstrapProtocol.MinReaderVersion - 1;
+        _client.Manifest.MinReaderProtocolVersion = BootstrapProtocol.MinReaderVersion;
+
+        await WithUnitOfWorkAsync(async () =>
+            (await Should.ThrowAsync<BusinessException>(() => _service.RunAsync(_boxId, null, _ouId)))
+                .Code.ShouldBe(SyncErrorCodes.BootstrapProtocolMismatch));
+
+        await WithUnitOfWorkAsync(async () =>
+            (await _sequenceRepository.GetListAsync(x => x.OrganizationUnitId == _ouId)).ShouldBeEmpty());
+    }
+
+    /// <summary>
+    /// Şema sürümü kontrolü eşitlik olarak kalır: fark varsa paket başlamadan reddedilir ve
+    /// hata metni kutu yazılımının güncellenmesini ister.
+    /// </summary>
+    [Theory]
+    [InlineData("tr", "güncelleyin")]
+    [InlineData("en", "update the box software")]
+    [InlineData("ru", "обновите")]
+    public async Task Sema_surumu_farkli_paket_reddedilir_ve_guncelleme_ister(string culture, string expectedText)
+    {
+        await SeedSequencesAsync(NewSequence());
+        _client.Manifest.SchemaVersion = "20991231000000_BaskaSema";
+
+        await WithUnitOfWorkAsync(async () =>
+            (await Should.ThrowAsync<BusinessException>(() => _service.RunAsync(_boxId, null, _ouId)))
+                .Code.ShouldBe(SyncErrorCodes.BootstrapSchemaMismatch));
+
+        await WithUnitOfWorkAsync(async () =>
+            (await _sequenceRepository.GetListAsync(x => x.OrganizationUnitId == _ouId)).ShouldBeEmpty());
+
+        using (CultureHelper.Use(culture))
+        {
+            var localizer = GetRequiredService<IStringLocalizer<SyncResource>>();
+
+            localizer[SyncErrorCodes.BootstrapSchemaMismatch].Value.ShouldContain(expectedText);
+            localizer[SyncErrorCodes.ProtocolBoxOutdated].Value.ShouldContain(expectedText);
+        }
     }
 
     [Theory]
@@ -195,6 +275,29 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
             (await GetRequiredService<IRepository<BranchBox, Guid>>().FindAsync(leakedBox.Id)).ShouldBeNull());
     }
 
+    /// <summary>
+    /// Sürekli tanım kanalı kutunun tanımadığı kayıt türünü atlar; başlangıç paketi ise reddeder:
+    /// ilk kurulumda atlanan bir tür sessizce eksik veriyle Ready demek olurdu.
+    /// </summary>
+    [Fact]
+    public async Task Bilinmeyen_kayit_turu_baslangic_paketinde_reddedilir()
+    {
+        var unknown = BootstrapTestPackage.Root(
+            "Restaurant.Gelecek.YeniKayitTuru",
+            new BootstrapRow { Values = { ["Id"] = JsonSerializer.SerializeToElement(Guid.NewGuid()) } });
+        _client.SetSection("OrderSequences", await BootstrapTestPackage.CompressAsync(new[] { unknown }), 1);
+        _client.Manifest.PackageId = Guid.NewGuid();
+        _client.Manifest.BranchBoxId = _boxId;
+        _client.Manifest.OrganizationUnitId = _ouId;
+        _client.Manifest.TenantId = null;
+        _client.Manifest.ProtocolVersion = BootstrapProtocol.Version;
+        _client.Manifest.SchemaVersion = BootstrapSchemaVersion.Unknown;
+
+        await WithUnitOfWorkAsync(async () =>
+            (await Should.ThrowAsync<BusinessException>(() => _service.RunAsync(_boxId, null, _ouId)))
+                .Code.ShouldBe(SyncErrorCodes.BootstrapSectionNotClassified));
+    }
+
     /// <summary>Kabul kriteri 7: bozuk/değiştirilmiş içerik hash uyuşmazlığı nedeniyle uygulanmaz.</summary>
     [Fact]
     public async Task Corrupted_content_must_not_be_applied()
@@ -211,7 +314,7 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Sayı tutmazsa bölüm uygulanmış SAYILMAZ (kabul kriteri 10). Grubun geri alındığı burada
+    /// Sayı tutmazsa bölüm uygulanmış SAYILMAZ. Grubun geri alındığı burada
     /// doğrulanamaz: test host'u transaction'ı kapatıyor (bkz. CLAUDE.md → UoW tuzağı).
     /// </summary>
     [Fact]
@@ -234,7 +337,7 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
     }
 
     /* ========================================
-     * DAYANIKLILIK ve TEKRAR (kabul kriteri 6)
+     * DAYANIKLILIK ve TEKRAR
      * ======================================== */
 
     [Fact]
@@ -294,42 +397,21 @@ public class BootstrapImportService_Tests : SyncIntegrationTestBase
         SeedContentAsync(sequences.Length, sequences.Cast<object>().ToArray());
 
     /// <summary>
-    /// "OrderSequences" bölümünü, verilen entity'lerin gerçek satır serileştirmesiyle kurar.
-    /// Entity'ler veritabanına YAZILMAZ; yalnız EF entry'si üzerinden satıra çevrilir.
+    /// "OrderSequences" bölümünü, verilen entity'lerin gerçek satır serileştirmesiyle kök grup akışı
+    /// olarak kurar. Entity'ler veritabanına YAZILMAZ; yalnız EF entry'si üzerinden satıra çevrilir.
     /// </summary>
     private async Task SeedContentAsync(long recordCount, params object[] entities)
     {
-        var content = new BootstrapSectionContent();
+        List<BootstrapRootGroup> groups = null!;
 
-        await WithUnitOfWorkAsync(async () =>
-        {
-            foreach (var group in entities.GroupBy(e => e.GetType()))
-            {
-                var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, group.Key);
+        await WithUnitOfWorkAsync(async () => groups = await BootstrapTestPackage.RootsAsync(ServiceProvider, entities));
 
-                content.Entities[group.Key.FullName!] = group
-                    .Select(e => BootstrapRowSerializer.ToRow(dbContext.Entry(e)))
-                    .ToList();
-            }
-        });
-
-        _client.SetSection("OrderSequences", Compress(JsonSerializer.SerializeToUtf8Bytes(content, BootstrapJson.Options)), recordCount);
+        _client.SetSection("OrderSequences", await BootstrapTestPackage.CompressAsync(groups), recordCount);
         _client.Manifest.PackageId = Guid.NewGuid();
         _client.Manifest.BranchBoxId = _boxId;
         _client.Manifest.OrganizationUnitId = _ouId;
         _client.Manifest.TenantId = null;
         _client.Manifest.ProtocolVersion = BootstrapProtocol.Version;
         _client.Manifest.SchemaVersion = BootstrapSchemaVersion.Unknown;
-    }
-
-    private static byte[] Compress(byte[] content)
-    {
-        using var output = new MemoryStream();
-        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            gzip.Write(content, 0, content.Length);
-        }
-
-        return output.ToArray();
     }
 }

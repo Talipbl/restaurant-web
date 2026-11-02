@@ -135,7 +135,7 @@ namespace Restaurant.Inventory.Services
         }
 
         [Authorize(Policy = InventoryPermissions.ProductionOrders.Create)]
-        [SyncCommand("CreateProductionOrder", "ProductionOrder", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<ProductionOrderDto> CreateAsync(CreateProductionOrderDto input)
         {
             var organizationUnitId = GetRequiredCurrentOrganizationUnitId();
@@ -151,23 +151,21 @@ namespace Restaurant.Inventory.Services
                 throw new BusinessException(RecipeErrorCodes.NoItems);
             }
 
-            // bkz. REST-321 - üretim emri şubeye yazılan bir belgedir; stok hareketinden ÖNCE sor.
+            // Üretim emri şubeye yazılan bir belgedir; stok hareketinden ÖNCE sor.
             await _branchOperationGuard.EnsureBranchWritesAllowedAsync(organizationUnitId);
 
             await EnsureStockAvailableAsync(accumulator);
 
             var outputIngredient = await _inventoryManager.GetOrCreateIngredientAsync(recipe.OutputIngredientDefinitionId!.Value, organizationUnitId);
-            var productionNumber = ReplayContext.Operation is { } replay
-                ? replay.SourceResult.GetProperty("productionNumber").GetString()!
-                : await GenerateProductionNumberAsync(organizationUnitId);
+            var productionNumber = await GenerateProductionNumberAsync(organizationUnitId);
 
             var productionOrder = new ProductionOrder(
-                ReplayContext.Operation?.AggregateId ?? BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
+                BranchCommandExecutionContext.Current?.AggregateId ?? GuidGenerator.Create(),
                 organizationUnitId,
                 recipe.Id,
                 recipe.OutputIngredientDefinitionId.Value,
                 productionNumber,
-                BranchCommandExecutionContext.Current?.OccurredAt ?? ReplayContext.GetOperationTime(Clock),
+                BranchCommandExecutionContext.Current?.OccurredAt ?? OperationTime.Get(Clock),
                 input.TargetQuantity,
                 input.ActualQuantity,
                 recipe.PortionUnit,
@@ -280,7 +278,7 @@ namespace Restaurant.Inventory.Services
                 {
                     var quantityUsed = link.Quantity * multiplier;
 
-                    // Phantom/stoklanan ayrımı artık linkte değil, reçetenin kendi
+                    // Phantom/stoklanan ayrımı linkte değil, alt reçetenin kendi
                     // OutputIngredientDefinitionId alanındadır.
                     var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
 
@@ -326,7 +324,8 @@ namespace Restaurant.Inventory.Services
 
         private async Task EnsureStockAvailableAsync(Dictionary<Guid, RequirementEntry> accumulator)
         {
-            if (await SettingProvider.GetAsync<bool>(InventorySettings.AllowNegativeStock))
+            // Eksi stok kararı tek yerde; replay'de kutunun kararı geri çevrilmez.
+            if (await _inventoryManager.IsNegativeStockAllowedAsync())
             {
                 return;
             }

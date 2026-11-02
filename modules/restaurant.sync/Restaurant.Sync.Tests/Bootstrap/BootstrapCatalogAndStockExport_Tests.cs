@@ -16,7 +16,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - paket bölümlerinin kapsam testleri: reçete uygulanabilirliği, owned şube
+/// Paket bölümlerinin kapsam testleri: reçete uygulanabilirliği, owned şube
 /// listesinin daraltılması, iki şubeli belgeler ve FK kapanışı.
 ///
 /// <para>
@@ -80,6 +80,8 @@ public class BootstrapCatalogAndStockExport_Tests : SyncIntegrationTestBase
         var outgoing = new StockTransfer(_guidGenerator.Create(), _mine, _neighbour, "TR-OUT");
         var foreign = new StockTransfer(_guidGenerator.Create(), _neighbour, Guid.NewGuid(), "TR-FOREIGN");
 
+        // Satınalma siparişi, transfer ve mal kabul kutudan olay olarak akar; buluttaki hazırlık olay yazmaz.
+        using (AsCloudWrite())
         await WithUnitOfWorkAsync(async () =>
         {
             var transfers = GetRequiredService<IRepository<StockTransfer, Guid>>();
@@ -108,6 +110,8 @@ public class BootstrapCatalogAndStockExport_Tests : SyncIntegrationTestBase
         var unreferencedOld = new PurchaseOrder(_guidGenerator.Create(), _mine, supplier.Id, "PO-OLD", DateTime.UtcNow, "TRY");
         var receipt = new GoodsReceipt(_guidGenerator.Create(), referencedOld.Id, _mine, DateTime.UtcNow, "GR-1");
 
+        // Satınalma siparişi, transfer ve mal kabul kutudan olay olarak akar; buluttaki hazırlık olay yazmaz.
+        using (AsCloudWrite())
         await WithUnitOfWorkAsync(async () =>
         {
             await GetRequiredService<IRepository<Supplier, Guid>>().InsertAsync(supplier, autoSave: true);
@@ -118,6 +122,7 @@ public class BootstrapCatalogAndStockExport_Tests : SyncIntegrationTestBase
         });
 
         // İki siparişi pencerenin DIŞINA it: oluşturulma zamanı iki yıl önce.
+        using (AsCloudWrite())
         await WithUnitOfWorkAsync(async () =>
         {
             var db = await BootstrapDbContextResolver.GetDbContextAsync(ServiceProvider, typeof(PurchaseOrder));

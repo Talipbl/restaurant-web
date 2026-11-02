@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - kutunun başlangıç paketini buluttan çektiği sözleşme.
+/// Kutunun başlangıç paketini buluttan çektiği sözleşme.
 ///
 /// <para>
 /// İstemci <b>yalnız taşır</b>: doğrulama (özet, kapsam, sürüm) çağıranın işidir. Bu ayrım
@@ -24,7 +24,7 @@ public interface IBootstrapClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// bkz. REST-319 Faz 6 - "paketi uyguladım" raporu. Kutu yalnız ne uyguladığını söyler;
+    /// "paketi uyguladım" raporu. Kutu yalnız ne uyguladığını söyler;
     /// <c>Ready</c> kararını bulut verir (bkz. <c>BranchBootstrapAppService.CompleteAsync</c>).
     /// </summary>
     Task<BootstrapCompletionResultDto> ReportCompletionAsync(

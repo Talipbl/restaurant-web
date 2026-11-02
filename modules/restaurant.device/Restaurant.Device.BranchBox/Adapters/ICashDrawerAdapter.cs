@@ -7,7 +7,7 @@ namespace Restaurant.Devices.Adapters
     /// Para çekmecesi adaptörü. Çekmece pratikte ayrı bir cihaz değildir: yazıcının çekmece
     /// portundan darbe alarak açılır. Yine de AYRI bir sözleşme olarak durur, çünkü açılma
     /// yetkilendirmesi ve denetim kaydı yazdırmadan bağımsız kurallara tabidir — manuel açılışlar
-    /// kullanıcı ve gerekçeyle loglanmak zorundadır (bkz. ADR.md, REST-287).
+    /// kullanıcı ve gerekçeyle loglanmak zorundadır (bkz. ADR.md).
     /// </summary>
     public interface ICashDrawerAdapter : IDeviceAdapter
     {

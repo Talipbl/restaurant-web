@@ -8,7 +8,7 @@ using Restaurant.Devices.Certificates;
 
 namespace Restaurant.BranchBox.Security.Certificates;
 
-/// <summary>bkz. REST-331 Faz 4 - kutunun LAN sertifikası döngüsü (<c>BranchBox:Certificates</c>).</summary>
+/// <summary>Kutunun LAN sertifikası döngüsünün ayarları (<c>BranchBox:Certificates</c>).</summary>
 public sealed class BranchBoxLanCertificateOptions
 {
     public const string SectionName = "BranchBox:Certificates";
@@ -53,6 +53,9 @@ public sealed class BranchBoxLanCertificateOptions
 public interface IBranchBoxLanAddressResolver
 {
     string? Resolve();
+
+    /// <summary>Terminallerin ulaşabileceği bütün özel IPv4 adresleri; ilk eleman <see cref="Resolve"/> ile aynıdır.</summary>
+    IReadOnlyList<string> ResolveAll();
 }
 
 public sealed class BranchBoxLanAddressResolver : IBranchBoxLanAddressResolver
@@ -70,11 +73,17 @@ public sealed class BranchBoxLanAddressResolver : IBranchBoxLanAddressResolver
     /// </summary>
     public string? Resolve()
     {
+        return ResolveAll().FirstOrDefault();
+    }
+
+    public IReadOnlyList<string> ResolveAll()
+    {
         if (!string.IsNullOrWhiteSpace(_options.LanAddress))
         {
-            return _options.LanAddress;
+            return new[] { _options.LanAddress };
         }
 
+        var addresses = new List<string>();
         foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
         {
             if (nic.OperationalStatus != OperationalStatus.Up ||
@@ -90,17 +99,15 @@ public sealed class BranchBoxLanAddressResolver : IBranchBoxLanAddressResolver
                 continue;
             }
 
-            var address = properties.UnicastAddresses
+            addresses.AddRange(properties.UnicastAddresses
                 .Select(x => x.Address)
-                .FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork &&
-                                     BranchBoxCertificateInspector.IsPrivateLanAddress(x.ToString()));
-            if (address != null)
-            {
-                return address.ToString();
-            }
+                .Where(x => x.AddressFamily == AddressFamily.InterNetwork &&
+                            BranchBoxCertificateInspector.IsPrivateLanAddress(x.ToString()))
+                .Select(x => x.ToString())
+                .Where(x => !addresses.Contains(x)));
         }
 
-        return null;
+        return addresses;
     }
 }
 

@@ -4,17 +4,13 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-224 - saatlik satış yoğunluğu raporunun (Shared.SalesDensityAppService) ham veri
-    /// kaynağı. GetBusinessDayLineSalesAsync (REST-222) İLE PARALEL, ondan BAĞIMSIZ bir sorgu -
-    /// gruplama (gün×saat/departman/servis tipi/kanal ekseni) BİLEREK burada YAPILMAZ, Department
-    /// kavramını bilmeyen Order modülü yalnızca ham gerçekleri döner.
+    /// Saatlik satış yoğunluğu raporunun (Shared.SalesDensityAppService) ham veri kaynağı;
+    /// GetBusinessDayLineSalesAsync'ten BAĞIMSIZ bir sorgu. Gruplama burada YAPILMAZ: Order modülü
+    /// Department kavramını bilmez, yalnız ham gerçekleri döner.
     ///
-    /// İKİ AYRI liste olmasının nedeni: Orders, SİPARİŞ SAYISINI (adisyon sayısı - "talebin ne
-    /// zaman geldiği") doğru saymak için TÜM kapanmış siparişleri (satırlarının TÜMÜ İptal/İkram/
-    /// Zayi olsa bile) içermek ZORUNDA; Lines ise yalnızca departman kırılımı için gereken, satır
-    /// bazlı (İptal/İkram/Zayi HARİÇ) net ciro gerçeklerini taşır. Tek bir "satır bazlı" listeye
-    /// indirgense, TÜM satırları İptal/İkram/Zayi olan bir sipariş HİÇ satır üretmeyeceğinden
-    /// adisyon sayısından sessizce düşerdi.
+    /// İKİ AYRI liste: Orders adisyon sayısı için TÜM kapanmış siparişleri (satırlarının tümü
+    /// İptal/İkram/Zayi olsa bile) içerir; Lines yalnız İptal/İkram/Zayi HARİÇ net ciroyu taşır.
+    /// Tek satır listesinde, tüm satırları terminal olan sipariş adisyon sayısından düşerdi.
     /// </summary>
     public class HourlyDensityFactsDto
     {

@@ -7,7 +7,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Shared.Authority;
 
 /// <summary>
-/// bkz. REST-295 - Shared modülünün şube-yazarlı aggregate'lerinde tek-yazar ve fencing kontrolü.
+/// Shared modülünün şube-yazarlı aggregate'lerinde tek-yazar ve fencing kontrolü.
 ///
 /// Sipariş tarafındaki <c>OrderWriteAuthorityGuard</c>'ın karşılığıdır; ayrı durmasının sebebi
 /// hata kodlarının modül kaynaklarından gelmesidir (mesajlar Order/Shared kaynaklarında ayrı
@@ -32,7 +32,7 @@ public class BranchOwnedWriteGuard : ITransientDependency
     }
 
     /// <summary>
-    /// bkz. REST-319 - yazma kontrolünün TAM hâli: önce şube geçiş kilidi, sonra sahiplik ve
+    /// Yazma kontrolünün TAM hâli: önce şube geçiş kilidi, sonra sahiplik ve
     /// fencing. Mutasyonlar bunu çağırmalıdır.
     ///
     /// <para>
@@ -101,7 +101,7 @@ public class BranchOwnedWriteGuard : ITransientDependency
     /// dokunmaz (sahipsiz = bulut). Şube, BAŞKA bir şubenin adına aggregate açamaz.
     ///
     /// <para>
-    /// bkz. REST-319 - yeni aggregate AÇMAK da bir yazmadır: geçiş kilidi buradan da sorulur,
+    /// Yeni aggregate AÇMAK da bir yazmadır: geçiş kilidi buradan da sorulur,
     /// yoksa cutover sırasında yeni bir iş günü veya kasa oturumu açılabilir ve paketin
     /// kapsamadığı bir kayıt doğardı.
     /// </para>

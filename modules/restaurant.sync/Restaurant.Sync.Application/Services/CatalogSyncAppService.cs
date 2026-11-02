@@ -24,24 +24,18 @@ using Volo.Abp.Settings;
 namespace Restaurant.Sync.Application.Services
 {
     /// <summary>
-    /// bkz. REST-296 - kutuya katalog anlık görüntüsü veren servis.
+    /// Kutuya katalog anlık görüntüsü veren servis.
     ///
     /// <para>
-    /// <b>Delta neye dayanıyor:</b> her kaydın <c>LastModificationTime</c>'ı (hiç güncellenmemiş
-    /// kayıtta bu alan NULL'dır, o yüzden <c>CreationTime</c>'a düşülür). Bu seçimin bilinen iki
-    /// zayıflığı var ve ikisi de burada karşılanıyor: aynı tick'te yazılan kayıtların sayfa
-    /// sınırında kaybolması ve saatin geriye sıçraması. Çare, <see cref="OverlapWindow"/> kadar
-    /// geriye alınmış bir pencereyle sorgulamak - kutu tarafındaki uygulama upsert olduğu için
-    /// fazladan gelen kayıt zararsızdır, eksik gelen kayıt ise yanlış fiyattır.
+    /// <b>Delta</b> kaydın <c>LastModificationTime</c>'ına, o boşsa <c>CreationTime</c>'a dayanır.
+    /// Aynı tick'te yazılıp sayfa sınırında kaybolan kayda ve geri sıçrayan saate karşı sorgu
+    /// <see cref="OverlapWindow"/> kadar geriden başlar; kutu upsert yaptığı için fazla kayıt zararsızdır.
     /// </para>
     ///
     /// <para>
-    /// <b>Delta birimi aggregate root'tur.</b> <c>CampaignProductVariant</c>, <c>MenuOrganizationUnit</c>
-    /// gibi ilişki tabloları audit alanı taşımıyor - "ne zaman değişti" sorusuna cevap veremezler
-    /// (EF tarafında <c>OwnsMany</c> ile kökün parçası olarak map'lenmişler). Bu yüzden kök
-    /// değiştiğinde çocukları da bütün olarak gönderilir. Bunun karşılığında üst katmanda bir
-    /// sorumluluk doğar: bir kampanyanın YALNIZCA ilişkisi değiştiğinde kökün
-    /// <c>LastModificationTime</c>'ı da güncellenmelidir, yoksa değişiklik kutuya hiç gitmez.
+    /// <b>Delta birimi aggregate root'tur:</b> <c>CampaignProductVariant</c> gibi ilişki tabloları
+    /// audit alanı taşımaz, kök değişince çocuklar bütün gönderilir. Bu yüzden YALNIZCA ilişkisi
+    /// değişen kökün <c>LastModificationTime</c>'ı da güncellenmelidir, yoksa değişiklik kutuya gitmez.
     /// </para>
     /// </summary>
     [DisableAuditing]
@@ -154,7 +148,7 @@ namespace Restaurant.Sync.Application.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                // bkz. REST-331 - seviye AÇIKÇA Connectable: katalog pakete girmez ve bootstrap
+                // Seviye AÇIKÇA Connectable: katalog pakete girmez ve bootstrap
                 // orkestratörü onu Ready'den ÖNCE sonuna kadar koşturur (kimlik kanalıyla aynı
                 // sebep, bkz. IdentitySyncAppService). Varsayılan (Active) seviyesiyle Enrolled
                 // kutu kataloğu hiç alamıyor, bulut da Sync:Bootstrap:CatalogIncomplete diyerek
@@ -483,13 +477,10 @@ namespace Restaurant.Sync.Application.Services
             {
                 var sinceValue = since.Value;
 
-                // Ürün, kendi satırı değişmese de alt kayıtlarından biri değişince deltaya girmeli:
-                // kapsam değişiklik akışının yakaladığıyla AYNI (SyncChangeOutboxCaptureInterceptor)
-                // ve ReplayCatalogGuard'ın katalog değişikliği saydığıyla tutarlı. Eskiden yalnız
-                // bileşenlere bakılıyordu; varyant fiyatı, şube fiyatı, barkod ve şube satış durumu
-                // kutuya hiç gitmiyordu (VM kurulum testi, 30 Eylül 2026: şubede satışa açılan
-                // ürünler POS'a gelmedi). Fiyatın kutuya ulaşmaması ayrıca replay'de kalıcı
-                // ResultMismatch demektir. Şubeye özel kayıtlar yalnız kutunun şubesi için sayılır.
+                // Ürün, kendi satırı değişmese de alt kayıtlarından biri (bileşen, varyant fiyatı,
+                // şube fiyatı, barkod, şube satış durumu) değişince deltaya girmeli: kapsam değişiklik
+                // akışının yakaladığıyla AYNI (SyncChangeOutboxCaptureInterceptor). Eksik kalırsa fiyat
+                // kutuya ulaşmaz ve şube eski fiyatla satar. Şubeye özel kayıtlar yalnız kutunun şubesi için sayılır.
                 var changedPrices = await _priceRepository.GetQueryableAsync();
                 var changedBarcodes = await _barcodeRepository.GetQueryableAsync();
                 var changedAvailability = await _productOuRepository.GetQueryableAsync();
@@ -642,6 +633,9 @@ namespace Restaurant.Sync.Application.Services
                             Currency = v.Currency,
                             Unit = v.Unit,
                             StockMode = v.StockMode,
+                            StockIngredientDefinitionId = v.StockIngredientDefinitionId,
+                            StockQuantity = v.StockQuantity,
+                            StockUnitCode = v.StockUnitCode,
                             IsActive = v.IsActive,
                             DisplayOrder = v.DisplayOrder,
                             IsDefault = v.IsDefault,
@@ -649,8 +643,9 @@ namespace Restaurant.Sync.Application.Services
                                 ? v.DepartmentId
                                 : null,
                             // Maliyet (Cost/Currency) ve reçete izi (SourceRecipeId) BİLEREK
-                            // taşınmaz: şubede stok yeterliliği kontrol edilmiyor ve maliyet
-                            // verisinin şube ağına inmesi kapsam dışı (bkz. REST-296).
+                            // taşınmaz: maliyet verisinin şube ağına inmesi kapsam dışı
+                            // Stok bağlantısı ise taşınır: kutu satışın stok
+                            // tüketimini ve yeterlilik kontrolünü kendisi yapar.
                             IsAvailableForSale = ou?.IsAvailableForSale ?? false,
                             Prices = prices
                                 .Where(x => x.ProductVariantId == v.Id)

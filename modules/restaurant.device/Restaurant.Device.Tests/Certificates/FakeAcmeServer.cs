@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Devices.Tests.Certificates;
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - RFC 8555 sunucusunun istemcinin kullandığı alt kümesi. İstemciden
+/// RFC 8555 sunucusunun istemcinin kullandığı alt kümesi. İstemciden
 /// BAĞIMSIZ denetler: JWS imzası (jwk ya da kid'in anahtarıyla), nonce tek kullanımlık ve
 /// sunucunun verdiği, <c>url</c> başlığı istek URL'iyle aynı, TXT değeri tel üzerinden gelen
 /// JWK'dan hesaplananla aynı. İstemci bu denetimlerden birini yanlış yaparsa Let's Encrypt de reddeder.

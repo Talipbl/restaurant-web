@@ -171,6 +171,8 @@ public class BranchBoxModule : AbpModule
         context.Services.TryAddSingleton(TimeProvider.System);
         context.Services.Replace(ServiceDescriptor.Singleton<IBranchBoxClock, BranchBoxClock>());
         context.Services.AddSingleton<BranchBoxRuntimeInfo>();
+        context.Services.Replace(
+            ServiceDescriptor.Singleton<IBranchBoxSoftwareVersionProvider, BranchBoxSoftwareVersionProvider>());
         context.Services.AddTransient<IBranchBoxHeartbeatCollector, BranchBoxHeartbeatCollector>();
 
         // heartbeat kanal katkıcıları; kayıt sırası rapor sırasıdır. Açık kayıt
@@ -181,9 +183,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, ConfigurationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, DefinitionsChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, StockCommandsChannelContributor>();
-        // Yazılım kanalı artık gerçek olgu bildiriyor.
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, SoftwareRolloutChannelContributor>();
-        // Sertifika kanalı artık gerçek olgu bildiriyor.
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, Security.Certificates.CertificateRotationChannelContributor>();
         context.Services.AddTransient<IBranchBoxHeartbeatChannelContributor, BootstrapRecoveryChannelContributor>();
         context.Services.AddTransient<IBranchBoxCloudClient, BranchBoxCloudClient>();
@@ -305,7 +305,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHttpClient(HttpIdentitySyncClient.HttpClientName);
         context.Services.AddHostedService<IdentitySyncWorker>();
 
-        // bkz. REST-326 - sürekli yapılandırma kanalı. Katalog/kimlikle aynı kalıp; kanalın
+        // Sürekli yapılandırma kanalı. Katalog/kimlikle aynı kalıp; kanalın
         // AÇIK olup olmadığına bulut karar verir (SyncSettings.ConfigurationSyncEnabled),
         // kutu her hâlükârda yoklar.
         context.Services.Configure<ConfigurationSyncOptions>(configurationOptions =>
@@ -320,7 +320,7 @@ public class BranchBoxModule : AbpModule
         context.Services.AddHttpClient(HttpConfigurationSyncClient.HttpClientName);
         context.Services.AddHostedService<ConfigurationSyncWorker>();
 
-        // bkz. REST-327 - hammadde tanımı ve reçete ailelerinin sürekli tam aynası.
+        // Hammadde tanımı ve reçete ailelerinin sürekli tam aynası.
         context.Services.Configure<DefinitionSyncOptions>(definitionOptions =>
         {
             configuration.GetSection(DefinitionSyncOptions.SectionName).Bind(definitionOptions);
@@ -352,6 +352,8 @@ public class BranchBoxModule : AbpModule
             bootstrapOptions.TenantId = boxOptions.TenantId;
             bootstrapOptions.OrganizationUnitId = boxOptions.OrganizationUnitId;
             bootstrapOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
+            bootstrapOptions.StagingDirectory = new BranchBoxPaths(
+                Microsoft.Extensions.Options.Options.Create(cloudOptions)).BootstrapStagingDirectory;
         });
 
         context.Services.AddHttpClient(HttpBootstrapClient.HttpClientName);
@@ -359,7 +361,8 @@ public class BranchBoxModule : AbpModule
     }
 
     /// <summary>
-    /// Kutu, bulut host'uyla aynı komut senkronizasyonu modüllerini referanslar ama kutuda bulut istemcisi yoktur; kutu komutları buluta göndermez, buluttan alır. Bu nedenle kutuda yalnızca <see cref="SyncCommandWorker"/> çalışır.
+    /// Kutunun buluta olay gönderen hattı: bulut adresi ve kutunun kiracı ve şube kimliği
+    /// <see cref="SyncCommandOptions"/> bölümünden okunur.
     /// </summary>
     private void ConfigureCommandSync(
         ServiceConfigurationContext context,
@@ -376,8 +379,9 @@ public class BranchBoxModule : AbpModule
             syncOptions.CloudBaseUrl = cloudOptions.Enabled ? cloudOptions.CloudBaseUrl : null;
         });
 
-        context.Services.AddHttpClient(HttpSyncCommandClient.HttpClientName);
-        context.Services.AddHostedService<SyncCommandWorker>();
+        // Olay hattı bu bölümün açma bayrağını ve bulut adresini kullanır; kendi açma bayrağı yoktur.
+        context.Services.AddHttpClient(Restaurant.Sync.Events.HttpSyncEventClient.HttpClientName);
+        context.Services.AddHostedService<Restaurant.Sync.Events.SyncEventWorker>();
     }
 
     private void ConfigureBranchCommands(
@@ -411,8 +415,8 @@ public class BranchBoxModule : AbpModule
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Lax;
 
-            // Şube LAN'ı HTTPS ile sunuluyor (bkz. REST-307); sertifika henüz inmemişken de
-            // giriş denenebilsin diye SameAsRequest.
+            // Şube LAN'ı HTTPS ile sunuluyor; sertifika henüz inmemişken de giriş denenebilsin diye
+            // SameAsRequest.
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 
             options.Events.OnRedirectToLogin = ctx =>

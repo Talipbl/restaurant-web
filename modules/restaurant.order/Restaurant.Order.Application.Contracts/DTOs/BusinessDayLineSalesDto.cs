@@ -4,9 +4,8 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-222 - satış raporunun HAM (satır bazlı) veri kaynağı. BusinessDaySalesSummaryDto
-    /// (REST-219) BİLEREK DEĞİŞTİRİLMEDİ (o DTO'nun tüketicisi olan DayEndReportGenerator'ı
-    /// bozmamak için) - bu yeni, PARALEL bir sorgu. Gruplama (varyant/departman/kategori/servis
+    /// Satış raporunun HAM (satır bazlı) veri kaynağı; BusinessDaySalesSummaryDto'dan (tüketicisi
+    /// DayEndReportGenerator) bağımsız, PARALEL bir sorgu. Gruplama (varyant/departman/kategori/servis
     /// tipi/kanal ekseni) BİLEREK burada YAPILMAZ - Order modülü Department/Category kavramlarını
     /// bilmez (cross-module); çağıran taraf (Shared.SalesReportAppService) bu HAM satırları
     /// istediği eksende gruplar.

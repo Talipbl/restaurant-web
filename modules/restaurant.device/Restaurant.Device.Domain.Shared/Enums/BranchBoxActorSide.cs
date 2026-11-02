@@ -1,7 +1,7 @@
 namespace Restaurant.Devices.Enums
 {
     /// <summary>
-    /// bkz. REST-322 - bir kutu eylemini yapan tarafın kimliği.
+    /// Bir kutu eylemini yapan tarafın kimliği.
     ///
     /// <para>
     /// Kullanıcının kim olduğundan AYRI bir bilgidir ve denetim izinde ayrıca tutulur: host ve

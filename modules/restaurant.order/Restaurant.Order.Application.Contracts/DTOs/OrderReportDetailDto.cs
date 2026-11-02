@@ -4,12 +4,9 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-221 - adisyon detayı (denetim amaçlı). OrderDto'yu (hâlâ CreateAsync/GetAsync/
-    /// AddLineAsync vb. TÜM mevcut mutasyon uç noktalarının ortak dönüş tipi) BOZMADAN, rapor
-    /// ekranına özgü alanları (TableNumber, OpenedByUserId, ClosedAt) ayrı bir DTO'da taşır - bkz.
-    /// OrderReportListItemDto üstü açıklaması, aynı "raporun kendi DTO'su" felsefesi. Lines/Payments
-    /// MEVCUT OrderLineDto/PaymentDto tiplerini AYNEN kullanır (modifier, indirim, satır durumu,
-    /// ödeme kırılımı zaten oradadır - REST-221 AC#2 için yeniden üretmeye gerek yok).
+    /// Adisyon detayı (denetim amaçlı). OrderDto'yu (mutasyon uçlarının ortak dönüş tipi) BOZMADAN,
+    /// rapor ekranına özgü alanları (TableNumber, OpenedByUserId, ClosedAt) ayrı bir DTO'da taşır.
+    /// Lines/Payments mevcut OrderLineDto/PaymentDto tiplerini AYNEN kullanır.
     /// </summary>
     public class OrderReportDetailDto
     {

@@ -147,6 +147,22 @@ public class SharedPermissionDefinitionProvider : PermissionDefinitionProvider
             MultiTenancySides.Host);
 
         DefineTenantProfilePermissions(sharedGroup);
+        DefineWorkspacePermissions(sharedGroup);
+    }
+
+    private static void DefineWorkspacePermissions(PermissionGroupDefinition sharedGroup)
+    {
+        // Host'un restoran ekranları yoktur ve frontend host kullanıcısını bu kontrolden muaf
+        // tutar; bu yüzden izin yalnız kiracı rollerine verilebilir.
+        var workspacesPermission = sharedGroup.AddPermission(
+            SharedPermissions.Workspaces.Default,
+            L("Permission:Workspaces"),
+            MultiTenancySides.Tenant);
+
+        workspacesPermission.AddChild(
+            SharedPermissions.Workspaces.Management,
+            L("Permission:Workspaces.Management"),
+            MultiTenancySides.Tenant);
     }
     private static void DefineTenantProfilePermissions(PermissionGroupDefinition sharedGroup)
     {

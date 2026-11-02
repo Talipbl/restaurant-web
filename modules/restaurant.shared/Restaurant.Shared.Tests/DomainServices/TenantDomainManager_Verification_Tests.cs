@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-242 - TenantDomainManager.VerifyAsync/RecheckAllVerifiedAsync; FakeTenantDomainDnsVerifier gerçek DNS sorgusunun yerini alır.</summary>
+/// <summary>TenantDomainManager.VerifyAsync/RecheckAllVerifiedAsync; FakeTenantDomainDnsVerifier gerçek DNS sorgusunun yerini alır.</summary>
 public class TenantDomainManager_Verification_Tests : SharedIntegrationTestBase
 {
     private readonly TenantDomainManager _manager;

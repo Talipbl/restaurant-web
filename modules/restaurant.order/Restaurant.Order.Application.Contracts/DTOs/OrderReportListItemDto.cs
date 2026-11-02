@@ -4,10 +4,8 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-221 - adisyon listesi satırı. OrderDto'nun (Lines/Payments dahil TAM sipariş)
-    /// AKSİNE bilinçli olarak ÖNCEDEN toplanmış bir özet: bir liste ekranının satır bazında
-    /// Lines/Payments'i tek tek toplamasını beklemek yerine (BusinessDaySalesSummaryDto/
-    /// DiscountMarginReportDto İLE AYNI felsefe - REST-219/185).
+    /// Adisyon listesi satırı. OrderDto'nun (TAM sipariş) AKSİNE sunucuda toplanmış bir özettir;
+    /// liste ekranı Lines/Payments'i satır satır toplamaz (BusinessDaySalesSummaryDto ile aynı yaklaşım).
     /// </summary>
     public class OrderReportListItemDto
     {
@@ -38,7 +36,7 @@ namespace Restaurant.Order.Dtos
 
         public int LineCount { get; set; }
 
-        /// <summary>bkz. REST-219 GrossLineAmount İLE AYNI formül - İkram/Zayi/İptal satırları DAHİL, indirimsiz brüt.</summary>
+        /// <summary>BusinessDaySalesSummaryDto.GrossLineAmount İLE AYNI formül - İkram/Zayi/İptal satırları DAHİL, indirimsiz brüt.</summary>
         public decimal GrossAmount { get; set; }
 
         public decimal DiscountAmount { get; set; }

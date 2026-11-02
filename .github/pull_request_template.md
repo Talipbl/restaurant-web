@@ -1,6 +1,6 @@
 ## Spec
 <!-- specs/active/NNNN-<name>.md — a PR without a spec should not exist (AGENTS.md rule 1). -->
-- Spec: `specs/active/NNNN-<name>.md` — Status: <!-- In progress (Shipped once merged & moved) -->
+- Spec: `specs/done/NNNN-<name>.md` — Status: Shipped <!-- moved in the same commit as the code -->
 - Plan: `specs/plans/NNNN-plan.md`
 - Or, for lanes without a spec file (AGENTS.md rule 1 still holds — this is the spec's equivalent):
   bug fix → report + reproduction test: <!-- report id + test name --> · trivial change → work item
@@ -12,15 +12,12 @@
 
 ## Gate records (copied from files, not from memory — workflows/segments.md)
 - Plan approval line, verbatim from the plan: `Approved by / on: `
-- Review report: <!-- link or paste; produced by a fresh session / read-only reviewer -->
-- Triage: <!-- each finding: real (fixed in <commit>) / noise (rationale) / investigate (R-05) -->
-- Verify table: <!-- link or paste the criterion ↔ evidence table -->
+- Verify table: <!-- specs/plans/NNNN-verify.md — written at VERIFY from real command output -->
 
 ## Gates
 - [ ] Spec was `Approved` before the plan; plan approval is recorded in the plan file (above)
 - [ ] `./scripts/check` green locally — output pasted below (CI does not run automatically, docs/decisions/0007)
-- [ ] Independent review done (fresh session / reviewer subagent) — findings triaged by a human
-- [ ] Real findings fixed; noise rejected **with written rationale**
+- [ ] Verify table filled from real command output; every gap fixed or accepted by the human
 - [ ] Every acceptance criterion has evidence (criterion ↔ evidence table above or in the spec)
 - [ ] Docs / ADRs updated if behavior or architecture changed
 - [ ] No tests weakened, deleted, or skipped

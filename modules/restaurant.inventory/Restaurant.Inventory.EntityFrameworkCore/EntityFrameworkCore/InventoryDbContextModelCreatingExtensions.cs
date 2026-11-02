@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Restaurant.Inventory.Entities;
+using Restaurant.Shared.EntityFrameworkCore;
 using System;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -35,7 +36,7 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.Description)
                 .HasMaxLength(IngredientConsts.MaxDescriptionLength);
 
-            // bkz. REST-179 - AllergenTags bitmask, nutrisyon "per base unit" (UnitCost ile aynı hassasiyet).
+            // AllergenTags bitmask, nutrisyon "per base unit" (UnitCost ile aynı hassasiyet).
             b.Property(x => x.AllergenTags)
                 .HasDefaultValue(AllergenType.None);
 
@@ -239,7 +240,21 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.OrderLineId)
                 .IsRequired(false);
 
+            b.Property(x => x.OrderLineKey)
+                .IsRequired(false);
+
             b.Property(x => x.BatchId)
+                .IsRequired(false);
+
+            b.Property(x => x.BatchNumber)
+                .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
+                .IsRequired(false);
+
+            b.Property(x => x.ExpirationDate)
+                .IsRequired(false);
+
+            b.Property(x => x.IngredientUnitCostAfter)
+                .HasPrecision(18, 4)
                 .IsRequired(false);
 
             /* ========================================
@@ -248,7 +263,7 @@ public static class InventoryDbContextModelCreatingExtensions
 
             // StockTransaction -> Ingredient (many-to-one)
             //
-            // bkz. REST-320 - ters navigasyon AÇIKÇA veriliyor. Parametresiz WithMany() "ters
+            // Ters navigasyon AÇIKÇA veriliyor. Parametresiz WithMany() "ters
             // navigasyon yok" demek; Ingredient.StockTransactions koleksiyonu o zaman İKİNCİ bir
             // ilişki olarak keşfediliyor ve EF modele gölge bir IngredientId1 yabancı anahtarı
             // ekliyordu. Kolonu hiçbir migration üretmediği için model ile şema ayrışıyor:
@@ -260,7 +275,7 @@ public static class InventoryDbContextModelCreatingExtensions
                 .HasForeignKey(x => x.IngredientId)
                 .OnDelete(DeleteBehavior.Restrict); // Ingredient silinirse transaction silinmesin
 
-            // StockTransaction -> StockBatch (many-to-one, bkz. REST-176) - batch silinmez ama
+            // StockTransaction -> StockBatch (many-to-one) - batch silinmez ama
             // yine de Restrict, StockTransaction gibi geçmişe dönük kayıtlar hiçbir zaman cascade
             // ile silinmemeli.
             b.HasOne<StockBatch>()
@@ -276,12 +291,15 @@ public static class InventoryDbContextModelCreatingExtensions
             b.HasIndex(x => x.IngredientId)
                 .HasDatabaseName("IX_StockTransactions_IngredientId");
 
-            // Bir sipariş satırına ait tüm hareketleri bulmak için (bkz. REST-137 - Comp/Waste
-            // reversal handler'ları)
+            // Bir sipariş satırına ait tüm hareketleri bulmak için (Comp/Waste ters kayıt handler'ları)
             b.HasIndex(x => x.OrderLineId)
                 .HasDatabaseName("IX_StockTransactions_OrderLineId");
 
-            // Bir partiye ait tüm hareketleri bulmak için (bkz. REST-176)
+            // Bulut, kutudan gelen satırın hareketlerini satır anahtarıyla bulur.
+            b.HasIndex(x => x.OrderLineKey)
+                .HasDatabaseName("IX_StockTransactions_OrderLineKey");
+
+            // Bir partiye ait tüm hareketleri bulmak için
             b.HasIndex(x => x.BatchId)
                 .HasDatabaseName("IX_StockTransactions_BatchId");
 
@@ -568,7 +586,9 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.WithOwner().HasForeignKey("PurchaseOrderId");
 
                 line.HasKey(x => x.Id);
-                line.Property(x => x.Id).ValueGeneratedOnAdd();
+                // Satırı yalnız bulut oluşturur; kutuya aynı kimlikle iner. Kimlik bu yüzden iki
+                // veritabanında aynıdır ve kutudan gelen sipariş satırı onunla eşlenir.
+                line.Property(x => x.Id).ValueGeneratedOnAdd().IsSyncMatchKey();
 
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();
@@ -597,7 +617,7 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(18, 2)
                     .IsRequired();
 
-                // bkz. REST-158 - mal kabul edilen miktarın satır bazında takibi. Quantity ile
+                // Mal kabul edilen miktarın satır bazında takibi. Quantity ile
                 // aynı hassasiyette (18,4) olmalı, aksi halde varsayılan (18,2) hassasiyet
                 // RemainingQuantity karşılaştırmalarında sessiz yuvarlama hatasına yol açar.
                 line.Property(x => x.ReceivedQuantity)
@@ -692,6 +712,14 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
 
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("GoodsReceiptId", "LineKey")
+                    .IsUnique();
+
                 line.Property(x => x.PurchaseOrderLineId)
                     .IsRequired();
 
@@ -726,7 +754,7 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(9, 2)
                     .IsRequired(false);
 
-                // bkz. REST-176 - opsiyonel parti no/SKT (InventoryManager.AddStockAsync'e geçirilir).
+                // Opsiyonel parti no/SKT (InventoryManager.AddStockAsync'e geçirilir).
                 line.Property(x => x.BatchNumber)
                     .HasMaxLength(StockBatchConsts.MaxBatchNumberLength)
                     .IsRequired(false);
@@ -832,8 +860,19 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
 
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("SupplierReturnId", "LineKey")
+                    .IsUnique();
+
                 line.Property(x => x.GoodsReceiptLineId)
                     .IsRequired();
+
+                line.Property(x => x.GoodsReceiptLineKey)
+                    .IsRequired(false);
 
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();
@@ -916,7 +955,7 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.ApprovedAt)
                 .IsRequired(false);
 
-            // bkz. REST-208 - private property, EF Core'a string-tabanlı Property() ile mapleniyor
+            // Private property, EF Core'a string-tabanlı Property() ile mapleniyor
             // (ConfigureByConvention yalnızca public property'leri otomatik yakalar). Yalnızca kısmi
             // sayımda dolu; sorgulanmaz, tek okuyucusu StockCountAppService.StartAsync.
             b.Property<string>("ScopeIngredientIdsCsv")
@@ -953,6 +992,14 @@ public static class InventoryDbContextModelCreatingExtensions
 
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("StockCountId", "LineKey")
+                    .IsUnique();
 
                 line.Property(x => x.IngredientId)
                     .IsRequired();
@@ -1025,6 +1072,9 @@ public static class InventoryDbContextModelCreatingExtensions
             b.Property(x => x.ReceivedByUserId)
                 .IsRequired(false);
 
+            b.Property(x => x.CancelledAt)
+                .IsRequired(false);
+
             b.Property(x => x.Notes)
                 .HasMaxLength(StockTransferConsts.MaxNotesLength)
                 .IsRequired(false);
@@ -1069,6 +1119,14 @@ public static class InventoryDbContextModelCreatingExtensions
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
 
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("StockTransferId", "LineKey")
+                    .IsUnique();
+
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();
 
@@ -1088,7 +1146,7 @@ public static class InventoryDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .HasDefaultValue(0);
 
-                // bkz. REST-176 - StockBatchAllocationSnapshot listesinin JSON serileştirmesi
+                // StockBatchAllocationSnapshot listesinin JSON serileştirmesi
                 // (SourceBatchAllocations, [NotMapped] olduğundan burada haritalanmaz). Açık bir
                 // HasColumnType VERİLMEZ - "nvarchar(max)" SQL Server'a özgüdür ve SQLite (test
                 // host'u) bunu "(max)" kısmında sözdizimi hatasıyla reddeder; sınırsız uzunluk
@@ -1172,16 +1230,11 @@ public static class InventoryDbContextModelCreatingExtensions
              * RELATIONSHIPS
              * ======================================== */
 
-            // RecipeId'ye KASITLI OLARAK DB-seviyesi FK YOK: Recipe, Recipe modülüne ait ve
-            // InventoryDbContext'in KENDİ modeli (bkz. bu dosyanın ConfigureInventory'si) yalnızca
-            // production'da WebDbContext üzerinden Recipe'nin de dahil olduğu BİRLEŞİK modelle bir
-            // araya geliyor - ama test modülleri (RecipeTestsModule/InventoryTestsModule) InventoryDbContext'i
-            // TEK BAŞINA (Recipe'nin kendi ConfigureByConvention/owned-collection config'i UYGULANMADAN)
-            // örnekleyip tablo oluşturduğundan, burada bir HasOne&lt;Recipe&gt;() ekleyip Recipe'yi
-            // örtük/eksik biçimde modele dahil etmek EF'in modeli doğrulayamamasına (ExtraPropertyDictionary
-            // için PK bulunamıyor) yol açar. Referans bütünlüğü bu yüzden yalnızca Application katmanında
-            // (ProductionOrderAppService, _recipeRepository.GetAsync ile) sağlanıyor - RecipeSubRecipe.SubRecipeId
-            // (Recipe modülü İÇİNDE, cross-context olmayan) ile KARIŞTIRILMAMALI.
+            // RecipeId'ye KASITLI OLARAK DB-seviyesi FK YOK: Recipe başka modülün tipidir ve iki model
+            // yalnız production'daki WebDbContext'te birleşir. Test modülleri InventoryDbContext'i TEK
+            // BAŞINA kurduğu için HasOne<Recipe>() Recipe'yi eksik yapılandırmayla modele sokar ve EF
+            // modeli doğrulayamaz (ExtraPropertyDictionary için PK bulunamaz). Referans bütünlüğünü
+            // ProductionOrderAppService (_recipeRepository.GetAsync) sağlar.
             b.HasOne<IngredientDefinition>()
                 .WithMany()
                 .HasForeignKey(x => x.OutputIngredientDefinitionId)
@@ -1220,6 +1273,14 @@ public static class InventoryDbContextModelCreatingExtensions
 
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
+
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("ProductionOrderId", "LineKey")
+                    .IsUnique();
 
                 line.Property(x => x.IngredientDefinitionId)
                     .IsRequired();

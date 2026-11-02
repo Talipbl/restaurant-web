@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Products.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-180 - ProductManager.GetEffectivePriceAsync/SetVariantPriceForChannelAsync/
+/// ProductManager.GetEffectivePriceAsync/SetVariantPriceForChannelAsync/
 /// DeleteVariantPriceAsync: varyant+şube+kanal → varyant+şube (kanal=null) → ProductVariant.Price
 /// (varsayılan) fallback zinciri, upsert davranışı ve marj doğrulaması.
 ///

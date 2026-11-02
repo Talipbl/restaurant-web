@@ -6,14 +6,13 @@ using Volo.Abp.Domain.Entities.Auditing;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-331 - bir sürümün filoya halka halka dağıtımı.
+    /// Bir sürümün filoya halka halka dağıtımı.
     ///
     /// <para>
     /// Halkalar küçükten büyüğe açılır (<see cref="BranchBoxRing"/>). İlerletme host'un kararıdır;
-    /// DURDURMA ise otomatiktir: açılmış halkalarda başarısızlık oranı eşiğe ulaşınca plan
-    /// <see cref="BranchBoxRolloutStatus.Halted"/> olur ve sonraki halka açılamaz (kabul kriteri 6).
-    /// Otomatik ilerletme bilinçli olarak yok: "canary sağlıklı" kararı sayıdan çok bağlam ister
-    /// (hangi şube, hangi saatte, satış oldu mu) ve yanlış otomatik ilerleme bütün filoyu vurur.
+    /// DURDURMA otomatiktir: açılmış halkalarda başarısızlık oranı eşiğe ulaşınca plan
+    /// <see cref="BranchBoxRolloutStatus.Halted"/> olur. Otomatik ilerletme bilinçli olarak yok:
+    /// "canary sağlıklı" kararı bağlam ister ve yanlış otomatik ilerleme bütün filoyu vurur.
     /// </para>
     ///
     /// <para>

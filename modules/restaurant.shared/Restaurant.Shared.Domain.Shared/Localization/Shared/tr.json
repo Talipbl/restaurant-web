@@ -148,6 +148,8 @@
     "Permission:TenantProfiles": "İşletme Profili",
     "Permission:TenantProfiles.Manage": "İşletme Profilini Düzenle",
     "Permission:TenantProfiles.ViewAll": "Tüm İşletme Profillerini Görüntüle",
+    "Permission:Workspaces": "Çalışma Alanları",
+    "Permission:Workspaces.Management": "Yönetim Ekranlarına Giriş",
     "Shared:TenantProfile:TermsVersionRequired": "Sözleşme sürümü belirtilmeden onay kaydedilemez.",
     "Shared:TenantProfile:TermsVersionMismatch": "Sözleşme metni güncellenmiş. Lütfen sayfayı yenileyip güncel metni onaylayın.",
     "Shared:TenantProfile:TenantRequired": "İşletme profili yalnızca bir işletme adresi üzerinden görüntülenebilir.",

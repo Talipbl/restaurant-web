@@ -22,7 +22,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// SupplierReturnAppService (bkz. REST-196): tedarikçiye iade akışının GoodsReceipt'in tek adımlı
+/// SupplierReturnAppService: tedarikçiye iade akışının GoodsReceipt'in tek adımlı
 /// deseniyle (Draft/Approve yok) çalıştığını, kabul edilen miktarı aşamadığını, iade nedeninin
 /// zorunlu olduğunu ve en kritik noktayı - değerlemenin İADE ANINDAKİ ağırlıklı ortalama DEĞİL,
 /// malın KABUL EDİLDİĞİ fiyat üzerinden yapıldığını, Ingredient.UnitCost'un buna göre YENİDEN
@@ -193,6 +193,38 @@ public class SupplierReturnAppService_Tests : InventoryIntegrationTestBase
     {
         var sequence = System.Threading.Interlocked.Increment(ref _identitySequence);
         return (60000000000L + sequence).ToString();
+    }
+
+    #endregion
+
+    #region Bulutta ayrışmış bakiyede iade
+
+    /// <summary>
+    /// 20 kg kabul edilmiş, sonra bulutun bakiyesi kutudan ayrışıp 2 kg'a inmiş (ör. portaldan
+    /// kutuya yönlendirilmeden yazılan fire). Eksi stok ayarı kapalı.
+    /// </summary>
+    private async Task<(Guid GoodsReceiptId, int LineId, Guid DefinitionId)> SeedDivergedStockAsync(string prefix)
+    {
+        var (_, goodsReceiptId, lineId, definitionId) = await SeedGoodsReceiptAsync(prefix, orderedQuantity: 20, receivedQuantity: 20, unitPrice: 10);
+        var ingredient = (await _ingredientRepository.FirstOrDefaultAsync(i => i.IngredientDefinitionId == definitionId))!;
+        ingredient.AdjustStock(-18m, "Bulutta ayrışmış bakiye");
+        await _ingredientRepository.UpdateAsync(ingredient, autoSave: true);
+        return (goodsReceiptId, lineId, definitionId);
+    }
+
+    /// <summary>Yetersiz stokta iade reddedilir.</summary>
+    [Fact]
+    public async Task Should_Reject_Return_With_Insufficient_Stock()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var (goodsReceiptId, lineId, _) = await SeedDivergedStockAsync("NRP");
+
+            var exception = await Should.ThrowAsync<BusinessException>(() =>
+                _supplierReturnAppService.CreateAsync(NewReturn(goodsReceiptId, "SR-NRP", ReturnLine(lineId, 5))));
+
+            exception.Code.ShouldBe(InventoryErrorCodes.InsufficientStock);
+        });
     }
 
     #endregion

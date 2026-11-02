@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-275 - bu özellikten önce oluşmuş kiracıların wizard'a kilitlenmemesi.
+/// Bu özellikten önce oluşmuş kiracıların wizard'a kilitlenmemesi.
 ///
 /// Buradaki hataların ikisi de sessiz ve ağır: muafiyet yazılmazsa çalışan kiracılar giriş
 /// yapamaz hale gelir; fazla yazılırsa yeni kiracılar wizard'ı hiç görmez ve özellik tamamen

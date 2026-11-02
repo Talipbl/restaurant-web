@@ -1,8 +1,8 @@
 namespace Restaurant.Order
 {
     /// <summary>
-    /// Sipariş satırının asıl yaşam döngüsü (bkz. REST-98). Order.Status bundan türetilir.
-    /// Geçerli geçişler (bkz. OrderManager/Order geçiş matrisi, REST-112):
+    /// Sipariş satırının asıl yaşam döngüsü. Order.Status bundan türetilir.
+    /// Geçerli geçişler (bkz. OrderManager/Order geçiş matrisi):
     /// Yeni -> Mutfakta | İptal
     /// Mutfakta -> Hazır | İkram | Zayi
     /// Hazır -> Teslim | İkram | Zayi

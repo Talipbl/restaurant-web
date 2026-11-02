@@ -15,7 +15,7 @@ using Volo.Abp.Timing;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-330 - kiracı ve host yüzeylerinin ORTAK okuma yolu. İki yüzey yalnız
+    /// Kiracı ve host yüzeylerinin ORTAK okuma yolu. İki yüzey yalnız
     /// filtre/yetki bakımından ayrılır; kutu sayfalama, değerlendirme ve DTO kurulumu tek yerde
     /// (<see cref="BranchBoxDtoFactory"/> ile aynı gerekçe: iki ekran aynı kanalı farklı
     /// göstermemeli).
@@ -122,8 +122,8 @@ namespace Restaurant.Devices.Services
                 ReportedVersion = box.ReportedVersion,
                 Channels = channels,
 
-                // Raporlanmayan kanal (Unknown) kutunun rozetini belirlemez: REST-331 öncesi her
-                // kutuda rollout/sertifika kanalı Unknown'dır ve rozet hep "bilinmiyor" kalırdı.
+                // Raporlanmayan kanal (Unknown) kutunun rozetini belirlemez: yazılım ve sertifika
+                // kanalı olmayan eski kutuda bu kanallar hep Unknown'dır ve rozet hep "bilinmiyor" kalırdı.
                 WorstState = channels
                     .Where(x => x.State != BranchBoxChannelState.Unknown)
                     .Select(x => x.State)

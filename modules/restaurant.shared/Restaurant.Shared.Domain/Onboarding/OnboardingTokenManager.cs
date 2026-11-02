@@ -97,7 +97,7 @@ public class OnboardingTokenManager : DomainService
     }
 
     /// <summary>
-    /// bkz. REST-268 - host tarafının davet üretme yolu: politikayı uygular, sonra token verir.
+    /// Host tarafının davet üretme yolu: politikayı uygular, sonra token verir.
     ///
     /// Onboarding'i TAMAMLAMIŞ bir kiracıya yeniden davet gönderilemez; aksi halde tek kullanımlık
     /// link, kurulmuş bir hesaba giriş yolu açan kalıcı bir arka kapıya dönüşürdü.
@@ -113,7 +113,7 @@ public class OnboardingTokenManager : DomainService
             throw new BusinessException(SharedErrorCodes.OnboardingAlreadyCompleted);
         }
 
-        // bkz. REST-275 - kiracıyı "yeni dünyada doğdu" diye İŞARETLE. Durum hiç yazılmamış
+        // Kiracıyı "yeni dünyada doğdu" diye İŞARETLE. Durum hiç yazılmamış
         // kalırsa, geriye dönük muafiyet (OnboardingStatusBackfiller) onu bu özellikten önce
         // oluşmuş sanıp kurulumu tamamlanmış işaretler ve wizard hiç gösterilmez.
         //

@@ -7,7 +7,7 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Restaurant.Products.Repositories
 {
-    /// <summary>bkz. REST-282 - barkod aramaları DAİMA normalize edilmiş değer üzerinden yapılır (bkz. ProductBarcode.Normalize).</summary>
+    /// <summary>Barkod aramaları DAİMA normalize edilmiş değer üzerinden yapılır (bkz. ProductBarcode.Normalize).</summary>
     public interface IProductBarcodeRepository : IRepository<ProductBarcode, Guid>
     {
         Task<List<ProductBarcode>> GetListByProductVariantIdAsync(Guid productVariantId, CancellationToken cancellationToken = default);

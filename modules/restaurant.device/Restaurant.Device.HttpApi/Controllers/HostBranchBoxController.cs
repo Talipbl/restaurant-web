@@ -11,7 +11,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-322 - şube kutusunun <b>host</b> uçları: envanter, provizyon, teşhis ve geçişin
+    /// Şube kutusunun <b>host</b> uçları: envanter, provizyon, teşhis ve geçişin
     /// yürütülmesi.
     ///
     /// <para>
@@ -74,6 +74,38 @@ namespace Restaurant.Devices.Controllers
             return _hostBranchBoxAppService.IssueEnrollmentTokenAsync(id);
         }
 
+        /// <summary>
+        /// Kurulum dosyasının içeriği; arayüz <c>branchbox-install.json</c> adıyla kaydeder.
+        /// <c>Pending</c> kutuda yeni bir enrollment token'ı taşır, düz metin yalnız bu cevapta döner.
+        /// </summary>
+        [HttpPost("{id}/install-file")]
+        [DisableAuditing]
+        public Task<BranchBoxInstallFileDto> GetInstallFileAsync(Guid id)
+        {
+            return _hostBranchBoxAppService.GetInstallFileAsync(id);
+        }
+
+        /// <summary>Kutu kurulum paketinde seçilebilen sürümler; en yeni yayın başta.</summary>
+        [HttpGet("install-package/releases")]
+        public Task<List<BranchBoxInstallableReleaseDto>> GetInstallableReleasesAsync()
+        {
+            return _hostBranchBoxAppService.GetInstallableReleasesAsync();
+        }
+
+        /// <summary>
+        /// Kutu kurulum paketi (zip). <c>POST</c>, çünkü <c>Pending</c> kutuda her indirme yeni token
+        /// üretir ve öncekini geçersiz kılar: yan etkili isteği tarayıcının ön yüklemesi tetiklememeli.
+        /// <c>File</c> ile döner: <c>IRemoteStreamContent</c> dönünce bu controller'da gövde akış yerine
+        /// akışın tanımı (JSON) olarak yazılıyordu.
+        /// </summary>
+        [HttpPost("{id}/install-package")]
+        [DisableAuditing]
+        public async Task<IActionResult> GetInstallPackageAsync(Guid id, [FromBody] GetBranchBoxInstallPackageDto input)
+        {
+            var content = await _hostBranchBoxAppService.GetInstallPackageAsync(id, input);
+            return File(content.GetStream(), content.ContentType, content.FileName);
+        }
+
         /// <summary>Kimlik sırrını döndürür; eski sır anında geçersizleşir.</summary>
         [HttpPost("{id}/rotate-credential")]
         [DisableAuditing]
@@ -89,31 +121,21 @@ namespace Restaurant.Devices.Controllers
             return _hostBranchBoxAppService.RevokeAsync(id, input);
         }
 
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder. Kiracı onayının tüketildiği yol
-        /// <c>POST api/host/sync/bootstrap/activate</c>'tir.
-        /// </summary>
-        [HttpPost("{id}/activate")]
-        public Task<BranchBoxDto> ActivateAsync(Guid id)
-        {
-            return _hostBranchBoxAppService.ActivateAsync(id);
-        }
-
-        /// <summary>bkz. REST-321 - AKTİF kutunun acil iptali; zorunlu gerekçe.</summary>
+        /// <summary>AKTİF kutunun acil iptali; zorunlu gerekçe.</summary>
         [HttpPost("{id}/emergency-revoke")]
         public Task<BranchBoxDto> EmergencyRevokeAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
         {
             return _hostBranchBoxAppService.EmergencyRevokeAsync(id, input);
         }
 
-        /// <summary>bkz. REST-321 - kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır.</summary>
+        /// <summary>Kurtarmayı tamamlar; şubenin bulut yazması yeniden açılır.</summary>
         [HttpPost("{id}/complete-recovery")]
         public Task<BranchBoxDto> CompleteRecoveryAsync(Guid id, [FromBody] RevokeBranchBoxDto input)
         {
             return _hostBranchBoxAppService.CompleteRecoveryAsync(id, input);
         }
 
-        /// <summary>bkz. REST-321 - şubenin sahipliğini değiştiren operasyonların izi (reddedilenler dâhil).</summary>
+        /// <summary>Şubenin sahipliğini değiştiren operasyonların izi (reddedilenler dâhil).</summary>
         [HttpGet("{id}/lifecycle-audit-logs")]
         public Task<List<BranchBoxLifecycleAuditLogDto>> GetLifecycleAuditLogsAsync(Guid id)
         {
