@@ -5,7 +5,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Shared.Data
 {
     /// <summary>
-    /// bkz. REST-294 - <see cref="ICurrentTerminal"/>'in AsyncLocal uygulaması.
+    /// <see cref="ICurrentTerminal"/>'in AsyncLocal uygulaması.
     ///
     /// Singleton + AsyncLocal, <see cref="CurrentOrganizationUnit"/> ile aynı gerekçeye dayanır:
     /// scoped bir kayıt, değeri ilk isteğe kilitler ve sonraki isteklere sızdırır. Terminal

@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-330 - kiracının kutularının kanal sağlığı. Kutu listesini (<c>BranchBoxDto</c>)
+    /// Kiracının kutularının kanal sağlığı. Kutu listesini (<c>BranchBoxDto</c>)
     /// büyütmek yerine ayrı ve sayfalı uç: sekiz kanal × kutu sayısı liste cevabını sınırsız
     /// şişirirdi.
     /// </summary>
@@ -42,7 +42,7 @@ namespace Restaurant.Devices.Controllers
     }
 
     /// <summary>
-    /// bkz. REST-330 - host yüzeyi; önek <c>api/host/...</c> (bkz. <see cref="HostBranchBoxController"/>).
+    /// Host yüzeyi; önek <c>api/host/...</c> (bkz. <see cref="HostBranchBoxController"/>).
     /// </summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = DevicesRemoteServiceConsts.RemoteServiceName)]

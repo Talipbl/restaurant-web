@@ -5,7 +5,7 @@ using System.Linq;
 namespace Restaurant.Sync.Bootstrap
 {
     /// <summary>
-    /// bkz. REST-322 - manifest eşlemesinin tek yeri.
+    /// Manifest eşlemesinin tek yeri.
     ///
     /// <para>
     /// Manifesti hem kutu (indirme) hem host (paket üretimi) alır ve ikisi AYRI uygulama
@@ -25,6 +25,7 @@ namespace Restaurant.Sync.Bootstrap
                 TenantId = package.TenantId,
                 OrganizationUnitId = package.OrganizationUnitId,
                 ProtocolVersion = package.ProtocolVersion,
+                MinReaderProtocolVersion = System.Math.Min(package.ProtocolVersion, BootstrapProtocol.MinReaderVersion),
                 SchemaVersion = package.SchemaVersion,
                 BaselineWatermark = package.BaselineWatermark,
                 FinalWatermark = package.FinalWatermark ?? package.BaselineWatermark,

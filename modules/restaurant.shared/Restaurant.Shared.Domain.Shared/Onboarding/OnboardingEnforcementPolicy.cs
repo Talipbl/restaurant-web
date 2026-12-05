@@ -15,7 +15,7 @@ public static class OnboardingEnforcementPolicy
 
     /// <summary>
     /// Ön yüzün auth bootstrap'ı. Bu uç kapatılırsa istemci "giriş yapılmamış" sanıp login'e
-    /// döner ve wizard hiç render edilemez - FED-160'ta canlı olarak yaşanan tuzak.
+    /// döner ve wizard hiç render edilemez.
     /// </summary>
     public const string ApplicationConfigurationPath = "/api/abp/application-configuration";
 

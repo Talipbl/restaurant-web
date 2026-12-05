@@ -7,7 +7,7 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Order.Repositories
 {
     /// <summary>
-    /// bkz. REST-294 - sipariş numarası sayacının doğal anahtarla (şube + terminal + gün)
+    /// Sipariş numarası sayacının doğal anahtarla (şube + terminal + gün)
     /// aranması için özel repository.
     ///
     /// Neden `IRepository<OrderSequence, Guid>` yetmiyor: doğal anahtarla arama LINQ sorgusu

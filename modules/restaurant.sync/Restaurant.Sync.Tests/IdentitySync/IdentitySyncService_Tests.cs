@@ -9,7 +9,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.IdentitySync;
 
 /// <summary>
-/// bkz. REST-297 - kimlik senkron turunun kutu ucu.
+/// Kimlik senkron turunun kutu ucu.
 ///
 /// Kutu açılışında <c>IdentitySyncWorker</c> ile başlangıç aktarımı orkestratörü aynı turu
 /// eşzamanlı çalıştırır; ikisi AYRI servis örneği tutar. İki tur aynı <c>IdentitySyncState</c>

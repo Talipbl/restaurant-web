@@ -67,7 +67,7 @@ namespace Restaurant.Order.Services
         /// </summary>
         Task<byte[]> ExportCampaignUsageReportAsync(GetCampaignUsageReportInput input);
 
-        /// <summary>bkz. REST-225 - İptal/İkram/Zayi denetim raporu; tür/sebep/personel(oran)/ürün kırılımı ve sıra dışı davranış vurgusu.</summary>
+        /// <summary>İptal/İkram/Zayi denetim raporu; tür/sebep/personel(oran)/ürün kırılımı ve sıra dışı davranış vurgusu.</summary>
         Task<VoidCompWasteReportDto> GetVoidCompWasteReportAsync(GetVoidCompWasteReportInput input);
 
         Task<byte[]> ExportVoidCompWasteReportAsync(GetVoidCompWasteReportInput input);

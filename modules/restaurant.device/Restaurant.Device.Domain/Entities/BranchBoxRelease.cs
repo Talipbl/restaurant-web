@@ -6,7 +6,7 @@ using Volo.Abp.Domain.Entities.Auditing;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-331 - filoya dağıtılabilir bir BranchBox sürümü.
+    /// Filoya dağıtılabilir bir BranchBox sürümü.
     ///
     /// <para>
     /// <b>Host'a aittir</b> (kiracısızdır): sürüm bütün filonun ortak yazılımıdır. Kayıt yalnız
@@ -50,6 +50,12 @@ namespace Restaurant.Devices.Entities
         public string ManifestJson { get; private set; } = null!;
 
         public string BlobName { get; private set; } = null!;
+
+        /// <summary>
+        /// Genel kurulum paketinin blob adı; yalnız sürüm zipi yüklenmişse boştur ve sürüm kutu
+        /// kurulumunda seçilemez.
+        /// </summary>
+        public string? InstallerBlobName { get; private set; }
 
         public BranchBoxReleaseStatus Status { get; private set; }
 
@@ -108,6 +114,14 @@ namespace Restaurant.Devices.Entities
             IsSecurityRequired = isSecurityRequired;
             Notes = Check.Length(notes, nameof(notes), BranchBoxRolloutConsts.MaxNotesLength);
         }
+
+        public void AttachInstaller(string blobName)
+        {
+            InstallerBlobName = Check.NotNullOrWhiteSpace(blobName, nameof(blobName), BranchBoxRolloutConsts.MaxBlobNameLength);
+        }
+
+        /// <summary>Kutu kurulum paketine sunulabilir mi: geri çekilmemiş ve kurulum paketi var.</summary>
+        public bool IsInstallable => Status == BranchBoxReleaseStatus.Available && InstallerBlobName != null;
 
         public void Withdraw()
         {

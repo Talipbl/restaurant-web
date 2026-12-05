@@ -1,0 +1,16 @@
+{
+  "values": {
+    "Id": "fcf14e8f-a6ee-1016-e2c2-22b95f4ed49c",
+    "Amount": 12.5,
+    "CashSessionId": "11a00441-a6e0-f9a2-2bdb-6b6008e4470e",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "4171b92e-d785-0a5c-5409-d887d87d78f3",
+    "Description": "\u00F6rnek-Description",
+    "ExtraProperties": {},
+    "OrganizationUnitId": "aa93861e-af8c-df31-a997-4303bcb937ea",
+    "TenantId": "bb127e42-e85f-5388-9b0b-ed6a8b5a751b",
+    "Type": 1
+  },
+  "owned": {}
+}

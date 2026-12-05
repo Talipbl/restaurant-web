@@ -30,7 +30,7 @@ namespace Restaurant.Persistence.Migrations
                 type: "datetime2",
                 nullable: true);
 
-            // bkz. REST-319 - BACKFILL. Bu migration'dan önce Active olmuş kutular, enrollment
+            // BACKFILL. Bu migration'dan önce Active olmuş kutular, enrollment
             // anında Active olmuştu (durum makinesi ayrılmadan önceki davranış); yazma
             // otoritesinin devredildiği an bu yüzden CredentialSetAt'tir. Boş bırakılsaydı
             // yönetim ekranı sahadaki her kutuyu "hiç aktive edilmemiş" gösterirdi.

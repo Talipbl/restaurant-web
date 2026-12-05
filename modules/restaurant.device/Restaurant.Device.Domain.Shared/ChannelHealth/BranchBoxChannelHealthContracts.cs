@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - heartbeat'in kanal bazlı raporlarının SABİT kimlikleri.
+    /// Heartbeat'in kanal bazlı raporlarının SABİT kimlikleri.
     ///
     /// <para>
     /// Değerler kalıcıdır: hem tel üzerinde (kutu → bulut) hem veritabanında sayı olarak taşınır.
@@ -19,20 +19,20 @@ namespace Restaurant.Devices.ChannelHealth
         Configuration = 3,
         Definitions = 4,
 
-        /// <summary>Kutudan buluta komut outbox'ı (REST-298/299) + buluttan kutuya envanter komutu inbox'ı (REST-329).</summary>
+        /// <summary>Kutudan buluta komut outbox'ı + buluttan kutuya envanter komutu inbox'ı.</summary>
         StockCommands = 5,
 
-        /// <summary>REST-331 sözleşmesi gelene kadar kutu yalnız yetenek sürümü 0 bildirir.</summary>
+        /// <summary>Yazılım güncelleme kanalı. Yetenek sürümü 0 bildiren eski kutu yazılımını kendisi güncelleyemez; elle kurulur.</summary>
         SoftwareRollout = 6,
 
-        /// <summary>REST-331 sözleşmesi gelene kadar kutu yalnız yetenek sürümü 0 bildirir.</summary>
+        /// <summary>LAN sertifikası yenileme kanalı. Yetenek sürümü 0 bildiren eski kutu bu kanalda olgu üretmez; bulut kanalı Unknown gösterir.</summary>
         CertificateRotation = 7,
 
         BootstrapRecovery = 8
     }
 
     /// <summary>
-    /// bkz. REST-330 - bulutun HESAPLADIĞI kanal durumu. Kutu durum bildirmez; yalnız olguları
+    /// Bulutun HESAPLADIĞI kanal durumu. Kutu durum bildirmez; yalnız olguları
     /// (uygulanan sürüm, deneme/başarı zamanı, hata kodu, kuyruk sayıları) bildirir.
     ///
     /// <para>
@@ -64,8 +64,8 @@ namespace Restaurant.Devices.ChannelHealth
     public static class BranchBoxChannelHealthConsts
     {
         /// <summary>
-        /// Heartbeat sözleşme sürümü. 1 = yalnız düz alanlar (REST-330 öncesi kutular protokol
-        /// alanını hiç göndermez, 0 gelir); 2 = düz alanlar + <c>Channels</c>.
+        /// Heartbeat sözleşme sürümü. 1 = yalnız düz alanlar (kanal raporu üretmeyen eski kutular
+        /// bu alanı hiç göndermez, 0 gelir); 2 = düz alanlar + <c>Channels</c>.
         /// </summary>
         public const int HeartbeatProtocolVersion = 2;
 
@@ -96,7 +96,7 @@ namespace Restaurant.Devices.ChannelHealth
     }
 
     /// <summary>
-    /// bkz. REST-330 - kutunun tek bir kanal için bildirdiği olgular. Hem heartbeat DTO'su hem
+    /// Kutunun tek bir kanal için bildirdiği olgular. Hem heartbeat DTO'su hem
     /// bulut projeksiyonu bu şekli kullanır (<c>BranchBoxBootstrapTelemetry</c> ile aynı gerekçe).
     ///
     /// <para>
@@ -115,8 +115,8 @@ namespace Restaurant.Devices.ChannelHealth
         public BranchBoxChannel Channel { get; set; }
 
         /// <summary>
-        /// Kutunun bu kanal için desteklediği rapor sürümü. <c>0</c> = kanal tanınıyor ama kutu
-        /// henüz olgu üretemiyor (REST-331 öncesi rollout/sertifika); bulut bunu <c>Unknown</c> gösterir.
+        /// Kutunun bu kanal için desteklediği rapor sürümü. <c>0</c> = kanal tanınıyor ama kutunun
+        /// sürümü bu kanalda olgu üretemiyor; bulut bunu <c>Unknown</c> gösterir.
         /// </summary>
         [Range(0, 1000)]
         public int CapabilityVersion { get; set; }
@@ -167,5 +167,19 @@ namespace Restaurant.Devices.ChannelHealth
 
         /// <summary>Kutu tam yeniden eşitleme gerektiğini biliyor (ör. bootstrap kurtarma).</summary>
         public bool FullResyncRequired { get; set; }
+
+        /// <summary>
+        /// Kutunun tanımadığı için atladığı kayıt sayısı (kutu yeniden başlayana kadar birikimli).
+        /// Kanal raporu üretmeyen ya da bu alanı bilmeyen eski kutuda 0 gelir.
+        /// </summary>
+        [Range(0, int.MaxValue)]
+        public int SkippedRecordCount { get; set; }
+
+        /// <summary>
+        /// Kutunun tanımadığı enum değeri taşıyan, ama değeri olduğu gibi yazdığı kayıtların sayısı
+        /// (kutu yeniden başlayana kadar birikimli).
+        /// </summary>
+        [Range(0, int.MaxValue)]
+        public int UnknownEnumRecordCount { get; set; }
     }
 }

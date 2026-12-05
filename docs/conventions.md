@@ -12,6 +12,44 @@
 - Code identifiers, branch names, commit messages: kod ve sembol adları mevcut konvansiyonu izler
   (İngilizce); yeni kod yorumları ve commit mesajları Türkçe; dal adı Jira anahtarıdır (`docs/git.md`).
 
+## Writing rules
+Spec, plan, ADR ve kullanıcıyla yazışmanın kuralları (Y1–Y5, İ1–İ9, süreç terimleri sözlüğü):
+`docs/writing.md`. Kod yorumlarının kuralları aşağıdadır.
+
+## Kod yorumları
+
+> Kapsam: yeni ya da değiştirilen yorumlar (`//`, `///`, `#`, `<!-- -->`). Migration adı ve test
+> verisindeki sabitler kapsam dışıdır. Gerekçe: bir iş kaydının bakış açısıyla yazılan yorum, kayıt
+> kapanınca ya anlaşılmaz ya da yanlış olur. İş anahtarı commit mesajında ve dal adında zaten
+> durur; `git blame` satırın hangi işten geldiğini bulur.
+
+- **KY1 — Yorum kendi başına anlaşılır.** Okur Jira'yı, spec'i ya da ADR'yi açmadan cümleyi anlar.
+  Kuralı, kararı ya da formülü adıyla değil içeriğiyle yazın. Spec ve plan kodu (`CB-6b`, `K2`,
+  `Faz 3`, `kabul kriteri 9`) kullanmayın.
+  - Yanlış: "REST-162'nin tüketim formülü devre dışı kalmalı."
+  - Doğru: "Hedef stok tanımlıysa öneri yalnız hedef − mevcut stoktur; tüketime dayalı formül kullanılmaz."
+- **KY2 — Yorum nedeni anlatır.** Koddan okunan şeyi tekrar yazmayın.
+  - Yanlış: "Kullanıcıyı kilitle, sonra giriş yap."
+  - Doğru: "Kilit girişten önce kurulur: ABP dinamik claim'leri önbelleğe alır ve kilit bu önbelleği temizlemez."
+- **KY3 — Yorum bugünkü kodu anlatır, geçmişini değil.** "Eskiden", "artık", "regresyon: … yapmıyordu"
+  gibi anlatım commit mesajına gider. Eski sürümle uyum anlatılacaksa koşulu bir değerle yazın.
+  - Yanlış: "REST-330 öncesi kutu alanı göndermez."
+  - Doğru: "Kanal raporu üretmeyen eski kutu bu alanı göndermez; değer 0 gelir."
+- **KY4 — Kodun ya da projenin durumu zamana bağlı sözle anlatılmaz.** "Henüz yok", "bugün",
+  "şu an", "gelene kadar" iş bitince yanlış olur; bu sözler yalnız KY5'teki biçimde yazılır. Bir
+  nesnenin yaşam döngüsünü anlatan söz bu kurala girmez: "henüz aktive edilmemiş kutu" doğrudur.
+  - Yanlış: "Üretim emri henüz yok; maliyet elle veriliyor."
+  - Doğru: "Ara ürünün maliyeti elle veriliyor: test yalnız bu maliyetin reçeteye nasıl yansıdığını sınar."
+- **KY5 — Jira anahtarı yalnız açık bir işe bağlı geçici durum için yazılır.** Biçim:
+  "Geçici: <ne yapılıyor>. <anahtar> kapanınca <ne kaldırılır>." Satırın hangi işten geldiğini
+  göstermek için anahtar yazılmaz.
+  - Yanlış: `// bkz. REST-181` ya da "bkz. REST-325 - …" ön eki.
+  - Doğru: "Geçici: kanal raporu düz alanlardan türetiliyor. REST-NNN kapanınca bu dal kaldırılır."
+- **KY6 — Yorum kısadır.** İlk cümle ne yapıldığını ve nedenini en fazla 2 satırda söyler. Blok en
+  fazla 8 satır metin içerir; boş satırlar ve yalnız etiket taşıyan satırlar (`<summary>`,
+  `<para>`) sayılmaz. Gerekçe daha uzunsa `docs/pitfalls.md` dosyasına ya da bir ADR'ye taşıyın;
+  yorum oraya dosya yoluyla tek cümlede bağlanır.
+
 ## Language & framework versions
 - .NET 10 (`net10.0`), ABP Framework 10 ("Application (Single Layer)" şablonundan büyüdü), EF Core + SQL Server.
 - Kimlik: OpenIddict + çerez tabanlı same-origin oturum. Eşleme: Mapster. Test: xUnit, Shouldly, NSubstitute.
@@ -59,22 +97,34 @@
   ya da `-p:` biçimini yaz.
 - Geliştirme doğrulaması için tarayıcı açma; belirsizse sor.
 
-## Öğrenme turu (iş bitiminde)
-"Bitti" demeden önce sor: **bu işte kodu okuyarak öğrenilemeyecek ne öğrendim?** Spec'in
-Definition of Done maddesidir.
+## Öğrenme turu (yalnız tetikleyici varsa)
+Öğrenme turu her işte yapılmaz. Yalnız işte şu durumlardan biri yaşandıysa yapılır:
+1. Build ve testler yeşilken davranış yanlış çıktı ya da bir framework beklenmedik davrandı.
+2. Kullanıcı çalışma tarzını düzeltti ("şunu böyle yap").
+3. Bir yaklaşım seçildi ve bir alternatif reddedildi (mimari karar).
+4. Bir ANEW çekirdek dosyası değişti.
+
+Tetikleyici yoksa hiçbir dosya okunmaz ya da yazılmaz ve bunun için mesaj yazılmaz. Tetikleyici
+varsa yalnız ilgili kayıt yazılır:
 - Mimari karar → `docs/decisions/` altında yeni ADR (`prompts/adr.md`); codebase-memory ADR aynası
   varsa ona yansıt (`index_repository` aynayı silebilir: önce `get`, sonra `update`).
 - Framework tuzağı / canlıda doğrulanmış sürpriz → `docs/pitfalls.md`.
 - Çalışma tarzı kuralı → bu dosya ya da ilgili `docs/` dosyası.
-- Yalnız koddan okunabilen şey → hiçbir yere. Öğrenilen yoksa zorlama; "yeni bir şey yok" de.
+- Yalnız koddan okunabilen şey ya da işin durumu → hiçbir yere.
+- **ANEW çekirdek dosyası değişti mi?** (`AGENTS.md`, `docs/writing.md`,
+  `workflows/`, `prompts/`, şablonlar, `docs/git.md`.) Değiştiyse sor: şablona taşınmalı mı? Evet
+  ise şablon reposunda (`C:\Users\Talip\source\repos\ai-native-engineering-workspace`)
+  `docs/adoptions/restaurant-web.md` → "Additions" tablosuna aday olarak bir satır eklenir.
 
 ## Enforced by tooling
 - `scripts/check`: tek doğrulama komutu; adımları `scripts/check.conf`'tadır. Yalnız derlemeyi doğrular
   (bulut ve kutu uygulamaları: clean, restore, build); testleri çalıştırmaz (`docs/decisions/0005`).
-- `scripts/test`: bütün test projeleri; adımları `scripts/test.conf`'ta.
+- `scripts/test <proje> "<filtre>"`: yalnız ilgili test sınıfları; filtresiz çağrı reddedilir. Proje adları `scripts/test.conf`'ta.
 - CI otomatik çalışmaz (`docs/decisions/0007`): `check.yml` ve `tests.yml` yalnız elle tetiklenir.
   Bu üç komut yerelde çalıştırılır; hiçbirini zorlayan bir kapı yoktur.
 - Mimari testler: `BranchBoxRouteContract_Tests` (kutunun fiilî route tablosu),
   `CloudManagementRouteContract_Tests` (modül başına bulut yüzeyi), `BootstrapSectionRegistry_Tests`
   (başlangıç paketi kapsamı).
 - `scripts/doctor --strict`: spec/plan kapıları (PR açmadan önce yerelde).
+- `scripts/comment-audit`: kod yorumlarını "Kod yorumları" kurallarına (KY1–KY6) göre ölçer; zorlamaz,
+  `scripts/check` adımı değildir. `--diff <rev>` yalnız yorum ve boş satır değiştiğini doğrular.

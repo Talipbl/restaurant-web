@@ -12,6 +12,13 @@ namespace Restaurant.Inventory.Entities
     {
         public int Id { get; private set; }
 
+        /// <summary>
+        /// Satırın her veritabanında aynı kalan kimliği. <see cref="Id"/> her veritabanında ayrı
+        /// üretilir; kutuda yazılan satır bulutta bu anahtarla bulunur. Satır oluşturulurken bir kez
+        /// üretilir ve değişmez.
+        /// </summary>
+        public Guid LineKey { get; private set; }
+
         /// <summary>Bağlı olduğu PurchaseOrderLine.Id.</summary>
         public int PurchaseOrderLineId { get; private set; }
 
@@ -62,6 +69,7 @@ namespace Restaurant.Inventory.Entities
             string? batchNumber = null,
             DateTime? expirationDate = null)
         {
+            LineKey = Guid.NewGuid();
             if (quantity <= 0)
             {
                 throw new BusinessException(InventoryErrorCodes.GoodsReceiptQuantityMustBePositive)

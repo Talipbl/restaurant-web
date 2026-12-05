@@ -9,7 +9,7 @@ using Volo.Abp.Application.Dtos;
 namespace Restaurant.Shared.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-219 - FakeOrderAppService İLE AYNI desen/gerekçe: SharedTestsModule, gerçek Product
+    /// FakeOrderAppService İLE AYNI desen/gerekçe: SharedTestsModule, gerçek Product
     /// modülünü yüklemiyor - yalnızca ProductApplicationContractsModule (arayüzler) yüklü, gerçek
     /// DepartmentAppService DEĞİL. Yalnızca DayEndReportGenerator'ın FİİLEN çağırdığı üye
     /// (GetVariantDepartmentsAsync) anlamlıdır; diğerleri bu pakette hiç tetiklenmez.

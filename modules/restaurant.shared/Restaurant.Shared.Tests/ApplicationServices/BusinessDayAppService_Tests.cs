@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. IBusinessDayAppService sınıf üstü açıklaması (REST-215) - iş günü açma/kapama; BusinessDayDto.OpenedByUserName/ClosedByUserName'in Identity modülünden doğru çözüldüğünü doğrular.</summary>
+/// <summary>bkz. IBusinessDayAppService sınıf üstü açıklaması - iş günü açma/kapama; BusinessDayDto.OpenedByUserName/ClosedByUserName'in Identity modülünden doğru çözüldüğünü doğrular.</summary>
 public class BusinessDayAppService_Tests : SharedIntegrationTestBase
 {
     private readonly IBusinessDayAppService _businessDayAppService;
@@ -86,7 +86,7 @@ public class BusinessDayAppService_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-259/REST-260 - Order feature kapalıysa "açık adisyon" kavramı yok;
+    /// <summary>Order feature kapalıysa "açık adisyon" kavramı yok;
     /// StockCountAppService_Tests.Should_Not_Throw_When_Order_Feature_Disabled_Even_With_Open_Orders
     /// İLE AYNI desen.</summary>
     [Fact]

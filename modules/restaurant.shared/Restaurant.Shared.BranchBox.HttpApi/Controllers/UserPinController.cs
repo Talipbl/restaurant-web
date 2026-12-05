@@ -10,11 +10,10 @@ namespace Restaurant.Shared.Controllers
 {
     /// <summary>
     /// PIN'in şube kutusunda yayınlanan yüzeyi: yalnız DURUM sorgusu. Mutasyon fiilleri
-    /// <c>UserPinAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır
-    /// (bkz. REST-325).
+    /// <c>UserPinAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır.
     ///
     /// <para>
-    /// Sınıf artık <c>IUserPinAppService</c>'i uygulamıyor: arayüz yüzeyin tamamını tarif ediyor,
+    /// Sınıf <c>IUserPinAppService</c>'i uygulamaz: arayüz yüzeyin tamamını tarif ediyor,
     /// bu controller ise bilinçli olarak onun bir alt kümesini yayınlıyor.
     /// </para>
     /// </summary>
@@ -38,14 +37,12 @@ namespace Restaurant.Shared.Controllers
             return _userPinAppService.GetStatusAsync();
         }
 
-        // bkz. REST-325 - PIN MUTASYONU kutuda yayınlanmaz; otorite buluttur.
-        // set-initial/change/reset kutuda yazsaydı yeni hash buluta hiç gitmezdi (bu uçların
-        // [SyncCommand]'i yok) ve bir sonraki kimlik snapshot'i onu ezerdi - kullanıcı kendi
-        // değiştirdiği PIN ile ertesi gün giremezdi. Fiiller UserPinAdminController'a taşındı.
+        // PIN MUTASYONU kutuda yayınlanmaz; otorite buluttur. set-initial/change/reset kutuda
+        // yazsaydı yeni hash buluta gitmez (PIN olay olarak yakalanmaz) ve bir sonraki kimlik
+        // snapshot'i onu ezerdi. Fiiller UserPinAdminController'dadır.
         //
-        // Bunun kabul edilen bedeli: PIN merkezde silinmişse (yerel kayıt kimlik senkronuyla
-        // kalkar) kullanıcı RequirePinSetupMiddleware'den 428 alır ve bağlantı dönene kadar
-        // kutuda PIN belirleyemez. Kutuda güvenli bir PIN outbox komut akışı tasarlanana kadar
-        // (bkz. REST-328) doğru davranış budur; alternatifi iki veritabanında farklı PIN'dir.
+        // Kabul edilen bedel: PIN merkezde silinmişse kullanıcı RequirePinSetupMiddleware'den 428
+        // alır ve bağlantı dönene kadar kutuda PIN belirleyemez. PIN kutudan buluta akmadıkça
+        // doğru davranış budur; alternatifi iki veritabanında farklı PIN'dir.
     }
 }

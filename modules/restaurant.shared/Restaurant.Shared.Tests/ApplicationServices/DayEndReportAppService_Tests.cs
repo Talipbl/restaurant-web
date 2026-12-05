@@ -18,7 +18,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-219 - gün sonu (Z) raporu: BusinessDayAppService.CloseAsync tetiklediği üretimden,
+/// Gün sonu (Z) raporu: BusinessDayAppService.CloseAsync tetiklediği üretimden,
 /// DayEndReportAppService'in okuma/yeniden hesaplama/dışa aktarım yüzeyine kadar UÇTAN UCA akış.
 /// </summary>
 public class DayEndReportAppService_Tests : SharedIntegrationTestBase
@@ -90,7 +90,7 @@ public class DayEndReportAppService_Tests : SharedIntegrationTestBase
             report.Sales.PaymentBreakdown.ShouldContain(i => i.Key == "Cash" && i.Amount == 400m);
             report.Sales.PaymentBreakdown.ShouldContain(i => i.Key == "Card" && i.Amount == 550m);
 
-            // bkz. REST-219 - misafir/kuver sayısı takip edilmiyor, sahte bir değer üretilmez.
+            // Misafir/kuver sayısı takip edilmiyor, sahte bir değer üretilmez.
             report.Sales.AveragePerPerson.ShouldBeNull();
 
             var deptLine = report.Operation.DepartmentBreakdown.ShouldHaveSingleItem();
@@ -120,7 +120,7 @@ public class DayEndReportAppService_Tests : SharedIntegrationTestBase
             }
         });
 
-        // bkz. REST-219 - kapanıştan SONRA bir düzeltme (ör. maliyet güncellemesi) fark edildi, rapor
+        // Kapanıştan SONRA bir düzeltme (ör. maliyet güncellemesi) fark edildi, rapor
         // açıkça yeniden hesaplanıyor.
         _fakeOrderReportAppService.SetBusinessDaySalesSummary(ouId, new BusinessDaySalesSummaryDto { GrossRevenue = 1200m });
 
@@ -137,7 +137,7 @@ public class DayEndReportAppService_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-219 kabul kriteri - yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
+    /// <summary>Yalnızca KAPANMIŞ bir güne ait rapor yeniden hesaplanabilir.</summary>
     [Fact]
     public async Task RegenerateAsync_Should_Throw_When_BusinessDay_Is_Still_Open()
     {

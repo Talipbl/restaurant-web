@@ -13,7 +13,7 @@ namespace Restaurant.Products.Controllers
     /// <summary>
     /// Departmanların (gelir merkezi: bar, mutfak vb.) POS yüzeyi (yalnız okuma). Sipariş satırı
     /// yönlendirmesi bu tanımları okur. Yönetim fiilleri
-    /// <c>DepartmentAdminController</c>'dadır (bkz. REST-325).
+    /// <c>DepartmentAdminController</c>'dadır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]
@@ -54,7 +54,7 @@ namespace Restaurant.Products.Controllers
             return await _departmentAppService.GetLookupAsync();
         }
 
-        /// <summary>bkz. REST-219 - verilen varyantların her biri için departman bilgisini toplu getirir (cross-module raporlama için).</summary>
+        /// <summary>Verilen varyantların her biri için departman bilgisini toplu getirir (cross-module raporlama için).</summary>
         [HttpGet("variant-departments")]
         public async Task<List<VariantDepartmentDto>> GetVariantDepartmentsAsync([FromQuery] List<Guid> productVariantIds)
         {

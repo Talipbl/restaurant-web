@@ -1,7 +1,6 @@
 using Restaurant.Devices.Bootstrap;
 using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Enums;
-using Volo.Abp.SettingManagement;
 using Restaurant.Devices.Services;
 using Shouldly;
 using System;
@@ -14,7 +13,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-281 - kutu kayıt defterinin uygulama katmanı. Ağırlık, kutunun kendi çağırdığı
+/// Kutu kayıt defterinin uygulama katmanı. Ağırlık, kutunun kendi çağırdığı
 /// uç noktalarda: provizyon ve heartbeat.
 /// </summary>
 public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
@@ -22,18 +21,15 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     private readonly IBranchBoxAppService _appService;
 
     /// <summary>
-    /// bkz. REST-322 - kurulum, provizyon ve geçişin yürütülmesi host yüzeyine taşındı; kiracı
+    /// Kurulum, provizyon ve geçişin yürütülmesi host yüzeyine taşındı; kiracı
     /// yüzeyinde görme ve kutunun kendi çağırdığı uçlar kaldı.
     /// </summary>
     private readonly IHostBranchBoxAppService _hostAppService;
-
-    private readonly ISettingManager _settingManager;
 
     public BranchBoxAppService_Tests()
     {
         _appService = GetRequiredService<IBranchBoxAppService>();
         _hostAppService = GetRequiredService<IHostBranchBoxAppService>();
-        _settingManager = GetRequiredService<ISettingManager>();
     }
 
     [Fact]
@@ -63,6 +59,7 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 BoxId = box.Id,
                 EnrollmentToken = token.Secret
             });
+            await BranchBoxTestActivation.ActivateAsync(ServiceProvider, box.Id);
 
             enrolled.BoxId.ShouldBe(box.Id);
             enrolled.TenantId.ShouldBeNull();
@@ -119,8 +116,8 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - aktarım ilerlemesi heartbeat ile gelir ve kutu detayında dışarı verilir;
-    /// FED-182'nin bölüm bazlı ilerleme göstergesi bu alanları okur.
+    /// Aktarım ilerlemesi heartbeat ile gelir ve kutu detayında dışarı verilir; yönetim
+    /// ekranının bölüm bazlı ilerleme göstergesi bu alanları okur.
     /// </summary>
     [Fact]
     public async Task Heartbeat_Should_Expose_Bootstrap_Progress_On_Box_Detail()
@@ -169,9 +166,8 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 kabul kriteri 2 - REST-320 öncesi sürüm çalıştıran kutunun heartbeat'inde
-    /// bootstrap bölümü hiç yoktur; bulut bunu hataya çevirmez, kutuyu çevrimiçi saymaya
-    /// devam eder.
+    /// Aktarım telemetrisi göndermeyen eski kutunun heartbeat'inde bootstrap bölümü hiç yoktur;
+    /// bulut bunu hataya çevirmez, kutuyu çevrimiçi saymaya devam eder.
     /// </summary>
     [Fact]
     public async Task Heartbeat_From_Older_Box_Without_Bootstrap_Should_Be_Accepted()
@@ -207,23 +203,19 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-320 - <b>regresyon.</b> Bootstrap bekleyen kutu (<c>Enrolled</c>) heartbeat
-    /// gönderebilmeli. Uç nokta kimliği varsayılan <c>Active</c> seviyesiyle doğruladığı için
-    /// bu istek reddediliyordu: aktarım ilerlemesi buluta hiç akmıyor, üstelik kutu aktivasyonu
-    /// da öğrenemiyordu (aktivasyon heartbeat CEVABINDAKİ <c>Status</c> ile dönüyor).
+    /// Bootstrap bekleyen kutu (<c>Enrolled</c>) heartbeat gönderebilmeli. Uç nokta kimliği
+    /// <c>Active</c> seviyesiyle doğrulasaydı istek reddedilir, aktarım ilerlemesi buluta akmaz ve
+    /// kutu aktivasyonu öğrenemezdi (aktivasyon heartbeat CEVABINDAKİ <c>Status</c> ile döner).
     ///
     /// <para>
-    /// Aynı soruyu soran domain testi (<c>Heartbeat_Should_Be_Accepted_While_Bootstrapping</c>)
-    /// yeşildi ve yeşil kalmaya devam ediyordu: manager'ı doğrudan çağırdığı için uç noktadaki
-    /// kimlik kapısını hiç geçmiyor. Bu yüzden test <b>uygulama katmanında</b>.
+    /// Test <b>uygulama katmanındadır</b>: domain testi
+    /// (<c>Heartbeat_Should_Be_Accepted_While_Bootstrapping</c>) manager'ı doğrudan çağırdığı için
+    /// uç noktadaki kimlik kapısını hiç geçmez.
     /// </para>
     /// </summary>
     [Fact]
     public async Task Heartbeat_Should_Be_Accepted_While_Box_Is_Awaiting_Bootstrap()
     {
-        await _settingManager.SetForCurrentTenantAsync(
-            DevicesSettings.RequireBootstrapBeforeActivation, "true");
-
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await CreateBoxAsync();
@@ -310,9 +302,9 @@ public class BranchBoxAppService_Tests : DevicesIntegrationTestBase
                 BoxId = box.Id,
                 EnrollmentToken = token.Secret
             });
+            await BranchBoxTestActivation.ActivateAsync(ServiceProvider, box.Id);
 
-            // bkz. REST-321 - enrollment kutuyu doğrudan Active yaptığı için (bayrak kapalı)
-            // normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
+            // Aktif kutunun normal iptali reddedilir; aktif kutunun yolu acil iptaldir.
             await _hostAppService.EmergencyRevokeAsync(box.Id, new RevokeBranchBoxDto { Reason = "kutu çalındı" });
 
             var result = await _appService.HeartbeatAsync(new BranchBoxHeartbeatDto

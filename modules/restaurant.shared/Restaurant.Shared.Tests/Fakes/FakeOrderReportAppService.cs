@@ -8,14 +8,11 @@ using Volo.Abp.Application.Dtos;
 namespace Restaurant.Shared.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-215 sonrası refactor - IOrderAppService'ten ayrışan IOrderReportAppService'in test
-    /// double'ı (FakeOrderAppService İLE AYNI desen/gerekçe). Yalnızca SalesReportAppService/
-    /// KitchenPerformanceAppService/DayEndReportGenerator'ın FİİLEN çağırdığı üyeler anlamlıdır.
-    /// bkz. REST-263 - o üç tüketici artık [Authorize] OLMAYAN IOrderReportQueryService'e enjekte
-    /// ediliyor (permission-coupling regresyonu, bkz. IOrderReportQueryService sınıf üstü açıklaması);
-    /// bu sahte sınıf İKİ arayüzü de (imzalar birebir aynı) TEK bir implementasyonla karşılar, böylece
-    /// testler AYNI singleton örnek üzerinden hem eski hem yeni arayüz referanslarını görür
-    /// (bkz. SharedTestsModule.ConfigureFakeOrderReportAppService).
+    /// IOrderReportAppService'in test double'ı (FakeOrderAppService ile aynı desen). Yalnız
+    /// SalesReportAppService/KitchenPerformanceAppService/DayEndReportGenerator'ın FİİLEN çağırdığı
+    /// üyeler anlamlıdır. O üç tüketici [Authorize] OLMAYAN IOrderReportQueryService'e bağlıdır (bkz.
+    /// o arayüzün açıklaması); bu sınıf iki arayüzü de TEK implementasyonla karşılar, testler aynı
+    /// singleton örneği görür (bkz. SharedTestsModule.ConfigureFakeOrderReportAppService).
     /// </summary>
     public class FakeOrderReportAppService : IOrderReportAppService, IOrderReportQueryService
     {
@@ -24,20 +21,20 @@ namespace Restaurant.Shared.Tests.Fakes
         private readonly Dictionary<(Guid OrganizationUnitId, DateTime From, DateTime To), HourlyDensityFactsDto> _densityFactsByRange = new();
         private readonly Dictionary<(Guid OrganizationUnitId, DateTime From, DateTime To), KitchenPerformanceFactsDto> _kitchenPerformanceFactsByRange = new();
 
-        /// <summary>bkz. REST-219 - test double, tarih aralığını YOK SAYAR; şube başına TEK bir sabit özet döner.</summary>
+        /// <summary>Test double, tarih aralığını YOK SAYAR; şube başına TEK bir sabit özet döner.</summary>
         public void SetBusinessDaySalesSummary(Guid organizationUnitId, BusinessDaySalesSummaryDto summary)
         {
             _salesSummariesByOu[organizationUnitId] = summary;
         }
 
-        /// <summary>bkz. REST-222 - SetBusinessDaySalesSummary İLE AYNI desen, tarih aralığını YOK SAYAR.</summary>
+        /// <summary>SetBusinessDaySalesSummary İLE AYNI desen, tarih aralığını YOK SAYAR.</summary>
         public void SetBusinessDayLineSales(Guid organizationUnitId, BusinessDayLineSalesDto lineSales)
         {
             _lineSalesByOu[organizationUnitId] = lineSales;
         }
 
         /// <summary>
-        /// bkz. REST-224 - diğer test double setter'larının AKSİNE tarih aralığını YOK SAYMAZ, TAM
+        /// Diğer test double setter'larının AKSİNE tarih aralığını YOK SAYMAZ, TAM
         /// eşleşme arar: SalesReportAppService.GetHourlyDensityReportAsync AYNI OU için "mevcut
         /// dönem" ve "önceki dönem" olmak üzere GetHourlyDensityFactsAsync'i İKİ FARKLI aralıkla
         /// çağırır - testin ikisini de AYRI AYRI kontrol edebilmesi gerekir.
@@ -47,7 +44,7 @@ namespace Restaurant.Shared.Tests.Fakes
             _densityFactsByRange[(organizationUnitId, fromDateTime, toDateTime)] = facts;
         }
 
-        /// <summary>bkz. REST-229 - SetHourlyDensityFacts İLE AYNI desen, TAM aralık eşleşmesi arar.</summary>
+        /// <summary>SetHourlyDensityFacts İLE AYNI desen, TAM aralık eşleşmesi arar.</summary>
         public void SetKitchenPerformanceFacts(Guid organizationUnitId, DateTime fromDateTime, DateTime toDateTime, KitchenPerformanceFactsDto facts)
         {
             _kitchenPerformanceFactsByRange[(organizationUnitId, fromDateTime, toDateTime)] = facts;

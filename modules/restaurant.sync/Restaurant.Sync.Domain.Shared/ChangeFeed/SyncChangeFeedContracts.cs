@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Restaurant.Sync.ChangeFeed;
 
@@ -18,11 +19,20 @@ public enum SyncChangeFeedOperation
 }
 
 /// <summary>
-/// Feed satırında CLR tip adı taşınmaz. Bu kapalı liste hem payload güvenliğini hem de eski
-/// kutuların yeni bir projection türünü açıkça reddetmesini sağlar.
+/// Feed satırında CLR tip adı taşınmaz. Bu kapalı liste payload güvenliğini sağlar; kutu listede
+/// olmayan (daha yeni buluttan gelen) bir türü reddetmez, atlar ve sayar (<see cref="IsKnown"/>).
 /// </summary>
 public static class SyncChangeFeedProjectionKinds
 {
+    private static readonly System.Collections.Generic.HashSet<string> Known = typeof(SyncChangeFeedProjectionKinds)
+        .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+        .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+        .Select(field => (string)field.GetRawConstantValue()!)
+        .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>Kutunun bu sürümünün tanıdığı bir projection türü mü.</summary>
+    public static bool IsKnown(string? kind) => kind != null && Known.Contains(kind);
+
     public const string Baseline = "baseline";
     public const string Category = "category";
     public const string Department = "department";

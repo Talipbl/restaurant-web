@@ -61,7 +61,7 @@ namespace Restaurant.Products.Dtos
         /// </summary>
         public List<Guid> OrganizationUnitIds { get; set; } = new();
 
-        /// <summary>bkz. REST-181 - kategori varsayılanını geçersiz kılar. Boşsa ProductCategory.TaxRate, o da boşsa ProductSettings.DefaultTaxRatePercentage kullanılır.</summary>
+        /// <summary>Kategori varsayılanını geçersiz kılar. Boşsa ProductCategory.TaxRate, o da boşsa ProductSettings.DefaultTaxRatePercentage kullanılır.</summary>
         [Range(0, 100)]
         public decimal? TaxRate { get; set; }
     }

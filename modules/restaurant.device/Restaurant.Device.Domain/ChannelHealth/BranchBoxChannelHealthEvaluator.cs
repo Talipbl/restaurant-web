@@ -5,19 +5,17 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - kanal durumunun TEK tanımı.
+    /// Kanal durumunun TEK tanımı.
     ///
     /// <para>
-    /// Öncelik: <c>Unknown → Blocked → Failed → Stale → CatchingUp → Healthy</c>. İlk tutan
-    /// kural kazanır. Kuralları tek yerde tutmanın sebebi: host ve kiracı ekranı, liste ve
-    /// ayrıntı aynı kanalı farklı renkte göstermemeli.
+    /// Öncelik: <c>Unknown → Blocked → Failed → Stale → CatchingUp → Healthy</c>; ilk tutan kural
+    /// kazanır. Kurallar tek yerdedir ki host ve kiracı ekranı aynı kanalı aynı renkte göstersin.
     /// </para>
     ///
     /// <para>
-    /// <b>Saat:</b> bayatlık iki ölçüye bakar — bulutun raporu ALDIĞI an (bulut saati) ve
-    /// kutunun bildirdiği yaş (kutunun iki okumasının farkı, yani kutu saatinin sapmasından
-    /// bağımsız). Kutunun mutlak zaman damgaları gösterilir ama tek başına alarm üretmez:
-    /// saati ileri kaymış bir kutu her kanalı "bayat" göstermemeli.
+    /// <b>Saat:</b> bayatlık bulutun raporu ALDIĞI ana (bulut saati) ve kutunun bildirdiği yaşa
+    /// (kutu saatinin sapmasından bağımsız) bakar. Kutunun mutlak zaman damgaları gösterilir ama tek
+    /// başına alarm üretmez: saati kaymış kutu her kanalı "bayat" göstermemeli.
     /// </para>
     ///
     /// <para>

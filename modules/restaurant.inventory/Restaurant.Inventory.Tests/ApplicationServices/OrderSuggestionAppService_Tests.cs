@@ -198,8 +198,9 @@ public class OrderSuggestionAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Şeker", "ING-OS-SUGAR");
             await CreatePriceAsync(supplierId, definition.Id, unitPrice: 10);
 
-            // Tüketim SIFIR olsa dahi (dailyRate=0), TargetStockLevel tanımlıysa yalnızca
-            // hedef-mevcut farkı kullanılmalı - REST-162'nin tüketim formülü devre dışı kalmalı.
+            // Hedef stok tanımlıysa öneri yalnız "hedef − mevcut" olur; tüketime dayalı formül
+            // (günlük tüketim × (tedarik + emniyet günü) + yeniden sipariş noktası − mevcut) tüketim
+            // sıfır olsa da kullanılmaz.
             var ingredient = await CreateIngredientAsync(
                 definition, currentStock: 20, reorderPoint: 10, targetStockLevel: 100, leadTimeDays: 5);
 

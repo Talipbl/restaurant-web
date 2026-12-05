@@ -70,8 +70,9 @@ public sealed class BranchBoxCloudAgent
                 identity.Credential,
                 cancellationToken);
             var heartbeatStartedAt = _timeProvider.GetTimestamp();
-            // bkz. REST-330 - v2: düz alanlar geçiş süresince AYRICA gönderilir (eski bulut
-            // yalnız onları okur). Gövde bulutun sert sınırına kutu tarafında sığdırılır.
+            // Sözleşme sürümü 2: kanal raporlarının yanında düz alanlar da gönderilir, çünkü kanal
+            // raporunu okumayan bulut (sözleşme sürümü 1) yalnız onları okur. Gövde bulutun sert
+            // sınırına kutu tarafında sığdırılır.
             var result = await _client.HeartbeatAsync(BranchBoxHeartbeatPayloadGuard.Fit(new BranchBoxHeartbeatDto
             {
                 ProtocolVersion = BranchBoxChannelHealthConsts.HeartbeatProtocolVersion,
@@ -101,6 +102,8 @@ public sealed class BranchBoxCloudAgent
                 ClockLastBackwardJumpAt = telemetry.ClockLastBackwardJumpAt,
                 TerminalClockWarningCount = telemetry.TerminalClockWarningCount,
                 Bootstrap = telemetry.Bootstrap,
+                LanAddresses = telemetry.LanAddresses?.ToList(),
+                LanPort = telemetry.LanPort,
                 LastErrorSummary = telemetry.LastErrorSummary
             }), cancellationToken);
             var roundTrip = _timeProvider.GetElapsedTime(heartbeatStartedAt, _timeProvider.GetTimestamp());
@@ -143,7 +146,7 @@ public sealed class BranchBoxCloudAgent
     }
 
     /// <summary>
-    /// bkz. REST-319 - aktivasyon bulutta yapılır, kutu onu heartbeat'ten öğrenir ve kalıcı
+    /// Aktivasyon bulutta yapılır, kutu onu heartbeat'ten öğrenir ve kalıcı
     /// kimlik dosyasına yazar.
     ///
     /// <para>

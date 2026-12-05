@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-331 - rollout kuralları gerçek veritabanıyla: halka halka hedefleme, kapsam,
+/// Rollout kuralları gerçek veritabanıyla: halka halka hedefleme, kapsam,
 /// doğrudan atamanın önceliği, eşikte otomatik durdurma ve geri çekme.
 /// </summary>
 public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
@@ -65,7 +65,7 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
                                      x.BranchBoxId == alreadyCurrent || x.BranchBoxId == pending);
     }
 
-    /// <summary>Halka açılışı idempotent: zaten hedeflenmiş kutunun sırası artmaz (kabul kriteri 9).</summary>
+    /// <summary>Halka açılışı idempotent: zaten hedeflenmiş kutunun sırası artmaz.</summary>
     [Fact]
     public async Task Advance_Should_Add_Next_Ring_Without_Redelivering_To_Assigned_Boxes()
     {
@@ -243,8 +243,8 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
      * ======================================== */
 
     /// <summary>
-    /// Kabul kriteri 8: yazılım kanalı yeteneği olmayan (REST-331 öncesi) kutuya plan hedef
-    /// yazmaz, doğrudan atama güvenli bir hatayla reddedilir — yazılan hedef hiç uygulanmazdı.
+    /// Yazılım kanalı yeteneği olmayan eski kutuya plan hedef yazmaz, doğrudan atama güvenli bir
+    /// hatayla reddedilir — yazılan hedef hiç uygulanmazdı.
     /// </summary>
     [Fact]
     public async Task Box_Without_Update_Capability_Should_Be_Skipped_And_Rejected()
@@ -406,6 +406,7 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
         if (enroll)
         {
             box.CompleteEnrollment("HASH", DateTime.UtcNow);
+            BranchBoxTestActivation.Activate(box, DateTime.UtcNow);
             box.RecordHeartbeat(DateTime.UtcNow, version, null, 0, 0, null, null, null, null, null, false, 0);
         }
 
@@ -415,8 +416,8 @@ public class BranchBoxRolloutManager_Tests : DevicesIntegrationTestBase
             {
                 await _boxRepository.InsertAsync(box, autoSave: true);
 
-                // bkz. REST-331 Faz 5 - kutunun yazılım kanalı yeteneği REST-330 projeksiyonundan
-                // okunur; REST-331 öncesi kutu bu satırı hiç üretmez.
+                // Kutunun yazılım kanalı yeteneği kanal sağlığı projeksiyonundan okunur; yazılım
+                // kanalı olmayan eski kutu bu satırı hiç üretmez.
                 if (canSelfUpdate)
                 {
                     var health = new BranchBoxChannelHealth(Guid.NewGuid(), tenantId, box.OrganizationUnitId, box.Id,

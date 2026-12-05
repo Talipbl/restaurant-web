@@ -3,12 +3,12 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - paketi üreten bulutun veritabanı şema sürümü.
+/// Paketi üreten bulutun veritabanı şema sürümü.
 ///
 /// <para>
 /// Kutu ile bulut <b>tek fiziksel şema ve tek migration seti</b> kullanır (bkz. ADR.md); paket
 /// bu yüzden şema sürümünü taşır ve kutu kendi sürümüyle karşılaştırır. Uyuşmuyorsa import
-/// <b>başlamadan</b> reddedilir ve yerel veri değişmez (kabul kriteri 8).
+/// <b>başlamadan</b> reddedilir ve yerel veri değişmez.
 /// </para>
 ///
 /// <para>

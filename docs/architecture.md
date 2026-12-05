@@ -30,7 +30,7 @@ React arayüzü ayrı depodadır (`restaurant-web-ui`); arayüz işleri FED proj
 | `modules/restaurant.inventory` | Stok ve satınalma | Hammadde, stok hareketi, mal kabul, sayım, transfer, üretim, tedarikçi iadesi (yazma otoritesi: `INVENTORY-AUTHORITY.md`) |
 | `modules/restaurant.order` | Satış | Sipariş/adisyon, sipariş satırı, ödeme, masa, sipariş sahipliği |
 | `modules/restaurant.device` | Şube kutusu ve donanım kaydı | `BranchBox`, donanım terminali, cihaz, cihaz komut kuyruğu, sürüm dağıtımı, LAN sertifikası, kanal sağlığı |
-| `modules/restaurant.sync` | Şube–bulut senkronu (modüller üstü) | Kanallar (katalog, kimlik, yapılandırma, tanım), outbox/replay, başlangıç paketi |
+| `modules/restaurant.sync` | Şube–bulut senkronu (modüller üstü) | Kanallar (katalog, kimlik, yapılandırma, tanım), olay outbox'ı ve yansıtma, başlangıç paketi |
 | `persistence/Restaurant.Persistence` | Tek fiziksel şema | `WebDbContext` ve tek migration seti (iki host da bunu kullanır) |
 | `apps/Restaurant.Web` | Bulut host'u | İstek hattı, design-time factory, `--migrate-database` akışı |
 | `apps/Restaurant.BranchBox*` | Kutu host'u ve yardımcıları | Kutu istek hattı, Bootstrapper, Updater, UpdateAgent |
@@ -39,8 +39,8 @@ Her modül klasik dikey dilimdir (`Domain.Shared / Domain / Application.Contract
 EntityFrameworkCore / HttpApi`) ve kendi `*.Tests` projesini taşır. Kutuya açılan HTTP yüzeyi ayrı
 `*.BranchBox.HttpApi` projelerindedir.
 
-Ayrıntılı kaynaklar: şube kutusunun bütün hikâyesi `KUTU-REHBERI.md`; senkron kanalları
-`modules/restaurant.sync/*.md`; kurulum ve dağıtım `README.md` ile `etc/branchbox/*.md`.
+Ayrıntılı kaynaklar: senkron kanalları `modules/restaurant.sync/*.md`; kurulum ve dağıtım
+`README.md` ile `etc/branchbox/*.md`.
 
 ## Communication rules
 
@@ -62,7 +62,7 @@ Ayrıntılı kaynaklar: şube kutusunun bütün hikâyesi `KUTU-REHBERI.md`; sen
   referanslar. Zorlayan test: `BranchBoxRouteContract_Tests` (kutunun fiilî route tablosu).
 - Host yürütme uçları yalnız `api/host/...` öneki altındadır; kutunun beyaz listesine girmez.
 - Sınıflandırılmamış entity başlangıç paketine giremez (`BootstrapSectionRegistry`, default-deny);
-  sınıflandırılmamış event handler replay'de host'u açtırmaz (`SyncReplayRegistry` / `ReplayBehavior`).
+  sınıflandırılmamış event handler host'u açtırmaz (`ReplayBehavior`).
 - Conventional auto-routing kapalıdır: AppService yazmak endpoint üretmez; controller
   `*.HttpApi/Controllers` altında elle yazılır.
 

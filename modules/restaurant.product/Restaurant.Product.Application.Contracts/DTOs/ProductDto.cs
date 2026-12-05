@@ -25,7 +25,7 @@ namespace Restaurant.Products.Dtos
         public string Currency { get; set; }
 
         /// <summary>
-        /// Maliyet artık şubeye özel (bkz. ProductOrganizationUnit); bu alan her zaman ilgili
+        /// Maliyet şubeye özeldir (bkz. ProductOrganizationUnit); bu alan her zaman ilgili
         /// çağrının şube bağlamına (ambient current OU veya açıkça verilen organizationUnitId)
         /// göre doldurulur - tek bir "tenant geneli" maliyet yoktur.
         /// </summary>

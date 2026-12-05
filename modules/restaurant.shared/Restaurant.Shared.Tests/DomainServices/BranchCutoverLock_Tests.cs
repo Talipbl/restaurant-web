@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-319 - şube kutu geçişi (cutover) kilidi.
+/// Şube kutu geçişi (cutover) kilidi.
 ///
 /// <para>
 /// Kilidin derdi tek cümle: <b>paket hazırlanırken şubeye hiçbir şey yazılmamalı.</b> Baseline

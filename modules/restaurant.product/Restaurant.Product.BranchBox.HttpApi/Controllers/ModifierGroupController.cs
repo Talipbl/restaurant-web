@@ -12,7 +12,7 @@ namespace Restaurant.Products.Controllers
     /// <summary>
     /// Modifiye gruplarının POS yüzeyi (yalnız okuma). Grup, seçenek ve şube bazlı ek ücret
     /// yönetimi <c>ModifierGroupAdminController</c>'dadır ve yalnız bulut host'unda
-    /// yayınlanır (bkz. REST-325).
+    /// yayınlanır.
     ///
     /// <para>
     /// Şube bazlı seçenek ayarı (<c>ModifierOptionOrganizationUnit</c>) satış tutarını doğrudan

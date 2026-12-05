@@ -12,7 +12,7 @@ using Volo.Abp.Settings;
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - kanal sağlığı projeksiyonunun yazma ve değerlendirme kuralları.
+    /// Kanal sağlığı projeksiyonunun yazma ve değerlendirme kuralları.
     ///
     /// <para>
     /// <b>Yazma</b> heartbeat'le aynı iş biriminde yapılır ve idempotenttir: aynı rapor iki kez
@@ -99,7 +99,7 @@ namespace Restaurant.Devices.ChannelHealth
         /// değişmediyse yazmaz: kutu her turda sorar, her turda satır güncellemek gereksiz yazma olurdu.
         /// </summary>
         /// <remarks>
-        /// bkz. REST-331 - <paramref name="version"/> <c>null</c> ise hedef TEMİZLENİR: yazılım
+        /// <paramref name="version"/> <c>Null</c> ise hedef TEMİZLENİR: yazılım
         /// kanalında hedef geri çekilebilir ve eski hedef kalırsa kutu sonsuza dek "yetişiyor"
         /// görünürdü. Ayna kanallar (yapılandırma, tanım) her zaman dolu özet gönderir.
         /// </remarks>
@@ -192,14 +192,6 @@ namespace Restaurant.Devices.ChannelHealth
             }
 
             return result;
-        }
-
-        public virtual async Task<bool> IsEnabledAsync(Guid? tenantId)
-        {
-            using (CurrentTenant.Change(tenantId))
-            {
-                return await _settingProvider.IsTrueAsync(DevicesSettings.ChannelHealthEnabled);
-            }
         }
 
         private async Task ApplyAsync(BranchBox box, IReadOnlyList<BranchBoxChannelReport> reports, DateTime now)

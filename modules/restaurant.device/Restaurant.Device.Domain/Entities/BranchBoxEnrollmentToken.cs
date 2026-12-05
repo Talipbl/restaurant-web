@@ -6,7 +6,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-281 - kutunun ilk provizyonunda kullanılan **tek kullanımlık** enrollment token'ı.
+    /// Kutunun ilk provizyonunda kullanılan **tek kullanımlık** enrollment token'ı.
     ///
     /// Token'ın kendisi saklanmaz, yalnızca hash'i (<see cref="TokenHash"/>). Düz metin yalnızca
     /// üretildiği anda bir kez gösterilir; veritabanını okuyabilen birinin sahadaki bir kutuyu
@@ -43,6 +43,18 @@ namespace Restaurant.Devices.Entities
         }
 
         public bool IsUsable(DateTime now) => UsedAt == null && ExpiresAt > now;
+
+        /// <summary>
+        /// Token'ı hemen geçersiz kılar: bitiş zamanı "şimdi" olur, enrollment "süresi dolmuş"
+        /// hatası alır. Süresi zaten geçmiş token'a dokunulmaz.
+        /// </summary>
+        public void Expire(DateTime now)
+        {
+            if (ExpiresAt > now)
+            {
+                ExpiresAt = now;
+            }
+        }
 
         public void MarkUsed(DateTime now)
         {

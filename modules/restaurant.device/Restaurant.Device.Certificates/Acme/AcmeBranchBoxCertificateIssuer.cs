@@ -9,7 +9,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Devices.Certificates.Acme
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutu sertifikasını ACME (DNS-01) ile alır. Hata sınıflandırması
+    /// Kutu sertifikasını ACME (DNS-01) ile alır. Hata sınıflandırması
     /// talebin kaderini belirler: otoritenin adı ya da CSR'ı reddetmesi KALICIDIR (aynı CSR ile
     /// tekrar denemek hız sınırını boşa yer); ağ, DNS yayılımı ve hız sınırı GEÇİCİDİR.
     /// </summary>

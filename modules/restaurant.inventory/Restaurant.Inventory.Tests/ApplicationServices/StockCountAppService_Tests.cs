@@ -75,7 +75,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     #region Helpers
 
     /// <summary>
-    /// bkz. REST-208 - CreateAsync artık yalnızca Taslak üretir; testlerin çoğu Counting'e ihtiyaç
+    /// CreateAsync yalnızca Taslak üretir; testlerin çoğu Counting'e ihtiyaç
     /// duyduğundan (SetLineActualQuantityAsync/ApproveAsync yalnızca Counting'de çalışır) bu helper
     /// Create+Start'ı art arda çağırır. StartAsync tam sayımda BranchOperationStateManager.
     /// FreezeAsync'i CurrentUser.GetId() ile çağırdığından (bkz. StockCountAppService.StartAsync),
@@ -231,7 +231,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-259/REST-260 - Order feature kapalıysa "açık adisyon" kavramı yok;
+    /// <summary>Order feature kapalıysa "açık adisyon" kavramı yok;
     /// yukarıdaki Should_Throw testiyle AYNI kurulum, tek fark feature'ın kapalı olması.</summary>
     [Fact]
     public async Task Should_Not_Throw_When_Order_Feature_Disabled_Even_With_Open_Orders()
@@ -298,8 +298,8 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-208 (2) - kritik regresyon: Taslak'tan (hiç Start edilmemiş) iptal edilen tam sayım
-    /// hiçbir zaman dondurulmamıştır. CancelAsync körlemesine Unfreeze çağırırsa
+    /// Taslak'tan (hiç Start edilmemiş) iptal edilen tam sayım hiçbir zaman dondurulmamıştır.
+    /// CancelAsync körlemesine Unfreeze çağırırsa
     /// BranchOperationState satırı olmadığından EntityNotFoundException fırlardı.
     /// </summary>
     [Fact]
@@ -516,7 +516,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
             // Dondurmadan SONRA maliyet değişiyor (ör. araya giren bir alış) - fark tutarı yine de
-            // dondurulmuş (10) maliyetle hesaplanmalı, yeni (15) maliyetle DEĞİL (bkz. REST-166).
+            // dondurulmuş (10) maliyetle hesaplanmalı, yeni (15) maliyetle DEĞİL.
             var reloadedIngredient = await _ingredientRepository.GetAsync(ingredient.Id);
             reloadedIngredient.SetUnitCost(15, reloadedIngredient.Currency);
             await _ingredientRepository.UpdateAsync(reloadedIngredient, autoSave: true);
@@ -542,10 +542,10 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Dana Eti", "ING-SC-BEEF");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 100, unitCost: 200);
 
-            // bkz. REST-209 - kısmi sayım kasıtlı: tam sayım donmuş olurdu ve aşağıdaki "onaya kadar
+            // Kısmi sayım kasıtlı: tam sayım donmuş olurdu ve aşağıdaki "onaya kadar
             // satışla stok düşüyor" adımı guard tarafından reddedilirdi (donmuş şubede hiçbir stok
             // hareketi yazılamaz). Bu test Approve'un delta mantığını doğruluyor, dondurmayı DEĞİL -
-            // o senaryo StockCountAppService_Tests'teki REST-209 bölümünde ayrıca test ediliyor.
+            // o senaryo bu dosyadaki dondurma testlerinde ayrıca sınanıyor.
             var stockCount = await CreateAndStartAsync(new CreateStockCountDto
             {
                 IsFullCount = false,
@@ -583,7 +583,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var definition = await CreateDefinitionAsync("Somon", "ING-SC-SALMON");
             var ingredient = await CreateIngredientAsync(definition, currentStock: 5, unitCost: 50);
 
-            // bkz. REST-209 - kısmi sayım kasıtlı, bkz. Should_Apply_Delta_Not_Absolute_Assignment_On_Approve'daki gerekçe.
+            // Kısmi sayım kasıtlı, bkz. Should_Apply_Delta_Not_Absolute_Assignment_On_Approve'daki gerekçe.
             var stockCount = await CreateAndStartAsync(new CreateStockCountDto
             {
                 IsFullCount = false,
@@ -597,7 +597,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             var inventoryManager = GetRequiredService<InventoryManager>();
             await inventoryManager.ConsumeStockAsync(ingredient.Id, 3, "kg", StockTransactionType.Sale);
 
-            // AllowNegativeStock KAPALIYKEN bile onay başarılı olmalı (bkz. REST-167 (3))
+            // AllowNegativeStock KAPALIYKEN bile onay başarılı olmalı (sayım onayı otoritedir)
             using (SetCurrentUser(Guid.NewGuid()))
             {
                 await _stockCountAppService.ApproveAsync(stockCount.Id);
@@ -650,7 +650,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
 
             var stockCount = await CreateAndStartAsync(new CreateStockCountDto { IsFullCount = true });
 
-            // Fazla bulundu (25 > 20 teorik) - REST-167 (4): maliyet YİNE DE güncellenmemeli
+            // Fazla bulundu (25 > 20 teorik) - maliyet YİNE DE güncellenmemeli
             await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(25));
             using (SetCurrentUser(Guid.NewGuid()))
             {
@@ -770,7 +770,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>Sayılmamış (ActualQuantity=null) bir satır damgalanmaz - TheoreticalQuantity T0'da kalır ve Approve'a hiç girmez (mevcut kural, REST-212 ile bozulmamalı).</summary>
+    /// <summary>Sayılmamış (ActualQuantity=null) bir satır damgalanmaz - TheoreticalQuantity T0'da kalır ve Approve'a hiç girmez.</summary>
     [Fact]
     public async Task Should_Not_Stamp_Uncounted_Line_And_Should_Not_Affect_Approve()
     {
@@ -836,7 +836,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-212 - bir satır SAYILDIKTAN SONRA (kendi CountedAt'inden sonra) oluşan bir hareket
+    /// Bir satır SAYILDIKTAN SONRA (kendi CountedAt'inden sonra) oluşan bir hareket
     /// hâlâ uyarı göstermeli - bu, sayım sonucunun artık yansıtmadığı GERÇEK bir sonradan-değişim.
     /// </summary>
     [Fact]
@@ -865,9 +865,8 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-212 - T0→Tc arasında (sayımdan ÖNCE) oluşan ve REST-212'nin restamp'iyle zaten
-    /// doğru şekilde absorbe edilen bir hareket, sayılmış bir satırda ARTIK yanlış alarm üretmemeli
-    /// (referans artık kendi CountedAt'i, oturumun T0'ı DEĞİL).
+    /// T0→Tc arasında (sayımdan ÖNCE) oluşan ve satır damgalamasıyla zaten absorbe edilen bir hareket,
+    /// sayılmış satırda yanlış alarm üretmemeli (referans satırın kendi CountedAt'idir, oturumun T0'ı DEĞİL).
     /// </summary>
     [Fact]
     public async Task Should_Not_Flag_Counted_Line_For_Activity_That_Happened_Before_Its_Own_CountedAt()
@@ -884,7 +883,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
             });
 
             var inventoryManager = GetRequiredService<InventoryManager>();
-            // T0 -> Tc arası (sayımdan ÖNCE) bir hareket - REST-212 restamp'iyle zaten absorbe edilir.
+            // T0 -> Tc arası (sayımdan ÖNCE) bir hareket - satır damgalamasıyla zaten absorbe edilir.
             await inventoryManager.ConsumeStockAsync(ingredient.Id, 2, "kg", StockTransactionType.Sale);
 
             var updated = await _stockCountAppService.SetLineActualQuantityAsync(stockCount.Id, ingredient.Id, ActualQuantity(8));
@@ -920,7 +919,7 @@ public class StockCountAppService_Tests : InventoryIntegrationTestBase
     #region REST-211 - Stok Görünürlük Kısıtı
 
     /// <summary>
-    /// bkz. REST-211 kritik bulgu: TheoreticalQuantity gizlense bile Difference alanları açık
+    /// TheoreticalQuantity gizlense bile Difference alanları açık
     /// kalırsa sayan kişi kendi girdiği ActualQuantity'den Theoretical = Actual - Difference ile
     /// geri hesaplayabilir - bu yüzden üçü birden (Theoretical/DifferenceQuantity/DifferenceAmount)
     /// ve toplam (TotalDifferenceAmount) maskelenmeli.

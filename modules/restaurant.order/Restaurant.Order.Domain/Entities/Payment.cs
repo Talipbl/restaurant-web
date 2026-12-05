@@ -6,23 +6,14 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Order.Entities
 {
     /// <summary>
-    /// bkz. REST-217 - Order aggregate'inin ÇOCUĞU olarak kalır (bağımsız aggregate root DEĞİL -
-    /// aksi halde Order.AddPayment'taki fazla ödeme kontrolü, iki eşzamanlı yazarın kendi
-    /// aggregate'inde geçerli görünüp toplamda TotalAmount'ı aşmasına açık kalırdı; bkz. REST-217
-    /// açıklaması "Neden aggregate ROOT olmuyor"). AMA artık [Owned] DEĞİL - kendi Guid PK'sı ve
-    /// kendi tablosu olan normal bir entity: kasa oturumu/gün sonu/bahşiş raporlarının (REST-219/
-    /// 220/227) ihtiyaç duyduğu Payment-düzeyinde gruplama (oturum, kasiyer, ödeme tipi, saat)
-    /// owned tipte bağımsız DbSet olmadığı için ancak Order'ları belleğe çekerek yapılabiliyordu.
+    /// Order aggregate'inin ÇOCUĞUDUR, kök değil: kök olsaydı iki eşzamanlı yazar Order.AddPayment'taki
+    /// fazla ödeme kontrolünü aşabilirdi. Owned değil, kendi tablosu olan bir entity'dir, çünkü kasa
+    /// oturumu, gün sonu ve bahşiş raporları Payment düzeyinde gruplar.
     ///
-    /// Yazma/okuma ayrımı BİLEREK derleme zamanı garantisi: constructor internal KALDI - Order,
-    /// Application katmanından AYRI bir assembly'de olduğundan `new Payment(...)` Application'dan
-    /// derlenmez, TEK yazma yolu Order.AddPayment'tır. Repository ise yalnızca
-    /// IReadOnlyRepository&lt;Payment, Guid&gt; olarak sunulur (bkz. OrderEntityFrameworkCoreModule -
-    /// IOrderDbContext'te BİLİNÇLİ olarak DbSet&lt;Payment&gt; YOK, aksi halde ABP'nin
-    /// AddDefaultRepositories(includeAllEntities:true) konvansiyonu yazılabilir
-    /// IRepository&lt;Payment, Guid&gt;'i de otomatik kaydederdi); Order.Payments navigasyonu okuma
-    /// için yeterli, doğrudan sorgu gereken raporlar (kasa oturumu bazlı toplamlar) bu salt-okunur
-    /// repository'yi kullanır.
+    /// Tek yazma yolu Order.AddPayment'tır: constructor internal'dır ve Application'dan derlenmez.
+    /// Repository yalnız IReadOnlyRepository&lt;Payment, Guid&gt; olarak sunulur; IOrderDbContext'te
+    /// DbSet&lt;Payment&gt; bilinçli olarak yoktur, yoksa ABP yazılabilir repository'yi de kaydederdi
+    /// (bkz. OrderEntityFrameworkCoreModule).
     /// </summary>
     public class Payment : Entity<Guid>, IMultiTenant
     {
@@ -36,14 +27,14 @@ namespace Restaurant.Order.Entities
 
         /// <summary>
         /// Bahşiş - sipariş tutarına (TotalAmount) DAHİL DEĞİL, fazla ödeme kontrolünü
-        /// (Order.AddPayment - Amount TotalAmount'ı aşamaz) bozmaz. Faz 5'te ayrı raporlanır (Ö5).
+        /// (Order.AddPayment - Amount TotalAmount'ı aşamaz) bozmaz. Bahşiş raporunda ayrı raporlanır.
         /// </summary>
         public decimal Tip { get; private set; }
 
         public DateTime PaidAt { get; private set; }
 
         /// <summary>
-        /// bkz. REST-217 - ödemeyi FİİLEN ALAN kullanıcı (garson açabilir, kasiyer tahsil edebilir -
+        /// Ödemeyi FİİLEN ALAN kullanıcı (garson açabilir, kasiyer tahsil edebilir -
         /// Order.CreatorId'den TÜRETİLEMEZ). Geçmiş ödemelerde null - "bilinmiyor" anlamına gelir,
         /// sahte bir değer (ör. Order.CreatorId) ATANMAZ (bkz. ProductOrganizationUnit.Cost null
         /// semantiğiyle AYNI gerekçe).
@@ -51,7 +42,7 @@ namespace Restaurant.Order.Entities
         public Guid? ReceivedByUserId { get; private set; }
 
         /// <summary>
-        /// bkz. REST-216 - ödeme anında açık olan kasa oturumu. Yalnızca PaymentType.Cash için
+        /// Ödeme anında açık olan kasa oturumu. Yalnızca PaymentType.Cash için
         /// ZORUNLU (bkz. OrderAppService.AddPaymentAsync - ICashSessionGuard); diğer tiplerde açık
         /// bir oturum varsa POS mutabakatı için yine de damgalanır, yoksa null kalır.
         /// </summary>

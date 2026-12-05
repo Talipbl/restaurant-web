@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - kutuda yapılan giriş denemelerinin denetim izi.
+/// Kutuda yapılan giriş denemelerinin denetim izi.
 ///
 /// <para>
 /// İzin değeri başarısız denemelerde: "kim, ne zaman, hangi kullanıcı adıyla denedi" sorusunun

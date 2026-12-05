@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Restaurant.Devices.Tests.Entities;
 
-/// <summary>bkz. REST-331 - sürüm, plan ve hedef durumun entity kuralları.</summary>
+/// <summary>Sürüm, plan ve hedef durumun entity kuralları.</summary>
 public class BranchBoxRolloutEntities_Tests
 {
     private static readonly DateTime Now = new(2026, 9, 18, 12, 0, 0, DateTimeKind.Utc);
@@ -118,7 +118,7 @@ public class BranchBoxRolloutEntities_Tests
     }
 
     /* ========================================
-     * HEDEF DURUM (kabul kriteri 9)
+     * HEDEF DURUM
      * ======================================== */
 
     [Fact]

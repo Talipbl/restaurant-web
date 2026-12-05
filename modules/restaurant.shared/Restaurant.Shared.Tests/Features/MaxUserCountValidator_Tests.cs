@@ -48,8 +48,8 @@ public class MaxUserCountValidator_Tests : SharedIntegrationTestBase
                 secondResult.Succeeded.ShouldBeFalse();
                 secondResult.Errors.ShouldContain(e => e.Code == SharedErrorCodes.QuotaExceeded);
 
-                // bkz. REST-265 kabul kriteri "mevcut kayıtlar etkilenmiyor" - ilk kullanıcı reddedilen
-                // ikinci denemeden SONRA da hâlâ okunabilir olmalı.
+                // Mevcut kayıtlar etkilenmez: ilk kullanıcı reddedilen ikinci denemeden SONRA da
+                // okunabilir olmalı.
                 var stillThere = await _userRepository.FindAsync(first.Id);
                 stillThere.ShouldNotBeNull();
             }

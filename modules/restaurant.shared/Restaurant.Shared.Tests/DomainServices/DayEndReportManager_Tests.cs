@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-219 - DayEndReport'un TEK yazma yolu: bir BusinessDay'e en fazla bir rapor, değişiklik yalnızca Regenerate ile.</summary>
+/// <summary>DayEndReport'un TEK yazma yolu: bir BusinessDay'e en fazla bir rapor, değişiklik yalnızca Regenerate ile.</summary>
 public class DayEndReportManager_Tests : SharedIntegrationTestBase
 {
     private readonly DayEndReportManager _manager;
@@ -102,7 +102,7 @@ public class DayEndReportManager_Tests : SharedIntegrationTestBase
             regenerated.GeneratedByUserId.ShouldBe(firstUserId);
         });
 
-        // bkz. REST-219 kabul kriteri - kaçıncı kez yeniden hesaplandığı her zaman görünür kalır.
+        // Kaçıncı kez yeniden hesaplandığı her zaman görünür kalır.
         await WithUnitOfWorkAsync(async () =>
         {
             var regeneratedAgain = await _manager.RegenerateAsync(businessDayId, BuildData(grossRevenue: 1600m), secondUserId, regeneratedAt.AddMinutes(5));

@@ -11,7 +11,7 @@
 | Entity modeli, owned tip, index, migration, DbContext yapılandırması | EF Core, DbContext ve migration |
 | Arka plan worker'ı, iş birimi, transaction, sayaç/denetim yazımı | İş birimi, transaction ve arka plan işleri |
 | Controller, ara katman, kiracı/şube bağlamı, kutu beyaz listesi | Kiracı/şube izolasyonu ve HTTP yüzeyi |
-| Senkron kanalı, replay, outbox, başlangıç paketi, entity kopyalama | Senkron, replay ve replikasyon |
+| Senkron kanalı, olay yansıtma, outbox, başlangıç paketi, entity kopyalama | Senkron, replay ve replikasyon |
 | Fiyat/stok hesabı, guard, bypass bayrağı | Alan mantığı |
 | Sertifika, CSR, Kestrel TLS | Sertifika ve TLS |
 | Kutu çalışma zamanı, kurulum betikleri, updater | Şube kutusu: çalışma zamanı, kurulum ve betikler |
@@ -139,6 +139,14 @@
   sağlayıcıyı yeniden seç (REST-328'de böyle kırıldı).
 - **ABP DbContext'i modül assembly'sinden tarar:** DbContext'i modül olmayan bir projeye
   taşırsan konteynere kaydedilmez; `[ReplaceDbContext]` sessizce devre dışı kalır.
+- **Modele yazılan her özel annotation migration snapshot'ına girer; enum değeri snapshot'ı derlenemez yapar.**
+  `HasAnnotation("X", PaymentType.Cash)` snapshot'a `.HasAnnotation("X", PaymentType.Cash)` yazar ve
+  ad alanı eklemez (`CS0103`); `migrations add` ve `has-pending-model-changes` yeşil kalır, hata ilk
+  derlemede çıkar. `decimal` ve `Guid` değerleri derlenir, ama yine de snapshot'a bir satır girer. Çalışma
+  zamanı annotation'ı (`SetRuntimeAnnotation`) snapshot'a girmez, ama model değiştirilebilirken
+  yazılamaz: yalnız model kurulduktan sonra bir `IModelFinalizedConvention` içinde yazılır ve orada
+  hem tasarım zamanı (`AnnotatableBase`) hem çalışma zamanı (`RuntimeAnnotatableBase`) sınıfı gelir.
+  Emsal: `SyncDefaultConvention`.
 - **Türkçe collation:** SQL `UPPER('i')` → `İ`, .NET `ToUpperInvariant()` ile uyuşmaz.
   Normalizasyonu uygulamada yap; ham SQL'de literal kullan.
 
@@ -149,7 +157,7 @@
   filtresi satırı gizler ve sorgu "yok" der. Belirti yazma tarafında patlar: "aynı paket için ikinci
   koşu açılmaz" gibi bir kural sessizce çalışmaz, her tur yeni satır eklemeye çalışıp unique index'e
   çarpar; üstelik hata yolunda durumu yazan kod da aynı sebeple kaydı bulamayıp **asıl istisnayı
-  örter**. Desen: `SyncCommandMetricsProvider`, `BootstrapOrchestrator.RunOnceAsync`.
+  örter**. Desen: `BranchCommandInboxMetricsProvider`, `BootstrapOrchestrator.RunOnceAsync`.
 - **İstisna atan yolda yazılan sayaç/denetim kaydı GERİ ALINIR.** `BusinessException` isteğin iş
   birimini geri alır; `autoSave: true` ile yazılmış olsa bile başarısız deneme sayacı ve denetim
   satırı kaybolur. Yani "3 yanlış PIN'de kilitle" kuralı üretimde hiç dolmaz, denetim izi de
@@ -247,27 +255,12 @@
   yanlış çalışır: geri alınan izin ve silinen rol kopyada sonsuza dek yaşar. Bu iki küme tam
   gönderilip aynalanmak zorunda (bkz. REST-297). Bir tipe delta kurmadan önce
   `IHasModificationTime`/`ISoftDelete` gerçekten var mı diye bak — varsayma.
-- **Replay sonuç karşılaştırması KOD SÜRÜMÜ farkını görmez.** `SyncReplayRegistry.ValidateResult`
-  kutunun sonucuyla bulutun yeniden hesapladığı sonucu (`totalAmount`, satır alanları,
-  `selectedModifiers`) karşılaştırıyor; `ReplayCatalogGuard` ise yalnız **katalog verisini**
-  doğruluyor. Tutarı etkileyen bir domain düzeltmesi yapıldığında kutu ile bulut farklı sürümdeyse
-  o satış `ReplayResultMismatch` ile **kalıcı** reddedilir (`Reject(permanent: true)`) — çevrimdışı
-  satış buluta hiç giremez. Testler göstermez, iki taraf da aynı derlemeyi kullanır. Hesabı
-  değiştiren düzeltmeden önce "bu davranışı tetikleyen veri sahada var mı?" diye sor; varsa
-  `ReplayContext` ile eski davranışı koru ya da kutuları önce güncelle.
-- **`[SyncCommand]`'da "kimliği sonuçtan al" ≠ "oluşturma komutu".** Descriptor, oluşturma
-  komutuna `expectedOwnershipVersion: 0`, diğerlerine güncel sürümü yazar. Kimlik argümanı almayan
-  bir mutasyon (`CloseBusinessDay`) `AggregateIdFromResult = true` taşır ama oluşturma değildir;
-  `CreatesAggregate = false` yazılmazsa bulut `Ownership:VersionMismatch` ile **kalıcı** reddeder.
-  Belirti: gün kutuda kapanır, bulutta sonsuza dek açık kalır, sonraki gün açılışı
-  `PreviousDayNotClosed` alır. Unit test ve build yeşildir.
-- **Replay sonucundaki her zaman alanı iki tarafta AYNI kaynaktan gelmeli.** Kutu komut sonucunu
-  (`creationTime` dâhil) dondurur, bulut tick eşitliğiyle karşılaştırır. Alan "kaydın eklendiği an"
-  (ABP audit) ya da kutu saatinin ham UTC'si olursa alt kayıt üreten her komut kalıcı
-  `ResultMismatch` alır — testler göstermez, çünkü test payload'ları elle yazılır. Kaynak:
-  `ReplayContext.CurrentOperationTime` (kutuda yakalanan, bulutta `OccurredAt`);
-  `ReplayAwareAuditPropertySetter` oluşturma zamanını buna bağlar. `IBranchBoxClock.Now` **UTC**,
-  ABP `IClock` **yerel** döner; operasyon zamanı `SyncCommandInterceptor`'da IClock türüne çevrilir.
+- **Komut yolu (replay) spec 0014'te silindi.** Sonuç karşılaştırmasının sürüm farkı, `[SyncCommand]`'ın
+  oluşturma işareti ve replay sonucundaki zaman alanı tuzakları onunla kalktı: olay yolunda bulut kutunun
+  satırını iş kuralı çalıştırmadan yazar. Kalan saat tuzağı: `IBranchBoxClock.Now` **UTC**, ABP `IClock`
+  **yerel** döner; şube işleminin zamanı `BranchOperationTimeInterceptor`'da IClock türüne çevrilir ve
+  `ReplayAwareAuditPropertySetter` oluşturma zamanını buna bağlar. Çevrilmezse kutu satırları saat dilimi
+  kadar geride kalır ve iş günü tarihi kayar.
 - **`SaveChangesInterceptor`, EF bulk/ham SQL yazımlarını görmez.** REST-328 katalog/kimlik
   outbox'ı tracked entity yazımlarını aynı transaction'da yakalar; `ExecuteUpdate`,
   `ExecuteDelete` veya ham SQL ile yeni bir üretim yolu açarsan değişiklik sessizce feed dışı
@@ -298,8 +291,83 @@
   şubesine göre süzmeli (boş göndermek). SQLite test host'u FK zorlamaz; ancak gerçek SQL Server'da görünür.
 - **Katalogun iki yolu (değişiklik akışı / damgalı delta) aynı kapsamı görmeli.** Akış
   `SyncChangeOutboxCaptureInterceptor`'daki bütün alt tabloları yakalar; varsayılan delta yalnız ürün
-  ve bileşen damgasına bakıyordu, fiyat/şube satış durumu/barkod kutuya hiç gitmiyordu (fiyat farkı
-  replay'de kalıcı ret demektir). Bir alt tabloyu bir yola eklerken diğerini de güncelle.
+  ve bileşen damgasına bakıyordu, fiyat/şube satış durumu/barkod kutuya hiç gitmiyordu (kutu eski fiyatla
+  satar). Bir alt tabloyu bir yola eklerken diğerini de güncelle.
+- **İmleçsiz istenen tam snapshot, "zaten uygulandı" kısayoluna takılabilir.** Bulut imleçsiz
+  isteğe de güncel nesil ve `ToSequence = LastSequence` döner; akışta güncel bir kutuda "aynı nesil,
+  `ToSequence <= current`" kısayolu her zaman tutar. Kutu tam veriyi atlar ama yazılım sürümünü
+  kaydeder; önceki sürümün atladığı kayıtlar hiç gelmez (REST-349). Tam eşitlemeyi kutu kendisi
+  istediyse kısayolu atla. Test, isteğin imleçsiz gittiğine değil verinin yazıldığına bakmalı:
+  kutudaki veriyi aynı özet/sırada bozup tam eşitlemenin geri getirdiğini doğrula.
+- **Kutudan gelen durumu yansıtan kod domain'in yazma korumasını atlar.** Sahiplik ve fencing
+  kontrolü domain manager'larında; EF ile doğrudan yazan projektör onlardan geçmez. Kutunun gövdesi
+  sahipliği hep "bu şube" olarak taşır: güncellemede gövdeden yazılırsa merkezde devredilmiş bir
+  siparişin sahipliği geri alınır. Sahiplik alanları yalnız ilk eklemede gövdeden alınır, sahip farklıysa
+  olay bekletilir (`SyncEventProjector`).
+- **Owned satırın identity kimliği başka bir veritabanına taşınamaz; SQLite testleri bunu göstermez.**
+  SQL Server açık identity değerini reddeder; kabul ettirilse kutu ile bulut aynı sayılardan devam
+  ettiği için başka şubenin satırıyla çakışır. Satırı veritabanları arasında bulmak için satır
+  anahtarı (`IsSyncMatchKey`) gerekir. Başlangıç paketi ise kimliği bilerek korur
+  (`BootstrapIdentityInsert`); eşleme anahtarı davranışını satır yazıcısında genel yapmak paketi bozar,
+  yalnız projeksiyon açıkça ister (`BootstrapRowWriteOptions`).
+- **ABP owned çocuk değişince ana kaydın değiştirme alanlarını değişiklik algılaması sırasında basar.**
+  Bu, `SaveChanges`'ten önce, satır yazıcısı `DetectChanges` çağırdığı an olur. Denetim alanlarını
+  korumak isteyen kod, değerleri yazmadan önce koruma bağlamını açmalıdır (`SyncProjectionScope.Include`
+  yazımdan önce). Kayıt anında açılan bağlam geç kalır; test yalnız oluşturma alanına bakarsa yeşil görünür.
+- **Modül repository'leri `WebDbContext`'i değil kendi modül bağlamlarını kullanır.** `[ReplaceDbContext]`
+  yalnız arayüzü yönlendirir. Yalnız `WebDbContext`'e eklenen bir `SaveChanges` yakalayıcısı sipariş ve
+  envanter yazımlarını görmez; yakalayıcıyı bütün bağlamlara önyapılandırmayla ekleyin
+  (`AbpDbContextOptions.PreConfigure`). Aynı bağlantı dizesindeki bağlamlar iş biriminin transaction'ını
+  paylaşır.
+- **Gelen durumun kiracı/şube sınırını denetlemek var olan kaydı korumaz.** Projeksiyon şube filtresini
+  kapatıp kaydı kimliğiyle bulur. Yalnız gövde denetlenirse bir kutu, başka şubenin kaydını kendi
+  şubesini taşıyan bir gövdeyle ezip kendi şubesine taşıyabilir. Şube alanı olmayan kayıtta (ödeme) bu,
+  bağlı kaydı değiştirerek olur. Güncellemede var olan kaydın şubesi ve bağlı kayıtları da denetlenir
+  (`SyncEventProjector`). Bunu domain korumaları yapar; EF ile doğrudan yazım onları atlar.
+- **Test host'u açıkça istenen transaction'ı da kapatır.** `AddAlwaysDisableUnitOfWorkTransaction`,
+  `Begin(isTransactional: true)`'yu da transaction'sız açar ve ABP transaction'sız iş biriminde EF'in
+  kayıt başına transaction'ını da kapatır: geri alma testi boşuna geçer ya da yanlış kırılır. Geri
+  almayı sınayan test içteki `UnitOfWorkManager`'ı doğrudan çözer.
+- **ABP entity'nin kiracısını kurucuda alır.** `TenantId`'si korumalı entity'ler (`CashSession`,
+  `StockTransaction`…) kiracı bağlamı açılmadan oluşturulursa kiracısız kalır ve sonra kiracı
+  bağlamında sorgulanınca bulunmaz. Testte nesneyi bağlam içinde oluşturun.
+- **Yukarı akan aggregate'in alan adı ya da tipi değişince şema testi kırılır; dosyayı yenilemek yetmez.**
+  `SyncEventSchemaSnapshot_Tests` şekil farkını alan adıyla söyler. Eklenen alan boş olabiliyorsa ya da
+  `HasSyncDefault` ile işaretliyse anlık görüntüyü yenilemek yeter (okuma kararı eksik alanı `null` ya da
+  varsayılanla doldurur). Boş olamayan ve işaretsiz bir alan eklenirse güncellenmemiş kutuların o
+  tipteki bütün olayları bekletilir. Yeni bir owned navigasyon eski kutudan hiç gelmez ve işaret
+  alamaz; olaylar yine bekletilir: şema sürümünü artırıp boş navigasyonu ekleyen bir yükseltici yazın.
+  Adı ya da tipi değişen alan için de eski kutudan gelen olay bozulur: sürümü artırıp yükseltici yazın
+  ve yeni sürümün altın örneğini ekleyin (`modules/restaurant.sync/SYNC-EVENTS.md`).
+- **Sync test host'u kutunun olay yakalayıcısını da yükler; bir tipi olay yoluna almak bulut tarafı test
+  hazırlıklarını kırar.** Yakalayıcı, şube bağlamı olmadan yazılan yukarı akan kaydı `EventContextMissing` ile
+  reddeder. Bir tip `SyncEventTypes.Live`'a girince, o tipi bulut verisi olarak doğrudan repository ya da domain
+  manager ile yazan her test hazırlığı (geçiş ön koşulu, başlangıç paketi testleri) kırılır; kasa ve iş
+  günü geçişinde 5 test dosyası böyle kırıldı. Hazırlığı `SyncIntegrationTestBase.AsCloudWrite()` içinde yazın.
+  Bu kapsam başlangıç paketi kapsamıdır: geçiş kilidi ve kurtarma denetimini de atlar; bu denetimleri sınayan
+  test onu kullanmamalı. Üretimde bulut host'unda yakalayıcı yoktur; sorun yalnız test host'undadır.
+- **Olay zarfı kiracı ister; kiracısız (host) test düzeneğinin olayı alımda `EnvelopeInvalid` ile reddedilir.**
+  Komut yolunun (spec 0014'te silindi) testleri host bağlamında kurulmuştu ve kiracısız çalışıyordu. Aynı düzenek olay
+  yoluna taşınınca kutu olayı yazar ama bulut zarfta `TenantId` boş olduğu için kalıcı reddeder; hata
+  okuma kararının ilk adımında gelir, projektöre hiç ulaşmaz. Olay alımını sınayan düzenek bir kiracıda
+  kurulmalı: iş birimi `ICurrentTenant.Change` içinde, şube ve kullanıcı o kiracıyla, şube komutu işçisinin
+  seçeneği aynı kiracıyla (`InventoryEvents_Tests`).
+- **Yabancı anahtarı olmayan bağ, projektörde şube sınırıyla denetlenmez.** `SyncEventProjector` bağlı kaydı
+  yalnız EF yabancı anahtarlarından bulur. Kasa hareketinin oturumu (`CashMovement.CashSessionId`) yabancı anahtar
+  değildi; bir kutu başka şubenin oturumuna hareket ekleyip o şubenin kasa toplamını değiştirebiliyordu. Yukarı
+  akan bir tipe başka bir yukarı akan kaydı gösteren alan eklerken yabancı anahtar yoksa
+  `SyncEventProjector.LogicalReferences`'a ekleyin. Ödemenin kasa oturumu alanı henüz eklenmedi
+  (`docs/analysis/sync-bekleyen-bulgular.md` B31).
+- **İki tarafta ayrı ayrı oluşan kaydın kimliği rastgele olursa ona bağlı hareket öbür tarafta yazılamaz.**
+  Stok partisi kutuda partisiz tüketimde, bulutta mal kabulün komut yolunda yeniden çalıştırılmasında (spec 0014'te silindi) ayrı oluşuyordu (`GuidGenerator`);
+  kutudan gelen stok hareketinin `BatchId`'si bulutta hiçbir partiyi göstermiyordu ve SQL Server hareketi
+  yabancı anahtarla reddediyordu. Kimlik iki tarafta aynı kuraldan türetilmeli (`StockBatchId`,
+  `IngredientStockCardId`). **İkinci yüzü:** projeksiyon hareketi bağlama ekledikten sonra çağrılan domain
+  metodu `autoSave: true` ile kaydederse (ör. stok kartını açan `CreateOrRestoreIngredientAsync`) hareket,
+  partisi bağlama eklenmeden kaydedilir. Bağlı kayıtları önce bağlama ekle, kaydı tetikleyen çağrıyı sonra
+  yap (`InventoryManager.ApplyBranchStockTransactionAsync`). Sync test host'u çalışma zamanında yabancı
+  anahtarı zorladı (yalnız şemayı kuran bağlantı `foreign_keys = OFF` açıyor); bu hata orada kırmızı
+  testle göründü, gerçek SQL Server'da ayrıca gözlendi.
 
 ## Alan mantığı
 
@@ -406,6 +474,15 @@
 - **curl, `*.localhost` adlarını `hosts` dosyasına bakmadan loopback'e çözer.** Kutu (.NET) ve
   `Test-NetConnection` Windows çözümünü kullanır. VM'den geliştirme bulutuna bağlantıyı
   `Invoke-WebRequest` ile sına; curl `HTTP 000` verir.
+- **Kutu ile bulutun `MvcOptions`'ı ayrışırsa aynı istek bulutta 200, kutuda 400 döner.**
+  `SuppressImplicitRequiredAttributeForNonNullableReferenceTypes` yalnız bir host'ta kayıtlıysa,
+  `<Nullable>enable</Nullable>` olan projede non-nullable query parametreleri (`string Filter`)
+  örtük `[Required]` sayılır ve opsiyonel filtre göndermeyen istek 400 alır. Derleme ve modül
+  grafiği bunu yakalamaz; `BranchBoxOptionalQueryBinding_Tests` etkisini ölçer.
+- **Beyaz listede olup kutuda map'lenmeyen önek de 404 döner.** Listede olmayan yol ile
+  controller'ı yalnız bulut diliminde olan yol dışarıdan ayırt edilemez; UI'da "Kayıt Bulunamadı"
+  olarak görünür. Beyaz liste "bu uç kutuda var" demenin kanıtı değildir;
+  `BranchBoxRouteContract_Tests` listeyi fiilî route tablosuyla karşılaştırır.
 
 ## Build, test ve depo
 
@@ -433,3 +510,14 @@
   metniyle aşılır ve istek reddedilir — heartbeat reddi kutuyu bulutta çevrimdışı gösterir.
   Sınırı gönderen tarafta `JsonSerializer.SerializeToUtf8Bytes(..., JsonSerializerOptions.Web)`
   ile ölç ve önce serbest metni at (bkz. `BranchBoxHeartbeatPayloadGuard`).
+- **Konteynerdeki test ikizine kendi arayüzü tipinde genel setter'lı özellik eklemek test host'unu
+  stack overflow ile öldürür.** ABP/Autofac özellik enjeksiyonu genel setter'lı her özelliği doldurur.
+  `FakeDefinitionSyncClient` (`IDefinitionSyncClient`'ı karşılayan tek singleton) üzerine
+  `IDefinitionSyncClient? Delegate { get; set; }` eklenince ikiz kendi kendini enjekte etmeye çalıştı;
+  hata yalnız `Stack overflow` ve Autofac çerçeveleri olarak göründü, ikize hiç dokunmayan **bütün**
+  test sınıfları düştü. İkize başka bir istemciye yönlendirme gibi bir bağ eklerken yöntem
+  (`ForwardTo(...)`) ve `private set` kullan. Aynı kural konteynerden çözülen her sınıf için geçerli.
+- **Bir modülün test host'u o modülün HTTP katmanını yüklemiyorsa her istek 404 alır; kaldırılan ucu
+  sınayan test boşuna geçer.** Sync test host'u `SyncHttpApiModule`'ü yüklemiyordu: hiçbir Sync
+  controller'ı uygulama parçası değildi ve var olan olay ucu da 404 dönüyordu. "Bu uç yok" diyen bir
+  test, var olan komşu bir ucun 404 almadığını da sınamalıdır (`RetiredCommandEndpoint_Tests`).

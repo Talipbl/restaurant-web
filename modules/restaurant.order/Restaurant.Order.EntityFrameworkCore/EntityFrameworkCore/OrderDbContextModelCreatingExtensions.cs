@@ -2,6 +2,7 @@
 using Restaurant.Order.Domain;
 using Restaurant.Order.Entities;
 using Restaurant.Products.Constants;
+using Restaurant.Shared.EntityFrameworkCore;
 using Restaurant.Shared.Enums;
 using System;
 using Volo.Abp;
@@ -31,7 +32,7 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsRequired()
                 .HasMaxLength(OrderConsts.MaxOrderNumberLength);
 
-            // bkz. REST-294 - siparişi açan terminal. FK yok: terminal kavramı device modülünde
+            // Siparişi açan terminal. FK yok: terminal kavramı device modülünde
             // ve Order onu tanımaz.
             b.Property(x => x.TerminalId)
                 .IsRequired(false);
@@ -51,7 +52,6 @@ public static class OrderDbContextModelCreatingExtensions
                 .HasPrecision(18, 4)
                 .HasDefaultValue(0);
 
-            // bkz. REST-181
             b.Property(x => x.TotalTaxAmount)
                 .HasPrecision(18, 4)
                 .HasDefaultValue(0);
@@ -69,11 +69,9 @@ public static class OrderDbContextModelCreatingExtensions
             b.Property(x => x.TableId)
                 .IsRequired(false);
 
-            // bkz. REST-221
             b.Property(x => x.ClosedAt)
                 .IsRequired(false);
 
-            // bkz. REST-180
             b.Property(x => x.SalesChannel)
                 .HasConversion<int>()
                 .HasDefaultValue(SalesChannel.InStore)
@@ -120,6 +118,14 @@ public static class OrderDbContextModelCreatingExtensions
                 line.HasKey(x => x.Id);
                 line.Property(x => x.Id).ValueGeneratedOnAdd();
 
+                // Yukarı kanal projeksiyonu satırı Id ile değil bununla bulur; Id her veritabanında
+                // ayrı üretilir.
+                line.Property(x => x.LineKey)
+                    .IsRequired()
+                    .IsSyncMatchKey();
+                line.HasIndex("OrderId", nameof(OrderLine.LineKey))
+                    .IsUnique();
+
                 line.Property(x => x.ProductVariantId)
                     .IsRequired();
 
@@ -140,7 +146,7 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasDefaultValue(0)
                     .IsRequired();
 
-                // bkz. REST-185 - bu satıra uygulanmış kampanyanın Id'si (manuel indirimde null).
+                // Bu satıra uygulanmış kampanyanın Id'si (manuel indirimde null).
                 line.Property(x => x.CampaignId)
                     .IsRequired(false);
 
@@ -148,7 +154,6 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasPrecision(18, 4)
                     .IsRequired();
 
-                // bkz. REST-181
                 line.Property(x => x.TaxRate)
                     .HasPrecision(5, 2)
                     .IsRequired();
@@ -169,7 +174,6 @@ public static class OrderDbContextModelCreatingExtensions
                 line.Property(x => x.PreparationStartedAt)
                     .IsRequired(false);
 
-                // bkz. REST-229
                 line.Property(x => x.ReadyAt)
                     .IsRequired(false);
 
@@ -184,7 +188,6 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasMaxLength(OrderLineConsts.MaxWasteReasonNoteLength)
                     .IsRequired(false);
 
-                // bkz. REST-183
                 line.Property(x => x.ModifierChargeAmount)
                     .HasPrecision(18, 4)
                     .HasDefaultValue(0)
@@ -200,7 +203,7 @@ public static class OrderDbContextModelCreatingExtensions
                     .HasDatabaseName("IX_OrderLines_Status");
 
                 /* ========================================
-                 * OWNED COLLECTION (Lines İÇİNDE nested): SelectedModifiers (bkz. REST-183)
+                 * OWNED COLLECTION (Lines İÇİNDE nested): SelectedModifiers
                  * ======================================== */
 
                 line.OwnsMany(x => x.SelectedModifiers, sel =>
@@ -212,7 +215,7 @@ public static class OrderDbContextModelCreatingExtensions
 
                     sel.WithOwner().HasForeignKey("OrderLineId");
 
-                    // bkz. REST-319 - value object: veritabanının ürettiği identity YOK. Anahtar
+                    // Value object: veritabanının ürettiği identity YOK. Anahtar
                     // satır + satırdaki sıra; sırayı OrderLine atar. İkinci bir identity tablosu,
                     // kutuya geçmişi aktarırken satır kimliklerini korumayı imkânsız kılıyordu
                     // (SQL Server bir oturumda yalnız BİR tabloda IDENTITY_INSERT açık tutar).
@@ -238,7 +241,7 @@ public static class OrderDbContextModelCreatingExtensions
             });
 
             /* ========================================
-             * Payments: normal one-to-many (REST-217 - artık [Owned] DEĞİL, bkz. Payment sınıf
+             * Payments: normal one-to-many ([Owned] DEĞİL, bkz. Payment sınıf
              * üstü açıklaması). IOrderDbContext'te BİLİNÇLİ olarak DbSet<Payment> YOK; yalnızca
              * OrderEntityFrameworkCoreModule'de manuel IReadOnlyRepository<Payment, Guid> olarak
              * kaydedilir.
@@ -312,7 +315,7 @@ public static class OrderDbContextModelCreatingExtensions
             b.HasIndex(x => x.OrderId)
                 .HasDatabaseName("IX_Payments_OrderId");
 
-            // bkz. REST-216/217 - kasa oturumu raporlarının gruplandırdığı alanlar.
+            // Kasa oturumu raporlarının gruplandırdığı alanlar.
             b.HasIndex(x => x.CashSessionId)
                 .HasDatabaseName("IX_Payments_CashSessionId");
 
@@ -345,16 +348,13 @@ public static class OrderDbContextModelCreatingExtensions
              * INDEXES
              * ======================================== */
 
-            // bkz. REST-294 - şube + TERMİNAL + gün başına tek sayaç satırı. Terminal boyutu
-            // eklenmeseydi kutudaki iki terminal aynı sayaç satırı için yarışırdı; ayrı satır,
-            // yarışı ortadan kaldırır.
+            // Şube + TERMİNAL + gün başına tek sayaç satırı; terminal boyutu olmasaydı kutudaki iki
+            // terminal aynı satır için yarışırdı.
             //
-            // HasFilter(null) ŞART: EF, nullable bir kolon unique index'e girdiğinde varsayılan
-            // olarak "[TerminalId] IS NOT NULL" filtresi üretir. O filtreyle BULUT satırları
-            // (TerminalId = null) benzersizlik korumasının DIŞINDA kalır ve aynı şube/gün için
-            // birden çok sayaç satırı oluşabilirdi — yani REST-308 bulut tarafında açık kalırdı.
-            // SQL Server unique index'te NULL'ları birbirine eşit sayar; filtre kaldırılınca
-            // (şube, null, gün) için de tek satır garantisi doğar.
+            // HasFilter(null) ŞART: EF nullable kolonlu unique index'e "[TerminalId] IS NOT NULL"
+            // filtresi ekler ve bulut satırları (TerminalId = null) korumasız kalır
+            // (docs/pitfalls.md → "EF Core, DbContext ve migration"). SQL Server NULL'ları eşit
+            // sayar; filtre kalkınca (şube, null, gün) için de tek satır garanti olur.
             b.HasIndex(x => new { x.OrganizationUnitId, x.TerminalId, x.SequenceDate })
                 .IsUnique()
                 .HasFilter(null)
@@ -376,7 +376,6 @@ public static class OrderDbContextModelCreatingExtensions
                 .IsRequired()
                 .HasMaxLength(TableConsts.MaxNumberLength);
 
-            // bkz. REST-226
             b.Property(x => x.Zone)
                 .IsRequired(false)
                 .HasMaxLength(TableConsts.MaxZoneLength);

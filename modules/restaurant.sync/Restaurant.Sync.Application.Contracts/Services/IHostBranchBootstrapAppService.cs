@@ -6,30 +6,25 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Sync.Services
 {
     /// <summary>
-    /// bkz. REST-322 - geçişin host ucu. Bütün uçlar host-only izinle korunur ve paket
-    /// üretimi/aktivasyon geçerli bir kiracı onayı ister.
+    /// Geçişin host ucu. Bütün uçlar host-only izinle korunur; Geçişi başlat geçerli bir kiracı
+    /// onayı ister.
     /// </summary>
     public interface IHostBranchBootstrapAppService : IApplicationService
     {
         /// <summary>
-        /// Geçiş önkoşullarının durumu: açık sipariş, açık kasa oturumu, açık iş günü.
-        /// Yalnızca okur, kilit koymaz, onay istemez.
+        /// Hazırlık kartı: engeller (açık sipariş, açık kasa oturumu, açık iş günü, kutu durumu,
+        /// satışa açık ürün yok) ve stok uyarısı. Yalnızca okur, kilit koymaz, onay istemez.
         /// </summary>
         Task<BootstrapCutoverReadinessDto> GetCutoverReadinessAsync(Guid boxId);
 
         /// <summary>
-        /// Paketi üretir ve kiracı onayını ürettiği pakete bağlar. Şube yazmalarını cutover
-        /// kilidiyle kapatır; onay yoksa kilit KONMADAN açık bir iş hatasıyla durur.
+        /// Geçişi başlat: hazırlık kartında engel varsa durur; kutu <c>Enrolled</c>/<c>Failed</c>
+        /// ise paketi hazırlar ve şubeyi kilitler, <c>Ready</c> ise aktivasyonu yeniden dener ve
+        /// kiracı onayını tüketir. Onay yoksa ya da süresi dolmuşsa kilit KONMADAN durur.
         /// </summary>
-        Task<BranchBootstrapManifestDto> PrepareAsync(PrepareBootstrapPackageDto input);
+        Task<StartCutoverResultDto> StartCutoverAsync(StartCutoverDto input);
 
-        /// <summary>
-        /// Şubenin yazma otoritesini kutuya devreder ve kiracı onayını tüketir; ikisi aynı iş
-        /// biriminde. Tüketilen onay bir daha kullanılamaz.
-        /// </summary>
-        Task ActivateAsync(ActivateBranchBoxDto input);
-
-        /// <summary>bkz. REST-321 - yarıda kalan geçişten çıkış, host tarafı.</summary>
+        /// <summary>Yarıda kalan geçişten çıkış, host tarafı.</summary>
         Task AbortCutoverAsync(AbortCutoverDto input);
     }
 }

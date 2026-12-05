@@ -11,10 +11,9 @@ namespace Restaurant.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // bkz. REST-322 - varsayılan ELLE 1 (Tenant) yapıldı; EF 0 üretmişti ve 0 enum'da
-            // tanımsız bir değer. REST-321'de yazılmış satırların hepsi host yüzeyleri
-            // açılmadan önce oluştu, yani fiilen kiracı tarafıdır — geriye doldurmanın doğru
-            // değeri budur ve ayrı bir UPDATE gerektirmez.
+            // Varsayılan ELLE 1 (Tenant) yapıldı; EF 0 üretmişti ve 0 enum'da tanımsız bir değer.
+            // Bu migration'dan önce yazılmış satırların hepsi host yüzeyleri açılmadan önce oluştu,
+            // yani fiilen kiracı tarafıdır; geriye doldurmanın doğru değeri budur.
             migrationBuilder.AddColumn<int>(
                 name: "ActorSide",
                 table: "Devices_BranchBoxLifecycleAuditLogs",

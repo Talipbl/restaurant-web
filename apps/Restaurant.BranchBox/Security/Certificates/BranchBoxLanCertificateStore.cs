@@ -4,7 +4,7 @@ using Restaurant.Devices.Packaging;
 
 namespace Restaurant.BranchBox.Security.Certificates;
 
-/// <summary>bkz. REST-331 Faz 4 - yönetilen LAN sertifikası döngüsünün kalıcı durumu.</summary>
+/// <summary>Yönetilen LAN sertifikası döngüsünün kalıcı durumu.</summary>
 public sealed class BranchBoxLanCertificateLocalState
 {
     public string? HostName { get; set; }
@@ -33,7 +33,7 @@ public sealed class BranchBoxLanCertificateLocalState
 }
 
 /// <summary>
-/// bkz. REST-331 Faz 4 - kutunun kendi ürettiği LAN anahtarlarının ve etkin sertifikanın dosyaları.
+/// Kutunun kendi ürettiği LAN anahtarlarının ve etkin sertifikanın dosyaları.
 ///
 /// <para>
 /// Yerleşim (<c>identity/lan-cert/</c>; kimlik dizini gibi yalnız servis hesabına açık):
@@ -43,10 +43,9 @@ public sealed class BranchBoxLanCertificateLocalState
 /// </para>
 ///
 /// <para>
-/// <b>Etkinleştirme dizin değişimiyle yapılır</b>, dosya dosya değil: sertifika ile anahtar iki
-/// ayrı dosyadır ve biri yenisi diğeri eskisiyken sunucu el sıkışamaz. Çift önce <c>staging/</c>'e
-/// yazılır, sonra <c>current</c> → <c>previous</c> ve <c>staging</c> → <c>current</c> yeniden
-/// adlandırılır. İki adımın arasında kesilirse <see cref="Recover"/> tamamlar.
+/// <b>Etkinleştirme dizin değişimiyle yapılır</b>: sertifika ile anahtar ayrı dosyalardır; biri yeni,
+/// öteki eskiyken sunucu el sıkışamaz. Çift <c>staging/</c>'e yazılır, sonra <c>current</c> → <c>previous</c> ve
+/// <c>staging</c> → <c>current</c> yeniden adlandırılır; arada kesilirse <see cref="Recover"/> tamamlar.
 /// </para>
 /// </summary>
 public sealed class BranchBoxLanCertificateStore

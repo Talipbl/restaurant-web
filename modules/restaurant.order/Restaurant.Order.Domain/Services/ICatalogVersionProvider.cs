@@ -5,7 +5,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Order.Services
 {
     /// <summary>
-    /// bkz. REST-296 - siparişe vurulacak katalog sürümünü veren dikiş.
+    /// Siparişe vurulacak katalog sürümünü veren dikiş.
     ///
     /// Order modülü senkronu TANIMAZ ve tanımamalıdır (bağımlılık yönü: Sync → Order). Sipariş
     /// yalnızca "elimdeki katalog hangi sürüm" diye sorar; cevabı kim üretiyorsa host onu

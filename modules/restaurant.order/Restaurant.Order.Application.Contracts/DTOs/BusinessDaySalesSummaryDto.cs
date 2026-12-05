@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-219 - gün sonu (Z) raporunun Satış bölümü için Order modülünden istenen TEK
+    /// Gün sonu (Z) raporunun Satış bölümü için Order modülünden istenen TEK
     /// toplu sorgu (DayEndReportGenerator.GenerateAsync tarafından çağrılır). Departman kırılımı
     /// BURADA HESAPLANMAZ - Order, Product'ın Department kavramını bilmiyor (bkz. mevcut mimari
     /// sınır); bunun yerine VariantSales (varyant başına ciro) döner, çağıran taraf (Shared) bunu
@@ -12,12 +12,12 @@ namespace Restaurant.Order.Dtos
     /// </summary>
     public class BusinessDaySalesSummaryDto
     {
-        /// <summary>KDV DAHİL brüt ciro (indirimden ÖNCE) - bkz. REST-181, UnitPrice her zaman KDV dahildir.</summary>
+        /// <summary>KDV DAHİL brüt ciro (indirimden ÖNCE) - UnitPrice her zaman KDV dahildir.</summary>
         public decimal GrossRevenue { get; set; }
 
         public decimal VatAmount { get; set; }
 
-        /// <summary>bkz. REST-204 - manuel/kampanya indirimi toplamı.</summary>
+        /// <summary>Manuel/kampanya indirimi toplamı.</summary>
         public decimal DiscountAmount { get; set; }
 
         /// <summary>İkram edilen satırların (Status=Comp) İNDİRİMSİZ brüt tutarı toplamı (LineTotal zaten 0'landığından ayrıca hesaplanır).</summary>
@@ -33,7 +33,7 @@ namespace Restaurant.Order.Dtos
         /// <summary>İndirim SONRASI, KDV DAHİL net ciro - "ortalama adisyon tutarı" bu üzerinden hesaplanır.</summary>
         public decimal NetRevenueAfterDiscount { get; set; }
 
-        /// <summary>bkz. REST-219 kuralı - tutarlar KDV HARİÇ net ciro üzerinden raporlanır (asıl gösterge).</summary>
+        /// <summary>Tutarlar KDV HARİÇ net ciro üzerinden raporlanır (asıl gösterge).</summary>
         public decimal NetRevenueExcludingVat { get; set; }
 
         /// <summary>Kapanmış (Status=Closed) sipariş sayısı - iptal edilenler DAHİL DEĞİL.</summary>

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-239 - özel alan adı normalizasyonu (şema/port/yol ayıklama, IDN → punycode).</summary>
+/// <summary>Özel alan adı normalizasyonu (şema/port/yol ayıklama, IDN → punycode).</summary>
 public class TenantHostnameNormalizer_Tests
 {
     [Theory]

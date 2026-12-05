@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
 
-/// <summary>bkz. REST-185 - zaman/gün/tarih-aralığı/ürün/varyant/kategori/menü/şube/kanal bazlı indirim kampanyası - saf domain testleri.</summary>
+/// <summary>Zaman/gün/tarih-aralığı/ürün/varyant/kategori/menü/şube/kanal bazlı indirim kampanyası - saf domain testleri.</summary>
 public class Campaign_Tests
 {
     private static Campaign CreateCampaign(CampaignDiscountType discountType = CampaignDiscountType.Percentage, decimal discountValue = 10m)

@@ -11,7 +11,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Üretim geçmişini, önizlemeyi ve REST-329 ile kutu otoritesine alınan üretim emri
+    /// Üretim geçmişini, önizlemeyi ve kutu otoritesindeki üretim emri
     /// oluşturmayı yayınlar. Yazma aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

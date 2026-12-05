@@ -1,0 +1,14 @@
+{
+  "values": {
+    "Id": "b7cf9c10-1629-9303-aeb0-b267b9e1a5c1",
+    "Amount": 12.5,
+    "CashSessionId": "83be56c0-c524-893b-bbb5-b821cb2b4f39",
+    "OrderId": "edfcd24f-2d1d-3c99-fb3a-b07064e97b81",
+    "PaidAt": "2026-01-02T03:04:05Z",
+    "ReceivedByUserId": "3165c1f2-7c1c-baa2-ad0c-9057d1179b51",
+    "TenantId": "9aebdf31-02b3-883c-428f-6b947154e58d",
+    "Tip": 12.5,
+    "Type": 1
+  },
+  "owned": {}
+}

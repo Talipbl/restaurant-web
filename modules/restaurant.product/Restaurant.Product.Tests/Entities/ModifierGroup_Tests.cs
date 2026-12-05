@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
 
-/// <summary>bkz. REST-183 - saf domain testleri, DB gerektirmiyor.</summary>
+/// <summary>Saf domain testleri, DB gerektirmiyor.</summary>
 public class ModifierGroup_Tests
 {
     [Fact]

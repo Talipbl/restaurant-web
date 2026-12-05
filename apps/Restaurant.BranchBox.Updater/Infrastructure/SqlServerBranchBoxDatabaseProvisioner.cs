@@ -9,10 +9,9 @@ namespace Restaurant.BranchBox.Updater.Infrastructure;
 /// Kurulumun SQL Server tarafı: veritabanı, servis hesaplarının login/kullanıcıları ve yedek dizini izni.
 ///
 /// <para>
-/// Kutu uygulaması <c>LocalService</c>, güncellemeyi yürüten agent (dolayısıyla updater) <c>LocalSystem</c>
-/// olarak bağlanır; ikisinin de SQL Server'da varsayılan bir login'i YOKTUR. İlk kurulumda şemayı kuran
-/// updater yöneticinin hesabıyla koştuğu için bu fark geliştirme makinesinde hiç görünmez: sahada servis
-/// açılışta "Login failed" alır, health geçmez ve kurulum geri alınır.
+/// Kutu <c>LocalService</c>, agent (dolayısıyla updater) <c>LocalSystem</c> olarak bağlanır; ikisinin de
+/// SQL Server'da varsayılan login'i YOKTUR. Geliştirmede updater yönetici hesabıyla koştuğu için fark
+/// görünmez; sahada servis "Login failed" alır, health geçmez ve kurulum geri alınır.
 /// </para>
 /// <para>
 /// Yetkiler: kutu <c>db_owner</c> (başlangıç paketi <c>IDENTITY_INSERT</c>, boş veritabanında açılış

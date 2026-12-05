@@ -11,7 +11,7 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Menülerin POS yüzeyi (yalnız okuma). Yönetim fiilleri <c>MenuAdminController</c>'dadır
-    /// ve yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// ve yalnız bulut host'unda yayınlanır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]

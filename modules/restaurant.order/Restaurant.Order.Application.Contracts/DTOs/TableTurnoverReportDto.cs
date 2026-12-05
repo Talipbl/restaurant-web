@@ -4,17 +4,12 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-226 - masa devir hızı ve doluluk raporu. Yalnızca ServiceType=DineIn siparişler
-    /// dahildir (bkz. Jira kuralı - paket/gel-al masa kullanmaz, dahil edilirse devir hızı
-    /// anlamsızlaşır). Oturum süresi Order.CreationTime (açılış) -&gt; Order.ClosedAt (kapanış,
-    /// REST-221) arasındaki GERÇEK saat farkıdır - iş günü sınırına göre KIRPILMAZ, bu yüzden
-    /// 23:30'da açılıp 00:40'ta kapanan bir oturum doğru şekilde 70 dakika olarak hesaplanır (bkz.
-    /// Jira kuralı, REST-215).
+    /// Masa devir hızı ve doluluk raporu. Yalnız ServiceType=DineIn siparişler dahildir: paket/gel-al
+    /// masa kullanmaz. Oturum süresi Order.CreationTime -&gt; Order.ClosedAt arasındaki GERÇEK saat
+    /// farkıdır, iş günü sınırında KIRPILMAZ (23:30-00:40 oturumu 70 dakikadır).
     ///
-    /// "Servis saatleri" kavramı bu sistemde AYRICA modellenmediğinden (BusinessDay yalnızca 24
-    /// saatlik dönen bir pencere, sabit bir "11:00-23:00 açığız" tanımı YOK), doluluk oranı
-    /// BİLİNÇLİ olarak raporun TÜM tarih aralığına (fromDateTime-toDateTime) göre hesaplanır - yeni
-    /// bir "servis saatleri" kavramı icat edilmedi.
+    /// "Servis saatleri" modellenmediği için (BusinessDay 24 saatlik bir penceredir) doluluk oranı
+    /// raporun TÜM tarih aralığına göre hesaplanır.
     /// </summary>
     public class TableTurnoverReportDto
     {
@@ -90,7 +85,7 @@ namespace Restaurant.Order.Dtos
 
     public class LongTableSessionDto { public Guid OrderId { get; set; } public string OrderNumber { get; set; } = string.Empty; public string TableNumber { get; set; } = string.Empty; public string? Zone { get; set; } public DateTime OpenedAt { get; set; } public DateTime ClosedAt { get; set; } public decimal SessionMinutes { get; set; } public decimal Revenue { get; set; } }
 
-    /// <summary>bkz. GetCashSessionReportInput (REST-220) İLE AYNI iş günü aralığı deseni.</summary>
+    /// <summary>bkz. GetCashSessionReportInput İLE AYNI iş günü aralığı deseni.</summary>
     public class GetTableTurnoverReportInput
     {
         public Guid? OrganizationUnitId { get; set; }

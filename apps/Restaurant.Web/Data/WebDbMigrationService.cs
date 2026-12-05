@@ -192,9 +192,8 @@ public class WebDbMigrationService : ITransientDependency
             throw new Exception("Solution folder not found!");
         }
 
-        // WebDbContext ve migration'lar REST-278'de Restaurant.Persistence'a taşındı; bu yol hâlâ
-        // Restaurant.Web'i gösterirken "hiç migration yok" sanılıyor ve aşağıdaki erken çıkış
-        // yüzünden şema göçü SESSİZCE atlanıyordu.
+        // Migration'lar Restaurant.Persistence'tadır; yol Restaurant.Web'i gösterseydi "hiç migration
+        // yok" sanılır ve aşağıdaki erken çıkış şema göçünü SESSİZCE atlardı.
         return Path.Combine(slnDirectoryPath, "shared", "Restaurant.Persistence");
     }
 

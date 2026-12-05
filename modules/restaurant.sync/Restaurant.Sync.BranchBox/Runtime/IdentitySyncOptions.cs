@@ -3,7 +3,7 @@ using System;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-297 - kimlik senkron kanalının ayarları.
+    /// Kimlik senkron kanalının ayarları.
     ///
     /// Kataloğunkinden ayrı bir bölümde durur çünkü <see cref="Interval"/>'in anlamı farklıdır:
     /// katalogda gecikme yanlış fiyat, burada iptal edilmiş bir kullanıcının hâlâ giriş
@@ -24,8 +24,8 @@ namespace Restaurant.Sync.Runtime
         public string? CloudBaseUrl { get; set; }
 
         /// <summary>
-        /// Senkron denemeleri arası süre. Varsayılan 30 sn: REST-297 "iptal, bağlantı varken
-        /// ≤ 60 sn içinde etkili olur" diyor ve tek bir turun kaçırılması bu bütçeyi aşmamalı.
+        /// Senkron denemeleri arası süre. Varsayılan 30 sn: kullanıcı iptali bağlantı varken en geç
+        /// 60 sn içinde kutuda etkili olmalı ve tek bir turun kaçırılması bu bütçeyi aşmamalı.
         /// </summary>
         public TimeSpan Interval { get; set; } = TimeSpan.FromSeconds(30);
 

@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-230 - PIN hash'leme/doğrulama/değiştirme akışları.</summary>
+/// <summary>PIN hash'leme/doğrulama/değiştirme akışları.</summary>
 public class UserPinManager_Tests : SharedIntegrationTestBase
 {
     private readonly UserPinManager _manager;
@@ -194,7 +194,7 @@ public class UserPinManager_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-233 - "PIN'imi unuttum" akışı: mevcut PIN bilinmeden yeni PIN belirlenebilir.</summary>
+    /// <summary>"PIN'imi unuttum" akışı: mevcut PIN bilinmeden yeni PIN belirlenebilir.</summary>
     [Fact]
     public async Task ResetPinAsync_Should_Overwrite_An_Existing_Pin_Without_Knowing_The_Current_One()
     {

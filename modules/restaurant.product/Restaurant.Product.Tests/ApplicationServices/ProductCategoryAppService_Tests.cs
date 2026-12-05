@@ -353,7 +353,7 @@ public class ProductCategoryAppService_Tests : ProductIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. VariantDepartmentDto (REST-219) İLE AYNI ilke - istenmeyen bir varyantId için listede satır YOKTUR.</summary>
+    /// <summary>bkz. VariantDepartmentDto İLE AYNI ilke - istenmeyen bir varyantId için listede satır YOKTUR.</summary>
     [Fact]
     public async Task GetVariantCategoriesAsync_Should_Not_Return_A_Row_For_An_Unknown_Variant()
     {

@@ -294,7 +294,7 @@ public class TenantProfile : FullAuditedAggregateRoot<Guid>, IMultiTenant
     }
 
     /// <summary>
-    /// Verilen sürüm için geçerli bir onay var mı. REST-270'teki CompleteAsync bunu kullanır;
+    /// Verilen sürüm için geçerli bir onay var mı. Onboarding'in CompleteAsync'i bunu kullanır;
     /// sürüm ilerlediğinde eski onay bu sürüm için geçerli SAYILMAZ.
     /// </summary>
     public bool HasAcceptedTerms(string version)

@@ -11,7 +11,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Sync.Entities
 {
     /// <summary>
-    /// bkz. REST-319 - kutunun başlangıç paketini uygulama koşusu.
+    /// Kutunun başlangıç paketini uygulama koşusu.
     ///
     /// <para>
     /// Tablo ortak şemadadır ama <b>bulut veritabanında boş kalır</b>: koşu kutunun kendi
@@ -20,7 +20,7 @@ namespace Restaurant.Sync.Entities
     ///
     /// <para>
     /// Koşunun kalıcı olmasının tek sebebi <b>dayanıklılık</b>: ağ veya süreç kesintisinden sonra
-    /// işlem son doğrulanmış checkpoint'ten devam etmeli, baştan başlamamalıdır (kabul kriteri 6).
+    /// işlem son doğrulanmış checkpoint'ten devam etmeli, baştan başlamamalıdır.
     /// Bellekte tutulan bir ilerleme, tam da kurtarılması gereken durumda kaybolurdu.
     /// </para>
     /// </summary>
@@ -50,11 +50,11 @@ namespace Restaurant.Sync.Entities
         public string? FailureCode { get; private set; }
 
         /// <summary>
-        /// bkz. REST-320 - paketin kapsadığı son an (<c>manifest.FinalWatermark</c>). Kutu delta
+        /// Paketin kapsadığı son an (<c>manifest.FinalWatermark</c>). Kutu delta
         /// kanallarının <c>Since</c> damgasını buradan kurar; buluta da heartbeat ile bildirilir,
         /// çünkü "kutu hangi ana kadar olan veriye sahip" sorusunun tek cevabı budur. Manifestin
         /// kendisi diskteki chunk'larla birlikte silinebildiği için koşuda saklanıyor.
-        /// Eski koşularda (REST-320 öncesi) <c>null</c>.
+        /// Bu alan eklenmeden önce açılmış koşularda <c>null</c>.
         /// </summary>
         public DateTime? FinalWatermark { get; private set; }
 
@@ -126,7 +126,7 @@ namespace Restaurant.Sync.Entities
         }
 
         /// <summary>
-        /// bkz. REST-320 - koşu REST-320 öncesinde açılmışsa watermark boştur; paket aynı olduğu
+        /// Koşu bu alan eklenmeden önce açılmışsa watermark boştur; paket aynı olduğu
         /// için manifestteki değer sonradan doldurulabilir. Dolu bir değer <b>değiştirilmez</b>:
         /// koşunun kapsadığı an, koşuyu açan manifeste aittir.
         /// </summary>
@@ -151,7 +151,7 @@ namespace Restaurant.Sync.Entities
     }
 
     /// <summary>
-    /// bkz. REST-319 - tek bir bölümün uygulanma ilerlemesi.
+    /// Tek bir bölümün uygulanma ilerlemesi.
     ///
     /// <para>
     /// <c>[Owned]</c>: EF Core'un convention keşfi bu tipi non-deterministik biçimde "owned
@@ -175,11 +175,14 @@ namespace Restaurant.Sync.Entities
         public bool IsApplied { get; private set; }
 
         /// <summary>
-        /// Fiilen uygulanan kayıt sayısı. Manifestteki sayıyla karşılaştırılır; tutmazsa
-        /// <c>Ready</c> verilmez (kabul kriteri 10).
+        /// Kalıcı olmuş partilerin kayıt toplamı; bölüm uygulanmadan önce de parti parti artar.
+        /// Kesintiden sonra devam noktası buradan türetilir: kutu akışı baştan okur ve bu sayıya
+        /// ulaşana kadar kök gruplarını yazmadan atlar. Bölüm sonunda manifestteki sayıyla
+        /// karşılaştırılır; tutmazsa <c>Ready</c> verilmez.
         /// </summary>
         public long AppliedRecordCount { get; private set; }
 
+        /// <summary>Son kalıcı partinin zamanı; bölüm uygulandıysa bölümün tamamlandığı an.</summary>
         public DateTime? AppliedAt { get; private set; }
 
         protected BootstrapCheckpoint() { }
@@ -202,11 +205,30 @@ namespace Restaurant.Sync.Entities
             }
         }
 
+        /// <summary>
+        /// Bir parti kalıcı oldu. Partinin satırlarıyla aynı transaction'da yazılır: toplam her zaman
+        /// tam kök gruplarının kayıt sayısının toplamıdır.
+        /// </summary>
+        public void RecordPartitionApplied(long recordCount, DateTime now)
+        {
+            AppliedRecordCount += recordCount;
+            AppliedAt = now;
+        }
+
         public void MarkApplied(long appliedRecordCount, DateTime now)
         {
             IsApplied = true;
             AppliedRecordCount = appliedRecordCount;
             AppliedAt = now;
+        }
+
+        /// <summary>
+        /// Bölümün diskteki chunk'ları özeti tutturamadı: indirme baştan yapılacak. Uygulama ilerlemesi
+        /// KORUNUR — aynı paketin içeriği yeniden indirildiğinde kalıcı olmuş partiler yine atlanır.
+        /// </summary>
+        public void ResetDownload()
+        {
+            DownloadedChunkCount = 0;
         }
 
         /// <summary>

@@ -8,7 +8,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
-    <!-- bkz. REST-319 - bootstrap chunk'ları test host'unda geçici klasöre yazılır. -->
+    <!-- Bootstrap chunk'ları test host'unda geçici klasöre yazılır. -->
+    <PackageReference Include="Volo.Abp.BackgroundJobs" Version="10.0.2" />
     <PackageReference Include="Volo.Abp.BlobStoring.FileSystem" Version="10.0.*" />
     <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.0.3" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -19,7 +20,7 @@
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.TestBase" Version="10.0.2" />
     <PackageReference Include="Volo.Abp.EntityFrameworkCore.Sqlite" Version="10.0.3" />
-    <!-- bkz. REST-319 - Tenant/Settings/Features bölümleri ABP tablolarından üretiliyor;
+    <!-- Tenant/Settings/Features bölümleri ABP tablolarından üretiliyor;
          paket üretim testleri bu context'ler olmadan repository çözemez. -->
     <PackageReference Include="Volo.Abp.SettingManagement.EntityFrameworkCore" Version="10.0.3" />
     <PackageReference Include="Volo.Abp.FeatureManagement.EntityFrameworkCore" Version="10.0.3" />
@@ -38,5 +39,10 @@
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.Application\Restaurant.Inventory.Application.csproj" />
     <ProjectReference Include="..\..\restaurant.inventory\Restaurant.Inventory.EntityFrameworkCore\Restaurant.Inventory.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\restaurant.recipe\Restaurant.Recipe.EntityFrameworkCore\Restaurant.Recipe.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Şema anlık görüntüsü ve altın örnekler testin çalışma klasöründen okunur. -->
+    <None Include="Events\SyncEventSchema.snapshot.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Events\Golden\*.json" Exclude="Events\Golden\*.received.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

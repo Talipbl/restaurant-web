@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Restaurant.Inventory;
@@ -14,7 +15,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-176 - parti/lot takibi ve SKT. FEFO tüketim sırası, çoklu partiye bölünme, izlenmeyen
+/// Parti/lot takibi ve SKT. FEFO tüketim sırası, çoklu partiye bölünme, izlenmeyen
 /// kova (parti bilgisi olmayan stok) ve otomatik zayi'ye dönüşüm (süresi geçen parti) davranışlarını
 /// doğrular; ayrıca her senaryodan sonra SUM(StockBatch.Quantity) == Ingredient.CurrentStock
 /// değişmezinin korunduğunu (tutarlılık testi - ticket'ın açıkça istediği).
@@ -323,6 +324,83 @@ public class InventoryManager_StockBatch_Tests : InventoryIntegrationTestBase
                 b => b.IngredientId == ingredient.Id && b.BatchNumber == null)).Single();
             untracked.Quantity.ShouldBe(3m);
 
+            await AssertBatchesSumToCurrentStockAsync(ingredient.Id);
+        });
+    }
+
+    #endregion
+
+    #region Parti kimliği
+
+    /// <summary>Parti kutuda ve bulutta ayrı oluşur; iki taraf aynı partiye aynı kimliği vermeli.</summary>
+    [Fact]
+    public async Task Should_Create_Batch_With_Id_Derived_From_Card_Number_And_Expiration_Day()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateZeroStockIngredientAsync();
+            var expiration = _clock.Now.Date.AddDays(10);
+
+            var dated = await _inventoryManager.AddStockAsync(
+                ingredient.Id, quantity: 20, unitCode: "kg", type: StockTransactionType.Purchase,
+                batchNumber: "LOT-353", expirationDate: expiration);
+            var untracked = await _inventoryManager.AddStockAsync(
+                ingredient.Id, quantity: 5, unitCode: "kg", type: StockTransactionType.Purchase);
+
+            dated.BatchId.ShouldBe(StockBatchId.Create(ingredient.Id, "LOT-353", expiration));
+            untracked.BatchId.ShouldBe(StockBatchId.Create(ingredient.Id, null, null));
+        });
+    }
+
+    [Fact]
+    public void Should_Give_Same_Batch_Id_When_Expiration_Differs_Only_In_Time_Or_Kind()
+    {
+        var ingredientId = Guid.NewGuid();
+        var day = new DateTime(2026, 10, 20);
+
+        StockBatchId.Create(ingredientId, "LOT", DateTime.SpecifyKind(day, DateTimeKind.Utc))
+            .ShouldBe(StockBatchId.Create(ingredientId, "LOT", day.AddHours(13)));
+        StockBatchId.Create(ingredientId, "LOT", day).ShouldNotBe(StockBatchId.Create(ingredientId, "LOT", day.AddDays(1)));
+        StockBatchId.Create(ingredientId, "LOT", day).ShouldNotBe(StockBatchId.Create(ingredientId, "LOT-2", day));
+        StockBatchId.Create(ingredientId, null, null).ShouldNotBe(StockBatchId.Create(Guid.NewGuid(), null, null));
+    }
+
+    [Fact]
+    public void Should_Give_Same_Batch_Id_When_Thread_Culture_Uses_Another_Calendar()
+    {
+        var ingredientId = Guid.NewGuid();
+        var day = new DateTime(2026, 10, 20);
+        var expected = StockBatchId.Create(ingredientId, "LOT", day);
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("th-TH");
+
+            StockBatchId.Create(ingredientId, "LOT", day).ShouldBe(expected);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public async Task Should_Reuse_Batch_When_Expiration_Of_Same_Day_Arrives_With_Another_Time()
+    {
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var ingredient = await CreateZeroStockIngredientAsync();
+            var day = _clock.Now.Date.AddDays(10);
+
+            var first = await _inventoryManager.AddStockAsync(
+                ingredient.Id, quantity: 20, unitCode: "kg", type: StockTransactionType.Purchase,
+                batchNumber: "LOT-353", expirationDate: day);
+            var second = await _inventoryManager.AddStockAsync(
+                ingredient.Id, quantity: 5, unitCode: "kg", type: StockTransactionType.Purchase,
+                batchNumber: "LOT-353", expirationDate: day.AddHours(9));
+
+            second.BatchId.ShouldBe(first.BatchId);
+            (await _stockBatchRepository.GetAsync(first.BatchId!.Value)).Quantity.ShouldBe(25m);
             await AssertBatchesSumToCurrentStockAsync(ingredient.Id);
         });
     }

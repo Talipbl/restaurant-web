@@ -11,7 +11,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Hammadde tanımı ve birim dönüşümü yönetimi — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Hammadde tanımı ve birim dönüşümü yönetimi — yalnız bulut host'unda yayınlanır.
     /// Kutuda yayınlanan okuma yüzeyi <see cref="IngredientController"/>'dadır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

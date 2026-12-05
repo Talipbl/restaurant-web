@@ -194,7 +194,7 @@ public sealed class FileBranchBoxIdentityStore : IBranchBoxIdentityStore
         public DateTime? RevokedAt { get; init; }
 
         /// <summary>
-        /// bkz. REST-320 - kutunun yazma otoritesini BEKLEDİĞİ bilgisi. Alan dosyada tutulmazsa
+        /// Kutunun yazma otoritesini BEKLEDİĞİ bilgisi. Alan dosyada tutulmazsa
         /// her okuma <c>false</c> döner: kurulum ekranı hiç açılmaz (satış ekranı aktarım
         /// bitmeden gelir) ve <c>BootstrapOrchestrator</c> aktarımı hiç başlatmaz. Eski
         /// dosyalarda alan yoktur ve <c>false</c> okunur — aktif kutular için doğru değer;

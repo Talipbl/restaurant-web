@@ -20,7 +20,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - paket üretim motorunun uçtan uca davranışı: cutover kilidi, manifest,
+/// Paket üretim motorunun uçtan uca davranışı: cutover kilidi, manifest,
 /// özet ve chunk'lar.
 /// </summary>
 public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
@@ -69,9 +69,10 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
             package.BranchBoxId.ShouldBe(boxId);
             package.OrganizationUnitId.ShouldBe(ouId);
             package.ProtocolVersion.ShouldBe(BootstrapProtocol.Version);
+            BootstrapManifestMapper.Map(package).MinReaderProtocolVersion.ShouldBe(BootstrapProtocol.MinReaderVersion);
             package.FinalWatermark.ShouldNotBeNull();
 
-            // Faz 3'te yalnız iki referans sağlayıcı var; kalan bölümler Faz 5'te eklenecek.
+            // İki referans bölüm; bütün bölümlerin kapsamı BootstrapSectionRegistry_Tests'te sınanır.
             package.Sections.ShouldContain(x => x.Name == "OrderSequences");
             package.Sections.ShouldContain(x => x.Name == "Terminals");
         });
@@ -103,8 +104,11 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
         var ouId = Guid.NewGuid();
         var boxId = await CreateEnrolledBoxAsync(ouId);
 
-        await WithUnitOfWorkAsync(() =>
-            _businessDayManager.OpenDayAsync(ouId, Guid.NewGuid(), DateTime.UtcNow));
+        using (AsCloudWrite())
+        {
+            await WithUnitOfWorkAsync(() =>
+                _businessDayManager.OpenDayAsync(ouId, Guid.NewGuid(), DateTime.UtcNow));
+        }
 
         await WithUnitOfWorkAsync(async () =>
             (await Should.ThrowAsync<BusinessException>(() => _builder.BuildAsync(boxId)))
@@ -220,7 +224,7 @@ public class BranchBootstrapPackageBuilder_Tests : SyncIntegrationTestBase
             boxId = box.Id;
         });
 
-        // bkz. REST-322 - paket üretimi kiracı onayı olmadan çalışmaz (kabul kriteri 4).
+        // Paket üretimi kiracı onayı olmadan çalışmaz.
         await ApproveCutoverAsync(organizationUnitId, boxId);
 
         return boxId;

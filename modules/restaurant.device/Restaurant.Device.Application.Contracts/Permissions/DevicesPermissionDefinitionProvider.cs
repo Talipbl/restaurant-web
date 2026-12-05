@@ -16,12 +16,12 @@ public class DevicesPermissionDefinitionProvider : PermissionDefinitionProvider
     }
 
     /// <summary>
-    /// bkz. REST-322 - kiracı kendi kutusunu GÖRÜR ve şubesi için geçiş onayı VERİR. Kurulum,
+    /// Kiracı kendi kutusunu GÖRÜR ve şubesi için geçiş onayı VERİR. Kurulum,
     /// provizyon ve geçişin yürütülmesi burada YOKTUR; onlar host tarafındadır.
     /// </summary>
     private static void DefineTenantPermissions(PermissionGroupDefinition devicesGroup)
     {
-        // bkz. REST-281 - kutu bir kiracının şubesinde çalışır, bu yüzden görünürlük kiracıdadır.
+        // Kutu bir kiracının şubesinde çalışır, bu yüzden görünürlük kiracıdadır.
         var branchBoxes = devicesGroup.AddPermission(
             DevicesPermissions.BranchBoxes.Default,
             L("Permission:BranchBoxes"),
@@ -44,7 +44,7 @@ public class DevicesPermissionDefinitionProvider : PermissionDefinitionProvider
     }
 
     /// <summary>
-    /// bkz. REST-322 - host tarafı. <c>MultiTenancySides.Host</c> olmasının pratik sonucu:
+    /// Host tarafı. <c>MultiTenancySides.Host</c> olmasının pratik sonucu:
     /// bu izinler kiracı rollerine <b>hiç verilemez</b>, yani kiracı kendi dükkânını habersiz
     /// kapatamaz ve host'un yürütme yetkisi kiracı tarafına sızmaz.
     /// </summary>
@@ -100,7 +100,7 @@ public class DevicesPermissionDefinitionProvider : PermissionDefinitionProvider
             L("Permission:Host.BranchBoxes.AbortCutover"),
             MultiTenancySides.Host);
 
-        // bkz. REST-331 - filo yazılım rollout'u. Kutu yönetiminden ayrı bir kök: sürüm dağıtmak
+        // Filo yazılım rollout'u. Kutu yönetiminden ayrı bir kök: sürüm dağıtmak
         // bütün filoyu etkiler, tek kutuyu kurmakla aynı ağırlıkta değil.
         var rollouts = devicesGroup.AddPermission(
             DevicesPermissions.HostBranchBoxRollouts.Default,

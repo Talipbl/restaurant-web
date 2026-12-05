@@ -7,7 +7,7 @@ using Volo.Abp.Application.Dtos;
 namespace Restaurant.Devices.Dtos
 {
     /// <summary>
-    /// bkz. REST-330 - kanal sağlığı listesi filtresi. Sayfalama KUTU bazındadır: her kutu en
+    /// Kanal sağlığı listesi filtresi. Sayfalama KUTU bazındadır: her kutu en
     /// fazla <see cref="BranchBoxChannelHealthConsts.MaxChannelCount"/> kanal taşır, yani sayfa
     /// boyutu cevabın büyüklüğünü sınırlar.
     /// </summary>
@@ -23,7 +23,7 @@ namespace Restaurant.Devices.Dtos
         }
     }
 
-    /// <summary>bkz. REST-330 - host yüzeyi kiracıya göre de süzebilir.</summary>
+    /// <summary>Host yüzeyi kiracıya göre de süzebilir.</summary>
     public class GetHostBranchBoxChannelHealthListDto : GetBranchBoxChannelHealthListDto
     {
         public Guid? TenantId { get; set; }
@@ -40,8 +40,8 @@ namespace Restaurant.Devices.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-330 - kanal sağlığı cevabı. <see cref="IsEnabled"/> false ise liste boştur:
-    /// görünüm, backfill tamamlanıp kiracıda bayrak açılana kadar kapalıdır.
+    /// Kanal sağlığı cevabı. Görünüm her kiracıda açık olduğu için <see cref="IsEnabled"/> her zaman
+    /// true döner; alan istemci sözleşmesi bozulmasın diye durur.
     /// </summary>
     public class BranchBoxChannelHealthListResultDto : PagedResultDto<BranchBoxHealthSummaryDto>
     {
@@ -128,7 +128,7 @@ namespace Restaurant.Devices.Dtos
         public DateTime? ReportedAt { get; set; }
     }
 
-    /// <summary>bkz. REST-330 - kanalın durum/hata değişimlerinin sınırlı geçmişi.</summary>
+    /// <summary>Kanalın durum/hata değişimlerinin sınırlı geçmişi.</summary>
     public class BranchBoxChannelHealthHistoryDto : EntityDto<Guid>
     {
         public Guid BranchBoxId { get; set; }

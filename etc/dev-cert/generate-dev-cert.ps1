@@ -1,14 +1,9 @@
-# bkz. FED-157/FED-163 - Chromium (ve Chrome/Edge) "*.localhost" gibi ikinci seviye wildcard
-# sertifikaları REDDEDİYOR (canlı doğrulandı: ERR_CERT_COMMON_NAME_INVALID, mkcert'in kendi
-# uyarısı da bunu söylüyor). Bu yüzden dev sertifikası wildcard DEĞİL, her kiracı subdomain'i
-# için AÇIK bir SAN girişi listeler. Yeni bir dev kiracısı eklediğinizde bu script'i o kiracının
-# slug'ını -TenantSlugs listesine ekleyerek yeniden çalıştırın.
+# Chromium tabanlı tarayıcılar "*.localhost" gibi ikinci seviye wildcard sertifikayı REDDEDER
+# (ERR_CERT_COMMON_NAME_INVALID). Bu yüzden dev sertifikası her kiracı subdomain'i için AÇIK bir
+# SAN listeler; yeni dev kiracısının slug'ını -TenantSlugs'a ekleyip script'i yeniden çalıştırın.
 #
-# PEM formatı (pfx/PKCS12 DEĞİL) kullanılıyor: Kestrel (appsettings.Development.json'daki
-# Kestrel:Certificates:Default:Path/KeyPath) ve vite (restaurant-web-ui/vite.config.ts) AYNI
-# sertifika çiftini okuyor. mkcert'in ürettiği .pfx, Node'un (OpenSSL 3.x) artık desteklemediği
-# "legacy" bir PKCS12 şifrelemesi kullanıyor (canlı test: vite "Unsupported PKCS12 PFX data"
-# ile patladı) - PEM bu uyumsuzluğu tamamen ortadan kaldırıyor.
+# PEM kullanılır, pfx değil: Kestrel (appsettings.Development.json) ve vite (vite.config.ts) aynı
+# çifti okur; mkcert'in .pfx'i Node'un (OpenSSL 3.x) desteklemediği eski PKCS12 şifrelemesini kullanır.
 param(
     [string[]] $TenantSlugs = @('yildiz-restoran', 'talip', 'talip-2', 'yalcin', 'restoranta', 'cigerci-mehmet-usta')
 )

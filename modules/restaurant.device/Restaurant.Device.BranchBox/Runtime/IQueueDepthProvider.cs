@@ -10,12 +10,12 @@ using Volo.Abp.Uow;
 namespace Restaurant.Devices.Runtime
 {
     /// <summary>
-    /// bkz. REST-310 - kuyruk derinliğini heartbeat'e taşıyan dikiş.
+    /// Kuyruk derinliğini heartbeat'e taşıyan dikiş.
     ///
-    /// Kuyruk çalıştırma ile bulut provizyonunun TEK temas noktası budur (REST-281'den ayrılma
-    /// gerekçesinin kendisi). Heartbeat'i fiilen GÖNDEREN taraf REST-281'de kalır; burada yalnızca
-    /// <c>BranchBoxHeartbeatDto.QueueDepth</c>'e konacak sayı üretilir. Birikme sağlık
-    /// göstergesidir: kuyruk derinliği artıyorsa cihaz veya sürücü tarafında bir şey tıkanmıştır.
+    /// Cihaz kuyruğu ile bulut provizyonunun TEK temas noktası budur. Heartbeat'i gönderen taraf
+    /// kutunun bulut ajanıdır; burada yalnız <c>BranchBoxHeartbeatDto.QueueDepth</c>'e konacak sayı
+    /// üretilir. Birikme sağlık göstergesidir: kuyruk derinliği artıyorsa cihaz veya sürücü
+    /// tarafında bir şey tıkanmıştır.
     /// </summary>
     public interface IQueueDepthProvider
     {

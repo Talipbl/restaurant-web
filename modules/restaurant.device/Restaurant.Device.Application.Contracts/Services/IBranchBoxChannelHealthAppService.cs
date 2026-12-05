@@ -7,8 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-330 - kiracının kendi kutularının kanal sağlığı. Yalnız OKUMA; görünüm kiracıda
-    /// <c>Devices.ChannelHealth.Enabled</c> açılana kadar boş döner.
+    /// Kiracının kendi kutularının kanal sağlığı. Yalnız OKUMA; görünüm her kiracıda açıktır.
     /// </summary>
     public interface IBranchBoxChannelHealthAppService : IApplicationService
     {
@@ -19,7 +18,7 @@ namespace Restaurant.Devices.Services
     }
 
     /// <summary>
-    /// bkz. REST-330 - bütün kiracıların kutularının kanal sağlığı (host). Görünüm bayrağından
+    /// Bütün kiracıların kutularının kanal sağlığı (host). Görünüm bayrağından
     /// bağımsızdır: backfill'i yürütüp kiracıda bayrağı açmadan önce gözlemleyen taraf host'tur.
     /// </summary>
     public interface IHostBranchBoxChannelHealthAppService : IApplicationService

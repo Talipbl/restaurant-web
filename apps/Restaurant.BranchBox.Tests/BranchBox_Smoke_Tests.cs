@@ -29,7 +29,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// Kutu host'unun smoke testi (REST-278 kabul kriteri). Doğruladığı şey iş kuralları DEĞİL —
+/// Kutu host'unun smoke testi. Doğruladığı şey iş kuralları DEĞİL —
 /// onların testi kendi modüllerinde. Buradaki soru şu: <b>modüller kutunun içinde doğru
 /// yükleniyor mu ve kutuya özgü davranışlar çalışıyor mu?</b>
 ///
@@ -85,11 +85,14 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
         typeof(BranchBoxAppService).GetMethod(nameof(BranchBoxAppService.HeartbeatAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
-        // bkz. REST-322 - sır üreten iki uç host yüzeyine taşındı; koruma onlarla birlikte
+        // Sır üreten iki uç host yüzeyine taşındı; koruma onlarla birlikte
         // taşınmalıydı, yoksa kimlik sırrı yeni yüzeyde sessizce denetim kaydına girerdi.
         typeof(HostBranchBoxAppService).GetMethod(nameof(HostBranchBoxAppService.IssueEnrollmentTokenAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
         typeof(HostBranchBoxAppService).GetMethod(nameof(HostBranchBoxAppService.RotateCredentialAsync))!
+            .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
+        // Kurulum dosyası Pending kutuda enrollment token'ı taşır.
+        typeof(HostBranchBoxAppService).GetMethod(nameof(HostBranchBoxAppService.GetInstallFileAsync))!
             .IsDefined(typeof(DisableAuditingAttribute), inherit: true).ShouldBeTrue();
     }
 
@@ -126,7 +129,7 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
 
     /// <summary>
     /// Kiracı istekten çözülmez, yapılandırmadan sabitlenir. Bu, kutuda "?__tenant=" ile kimlik
-    /// doğrulamayı ezme yüzeyinin hiç oluşmamasının sebebidir (REST-245'in kutudaki karşılığı).
+    /// doğrulamayı ezme yüzeyinin hiç oluşmamasının sebebidir.
     /// </summary>
     [Fact]
     public void Box_Should_Fix_Tenant_And_Branch_From_Configuration()
@@ -168,7 +171,7 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
      * ======================================== */
 
     /// <summary>
-    /// REST-278'in kabul kriteri. Order, Product ve Shared modüllerinin kutu içinde birlikte
+    /// Order, Product ve Shared modüllerinin kutu içinde birlikte
     /// çalıştığını uçtan uca gösterir: sipariş açılıyor, ürün varyantı çözülüp satır ekleniyor,
     /// ödeme alınıp sipariş kapanıyor.
     /// </summary>
@@ -228,28 +231,17 @@ public class BranchBox_Smoke_Tests : BranchBoxIntegrationTestBase
 
                 closed.Status.ShouldBe((int)OrderStatus.Closed);
 
-                // Gerçek BranchBox kompozisyonundaki ABP proxy, her başarılı satış mutasyonunu
-                // aynı UoW içindeki Sync outbox'a eklemelidir.
-                var syncRepository = scope.ServiceProvider.GetRequiredService<IRepository<SyncCommand, Guid>>();
-                var commands = await syncRepository.GetListAsync(x => x.AggregateId == order.Id);
-                commands.OrderBy(x => x.Seq).Select(x => x.CommandName).ShouldBe(new[]
-                {
-                    "CreateOrder",
-                    "AddLine",
-                    "DeliverLinesDirectly",
-                    "AddPayment",
-                    "CloseOrder"
-                });
-                commands.ShouldAllBe(command => command.Status == SyncCommandStatus.Pending);
-                commands.ShouldAllBe(command => command.PayloadVersion == 2);
-                var jsonOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
-                var payloads = commands.OrderBy(x => x.Seq)
-                    .Select(x => System.Text.Json.JsonSerializer.Deserialize<Restaurant.Sync.Dtos.SyncInvocationPayload>(x.PayloadJson, jsonOptions)!)
-                    .ToList();
-                payloads.ShouldAllBe(payload => payload.SourceResult.ValueKind == System.Text.Json.JsonValueKind.Object);
-                payloads[0].PreviousCommittedSeq.ShouldBe(0);
-                for (var index = 1; index < payloads.Count; index++)
-                    payloads[index].PreviousCommittedSeq.ShouldBe(commands.OrderBy(x => x.Seq).ElementAt(index - 1).Seq);
+                // Gerçek BranchBox kompozisyonunda sipariş ve ödeme aynı iş biriminde olay outbox'ına
+                // yazılır ve şubenin gönderim sırasından numara alır.
+                var eventRepository = scope.ServiceProvider.GetRequiredService<IRepository<SyncEventOutbox, Guid>>();
+                var events = (await eventRepository.GetListAsync(x => x.OrganizationUnitId == branchId))
+                    .OrderBy(x => x.BranchSeq).ToList();
+                var orderEvents = events.Where(x => x.StreamId == $"{Restaurant.Sync.Events.SyncEventTypes.Order}/{order.Id}").ToList();
+                orderEvents.Select(x => x.StreamSeq).ShouldBe(Enumerable.Range(1, orderEvents.Count).Select(x => (long)x));
+                orderEvents.Count.ShouldBeGreaterThanOrEqualTo(4);
+                events.ShouldContain(x => x.EventType == Restaurant.Sync.Events.SyncEventTypes.Payment);
+                events.ShouldAllBe(x => x.Status == Restaurant.Sync.Events.SyncEventOutboxStatus.Pending);
+                events.Select(x => x.BranchSeq).Distinct().Count().ShouldBe(events.Count);
             }
         });
     }

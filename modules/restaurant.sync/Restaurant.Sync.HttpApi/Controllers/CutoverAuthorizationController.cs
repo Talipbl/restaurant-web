@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Sync.Controllers
 {
     /// <summary>
-    /// bkz. REST-322 - cutover onayının <b>kiracı</b> uçları.
+    /// Cutover onayının <b>kiracı</b> uçları.
     ///
     /// <para>
     /// Kiracı önekindedir (<c>api/sync/...</c>) ama kutunun beyaz listesinde YOKTUR: onay bulut

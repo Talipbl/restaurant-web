@@ -10,7 +10,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Sync.Controllers
 {
     /// <summary>
-    /// bkz. REST-297 - kutunun kimlik anlık görüntüsünü çektiği uç nokta.
+    /// Kutunun kimlik anlık görüntüsünü çektiği uç nokta.
     ///
     /// Katalogla aynı gerekçeyle POST: istek kutunun kimlik sırrını taşıyor ve sır query
     /// string'e konursa erişim loglarına, ters vekil loglarına ve tarayıcı geçmişine düz metin

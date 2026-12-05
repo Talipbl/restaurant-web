@@ -3,8 +3,8 @@ using System.Security.Cryptography.X509Certificates;
 namespace Restaurant.BranchBox.Security;
 
 /// <summary>
-/// LAN sertifikasını yöneten servis. Sertifika yönetilen dizinden (bkz. REST-331 Faz 4,
-/// <see cref="Certificates.BranchBoxLanCertificateStore"/>) ya da elle kurulmuş
+/// LAN sertifikasını yöneten servis. Sertifika yönetilen dizinden
+/// (<see cref="Certificates.BranchBoxLanCertificateStore"/>) ya da elle kurulmuş
 /// <see cref="BranchBoxOptions.CertificatePath"/>'ten okunur.
 /// <para><b>Sertifika yoksa süreç ayakta kalır.</b> Açılışta patlamak cazip görünür ama kilitlenme
 /// üretir: sertifikayı indirecek olan senkron, ancak kutu çalışıyorken çalışır. Sertifikasız kutu
@@ -38,7 +38,7 @@ public sealed class BranchBoxCertificateProvider : IDisposable
     /// demektir; bağlantı reddedilir ama süreç ayakta kalır.
     ///
     /// <para>
-    /// bkz. REST-331 Faz 4 - aday sırası: yönetilen <c>current</c> → yönetilen <c>previous</c>
+    /// Aday sırası: yönetilen <c>current</c> → yönetilen <c>previous</c>
     /// (geri dönüş) → yapılandırılmış yol (elle kurulmuş sertifika) → ilk kurulumun kendinden
     /// imzalı geçici çifti (<see cref="EnsureBootstrapCertificate"/>). Yüklenemeyen aday bir
     /// sonrakine düşer; hiçbiri yüklenemezse o an sunulan sertifika korunur.
@@ -148,16 +148,11 @@ public sealed class BranchBoxCertificateProvider : IDisposable
     /// çift üretir (<c>identity/lan-cert/bootstrap/</c>).
     ///
     /// <para>
-    /// Sertifikasız kutu TLS veremez; updater'ın <c>https://127.0.0.1:8443/health</c> kontrolü de
-    /// TLS ister. Yani ilk kurulum her zaman "sağlıksız" okunur ve geri alınır — oysa yönetilen
-    /// sertifikayı getirecek olan enrollment ve CSR döngüsü ancak kutu çalışırken yürür. Geçici
-    /// çift bu döngüyü kırar: health TLS üzerinden okunur, kutu buluta kaydolur, yönetilen ya da
-    /// elle kurulmuş sertifika geldiği anda (aday sırasında önde oldukları için) onun yerini alır.
-    /// Terminaller geçici sertifikada tarayıcı uyarısı görür; bu bilinçli, kalıcı çözüm değildir.
-    /// </para>
-    /// <para>
-    /// Başka bir aday varsa hiçbir şey yapmaz: elle kurulmuş ya da yönetilen sertifika hiçbir
-    /// zaman kendinden imzalıyla gölgelenmez. Süresi dolmaya yakın geçici çift yenilenir.
+    /// Updater'ın <c>https://127.0.0.1:8443/health</c> kontrolü TLS ister; geçici çift olmasaydı
+    /// ilk kurulum hep "sağlıksız" okunup geri alınırdı, çünkü yönetilen sertifikayı getiren döngü
+    /// ancak kutu çalışırken yürür. Yönetilen ya da elle kurulmuş sertifika gelince, aday sırasında
+    /// önde olduğu için geçici çiftin yerini alır. Terminallerin göreceği tarayıcı uyarısı bilinçli
+    /// bir bedeldir. Başka bir aday varsa hiçbir şey yapmaz; süresi dolmaya yakın geçici çift yenilenir.
     /// </para>
     /// </summary>
     /// <returns>Yeni bir geçici çift yazıldıysa <c>true</c>.</returns>
@@ -292,20 +287,10 @@ public sealed class BranchBoxCertificateProvider : IDisposable
     /// <summary>
     /// Let's Encrypt PEM çifti (fullchain + privkey) yükler.
     ///
-    /// Export/import adımı Windows'ta ŞART: PEM'den kurulan sertifikanın özel anahtarı geçici
-    /// (ephemeral) bir anahtar deposunda durur ve Schannel onu TLS sunucu sertifikası olarak
-    /// kabul etmez — el sıkışma "sertifika yok" gibi başarısız olur. PKCS#12'ye export edip geri
-    /// yüklemek anahtarı Schannel'in kullanabileceği biçime taşır.
-    ///
-    /// <para>
-    /// bkz. REST-331 Faz 4 - önce makine deposu denenir, erişim reddedilirse KULLANICI deposuna
-    /// (yine kalıcı) düşülür. ECDSA anahtarı CNG makine deposuna (<c>ProgramData\Microsoft\Crypto\Keys</c>)
-    /// yazılır ve yönetici olmayan hesap — kutu servisi LocalService'tir — oraya yazamaz:
-    /// "Erişim engellendi". RSA başka bir depoya düştüğü için elle kurulan RSA sertifikada bu
-    /// görünmüyordu. Tuzağın özü makine/kullanıcı değil, ephemeral/kalıcı ayrımıdır; kalıcı
-    /// kullanıcı anahtarı Schannel'de sunucu sertifikası olarak çalışır (loopback el sıkışmasıyla
-    /// doğrulandı).
-    /// </para>
+    /// Export/import adımı Windows'ta ŞART: PEM'den kurulan özel anahtar geçici (ephemeral) depoda
+    /// kalır ve Schannel onu TLS sunucu sertifikası olarak kabul etmez. Önce makine deposu
+    /// denenir; erişim reddedilirse kalıcı kullanıcı deposuna düşülür, çünkü LocalService hesabı
+    /// ECDSA anahtarını makine deposuna yazamaz. Ayrıntı: <c>docs/pitfalls.md</c> → "Sertifika ve TLS".
     /// </summary>
     public static X509Certificate2 LoadFromPem(string certificatePath, string keyPath)
     {

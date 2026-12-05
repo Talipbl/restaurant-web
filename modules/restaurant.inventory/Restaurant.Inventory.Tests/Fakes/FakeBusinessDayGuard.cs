@@ -8,8 +8,8 @@ using Volo.Abp;
 namespace Restaurant.Inventory.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-215 - InventoryManager artık her stok-etkili adımda IBusinessDayGuard.EnsureDayOpenAsync
-    /// çağırıyor (FakeOrderAppService/FakeStockVisibilityGuard ile AYNI desen - bu paket iş günü
+    /// InventoryManager her stok-etkili adımda IBusinessDayGuard.EnsureDayOpenAsync
+    /// çağırır (FakeOrderAppService/FakeStockVisibilityGuard ile AYNI desen - bu paket iş günü
     /// akışını değil stok davranışını doğruluyor, bu yüzden varsayılan olarak TÜM şubeler açık).
     /// </summary>
     public class FakeBusinessDayGuard : IBusinessDayGuard

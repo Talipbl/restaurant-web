@@ -5,17 +5,5 @@
   },
   "ConnectionStrings": {
     "Default": "Server=.\\SQLEXPRESS;Database=RestaurantBranchBox;Trusted_Connection=True;TrustServerCertificate=true"
-  },
-  "BranchBox": {
-    "TenantId": "<KIRACI-ID>",
-    "OrganizationUnitId": "<SUBE-ID>",
-    "BoxId": "<KUTU-ID>",
-    "CloudAgent": {
-      "Enabled": true,
-      "CloudBaseUrl": "https://<kiraci-alan-adi>/"
-    },
-    "Certificates": {
-      "LanAddress": ""
-    }
   }
 }

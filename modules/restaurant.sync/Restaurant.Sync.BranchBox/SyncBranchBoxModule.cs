@@ -11,14 +11,17 @@ using Volo.Abp.Domain;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.Modularity;
+using Restaurant.Sync.Events;
 using Restaurant.Sync.Outbox;
+using Volo.Abp.EntityFrameworkCore;
+using Restaurant.Sync.Runtime;
 using Restaurant.Inventory.EntityFrameworkCore;
 using Restaurant.Recipes.EntityFrameworkCore;
 
 namespace Restaurant.Sync;
 
 /// <summary>
-/// bkz. REST-296 - katalog senkronunun KUTU tarafı: bulut istemcisi, atomik uygulama, senkron
+/// Katalog senkronunun KUTU tarafı: bulut istemcisi, atomik uygulama, senkron
 /// döngüsü ve katalog yaşı.
 ///
 /// Ayrı bir proje olmasının gerekçesi <c>Restaurant.Device.BranchBox</c> ile aynı: bu kod
@@ -38,7 +41,7 @@ namespace Restaurant.Sync;
     typeof(OrderEntityFrameworkCoreModule),
     typeof(InventoryEntityFrameworkCoreModule),
     typeof(RecipeEntityFrameworkCoreModule),
-    // bkz. REST-326 - yapılandırma aynası ayar ve feature değerlerini ISettingManager /
+    // Yapılandırma aynası ayar ve feature değerlerini ISettingManager /
     // IFeatureManager üzerinden yazar (önbellek düşsün diye). Bağımlılık burada AÇIKÇA
     // yazılıyor: kutu host'u bu modülleri zaten alıyor, ama ayna bu projede yaşadığı için
     // sözleşmeyi burada ilan etmek gerek — aksi hâlde başka bir host'ta sessizce çözülemezdi.
@@ -50,7 +53,7 @@ public class SyncBranchBoxModule : AbpModule
 {
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
-        context.Services.OnRegistered(SyncCommandInterceptorRegistrar.RegisterIfNeeded);
+        context.Services.OnRegistered(BranchOperationTimeInterceptorRegistrar.RegisterIfNeeded);
     }
 
     public override void ConfigureServices(ServiceConfigurationContext context)
@@ -59,6 +62,29 @@ public class SyncBranchBoxModule : AbpModule
         // provizyonlanmamış durum güvenli ve yan etkisizdir.
         context.Services.TryAddSingleton<IBranchBoxIdentityStore, UnprovisionedIdentityStore>();
         context.Services.TryAddTransient<IBranchBoxClock, SystemBranchBoxClock>();
+        context.Services.TryAddSingleton<IBranchBoxSoftwareVersionProvider, UnknownSoftwareVersionProvider>();
+
+        Configure<SyncEventSyncOptions>(context.Services.GetConfiguration().GetSection(SyncEventSyncOptions.SectionName));
+
+        // Kutu yalnız kendi şubesinin stoğunu yazar; başka şubeye dokunan sonucu o şubenin yazarı uygular.
+        Configure<Restaurant.Inventory.InventoryHostOptions>(options => options.IsBranchBox = true);
+
+        // Olay yakalama bütün veritabanı bağlamlarına eklenir: yukarı akan aggregate'ler ayrı modül
+        // bağlamlarında (sipariş, shared, envanter) kaydedilir. Yukarı akan aggregate'i olmayan
+        // bağlamda yakalayıcı hiçbir şey yazmaz. Önyapılandırma olarak eklenir: host'un sağlayıcı
+        // seçimini (SQL Server, testte SQLite) geçersiz kılmaz.
+        Configure<AbpDbContextOptions>(options =>
+        {
+            options.PreConfigure(configuration =>
+                configuration.DbContextOptions.AddInterceptors(
+                    new SyncEventCaptureInterceptor(configuration.ServiceProvider)));
+        });
+    }
+
+    /// <summary>Sürümü bilmeyen host için sabit değer: sürüm hiç değişmez, tam eşitleme yalnız ilk turda olur.</summary>
+    private sealed class UnknownSoftwareVersionProvider : IBranchBoxSoftwareVersionProvider
+    {
+        public string Version => "unknown";
     }
 
     private sealed class UnprovisionedIdentityStore : IBranchBoxIdentityStore

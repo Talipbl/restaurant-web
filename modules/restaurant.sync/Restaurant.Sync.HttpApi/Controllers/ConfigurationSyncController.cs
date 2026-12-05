@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Sync.Controllers
 {
     /// <summary>
-    /// bkz. REST-326 - kutunun yapılandırma anlık görüntüsünü çektiği uç nokta.
+    /// Kutunun yapılandırma anlık görüntüsünü çektiği uç nokta.
     ///
     /// <para>
     /// Katalog kanalıyla aynı gerekçeyle <b>POST kullanılıyor, GET değil</b>: istek kutunun

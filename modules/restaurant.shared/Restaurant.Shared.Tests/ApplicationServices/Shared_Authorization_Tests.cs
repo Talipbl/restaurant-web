@@ -54,7 +54,7 @@ public class OrganizationUnitAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-215 - iş günü açma/kapama ve ayarları, ilgili izinler olmadan erişilemez olmalıdır.</summary>
+/// <summary>İş günü açma/kapama ve ayarları, ilgili izinler olmadan erişilemez olmalıdır.</summary>
 public class BusinessDayAppService_Authorization_Tests
 {
     [Theory]
@@ -80,7 +80,7 @@ public class BusinessDayAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-216 - kasa oturumu açma/kapama/hareket kaydı, ilgili izinler olmadan erişilemez olmalıdır.</summary>
+/// <summary>Kasa oturumu açma/kapama/hareket kaydı, ilgili izinler olmadan erişilemez olmalıdır.</summary>
 public class CashSessionAppService_Authorization_Tests
 {
     [Theory]
@@ -91,7 +91,6 @@ public class CashSessionAppService_Authorization_Tests
     [InlineData(nameof(CashSessionAppService.OpenAsync), SharedPermissions.CashSessions.Open)]
     [InlineData(nameof(CashSessionAppService.CloseAsync), SharedPermissions.CashSessions.Close)]
     [InlineData(nameof(CashSessionAppService.AddMovementAsync), SharedPermissions.CashSessions.RecordMovement)]
-    // bkz. REST-220
     [InlineData(nameof(CashSessionAppService.GetSessionReportAsync), SharedPermissions.CashSessions.View)]
     [InlineData(nameof(CashSessionAppService.GetCashierComparisonAsync), SharedPermissions.CashSessions.View)]
     [InlineData(nameof(CashSessionAppService.ExportSessionReportAsync), SharedPermissions.CashSessions.View)]
@@ -111,7 +110,7 @@ public class CashSessionAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-219 - gün sonu (Z) raporu görüntüleme/yeniden hesaplama, ilgili izinler olmadan erişilemez olmalıdır.</summary>
+/// <summary>Gün sonu (Z) raporu görüntüleme/yeniden hesaplama, ilgili izinler olmadan erişilemez olmalıdır.</summary>
 public class DayEndReportAppService_Authorization_Tests
 {
     [Theory]
@@ -135,14 +134,13 @@ public class DayEndReportAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-222 - günlük satış raporu, ilgili izin olmadan erişilemez olmalıdır.</summary>
+/// <summary>Günlük satış raporu, ilgili izin olmadan erişilemez olmalıdır.</summary>
 public class SalesReportAppService_Authorization_Tests
 {
     [Theory]
     [InlineData(nameof(SalesReportAppService.GetAsync), SharedPermissions.SalesReport.View)]
     [InlineData(nameof(SalesReportAppService.GetComboComponentBreakdownAsync), SharedPermissions.SalesReport.View)]
     [InlineData(nameof(SalesReportAppService.ExportAsync), SharedPermissions.SalesReport.View)]
-    // bkz. REST-224
     [InlineData(nameof(SalesReportAppService.GetHourlyDensityReportAsync), SharedPermissions.SalesReport.ViewDensity)]
     [InlineData(nameof(SalesReportAppService.ExportHourlyDensityReportAsync), SharedPermissions.SalesReport.ViewDensity)]
     public void SalesReportAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
@@ -161,7 +159,6 @@ public class SalesReportAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-229</summary>
 public class KitchenPerformanceAppService_Authorization_Tests
 {
     [Theory]
@@ -183,7 +180,7 @@ public class KitchenPerformanceAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-232 - UpdateSettingsAsync izin ister; GetSettingsAsync BİLİNÇLİ olarak izin GEREKTİRMEZ (her oturum açmış kullanıcı kendi şubesinin kilit süresini bilmeli).</summary>
+/// <summary>UpdateSettingsAsync izin ister; GetSettingsAsync BİLİNÇLİ olarak izin GEREKTİRMEZ (her oturum açmış kullanıcı kendi şubesinin kilit süresini bilmeli).</summary>
 public class BranchSecuritySettingsAppService_Authorization_Tests
 {
     [Fact]
@@ -209,7 +206,7 @@ public class BranchSecuritySettingsAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-234 - kilit denetim kaydı sorgusu ilgili izin olmadan erişilemez olmalıdır.</summary>
+/// <summary>Kilit denetim kaydı sorgusu ilgili izin olmadan erişilemez olmalıdır.</summary>
 public class SessionLockAuditLogAppService_Authorization_Tests
 {
     [Fact]

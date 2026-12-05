@@ -5,22 +5,37 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Restaurant.Sync.Dtos
 {
-    /// <summary>bkz. REST-319 - başlangıç paketi sözleşmesinin sürüm sabitleri.</summary>
+    /// <summary>Başlangıç paketi sözleşmesinin sürüm sabitleri.</summary>
     public static class BootstrapProtocol
     {
         /// <summary>
         /// Paket sözleşmesinin sürümü. Kutu ile bulut aynı sürümde değilse import
         /// <b>başlamadan</b> reddedilir — yarım uygulanmış bir paket, yerel veriyi tanımsız
-        /// bir hâlde bırakır (kabul kriteri 8).
+        /// bir hâlde bırakır.
+        ///
+        /// <para>
+        /// <b>2</b>: bölüm içeriği tip başına satır listesi değil, kök grup akışıdır
+        /// (<c>BootstrapRootGroupStream</c>): her satır bir kök kayıt ve ona bağlı bütün kayıtlar. Kutu
+        /// partiyi bu akıştan kendi parti boyutuyla keser.
+        /// </para>
         /// </summary>
-        public const int Version = 1;
+        public const int Version = 2;
+
+        /// <summary>
+        /// Bulutun ürettiği paketi okuyabilen en düşük kutu sürümü. Paket sözleşmesinin taşıma biçimi
+        /// değişmeden <see cref="Version"/> artırılırsa bu değer eski kalır; böylece taşıma biçimini
+        /// bilen kutu yeni sürümlü paketi de kabul eder. Kutu tarafında bu değerden eski sürümlü paket,
+        /// taşıma biçimi farklı olduğu için reddedilir. Sürüm 2 taşıma biçimini değiştirdi: sürüm 1'in
+        /// tip başına listesini kök grup akışı bekleyen kutu okuyamaz, sürüm 1 kutusu da akışı okuyamaz.
+        /// </summary>
+        public const int MinReaderVersion = 2;
 
         /// <summary>Paketin sıkıştırma biçimi; şimdilik tek değer.</summary>
         public const string GzipCompression = "gzip";
     }
 
     /// <summary>
-    /// bkz. REST-319 - başlangıç paketinin manifesti: kutunun paketi uygulamadan ÖNCE
+    /// Başlangıç paketinin manifesti: kutunun paketi uygulamadan ÖNCE
     /// doğrulayabilmesi için gereken her şey.
     ///
     /// <para>
@@ -47,6 +62,13 @@ namespace Restaurant.Sync.Dtos
 
         /// <summary>Sözleşme sürümü; bkz. <see cref="BootstrapProtocol.Version"/>.</summary>
         public int ProtocolVersion { get; set; }
+
+        /// <summary>
+        /// Paketi okuyabilen en düşük kutu sözleşme sürümü. <c>0</c> = alan yok (bu alanı bilmeyen
+        /// bulut): kutu o zaman sürümlerin birebir eşit olmasını ister. Alan doluysa kutu, kendi
+        /// sürümü bu değere eşit ya da büyükse paketi kabul eder.
+        /// </summary>
+        public int MinReaderProtocolVersion { get; set; }
 
         /// <summary>
         /// Paketi üreten bulutun veritabanı şema sürümü — son uygulanmış EF migration'ının adı.
@@ -88,8 +110,8 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-319 - manifestteki tek bir bölümün iddiaları. Kutu her bölümü uyguladıktan sonra
-    /// bu değerleri YEREL sayımla karşılaştırır; tutmazsa <c>Ready</c> verilmez (kabul kriteri 10).
+    /// Manifestteki tek bir bölümün iddiaları. Kutu her bölümü uyguladıktan sonra
+    /// bu değerleri YEREL sayımla karşılaştırır; tutmazsa <c>Ready</c> verilmez.
     /// </summary>
     public class BranchBootstrapSectionManifestDto
     {
@@ -100,9 +122,10 @@ namespace Restaurant.Sync.Dtos
         public int Sequence { get; set; }
 
         /// <summary>
-        /// Atomik uygulama birimi: aynı numarayı taşıyan bölümler TEK transaction'da uygulanır.
-        /// Büyük geçmiş tek uzun transaction'a alınmaz; FK ile birbirine bağlı bölümler
-        /// gruplanır, gruplar arasında commit edilir (bkz. REST-319 → dayanıklı aktarım).
+        /// Uygulama sırasının birinci anahtarı (sonra <see cref="Sequence"/>): FK ile birbirine bağlı bölümler
+        /// aynı grupta, bağımlı oldukları gruptan sonra gelir. Transaction sınırı DEĞİLDİR: kutu her bölümü
+        /// partiler hâlinde, her partiyi kendi transaction'ında yazar; kesilen aktarım kalıcı olmuş son
+        /// partiden sonraki partiden sürer.
         /// </summary>
         public int AtomicGroup { get; set; }
 
@@ -121,13 +144,14 @@ namespace Restaurant.Sync.Dtos
         public string Sha256 { get; set; } = string.Empty;
 
         /// <summary>
-        /// Bölümün kaç chunk'a bölündüğü. Chunk'lar ayrıca kendi özetleriyle doğrulanır;
-        /// bozuk veya sırası bozuk chunk uygulanmaz (kabul kriteri 7).
+        /// Bölümün kaç chunk'a bölündüğü (en fazla 4 MB). Chunk'ların ayrı özeti yoktur: kutu chunk'ları
+        /// diske indirir ve <see cref="Sha256"/>'yı bütün bölüm için, hiçbir parti yazılmadan önce doğrular.
+        /// Tutmazsa indirme sıfırlanır ve bölümden hiçbir şey uygulanmaz.
         /// </summary>
         public int ChunkCount { get; set; }
 
         /// <summary>
-        /// bkz. REST-319 K6 - operasyonel geçmiş bölümlerinde bu tarihten eskisi taşınmaz
+        /// Operasyonel geçmiş bölümlerinde bu tarihten eskisi taşınmaz
         /// (varsayılan 12 ay). Katalog, reçete ve tanım bölümlerinde <c>null</c>'dır: tam taşınır,
         /// çünkü pencerelenirse eski sipariş çözülemez hâle gelir.
         /// </summary>

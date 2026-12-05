@@ -4,6 +4,7 @@ using Restaurant.Devices.Dtos;
 using Restaurant.Devices.Entities;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Permissions;
+using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using System;
 using System.Collections.Generic;
@@ -16,21 +17,19 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-281, REST-322 - şube kutusunun <b>kiracı</b> yüzeyi.
+    /// Şube kutusunun <b>kiracı</b> yüzeyi.
     ///
     /// <para>
     /// Kiracı kendi kutusunu GÖRÜR; kurulum, provizyon, teşhis ve geçişin yürütülmesi host
-    /// tarafındadır (<see cref="HostBranchBoxAppService"/>). Ayrım "kim fiziksel olarak orada"
-    /// değil <b>sonucu kim taşıyor</b> ekseninde: kutuyu dükkâna kuran ve arızayı çözen taraf
-    /// host, şubenin yazmaya kapanmasının bedelini ödeyen taraf kiracı — bu yüzden kiracının
-    /// buradaki tek yazma yetkisi geçiş ONAYIdır ve o da Sync modülünde
+    /// tarafındadır (<see cref="HostBranchBoxAppService"/>). Ayrım <b>sonucu kim taşıyor</b>
+    /// eksenindedir: kutuyu kuran ve arızayı çözen taraf host, şubenin yazmaya kapanmasının bedelini
+    /// ödeyen taraf kiracı. Kiracının tek yazma yetkisi geçiş ONAYIdır ve Sync modülündedir
     /// (<c>CutoverAuthorizationAppService</c>).
     /// </para>
     ///
     /// <para>
-    /// Kutunun KENDİ çağırdığı uçlar (<see cref="EnrollAsync"/>, <see cref="HeartbeatAsync"/>)
-    /// burada kalır: çağıran bir kullanıcı değil makinedir ve kimlik sırrıyla tanınır, yani
-    /// host/kiracı ayrımının dışındadır.
+    /// Kutunun KENDİ çağırdığı uçlar (<see cref="EnrollAsync"/>, <see cref="HeartbeatAsync"/>) burada
+    /// kalır: çağıran makinedir, kimlik sırrıyla tanınır ve host/kiracı ayrımının dışındadır.
     /// </para>
     /// </summary>
     public class BranchBoxAppService : AppService, IBranchBoxAppService
@@ -40,25 +39,27 @@ namespace Restaurant.Devices.Services
         private readonly BranchBoxDtoFactory _dtoFactory;
         private readonly IDataFilter _dataFilter;
         private readonly BranchBoxChannelHealthManager _channelHealthManager;
+        private readonly IOrganizationUnitScopeProvider _organizationUnitScopeProvider;
 
         public BranchBoxAppService(
             BranchBoxManager boxManager,
             IRepository<BranchBox, Guid> boxRepository,
             BranchBoxDtoFactory dtoFactory,
             IDataFilter dataFilter,
-            BranchBoxChannelHealthManager channelHealthManager)
+            BranchBoxChannelHealthManager channelHealthManager,
+            IOrganizationUnitScopeProvider organizationUnitScopeProvider)
         {
             _boxManager = boxManager;
             _boxRepository = boxRepository;
             _dtoFactory = dtoFactory;
             _dataFilter = dataFilter;
             _channelHealthManager = channelHealthManager;
+            _organizationUnitScopeProvider = organizationUnitScopeProvider;
         }
 
         /// <summary>
-        /// Kiracının kutuları. <b>Kiracı filtresi AÇIK kalır</b> — kabul kriteri 1'in kiracı
-        /// yarısı budur; yalnız şube filtresi kapatılır ki yönetici aktif şubesini değiştirmeden
-        /// "hangi şube çevrimdışı" sorusunu cevaplayabilsin.
+        /// Kiracının kutuları. <b>Kiracı filtresi AÇIK kalır</b>; yalnız şube filtresi kapatılır ki
+        /// yönetici aktif şubesini değiştirmeden "hangi şube çevrimdışı" sorusunu cevaplayabilsin.
         /// </summary>
         [Authorize(Policy = DevicesPermissions.BranchBoxes.Default)]
         public async Task<List<BranchBoxDto>> GetListAsync()
@@ -70,7 +71,7 @@ namespace Restaurant.Devices.Services
                 var dtos = new List<BranchBoxDto>();
                 foreach (var box in boxes.OrderBy(b => b.Name))
                 {
-                    dtos.Add(await _dtoFactory.CreateAsync(box));
+                    dtos.Add(await CreateDtoAsync(box));
                 }
 
                 return dtos;
@@ -82,8 +83,18 @@ namespace Restaurant.Devices.Services
         {
             using (_dataFilter.Disable<IMultiOrganizationUnit>())
             {
-                return await _dtoFactory.CreateAsync(await _boxRepository.GetAsync(id));
+                return await CreateDtoAsync(await _boxRepository.GetAsync(id));
             }
+        }
+
+        /// <summary>
+        /// Liste şube filtresi kapalı okunur; terminal adresi şubenin iç ağını gösterdiği için yalnız
+        /// kullanıcının erişebildiği şubede doldurulur.
+        /// </summary>
+        private async Task<BranchBoxDto> CreateDtoAsync(BranchBox box)
+        {
+            var accessible = await _organizationUnitScopeProvider.IsAccessibleAsync(box.OrganizationUnitId);
+            return await _dtoFactory.CreateAsync(box, showTerminalAddresses: accessible);
         }
 
         /* ========================================
@@ -109,7 +120,7 @@ namespace Restaurant.Devices.Services
                     TenantId = box.TenantId,
                     OrganizationUnitId = box.OrganizationUnitId,
                     Credential = credential,
-                    // bkz. REST-319 - kutu "provizyonlandım" ile "satabilirim"i ayırt edebilmeli.
+                    // Kutu "provizyonlandım" ile "satabilirim"i ayırt edebilmeli.
                     Status = box.Status
                 };
             }
@@ -140,7 +151,7 @@ namespace Restaurant.Devices.Services
                     return NotAccepted(isRevoked: true);
                 }
 
-                // bkz. REST-320 - seviye AÇIKÇA Connectable. Varsayılan (Active) bırakılırsa
+                // Seviye AÇIKÇA Connectable. Varsayılan (Active) bırakılırsa
                 // bootstrap bekleyen kutu (Enrolled/Syncing/Failed) hiç heartbeat gönderemez:
                 // entity RecordHeartbeat'te bilerek yalnız EnsureConnectable() istiyor, ama istek
                 // entity'ye ulaşmadan burada reddediliyordu. Sonucu iki katmanlı ve sessizdi —
@@ -177,11 +188,13 @@ namespace Restaurant.Devices.Services
                     input.ClockLastBackwardJumpAt,
                     input.TerminalClockWarningCount,
 
-                    // bkz. REST-320 - eski sürüm kutu bu bölümü göndermez; null geçmek geçerli
-                    // bir durumdur ve heartbeat yine kabul edilir (kabul kriteri 2).
-                    input.Bootstrap);
+                    // Aktarım telemetrisi göndermeyen eski kutu bu bölümü göndermez; null geçerli
+                    // bir durumdur ve heartbeat yine kabul edilir.
+                    input.Bootstrap,
+                    input.LanAddresses,
+                    input.LanPort);
 
-                // bkz. REST-330 - kanal projeksiyonu AYNI iş biriminde yazılır: düz alanlar
+                // Kanal projeksiyonu AYNI iş biriminde yazılır: düz alanlar
                 // kaydedilip kanal satırları kaydedilmeseydi iki görünüm birbirini tutmazdı.
                 // Raporsuz (eski sürüm) heartbeat düz alanlardan türetilir.
                 await _channelHealthManager.RecordHeartbeatAsync(
@@ -193,7 +206,7 @@ namespace Restaurant.Devices.Services
                     IsRevoked = false,
                     ServerTime = Clock.Now,
 
-                    // bkz. REST-319 - aktivasyon bulutta yapılır; kutunun bunu öğrendiği düzenli
+                    // Aktivasyon bulutta yapılır; kutunun bunu öğrendiği düzenli
                     // kanal budur. Heartbeat durumu DEĞİŞTİRMEZ, yalnız bildirir.
                     Status = box.Status
                 };

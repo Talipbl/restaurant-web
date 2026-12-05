@@ -21,7 +21,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-331 - paket yükleme ve plan uçları. Paket GERÇEK RSA-PSS imzasıyla üretilir:
+/// Paket yükleme ve plan uçları. Paket GERÇEK RSA-PSS imzasıyla üretilir:
 /// doğrulama updater'la aynı koddan geçtiği için sahte bir doğrulayıcıyla yazılmış test tam da
 /// kırılabilecek yeri (imza, payload hash'i) atlardı.
 /// </summary>
@@ -62,6 +62,52 @@ public class HostBranchBoxRollout_Tests : DevicesIntegrationTestBase
         (await _blobContainer.GetAllBytesAsync(stored.BlobName)).ShouldBe(package);
     }
 
+    /// <summary>Tek yükleme sürümü hem filo güncellemesine hem kutu kurulum paketine açar (spec 0018 R5).</summary>
+    [Fact]
+    public async Task Installer_Package_Should_Register_Release_And_Be_Installable()
+    {
+        var installer = await _packages.BuildInstallerAsync("2.5.0");
+
+        var release = await UploadAsync(installer);
+
+        (await _releaseAppService.GetListAsync()).Select(x => x.Version).ShouldBe(new[] { "2.5.0" });
+        (await WithUowAsync(() => GetRequiredService<IHostBranchBoxAppService>().GetInstallableReleasesAsync()))
+            .Select(x => x.Id).ShouldBe(new[] { release.Id });
+
+        var stored = await WithUowAsync(() => GetRequiredService<IRepository<BranchBoxRelease, Guid>>().GetAsync(release.Id));
+        (await _blobContainer.GetAllBytesAsync(stored.InstallerBlobName!)).ShouldBe(installer);
+        (await _blobContainer.GetAllBytesAsync(stored.BlobName)).ShouldBe(ReadEntry(installer, "package/Restaurant.BranchBox-2.5.0-win-x64.zip"));
+    }
+
+    /// <summary>Reddedilen genel kurulum paketi ne sürüm kaydı ne blob bırakır.</summary>
+    [Theory]
+    [InlineData(TestReleasePackages.InstallerTampering.ChangedFile, DevicesErrorCodes.RolloutInvalidInstallerPackage)]
+    [InlineData(TestReleasePackages.InstallerTampering.UnlistedEntry, DevicesErrorCodes.RolloutInvalidInstallerPackage)]
+    [InlineData(TestReleasePackages.InstallerTampering.UnknownSigner, DevicesErrorCodes.RolloutInvalidPackage)]
+    public async Task Invalid_Installer_Package_Should_Be_Rejected_Without_Storing(
+        TestReleasePackages.InstallerTampering tampering, string expectedCode)
+    {
+        var installer = await _packages.BuildInstallerAsync("2.6.0", tampering);
+
+        var exception = await Should.ThrowAsync<BusinessException>(() => UploadAsync(installer));
+
+        exception.Code.ShouldBe(expectedCode);
+        (await _releaseAppService.GetListAsync()).ShouldBeEmpty();
+        var installerSha = Convert.ToHexString(SHA256.HashData(installer)).ToLowerInvariant();
+        var releaseSha = Convert.ToHexString(SHA256.HashData(ReadEntry(installer, "package/Restaurant.BranchBox-2.6.0-win-x64.zip"))).ToLowerInvariant();
+        (await _blobContainer.ExistsAsync($"2.6.0/installer-{installerSha}.zip")).ShouldBeFalse();
+        (await _blobContainer.ExistsAsync($"2.6.0/{releaseSha}.zip")).ShouldBeFalse();
+    }
+
+    private static byte[] ReadEntry(byte[] zip, string name)
+    {
+        using var archive = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
+        using var stream = archive.GetEntry(name)!.Open();
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
+    }
+
     /// <summary>Payload imzadan SONRA değiştirilmiş: manifest geçerli, özet tutmuyor.</summary>
     [Fact]
     public async Task Tampered_Payload_Should_Be_Rejected_Without_Registering()
@@ -83,6 +129,36 @@ public class HostBranchBoxRollout_Tests : DevicesIntegrationTestBase
         var exception = await Should.ThrowAsync<BusinessException>(() => UploadAsync(package));
 
         exception.Code.ShouldBe(DevicesErrorCodes.RolloutInvalidPackage);
+    }
+
+    /// <summary>Depoda (ve ek klasörde) olmayan bir anahtarla imzalanmış paket: hiçbir şey saklanmaz.</summary>
+    [Fact]
+    public async Task Package_Signed_With_Key_Outside_Repository_Should_Be_Rejected()
+    {
+        using var developmentKey = RSA.Create(2048);
+        var package = await _packages.BuildAsync("2.3.1", signer: developmentKey, signingKeyId: "dev-key");
+
+        var exception = await Should.ThrowAsync<BusinessException>(() => UploadAsync(package));
+
+        exception.Code.ShouldBe(DevicesErrorCodes.RolloutInvalidPackage);
+        (await _releaseAppService.GetListAsync()).ShouldBeEmpty();
+        var sha = Convert.ToHexString(SHA256.HashData(package)).ToLowerInvariant();
+        (await _blobContainer.ExistsAsync($"2.3.1/{sha}.zip")).ShouldBeFalse();
+    }
+
+    /// <summary>Geliştirme ortamı: ek klasördeki anahtarla imzalı paket kabul edilir.</summary>
+    [Fact]
+    public async Task Package_Signed_With_Extra_Directory_Key_Should_Be_Accepted()
+    {
+        using var developmentKey = RSA.Create(2048);
+        var extraKeys = GetRequiredService<IOptions<BranchBoxReleaseOptions>>().Value.ExtraSigningKeysPath!;
+        File.WriteAllText(Path.Combine(extraKeys, "dev-key.pem"), developmentKey.ExportSubjectPublicKeyInfoPem());
+        var package = await _packages.BuildAsync("2.3.2", signer: developmentKey, signingKeyId: "dev-key");
+
+        var release = await UploadAsync(package);
+
+        release.Version.ShouldBe("2.3.2");
+        release.SigningKeyId.ShouldBe("dev-key");
     }
 
     [Fact]

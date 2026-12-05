@@ -10,12 +10,18 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kutunun kurulum ekranına gösterdiği aktarım ilerlemesi.
+/// Kutunun kurulum ekranına gösterdiği aktarım ilerlemesi.
 ///
 /// <para>
 /// İlerleme <b>bellekte değil koşu kaydından</b> okunuyor: kutu aktarımın ortasında yeniden
 /// başlatılabilir ve bellekteki bir sayaç tam da operatörün "ne oluyor" diye baktığı anda
 /// sıfırlanmış olurdu.
+/// </para>
+///
+/// <para>
+/// Kontrol noktası parti başına güncellenir: uygulanan kayıt sayısı yarım bölümün kalıcı partilerini de
+/// sayar, son ilerleme anı son partinin zamanıdır. Durum ucu ve heartbeat aynı sağlayıcıyı okuduğu için
+/// ikisi de aktarım boyunca parti parti ilerler.
 /// </para>
 /// </summary>
 public interface IBootstrapProgressProvider
@@ -92,19 +98,20 @@ public class BootstrapProgressDto
 
     public int AppliedSectionCount { get; set; }
 
+    /// <summary>Kalıcı olmuş kayıt toplamı; uygulanmakta olan bölümün kalıcı partileri dâhil.</summary>
     public long AppliedRecordCount { get; set; }
 
     /// <summary>İndirmesi başlamış ama henüz uygulanmamış bölüm; yoksa <c>null</c>.</summary>
     public string? CurrentSectionName { get; set; }
 
     /// <summary>
-    /// bkz. REST-320 - paketin kapsadığı son an. Kutunun hangi ana kadar olan veriye sahip
-    /// olduğunu söyler; REST-320 öncesi açılmış koşularda <c>null</c>.
+    /// Paketin kapsadığı son an. Kutunun hangi ana kadar olan veriye sahip olduğunu söyler;
+    /// bu alan eklenmeden önce açılmış koşularda <c>null</c>.
     /// </summary>
     public DateTime? FinalWatermark { get; set; }
 
     /// <summary>
-    /// bkz. REST-320 - en son bölümün uygulandığı an. "Aktarım ilerliyor mu, takıldı mı"
+    /// En son partinin kalıcı olduğu an. "Aktarım ilerliyor mu, takıldı mı"
     /// sorusunu bu cevaplar: <see cref="StartedAt"/> eski ve bu değer de ilerlemiyorsa koşu
     /// duruyordur.
     /// </summary>

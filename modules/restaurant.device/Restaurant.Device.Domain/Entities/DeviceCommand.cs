@@ -8,13 +8,11 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Entities
 {
     /// <summary>
-    /// bkz. REST-281 - şube kutusunun cihazlarına gönderdiği bir iş (fiş bas, çekmece aç, ödeme
-    /// başlat).
+    /// Şube kutusunun cihazlarına gönderdiği bir iş (fiş bas, çekmece aç, ödeme başlat).
     ///
-    /// Kuyruk BULUTTAN ÇEKİLMEZ: kutu kendi komutlarını kendi yerel veritabanında tutar ve işler,
-    /// böylece internet kesikken de yazdırma ve çekmece çalışır. Buluta giden şey komut değil,
-    /// durum ve sağlık özetidir. Tablo ortak şemada durur ama bulut veritabanında boş kalır
-    /// (bkz. ADR.md → Cihaz ve komut tablolarının yeri).
+    /// Kuyruk BULUTTAN ÇEKİLMEZ: kutu komutlarını kendi yerel veritabanında tutar ve işler, böylece
+    /// internet kesikken de yazdırma ve çekmece çalışır; buluta yalnız durum ve sağlık özeti gider.
+    /// Tablo ortak şemadadır ama bulutta boş kalır (bkz. ADR.md → Cihaz ve komut tablolarının yeri).
     ///
     /// Teslim garantisi <b>at-least-once + deduplication</b>'dır: aynı <see cref="IdempotencyKey"/>
     /// ile ikinci kez sıraya alma yeni iş üretmez. Bir çalışan işi <see cref="Claim"/> ile kiralar;

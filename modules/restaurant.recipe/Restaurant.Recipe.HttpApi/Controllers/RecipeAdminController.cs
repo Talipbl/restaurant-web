@@ -11,7 +11,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Recipes.Controllers
 {
     /// <summary>
-    /// Reçete yönetimi ve sürüm karşılaştırma — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Reçete yönetimi ve sürüm karşılaştırma — yalnız bulut host'unda yayınlanır.
     /// Kutuda yayınlanan okuma yüzeyi <see cref="RecipeController"/>'dadır.
     /// </summary>
     [Area(RecipeRemoteServiceConsts.ModuleName)]
@@ -89,7 +89,7 @@ namespace Restaurant.Recipes.Controllers
             return await _recipeAppService.SetOrganizationUnitsAsync(id, organizationUnitIds);
         }
 
-        /// <summary>bkz. REST-177 - iki versiyon (veya versiyon + canlı, null=canlı) arasındaki fark.</summary>
+        /// <summary>İki versiyon (veya versiyon + canlı, null=canlı) arasındaki fark.</summary>
         [HttpPost("{id}/versions/compare")]
         public async Task<RecipeVersionCompareDto> CompareVersionsAsync(Guid id, [FromBody] CompareRecipeVersionsDto input)
         {

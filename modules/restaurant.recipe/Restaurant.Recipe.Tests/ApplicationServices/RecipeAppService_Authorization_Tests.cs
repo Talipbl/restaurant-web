@@ -9,10 +9,9 @@ using Xunit;
 namespace Restaurant.Recipes.Tests.ApplicationServices;
 
 /// <summary>
-/// RecipePermissions içinde Create/Update/Delete/Activate/Deactivate/CalculateCost/
-/// UpdateProductCostFromRecipe için ayrı izinler tanımlı, ancak RecipeAppService'teki
-/// hiçbir metotta [Authorize] uygulanmamış durumda. Bu testler izin tanımlarının gerçekten
-/// AppService metotlarına bağlandığını doğruluyor; şu anki kodda TAMAMI FAIL verir.
+/// RecipePermissions içindeki Create/Update/Delete/Activate/Deactivate/CalculateCost/
+/// UpdateProductCostFromRecipe izinlerinin RecipeAppService metotlarına [Authorize] ile
+/// bağlandığını doğrular.
 /// </summary>
 public class RecipeAppService_Authorization_Tests
 {

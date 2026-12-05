@@ -15,11 +15,10 @@ using IdentityUser = Volo.Abp.Identity.IdentityUser;
 namespace Restaurant.Web.Pages.Account;
 
 /// <summary>
-/// bkz. REST-269 - davet linkinin tüketildiği yer: <c>/onboarding/{token}</c>.
+/// Davet linkinin tüketildiği yer: <c>/onboarding/{token}</c>.
 ///
-/// Kiracı, isteğin HOSTNAME'inden çözülür (REST-235). Bu sayfa <c>?__tenant=</c> ile
-/// çağrılamaz/çalışmaz - öyle olsaydı geçerli bir token, işaret edilen HERHANGİ bir kiracıda
-/// oturum açmaya yarardı; REST-245'teki sızıntının aynısı.
+/// Kiracı, isteğin HOSTNAME'inden çözülür. Bu sayfa <c>?__tenant=</c> ile çalışmaz; çalışsaydı
+/// geçerli bir token işaret edilen HERHANGİ bir kiracıda oturum açmaya yarardı.
 ///
 /// Başarısızlıkların HEPSİ (geçersiz / süresi dolmuş / kullanılmış token, kiracı bağlamı yok,
 /// admin kullanıcısı yok) kullanıcıya AYNI mesajı gösterir: farklı mesajlar, dışarıdan bir

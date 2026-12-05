@@ -104,7 +104,7 @@ namespace Restaurant.Products.EntityFrameworkCore.Repositories
 
             if (organizationUnitId.HasValue)
             {
-                // bkz. REST-203: "satışa açık" artık varyant bazlı - Product.Variants ->
+                // "Satışa açık" varyant bazlıdır - Product.Variants ->
                 // ProductVariant.ProductOrganizationUnits zincirinden geçilir.
                 query = query.Where(p => p.Variants.Any(v => v.ProductOrganizationUnits.Any(
                     po => po.OrganizationUnitId == organizationUnitId.Value && po.IsAvailableForSale)));

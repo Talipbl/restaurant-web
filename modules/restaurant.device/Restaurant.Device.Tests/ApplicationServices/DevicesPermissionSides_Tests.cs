@@ -8,14 +8,12 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-322 kabul kriteri 10 - izin tanımlarının host/kiracı tarafları <b>doğrudan</b>
-/// test edilir.
+/// İzin tanımlarının host/kiracı tarafları <b>doğrudan</b> test edilir.
 ///
 /// <para>
 /// <b>Neden doğrudan:</b> <c>MultiTenancySides</c> yanlış yazılırsa hiçbir şey patlamaz —
 /// izin sessizce yanlış tarafa verilebilir hâle gelir ve sonuç ancak bir kiracı kendi dükkânını
-/// habersiz kapattığında görülür. REST-281'de bütün kutu izinlerinin kiracıya konması tam da
-/// böyle oldu: karar verilmedi, fark edilmedi.
+/// habersiz kapattığında görülür.
 /// </para>
 /// </summary>
 public class DevicesPermissionSides_Tests : DevicesIntegrationTestBase
@@ -67,7 +65,7 @@ public class DevicesPermissionSides_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-322 - kiracı tarafında YÜRÜTME izni kalmadığının kapısı. Eski adlar host'a
+    /// Kiracı tarafında YÜRÜTME izni kalmadığının kapısı. Eski adlar host'a
     /// çevrilmedi, kaldırıldı: kalıcı izin atamalarının anlamı sessizce değişmemeli, ama
     /// kiracıda duran bir "Activate" da kalmamalı.
     /// </summary>

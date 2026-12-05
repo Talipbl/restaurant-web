@@ -6,7 +6,7 @@
 ASSESS → STABILIZE → [HUMAN: action] → EVIDENCE → ROOT CAUSE → FIX (bug-fix workflow) → POSTMORTEM
 ```
 
-1. **ASSESS.** What's broken, blast radius, since when, what changed last (deploys, config, data).
+1. **ASSESS.** Run the `engineering:incident-response` skill for triage and status updates. What's broken, blast radius, since when, what changed last (deploys, config, data).
 2. **STABILIZE.** Prefer the boring option: revert/rollback (R-11 — `git revert`, never history
    rewriting), feature-flag off, scale, or rate-limit. **[GATE: human]** — the human executes or
    explicitly approves the production action. Agents do not touch production unilaterally.

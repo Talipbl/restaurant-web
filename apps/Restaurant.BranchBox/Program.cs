@@ -26,10 +26,10 @@ public class Program
                 reloadOnChange: true);
         }
 
-        // bkz. REST-307 - LAN sertifikası. Kestrel'e sabit bir sertifika VERİLMEZ; her TLS el
+        // LAN sertifikası. Kestrel'e sabit bir sertifika VERİLMEZ; her TLS el
         // sıkışmasında dosyaya bakan bir seçici verilir. Sertifika bulutta yenilenip kutuya dosya
         // olarak indiği için, sabit sertifika yenilemenin ancak servis yeniden başlatılınca
-        // etkili olması demekti — şube gece yarısı yeniden başlatılmaz.
+        // etkili olması demek olurdu — şube gece yarısı yeniden başlatılmaz.
         var certificateProvider = ConfigureLanCertificate(builder);
 
         // Kutu, oturum açmış bir kullanıcı olmadan çalışmak zorundadır: şube bilgisayarı açıldığında
@@ -110,7 +110,7 @@ public class Program
     }
 
     /// <summary>
-    /// bkz. REST-307 - sertifika seçicisini Kestrel'e bağlar ve sağlayıcıyı konteynere verir.
+    /// Sertifika seçicisini Kestrel'e bağlar ve sağlayıcıyı konteynere verir.
     ///
     /// Sertifika yoksa süreç yine de ayağa kalkar; seçici <c>null</c> döner ve TLS el sıkışması
     /// başarısız olur. Açılışta patlamak kilitlenme üretirdi: sertifikayı indirecek olan senkron,
@@ -127,7 +127,7 @@ public class Program
         var loggerFactory = LoggerFactory
             .Create(logging => logging.AddConfiguration(builder.Configuration.GetSection("Logging")).AddConsole());
 
-        // bkz. REST-331 Faz 4 - yönetilen sertifika önce sunulur; elle kurulmuş yol yedektir.
+        // Yönetilen sertifika önce sunulur; elle kurulmuş yol yedektir.
         var managedStore = new BranchBoxLanCertificateStore(
             BranchBoxLanCertificateStore.PathFor(new BranchBoxPaths(Options.Create(cloudOptions))),
             loggerFactory.CreateLogger<BranchBoxLanCertificateStore>());

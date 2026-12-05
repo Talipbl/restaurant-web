@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-232 - şube bazlı hareketsizlik kilidi süresi.</summary>
+/// <summary>Şube bazlı hareketsizlik kilidi süresi.</summary>
 public class BranchSecuritySettingsManager_Tests : SharedIntegrationTestBase
 {
     private readonly BranchSecuritySettingsManager _manager;

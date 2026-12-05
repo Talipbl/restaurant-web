@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-234 - kilitleme/açma/başarısız PIN denemesi denetim kaydının sorgulanması.</summary>
+/// <summary>Kilitleme/açma/başarısız PIN denemesi denetim kaydının sorgulanması.</summary>
 public class SessionLockAuditLogAppService_Tests : SharedIntegrationTestBase
 {
     private readonly ISessionLockAuditLogAppService _appService;

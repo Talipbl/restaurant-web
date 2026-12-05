@@ -1,7 +1,7 @@
 using System.Runtime.Versioning;
 using Restaurant.BranchBox.UpdateAgent;
 
-// bkz. REST-331 Faz 3 - yetkili güncelleme servisi. Kurulum kökü argümandan gelir; diğer bütün
+// Yetkili güncelleme servisi. Kurulum kökü argümandan gelir; diğer bütün
 // yollar ondan türetilir, istek dosyasından yol okunmaz.
 var rootPath = GetRequiredValue(args, "--root");
 var options = new UpdateAgentOptions(rootPath)

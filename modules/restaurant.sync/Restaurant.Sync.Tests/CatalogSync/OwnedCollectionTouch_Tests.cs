@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.CatalogSync;
 
 /// <summary>
-/// bkz. REST-296 - deltanın en kırılgan varsayımının ölçümü.
+/// Deltanın en kırılgan varsayımının ölçümü.
 ///
 /// Katalog deltası kökün <c>LastModificationTime</c>'ına dayanıyor ve kampanyanın ilişkileri
 /// owned koleksiyonlar (ayrı tablolar). Eğer YALNIZCA ilişki değiştiğinde kök satırı "modified"

@@ -3,12 +3,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Shared.Authority;
 using Restaurant.Shared.Data;
 using Restaurant.Shared.Organizations;
 using Restaurant.Shared.Sync;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Entities;
+using Restaurant.Sync.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,13 +37,18 @@ public class BranchCommandExecutionService
     private readonly BranchCommandOptions _options;
     public ILogger<BranchCommandExecutionService> Logger { get; set; } = NullLogger<BranchCommandExecutionService>.Instance;
 
+    /// <summary>Kanalın "kutu güncellenmeli" durumunun yazıldığı yer.</summary>
+    public DownstreamChannelStatus ChannelStatus { get; }
+
     public BranchCommandExecutionService(IServiceScopeFactory scopeFactory, IBranchCommandClient client,
-        InventoryBranchCommandRegistry registry, IOptions<BranchCommandOptions> options)
+        InventoryBranchCommandRegistry registry, IOptions<BranchCommandOptions> options,
+        DownstreamChannelStatus channelStatus)
     {
         _scopeFactory = scopeFactory;
         _client = client;
         _registry = registry;
         _options = options.Value;
+        ChannelStatus = channelStatus;
     }
 
     public async Task<BranchCommandExecutionResult> RunOnceAsync(CancellationToken cancellationToken = default)
@@ -51,7 +58,19 @@ public class BranchCommandExecutionService
 
         var envelope = await _client.PullAsync(cancellationToken);
         if (!envelope.Accepted)
+        {
+            // Bulut kutunun sürümünden yeni bir protokol bildirip kutuyu reddettiyse çözüm kutu
+            // yazılımını güncellemektir.
+            if (!envelope.IsRevoked && envelope.ProtocolVersion > BranchCommandConsts.ProtocolVersion)
+            {
+                ChannelStatus.SetBoxOutdated(BranchBoxChannel.StockCommands);
+                return BranchCommandExecutionResult.Failed(SyncErrorCodes.ProtocolBoxOutdated);
+            }
+
             return BranchCommandExecutionResult.Rejected(envelope.IsRevoked);
+        }
+
+        ChannelStatus.ClearBoxOutdated(BranchBoxChannel.StockCommands);
         if (!envelope.CommandId.HasValue)
             return BranchCommandExecutionResult.Idle();
 
@@ -147,6 +166,9 @@ public class BranchCommandExecutionService
     {
         if (!envelope.ActorUserId.HasValue)
             throw new AbpAuthorizationException();
+        // İşçi iş birimi açmaz. Açılmazsa her GetQueryableAsync kendi geçici iş birimini kapatıp
+        // döner ve sorgu kapanmış bağlamda ObjectDisposedException verir: hiçbir komut çalışmaz.
+        using var uow = services.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
         var users = await services.GetRequiredService<IRepository<IdentityUser, Guid>>().GetQueryableAsync();
         var user = await users.Include(x => x.Roles).Include(x => x.OrganizationUnits)
             .SingleOrDefaultAsync(x => x.Id == envelope.ActorUserId.Value);
@@ -173,6 +195,7 @@ public class BranchCommandExecutionService
         if (user.TenantId.HasValue)
             claims.Add(new Claim(AbpClaimTypes.TenantId, user.TenantId.Value.ToString()));
         claims.AddRange(roles.Select(x => new Claim(AbpClaimTypes.Role, x.Name)));
+        await uow.CompleteAsync();
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "BranchCommand", AbpClaimTypes.UserName, AbpClaimTypes.Role));
     }
 

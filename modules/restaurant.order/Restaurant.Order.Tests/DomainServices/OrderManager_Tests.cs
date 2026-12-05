@@ -90,7 +90,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-203 - Product artık fiyatsız şemsiye kayıt; fiyat/birim/para birimi tek varyantlı
+    /// Product fiyatsız şemsiye kayıttır; fiyat/birim/para birimi tek varyantlı
     /// ürünün ProductVariant'ında tutuluyor. Testler tarihsel olarak "ürün" ile ilgilendiği için
     /// (fiyat/maliyet dondurma, AddLineAsync) burada asıl döndürülen - ve OrderLine/ProductOrganizationUnit
     /// tarafından referans alınan - şey varyanttır.
@@ -132,8 +132,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-294 - bulut bağlamında terminal yoktur; segment `C` olur ve sıra 1'den başlar.
-    /// Eski format (OR-{şube}-{tarih}{4 hane rastgele}) REST-308 nedeniyle terk edildi.
+    /// Bulut bağlamında terminal yoktur; segment `C` olur ve sıra 1'den başlar.
     /// </summary>
     [Fact]
     public async Task GenerateOrderNumberAsync_Should_Use_Branch_Cloud_Terminal_Date_And_Sequence()
@@ -149,13 +148,9 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-308'in ta kendisi: eski uygulamada aynı şubede aynı gün açılan siparişler 65.536'lık
-    /// tek rastgele havuzu paylaşıyordu ve çakışan numara unique index'i ihlal edip siparişin
-    /// açılmasını engelliyordu. Sayaç deterministik olduğu için çakışma artık İMKÂNSIZ.
-    ///
-    /// Eski regresyon testi yalnızca 20 numara üretiyordu; 20 örnekte çakışma olasılığı binde
-    /// 0,3 olduğu için test her koşuda yeşil kalıyor ve bug'ı hiç yakalamıyordu. Örneklem 500'e
-    /// çıkarıldı — eski uygulamada bu boyutta çakışma olasılığı %85'tir.
+    /// Aynı şubede aynı gün açılan siparişlerin numarası çakışmamalı; sayaç deterministiktir.
+    /// Örneklem 500'dür: rastgele son ekli bir uygulamada bu boyutta çakışma olasılığı %85'tir,
+    /// 20 örnekte ise binde 0,3 olurdu ve test hatayı yakalamazdı.
     /// </summary>
     [Fact]
     public async Task GenerateOrderNumberAsync_Should_Never_Collide_Within_The_Same_Branch_And_Day()
@@ -193,7 +188,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-294 - iki terminal AYNI sıra numarasını üretebilir ama sipariş numaraları
+    /// İki terminal AYNI sıra numarasını üretebilir ama sipariş numaraları
     /// terminal segmenti sayesinde asla eşit olamaz. Offline'da bu, iki kutu terminalinin
     /// merkezî sayaç olmadan çakışmadan çalışabilmesinin tek sebebidir.
     /// </summary>
@@ -384,8 +379,8 @@ public class OrderManager_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// Kabul kriteri: "Ürün fiyatı sonradan değişse de geçmiş sipariş satırı değişmiyor."
-    /// UnitPrice zaten değer olarak kopyalanıyordu (REST-97); burada asıl doğrulanan, DB'den
+    /// Ürün fiyatı sonradan değişse de geçmiş sipariş satırı değişmez. UnitPrice değer olarak
+    /// kopyalanır; burada asıl doğrulanan, DB'den
     /// yeniden okunan satırın da (ObjectMapper/EF üzerinden canlı referans OLMADIĞI için) donuk
     /// kalması. Aynı doğrulama UnitCost için de yapılıyor.
     /// </summary>
@@ -709,7 +704,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
     #region Modifier Grupları (REST-183)
 
-    /// <summary>bkz. REST-183b - ExtraCharge/aktiflik artık şubeye özel (ModifierOptionOrganizationUnit); helper bu satırı da oluşturur.</summary>
+    /// <summary>ExtraCharge/aktiflik şubeye özeldir (ModifierOptionOrganizationUnit); helper bu satırı da oluşturur.</summary>
     private async Task<(ModifierGroup Group, ModifierOption Option)> CreateModifierGroupWithOptionAsync(
         Guid productId, Guid organizationUnitId, bool isRequired, ModifierSelectionType selectionType, decimal extraCharge = 0m, bool optionActive = true)
     {
@@ -835,7 +830,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-183 - kullanıcı kararı: modifier ek ücreti ADET BAŞINA uygulanır (LineTotal = Quantity*(UnitPrice+ModifierChargeAmount)-Discount).</summary>
+    /// <summary>Kullanıcı kararı: modifier ek ücreti ADET BAŞINA uygulanır (LineTotal = Quantity*(UnitPrice+ModifierChargeAmount)-Discount).</summary>
     [Fact]
     public async Task AddLineAsync_Should_Apply_ModifierChargeAmount_Per_Unit_To_LineTotal()
     {
@@ -883,7 +878,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
 
     /// <summary>
     /// Kopya, grup doğrulamasından ÖNCE elenmeli: selectedInGroup TEKİL opsiyon saydığı için
-    /// Single bir grupta [A, A] eskiden doğrulamayı geçiyor ve ek ücreti ikiye katlıyordu.
+    /// Single bir grupta [A, A] aksi hâlde doğrulamayı geçer ve ek ücreti ikiye katlardı.
     /// </summary>
     [Fact]
     public async Task AddLineAsync_Should_Throw_When_Same_Option_Selected_Twice_In_SingleSelect_Group()
@@ -904,7 +899,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-183b - fiyat/satış uygunluğu şubeye özel: AYNI opsiyon iki farklı şubede farklı davranmalı.</summary>
+    /// <summary>Fiyat/satış uygunluğu şubeye özel: AYNI opsiyon iki farklı şubede farklı davranmalı.</summary>
     [Fact]
     public async Task AddLineAsync_Should_Use_Selected_Branch_Price_And_Reject_When_Not_Available_In_Other_Branch()
     {
@@ -979,7 +974,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         return MenuDaysOfWeek.All & ~dayFlag;
     }
 
-    /// <summary>KRİTİK geriye-uyumluluk testi - REST-184 öncesi (menüsüz) tüm ürünler menüye atanana kadar satılamaz hale gelmemeli.</summary>
+    /// <summary>KRİTİK geriye-uyumluluk testi - hiçbir menüye atanmamış ürünler satılamaz hale gelmemeli.</summary>
     [Fact]
     public async Task AddLineAsync_Should_Succeed_When_Variant_Not_Assigned_To_Any_Menu()
     {
@@ -1297,7 +1292,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
             await _orderManager.RecalculateCampaignDiscountsAsync(order);
 
             line1.Status.ShouldBe(OrderLineStatus.Voided);
-            line1.DiscountAmount.ShouldBe(10m); // bkz. REST-204 - terminal satırda korunur
+            line1.DiscountAmount.ShouldBe(10m); // Terminal satırda korunur
             line2.DiscountAmount.ShouldBe(10m); // hâlâ uygun, korunmaya devam eder
         });
     }
@@ -1349,7 +1344,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-185 ticket senaryosu - "sadece Büyük boy %20" (varyant-scope) vs "tüm Pizzalar %10" (kategori-scope), her satır için BAĞIMSIZ en iyi seçim.</summary>
+    /// <summary>"Sadece Büyük boy %20" (varyant-scope) vs "tüm Pizzalar %10" (kategori-scope): her satır için BAĞIMSIZ en iyi seçim.</summary>
     [Fact]
     public async Task RecalculateCampaignDiscountsAsync_Should_Choose_Best_Campaign_Independently_Per_Line()
     {
@@ -1528,7 +1523,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-210 kabul kriteri - ödeme/kapatma stoğa dokunmadığından donmuş şubede de çalışmalı.</summary>
+    /// <summary>Ödeme/kapatma stoğa dokunmadığından donmuş şubede de çalışmalı.</summary>
     [Fact]
     public async Task CloseOrderAsync_Should_Succeed_When_Branch_Is_Frozen()
     {
@@ -1560,7 +1555,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-229 - MarkLinesReady/MarkLinesDelivered artık ReadyAt/DeliveredAt damgalıyor.</summary>
+    /// <summary>MarkLinesReady/MarkLinesDelivered ReadyAt/DeliveredAt damgalar.</summary>
     [Fact]
     public async Task MarkLinesReady_Then_MarkLinesDelivered_Should_Stamp_ReadyAt_And_DeliveredAt()
     {
@@ -1590,7 +1585,7 @@ public class OrderManager_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-229 - DeliverLinesDirectlyAsync (mutfak atlanan yol) DeliveredAt'i damgalar ama ReadyAt'i HİÇ doldurmaz.</summary>
+    /// <summary>DeliverLinesDirectlyAsync (mutfak atlanan yol) DeliveredAt'i damgalar ama ReadyAt'i HİÇ doldurmaz.</summary>
     [Fact]
     public async Task DeliverLinesDirectlyAsync_Should_Stamp_DeliveredAt_But_Not_ReadyAt()
     {

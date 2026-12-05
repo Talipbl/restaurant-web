@@ -6,29 +6,16 @@ using Volo.Abp.Domain.Values;
 namespace Restaurant.Order.Entities
 {
     /// <summary>
-    /// bkz. REST-183 - bir sipariş satırında seçilen modifiye. Name/ExtraCharge, satır eklenirken
-    /// (bkz. OrderManager.AddLineAsync) o anki ModifierOption değerlerinden DONDURULUR -
-    /// UnitPrice/UnitCost/TaxRate ile AYNI "freeze-at-add-time" gerekçesi (REST-99): grup/opsiyon
-    /// sonradan yeniden adlandırılsa/silinse bile geçmiş sipariş satırı değişmez.
-    ///
+    /// Sipariş satırında seçilen modifiye. Ad ve ek ücret, satırın eklendiği andaki opsiyondan
+    /// kopyalanır ve bir daha değişmez: opsiyon sonradan silinse de geçmiş satır aynı kalır.
     /// <para>
-    /// bkz. REST-319 - <b>value object</b>. Satırın aksine kimliği ve yaşam döngüsü yoktur:
-    /// yalnız satır oluşturulurken yaratılır, sonra hiç değişmez ve kimliğine dışarıdan hiçbir
-    /// yer başvurmaz (REST-299'un eşlemesi yalnız SATIR kimliğini taşır). Eskiden taşıdığı
-    /// <c>int Id</c> veritabanının ürettiği teknik bir identity'ydi; ikinci bir identity tablosu,
-    /// kutuya geçmişi aktarırken satır kimliklerini korumayı imkânsız kılıyordu - SQL Server bir
-    /// oturumda aynı anda yalnız BİR tabloda IDENTITY_INSERT açık tutabiliyor.
+    /// <b>Value object:</b> kimliği yoktur, veritabanı da kimlik üretmez. Geçmiş kutuya aktarılırken
+    /// satır kimlikleri IDENTITY_INSERT ile korunur ve SQL Server bunu bir oturumda yalnız tek tabloda açabilir.
     /// </para>
-    ///
     /// <para>
-    /// <see cref="Position"/> satır içindeki sıradır ve depolama anahtarının parçasıdır
-    /// (<c>OrderLineId + Position</c>). <b>Eşitliğe dâhildir</b>, bilerek: iki kopya değer olarak
-    /// eşit sayılsaydı EF, sorgudan koleksiyonu doldururken ikincisini "zaten var" diye listeye
-    /// eklemeyebilir, seçim yüklemede sessizce kaybolurdu. Kopya seçim ARTIK ÜRETİLMİYOR
-    /// (OrderManager.ResolveModifierSelectionsAsync reddediyor) ve mevcut veride de kopya
-    /// olmadığı sorguyla doğrulandı; yine de anahtar doğal anahtara (OrderLineId, ModifierOptionId)
-    /// ÇEVRİLMİYOR: Position satır içindeki SIRA bilgisini taşıyor (fiş/mutfak yazdırmada seçimlerin
-    /// girildiği sırayla görünmesi buna bağlı) ve doğal anahtar bu bilgiyi yok ederdi.
+    /// Anahtar OrderLineId + Position'dır. Position seçimlerin giriliş sırasıdır (fiş ve mutfak
+    /// çıktısı bu sırayı izler) ve eşitliğe dahildir; dahil olmasaydı EF aynı değerdeki ikinci
+    /// seçimi yüklerken düşürebilirdi.
     /// </para>
     /// </summary>
     [Owned]

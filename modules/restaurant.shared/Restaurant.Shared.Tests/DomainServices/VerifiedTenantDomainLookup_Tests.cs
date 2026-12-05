@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.DomainServices;
 
-/// <summary>bkz. REST-241 - hostname → kiracı önbelleği: yalnızca Verified kayıtlar çözülür, negatif sonuçlar da önbelleklenir.</summary>
+/// <summary>Hostname → kiracı önbelleği: yalnızca Verified kayıtlar çözülür, negatif sonuçlar da önbelleklenir.</summary>
 public class VerifiedTenantDomainLookup_Tests : SharedIntegrationTestBase
 {
     private readonly VerifiedTenantDomainLookup _lookup;
@@ -146,8 +146,8 @@ public class VerifiedTenantDomainLookup_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-242 (DNS doğrulama) henüz Pending → Verified geçiş metodunu eklemedi; testte durumu
-    /// doğrudan EF Core change tracker üzerinden değiştiriyoruz.
+    /// Alan adını DNS sorgusu yapmadan Verified durumuna getirir. Durum EF Core change tracker
+    /// üzerinden doğrudan yazılır.
     /// </summary>
     private async Task MarkVerifiedForTestAsync(Guid domainId)
     {

@@ -21,14 +21,12 @@ using Volo.Abp.Timing;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-297 - kimlik snapshot'ını kutuya yazar.
+    /// Kimlik snapshot'ını kutuya yazar.
     ///
     /// <para>
-    /// <b>Kullanıcı birleştirilir, yetki kümesi AYNALANIR.</b> Kullanıcılar delta geldiği için
-    /// upsert edilir; roller, izinler ve yetkili kullanıcı listesi ise tam geldiği için yerel
-    /// karşılıkları buluttakine birebir eşitlenir. Aradaki fark güvenlik farkıdır: bir izin
-    /// merkezde geri alındığında kutu bunu ancak "listede yok" diyerek öğrenebilir, çünkü
-    /// <c>PermissionGrant</c> denetim alanı taşımaz ve silinmesi iz bırakmaz.
+    /// <b>Kullanıcı birleştirilir, yetki kümesi AYNALANIR:</b> kullanıcılar delta geldiği için upsert
+    /// edilir; roller, izinler ve yetkili kullanıcı listesi buluttakine birebir eşitlenir. Geri alınan
+    /// izni kutu ancak "listede yok" diyerek öğrenir, çünkü <c>PermissionGrant</c> iz bırakmadan silinir.
     /// </para>
     ///
     /// <para>

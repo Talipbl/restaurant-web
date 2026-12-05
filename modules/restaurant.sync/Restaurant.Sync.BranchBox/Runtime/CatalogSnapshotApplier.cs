@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Order.Entities;
 using Restaurant.Order.EntityFrameworkCore;
 using Restaurant.Products.Entities;
@@ -19,14 +20,12 @@ using Volo.Abp.EntityFrameworkCore;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - buluttan gelen snapshot'ı kutunun veritabanına uygular.
+    /// Buluttan gelen snapshot'ı kutunun veritabanına uygular.
     ///
     /// <para>
-    /// <b>Katalog kutuda SALT KOPYADIR ve domain metotlarından geçmez.</b> Ürünün adını
-    /// değiştirme yetkisi buluttadır; invariant'lar orada zorlanır. Kutuda aynı kuralları ikinci
-    /// kez zorlamak hem gereksiz hem imkânsızdır (bazı invariant'lar kutuda bulunmayan veriye
-    /// bakar) ve daha kötüsü: merkezde geçerli sayılmış bir kaydı kutu reddederse şube sessizce
-    /// eski fiyatla satmaya devam eder. Bu yüzden yazma EF seviyesinde, alan alan yapılır.
+    /// <b>Katalog kutuda SALT KOPYADIR ve domain metotlarından geçmez:</b> invariant'lar bulutta
+    /// zorlanır, bazıları kutuda olmayan veriye bakar. Merkezde geçerli bir kaydı kutu reddederse
+    /// şube sessizce eski fiyatla satar; bu yüzden yazma EF seviyesinde, alan alan yapılır.
     /// </para>
     ///
     /// <para>
@@ -41,17 +40,20 @@ namespace Restaurant.Sync.Runtime
         private readonly IDbContextProvider<IOrderDbContext> _orderDbContextProvider;
         private readonly ICurrentOrganizationUnit _currentOrganizationUnit;
         private readonly IDataFilter _dataFilter;
+        private readonly DownstreamChannelStatus _channelStatus;
 
         public CatalogSnapshotApplier(
             IDbContextProvider<IProductDbContext> productDbContextProvider,
             IDbContextProvider<IOrderDbContext> orderDbContextProvider,
             ICurrentOrganizationUnit currentOrganizationUnit,
-            IDataFilter dataFilter)
+            IDataFilter dataFilter,
+            DownstreamChannelStatus channelStatus)
         {
             _productDbContextProvider = productDbContextProvider;
             _orderDbContextProvider = orderDbContextProvider;
             _currentOrganizationUnit = currentOrganizationUnit;
             _dataFilter = dataFilter;
+            _channelStatus = channelStatus;
         }
 
         /// <summary>
@@ -128,6 +130,19 @@ namespace Restaurant.Sync.Runtime
             applied += await ApplyMenusAsync(dbContext, snapshot, organizationUnitId, cancellationToken);
             applied += await ApplyCampaignsAsync(dbContext, snapshot, organizationUnitId, cancellationToken);
             applied += await ApplyTablesAsync(snapshot, organizationUnitId, cancellationToken);
+
+            // Kutunun tanımadığı enum değeri olduğu gibi yazıldı; kaydı yalnız sayılır. O değeri işleyen
+            // kod yalnız o kayıtta hata verebilir, diğer kayıtlar etkilenmez.
+            _channelStatus.AddUnknownEnumRecords(
+                BranchBoxChannel.Catalog,
+                UnknownEnumCounter.CountRecordsWithUnknownEnum(
+                    snapshot.Categories.Cast<object>()
+                        .Concat(snapshot.Products)
+                        .Concat(snapshot.ModifierGroups)
+                        .Concat(snapshot.Menus)
+                        .Concat(snapshot.Campaigns)
+                        .Concat(snapshot.Departments)
+                        .Concat(snapshot.Tables)));
 
             return applied;
         }
@@ -346,7 +361,7 @@ namespace Restaurant.Sync.Runtime
         /// oluşturulur.
         ///
         /// Birleştirme değil değiştirme yapılır: owned satırların kendi kimliği bulutta ve kutuda
-        /// farklıdır (ilişki tabloları audit taşımaz, bkz. REST-296), bu yüzden "hangisi hangisi"
+        /// farklıdır (ilişki tabloları audit taşımaz), bu yüzden "hangisi hangisi"
         /// eşleştirmesi anlamsızdır. Kök zaten bütün olarak geldiği için doğru olan, çocukları
         /// bütün olarak yenilemektir.
         /// </summary>
@@ -449,17 +464,14 @@ namespace Restaurant.Sync.Runtime
         /// Tek kaydı yazar. Varsa günceller, yoksa oluşturur.
         ///
         /// <para>
-        /// Yeni kayıt EF'in kendi kullandığı yoldan (parametresiz korumalı ctor) üretilir; domain
-        /// ctor'u çağrılmaz, çünkü o kuralları uygulamak buluta aittir. Alanlar DTO'dan
-        /// <c>CurrentValues.SetValues</c> ile aktarılır: adı eşleşen alanlar yazılır, DTO'da
-        /// olmayanlar (ör. şubenin kendi durumu) KORUNUR. Bu, "buluttan inen katalog kutunun
-        /// yerel durumunu ezmesin" kuralının somut karşılığıdır.
+        /// Yeni kayıt EF'in yolundan (parametresiz korumalı ctor) üretilir; domain ctor'u çağrılmaz.
+        /// Alanlar <c>CurrentValues.SetValues</c> ile aktarılır: DTO'da olmayanlar (ör. şubenin kendi
+        /// durumu) KORUNUR, buluttan inen katalog kutunun yerel durumunu ezmez.
         /// </para>
         ///
         /// <para>
-        /// Silinen kayıt fiziksel olarak KALDIRILMAZ: <c>IsDeleted</c> bayrağı yazılır. Açık
-        /// adisyondaki satır silinmiş bir varyanta işaret ediyor olabilir ve o satırın bozulmaması
-        /// gerekir (bkz. REST-296 kabul kriteri).
+        /// Silinen kayıt fiziksel olarak KALDIRILMAZ, <c>IsDeleted</c> yazılır: açık adisyondaki satır
+        /// silinmiş bir varyanta işaret ediyor olabilir.
         /// </para>
         /// </summary>
         private static async Task<int> UpsertOneAsync<TEntity>(

@@ -9,7 +9,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-234 - "Kilit kullanıcıya aittir, veriye değil": kilitleme/açma, açık kasa oturumunu
+/// "Kilit kullanıcıya aittir, veriye değil": kilitleme/açma, açık kasa oturumunu
 /// (ve dolayısıyla - aynı ilkeyle - açık adisyonları, ki Order modülü bu test host'unda YÜKLÜ
 /// DEĞİL, bkz. SharedTestsModule) HİÇ ETKİLEMEMELİDİR. UserSessionLockManager'ın Lock/Unlock/
 /// UnlockWithPin metotları yapısal olarak yalnızca UserSessionLock ve SessionLockAuditLog

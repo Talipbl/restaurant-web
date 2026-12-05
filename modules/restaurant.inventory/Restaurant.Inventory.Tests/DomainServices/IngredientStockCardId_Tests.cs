@@ -13,7 +13,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-345 - şube stok kartının kimliği kutu ve bulutta aynı çıkmalı: kart iki tarafta
+/// Şube stok kartının kimliği kutu ve bulutta aynı çıkmalı: kart iki tarafta
 /// ayrı ayrı oluşur, kimlik (kiracı, tanım, şube) üçlüsünden türetilir.
 /// </summary>
 public class IngredientStockCardId_Tests : InventoryIntegrationTestBase

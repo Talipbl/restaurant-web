@@ -111,7 +111,7 @@ public sealed record VerifiedBranchBoxPackage(
     BranchBoxPackageManifest Manifest,
     byte[] ManifestBytes);
 
-/// <summary>bkz. REST-331 - dosya yolu olmadan (bulutta, akıştan) doğrulanmış manifest.</summary>
+/// <summary>Dosya yolu olmadan (bulutta, akıştan) doğrulanmış manifest.</summary>
 public sealed record VerifiedBranchBoxManifest(
     BranchBoxPackageManifest Manifest,
     byte[] ManifestBytes);

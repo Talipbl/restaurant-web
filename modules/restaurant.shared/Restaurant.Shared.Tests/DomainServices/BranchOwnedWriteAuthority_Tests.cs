@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-295 - vardiya ve iş gününün tek-yazar kuralı. Sorulan soru "yetkisi var mı" değil,
+/// Vardiya ve iş gününün tek-yazar kuralı. Sorulan soru "yetkisi var mı" değil,
 /// "şu anda bu kaydı kim yazıyor"dur: iki otorite aynı kasa oturumunu kapatabilseydi, kasa farkı
 /// iki farklı ExpectedCash hesabıyla iki kez yazılırdı.
 /// </summary>

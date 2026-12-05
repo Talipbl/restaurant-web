@@ -31,7 +31,7 @@ public class SharedSettingDefinitionProvider : SettingDefinitionProvider
             )
         );
 
-        // bkz. REST-229 - varsayılan 20 dakika.
+        // Varsayılan 20 dakika.
         context.Add(
             new SettingDefinition(
                 SharedSettings.KitchenPrepTimeThresholdMinutes,
@@ -41,7 +41,7 @@ public class SharedSettingDefinitionProvider : SettingDefinitionProvider
             )
         );
 
-        // bkz. REST-231 - varsayılan 5 deneme.
+        // Varsayılan 5 deneme.
         context.Add(
             new SettingDefinition(
                 SharedSettings.MaxPinUnlockAttempts,

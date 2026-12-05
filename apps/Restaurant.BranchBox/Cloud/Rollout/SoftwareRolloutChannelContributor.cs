@@ -4,8 +4,8 @@ using Restaurant.Devices.Rollout;
 namespace Restaurant.BranchBox.Cloud.Rollout;
 
 /// <summary>
-/// bkz. REST-330 / REST-331 Faz 2 - heartbeat'in yazılım kanalı. REST-330'da yetenek sürümü 0
-/// ("henüz desteklenmiyor") bildiren katkıcının yerini alır; sözleşme değişmez.
+/// Heartbeat'in yazılım kanalı. Yetenek sürümü 0 bildiren eski kutu bu kanalda olgu üretmez ve
+/// kanalı bulutta <c>Unknown</c> görünür; rapor sözleşmesi iki sürümde de aynıdır.
 ///
 /// <para>
 /// Uygulanan sürüm ÇALIŞAN sürümdür; hedefi bulut kendi sunduğu özetten bilir

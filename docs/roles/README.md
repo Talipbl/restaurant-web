@@ -19,18 +19,18 @@ Start only after my confirmation.
 
 ## Session rules
 
-1. Every new spec/feature → a fresh session (strict: one per role; lite: `/new-feature` may carry
-   the feature through one session, independent review excepted). Context lives in files, not in
-   chat history.
-2. Every review → a clean Reviewer/QA session. Never review inside the builder's session — the
-   auditor who has read the builder's "here's why I did it" starts convinced.
-3. Fixes happen in the Developer session; evidence is re-checked by the Reviewer/QA session.
+1. Every new spec/feature → a fresh session (strict: one per role; lite: `/new-feature` carries
+   the feature through one session, VERIFY included — `docs/decisions/0017`). Context lives in
+   files, not in chat history.
+2. A review the user asks for (`/review`) → a clean, read-only Reviewer. Never review inside the
+   builder's session — the auditor who has read the builder's "here's why I did it" starts convinced.
+3. Fixes happen in the Developer session; in lite the same session re-runs VERIFY for the fixed gaps.
 4. Hat switches inside one session (Analyst → Developer) are **announced**, never silent.
 5. **Handoffs travel through FILES and status fields, never through chat.** A new role starts a
    new session and reads the files: the spec's `Status`, the plan's `Approved by / on` line, the
    diff, the review report. Segment commands end with a handoff summary and stop.
-6. In **strict** mode, role separation is mandatory. In **lite** mode, the independent review
-   session/subagent is still required; the rest may collapse into one session.
+6. In **strict** mode, role separation is mandatory. In **lite** mode every role runs in one
+   session; an independent review runs only on `/review`.
 
 ## Shared rules (all roles)
 

@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.Recipes.Tests.HttpApi;
 
 /// <summary>
-/// bkz. REST-325 - reçete yazma uçları şube kutusundan çıkarıldı; bu test onların bulutta
+/// Reçete yazma uçları şube kutusundan çıkarıldı; bu test onların bulutta
 /// geriye uyumlu biçimde durduğunu ölçer.
 /// </summary>
 public class CloudManagementRouteContract_Tests

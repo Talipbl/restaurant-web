@@ -6,7 +6,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Sync.Dtos
 {
     /// <summary>
-    /// bkz. REST-297 - kutunun kimlik anlık görüntüsü isteği. Katalogla AYNI kimlik sözleşmesi:
+    /// Kutunun kimlik anlık görüntüsü isteği. Katalogla AYNI kimlik sözleşmesi:
     /// kutu sırrıyla doğrulanır, kullanıcı oturumu yoktur.
     ///
     /// Kiracı ve şube istekte TAŞINMAZ; kutunun bulut kaydından okunur. İstemcinin söylediğine
@@ -36,7 +36,7 @@ namespace Restaurant.Sync.Dtos
     }
 
     /// <summary>
-    /// bkz. REST-297 - kutuda yerel giriş için gereken kimlik verisi.
+    /// Kutuda yerel giriş için gereken kimlik verisi.
     ///
     /// <para>
     /// <b>Parola hash'i TAŞINMAZ.</b> ADR gereği kutuda giriş PIN iledir; parola ile tam giriş
@@ -44,13 +44,11 @@ namespace Restaurant.Sync.Dtos
     /// </para>
     ///
     /// <para>
-    /// <b>Kullanıcılar delta, roller ve izinler tam gelir.</b> Bu asimetri ABP'nin veri
-    /// modelinden geliyor, tercihten değil: <c>IdentityUser</c> tam denetimli ve soft delete'tir,
-    /// yani "ne zaman değişti" ve "silindi mi" sorularına cevap verir. Buna karşılık
-    /// <c>IdentityRole</c>'da <c>LastModificationTime</c> YOKTUR ve silme fizikseldir;
-    /// <c>PermissionGrant</c>'te ise hiçbir denetim alanı yoktur. Bu ikisi için damgaya dayalı
-    /// delta sessizce yanlış sonuç verirdi: rolden alınan bir izin kutuda sonsuza dek yaşardı.
-    /// İkisi de küçük olduğu için her turda bütün gönderilir ve kutu yereli AYNALAR.
+    /// <b>Kullanıcılar delta, roller ve izinler tam gelir.</b> Asimetri ABP'nin veri modelinden
+    /// gelir: <c>IdentityUser</c> tam denetimli ve soft delete'tir; <c>IdentityRole</c>'da
+    /// <c>LastModificationTime</c> yoktur ve silme fizikseldir, <c>PermissionGrant</c>'te hiç denetim
+    /// alanı yoktur. Damgaya dayalı delta rolden alınan izni kutuda sonsuza dek yaşatırdı; bu yüzden
+    /// ikisi her turda bütün gönderilir ve kutu yereli AYNALAR.
     /// </para>
     /// </summary>
     public class IdentitySnapshotDto : ISyncChangeFeedResponse

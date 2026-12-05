@@ -11,7 +11,7 @@ using Xunit;
 namespace Restaurant.Inventory.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-261 - InventoryPermissionDefinitionProvider/ProcurementPermissionDefinitionProvider'daki
+/// InventoryPermissionDefinitionProvider/ProcurementPermissionDefinitionProvider'daki
 /// RequireFeatures bağının fiilen çalıştığını doğrular: iznin kendisi feature kapalıyken devre dışı
 /// kalıyor mu (ABP dokümantasyonu bunu garanti etmiyor, tek tek her izne uygulanmış olmalı).
 /// </summary>
@@ -83,7 +83,7 @@ public class Inventory_FeatureGating_Tests : InventoryIntegrationTestBase
         }
     }
 
-    /// <summary>bkz. REST-260 kararı - Product/Shared çekirdek, hiç feature tanımlanmadı; ilgisiz bir feature kapansa bile diğer modüllerin izinleri etkilenmemeli (regresyon).</summary>
+    /// <summary>Product/Shared çekirdektir, feature tanımı yoktur; ilgisiz bir feature kapansa bile diğer modüllerin izinleri etkilenmemeli.</summary>
     [Fact]
     public async Task Inventory_Permission_Should_Stay_Enabled_When_Unrelated_Feature_Disabled()
     {

@@ -12,7 +12,7 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - başlangıç paketinin bulut ucuyla konuşan istemci.
+/// Başlangıç paketinin bulut ucuyla konuşan istemci.
 ///
 /// <para>
 /// Kimlik sırrı her çağrıda kalıcı depodan okunur (kimlik kanalıyla aynı gerekçe): kutu aynı

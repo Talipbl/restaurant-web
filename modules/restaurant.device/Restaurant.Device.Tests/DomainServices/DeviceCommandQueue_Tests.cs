@@ -1,7 +1,6 @@
 using Restaurant.Shared.Data;
 using Restaurant.Devices.Enums;
 using Restaurant.Devices.Services;
-using Restaurant.Shared.Sync;
 using Shouldly;
 using System;
 using System.Threading.Tasks;
@@ -11,7 +10,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-281 - kutu içi cihaz komut kuyruğu. Kuyruk davranışının veritabanına dokunan
+/// Kutu içi cihaz komut kuyruğu. Kuyruk davranışının veritabanına dokunan
 /// tarafı: tekilleştirme, kiralama ve kira sahipliği kontrolü.
 /// </summary>
 public class DeviceCommandQueue_Tests : DevicesIntegrationTestBase
@@ -72,23 +71,6 @@ public class DeviceCommandQueue_Tests : DevicesIntegrationTestBase
             var claimed = await _queue.ClaimNextAsync("worker-1");
 
             claimed.ShouldBeNull();
-        });
-    }
-
-    [Fact]
-    public async Task Replay_fiziksel_cihaz_komutu_uretmemeli()
-    {
-        await WithUnitOfWorkAsync(async () =>
-        {
-            _currentOu.Change(Guid.NewGuid());
-            var context = GetRequiredService<IReplayContext>();
-            using (context.Change(new ReplayOperation(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow,
-                System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>("{}"))))
-            {
-                (await _queue.EnqueueAsync(Guid.NewGuid(), DeviceCommandType.Print, $"replay-{Guid.NewGuid():N}", "{}"))
-                    .ShouldBeNull();
-            }
-            (await _queue.ClaimNextAsync("worker")).ShouldBeNull();
         });
     }
 

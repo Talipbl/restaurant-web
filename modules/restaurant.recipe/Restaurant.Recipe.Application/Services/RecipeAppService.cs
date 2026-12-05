@@ -99,7 +99,7 @@ namespace Restaurant.Recipes.Services
                 skipCount: input.SkipCount,
                 maxResultCount: input.MaxResultCount);
 
-            // Map to DTO with cross-module data - sayfa başına sabit sayıda toplu sorgu (bkz. REST-75)
+            // Map to DTO with cross-module data - sayfa başına sabit sayıda toplu sorgu
             var recipeDtos = await MapToRecipeDtoListWithDetailsAsync(recipes, organizationUnitId);
 
             return new PagedResultDto<RecipeDto>(totalCount, recipeDtos);
@@ -108,7 +108,7 @@ namespace Restaurant.Recipes.Services
         [Authorize(Policy = RecipePermissions.Recipes.Create)]
         public async Task<RecipeDto> CreateAsync(CreateRecipeDto input)
         {
-            // 1. Çıktı ProductVariant ise varlığını kontrol et (bkz. REST-202 - artık opsiyonel; REST-203 - artık Product değil ProductVariant).
+            // 1. Çıktı (opsiyonel) ProductVariant ise varlığını kontrol et.
             if (input.OutputProductVariantId.HasValue)
             {
                 await _productVariantRepository.GetAsync(input.OutputProductVariantId.Value);
@@ -142,7 +142,7 @@ namespace Restaurant.Recipes.Services
                 }
             }
 
-            // 3b. ✅ Alt reçeteler (bkz. REST-174): referans verilen reçetelerin/stoklanan ara
+            // 3b. ✅ Alt reçeteler: referans verilen reçetelerin/stoklanan ara
             // ürünlerin var olduğunu doğrula, ardından dairesel referans/aşırı derinlik kontrolü yap.
             var subRecipeInputs = input.SubRecipes ?? new List<CreateRecipeSubRecipeDto>();
             await ValidateSubRecipesAsync(subRecipeInputs);
@@ -163,7 +163,7 @@ namespace Restaurant.Recipes.Services
 
             recipe.SetDescription(input.Description);
 
-            // 4b. bkz. REST-175: üretimde stoğa gireceği IngredientDefinition (opsiyonel).
+            // 4b. Üretimde stoğa gireceği IngredientDefinition (opsiyonel).
             await ValidateAndSetOutputIngredientDefinitionAsync(recipe, input.OutputIngredientDefinitionId);
 
             // 5. Items ekle
@@ -192,7 +192,7 @@ namespace Restaurant.Recipes.Services
             _recipeManager.ValidateRecipeStructure(recipe);
             await _recipeRepository.InsertAsync(recipe);
 
-            // bkz. REST-179 - yeni reçetenin (kendisi üretim reçetesiyse) ve olası üst
+            // Yeni reçetenin (kendisi üretim reçetesiyse) ve olası üst
             // reçetelerin (kendisi henüz kimse tarafından alt reçete olarak kullanılamayacağından
             // pratikte yalnızca kendisi) alerjen/nutrisyon bilgisi asenkron hesaplanır.
             await _backgroundJobManager.EnqueueAsync<RecalculateIngredientAllergenInfoJobArgs>(
@@ -219,18 +219,18 @@ namespace Restaurant.Recipes.Services
             recipe.SetDescription(input.Description);
             recipe.SetPortionSize(input.PortionSize, input.PortionUnit);
 
-            // 1b. bkz. REST-175: üretimde stoğa gireceği IngredientDefinition (opsiyonel).
+            // 1b. Üretimde stoğa gireceği IngredientDefinition (opsiyonel).
             await ValidateAndSetOutputIngredientDefinitionAsync(recipe, input.OutputIngredientDefinitionId);
 
             // 2. ✅ Cross-module: Ingredient tanımlarının var olduğunu doğrula
             await GetIngredientDefinitionsAsync(input.Items.Select(i => i.IngredientDefinitionId));
 
-            // 2b. ✅ Alt reçeteler (bkz. REST-174) - Create ile aynı doğrulama sırası.
+            // 2b. ✅ Alt reçeteler - Create ile aynı doğrulama sırası.
             var subRecipeInputs = input.SubRecipes ?? new List<CreateRecipeSubRecipeDto>();
             await ValidateSubRecipesAsync(subRecipeInputs);
             await EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync(recipe.Id, subRecipeInputs.Select(sr => sr.SubRecipeId));
 
-            // bkz. REST-177: yapısal (Items/SubRecipes/PortionSize/PortionUnit/
+            // Yapısal (Items/SubRecipes/PortionSize/PortionUnit/
             // OutputIngredientDefinitionId) bir değişiklik VARSA, ESKİ hal kapanan bir
             // RecipeVersion'a donar ve canlı versiyon numarası ilerletilir - yalnızca Name/
             // Description değiştiyse hiçbir versiyon satırı yazılmaz (kabul kriteri).
@@ -290,7 +290,7 @@ namespace Restaurant.Recipes.Services
             // 5. Persist
             await _recipeRepository.UpdateAsync(recipe);
 
-            // bkz. REST-179 - reçete yapısı (Items/SubRecipes/OutputIngredientDefinitionId)
+            // Reçete yapısı (Items/SubRecipes/OutputIngredientDefinitionId)
             // GERÇEKTEN değiştiyse (RecipeVersion'ı tetikleyen AYNI sinyal), kendisinin ve olası
             // üst reçetelerin alerjen/nutrisyon bilgisi asenkron yeniden hesaplanır.
             if (hasVersionableChanges)
@@ -303,7 +303,7 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// bkz. REST-177 - ESKİ (donmuş kopya) hal ile YENİ girdi arasında versiyon gerektiren bir
+        /// ESKİ (donmuş kopya) hal ile YENİ girdi arasında versiyon gerektiren bir
         /// fark var mı? DisplayOrder kozmetik olduğundan KARŞILAŞTIRMAYA DAHİL EDİLMEZ (yalnızca
         /// sıralama değişse versiyon üretilmez). Name/Description zaten bu metoda hiç girmiyor.
         /// </summary>
@@ -347,7 +347,7 @@ namespace Restaurant.Recipes.Services
         {
             var recipe = await _recipeRepository.GetAsync(id);
 
-            // bkz. REST-174 madde 2: artık gerçek bir FK var (Restrict) - burada dostane bir ön
+            // Gerçek bir FK (Restrict) var - burada dostane bir ön
             // kontrolle ham SQL constraint hatası yerine anlamlı bir BusinessException veriyoruz.
             var referencingRecipes = await _recipeRepository.GetListBySubRecipeIdAsync(id);
             if (referencingRecipes.Count > 0)
@@ -358,10 +358,9 @@ namespace Restaurant.Recipes.Services
 
             await _recipeRepository.DeleteAsync(recipe);
 
-            // bkz. REST-178: maliyetin hangi reçeteden geldiği artık izlendiğinden (SourceRecipeId),
-            // tenant geneli/şubeye özel ayrımı yapmaya gerek yok - bu reçeteden GERÇEKTEN maliyet
-            // almış TÜM şubeler (kaç şube olursa olsun) doğru şekilde temizlenir. bkz. REST-202:
-            // yalnızca çıktısı Product olan reçetelerin ProductOrganizationUnit.Cost kaydı vardır.
+            // Maliyetin hangi reçeteden geldiği izlendiği için (SourceRecipeId) tenant geneli/şubeye
+            // özel ayrımı gerekmez: bu reçeteden GERÇEKTEN maliyet almış TÜM şubeler temizlenir.
+            // Yalnızca çıktısı Product olan reçetelerin ProductOrganizationUnit.Cost kaydı vardır.
             if (recipe.OutputProductVariantId.HasValue)
             {
                 await _productManager.ClearProductCostBySourceRecipeIdAsync(recipe.Id);
@@ -412,7 +411,7 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// bkz. REST-178 - `UpdateProductCostFromRecipeAsync`'in yetkilendirmesiz (attribute'suz) hali:
+        /// `UpdateProductCostFromRecipeAsync`'in yetkilendirmesiz (attribute'suz) hali:
         /// `RecalculateRecipeCostsJob` background job'ı kullanıcı/izin bağlamı olmadan çalıştığından
         /// `[Authorize]` işaretli genel metodu ÇAĞIRAMAZ (AuthorizationInterceptor reddeder) - bu
         /// yüzden asıl mantık buraya taşındı, genel metod ince bir sarmalayıcı haline geldi.
@@ -423,7 +422,7 @@ namespace Restaurant.Recipes.Services
         {
             var recipe = await _recipeRepository.GetAsync(recipeId);
 
-            // bkz. REST-202/203: maliyet senkronizasyonu yalnızca çıktısı ProductVariant olan
+            // Maliyet senkronizasyonu yalnızca çıktısı ProductVariant olan
             // reçeteler için anlamlıdır - ProductOrganizationUnit.Cost, ara ürün/phantom reçetelerde yok.
             if (!recipe.OutputProductVariantId.HasValue)
             {
@@ -449,7 +448,7 @@ namespace Restaurant.Recipes.Services
                     continue;
                 }
 
-                // bkz. REST-178 - maliyet kaynağı izleme: hangi reçete/versiyon bu maliyeti yazdı.
+                // Maliyet kaynağı izleme: hangi reçete/versiyon bu maliyeti yazdı.
                 await _productManager.UpdateProductCostForOrganizationUnitAsync(
                     costDto.OutputProductVariantId!.Value,
                     organizationUnitId,
@@ -462,7 +461,7 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// bkz. REST-179 - `RecalculateIngredientAllergenInfoJob` tarafından çağrılır (aynı
+        /// `RecalculateIngredientAllergenInfoJob` tarafından çağrılır (aynı
         /// internal-çünkü-job-user-context'siz gerekçesi, bkz. UpdateProductCostFromRecipeInternalAsync).
         /// Yalnızca çıktısı bir IngredientDefinition olan (üretim) reçeteler için anlamlıdır -
         /// o tanımın KENDİ AllergenTags/nutrisyon alanlarını bu reçeteden türetilerek yazar.
@@ -497,7 +496,7 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// bkz. REST-179 - CalculateCostRecursiveAsync İLE AYNI özyinelemeli ağaç yürüyüşü/döngü
+        /// CalculateCostRecursiveAsync İLE AYNI özyinelemeli ağaç yürüyüşü/döngü
         /// koruması (ancestorPath/maxDepth=5), ama maliyet yerine alerjen UNION'ı + nutrisyon TOPLAMI
         /// hesaplar. Dönüş değeri, verilen reçetenin PortionUnit'inin TEK BİRİMİ içindir (Items/
         /// SubRecipes toplamı sonunda PortionSize'a bölünür - RecipeManager'ın "1 PortionUnit için"
@@ -624,7 +623,7 @@ namespace Restaurant.Recipes.Services
         }
 
         /* ========================================
-         * VERSİYONLAMA (REST-177)
+         * VERSİYONLAMA
          * ======================================== */
 
         public async Task<List<RecipeVersionSummaryDto>> GetVersionListAsync(Guid id)
@@ -687,10 +686,9 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// bkz. REST-177 kabul kriteri #4 - GÜNCEL malzeme fiyatlarıyla hesaplanır: fark yalnızca
-        /// REÇETE bileşimindeki değişikliği yansıtır, aradaki malzeme fiyat dalgalanmasıyla
-        /// karışmaz (sistemde zaten tarihsel malzeme fiyatı hiç tutulmuyor - bkz. plan
-        /// dokümanının "Kapsam Dışı" bölümü). Mevcut RecipeManager.CalculateRecipeCost/
+        /// GÜNCEL malzeme fiyatlarıyla hesaplanır: fark yalnızca REÇETE bileşimindeki değişikliği
+        /// yansıtır, malzeme fiyat dalgalanmasıyla karışmaz (tarihsel malzeme fiyatı tutulmaz).
+        /// Mevcut RecipeManager.CalculateRecipeCost/
         /// CalculateCostRecursiveAsync AYNEN yeniden kullanılır - her iki taraf da (canlı Recipe
         /// ya da geçmiş bir RecipeVersion'dan inşa edilen, HİÇ persist edilmeyen "sanal" bir
         /// Recipe) aynı kod yolundan geçer.
@@ -731,7 +729,7 @@ namespace Restaurant.Recipes.Services
                     .WithData("VersionNumber", versionNumber.Value);
             }
 
-            // bkz. REST-177: OrganizationUnits versiyonlanmıyor (dağıtım kararı, içerik değil) -
+            // OrganizationUnits versiyonlanmıyor (dağıtım kararı, içerik değil) -
             // maliyet her iki taraf için de reçetenin GÜNCEL şube kapsamıyla hesaplanır, aksi halde
             // iki taraf farklı şube maliyetleriyle kıyaslanmış olurdu.
             var virtualRecipe = BuildVirtualRecipe(
@@ -971,7 +969,7 @@ namespace Restaurant.Recipes.Services
         /// veya ortak bir şube) zaten aktif bir reçete olup olmadığını kontrol eder - bir ürün/ara
         /// ürün için "hangi reçete geçerli" belirsizliğini önler. Boş liste = tenant geneli, ki bu
         /// her zaman diğer TÜM kapsamlarla çakışır (tenant geneli reçete tüm şubeleri kapsar).
-        /// bkz. REST-202: çıktısı olmayan (phantom) reçeteler bu kontrole hiç takılmaz - onlar
+        /// Çıktısı olmayan (phantom) reçeteler bu kontrole hiç takılmaz - onlar
         /// yalnızca SubRecipeId üzerinden açıkça referans verilerek kullanılır, "hangi reçete
         /// geçerli" belirsizliği söz konusu değildir.
         /// </summary>
@@ -1042,9 +1040,8 @@ namespace Restaurant.Recipes.Services
         {
             var costResult = await CalculateCostRecursiveAsync(recipe, targetOrganizationUnitId, new HashSet<Guid>(), depth: 0);
 
-            // bkz. REST-202/203: çıktı türüne göre yalnızca ilgili cross-module veriyi çek.
-            // Gösterilen isim varyantın DEĞİL, sahibi Product'ın adı (tek varyantlı üründe
-            // kullanıcı için "varyant" görünmez bir kavram kalmalı - bkz. REST-203).
+            // Çıktı türüne göre yalnızca ilgili cross-module veriyi çek. Gösterilen isim varyantın
+            // DEĞİL, sahibi Product'ın adı (tek varyantlı üründe "varyant" kullanıcıya görünmez).
             string? outputProductName = null;
             if (recipe.OutputProductVariantId.HasValue)
             {
@@ -1095,16 +1092,14 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// REST-174: reçete maliyetini ÖZYİNELEMELİ hesaplar - Items (RecipeManager.CalculateRecipeCost,
-        /// değişmedi) + her alt reçetenin katkısı: phantom -> özyinelemeli kendi maliyeti × kullanılan
-        /// porsiyon oranı (bkz. RecipeManager.CalculateSubRecipeContribution); stoklanan -> ara
-        /// ürünün KENDİ Ingredient.UnitCost'undan, tıpkı bir Item gibi (bkz. RecipeManager.CalculateItemCost).
+        /// Reçete maliyetini ÖZYİNELEMELİ hesaplar: Items (RecipeManager.CalculateRecipeCost) + her alt
+        /// reçetenin katkısı. Phantom alt reçete: kendi maliyeti × kullanılan porsiyon oranı; stoklanan
+        /// alt reçete: ara ürünün KENDİ Ingredient.UnitCost'u, tıpkı bir Item gibi.
         ///
-        /// ancestorPath (mevcut DFS yolundaki atalar) girişte eklenip ÇIKIŞTA kaldırılır - bu, aynı
-        /// alt reçetenin FARKLI dallardan (elmas bağımlılık, döngü DEĞİL) birden fazla kez
-        /// ziyaret edilmesine izin verirken, bir düğümün KENDİ atası olmasını (gerçek döngü) yakalar.
-        /// Create/Update zaten yapısal olarak bunu engellediğinden (bkz.
-        /// EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync) burası son bir savunma hattıdır.
+        /// ancestorPath girişte eklenip ÇIKIŞTA kaldırılır: aynı alt reçete farklı dallardan (elmas
+        /// bağımlılık) birden çok kez ziyaret edilebilir, ama düğüm KENDİ atası olamaz (gerçek döngü).
+        /// Create/Update bunu zaten engeller (EnsureNoCircularOrExcessiveDepthSubRecipeReferencesAsync);
+        /// burası son savunma hattıdır.
         /// </summary>
         private async Task<RecipeCostResult> CalculateCostRecursiveAsync(
             Recipe recipe, Guid? targetOrganizationUnitId, HashSet<Guid> ancestorPath, int depth)
@@ -1140,7 +1135,7 @@ namespace Restaurant.Recipes.Services
 
                 foreach (var link in recipe.SubRecipes)
                 {
-                    // bkz. REST-202: phantom/stoklanan ayrımı artık linkte değil, referans verilen
+                    // Phantom/stoklanan ayrımı linkte değil, referans verilen
                     // reçetenin KENDİ OutputIngredientDefinitionId'sinde - tek doğruluk kaynağı.
                     var subRecipe = await _recipeRepository.GetAsync(link.SubRecipeId);
 
@@ -1259,7 +1254,7 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// REST-174 madde 3: Create/Update sırasında dairesel referans (A -&gt; B -&gt; A) ve aşırı
+        /// Create/Update sırasında dairesel referans (A -&gt; B -&gt; A) ve aşırı
         /// derinliği yapısal olarak reddeder - BFS ile "recipeId'ye geri dönülebiliyor mu" ve
         /// "azami derinlik aşıldı mı" kontrol edilir. Aynı düğüme birden fazla yoldan ulaşmak
         /// (elmas bağımlılık - iki farklı alt reçete AYNI ortak alt reçeteyi kullanıyor) döngü
@@ -1302,11 +1297,10 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// Alt reçete girdilerini doğrular (bkz. REST-174): referans verilen SubRecipeId'lerin
-        /// gerçek birer Recipe olduğunu kontrol eder. bkz. REST-202: phantom/stoklanan ayrımı ve
-        /// ilgili IngredientDefinition/birim artık burada girdi olarak alınmıyor - alt reçetenin
-        /// KENDİ OutputIngredientDefinitionId'sinden türetiliyor, bu yüzden ayrı bir tutarlılık
-        /// kontrolüne (eski SubRecipeMissingOutputIngredientDefinition/Mismatch) gerek kalmadı.
+        /// Alt reçete girdilerini doğrular: referans verilen SubRecipeId'lerin gerçek birer Recipe
+        /// olduğunu kontrol eder. Phantom/stoklanan ayrımı ve ilgili IngredientDefinition/birim girdi
+        /// olarak alınmaz, alt reçetenin KENDİ OutputIngredientDefinitionId'sinden türetilir; bu
+        /// yüzden ayrı bir tutarlılık kontrolü gerekmez.
         /// </summary>
         private async Task ValidateSubRecipesAsync(List<CreateRecipeSubRecipeDto> subRecipeInputs)
         {
@@ -1327,8 +1321,8 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// bkz. REST-175: Recipe.OutputIngredientDefinitionId'yi doğrulayıp ayarlar - null ise
-        /// doğrudan temizler (bu reçete artık üretime/stoklanan alt reçete kullanımına konu
+        /// Recipe.OutputIngredientDefinitionId'yi doğrulayıp ayarlar - null ise
+        /// doğrudan temizler (bu reçete bundan sonra üretime/stoklanan alt reçete kullanımına konu
         /// olamaz). Doluysa tanımın var olduğunu ve reçetenin PortionUnit'inin bu tanım için
         /// geçerli bir birim olduğunu (Items/SubRecipe UnitCode doğrulamasıyla AYNI GetRecipeUnits()
         /// kaynağı) kontrol eder.
@@ -1377,14 +1371,10 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// Şubeye özel (tenant geneli olmayan) bir reçete için hangi şubenin stok/maliyet
-        /// verisinin kullanılacağını belirler. Sıra: (1) çağıranın verdiği targetOrganizationUnitId
-        /// reçetenin kendi atandığı şubelerden biriyse o (senkronizasyon senaryosu, bkz.
-        /// UpdateProductCostFromRecipeAsync - çağıran zaten reçetenin şubelerini tek tek geziyor);
-        /// (2) o anki (ambient) şube reçetenin atandığı şubelerden biriyse ambient şube
-        /// (görüntüleme senaryosu - kullanıcı nerede duruyorsa oradan bakar); (3) hiçbiri
-        /// eşleşmezse reçeteye atanmış İLK şube (deterministik varsayılan - örn. tek şubeli bir
-        /// reçete başka bir şubeden görüntülenirse hep kendi şubesini gösterir).
+        /// Şubeye özel bir reçete için hangi şubenin stok/maliyet verisinin kullanılacağını belirler:
+        /// (1) targetOrganizationUnitId reçetenin şubelerinden biriyse o (senkronizasyon, bkz.
+        /// UpdateProductCostFromRecipeAsync); (2) ambient şube reçetenin şubelerinden biriyse o
+        /// (görüntüleme); (3) yoksa reçeteye atanmış İLK şube (deterministik varsayılan).
         /// Tenant geneli reçetede targetOrganizationUnitId'nin kendisi (verilmişse) ya da
         /// (verilmemişse) ambient bağlam kullanılır - bkz. BuildIngredientCostMapAsync.
         /// </summary>
@@ -1501,11 +1491,10 @@ namespace Restaurant.Recipes.Services
         }
 
         /// <summary>
-        /// MapToRecipeDtoWithDetailsAsync'in toplu (batch) hali - REST-75: GetListAsync artık her
-        /// reçete için ayrı ayrı Product/Subrecipe/IngredientDefinition/OrganizationUnit/
-        /// ProductOrganizationUnit sorgusu atmak yerine, sayfadaki TÜM reçeteler için bu beş
-        /// sorguyu tek seferde (id listeleriyle) çalıştırıp sonucu bellekte eşleştiriyor - sayfa
-        /// başına sorgu sayısı artık kayıt sayısından bağımsız (sabit).
+        /// MapToRecipeDtoWithDetailsAsync'in toplu (batch) hali: sayfadaki TÜM reçeteler için
+        /// Product/Subrecipe/IngredientDefinition/OrganizationUnit/ProductOrganizationUnit sorgularını
+        /// tek seferde (id listeleriyle) çalıştırıp bellekte eşleştirir; sayfa başına sorgu sayısı
+        /// kayıt sayısından bağımsızdır (N+1 yok).
         /// </summary>
         private async Task<List<RecipeDto>> MapToRecipeDtoListWithDetailsAsync(
             List<Recipe> recipes,
@@ -1516,9 +1505,8 @@ namespace Restaurant.Recipes.Services
                 return new List<RecipeDto>();
             }
 
-            // ✅ Cross-module: ProductVariant + sahibi Product bilgilerini toplu çek (bkz. REST-202 -
-            // yalnızca çıktısı ProductVariant olan reçeteler için; REST-203 - çıktı artık Product
-            // değil ProductVariant, gösterim adı için sahibi Product da ayrıca çekilir).
+            // ✅ Cross-module: ProductVariant + sahibi Product bilgilerini toplu çek (yalnızca çıktısı
+            // ProductVariant olan reçeteler için; gösterim adı için sahibi Product da çekilir).
             var productVariantIds = recipes.Where(r => r.OutputProductVariantId.HasValue).Select(r => r.OutputProductVariantId!.Value).Distinct().ToList();
             var variantDict = productVariantIds.Any()
                 ? (await _productVariantRepository.GetListAsync(v => productVariantIds.Contains(v.Id))).ToDictionary(v => v.Id)
@@ -1530,15 +1518,15 @@ namespace Restaurant.Recipes.Services
                 : new Dictionary<Guid, Product>();
 
             // Reçetelerde bulunan tüm alt reçete bağlantılarının işaret ettiği Recipe'leri toplu çek
-            // (bkz. REST-174 - artık JSON deserialize değil, gerçek bir owned koleksiyon).
+            // (owned koleksiyon).
             var allSubrecipeIds = recipes.SelectMany(r => r.SubRecipes.Select(sr => sr.SubRecipeId)).Distinct().ToList();
             var subrecipeDict = allSubrecipeIds.Any()
                 ? (await _recipeRepository.GetListAsync(r => allSubrecipeIds.Contains(r.Id))).ToDictionary(r => r.Id)
                 : new Dictionary<Guid, Recipe>();
 
             // ✅ Cross-module: Ingredient tanım bilgilerini toplu çek (tenant geneli) - Items VE
-            // stoklanan alt reçetelerin ara ürün tanımları (isim gösterimi için) birlikte. bkz.
-            // REST-202: stoklanan olup olmadığı artık subrecipeDict üzerinden türetiliyor.
+            // stoklanan alt reçetelerin ara ürün tanımları (isim gösterimi için) birlikte.
+            // Stoklanan olup olmadığı subrecipeDict üzerinden türetilir.
             var allIngredientDefinitionIds = recipes
                 .SelectMany(r => r.Items.Select(i => i.IngredientDefinitionId))
                 .Concat(recipes
@@ -1562,12 +1550,12 @@ namespace Restaurant.Recipes.Services
 
             // ✅ Cross-module: gösterilecek maliyet, reçete şubeye özelse ResolveEffectiveOrganizationUnitId
             // ile belirlenen şubeden, tenant geneliyse o anki (ambient) şubenin ProductOrganizationUnit
-            // kaydından gelir - artık tek bir paylaşılan Product.Cost yok, her şubenin kendi maliyeti var.
+            // kaydından gelir - her şubenin kendi maliyeti vardır.
             var effectiveOuByRecipeId = recipes.ToDictionary(
                 r => r.Id,
                 r => ResolveEffectiveOrganizationUnitId(r, targetOrganizationUnitId));
 
-            // bkz. REST-202/203: ProductOrganizationUnit.Cost kaydı yalnızca çıktısı ProductVariant olan reçetelerde vardır.
+            // ProductOrganizationUnit.Cost kaydı yalnızca çıktısı ProductVariant olan reçetelerde vardır.
             var costLookupPairs = recipes
                 .Where(r => r.OutputProductVariantId.HasValue && effectiveOuByRecipeId[r.Id].HasValue)
                 .Select(r => (ProductVariantId: r.OutputProductVariantId!.Value, OrganizationUnitId: effectiveOuByRecipeId[r.Id]!.Value))
@@ -1661,7 +1649,7 @@ namespace Restaurant.Recipes.Services
                     }).ToList(),
                     SubRecipes = recipe.SubRecipes.Select(sr =>
                     {
-                        // bkz. REST-202: IsStockTracked/IngredientDefinitionId artık linkte tutulmuyor,
+                        // IsStockTracked/IngredientDefinitionId linkte tutulmaz,
                         // referans verilen alt reçetenin KENDİ OutputIngredientDefinitionId'sinden türetiliyor.
                         subrecipeDict.TryGetValue(sr.SubRecipeId, out var subRecipe);
                         var subOutputIngredientDefinitionId = subRecipe?.OutputIngredientDefinitionId;

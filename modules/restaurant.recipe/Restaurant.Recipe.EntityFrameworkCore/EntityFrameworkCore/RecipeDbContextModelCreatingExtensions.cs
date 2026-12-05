@@ -26,11 +26,8 @@ public static class RecipeDbContextModelCreatingExtensions
              * SCALAR PROPERTIES
              * ======================================== */
 
-            // bkz. REST-202: eski zorunlu ProductId, nullable OutputProductId'ye dönüştü (kolon adı
-            // o zaman BİLEREK korunmuştu). bkz. REST-203: artık hedef değişiyor (Product DEĞİL,
-            // ProductVariant) - bu GERÇEK bir veri migration'ı gerektirir (bkz.
-            // REST203_ProductVariant migration'ı), bu yüzden kolon da fiziksel olarak
-            // ProductVariantId'ye taşınıyor (artık HasColumnName override'ı yok).
+            // Çıktı opsiyonel bir ProductVariant'tır; kolon adı da ProductVariantId'dir
+            // (bkz. REST203_ProductVariant migration'ı).
             b.Property(x => x.OutputProductVariantId)
                 .IsRequired(false);
 
@@ -54,7 +51,7 @@ public static class RecipeDbContextModelCreatingExtensions
             b.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 
-            // bkz. REST-177 - canlı içeriğin hangi versiyon numarasında/ne zamandan beri geçerli
+            // Canlı içeriğin hangi versiyon numarasında/ne zamandan beri geçerli
             // olduğu. Mevcut satırlar için migration'da CreationTime'a doldurulur (bkz. Up metodu).
             b.Property(x => x.CurrentVersionNumber)
                 .HasDefaultValue(1);
@@ -88,7 +85,7 @@ public static class RecipeDbContextModelCreatingExtensions
                 item.Property(i => i.Id)
                     .ValueGeneratedNever();
 
-                // bkz. REST-199 - property IngredientDefinitionId olarak yeniden adlandırıldı
+                // Property IngredientDefinitionId olarak yeniden adlandırıldı
                 // (tenant geneli IngredientDefinition'a işaret ettiğini yansıtır), ama fiziksel
                 // kolon adı HasColumnName ile korunuyor - migration'a gerek kalmaz, veri kaybı yok.
                 item.Property(i => i.IngredientDefinitionId)
@@ -111,7 +108,7 @@ public static class RecipeDbContextModelCreatingExtensions
                     .IsRequired(false);
 
                 // ✅ RecipeItem -> IngredientDefinition (many-to-one). FK IngredientDefinition
-                // tablosuna kurulu (bkz. REST-199 - property adı artık bunu doğru yansıtıyor).
+                // tablosuna kurulu.
                 item.HasOne<IngredientDefinition>()
                     .WithMany()
                     .HasForeignKey(i => i.IngredientDefinitionId)
@@ -132,7 +129,7 @@ public static class RecipeDbContextModelCreatingExtensions
             });
 
             /* ========================================
-             * OWNED COLLECTION: SubRecipes (RecipeSubRecipe) - bkz. REST-174
+             * OWNED COLLECTION: SubRecipes (RecipeSubRecipe)
              * ======================================== */
 
             b.OwnsMany(x => x.SubRecipes, sr =>
@@ -162,8 +159,8 @@ public static class RecipeDbContextModelCreatingExtensions
                     .IsRequired(false);
 
                 // SubRecipeId -> Recipe (kendine referanslı FK, aynı tabloya). Restrict: alt
-                // reçete olarak kullanılan bir reçete silinemez (bkz. REST-174 madde 2 - eskiden
-                // hiç FK yoktu, silinen reçeteye referans kalabiliyordu). RecipeAppService.DeleteAsync
+                // reçete olarak kullanılan bir reçete silinemez; FK olmasaydı silinen reçeteye
+                // referans kalabilirdi. RecipeAppService.DeleteAsync
                 // ayrıca dostane bir ön kontrol yapar (bkz. GetListBySubRecipeIdAsync) - bu FK son çare.
                 sr.HasOne<Recipe>()
                     .WithMany()
@@ -220,7 +217,7 @@ public static class RecipeDbContextModelCreatingExtensions
             b.HasIndex(x => x.OutputProductVariantId)
                 .HasDatabaseName("IX_Recipes_ProductVariantId");
 
-            // OutputIngredientDefinitionId ile arama için (bkz. REST-175 - üretilebilir reçeteler)
+            // OutputIngredientDefinitionId ile arama için (üretilebilir reçeteler)
             b.HasIndex(x => x.OutputIngredientDefinitionId)
                 .HasDatabaseName("IX_Recipes_OutputIngredientDefinitionId");
 
@@ -229,7 +226,7 @@ public static class RecipeDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_Recipes_IsActive");
 
             // Composite: OutputProductVariantId + IsActive (aktif reçete bulma için; şube eşleşmesi
-            // artık OrganizationUnits ara tablosu üzerinden uygulama katmanında kontrol ediliyor -
+            // OrganizationUnits ara tablosu üzerinden uygulama katmanında kontrol edilir -
             // bkz. RecipeAppService.ValidateRecipeScopeAsync)
             b.HasIndex(x => new { x.OutputProductVariantId, x.IsActive })
                 .HasDatabaseName("IX_Recipes_ProductVariantId_IsActive");
@@ -239,7 +236,7 @@ public static class RecipeDbContextModelCreatingExtensions
         });
 
         /* ========================================
-         * RECIPE VERSION (bkz. REST-177) - kapanmış geçmiş halin donmuş görüntüsü, Recipe'den
+         * RECIPE VERSION - kapanmış geçmiş halin donmuş görüntüsü, Recipe'den
          * BİLEREK AYRI bir aggregate (owned koleksiyon DEĞİL) - bkz. RecipeVersion sınıf dokümanı.
          * ======================================== */
 
@@ -302,7 +299,7 @@ public static class RecipeDbContextModelCreatingExtensions
                 item.HasKey(i => i.Id);
                 item.Property(i => i.Id).ValueGeneratedNever();
 
-                // bkz. REST-199 - RecipeItem ile AYNI rename/HasColumnName deseni.
+                // RecipeItem ile AYNI rename/HasColumnName deseni.
                 item.Property(i => i.IngredientDefinitionId)
                     .HasColumnName("IngredientId")
                     .IsRequired();

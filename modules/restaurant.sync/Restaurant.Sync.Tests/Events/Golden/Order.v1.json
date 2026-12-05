@@ -1,0 +1,70 @@
+{
+  "values": {
+    "Id": "743d4956-4951-b19d-e45c-84fa6f9d2ba0",
+    "CatalogVersion": "2026-01-02T03:04:05Z",
+    "ClosedAt": "2026-01-02T03:04:05Z",
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "1cc94836-4ceb-c54d-ce31-6e5774085e5b",
+    "DeleterId": "5732ee4d-92d6-8cc5-8240-3743b6a3319e",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "ExtraProperties": {},
+    "IsDeleted": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "90f899ca-0754-e06e-67e2-96aa93851836",
+    "OrderNumber": "\u00F6rnek-OrderNumber",
+    "OrganizationUnitId": "7d39f09e-952a-554a-29a6-ebef59be654a",
+    "OwnerOrganizationUnitId": "3f922d9d-dc44-9460-9f1f-2de74cde7541",
+    "OwnershipAcquiredAt": "2026-01-02T03:04:05Z",
+    "OwnershipVersion": 7,
+    "SalesChannel": 1,
+    "ServiceType": 1,
+    "Status": 1,
+    "TableId": "52083deb-8f39-814e-92c4-45be5e6260b9",
+    "TenantId": "2655491a-d0c8-ab4a-36b9-295ea1c8e77c",
+    "TerminalId": "539f4aff-1878-4a9b-dd50-9e7318b44955",
+    "TotalAmount": 12.5,
+    "TotalTaxAmount": 12.5
+  },
+  "owned": {
+    "Lines": [
+      {
+        "values": {
+          "Id": 7,
+          "LineKey": "5b1d2c3e-4f50-6172-8394-a5b6c7d8e9f0",
+          "CampaignId": "9e155ab0-2e1c-81c9-fe84-4ee5f2f03e90",
+          "DeliveredAt": "2026-01-02T03:04:05Z",
+          "DiscountAmount": 12.5,
+          "FiredAt": "2026-01-02T03:04:05Z",
+          "LineTotal": 12.5,
+          "ModifierChargeAmount": 12.5,
+          "PreparationStartedAt": "2026-01-02T03:04:05Z",
+          "ProductVariantId": "cb90ec8b-b017-98e1-0bcb-211329a45138",
+          "Quantity": 12.5,
+          "ReadyAt": "2026-01-02T03:04:05Z",
+          "Status": 1,
+          "TaxAmount": 12.5,
+          "TaxRate": 12.5,
+          "UnitCost": 12.5,
+          "UnitPrice": 12.5,
+          "WasteReason": 1,
+          "WasteReasonNote": "\u00F6rnek-WasteReasonNote"
+        },
+        "owned": {
+          "SelectedModifiers": [
+            {
+              "values": {
+                "Position": 7,
+                "ExtraCharge": 12.5,
+                "ModifierGroupId": "0b9b575d-2ceb-fbf9-306e-09a4b22faf22",
+                "ModifierOptionId": "d5f79103-0da3-4f56-8ac0-63f481a776a8",
+                "Name": "\u00F6rnek-Name"
+              },
+              "owned": {}
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

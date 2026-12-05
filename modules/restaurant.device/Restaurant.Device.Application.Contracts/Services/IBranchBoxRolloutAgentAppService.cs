@@ -7,7 +7,7 @@ using Volo.Abp.Content;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-331 Faz 2 - KUTUNUN çağırdığı rollout uçları. Çağıran kullanıcı değil makinedir
+    /// KUTUNUN çağırdığı rollout uçları. Çağıran kullanıcı değil makinedir
     /// ve kimlik sırrıyla tanınır (heartbeat ile aynı sözleşme); bulut kutuya bir şey İTMEZ.
     /// </summary>
     public interface IBranchBoxRolloutAgentAppService : IApplicationService

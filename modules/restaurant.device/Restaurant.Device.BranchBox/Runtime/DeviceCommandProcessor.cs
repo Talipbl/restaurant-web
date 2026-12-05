@@ -20,7 +20,7 @@ using Volo.Abp.Uow;
 namespace Restaurant.Devices.Runtime
 {
     /// <summary>
-    /// bkz. REST-310 - kuyruktan TEK bir komut alıp çalıştıran ve sonuçlandıran birim.
+    /// Kuyruktan TEK bir komut alıp çalıştıran ve sonuçlandıran birim.
     ///
     /// Döngüden ayrı durması bilinçlidir: testler zamanlamaya ve bir arka plan görevinin ne zaman
     /// uyanacağına bağlı kalmadan "sıradaki işi işle" diyebilmelidir. Döngü
@@ -72,7 +72,7 @@ namespace Restaurant.Devices.Runtime
         }
 
         /// <summary>
-        /// bkz. REST-310 - açılış toparlaması. Önceki kutu sürecinden kalmış kiralı işler serbest
+        /// Açılış toparlaması. Önceki kutu sürecinden kalmış kiralı işler serbest
         /// bırakılır; kiranın kendiliğinden düşmesini beklemek yeniden başlatmayı iki dakika
         /// yavaşlatırdı ve o iki dakika boyunca kasiyerin fişi çıkmazdı.
         /// </summary>

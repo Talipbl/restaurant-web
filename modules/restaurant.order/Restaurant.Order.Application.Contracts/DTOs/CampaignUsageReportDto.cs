@@ -4,11 +4,10 @@ using System.Collections.Generic;
 namespace Restaurant.Order.Dtos
 {
     /// <summary>
-    /// bkz. REST-228 - kampanya bazında kullanım/indirim/marj kırılımı. GetDiscountMarginReportAsync
-    /// (REST-185/REST-186 dashboard'unun kaynağı) İLE FARKI: o TOPLAM tek bir sayı döner, bu KAMPANYA
-    /// BAZINDA kırar - "hangi kampanya işe yarıyor" sorusuna cevap verir. Manuel indirim (CampaignId=
-    /// null, DiscountAmount&gt;0) ve hiç indirimsiz satışlar (baseline/karşılaştırma) kampanyalardan
-    /// AYRI raporlanır (bkz. Jira kuralı - "biri politika, diğeri personel kararı").
+    /// Kampanya bazında kullanım/indirim/marj kırılımı. GetDiscountMarginReportAsync (indirim panosunun
+    /// kaynağı) İLE FARKI: o TOPLAM tek bir sayı döner, bu KAMPANYA BAZINDA kırar. Manuel indirim
+    /// (CampaignId=null, DiscountAmount&gt;0) ve indirimsiz satışlar (karşılaştırma) kampanyalardan AYRI
+    /// raporlanır: kampanya politika, manuel indirim personel kararıdır.
     /// </summary>
     public class CampaignUsageReportDto
     {
@@ -21,10 +20,10 @@ namespace Restaurant.Order.Dtos
         public CampaignFinancialsDto NoDiscount { get; set; } = new();
     }
 
-    /// <summary>bkz. CampaignUsageReportDto - MarginPercent KDV HARİÇ net ciro üzerinden (REST-181 kuralı).</summary>
+    /// <summary>bkz. CampaignUsageReportDto - MarginPercent KDV HARİÇ net ciro üzerinden.</summary>
     public class CampaignFinancialsDto
     {
-        /// <summary>bkz. Jira "kullanım adedi" - indirim REST-204'te satır bazında pro-rata dağıtıldığından, ATOMİK birim satırdır (sipariş DEĞİL).</summary>
+        /// <summary>Kullanım adedi: indirim satırlara pro-rata dağıtıldığı için ATOMİK birim satırdır (sipariş DEĞİL).</summary>
         public int LineCount { get; set; }
 
         public decimal DiscountAmount { get; set; }
@@ -76,7 +75,7 @@ namespace Restaurant.Order.Dtos
         public decimal DiscountAmount { get; set; }
     }
 
-    /// <summary>bkz. GetCashSessionReportInput (REST-220) İLE AYNI iş günü aralığı deseni.</summary>
+    /// <summary>bkz. GetCashSessionReportInput İLE AYNI iş günü aralığı deseni.</summary>
     public class GetCampaignUsageReportInput
     {
         public Guid? OrganizationUnitId { get; set; }

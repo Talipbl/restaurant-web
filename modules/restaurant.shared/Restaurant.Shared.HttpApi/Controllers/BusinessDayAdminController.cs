@@ -9,13 +9,12 @@ namespace Restaurant.Shared.Controllers
 {
     /// <summary>
     /// İş günü AYARININ (<c>BranchDaySettings</c>) güncellenmesi — yalnız bulut host'unda
-    /// yayınlanır (bkz. REST-325). Kutuda yayınlanan okuma ve gün açma/kapama fiilleri
+    /// yayınlanır. Kutuda yayınlanan okuma ve gün açma/kapama fiilleri
     /// <see cref="BusinessDayController"/>'dadır.
     ///
     /// <para>
-    /// Gün açma/kapama ŞUBENİN işlemidir ve kutuda kalır (<c>[SyncCommand]</c> ile buluta
-    /// replay edilir); gün başlangıç saati ise bulutta yönetilen bir davranış tanımıdır ve
-    /// kutuya inen bir kanalı henüz yoktur (bkz. REST-326).
+    /// Gün açma/kapama ŞUBENİN işlemidir ve kutuda kalır (sonucu buluta olay olarak gider);
+    /// gün başlangıç saati bulutta yönetilir ve kutuya yapılandırma kanalıyla iner.
     /// </para>
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]

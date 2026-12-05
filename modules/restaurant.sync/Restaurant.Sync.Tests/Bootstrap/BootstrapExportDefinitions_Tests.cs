@@ -7,7 +7,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - tanım kataloğunun kapsam kayıt defteriyle tutarlılığı (mimari test).
+/// Tanım kataloğunun kapsam kayıt defteriyle tutarlılığı (mimari test).
 ///
 /// <para>
 /// Katalog ile registry iki ayrı dosya; ayrışırlarsa ya bir tip yanlış bölümde taşınır ya da bir
@@ -28,8 +28,8 @@ public class BootstrapExportDefinitions_Tests : SyncIntegrationTestBase
             var defined = definitions.TypesOf(sectionName).OrderBy(t => t.FullName).ToList();
 
             // Owned tipler (ör. OrderLine) kökleriyle birlikte gelir; tanımda ayrıca yer almaz. Ölçüt
-            // "aggregate root" DEĞİL, "kendi tablosu var": Payment kök değil ama owned da değil
-            // (REST-217) — ayrı kümeyle taşınmazsa sessizce kaybolurdu.
+            // "aggregate root" DEĞİL, "kendi tablosu var": Payment kök değil ama owned da değil;
+            // ayrı kümeyle taşınmazsa sessizce kaybolurdu.
             var expected = registry.Transferable
                 .Where(x => x.SectionName == sectionName
                             && !x.EntityType.IsDefined(typeof(Microsoft.EntityFrameworkCore.OwnedAttribute), inherit: false))
@@ -57,7 +57,7 @@ public class BootstrapExportDefinitions_Tests : SyncIntegrationTestBase
             .ShouldAllBe(name => transferable.Contains(name));
     }
 
-    /// <summary>Kimlik bölümleri pakete girmez; kimlik kanalı taşır (REST-319 karar b).</summary>
+    /// <summary>Kimlik bölümleri pakete girmez; kimlik kanalı taşır.</summary>
     [Theory]
     [InlineData(typeof(Volo.Abp.Identity.IdentityUser))]
     [InlineData(typeof(Volo.Abp.Identity.IdentityRole))]
@@ -70,6 +70,48 @@ public class BootstrapExportDefinitions_Tests : SyncIntegrationTestBase
 
         registry.Resolve(type).Kind.ShouldBe(BootstrapSectionKind.ExternalChannel);
         registry.Transferable.ShouldNotContain(x => x.EntityType == type);
+    }
+
+    /// <summary>
+    /// Yabancı anahtarla köke bağlı kümeler başlangıç paketinde köklerinin grubunda gider ve kutuda
+    /// aynı partide yazılır. Bir bağ eksik kalırsa bağlı satır ayrı bir kök sayılır ve kökünden ayrı
+    /// partiye düşebilir.
+    /// </summary>
+    [Fact]
+    public void Should_Attach_Every_Dependent_Set_To_Its_Root_By_Its_Foreign_Key()
+    {
+        var definitions = GetRequiredService<BootstrapExportDefinitions>();
+
+        var attachments = definitions.SectionNames
+            .SelectMany(section => definitions.SetsOf(section)
+                .Where(set => set.AttachedRootType != null)
+                .Select(set => (section, set.EntityType, set.AttachedRootType!, set.LinkProperty!)))
+            .OrderBy(x => x.EntityType.FullName)
+            .ToList();
+
+        attachments.ShouldBe(new[]
+        {
+            ("Orders", typeof(Restaurant.Order.Entities.OrderOwnershipTransfer), typeof(Restaurant.Order.Entities.Order), "OrderId"),
+            ("Orders", typeof(Restaurant.Order.Entities.Payment), typeof(Restaurant.Order.Entities.Order), "OrderId"),
+            ("Suppliers", typeof(Restaurant.Inventory.Entities.SupplierIngredient), typeof(Restaurant.Inventory.Entities.Supplier), "SupplierId"),
+            ("Recipes", typeof(Restaurant.Recipes.RecipeVersion), typeof(Restaurant.Recipes.Recipe), "RecipeId"),
+            ("CashSessions", typeof(Restaurant.Shared.Entities.CashMovement), typeof(Restaurant.Shared.Entities.CashSession), "CashSessionId")
+        }.OrderBy(x => x.Item2.FullName).ToList());
+    }
+
+    [Fact]
+    public void Should_Point_Every_Attachment_To_A_Root_Set_Of_The_Same_Section()
+    {
+        var definitions = GetRequiredService<BootstrapExportDefinitions>();
+
+        foreach (var section in definitions.SectionNames)
+        {
+            var sets = definitions.SetsOf(section);
+            var roots = sets.Where(x => x.AttachedRootType == null).Select(x => x.EntityType).ToHashSet();
+
+            sets.Where(x => x.AttachedRootType != null)
+                .ShouldAllBe(x => roots.Contains(x.AttachedRootType!), $"'{section}' bölümünde kökü olmayan bağ var.");
+        }
     }
 
     [Fact]

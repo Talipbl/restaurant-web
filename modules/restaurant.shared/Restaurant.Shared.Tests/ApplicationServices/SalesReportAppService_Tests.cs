@@ -19,7 +19,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-222 - günlük satış raporu: varyant/departman/kategori/servis tipi/kanal/modifier kırılımı ve kombo bileşen dağılımı.</summary>
+/// <summary>Günlük satış raporu: varyant/departman/kategori/servis tipi/kanal/modifier kırılımı ve kombo bileşen dağılımı.</summary>
 public class SalesReportAppService_Tests : SharedIntegrationTestBase
 {
     private readonly ISalesReportAppService _salesReportAppService;
@@ -41,8 +41,8 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
-    /// <summary>bkz. REST-263 kabul kriteri "Raporlar kapalı modülün verisini kısmen içermiyor - ya
-    /// doğru sonuç ya açık ret" - Order feature kapalıyken GetAsync/GetComboComponentBreakdownAsync/
+    /// <summary>Raporlar kapalı modülün verisini kısmen içermez: ya doğru sonuç ya açık ret.
+    /// Order feature kapalıyken GetAsync/GetComboComponentBreakdownAsync/
     /// ExportAsync (hepsi GetLineSalesAsync üzerinden) boş liste/genel hata yerine
     /// SharedErrorCodes.ReportRequiresDisabledModule fırlatmalı.</summary>
     [Fact]
@@ -109,8 +109,8 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         return (from, to);
     }
 
-    /// <summary>bkz. REST-263 kabul kriteri "veri kaybolmadı - modül yeniden açıldığında rapor tekrar
-    /// erişilebilir olacak" - Order feature kapatılıp AÇILDIĞINDA, önceden var olan satış verisi
+    /// <summary>Modül yeniden açıldığında rapor tekrar erişilebilir: Order feature kapatılıp
+    /// AÇILDIĞINDA, mevcut satış verisi
     /// SESSİZCE silinmemiş/bozulmamış, aynen erişilebilir olmalı (FakeOrderReportAppService/
     /// OrderReportQueryService hattı, aradaki feature toggle'dan BAĞIMSIZ, gerçek/sahte veri deposunu
     /// hiç DOKUNMAZ - bu test o varsayımı açıkça doğrular).</summary>
@@ -164,7 +164,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         var categoryId = Guid.NewGuid();
 
         _fakeProductCategoryAppService.SetVariantCategory(variantId, categoryId, "İçecekler");
-        // bkz. REST-218 - departman atanmamış varyant senaryosu, department fake'te BİLEREK set edilmiyor.
+        // Departman atanmamış varyant senaryosu, department fake'te BİLEREK set edilmiyor.
 
         _fakeOrderReportAppService.SetBusinessDayLineSales(ouId, new BusinessDayLineSalesDto
         {
@@ -197,7 +197,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
             variant.Amounts.WasteQuantity.ShouldBe(2m);
             variant.Amounts.VoidedQuantity.ShouldBe(1m);
 
-            // bkz. REST-218 - departmanı olmayan varyant "atanmamış" grubunda toplanır, sessizce elenmez.
+            // Departmanı olmayan varyant "atanmamış" grubunda toplanır, sessizce elenmez.
             var department = report.ByDepartment.Single();
             department.DepartmentId.ShouldBeNull();
             department.Amounts.SoldQuantity.ShouldBe(3m);
@@ -325,7 +325,7 @@ public class SalesReportAppService_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-224 - gün×saat ısı haritası, departman/servis tipi/kanal×saat kırılımı, zirve vurgusu ve dönem karşılaştırması.</summary>
+    /// <summary>Gün×saat ısı haritası, departman/servis tipi/kanal×saat kırılımı, zirve vurgusu ve dönem karşılaştırması.</summary>
     [Fact]
     public async Task GetHourlyDensityReportAsync_Should_Build_Heatmap_And_Breakdowns_And_Flag_Peak_Cell()
     {

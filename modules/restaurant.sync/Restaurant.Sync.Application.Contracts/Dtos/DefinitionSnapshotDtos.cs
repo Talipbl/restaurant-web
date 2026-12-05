@@ -8,7 +8,7 @@ using Volo.Abp.Auditing;
 
 namespace Restaurant.Sync.Dtos;
 
-/// <summary>REST-327 tanım snapshot'ının tek bir parçasını isteyen kutu çağrısı.</summary>
+/// <summary>Tanım snapshot'ının tek bir parçasını isteyen kutu çağrısı.</summary>
 public class DefinitionSyncRequestDto
 {
     [Required]

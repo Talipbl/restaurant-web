@@ -10,21 +10,17 @@ namespace Restaurant.Shared.Controllers
 {
     /// <summary>
     /// Şube güvenlik ayarlarının kutuda yayınlanan yüzeyi: yalnız OKUMA. Ayarı değiştirme fiili
-    /// <c>BranchSecuritySettingsAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır
-    /// (bkz. REST-325).
+    /// <c>BranchSecuritySettingsAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır.
     ///
     /// <para>
-    /// Okumanın kutuda yayınlanması bir güvenlik gereğidir, kolaylık değil: hareketsizlik
-    /// kilidinin süresi (<c>InactivityLockTimeoutMinutes</c>) bu uçtan okunuyor. Kutuda uç
-    /// yokken istemci ayarı çekemiyor, zamanlayıcıyı hiç kurmuyor ve <b>şube terminali
-    /// başıboş kaldığında otomatik kilitlenmiyordu</b>. Belirti sessizdi: kilit ekranı ve
-    /// zorlama ara katmanı kutuda düzgün çalıştığı için her şey yolunda görünüyordu — eksik
-    /// olan yalnız onları besleyen ayardı.
+    /// Okumanın kutuda yayınlanması bir güvenlik gereğidir: hareketsizlik kilidinin süresi
+    /// (<c>InactivityLockTimeoutMinutes</c>) bu uçtan okunur. Uç yoksa istemci zamanlayıcıyı kurmaz
+    /// ve <b>başıboş terminal otomatik kilitlenmez</b>; kilit ekranı çalıştığı için belirti görünmez.
     /// </para>
     ///
     /// <para>
     /// Yazma bilinçli olarak dışarıda: ayar kiracı otoritesindedir ve kutuda değiştirilse
-    /// buluta hiç gitmez (bu ucun <c>[SyncCommand]</c>'i yok), bir sonraki yapılandırma
+    /// buluta hiç gitmez (ayar olay olarak yakalanmaz), bir sonraki yapılandırma
     /// aynasında ezilirdi.
     /// </para>
     /// </summary>

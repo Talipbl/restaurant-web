@@ -6,16 +6,13 @@ using Volo.Abp.Features;
 namespace Restaurant.Shared.Tests.Fakes
 {
     /// <summary>
-    /// bkz. Restaurant.Inventory.Tests.Fakes.FakeFeatureChecker İLE AYNI gerekçe - bu test host'unda
-    /// tam ABP Feature Management modülü yüklü değil. Singleton olduğundan testler kapattığı
-    /// feature'ı finally içinde mutlaka geri açmalı.
-    /// bkz. REST-265 - önceden yalnızca boolean toggle feature'ları (SetEnabled) destekliyordu;
-    /// artık TEK bir string sözlükle hem toggle hem sayısal KOTA feature'larını (SetQuota) destekler.
-    /// Bilinmeyen bir toggle feature'ı için varsayılan "true" (mevcut testlerin çoğu davranışını
-    /// korur), bilinmeyen bir QuotaFeatures.* için varsayılan "-1" (sınırsız, gerçek
-    /// QuotaFeatureDefinitionProvider'ın declared defaultValue'suyla AYNI) - aksi halde kota
-    /// testlerine hiç değinmeyen mevcut testler "true" sayısal ayrıştırma hatasıyla PATLARDI
-    /// (bkz. HostBypassFeatureChecker'daki AYNI REST-265 düzeltmesi).
+    /// Bu test host'unda tam ABP Feature Management modülü yüklü değil
+    /// (<c>Restaurant.Inventory.Tests.Fakes.FakeFeatureChecker</c> ile aynı gerekçe). Singleton
+    /// olduğundan testler kapattığı feature'ı finally içinde geri açmalı.
+    /// Tek string sözlük hem toggle (SetEnabled) hem sayısal KOTA (SetQuota) feature'larını taşır.
+    /// Bilinmeyen toggle için varsayılan "true", bilinmeyen QuotaFeatures.* için "-1" (sınırsız,
+    /// QuotaFeatureDefinitionProvider'ın varsayılanı); yoksa kota testi olmayan testler "true"yu sayı
+    /// olarak ayrıştıramayıp patlardı (HostBypassFeatureChecker'da da aynı kural).
     /// </summary>
     public class FakeFeatureChecker : IFeatureChecker
     {

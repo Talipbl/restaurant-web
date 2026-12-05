@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bölüm içeriklerinin serileştirme ayarları.
+/// Bölüm içeriklerinin serileştirme ayarları.
 ///
 /// <para>
 /// Ayarlar <b>deterministik</b> olmak zorunda: aynı veri her üretimde aynı byte'ları vermeli ki

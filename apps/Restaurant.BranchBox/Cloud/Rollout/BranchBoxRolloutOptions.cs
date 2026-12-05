@@ -1,6 +1,6 @@
 namespace Restaurant.BranchBox.Cloud.Rollout;
 
-/// <summary>bkz. REST-331 Faz 2 - kutunun yazılım hedefini çekme ayarları.</summary>
+/// <summary>Kutunun yazılım hedefini çekme ayarları.</summary>
 public sealed class BranchBoxRolloutOptions
 {
     public const string SectionName = "BranchBox:Rollout";

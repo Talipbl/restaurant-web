@@ -10,19 +10,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace Restaurant.Devices.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-321 - aktivasyonun şubeye bıraktığı iz, acil iptal ve kurtarma.
+/// Aktivasyonun şubeye bıraktığı iz, acil iptal ve kurtarma.
 ///
 /// <para>
 /// Buradaki testlerin ortak derdi: <b>"kutu Active" ile "şubenin sahibi bu kutu" iki ayrı
-/// kayıttır.</b> REST-319'da yalnız ilki vardı; şubenin sahibi hiçbir yerde tutulmadığı için
-/// aynı şubeye buluttan da yazılabiliyor ve <c>Active</c> bir kutu sessizce normal yoldan iptal
-/// edilebiliyordu — tam da müdahale anında iki yazarlı duruma yol açarak.
+/// kayıttır.</b> Şubenin sahibi tutulmasaydı aynı şubeye buluttan da yazılabilir ve <c>Active</c>
+/// bir kutu normal yoldan iptal edilebilirdi; bu, müdahale anında iki yazarlı duruma yol açar.
 /// </para>
 /// </summary>
 public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
@@ -32,7 +30,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     private readonly IRepository<BranchBoxLifecycleAuditLog, Guid> _auditRepository;
     private readonly IRepository<BranchOperationState, Guid> _stateRepository;
     private readonly BranchOperationStateManager _stateManager;
-    private readonly ISettingManager _settingManager;
 
     public BranchBoxManager_Recovery_Tests()
     {
@@ -41,7 +38,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
         _auditRepository = GetRequiredService<IRepository<BranchBoxLifecycleAuditLog, Guid>>();
         _stateRepository = GetRequiredService<IRepository<BranchOperationState, Guid>>();
         _stateManager = GetRequiredService<BranchOperationStateManager>();
-        _settingManager = GetRequiredService<ISettingManager>();
     }
 
     /* ========================================
@@ -51,8 +47,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Activation_Should_Record_The_Branch_Owner()
     {
-        await RequireBootstrapAsync();
-
         var ouId = Guid.NewGuid();
         Guid boxId = default;
 
@@ -78,8 +72,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Second_Box_Should_Not_Be_Activated_While_Recovery_Is_Required()
     {
-        await RequireBootstrapAsync();
-
         var ouId = Guid.NewGuid();
 
         await WithUnitOfWorkAsync(async () =>
@@ -108,8 +100,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Active_Box_Should_Not_Be_Revoked_Through_The_Normal_Path()
     {
-        await RequireBootstrapAsync();
-
         await WithUnitOfWorkAsync(async () =>
         {
             var box = await ReadyBoxAsync(Guid.NewGuid());
@@ -128,8 +118,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Emergency_Revoke_Should_Put_The_Branch_Into_Recovery()
     {
-        await RequireBootstrapAsync();
-
         var ouId = Guid.NewGuid();
 
         await WithUnitOfWorkAsync(async () =>
@@ -164,8 +152,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Completing_Recovery_Should_Reopen_The_Branch()
     {
-        await RequireBootstrapAsync();
-
         var ouId = Guid.NewGuid();
 
         await WithUnitOfWorkAsync(async () =>
@@ -195,7 +181,7 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     }
 
     /* ========================================
-     * DENETİM İZİ (kabul kriteri 8)
+     * DENETİM İZİ
      * ======================================== */
 
     /// <summary>
@@ -206,8 +192,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Rejected_Activation_Should_Leave_An_Audit_Trail()
     {
-        await RequireBootstrapAsync();
-
         Guid boxId = default;
 
         await WithUnitOfWorkAsync(async () =>
@@ -236,8 +220,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     [Fact]
     public async Task Emergency_Revoke_Should_Leave_An_Audit_Trail_With_The_Reason()
     {
-        await RequireBootstrapAsync();
-
         Guid boxId = default;
 
         await WithUnitOfWorkAsync(async () =>
@@ -268,12 +250,6 @@ public class BranchBoxManager_Recovery_Tests : DevicesIntegrationTestBase
     /* ========================================
      * YARDIMCILAR
      * ======================================== */
-
-    private async Task RequireBootstrapAsync()
-    {
-        await _settingManager.SetForCurrentTenantAsync(
-            DevicesSettings.RequireBootstrapBeforeActivation, "true");
-    }
 
     private async Task<(BranchBox Box, string Credential)> EnrollNewBoxAsync(Guid organizationUnitId)
     {

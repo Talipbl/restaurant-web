@@ -26,9 +26,9 @@
   <ItemGroup>
     <PackageReference Include="Volo.Abp.AspNetCore.TestBase" Version="10.0.2" />
     <PackageReference Include="Volo.Abp.EntityFrameworkCore.Sqlite" Version="10.0.2" />
-    <!-- bkz. REST-179 - RecipeAppService artık IBackgroundJobManager'a bağımlı (alerjen/nutrisyon
-         job'ını kuyruğa bırakmak için); Abstractions tek başına NullBackgroundJobManager kaydeder
-         (EnqueueAsync'te fırlatır) - bkz. Inventory.Tests'teki AYNI REST-178 düzeltmesi. -->
+    <!-- RecipeAppService IBackgroundJobManager'a bağımlı (alerjen/nutrisyon job'ını kuyruğa
+         bırakmak için); Abstractions tek başına NullBackgroundJobManager kaydeder (EnqueueAsync'te
+         fırlatır) - Inventory.Tests'te de aynı paket bu yüzden referanslıdır. -->
     <PackageReference Include="Volo.Abp.BackgroundJobs" Version="10.0.2" />
   </ItemGroup>
   <ItemGroup>

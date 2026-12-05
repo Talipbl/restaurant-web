@@ -28,11 +28,11 @@ using Volo.Abp.Uow;
 namespace Restaurant.Products.Tests;
 
 /// <summary>
-/// RecipeEntityFrameworkCoreModule/RecipeDbContext, ProductsAppService.DeleteAsync'in artık
-/// kullandığı IRecipeRepository için gerekli (bkz. REST-77 - reçetesi olan aktif bir ürün
-/// silinemiyor). SharedEntityFrameworkCoreModule/SharedDbContext (ConfigureIdentity() içerir) -
-/// bkz. REST-183b - ModifierGroupsAppService artık şube adı görüntülemek için
-/// IRepository&lt;OrganizationUnit, Guid&gt;'e ihtiyaç duyuyor (Order.Tests'teki AYNI desen).
+/// RecipeEntityFrameworkCoreModule/RecipeDbContext, ProductsAppService.DeleteAsync'in
+/// kullandığı IRecipeRepository için gerekli (reçetesi olan aktif bir ürün silinemez).
+/// SharedEntityFrameworkCoreModule/SharedDbContext (ConfigureIdentity() içerir) -
+/// ModifierGroupsAppService şube adı görüntülemek için IRepository&lt;OrganizationUnit, Guid&gt;'e
+/// ihtiyaç duyar (Order.Tests'teki AYNI desen).
 /// </summary>
 [DependsOn(
     typeof(ProductApplicationModule),
@@ -94,7 +94,7 @@ public class ProductTestsModule : AbpModule
         context.Services.AddAlwaysAllowAuthorization();
     }
 
-    /// <summary>bkz. Restaurant.Shared.Tests.SharedTestsModule.ConfigureFakeFeatureChecker İLE AYNI gerekçe (bkz. REST-265 - FakeFeatureChecker sınıf üstü açıklaması).</summary>
+    /// <summary>bkz. Restaurant.Shared.Tests.SharedTestsModule.ConfigureFakeFeatureChecker İLE AYNI gerekçe (bkz. FakeFeatureChecker sınıf üstü açıklaması).</summary>
     private static void ConfigureFakeFeatureChecker(ServiceConfigurationContext context)
     {
         context.Services.Replace(ServiceDescriptor.Singleton<IFeatureChecker, FakeFeatureChecker>());
@@ -178,7 +178,7 @@ public class ProductTestsModule : AbpModule
                 opts.DbContextOptions.AddInterceptors(_queryCountInterceptor);
             });
 
-            // bkz. REST-183b - Identity/diğer alt modüller kendi dahili DbContext tiplerini
+            // Identity/diğer alt modüller kendi dahili DbContext tiplerini
             // kullanıyor (bu izole modül testinde host'taki [ReplaceDbContext] yok); bu global
             // fallback tip-özel bir override'ı olmayan HERHANGİ bir DbContext'i (ör. IdentityDbContext)
             // aynı SQLite bağlantısına yönlendiriyor (Order.Tests'teki AYNI desen).
@@ -259,9 +259,9 @@ public class ProductTestsModule : AbpModule
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }
 
-        // bkz. REST-200: ProductsAppService artık IRepository<IngredientDefinition, Guid>
-        // kullanıyor (StockIngredientDefinitionId doğrulaması için) - IngredientDefinitions
-        // tablosunun gerçekten var olması gerekiyor (eskiden yalnızca FK tanımı için yeterliydi).
+        // ProductsAppService IRepository<IngredientDefinition, Guid> kullanır
+        // (StockIngredientDefinitionId doğrulaması için) - IngredientDefinitions
+        // tablosunun gerçekten var olması gerekir.
         var inventoryOptions = new DbContextOptionsBuilder<InventoryDbContext>()
             .UseSqlite(connection)
             .Options;
@@ -271,7 +271,7 @@ public class ProductTestsModule : AbpModule
             context.GetService<IRelationalDatabaseCreator>().CreateTables();
         }
 
-        // bkz. REST-183b - SharedDbContext.OnModelCreating ConfigureIdentity() çağırır; Identity
+        // SharedDbContext.OnModelCreating ConfigureIdentity() çağırır; Identity
         // tablolarının (OrganizationUnit dahil) bu bağlantıda gerçekten var olması gerekiyor.
         var sharedOptions = new DbContextOptionsBuilder<SharedDbContext>()
             .UseSqlite(connection)

@@ -29,7 +29,7 @@
     <ProjectReference Include="..\Restaurant.Device.EntityFrameworkCore\Restaurant.Device.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\Restaurant.Device.BranchBox\Restaurant.Device.BranchBox.csproj" />
     <ProjectReference Include="..\Restaurant.Device.HttpApi\Restaurant.Device.HttpApi.csproj" />
-    <!-- bkz. REST-331 Faz 4 - ACME ve Cloudflare istemcileri sahte sunucularla sınanır; modül
+    <!-- ACME ve Cloudflare istemcileri sahte sunucularla sınanır; modül
          test host'una BAĞIMLANMAZ (worker çalışmasın), yalnız tipler kullanılır. -->
     <ProjectReference Include="..\Restaurant.Device.Certificates\Restaurant.Device.Certificates.csproj" />
     <!-- BranchBoxAppService, şube adını çözmek için IRepository<OrganizationUnit, Guid> kullanıyor;

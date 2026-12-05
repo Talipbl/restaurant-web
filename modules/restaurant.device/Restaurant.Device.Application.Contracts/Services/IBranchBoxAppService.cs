@@ -7,7 +7,7 @@ using Volo.Abp.Application.Services;
 namespace Restaurant.Devices.Services
 {
     /// <summary>
-    /// bkz. REST-281, REST-322 - şube kutusunun <b>kiracı</b> yüzeyi.
+    /// Şube kutusunun <b>kiracı</b> yüzeyi.
     ///
     /// İki farklı çağıran vardır ve yetkilendirmeleri de farklıdır:
     /// <list type="bullet">

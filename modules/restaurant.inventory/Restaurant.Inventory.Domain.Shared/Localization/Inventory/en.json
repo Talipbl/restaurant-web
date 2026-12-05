@@ -172,6 +172,7 @@
     "Inventory:StockConcurrencyConflict": "This ingredient's stock was updated by another operation at the same time and could not be synchronized after several attempts. Please try again.",
     "Inventory:IngredientUsedInActiveRecipe": "This ingredient cannot be deleted because it is used in the following active recipe(s): {RecipeNames}",
     "Inventory:BulkInsufficientStock": "Insufficient stock for: {Ingredients}",
+    "Inventory:ProductVariantStockLinkMissing": "The product is marked as directly linked to stock, but no stock item is defined. Product variant: {ProductVariantId}",
     "Inventory:DuplicateIngredientCode": "Ingredient with code '{Code}' already exists",
     "Inventory:OrganizationUnitNotFound": "One or more selected organization units do not exist",
     "Inventory:InvalidUnit": "Unit '{UnitCode}' is not supported. Supported units: kg, g, lt, ml, pcs",
@@ -467,8 +468,6 @@
     "Allergen_Sulphites": "Sulphites",
     "Allergen_Lupin": "Lupin",
     "Allergen_Molluscs": "Molluscs",
-    "Setting:CaptureFrozenConsumptionPlans": "Capture frozen consumption plans for new order lines",
-    "Setting:UseFrozenConsumptionPlans": "Use frozen consumption plans for order lines",
     "Inventory:OrderLineConsumptionPlanMissing": "No consumption plan exists for line '{OrderLineId}' of order '{OrderId}'"
   }
 }

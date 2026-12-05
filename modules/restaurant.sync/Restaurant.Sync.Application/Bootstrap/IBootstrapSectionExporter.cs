@@ -1,11 +1,12 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Volo.Abp.BlobStoring;
 
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - başlangıç paketinin chunk'larının durduğu blob container'ı.
+/// Başlangıç paketinin chunk'larının durduğu blob container'ı.
 ///
 /// <para>
 /// Paket veritabanı satırında DEĞİL burada durur: bir yıllık sipariş ve stok geçmişi tek bir
@@ -18,7 +19,7 @@ public class BootstrapPackageContainer
 }
 
 /// <summary>
-/// bkz. REST-319 - bir bölümü üreten sağlayıcı. Her bölüm kendi sorgusunu ve kapsam filtresini
+/// Bir bölümü üreten sağlayıcı. Her bölüm kendi sorgusunu ve kapsam filtresini
 /// bilir; motor yalnız sırayı, sıkıştırmayı, özetlemeyi ve chunk'lamayı yapar.
 ///
 /// <para>
@@ -38,10 +39,18 @@ public interface IBootstrapSectionExporter
     string SectionName { get; }
 
     Task<BootstrapSectionPayload> ExportAsync(BootstrapExportContext context);
+
+    /// <summary>
+    /// Bölümü başlangıç paketinin biçiminde, kök grup akışı olarak <paramref name="output"/>'a yazar
+    /// (<see cref="BootstrapRootGroupStream"/>): her satır bir kök kayıt ve ona bağlı bütün kayıtlar.
+    /// Kapsam <see cref="ExportAsync"/> ile aynıdır. Dönen değer okunan kayıt sayısıdır (kökler +
+    /// bağlı satırlar); içerikten ayrı sayılır, kutu ikisini karşılaştırır.
+    /// </summary>
+    Task<long> ExportForPackageAsync(BootstrapExportContext context, Stream output);
 }
 
 /// <summary>
-/// bkz. REST-319 - bir bölüm üretilirken geçerli olan kapsam ve zaman sınırları.
+/// Bir bölüm üretilirken geçerli olan kapsam ve zaman sınırları.
 /// </summary>
 public sealed record BootstrapExportContext(
     Guid PackageId,
@@ -52,11 +61,11 @@ public sealed record BootstrapExportContext(
     DateTime? HistoryCutoffUtc);
 
 /// <summary>
-/// bkz. REST-319 - bir bölümün ham (sıkıştırılmamış) içeriği ve kayıt sayısı.
+/// Bir bölümün ham (sıkıştırılmamış) içeriği ve kayıt sayısı.
 ///
 /// <para>
 /// Sayı, içerikten türetilmez ve türetilmemelidir: kutu bu sayıyı uyguladığı satır sayısıyla
-/// karşılaştırarak bölümün eksiksiz uygulandığını doğrular (kabul kriteri 10). İkisini aynı
+/// karşılaştırarak bölümün eksiksiz uygulandığını doğrular. İkisini aynı
 /// yerden türetmek, doğrulamayı kendi kendini onaylayan bir işleme çevirirdi.
 /// </para>
 /// </summary>

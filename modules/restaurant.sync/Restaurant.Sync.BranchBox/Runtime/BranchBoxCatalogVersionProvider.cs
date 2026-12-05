@@ -10,7 +10,7 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-296 - kutuda siparişe vurulacak katalog sürümü.
+    /// Kutuda siparişe vurulacak katalog sürümü.
     ///
     /// Order modülünün <see cref="NullCatalogVersionProvider"/> varsayılanını DEĞİŞTİRİR:
     /// bulutta "sürüm yok" doğru cevaptır (bulut kataloğun kaynağıdır), kutuda ise elindeki

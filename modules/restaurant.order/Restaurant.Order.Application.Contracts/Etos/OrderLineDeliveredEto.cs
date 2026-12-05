@@ -5,7 +5,7 @@ namespace Restaurant.Order.Etos
 {
     /// <summary>
     /// Bir veya daha fazla sipariş satırı mutfak atlanarak doğrudan Teslim'e geçtiğinde yayınlanır
-    /// (Yeni -> Teslim, bkz. REST-200/201 - "kolayı mutfağa gönderemem"). OrderLineFiredEto ile AYNI
+    /// (Yeni -> Teslim; ör. kola mutfağa gitmez). OrderLineFiredEto ile AYNI
     /// şekli taşır (bkz. o sınıfın dokümanı) - Inventory tarafında aynı tüketim mantığı
     /// (ProductConsumptionResolver) her iki event için de ortak bir serviste (bkz.
     /// OrderLineStockConsumptionService) çalışır.

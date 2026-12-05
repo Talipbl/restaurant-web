@@ -11,7 +11,7 @@ namespace Restaurant.Shared.Controllers
     /// <summary>
     /// Seçili şube için iş günü açma, kapama ve başlangıç saati ayarının OKUNMASI. Ayarın
     /// güncellenmesi <c>BusinessDayAdminController</c>'dadır ve yalnız bulut host'unda
-    /// yayınlanır (bkz. REST-325).
+    /// yayınlanır.
     /// </summary>
     [Area(SharedRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = SharedRemoteServiceConsts.RemoteServiceName)]
@@ -59,11 +59,9 @@ namespace Restaurant.Shared.Controllers
             return await _businessDayAppService.GetSettingsAsync();
         }
 
-        // bkz. REST-325 - iş günü AYARININ güncellenmesi kutuda yayınlanmaz. Ayar bulutta
-        // yönetilen bir davranış tanımıdır; kutuda yazılsaydı buluta hiç gitmez (bu ucun
-        // [SyncCommand]'i yok), üstelik ayarı kutuya indiren sürekli bir kanal da bulunmadığı
-        // için (bkz. REST-326) iki taraf kalıcı olarak ayrışırdı. Fiil
-        // BusinessDayAdminController'a taşındı; GET burada kalır çünkü kutu gün başlangıç
-        // saatini bilmek zorundadır.
+        // İş günü AYARININ güncellenmesi kutuda yayınlanmaz: ayar bulutta yönetilir ve kutuya
+        // yapılandırma kanalıyla iner. Kutuda yazılsaydı olay olarak yakalanmaz, buluta gitmez ve
+        // bir sonraki yapılandırma aynasında ezilirdi. Fiil BusinessDayAdminController'dadır;
+        // GET burada kalır, çünkü kutu gün başlangıç saatini bilmek zorundadır.
     }
 }

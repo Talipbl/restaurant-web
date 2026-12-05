@@ -1,17 +1,16 @@
 /*
-    bkz. REST-320 Faz 3 - şube hacim üreteci (YALNIZ GELİŞTİRME/ÖLÇÜM).
+    Şube hacim üreteci (YALNIZ GELİŞTİRME/ÖLÇÜM). KAPALI siparişleri şablon alıp geçmişe doğru
+    çoğaltır ve bir yıllık sipariş geçmişi üretir; amaç başlangıç paketinin boyutunu ve
+    hazırlama/indirme/uygulama sürelerini ölçmektir.
 
-    Ne yapar: veritabanındaki KAPALI siparişleri şablon alıp geçmişe doğru çoğaltır ve
-    bir yıllık gerçekçi bir sipariş geçmişi üretir. Amaç bootstrap paketinin boyutunu ve
-    hazırlama/indirme/uygulama sürelerini ölçebilmek; üretim verisi taklit etmek değil.
+    Domain üzerinden seeder değildir: ~55.000 siparişi OrderManager ile üretmek saatler sürer ve
+    kasa/iş günü/stok kurallarına takılır. Şablon çoğaltması ölçüm için gereken DAĞILIMI ve HACMİ
+    korur (satır/sipariş, modifiye/satır, ödeme/sipariş oranları sabit kalır).
+*/
 
-    Neden domain üzerinden bir seeder değil: 12 ay x 150 sipariş ~ 55.000 sipariş demek.
-    OrderManager üzerinden üretmek hem saatler sürer hem de kasa/iş günü/stok kurallarına
-    takılır. Ölçüm için gereken şey satırların DAĞILIMI ve HACMİ; ikisini de şablon
-    çoğaltması koruyor (satır/sipariş, modifiye/satır, ödeme/sipariş oranları sabit kalır).
-
-    ÇALIŞTIRMADAN ÖNCE: bunu üretim veritabanında ÇALIŞTIRMA. Ölçüm için veritabanının
-    bir kopyasını al (BACKUP/RESTORE) ve kopyada çalıştır.
+/*
+    ÇALIŞTIRMADAN ÖNCE: üretim veritabanında ÇALIŞTIRMA; veritabanının kopyasını al
+    (BACKUP/RESTORE) ve kopyada çalıştır.
 
     Kullanım (sqlcmd):
         sqlcmd -S localhost -E -C -I -d <KopyaVeritabani> \
@@ -93,7 +92,8 @@ BEGIN
     FROM #map m
     JOIN Order_Orders o ON o.Id = m.OldId;
 
-    /* Satırlar: Id identity, yeniden üretilir; satır içi sıra (Position) korunur. */
+    /* Satırlar: Id identity, yeniden üretilir; satır içi sıra (Position) korunur. LineKey'in
+       varsayılanı yok ve (OrderId, LineKey) tekil: her kopya satır yeni anahtar alır. */
     IF OBJECT_ID('tempdb..#lineMap') IS NOT NULL DROP TABLE #lineMap;
     CREATE TABLE #lineMap (OldLineId int, NewLineId int);
 
@@ -107,12 +107,12 @@ BEGIN
     WHEN NOT MATCHED THEN
         INSERT (Quantity, UnitPrice, LineTotal, OrderId, UnitCost, FiredAt, Status, WasteReason,
                 WasteReasonNote, ProductVariantId, DiscountAmount, TaxAmount, TaxRate,
-                ModifierChargeAmount, CampaignId, DeliveredAt, ReadyAt, PreparationStartedAt)
+                ModifierChargeAmount, CampaignId, DeliveredAt, ReadyAt, PreparationStartedAt, LineKey)
         VALUES (source.Quantity, source.UnitPrice, source.LineTotal, source.NewOrderId, source.UnitCost,
                 source.FiredAt, source.Status, source.WasteReason, source.WasteReasonNote,
                 source.ProductVariantId, source.DiscountAmount, source.TaxAmount, source.TaxRate,
                 source.ModifierChargeAmount, source.CampaignId, source.DeliveredAt, source.ReadyAt,
-                source.PreparationStartedAt)
+                source.PreparationStartedAt, NEWID())
     OUTPUT source.Id, inserted.Id INTO #lineMap (OldLineId, NewLineId);
 
     INSERT INTO Order_OrderLineModifierSelections (OrderLineId, Position, ModifierGroupId, ModifierOptionId, Name, ExtraCharge)

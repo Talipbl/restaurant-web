@@ -43,7 +43,7 @@ Rehberde sık geçen kelimeler:
 | **Host** | Platformu işleten taraf, yani biz. Kiracıların üstündeki yönetim seviyesi. |
 | **Senkron** | Kutu ile bulut arasında veri alışverişi. |
 | **Outbox** | "Gönderilecekler kutusu". Kutuda yapılan işlem önce yerel bir tabloya yazılır, sonra buluta gönderilir. |
-| **Replay** | Bulutun, kutudan gelen işlemi kendi veritabanında aynen yeniden çalıştırması. |
+| **Olay** | Kutuda değişen bir kaydın (sipariş, ödeme, kasa, iş günü, stok belgesi) kayıttan sonraki hâli. Kutu olayı buluta gönderir, bulut kaydı aynen yazar (yansıtma). |
 | **Snapshot / ayna** | Bir veri kümesinin tam kopyası. Kutu kendi kopyasını buna eşitler. |
 | **Delta** | Yalnız değişen kayıtlar. |
 | **Heartbeat** | Kutunun buluta düzenli "yaşıyorum" mesajı. İçinde sağlık bilgisi de taşır. |
@@ -265,11 +265,11 @@ Kutu çalışırken aşağıdaki döngüler sürekli döner. Aralıklar örnek a
 | Worker | Görevi | Aralık |
 | --- | --- | --- |
 | [`BranchBoxCloudWorker`](apps/Restaurant.BranchBox/Cloud/BranchBoxCloudWorker.cs) | Enrollment ve heartbeat. Bulut saatini alır, aktivasyon durumunu öğrenir. | 1 dk |
-| [`SyncCommandWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandWorker.cs) | Kutuda yapılan satış ve stok işlemlerini buluta gönderir. | 5 sn |
+| [`SyncEventWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventWorker.cs) | Kutuda yapılan satış, kasa ve stok işlemlerinin olaylarını buluta gönderir. | 5 sn |
 | [`CatalogSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncWorker.cs) | Ürün, fiyat, menü, kampanya kataloğunu çeker. | 5 dk |
 | [`IdentitySyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/IdentitySyncWorker.cs) | Kullanıcı, rol, yetki ve PIN'leri çeker. | 30 sn |
 | [`ConfigurationSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/ConfigurationSyncWorker.cs) | Kiracı ayarlarını ve özellik değerlerini çeker. | 2 dk |
-| [`DefinitionSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncWorker.cs) | Hammadde tanımları ve reçeteleri çeker. | 2 dk |
+| [`DefinitionSyncWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncWorker.cs) | Hammadde tanımlarını, reçeteleri, tedarikçileri ve gönderilmiş siparişleri çeker. | 2 dk |
 | [`BootstrapWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapWorker.cs) | İlk kurulumda şubenin geçmiş verisini (başlangıç paketi) indirir ve uygular. | 30 sn |
 | [`BranchCommandWorker`](modules/restaurant.sync/Restaurant.Sync.BranchBox/BranchCommands/BranchCommandWorker.cs) | Bulut portalından şubeye bırakılan stok komutlarını çeker ve uygular. | 5 sn |
 | [`BranchBoxRolloutWorker`](apps/Restaurant.BranchBox/Cloud/Rollout/BranchBoxRolloutWorker.cs) | Hedef yazılım sürümünü çeker, paketi indirir ve doğrular. | ayara göre |
@@ -302,7 +302,8 @@ Kurulum kökü (örneğin `C:\ProgramData\Restaurant\BranchBox`) şöyle düzenl
 │   └── lan-cert/                 LAN sertifikası: pending/, current/, previous/.
 ├── data/                    Kutunun yazdığı veriler.
 │   ├── state/               Saat durumu vb.
-│   └── rollout/             İndirilen paketler ve kurulum isteği.
+│   ├── rollout/             İndirilen paketler ve kurulum isteği.
+│   └── bootstrap/           Başlangıç paketinin indirilen bölümleri; bölüm uygulanınca silinir.
 ├── state/                   Updater ve UpdateAgent'ın dosyaları (kutu uygulaması yazamaz).
 ├── backups/                 Güncelleme öncesi veritabanı yedekleri.
 └── logs/
@@ -420,8 +421,9 @@ Muaf olmasaydı arayüz giriş yapmak için gereken bilgiyi alamaz ve sonsuz dö
 bulut portalından doğrudan yazılamaz.
 
 - Kontrol: [`BranchOperationStateManager.EnsureBranchWritesAllowedAsync`](modules/restaurant.shared/Restaurant.Shared.Domain/Organizations/BranchOperationStateManager.cs#L38).
-- Kural yalnız **bulut adına** yapılan yazmalara uygulanır. Kutunun kendi yazmaları ve
-  bulutta yeniden oynatılan kutu işlemleri (replay) şube adına yürür ve geçer.
+- Kural yalnız **bulut adına** yapılan yazmalara uygulanır. Kutunun kendi yazmaları şube adına
+  yürür ve geçer. Bulut kutudan gelen olayı domain'den geçmeden yansıtır (8.3); sahiplik kuralı
+  yansıtmanın kendisindedir.
 - Bu ayrımı [`WriteAuthorityContext`](modules/restaurant.shared/Restaurant.Shared.Domain/Authority/WriteAuthorityContext.cs)
   taşır. Kutuda 5.2'deki ara katman bunu her istekte `Branch` olarak ayarlar.
 
@@ -465,9 +467,8 @@ uygular. Her kutu bir kiracıya ve bir şubeye bağlıdır.
 
 Enum tanımı: [`BranchBoxStatus`](modules/restaurant.device/Restaurant.Device.Domain.Shared/Enums/BranchBoxEnums.cs).
 
-> **Not:** `Devices.RequireBootstrapBeforeActivation` ayarı kapalıysa (varsayılan) enrollment
-> kutuyu doğrudan `Active` yapar ve aradaki aktarım adımları atlanır. Bayrak açıldıktan sonra
-> kaydolan kutular yukarıdaki tam yolu izler.
+Her kutu bu yolun tamamını izler: enrollment kutuyu `Enrolled` yapar, `Active` olmak için
+geçişten (6.5) geçmek zorundadır. Aktarımsız doğrudan aktivasyon yolu yoktur.
 
 ### 6.3 Enrollment (ilk tanışma)
 
@@ -475,9 +476,9 @@ Enum tanımı: [`BranchBoxStatus`](modules/restaurant.device/Restaurant.Device.D
 HOST                         BULUT                              KUTU
  │ 1. Kutu kaydı oluştur      │                                   │
  │──────────────────────────▶ │ BranchBox (Pending)               │
- │ 2. Tek kullanımlık token   │                                   │
+ │ 2. Kurulum dosyasını indir │ (kimlik + bulut adresi + token)   │
  │◀────────────────────────── │                                   │
- │ 3. Token'ı kurulumda kutuya koy ─────────────────────────────▶ │ identity/enrollment-token.txt
+ │ 3. Dosyayı kurulum klasörüne koy; INSTALL.cmd token'ı kutuya koyar ─▶ │ identity/enrollment-token.txt
  │                            │ 4. POST .../enroll (BoxId + token)│
  │                            │ ◀──────────────────────────────── │
  │                            │ 5. Kalıcı sır (credential)        │
@@ -487,7 +488,10 @@ HOST                         BULUT                              KUTU
 ```
 
 - Host uçları: [`HostBranchBoxController`](modules/restaurant.device/Restaurant.Device.HttpApi/Controllers/HostBranchBoxController.cs)
-  (`POST api/host/devices/branch-boxes`, `POST .../{id}/enrollment-token`).
+  (`POST api/host/devices/branch-boxes`, `POST .../{id}/install-file`). Kurulum dosyası
+  (`branchbox-install.json`) kiracı, şube ve kutu kimliğini, kiracının bulut adresini (doğrulanmış
+  özel alan adı, yoksa platform alt alan adı) ve kutu `Pending` ise tek kullanımlık token'ı taşır.
+  Her indirme yeni token üretir ve öncekini geçersiz kılar; token 24 saat geçerlidir.
 - Bulut tarafı: [`BranchBoxAppService.EnrollAsync`](modules/restaurant.device/Restaurant.Device.Application/Services/BranchBoxAppService.cs#L100)
   → [`BranchBoxManager.EnrollAsync`](modules/restaurant.device/Restaurant.Device.Domain/Services/BranchBoxManager.cs#L112).
 - Kutu tarafı: [`BranchBoxCloudAgent.EnrollAsync`](apps/Restaurant.BranchBox/Cloud/BranchBoxCloudAgent.cs#L188).
@@ -530,13 +534,14 @@ kerelik, dikkatli bir süreçtir. Kararı iki taraf birlikte verir:
 - **Kiracı (şube müdürü) onay verir:** "Bu şube, bu kutuya, şu zaman aralığında geçebilir."
   [`CutoverAuthorizationAppService.ApproveAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/CutoverAuthorizationAppService.cs#L59)
   (`POST api/sync/cutover-authorizations`).
-- **Host yürütür:** paketi hazırlar ve aktivasyonu yapar. Onay yoksa host bunu yapamaz.
+- **Host yürütür:** tek bir **Geçişi başlat** eylemiyle. Onay yoksa host bunu yapamaz. Eylem hem
+  paket hazırlama hem aktivasyon iznini ister.
 
 Adımlar:
 
 ```text
-1. Kiracı onayı ─────────▶ CutoverAuthorization (açık)
-2. Host: prepare ────────▶ Önkoşul kontrolü (açık sipariş/kasa/gün yok)
+1. Kiracı onayı ─────────▶ CutoverAuthorization (açık; süresi yalnız başlatmada aranır)
+2. Host: Geçişi başlat ──▶ Hazırlık kartında engel yok mu (aşağıda)
                            Şube bulut yazmasına KİLİTLENİR (cutover kilidi)
                            Başlangıç paketi üretilir ve onaya bağlanır
 3. Kutu (otomatik) ──────▶ Kimlik kanalını sonuna kadar çalıştırır
@@ -544,7 +549,9 @@ Adımlar:
                            Paketi indirir, doğrular, uygular
                            Buluta rapor verir
 4. Bulut ────────────────▶ Raporu manifestle karşılaştırır → Ready veya Failed
-5. Host: activate ───────▶ Kutu Active olur, kilit kalkar, onay tüketilir (tek atomik işlem)
+5. Bulut (kendiliğinden) ▶ Ready + pakete bağlı, iptal edilmemiş onay → kutu Active olur, kilit
+                           kalkar, onay tüketilir. Onayın süresi dolmuş olsa da yapılır. Denetim
+                           kaydında "kendiliğinden" ve geçişi başlatan host kullanıcısı görünür.
 6. Kutu ─────────────────▶ Heartbeat'te Active olduğunu öğrenir
 ```
 
@@ -552,13 +559,43 @@ Adımlar:
 
 | Adım | Sınıf / metot |
 | --- | --- |
-| Hazırlık uygunluğu | `GET api/host/sync/bootstrap/readiness/{boxId}` — [`HostBranchBootstrapController`](modules/restaurant.sync/Restaurant.Sync.HttpApi/Controllers/HostBranchBootstrapController.cs) |
-| Prepare | [`HostBranchBootstrapAppService.PrepareAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L99), paket: [`BranchBootstrapPackageBuilder`](modules/restaurant.sync/Restaurant.Sync.Application/Bootstrap/BranchBootstrapPackageBuilder.cs) |
+| Hazırlık kartı | `GET api/host/sync/bootstrap/readiness/{boxId}` (host), `GET api/sync/bootstrap/readiness/{boxId}` (kiracı) |
+| Geçişi başlat | [`HostBranchBootstrapAppService.StartCutoverAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L95) (`POST api/host/sync/bootstrap/start-cutover`), paket: [`BranchBootstrapPackageBuilder`](modules/restaurant.sync/Restaurant.Sync.Application/Bootstrap/BranchBootstrapPackageBuilder.cs) |
 | Kutu tarafı akış | [`BootstrapOrchestrator.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapOrchestrator.cs#L69) |
 | Paketi uygulama | [`BootstrapImportService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapImportService.cs), [`RowSectionImporter`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/RowSectionImporter.cs) |
+| Bölümü diske indirme ve özet | [`BootstrapSectionStaging`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapSectionStaging.cs) |
+| Kök grup akışı (paket biçimi) | [`BootstrapRootGroupStream`](modules/restaurant.sync/Restaurant.Sync.Domain/Bootstrap/BootstrapRootGroupStream.cs), [`BootstrapRootGroup`](modules/restaurant.sync/Restaurant.Sync.Domain/Bootstrap/Payloads/BootstrapRootGroup.cs), tip sırası: [`BootstrapTypeOrder`](modules/restaurant.sync/Restaurant.Sync.Domain/Bootstrap/BootstrapTypeOrder.cs) |
+| Parti boyutu | [`BootstrapPartitionSize`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapPartitionSize.cs) |
+| Parti günlüğü | [`LoggingBootstrapPartitionListener`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/LoggingBootstrapPartitionListener.cs) |
 | Ready kararı | [`BranchBootstrapAppService.CompleteAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchBootstrapAppService.cs#L164) |
-| Aktivasyon | [`HostBranchBootstrapAppService.ActivateAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L118) → [`BranchBoxManager.ActivateAsync`](modules/restaurant.device/Restaurant.Device.Domain/Services/BranchBoxManager.cs#L238) |
-| İptal (yarıda kalan geçiş) | [`HostBranchBootstrapAppService.AbortCutoverAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L142) — kilidi açar, gerekçe ister |
+| Aktivasyon | [`BranchCutoverActivator`](modules/restaurant.sync/Restaurant.Sync.Application/Bootstrap/BranchCutoverActivator.cs): `Ready` raporundan sonra kendiliğinden; başarısız olursa kutu `Ready` kalır, sebep kutu ekranında görünür ve Geçişi başlat yeniden dener |
+| İptal (yarıda kalan geçiş) | [`HostBranchBootstrapAppService.AbortCutoverAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/HostBranchBootstrapAppService.cs#L133) — kilidi açar, gerekçe ister; `Syncing`/`Ready` kutuyu `Failed` yapar, Geçişi başlat yeni paket hazırlar |
+
+**Hazırlık kartı.** Kiracı ve host aynı kartı görür. **Engel** varken Geçişi başlat çalışmaz ve engeli
+adıyla söyler: açık sipariş, açık kasa oturumu, açık iş günü, kutu `Enrolled`/`Failed`/`Ready` değil,
+şubede satışa açık ürün yok. **Uyarı** geçişi engellemez: eksi stok ayarı kapalıyken kutunun 1 adetlik
+satışta "yetersiz stok" diyeceği satışa açık ürün sayısı (kutunun satıştaki stok kuralıyla sayılır).
+
+**Paket kutuda partiler hâlinde uygulanır.** Bulut her bölümü kök grupları akışı olarak üretir:
+akışın her satırı bir kök kayıt ve ona bağlı bütün kayıtlardır (sipariş, satırları, seçili
+modifiyeleri, ödemeleri, sahiplik geçmişi). Paket sözleşme sürümü 2'dir; sürüm 1 paketi reddedilir.
+Kutu bölümün chunk'larını `data/bootstrap/<paket>/<bölüm>/` altına indirir ve bölümün SHA-256 özetini
+diskteki dosyalar üzerinden, hiçbir parti yazılmadan önce doğrular. Sonra akışı okur ve her partiyi
+kendi transaction'ında yazar. Bölümün uygulanan kayıt sayısı partinin son yazımı olarak aynı
+transaction'da artar; durum ucu ve heartbeat bu yüzden parti parti ilerler. Süreç kesilirse kutu
+son commit edilen partiden sonrakinden devam eder. Kayıt sayısı bölüm sonunda manifestle
+karşılaştırılır; tutmazsa koşu `Failed` olur, yazılmış partiler kalır.
+
+Parti boyutu kutunun yerel ayarıdır:
+
+```json
+"BranchBox": { "Bootstrap": { "PartitionSize": "2000" } }
+```
+
+- Ayar yoksa 2.000 kök kayıt kullanılır, uyarı yazılmaz. `appsettings.json` bu ayarı içermez.
+- Değer boş, sayı değil, 0 ya da negatifse kutu 2.000 kullanır ve günlüğe uyarı yazar.
+- Kullanılan değer koşu başında günlüğe yazılır. Her parti commit'ten sonra bölüm, parti sırası,
+  kök sayısı, kayıt sayısı ve süreyle Information düzeyinde günlüğe yazılır.
 
 İki önemli ilke:
 
@@ -592,12 +629,14 @@ bilinçli olarak kabul edilmiştir.
    dotnet run --project apps/Restaurant.Web
    ```
 
-2. Bulutta bir kutu kaydı ve enrollment token'ı oluştur (host kullanıcısıyla, bkz. 6.3).
+2. Bulutta bir kutu kaydı aç ve host ekranından kurulum dosyasını indir (host kullanıcısıyla, bkz. 6.3).
 3. [`apps/Restaurant.BranchBox/appsettings.Development.json`](apps/Restaurant.BranchBox/appsettings.Development.json)
-   içinde şunları doldur: `BranchBox:TenantId`, `OrganizationUnitId`, `BoxId`,
-   `CloudAgent:CloudBaseUrl`, `CloudAgent:IdentityDirectory`. Bu dosya pakete **girmez**;
-   paketteki `appsettings.json` yalnız ortak varsayılanları taşır.
-4. Token'ı `IdentityDirectory` altına `enrollment-token.txt` olarak koy.
+   içine kurulum dosyasındaki `tenantId`, `organizationUnitId`, `boxId`, `cloudBaseUrl` değerlerini
+   `BranchBox:TenantId`, `OrganizationUnitId`, `BoxId`, `CloudAgent:CloudBaseUrl` olarak yaz; ayrıca
+   `CloudAgent:IdentityDirectory`. Bu dosya pakete **girmez**; paketteki `appsettings.json` yalnız ortak
+   varsayılanları taşır.
+4. Kurulum dosyasındaki `enrollmentToken` değerini `IdentityDirectory` altına `enrollment-token.txt`
+   olarak koy (geliştirmede `INSTALL.cmd` çalışmadığı için bu adım elle yapılır).
 5. Kutuyu çalıştır:
 
    ```bash
@@ -616,36 +655,60 @@ Geliştirmede LAN sertifikası olarak `etc/dev-cert` altındaki mkcert sertifika
 | **Kutu donanımı** | Windows (x64) mini PC, SQL Server Express, BitLocker açık disk. .NET ve PowerShell 7 kurulmasına gerek yok; paket kendi runtime'ını taşır, betikler Windows PowerShell 5.1'de çalışır. |
 | **Kurulumu yapan hesap** | Yerel yönetici **ve** SQL Server'da `sysadmin` (SQL Express kurulumu, kuranı sysadmin yapar). |
 | **Ağ** | Şube ağı Windows'ta **Özel** profilde olmalı; güvenlik duvarı kuralı Genel profile açılmaz. |
-| **Bulut** | Kutu kaydı ve tek kullanımlık enrollment token (host üretir). |
-| **Release hattı** | Kurulum paketi (`BranchBox-Installer-<sürüm>.zip` + `.sha256`, bkz. 7.3). İçinde imzalı sürüm paketi ve imzayı doğrulayan açık anahtar (`<keyId>.pem`) vardır. Özel anahtar **asla** kutuya konmaz. Anahtar çifti: [`new-signing-key.ps1`](etc/branchbox/new-signing-key.ps1) (tek seferlik). |
-| **Şube ayar dosyası** | `branch-settings.json`, kurulum paketindeki şablondan ([`branch-settings.template.json`](etc/branchbox/installer/branch-settings.template.json)) kutuda doldurulur: kurulum klasörü, LAN portu, kiracı, şube, `BoxId`, bulut adresi, SQL bağlantı dizesi. Sır içermez; yer tutucu ya da boş GUID kalmışsa kurulum ön kontrolde durur. Kutunun `config/appsettings.json`'u bu dosyadan üretilir. |
+| **Bulut** | Kutu kaydı ve buluta yüklenmiş en az bir genel kurulum paketi. Host, kutu ekranındaki **Kurulum Paketini İndir** ile o kutuya özel zip'i alır; zip, kurulum dosyasını (`branchbox-install.json`: kimlik, bulut adresi ve `Pending` kutuda tek kullanımlık token) `INSTALL.cmd`'nin yanında taşır. |
+| **Release hattı** | Genel kurulum paketi (`BranchBox-Installer-<sürüm>.zip` + `.sha256`, bkz. 7.3). İçinde imzalı sürüm paketi ve imzayı doğrulayan açık anahtar (`<keyId>.pem`) vardır. Özel anahtar **asla** kutuya ya da buluta konmaz; sürüm hazırlığı çifti ilk çalıştırmada kendisi üretir. |
+| **Şube ayar dosyası (isteğe bağlı)** | `branch-settings.json`, kurulum paketindeki şablondan ([`branch-settings.template.json`](etc/branchbox/installer/branch-settings.template.json)) kopyalanır; yalnız kurulum klasörü, LAN portu ya da SQL bağlantı dizesi varsayılandan farklıysa gerekir. Kimlik alanı taşırsa ve değer kurulum dosyasındakinden farklıysa kurulum ön kontrolde durur. Kutunun `config/appsettings.json`'u bu dosyadan (yoksa varsayılanlardan) ve kurulum dosyasındaki kimlikten üretilir. |
 
-Kurulum iki aşamadır ve ikisi de komut satırına parametre yazdırmaz: **paketi hazırlamak**
-(release makinesinde tek komut, 7.3) ve **paketi kurmak** (kutuda `INSTALL.cmd`, 7.4). Şubeye özel her
-bilgi şablondan doldurulan ayar dosyasından gelir; her adım numaralı ilerler ve bitince ya da
+Kurulum üç aşamadır ve hiçbiri elle doldurulan bir dosya istemez: **sürüm hazırlığı** (release
+makinesinde, sürüm başına tek komut, 7.3), **buluta yükleme ve kutu paketini indirme** (host
+ekranı) ve **paketi kurmak** (kutuda `INSTALL.cmd`, 7.4). Kutuya özel kimlik zip'in içindeki
+kurulum dosyasından gelir, kurucu hiçbir alan doldurmaz; her adım numaralı ilerler ve bitince ya da
 düştüğünde sonraki adımı söyler.
 
 ### 7.3 Paketi üretmek
 
-Release makinesinde (PowerShell 7) şablonu bir kez doldurup tek komut çalıştırılır:
+Üretim paketi yalnız GitHub Actions'ta üretilir (spec 0019, ADR 0020):
 
-```powershell
-Copy-Item ./etc/branchbox/installer-settings.template.json C:\secure\installer-settings.json   # doldurun
-./etc/branchbox/build-installer.ps1 -Settings C:\secure\installer-settings.json
-```
+1. Web ve arayüz depolarında aynı `v<sürüm>` etiketini oluşturun.
+2. GitHub'da **Actions > branchbox-release > Run workflow**; "Use workflow from" alanında etiketi seçin,
+   sürümü yazın. İş akışı paketi temiz koddan derler, `branchbox-release` ortamındaki secret ile imzalar
+   ve `BranchBox-Installer-<sürüm>.zip` ile `.sha256`'yı etiketin Release'ine ekler. Etiket ile sürüm
+   eşleşmezse ya da arayüz deposunda etiket yoksa derleme başlamadan durur.
+
+Üretim özel anahtarı hiçbir makinede durmaz; açık yarısı depoda `etc/branchbox/keys/` altındadır ve
+bulut paketi onunla doğrular. İlk kurulum ve anahtar değişimi runbook §3.1–3.2'dedir.
+
+Geliştirme için aynı betik yerelde çalışır: `./etc/branchbox/build-installer.ps1 -Version 1.8.0`.
+Geliştirme anahtar çifti `%LOCALAPPDATA%\Restaurant\BranchBox\release-keys` altındadır; yoksa ilk
+çalıştırma üretir, varsa üzerine yazmaz. Bu paketleri üretim bulutu tanımaz; geliştirme bulutunda
+`BranchBox:Releases:ExtraSigningKeysPath` geliştirme açık anahtarının klasörünü göstermelidir.
+İsteğe bağlı girdiler: `-MinimumCurrentVersion`, `-MaximumCurrentVersion`, `-RollbackSchemaVersions`,
+`-UiRepoPath` (varsayılan `../restaurant-web-ui`), `-OutputDirectory` (varsayılan
+`artifacts/branchbox-installer`).
+
+Paket hazırlandıktan sonra bulutta:
+
+1. Paketi Release sayfasından indirin.
+2. Host ekranında **Sürümler > Yeni Sürüm Yükle** ile `BranchBox-Installer-<sürüm>.zip`'i yükleyin.
+   Bulut içerik listesini ve içteki sürüm paketinin imzasını doğrular; sürüm hem filo güncellemesine
+   hem kutu kurulumuna açılır. Yalnız sürüm paketi yüklenirse sürüm yalnız filo güncellemesinde
+   görünür.
+3. **Şube kutuları > kutu > Kurulum Paketini İndir** ile sürümü seçip kutuya özel zip'i alın
+   (`BranchBox-Installer-<kutu adı>-<sürüm>.zip`). `Pending` kutuda her indirme yeni token üretir ve
+   önceki zip'in token'ını geçersiz kılar; zip'i kurulumdan hemen önce indirin.
 
 [`build-installer.ps1`](etc/branchbox/build-installer.ps1) dört adımda ilerler:
 
-1. **Ayar doğrulama** (derlemeden önce): yer tutucu, sürüm biçimi, anahtar yolları, açık anahtar
-   dosyasının adı `<keyId>.pem`, açık anahtarın gerçekten açık ve özel anahtarın çifti olması, UI
-   deposu, aynı sürümün paketinin daha önce üretilmemiş olması.
+1. **Girdi ve anahtar doğrulama** (derlemeden önce): sürüm biçimi, anahtar çiftinin bulunması ya da
+   üretilmesi, açık anahtarın gerçekten açık ve özel anahtarın çifti olması, UI deposu, aynı sürümün
+   paketinin daha önce üretilmemiş olması.
 2. **Sürüm paketi:** aşağıdaki `build-package.ps1` aynen çalışır.
 3. **Kurulum paketi:** başlatıcılar, şablon, sürüm paketi, araçlar, açık anahtar ve betikler bir
    klasörde toplanır; **özel anahtar taraması** (anahtar uzantılı adlar, metin dosyalarında ve imzalı
    zip'in içinde PEM başlığı) bir şey bulursa paket oluşturulmaz; her dosyanın özeti
    `package-contents.sha256`'ya yazılır.
-4. **Zip ve özet:** `BranchBox-Installer-<sürüm>.zip` ve `.zip.sha256`. Son satırlar kutuda yapılacakları
-   sıralar.
+4. **Zip ve özet:** `BranchBox-Installer-<sürüm>.zip` ve `.zip.sha256`. Son satırlar açık anahtarın
+   yolunu ve buluttaki sonraki adımları sıralar.
 
 Paket **geneldir**: bir sürüm için tek paket bütün şubelere gider; içinde şube bilgisi, token ve
 özel anahtar yoktur.
@@ -659,13 +722,17 @@ BranchBox-Installer-<sürüm>/
   scripts/install.ps1  uninstall.ps1  common.ps1  install-service.ps1  uninstall-service.ps1
 ```
 
-Sürüm paketinin kendisini [`build-package.ps1`](etc/branchbox/build-package.ps1) üretir (filo
-güncellemesine yüklenen paket budur; tek başına da çalıştırılabilir):
+Sürüm paketinin kendisini, 2. adımda [`build-package.ps1`](etc/branchbox/build-package.ps1) üretir.
+Bu betik elle çalıştırılmaz: filo güncellemesi de aynı kurulum paketiyle yayınlanır; bulut, yüklenen
+kurulum paketindeki sürüm paketini hem kurulum hem güncelleme için saklar. `build-package.ps1` şunları
+yapar:
 
 1. React arayüzünü (`restaurant-web-ui` deposu) **`npm run build:box` ile** derler ve pakete koyar.
 2. Kutu uygulamasını, Updater'ı, Bootstrapper'ı ve UpdateAgent'ı `win-x64` için
    **self-contained** yayınlar.
 3. Paketi RSA ile imzalar. Paket içinde `manifest.json`, `manifest.sig` ve `payload/` bulunur.
+   `payload/trusted-keys/` depodaki bütün açık anahtarları taşır; kutu güncellemeyi sağlıklı
+   bitirince bilmediği anahtarları `config/update-keys/`'e ekler (anahtar değişimi, runbook §3.2).
 
 > **Arayüzü elle kurarken `build:box` kullanın.** Düz `npm run build`, `.env`'deki
 > `VITE_APP_ENV=Cloud` değerini bundle'a gömer ve kutuya özgü her dal (`isBoxEnvironment()`)
@@ -673,9 +740,11 @@ güncellemesine yüklenen paket budur; tek başına da çalıştırılabilir):
 > der. Hata, log ya da 404 yoktur — belirti yalnızca `/api/branchbox/status` çağrısının ağ
 > kaydında **hiç görünmemesidir**.
 
+Güncelleme sınırları kurulum paketi komutuna verilir ve sürüm paketine aynen aktarılır:
+
 ```powershell
-./etc/branchbox/build-package.ps1 -Version 1.5.0 -PrivateKeyPath C:\secure\private.pem `
-  -SigningKeyId production-2026 -MinimumCurrentVersion 1.4.0
+./etc/branchbox/build-installer.ps1 -Version 1.5.0 -MinimumCurrentVersion 1.4.0 `
+  -RollbackSchemaVersions 20260904194920_REST295_Order_Ownership
 ```
 
 MSBuild özelliği geçen bu tür komutları PowerShell'de çalıştır (Git Bash `/p:` argümanını bozar).
@@ -684,23 +753,28 @@ MSBuild özelliği geçen bu tür komutları PowerShell'de çalıştır (Git Bas
 
 **Kutuda (önerilen yol):**
 
-1. Zip'i kutuya taşıyın, özetini `.sha256` dosyasıyla karşılaştırın, açın.
-2. `branch-settings.template.json`'ı `branch-settings.json` adıyla kopyalayıp doldurun. Token varsa aynı
-   klasöre `enrollment-token.txt` adıyla koyun (isteğe bağlı).
-3. `INSTALL.cmd`'ye çift tıklayın. Yönetici değilseniz Windows izin ister. Betik çalıştırma izni yalnız bu
-   işlem için verilir; makinenin çalıştırma ilkesi değişmez.
+1. Host ekranından indirilen kutuya özel zip'i kutuya taşıyın ve açın. Kurulum dosyası
+   (`branchbox-install.json`) zaten `INSTALL.cmd`'nin yanındadır; zip'in bütünlüğünü kurulumun ön
+   kontrolü paketin içerik listesiyle sınar.
+2. Token'ın süresi dolduysa yalnız kurulum dosyasını yenileyin: kutu ekranında **Kurulum dosyasını
+   indir**, inen dosyayı `INSTALL.cmd`'nin yanındakinin üzerine koyun. Kurulum klasörü, LAN portu ya
+   da SQL bağlantısı varsayılandan farklıysa ayrıca `branch-settings.template.json`'ı
+   `branch-settings.json` adıyla kopyalayıp değiştirin.
+3. `INSTALL.cmd`'ye çift tıklayın. Önce paket dosyalarındaki "başka bilgisayardan geldi" engelini kaldırır.
+   Yönetici değilseniz Windows izin ister. Betik çalıştırma izni yalnız bu işlem için verilir;
+   makinenin çalıştırma ilkesi değişmez.
 
 [`install.ps1`](etc/branchbox/installer/install.ps1) altı adımda ilerler ve bütün çıktıyı paket klasöründe
 `install-<tarih>.log`'a da yazar:
 
 | Adım | Ne yapar |
 | --- | --- |
-| 1. Ön kontrol | **Sisteme dokunmaz**, bütün sorunları birlikte listeler: yönetici, 64 bit, ayar dosyası kuralları, paket dosyalarının özeti, sürüm paketinin imzası, SQL bağlantısı ve `sysadmin`. Uyarı (durdurmaz): ağ Genel profilde, BitLocker kapalı, şube ayarı kurulu ayardan farklı. |
+| 1. Ön kontrol | **Sisteme dokunmaz**, bütün sorunları birlikte listeler: yönetici, 64 bit, kurulum dosyası (yok, birden fazla, şube ayarıyla çelişen kimlik), ayar dosyası kuralları, paket dosyalarının özeti, sürüm paketinin imzası, SQL bağlantısı ve `sysadmin`. Uyarı (durdurmaz): ağ Genel profilde, BitLocker kapalı, şube ayarı kurulu ayardan farklı. |
 | 2. Kutu ayarı | `config/appsettings.json` içeriği üretilir (Installation bölümü çıkar, Kestrel ucu Installation:LanPort'tan eklenir). Geçici dosya iş bitince silinir. |
 | 3. Kurulum | Aşağıdaki motor (`install-service.ps1`) ayrı bir süreçte çalışır; çıktısı ekrana ve loga gider. |
-| 4. Token | Token kutuya kopyalandıysa paket klasöründeki kaynak silinir; kimlik zaten varsa kullanılmaz ve silinmez. |
+| 4. Token | Kurulum dosyasındaki token geçici bir dosyayla kutuya konur; konduysa kurulum dosyasından silinir (kimlik değerleri yeniden kurulum için kalır). Kutunun kimliği zaten varsa token kullanılmaz. Token hiçbir çıktıya ve loga yazılmaz. |
 | 5. Doğrulama | İki servis çalışıyor, `/health` `Healthy`/`Degraded`, güvenlik duvarı kuralı etkin. |
-| 6. Sonraki adım | Kimlik/token durumuna göre: token üret-koy-yeniden çalıştır · bulutta `Enrolled`'ı bekle · kutu zaten kayıtlı. Terminal adresi. |
+| 6. Sonraki adım | Kimlik/token durumuna göre: kurulum dosyasını indir-koy-yeniden çalıştır · bulutta `Enrolled`'ı bekle · kutu zaten kayıtlı. Terminal adresi ve QR kodu bulut kutu ekranındadır. |
 
 Düşen adım; sebebini, bakılacak yeri, **dokunulmayacakları** (`state/update-maintenance.json`,
 `identity/`) ve yeniden çalıştırmanın güvenli olup olmadığını yazar. Bağlantı dizesi hiçbir çıktıya
@@ -773,7 +847,7 @@ Servis başlar → Bootstrapper → Kutu uygulaması açılır
    → Veritabanı boş: migration'lar uygulanır
    → Bulut ajanı: token ile enrollment → kimlik dosyası yazılır, token silinir
    → Heartbeat başlar; kutu bulutta "çevrimiçi" görünür
-   → (Bootstrap zorunluysa) host prepare yapınca aktarım başlar → Ready → activate → Active
+   → Host "Geçişi başlat" deyince aktarım başlar → Ready → kendiliğinden Active
    → Katalog, kimlik, ayar, reçete kanalları düzenli çalışır
 ```
 
@@ -789,9 +863,10 @@ Get-NetFirewallRule -Name RestaurantBranchBox-Https                      # Enabl
 
 - Bulutta kutu `Enrolled` veya `Active` görünüyor mu?
 - `GET /api/branchbox/status` (kutuda) bulut bağlantısını ve katalog tazeliğini gösteriyor mu?
-- Terminal tarayıcısında `https://<kutu-adı>:8443/app` açılıyor mu?
-- Ürünler bulutta **bu şubede satışa açık** mı? Ürün tanımı kiracı genelindedir ama şubede satış
-  ayrı bir kayıttır; yeni açılan şubenin POS'u aksi hâlde boş gelir.
+- Terminal tarayıcısında bulut kutu ekranındaki terminal adresi (QR kodu) açılıyor mu?
+- Geçişten önce **hazırlık kartı** (6.5) temiz mi? Kart şubede satışa açık ürün yoksa geçişi durdurur;
+  eksi stok ayarı (`Inventory.AllowNegativeStock`) kapalıyken kutunun "yetersiz stok" diyeceği ürün
+  sayısını uyarı olarak gösterir. Uyarıyı kapatmak için açılış sayımı yapın ya da eksi stok ayarını açın.
 - Kutunun hataları olay günlüğünde `.NET Runtime` kaynağındadır (bkz. runbook §1), `Restaurant
   BranchBox` kaynağı bootstrapper'ındır.
 
@@ -817,11 +892,11 @@ uygulama dosyalarını siler; veri, kimlik, ayar, yedek ve loglar kalır.
 
 | Kanal | Yön | Uç nokta | Model | Kutu tarafı | Bulut tarafı |
 | --- | --- | --- | --- | --- | --- |
-| Satış ve stok işlemleri | Kutu → Bulut | `api/sync/commands` | Outbox + replay | [`SyncCommandDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandDispatchService.cs) | [`SyncCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncCommandAppService.cs) |
+| Satış, kasa ve stok işlemleri | Kutu → Bulut | `api/sync/events` | Olay outbox'ı + yansıtma | [`SyncEventDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventDispatchService.cs) | [`SyncEventAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncEventAppService.cs) |
 | Katalog | Bulut → Kutu | `api/sync/catalog` | Delta / change-feed | [`CatalogSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncService.cs) | [`CatalogSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/CatalogSyncAppService.cs) |
 | Kimlik | Bulut → Kutu | `api/sync/identity` | Kullanıcı delta + yetki tam ayna | [`IdentitySyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/IdentitySyncService.cs) | [`IdentitySyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/IdentitySyncAppService.cs) |
 | Yapılandırma | Bulut → Kutu | `api/sync/configuration` | Tam ayna + özet | [`ConfigurationSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/ConfigurationSyncService.cs) | [`ConfigurationSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/ConfigurationSyncAppService.cs) |
-| Tanım ve reçete | Bulut → Kutu | `api/sync/definitions` | Tam ayna, parçalı | [`DefinitionSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncService.cs) | [`DefinitionSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/DefinitionSyncAppService.cs) |
+| Tanım, reçete ve satınalma | Bulut → Kutu | `api/sync/definitions` | Tam ayna, parçalı (sipariş yalnız eklenir) | [`DefinitionSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSyncService.cs) | [`DefinitionSyncAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/DefinitionSyncAppService.cs) |
 | Başlangıç paketi | Bulut → Kutu | `api/sync/bootstrap` | Materyalize paket (bir kez) | [`BootstrapOrchestrator`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapOrchestrator.cs) | [`BranchBootstrapAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchBootstrapAppService.cs) |
 | Bulut → şube komutları | Bulut → Kutu | `api/sync/branch-commands` | Kalıcı komut kuyruğu | [`BranchCommandExecutionService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/BranchCommands/BranchCommandExecutionService.cs) | [`BranchCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchCommandAppService.cs) |
 | Heartbeat | Kutu → Bulut | `api/devices/branch-boxes/heartbeat` | Anlık durum | [`BranchBoxCloudAgent`](apps/Restaurant.BranchBox/Cloud/BranchBoxCloudAgent.cs) | [`BranchBoxAppService`](modules/restaurant.device/Restaurant.Device.Application/Services/BranchBoxAppService.cs) |
@@ -832,63 +907,60 @@ Her kanalın kutu tarafında aynı üçlü vardır: bir **Worker** (zamanlayıc�
 (tek turun işi: `RunOnceAsync`) ve bir **Http…Client** (HTTP çağrısı). Gelen veriyi yerel
 veritabanına yazan sınıflar `*SnapshotApplier` adını taşır.
 
-### 8.3 Satışın buluta gidişi (outbox → replay)
+### 8.3 Satışın buluta gidişi (olay outbox'ı → yansıtma)
 
-En önemli akış budur. Kutuda satılan her şey buluta ulaşmalı ve bulut aynı sonucu üretmelidir.
+En önemli akış budur. Kutuda satılan her şey buluta ulaşmalı ve bulutta kutudaki hâliyle durmalıdır.
+Ayrıntılı kurallar: [SYNC-EVENTS.md](modules/restaurant.sync/SYNC-EVENTS.md).
 
 ```text
 KUTU                                                          BULUT
 Terminal: "sipariş aç"
   │
   ▼
-OrderAppService.CreateAsync   [SyncCommand("CreateOrder", ...)]
-  │  1. SyncCommandInterceptor metodu sarar
+OrderAppService.CreateAsync   [BranchOperation]
+  │  1. BranchOperationTimeInterceptor işlem zamanını kutu saatinden kurar
   │  2. Sipariş yerel DB'ye yazılır
-  │  3. SyncCommandRecorder aynı işlemde SyncCommand satırı yazar
-  │     (şube başına artan sıra no: Seq)
+  │  3. SyncEventCaptureInterceptor kayıttan önce siparişin son hâlini
+  │     olay olarak yazar (akış sırası + şube sırası)
   ▼
-Yerel DB: Orders + SyncCommands  (ikisi AYNI transaction'da)
+Yerel DB: Orders + Sync_EventOutboxes  (ikisi AYNI transaction'da)
   │
-  │  SyncCommandWorker (5 sn'de bir)
+  │  SyncEventWorker (5 sn'de bir)
   ▼
-SyncCommandDispatchService.RunOnceAsync
-  │  en küçük bekleyen Seq'i kiralar ──── POST api/sync/commands ────▶ SyncCommandAppService.SubmitAsync
+SyncEventDispatchService.RunOnceAsync
+  │  her akışın en eski olayını gönderir ──── POST api/sync/events ────▶ SyncEventAppService.SubmitAsync
   │                                                                      │ 1. Kutu sırrını doğrula
   │                                                                      │ 2. Kiracı/şubeyi kutu kaydından al
-  │                                                                      │ 3. Payload hash'ini kontrol et
-  │                                                                      │ 4. SyncReplayRegistry'den komutu bul
-  │                                                                      │ 5. Aynı AppService metodunu çalıştır
-  │                                                                      │ 6. Sonucu karşılaştır
-  │                                                                      │ 7. SyncCommandInbox'a yaz (tekrarı önler)
+  │                                                                      │ 3. Zarfı ve gövdeyi oku (sürüm, eksik alan)
+  │                                                                      │ 4. Gelen kutusuna yaz (tekrarı önler)
+  │                                                                      │ 5. SyncEventProjector kaydı aynen yazar
   │  ◀──────────────────────────── kabul / geçici red / kalıcı red ──────┘
   ▼
-Kabul: satır tamamlandı, sıradaki gönderilir
-Geçici red: bekle, tekrar dene
-Kalıcı red: dead-letter; kuyruk görünür biçimde durur
+Kabul: olay gönderildi, akışın sıradaki olayı gider
+Geçici red: bekle, tekrar dene (15 sn'den 15 dk'ya)
+Kalıcı red: o akış durur, öteki akışlar gider; kanal sağlığında dead-letter sayılır
 ```
 
 Sınıflar:
 
-- **İşaretleme:** Buluta gitmesi gereken her AppService metodu `[SyncCommand]` özniteliği taşır
-  ([`SyncCommandAttribute`](modules/restaurant.shared/Restaurant.Shared.Domain.Shared/Sync/SyncCommandAttribute.cs)).
-  Bugün 34 metot işaretli: sipariş (16), kasa oturumu (3), iş günü (2) ve stok operasyonları (13).
-  Örnek: [`OrderAppService`](modules/restaurant.order/Restaurant.Order.Application/Services/OrderAppService.cs#L95).
-- **Yakalama:** [`SyncCommandInterceptor.InterceptAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandInterceptor.cs#L20)
-  metot çalıştıktan sonra [`SyncCommandRecorder.RecordAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandRecorder.cs#L66)'i
-  çağırır. Kayıt [`SyncCommand`](modules/restaurant.sync/Restaurant.Sync.Domain/Entities/SyncCommand.cs) entity'sidir.
-- **Gönderim:** [`SyncCommandDispatchService.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandDispatchService.cs#L43).
-  Sıra korunur: en eski kayıt tamamlanmadan sonraki gönderilmez.
-- **Yeniden oynatma:** [`SyncCommandAppService.SubmitAsync`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncCommandAppService.cs#L60).
-  Bulut, istemcinin gönderdiği sınıf veya metot adını **asla** çalıştırmaz. Yalnız
-  [`SyncReplayRegistry`](modules/restaurant.sync/Restaurant.Sync.Application/Replay/SyncReplayRegistry.cs)'deki
-  kapalı listeden `CommandName + PayloadVersion` ile eşleşeni çalıştırır.
+- **İşaretleme:** Zamanını kutu saatinden alması gereken her AppService metodu
+  [`[BranchOperation]`](modules/restaurant.shared/Restaurant.Shared.Domain/Sync/BranchOperationAttribute.cs)
+  taşır: sipariş (16), kasa oturumu (3), iş günü (2) ve envanter (15). İşaret yakalamayı açmaz; olay,
+  yukarı akan bir kayıt değişince işaretten bağımsız yakalanır.
+- **Yakalama:** [`SyncEventCaptureInterceptor`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventCaptureInterceptor.cs).
+  Başlangıç paketi ve aşağı kanallar yazarken olay yazılmaz.
+- **Gönderim:** [`SyncEventDispatchService.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventDispatchService.cs).
+  Sıra akış başınadır: aynı kaydın sonraki olayı öncekinden önce gitmez. Kapanmış kasa oturumu ve
+  iş günü olayı şubenin önceki olaylarını bekler.
+- **Yansıtma:** [`SyncEventAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncEventAppService.cs)
+  ve [`SyncEventProjector`](modules/restaurant.sync/Restaurant.Sync.Domain/Events/SyncEventProjector.cs).
+  Bulut iş kuralı, fiyat, vergi, maliyet ve yetki çalıştırmaz: satırın değerleri, stok kararı ve
+  denetim alanları kutudan geldiği gibi yazılır. Stok hareketi bulutta malzeme bakiyesine uygulanır;
+  bakiye eksiye düşse de hareket yazılır. Yansıtma sırasında yan etkili yerel işleyiciler (mutfak
+  fişi, satıştan stok tüketimi) çalışmaz: tüketim kutunun gönderdiği stok hareketinden gelir.
 
-Replay sırasında "fiziksel" etkiler (yazıcı çıktısı, ödeme cihazı) bastırılır. Olgusal etkiler
-(stok düşümü, muhasebe) korunur.
-
-> **Dikkat — sürüm farkı:** Bulut replay sonucunu kutunun sonucuyla karşılaştırır. Tutarı
-> değiştiren bir kod düzeltmesi yapılırsa ve kutu ile bulut farklı sürümdeyse satış kalıcı
-> olarak reddedilebilir. Hesap değiştiren düzeltmelerden önce kutuları güncelleme planı yapılmalıdır.
+Bulut kutudan komut almaz: eski komut ucu (`api/sync/commands`) spec 0014'te silindi ve komut
+gönderen eski kutu 404 alır.
 
 ### 8.4 Katalog ve kimlik kanalları
 
@@ -936,6 +1008,10 @@ kalmaz. Tam ayna bu durumu doğal olarak yakalar.
   Ayrıntı: [CONFIGURATION-SYNC.md](modules/restaurant.sync/CONFIGURATION-SYNC.md).
 - Tanım/reçete: [`DefinitionSnapshotApplier`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/DefinitionSnapshotApplier.cs#L46).
   Veri 512 KiB'lık parçalarla gelir. Bütün parçalar ve özet doğrulanmadan hiçbir şey yazılmaz.
+  Aynı kanal kiracının tedarikçilerini, tedarikçi-hammadde fiyatlarını ve şubenin gönderilmiş
+  satınalma siparişlerini de taşır. **Sipariş istisnadır:** kutuda yoksa eklenir, varsa hiç
+  değiştirilmez. Gönderimden sonra siparişin yazarı şubedir (mal kabul, kapanış, iptal); kanal
+  bu yazmaları geri alamaz.
   Ayrıntı: [DEFINITION-SYNC.md](modules/restaurant.sync/DEFINITION-SYNC.md).
 
 ### 8.6 Başlangıç paketi (bootstrap)
@@ -967,10 +1043,11 @@ Kutu: BranchCommandWorker ── PullAsync ──▶ komutu alır
       BranchCommandExecutionService:
         - zarfı doğrular (kiracı, şube, süre, hash)
         - aktörün yetkisini kutuda yeniden kontrol eder
-        - işlemi yerelde uygular + inbox'a yazar + normal SyncCommand üretir (tek transaction)
+        - işlemi yerelde uygular + inbox'a yazar (tek transaction); işlemin olayı
+          merkez komutunun kimliğini taşır (CausationId)
         - sonucu buluta bildirir
-      Üretilen SyncCommand normal outbox yoluyla buluta replay edilir
-Bulut ─▶ komutu ancak replay kabul edilince "tamamlandı" sayar
+      Olay normal olay outbox'ı yoluyla buluta gider
+Bulut ─▶ komutu ancak bu olay yansıtılınca "tamamlandı" sayar
 ```
 
 - Kutu: [`BranchCommandExecutionService.RunOnceAsync`](modules/restaurant.sync/Restaurant.Sync.BranchBox/BranchCommands/BranchCommandExecutionService.cs#L47),
@@ -978,6 +1055,11 @@ Bulut ─▶ komutu ancak replay kabul edilince "tamamlandı" sayar
 - Bulut: [`BranchCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/BranchCommandAppService.cs)
   (`EnqueueAsync`, `PullAsync`, `ReportOutcomeAsync`).
 - Bayrak: `Sync.InventoryCommandRoutingEnabled` (varsayılan kapalı).
+- Satınalma siparişi: gönderilmiş siparişi kapatma ve iptal etme aktif kutulu şubede bu yoldan
+  gider (`Inventory.ClosePurchaseOrder`, `Inventory.CancelPurchaseOrder`). Bulut doğrudan yazmayı
+  reddeder. Siparişte teslim alınmış mal varsa iptal kutuda reddedilir ve komut buluta
+  "reddedildi" olarak döner. Gönderim öncesi işlemler (hazırlama, onay, gönderim) bulutta kalır.
+  Ayrıntı: [INVENTORY-AUTHORITY.md](modules/restaurant.inventory/INVENTORY-AUTHORITY.md).
 
 ### 8.8 Heartbeat ve kanal sağlığı
 
@@ -1169,7 +1251,7 @@ Updater güncelleme sonrası bu ucu kontrol eder. Sağlıksız sonuç geri almay
 | Rol | Görevleri |
 | --- | --- |
 | **Release sorumlusu** | Paketi üretir ve özel anahtarla imzalar. Özel anahtarı güvenli yerde saklar. |
-| **Host operatörü** (biz) | Kutu kaydını açar, enrollment token üretir, kutuyu kurar, geçişi (prepare/activate) yürütür, sürüm yükler ve dağıtır, arıza çözer, acil iptal yapar. |
+| **Host operatörü** (biz) | Kutu kaydını açar, kurulum dosyasını indirir, kutuyu kurar, geçişi (Geçişi başlat) yürütür, sürüm yükler ve dağıtır, arıza çözer, acil iptal yapar. |
 | **Kiracı yöneticisi** | Katalog, fiyat, reçete, kullanıcı ve ayarları bulutta yönetir. Özellik bayraklarını açar. |
 | **Şube müdürü** | Geçiş için onay verir (hangi kutu, ne zaman). Günü kapatır. Yarıda kalan geçişi iptal edebilir. |
 | **Kasiyer / garson** | Terminalden PIN ile girer, satış yapar. İnternet kesintisinde bir şey yapması gerekmez. |
@@ -1181,7 +1263,7 @@ teknik yürütme host'undur. Onaysız aktivasyon yapılamaz.
 
 | Program | Sorumluluğu | Yapamadıkları |
 | --- | --- | --- |
-| Bulut (`Restaurant.Web`) | Tüm veri, yönetim, replay, kutu kaydı, rollout, sertifika verme | Kutuya bağlanamaz; yalnız kutunun isteklerine cevap verir |
+| Bulut (`Restaurant.Web`) | Tüm veri, yönetim, kutudan gelen olayların yansıtılması, kutu kaydı, rollout, sertifika verme | Kutuya bağlanamaz; yalnız kutunun isteklerine cevap verir |
 | Kutu uygulaması | Satış, şube operasyonları, senkron, paket indirme, CSR üretme | Kendi güncellemesini kuramaz; yönetim uçları yoktur |
 | Bootstrapper | Aktif sürümü başlatmak, çökünce yeniden başlatmak | Bakım işareti varken başlatmaz |
 | UpdateAgent | Paketi yeniden doğrulayıp Updater'ı çalıştırmak | Ağa çıkmaz, bulutla konuşmaz |
@@ -1200,7 +1282,7 @@ teknik yürütme host'undur. Onaysız aktivasyon yapılamaz.
 | Giriş | Parola, OpenIddict, çerez | Yalnız PIN, kutunun kendi çerezi |
 | Onboarding | Var | Yok |
 | Arayüz | Razor + React (`/app`) | Yalnız React (`/app`) |
-| Senkron tarafı | Uç noktalar (`Sync.HttpApi`, `Device.HttpApi`), replay, change-feed üretimi, sertifika verme | Worker'lar ve istemciler (`Sync.BranchBox`, `Device.BranchBox`) |
+| Senkron tarafı | Uç noktalar (`Sync.HttpApi`, `Device.HttpApi`), olay yansıtma, change-feed üretimi, sertifika verme | Worker'lar ve istemciler (`Sync.BranchBox`, `Device.BranchBox`) |
 | Özel ara katmanlar | `TenantResolutionGuard`, `CurrentOrganizationUnit`, `OnboardingEnforcement` | `ApiAllowList`, `BranchBoxScope`, `BranchBoxSessionPolicy`, `TerminalClock` |
 
 Bulutta yalnız bulutun işi olan arka plan işleri çalışır: change-feed üretimi
@@ -1226,28 +1308,25 @@ migration → veri hazırlığı (backfill) → gözlem → bayrak.
 
 | Ayar | Ne açar? |
 | --- | --- |
-| `Devices.RequireBootstrapBeforeActivation` | Yeni kutular başlangıç paketi ve Ready kapısından geçmeden aktif olamaz. |
 | `Sync.ConfigurationSyncEnabled` | Yapılandırma kanalı. |
 | `Sync.DefinitionSyncEnabled` | Tanım/reçete kanalı. |
 | `Sync.CatalogChangeFeedEnabled` | Katalog için change-feed (yoksa eski zaman damgası yolu). |
 | `Sync.IdentityChangeFeedEnabled` | Kimlik için change-feed. |
 | `Sync.InventoryCommandRoutingEnabled` | Bulut portalındaki stok işlemlerini kutuya komut olarak yönlendirir. |
 | `Sync.CutoverAuthorizationLifetimeInHours` | Geçiş onayının yeni geçiş başlatmak için geçerlilik süresi. |
-| `Devices.ChannelHealth.Enabled` | Kanal sağlığı görünümü (yazma her durumda yapılır). |
 | `Devices.Rollout.Enabled` | Kutuların yazılım hedefi çekmesi. Kapatmak geri alma yoludur. |
 | `Devices.Rollout.MaintenanceWindowStart/End` | Bakım penceresi (kiracı saat diliminde). |
 | `Devices.Certificates.Enabled` | Yönetilen LAN sertifikası. |
-| `Inventory.CaptureFrozenConsumptionPlans` / `UseFrozenConsumptionPlans` | Açık siparişin stok tüketimini satır eklenirken dondurma (iki aşamalı). |
 
 ### Uygulama ayarları (ayar dosyası)
 
 | Nerede | Ayar | Anlamı |
 | --- | --- | --- |
-| Bulut | `Sync:Replay:Enabled` | Kutudan gelen satışları kabul et. |
-| Bulut | `BranchBox:Releases:SigningKeysPath` | Paket doğrulama açık anahtarları. |
+| Bulut | `BranchBox:Releases:SigningKeysPath` | Paket doğrulama açık anahtarları; varsayılan `branchbox-keys` (depodaki `etc/branchbox/keys/` derleme çıktısına kopyalanır). Elle değiştirilmez. |
+| Bulut | `BranchBox:Releases:ExtraSigningKeysPath` | Yalnız geliştirme: yerelde imzalanan paketler için ek açık anahtar klasörü. Üretimde boş. |
 | Bulut | `BranchBox:Certificates:*` | ACME ve Cloudflare yapılandırması. |
 | Kutu | `BranchBox:CloudAgent:Enabled` + `CloudBaseUrl` | Buluta bağlan. Kapalıysa bütün senkron kanalları durur. |
-| Kutu | `BranchBox:CommandSync:Enabled` | Satışları buluta gönder. |
+| Kutu | `BranchBox:CommandSync:Enabled` | Satış, kasa ve stok olaylarını buluta gönder (bölüm adı komut yolundan kalmıştır). |
 | Kutu | `BranchBox:Clock:Enabled` | Kutu saat otoritesi. |
 | Kutu | `BranchBox:OfflineSessionLifetime` | Çevrimdışı oturum süresi (varsayılan 7 gün). |
 
@@ -1266,7 +1345,7 @@ migration → veri hazırlığı (backfill) → gözlem → bayrak.
 | Kutuda bir API 404 dönüyor | Uç nokta beyaz listede değil veya yönetim ucu (kutuda yok). | [`BranchBoxOptions`](apps/Restaurant.BranchBox/BranchBoxOptions.cs) listelerini kontrol et. Yönetim işi bulutta yapılır. |
 | Kullanıcı 428 alıyor | PIN tanımlı değil. | PIN bulutta tanımlanır; kimlik senkronuyla kutuya iner. |
 | Terminaller bağlanamıyor | Sertifika süresi dolmuş, ad uyuşmuyor veya DNS özel IP döndürmüyor. | `/health`'e bak. [Runbook §10](etc/branchbox/REST-331-fleet-rollout-runbook.md) kurtarma adımları. |
-| Satış buluta gitmiyor | Bulutta `Sync:Replay:Enabled` kapalı, kutuda `CommandSync:Enabled` kapalı veya kuyruk dead-letter'da duruyor. | `GET /api/branchbox/status` → `PendingCommandCount`, `DeadLetteredCommandCount`, `LastError`. |
+| Satış buluta gitmiyor | Kutuda `CommandSync:Enabled` kapalı, bir olay akışı kalıcı retle durmuş ya da bulut olayı bekletiyor. | Bulutta kutunun stok komutları kanalının sağlığına (bekleyen ve dead-letter sayısı, hata kodu) ve `Sync_Exceptions` kayıtlarına bak. Kutu durum ucunun komut alanları her zaman 0'dır. |
 | Güncelleme `Scheduled`'da kalıyor | Bakım penceresi dışında veya kasa açık. | Pencere ayarını ve kasanın gece kapanıp kapanmadığını kontrol et. |
 
 Kutu logları: Windows Olay Görüntüleyicisi → Uygulama → `Restaurant BranchBox` ve
@@ -1297,9 +1376,9 @@ Yeni başlayan biri için önerilen okuma sırası:
 2. [`BranchBoxModule`](apps/Restaurant.BranchBox/BranchBoxModule.cs) — neyin kaydedildiği ve istek hattı.
 3. [`Program`](apps/Restaurant.BranchBox/Program.cs) — açılış sırası.
 4. [`BranchBoxCloudAgent`](apps/Restaurant.BranchBox/Cloud/BranchBoxCloudAgent.cs) — enrollment ve heartbeat.
-5. [`SyncCommandInterceptor`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandInterceptor.cs) →
-   [`SyncCommandDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Outbox/SyncCommandDispatchService.cs) →
-   [`SyncCommandAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncCommandAppService.cs) — satışın buluta yolculuğu.
+5. [`SyncEventCaptureInterceptor`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventCaptureInterceptor.cs) →
+   [`SyncEventDispatchService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Events/SyncEventDispatchService.cs) →
+   [`SyncEventAppService`](modules/restaurant.sync/Restaurant.Sync.Application/Services/SyncEventAppService.cs) — satışın buluta yolculuğu.
 6. [`CatalogSyncService`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Runtime/CatalogSyncService.cs) — bir çekme kanalının tipik yapısı.
 7. [`BootstrapOrchestrator`](modules/restaurant.sync/Restaurant.Sync.BranchBox/Bootstrap/BootstrapOrchestrator.cs) — ilk kurulum aktarımı.
 8. [`BranchBoxManager`](modules/restaurant.device/Restaurant.Device.Domain/Services/BranchBoxManager.cs) — kutunun buluttaki yaşam döngüsü.

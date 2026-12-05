@@ -10,7 +10,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Mal kabul oluşturma — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Mal kabul oluşturma — yalnız bulut host'unda yayınlanır.
     /// Kutuda yayınlanan okuma yüzeyi <see cref="GoodsReceiptController"/>'dadır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

@@ -12,8 +12,7 @@ namespace Restaurant.Products.Controllers
 {
     /// <summary>
     /// Ürün kategorilerinin POS yüzeyi (yalnız okuma). Yönetim fiilleri
-    /// <c>ProductCategoryAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır
-    /// (bkz. REST-325).
+    /// <c>ProductCategoryAdminController</c>'dadır ve yalnız bulut host'unda yayınlanır.
     /// </summary>
     [Area(ProductRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = ProductRemoteServiceConsts.RemoteServiceName)]
@@ -54,7 +53,7 @@ namespace Restaurant.Products.Controllers
             return await _categoryAppService.GetLookupAsync();
         }
 
-        /// <summary>bkz. REST-222 - verilen varyantların her biri için kategori bilgisini toplu getirir (cross-module raporlama için).</summary>
+        /// <summary>Verilen varyantların her biri için kategori bilgisini toplu getirir (cross-module raporlama için).</summary>
         [HttpGet("variant-categories")]
         public async Task<List<VariantCategoryDto>> GetVariantCategoriesAsync([FromQuery] List<Guid> productVariantIds)
         {

@@ -8,12 +8,10 @@ namespace Restaurant.Shared.Core.ObjectMapping
     /// AppService'lerdeki <c>ObjectMapper.Map&lt;TSource, TDestination&gt;(...)</c> çağrıları
     /// değişmeden çalışmaya devam eder.
     ///
-    /// Mapster convention tabanlı olduğu için adı birebir eşleşen alanlar kendiliğinden
-    /// eşlenir ve kaynağı olmayan hedef alanlar sessizce atlanır - bu yüzden AutoMapper'daki
-    /// gibi her tip çifti için profil/<c>Ignore</c> tanımı gerekmez. Yalnızca hesaplanmış ya
-    /// da farklı isimli alanlar için ilgili modülde bir <see cref="IRegister"/> sınıfı yazılır.
-    /// Koleksiyon eşlemeleri (List&lt;TSource&gt; -&gt; List&lt;TDestination&gt;) Mapster
-    /// tarafından doğrudan desteklenir, ek kod gerektirmez.
+    /// Mapster convention tabanlıdır: adı eşleşen alanlar kendiliğinden eşlenir, kaynağı olmayan
+    /// hedef alanlar atlanır; her tip çifti için profil ya da <c>Ignore</c> gerekmez. Yalnız
+    /// hesaplanmış ya da farklı isimli alanlar için ilgili modülde bir <see cref="IRegister"/> yazılır.
+    /// Koleksiyon eşlemeleri ek kod gerektirmez.
     /// </summary>
     public class MapsterAutoObjectMappingProvider : IAutoObjectMappingProvider
     {

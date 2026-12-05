@@ -62,7 +62,7 @@ namespace Restaurant.Products.Services
             {
                 var defaultVariant = await _productManager.GetDefaultVariantAsync(productId);
 
-                // Satır varlığı artık "satışa açık" anlamına gelmiyor (bkz. IsAvailableForSale) -
+                // Satır varlığı "satışa açık" anlamına gelmez (bkz. IsAvailableForSale) -
                 // maliyet-yalnızca kayıtlar burada listelenmemeli.
                 var links = await _productOrganizationUnitRepository.GetListAsync(
                     x => x.ProductVariantId == defaultVariant.Id && x.IsAvailableForSale);
@@ -142,7 +142,7 @@ namespace Restaurant.Products.Services
                 return new PagedResultDto<ProductLookupDto>(totalCount, new List<ProductLookupDto>());
             }
 
-            // Sayfa başına sabit sayıda toplu sorgu (bkz. REST-75) - varyant başına ayrı Product
+            // Sayfa başına sabit sayıda toplu sorgu (N+1 yok) - varyant başına ayrı Product
             // sorgusu yerine, sayfadaki tüm varyantların sahibi Product'ları tek seferde çekilir.
             var productIds = variants.Select(v => v.ProductId).Distinct().ToList();
             var productDict = (await _productRepository.GetListAsync(p => productIds.Contains(p.Id)))

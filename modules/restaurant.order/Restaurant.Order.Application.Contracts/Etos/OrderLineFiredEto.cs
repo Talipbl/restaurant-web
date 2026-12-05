@@ -5,7 +5,7 @@ namespace Restaurant.Order.Etos
 {
     /// <summary>
     /// Bir veya daha fazla sipariş satırı mutfağa gönderildiğinde (Yeni -> Mutfakta) yayınlanır
-    /// (bkz. REST-104/130/192). Toplu gönderimde TEK event, ÇOK satır taşır. Diğer modüllerin
+    /// Toplu gönderimde TEK event, ÇOK satır taşır. Diğer modüllerin
     /// Order domain tiplerine bağımlı olmaması için Contracts katmanında tanımlanır.
     /// </summary>
     public class OrderLineFiredEto

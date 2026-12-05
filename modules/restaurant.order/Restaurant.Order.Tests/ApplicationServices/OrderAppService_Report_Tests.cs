@@ -23,7 +23,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 
 namespace Restaurant.Order.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-221 - adisyon raporu (liste/detay), açık adisyon listesi ve dışa aktarım.</summary>
+/// <summary>Adisyon raporu (liste/detay), açık adisyon listesi ve dışa aktarım.</summary>
 public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 {
     private readonly IOrderAppService _orderAppService;
@@ -95,7 +95,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     /// AppService'ten set edilemez) reflection ile geçmişe damgalar - bkz. CreateBranchAsync'teki
     /// OrganizationUnit.Code İLE AYNI teknik. İş günü aralığı testleri için gerekli. TÜM AppService
     /// çağrıları TEK bir WithUnitOfWorkAsync İÇİNDE (bkz. OrderAppService_Tests.SetCurrentUser
-    /// açıklaması) - Payment artık owned DEĞİL (REST-217), ayrı bir UOW'daki taze GetAsync onu
+    /// açıklaması) - Payment owned DEĞİLDİR, ayrı bir UOW'daki taze GetAsync onu
     /// Include etmeden döner; AYNI UOW içinde tracked entity kalması CloseAsync'in
     /// CalculateAmountPaid()'i doğru görmesini sağlar.
     /// </summary>
@@ -433,7 +433,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-222 - SalesReportAppService'in (Shared modülü) ham veri kaynağı.</summary>
+    /// <summary>SalesReportAppService'in (Shared modülü) ham veri kaynağı.</summary>
     [Fact]
     public async Task GetBusinessDayLineSalesAsync_Should_Categorize_Lines_As_Sold_Or_Comp()
     {
@@ -506,7 +506,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-228 - kampanya otomatik uygulanır (OrderManager.RecalculateCampaignDiscountsAsync), kullanım/indirim/marj kırılımı doğrulanır.</summary>
+    /// <summary>Kampanya otomatik uygulanır (OrderManager.RecalculateCampaignDiscountsAsync), kullanım/indirim/marj kırılımı doğrulanır.</summary>
     [Fact]
     public async Task GetCampaignUsageReportAsync_Should_Report_Campaign_Usage_With_Margin()
     {
@@ -645,7 +645,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-225 - üç tür ayrı ayrı, zayi sebebi dağılımı, ürün kırılımı ve kişi bazında ORAN
+    /// Üç tür ayrı ayrı, zayi sebebi dağılımı, ürün kırılımı ve kişi bazında ORAN
     /// (mutlak sayı değil) + sıra dışı davranış vurgusu (ortalama + 1 std sapma).
     /// </summary>
     [Fact]
@@ -836,7 +836,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         return orderId;
     }
 
-    /// <summary>bkz. REST-226 kabul kriteri - iş günü sınırını doğru geçmeli: 23:30 açılıp 00:40 kapanan adisyon 70 dakikadır, ikiye bölünmez.</summary>
+    /// <summary>İş günü sınırını doğru geçmeli: 23:30 açılıp 00:40 kapanan adisyon 70 dakikadır, ikiye bölünmez.</summary>
     [Fact]
     public async Task GetTableTurnoverReportAsync_Should_Compute_Session_Duration_Correctly_Across_Midnight()
     {
@@ -986,7 +986,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-227 - bahşiş ölçümü: ödeme tipi/personel/saat kırılımı ve nakit bahşişin kasa etkisi.</summary>
+    /// <summary>Bahşiş ölçümü: ödeme tipi/personel/saat kırılımı ve nakit bahşişin kasa etkisi.</summary>
     [Fact]
     public async Task GetTipReportAsync_Should_Summarize_By_PaymentType_Staff_And_Reflect_Cash_Setting()
     {
@@ -1108,7 +1108,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-224 kabul kriteri - "01:00'deki satış önceki günün gecesine düşer" (gün İŞ GÜNÜNE göre kayar) AMA "saat, açılış anına göre gruplanır" (saat KAYMAZ).</summary>
+    /// <summary>01:00'deki satış önceki iş gününe düşer (gün İŞ GÜNÜNE göre kayar) AMA saat açılış anına göre gruplanır (saat KAYMAZ).</summary>
     [Fact]
     public async Task GetHourlyDensityFactsAsync_Should_Attribute_Early_Morning_Order_To_Previous_Business_Day_But_Keep_Raw_Hour()
     {
@@ -1175,7 +1175,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-223 - garson performansı: adisyon sayısı/ciro/ortalama, İkram/İptal/İndirim
+    /// Garson performansı: adisyon sayısı/ciro/ortalama, İkram/İptal/İndirim
     /// ORANLARI (mutlak sayı değil) ve bahşişin FARKLI bir kimliğe (Payment.ReceivedByUserId)
     /// bağlanabildiği (adisyonu açan StaffA, ödemeyi StaffB tahsil ediyor) senaryosu.
     /// </summary>
@@ -1260,7 +1260,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
 
             var staffBItem = report.ByStaff.Single(s => s.StaffUserId == staffB);
             staffBItem.OrderCount.ShouldBe(0); // StaffB HİÇ adisyon AÇMADI - yine de rapordadır (birleşim).
-            staffBItem.TipAmount.ShouldBe(8m); // bkz. Payment.ReceivedByUserId - REST-227 İLE AYNI kimlik.
+            staffBItem.TipAmount.ShouldBe(8m); // bkz. Payment.ReceivedByUserId - bahşiş raporuyla AYNI kimlik.
             staffBItem.CollectedPaymentAmount.ShouldBe(100m); // Order3'ün tutarını StaffB tahsil etti.
             staffBItem.TipToCollectedPaymentRatioPercent.ShouldBe(8m); // 8/100*100
 
@@ -1358,7 +1358,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-229 - mutfak hazırlık süresi ham verisi: normal akış (Fire -> Ready -> Deliver)
+    /// Mutfak hazırlık süresi ham verisi: normal akış (Fire -> Ready -> Deliver)
     /// FiredAt/ReadyAt/DeliveredAt'ın ÜÇÜNÜ DE damgalar; PrepMinutes/ServiceDelayMinutes/
     /// TotalMinutes bu üç damgadan hesaplanır. CreationTime İLE AYNI reflection tekniği (AppService
     /// üzerinden erişilemeyen alanlar) burada FiredAt/ReadyAt/DeliveredAt için kullanılıyor.
@@ -1453,7 +1453,7 @@ public class OrderAppService_Report_Tests : OrderIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. Jira kuralı "damgalar eklenmeden önceki satırlarda süre hesaplanamaz; rapor o dönem için boş döner, tahmin üretilmez" - geçmiş (REST-229 öncesi) bir Teslim satırını simüle eder.</summary>
+    /// <summary>Damga alanları eklenmeden önceki satırlarda süre hesaplanamaz; rapor o dönem için boş döner, tahmin üretmez. Damgasız eski bir Teslim satırını simüle eder.</summary>
     [Fact]
     public async Task GetKitchenPerformanceFactsAsync_Should_Exclude_Historical_Lines_Without_Timestamps()
     {

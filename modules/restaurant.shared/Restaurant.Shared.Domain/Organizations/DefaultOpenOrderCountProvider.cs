@@ -4,8 +4,8 @@ using System.Threading.Tasks;
 namespace Restaurant.Shared.Organizations
 {
     /// <summary>
-    /// Order.Application yüklendiğinde OrderOpenOrderCountProvider bunu Replace() eder; bu sınıf yalnızca o olmadığı (bugün
-    /// gerçekleşmeyen) durumda devreye giren güvenli varsayılandır.
+    /// Order.Application yüklendiğinde OrderOpenOrderCountProvider bunu Replace() eder; bu sınıf yalnızca
+    /// Order modülü yüklenmediğinde devreye giren güvenli varsayılandır.
     /// </summary>
     public class DefaultOpenOrderCountProvider : IOpenOrderCountProvider
     {

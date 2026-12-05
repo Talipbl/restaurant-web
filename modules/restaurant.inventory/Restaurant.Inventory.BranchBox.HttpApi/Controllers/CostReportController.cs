@@ -24,14 +24,14 @@ namespace Restaurant.Inventory.Controllers
             _costReportAppService = costReportAppService;
         }
 
-        /// <summary>bkz. REST-178 - ambient şubede en çok zamlanan malzemeler.</summary>
+        /// <summary>Ambient şubede en çok zamlanan malzemeler.</summary>
         [HttpGet("most-inflated-ingredients")]
         public async Task<List<InflatedIngredientDto>> GetMostInflatedIngredientsAsync([FromQuery] GetCostTrendDto input)
         {
             return await _costReportAppService.GetMostInflatedIngredientsAsync(input);
         }
 
-        /// <summary>bkz. REST-178 - tek bir malzemenin maliyet geçmişi.</summary>
+        /// <summary>Tek bir malzemenin maliyet geçmişi.</summary>
         [HttpGet("ingredients/{ingredientDefinitionId}/history")]
         public async Task<List<IngredientCostHistoryDto>> GetIngredientCostHistoryAsync(
             Guid ingredientDefinitionId, [FromQuery] GetCostTrendDto input)

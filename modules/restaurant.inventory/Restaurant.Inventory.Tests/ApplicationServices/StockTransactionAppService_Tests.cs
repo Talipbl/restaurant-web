@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Restaurant.Inventory.Dtos.StockTransactionDtos;
 using Restaurant.Inventory.Entities;
@@ -55,9 +56,9 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-170 kabul kriteri: serbest tek yönlü bir Transfer fişi StockTransactionAppService
+    /// Serbest tek yönlü bir Transfer fişi StockTransactionAppService
     /// üzerinden kesilemez - karşı taraf hareketsiz kalan bir çıkış/giriş oluşurdu. Transfer
-    /// hareketleri yalnızca StockTransferAppService (bkz. REST-172) üzerinden, birbirine belge/
+    /// hareketleri yalnızca StockTransferAppService üzerinden, birbirine belge/
     /// transfer numarasıyla bağlı ÇİFT hareket olarak oluşur (bkz. StockTransferAppService_Tests).
     /// </summary>
     [Fact]
@@ -83,7 +84,7 @@ public class StockTransactionAppService_Tests : InventoryIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-209 - manuel stok girişi/çıkışı, şube "Sayımda" iken (admin dahil, izin bazlı
+    /// Manuel stok girişi/çıkışı, şube "Sayımda" iken (admin dahil, izin bazlı
     /// bypass olmadan) reddedilir. Adjustment tipiyle de aynı sonuç: guard type'a göre değil, açık
     /// overrideBranchFreeze parametresine göre çalışır (bkz. InventoryManager) - manuel ekran bunu
     /// hiç geçmediğinden Adjustment seçilerek freeze bypass EDİLEMEZ.

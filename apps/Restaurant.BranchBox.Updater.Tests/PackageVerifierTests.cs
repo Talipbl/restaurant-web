@@ -127,9 +127,8 @@ public sealed class PackageVerifierTests
     }
 
     /// <summary>
-    /// Asıl açık buydu: paket TANIMLI bir anahtarla imzalanıp manifestte BAŞKA bir kimlik
-    /// bildirebiliyordu ve kimlik hiç okunmadığı için doğrulama geçiyordu. Artık doğrulayan
-    /// anahtar bildirilen kimlikten seçildiği için imza tutmuyor.
+    /// Paket TANIMLI bir anahtarla imzalanıp manifestte BAŞKA bir kimlik bildirirse doğrulama
+    /// geçmemeli. Doğrulayan anahtar bildirilen kimlikten seçildiği için imza tutmaz.
     /// </summary>
     [Fact]
     public async Task Bildirilen_Kimlik_Imzalayan_Anahtarla_Eslesmeli()

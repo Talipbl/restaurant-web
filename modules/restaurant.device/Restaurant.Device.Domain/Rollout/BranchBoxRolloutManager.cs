@@ -15,12 +15,11 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Devices.Rollout
 {
     /// <summary>
-    /// bkz. REST-331 - yazılım rollout'unun bütün kuralları.
+    /// Yazılım rollout'unun bütün kuralları.
     ///
     /// <para>
-    /// Rollout <b>filo işidir</b>: bir plan birden çok kiracının kutusuna dokunur. Bu yüzden kutu
-    /// ve hedef durum okumaları kiracı/şube filtresi KAPALI yapılır ve kapsam açıkça süzülür
-    /// (<see cref="BranchBoxRolloutPlan.ScopeTenantId"/>). Çağıran host yüzeyidir.
+    /// Rollout <b>filo işidir</b>: kutu ve hedef durum okumaları kiracı/şube filtresi KAPALI yapılır,
+    /// kapsam açıkça süzülür (<see cref="BranchBoxRolloutPlan.ScopeTenantId"/>). Çağıran host yüzeyidir.
     /// </para>
     ///
     /// <para>
@@ -30,9 +29,8 @@ namespace Restaurant.Devices.Rollout
     /// </para>
     ///
     /// <para>
-    /// Hedef durum yazımları hemen kaydedilir (<c>autoSave</c>): ilerleme ve eşik sayımı aynı iş
-    /// biriminde LINQ sorgusuyla okunur ve kaydedilmemiş satırı görmez (bkz. CLAUDE.md →
-    /// FindAsync/FirstOrDefaultAsync).
+    /// Hedef durum yazımları hemen kaydedilir (<c>autoSave</c>), çünkü aynı iş birimindeki LINQ
+    /// sayımı kaydedilmemiş satırı görmez (<c>docs/pitfalls.md</c> → "EF Core, DbContext ve migration").
     /// </para>
     /// </summary>
     public class BranchBoxRolloutManager : DomainService
@@ -64,7 +62,7 @@ namespace Restaurant.Devices.Rollout
         }
 
         /* ========================================
-         * ASGARİ GÜVENLİ SÜRÜM (bkz. REST-331 Faz 5)
+         * ASGARİ GÜVENLİ SÜRÜM
          * ======================================== */
 
         /// <summary>
@@ -81,10 +79,9 @@ namespace Restaurant.Devices.Rollout
         }
 
         /// <summary>
-        /// Kutu kendi yazılımını güncelleyebilir mi (kabul kriteri 8). Kaynak REST-330 kanal
-        /// projeksiyonudur: yazılım kanalını yetenek sürümü 1+ ile raporlamış kutu hedef çekip
-        /// agent'a bırakabiliyordur. REST-331 öncesi kutu kanalı 0 ile ya da hiç raporlamaz;
-        /// ona hedef atamak hiçbir zaman uygulanmayacak bir hedef yazmak olurdu.
+        /// Kutu kendi yazılımını güncelleyebilir mi. Kaynak kanal sağlığı projeksiyonudur: yazılım
+        /// kanalını yetenek sürümü 1 ya da üstüyle raporlamış kutu hedef çekip agent'a bırakabilir.
+        /// Eski kutu kanalı 0 ile raporlar ya da hiç raporlamaz; ona atanan hedef hiç uygulanmaz.
         /// </summary>
         public virtual async Task<bool> CanSelfUpdateAsync(Guid boxId)
         {
@@ -162,7 +159,7 @@ namespace Restaurant.Devices.Rollout
         }
 
         /// <summary>
-        /// Asgari güvenli sürümün altında kalan kutular ve durumları (görünürlük; kabul kriteri 8).
+        /// Asgari güvenli sürümün altında kalan kutular ve durumları (görünürlük için).
         /// Sürümü bilinmeyen kutu da listededir: hiç heartbeat atmamış kutunun güvenli olduğu varsayılmaz.
         /// </summary>
         public virtual async Task<BranchBoxRolloutCompliance> GetComplianceAsync()
@@ -276,7 +273,7 @@ namespace Restaurant.Devices.Rollout
             await AuditAsync(BranchBoxRolloutOperation.ReleaseRegistered, releaseId: release.Id,
                 detail: $"version={release.Version}; security={isSecurityRequired}");
 
-            // bkz. REST-331 Faz 5 - zorunlu sürüm yüklendiği anda asgari sürüm yükselir. Politika
+            // Zorunlu sürüm yüklendiği anda asgari sürüm yükselir. Politika
             // zaten açıksa yeni (zorunlu olmayan) sürüm de filoyu yeniden taratır: asgari pakete
             // uyumsuz kalmış bir kutu için ilk uyumlu yükseltme yolu tam da bu sürüm olabilir.
             if (isSecurityRequired || await GetMinimumSafeReleaseAsync() != null)
@@ -356,7 +353,7 @@ namespace Restaurant.Devices.Rollout
                 }
             });
 
-            // bkz. REST-331 Faz 5 - asgari sürüm yükseldi: altındaki kutular hemen hedef alır
+            // Asgari sürüm yükseldi: altındaki kutular hemen hedef alır
             // (kutunun bir sonraki çekişini beklemek, pencere dışı güvenlik atamasını geciktirirdi).
             var enforced = isSecurityRequired ? await EnforceMinimumVersionForFleetAsync() : 0;
 
@@ -477,7 +474,7 @@ namespace Restaurant.Devices.Rollout
         }
 
         /// <summary>
-        /// Eşiği değerlendirir; aşılmışsa planı durdurur. Kutu raporu geldikçe (Faz 2) ve halka
+        /// Eşiği değerlendirir; aşılmışsa planı durdurur. Kutu raporu geldikçe ve halka
         /// ilerletilmeden önce çağrılır.
         /// </summary>
         /// <returns>Plan bu çağrıda durdurulduysa true.</returns>
@@ -496,7 +493,7 @@ namespace Restaurant.Devices.Rollout
          * ======================================== */
 
         /// <summary>
-        /// Hedefi doğrudan bu kutuya atar (kabul kriteri 1). Planlar doğrudan atanmış kutuya
+        /// Hedefi doğrudan bu kutuya atar. Planlar doğrudan atanmış kutuya
         /// dokunmaz; plana geri vermek için atama temizlenir.
         /// </summary>
         public virtual async Task<BranchBoxDesiredState> AssignDirectAsync(
@@ -512,8 +509,8 @@ namespace Restaurant.Devices.Rollout
             {
                 var box = await GetConnectableBoxAsync(boxId);
 
-                // bkz. REST-331 Faz 5 - güvenli hata (kabul kriteri 8): kendini güncelleyemeyen
-                // kutuya yazılan hedef hiçbir zaman uygulanmaz.
+                // Güvenli hata: kendini güncelleyemeyen kutuya yazılan hedef hiçbir zaman
+                // uygulanmaz.
                 if (!await CanSelfUpdateAsync(box.Id))
                 {
                     throw new BusinessException(DevicesErrorCodes.RolloutBoxCannotSelfUpdate)
@@ -570,7 +567,7 @@ namespace Restaurant.Devices.Rollout
         }
 
         /// <summary>
-        /// bkz. REST-331 Faz 2 - kutunun hedef için bildirdiği durumu kaydeder.
+        /// Kutunun hedef için bildirdiği durumu kaydeder.
         ///
         /// <para>
         /// Rapor yalnız kutunun GÜNCEL teslimatına (sıra) aitse işlenir; geri çekilmiş hedefin geç
@@ -894,10 +891,10 @@ namespace Restaurant.Devices.Rollout
 
         public int SkippedDirect { get; set; }
 
-        /// <summary>Sürümü bilinmeyen ya da paket aralığı dışındaki kutular (kabul kriteri 8).</summary>
+        /// <summary>Sürümü bilinmeyen ya da paket aralığı dışındaki kutular.</summary>
         public int SkippedIncompatible { get; set; }
 
-        /// <summary>bkz. REST-331 Faz 5 - yazılımını kendisi güncelleyemeyen (REST-331 öncesi) kutular.</summary>
+        /// <summary>Yazılımını kendisi güncelleyemeyen (yazılım kanalı yeteneği olmayan) kutular.</summary>
         public int SkippedNoAgent { get; set; }
 
         public override string ToString() =>
@@ -905,7 +902,7 @@ namespace Restaurant.Devices.Rollout
             $"direct={SkippedDirect}; incompatible={SkippedIncompatible}; noagent={SkippedNoAgent}";
     }
 
-    /// <summary>bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutular.</summary>
+    /// <summary>Asgari güvenli sürümün altındaki kutular.</summary>
     public sealed record BranchBoxRolloutCompliance(
         string? MinimumSafeVersion,
         IReadOnlyList<BranchBoxComplianceItem> Boxes);

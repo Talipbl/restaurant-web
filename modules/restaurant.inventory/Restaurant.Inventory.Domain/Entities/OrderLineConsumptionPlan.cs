@@ -9,7 +9,7 @@ using Volo.Abp.MultiTenancy;
 namespace Restaurant.Inventory.Entities;
 
 /// <summary>
-/// REST-327 sipariş satırı eklenirken dondurulan birim tüketim planı. Reçete, modifier veya
+/// Sipariş satırı eklenirken dondurulan birim tüketim planı. Reçete, modifier veya
 /// kombo daha sonra değişse bile açık satırın stok sonucu geriye dönük değişmez.
 /// </summary>
 public class OrderLineConsumptionPlan : FullAuditedAggregateRoot<Guid>, IMultiTenant, IMultiOrganizationUnit

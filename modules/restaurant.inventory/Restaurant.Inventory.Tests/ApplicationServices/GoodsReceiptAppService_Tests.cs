@@ -89,7 +89,7 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
 
     /// <summary>
     /// Base unit'i gram olan, alış birimi kilogram olan (1kg=1000g, otomatik hesaplanan standart
-    /// metrik dönüşüm) bir tanım - REST-159'un base-unit maliyet dönüşümü testleri için.
+    /// metrik dönüşüm) bir tanım - base-unit maliyet dönüşümü testleri için.
     /// </summary>
     private async Task<IngredientDefinition> CreateDefinitionWithKgPurchaseUnitOnGramBaseAsync(string name, string code)
     {
@@ -200,7 +200,7 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-176 - mal kabulde girilen parti no/SKT, ilgili StockBatch'e yansımalı.</summary>
+    /// <summary>Mal kabulde girilen parti no/SKT, ilgili StockBatch'e yansımalı.</summary>
     [Fact]
     public async Task Should_Create_StockBatch_When_Receipt_Line_Has_BatchNumber_And_ExpirationDate()
     {
@@ -393,7 +393,7 @@ public class GoodsReceiptAppService_Tests : InventoryIntegrationTestBase
             // 2 kg = 2000 g stoka girmeli
             ingredient!.CurrentStock.ShouldBe(2000m);
             // 20 TL/kg = 0.02 TL/g olarak maliyete yazılmalı - alış birimi fiyatı DOĞRUDAN
-            // geçilseydi (20) maliyet 1000 kat yanlış olurdu (bkz. REST-159).
+            // geçilseydi (20) maliyet 1000 kat yanlış olurdu.
             ingredient.UnitCost.ShouldBe(0.02m);
         });
     }

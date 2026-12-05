@@ -23,14 +23,14 @@ namespace Restaurant.Inventory.Controllers
             _allergenAppService = allergenAppService;
         }
 
-        /// <summary>bkz. REST-179 - ambient şubede ürünün türetilen ∪ elle eklenen alerjen/nutrisyon bilgisi.</summary>
+        /// <summary>Ambient şubede ürünün türetilen ∪ elle eklenen alerjen/nutrisyon bilgisi.</summary>
         [HttpGet("products/{productId}")]
         public async Task<ProductAllergenInfoDto> GetProductAllergenInfoAsync(Guid productId)
         {
             return await _allergenAppService.GetProductAllergenInfoAsync(productId);
         }
 
-        /// <summary>bkz. REST-179 - ambient şubede ürüne elle eklenen alerjen/çapraz bulaşma uyarısını günceller.</summary>
+        /// <summary>Ambient şubede ürüne elle eklenen alerjen/çapraz bulaşma uyarısını günceller.</summary>
         [HttpPut("products/{productId}/manual-info")]
         public async Task UpdateManualAllergenInfoAsync(Guid productId, [FromBody] UpdateManualAllergenInfoDto input)
         {

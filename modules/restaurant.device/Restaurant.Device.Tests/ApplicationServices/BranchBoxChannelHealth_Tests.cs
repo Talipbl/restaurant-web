@@ -13,13 +13,14 @@ using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.SettingManagement;
+using Volo.Abp.Settings;
 using Volo.Abp.Validation;
 using Xunit;
 
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-330 - heartbeat → kanal projeksiyonu → kiracı/host yüzeyi. Test uygulama
+/// Heartbeat → kanal projeksiyonu → kiracı/host yüzeyi. Test uygulama
 /// katmanında: kimlik kapısı, filtreler ve Mapster eşlemesi ancak uçtan çağrılınca sınanır
 /// (Mapster runtime'da derlendiği için yeşil build eşlemeyi kanıtlamaz).
 /// </summary>
@@ -29,7 +30,10 @@ public class BranchBoxChannelHealth_Tests : DevicesIntegrationTestBase
     private readonly IHostBranchBoxAppService _hostAppService;
     private readonly IBranchBoxChannelHealthAppService _channelHealthAppService;
     private readonly IHostBranchBoxChannelHealthAppService _hostChannelHealthAppService;
-    private readonly ISettingManager _settingManager;
+    /// <summary>Kaldırılan görünüm ayarının adı; sahadaki eski satırlar bu adla durur.</summary>
+    private const string RemovedChannelHealthSettingName = "Devices.ChannelHealth.Enabled";
+
+    private readonly ISettingRepository _settingRepository;
     private readonly ICurrentTenant _currentTenant;
     private readonly IDataFilter _dataFilter;
 
@@ -39,7 +43,7 @@ public class BranchBoxChannelHealth_Tests : DevicesIntegrationTestBase
         _hostAppService = GetRequiredService<IHostBranchBoxAppService>();
         _channelHealthAppService = GetRequiredService<IBranchBoxChannelHealthAppService>();
         _hostChannelHealthAppService = GetRequiredService<IHostBranchBoxChannelHealthAppService>();
-        _settingManager = GetRequiredService<ISettingManager>();
+        _settingRepository = GetRequiredService<ISettingRepository>();
         _currentTenant = GetRequiredService<ICurrentTenant>();
         _dataFilter = GetRequiredService<IDataFilter>();
     }
@@ -180,8 +184,8 @@ public class BranchBoxChannelHealth_Tests : DevicesIntegrationTestBase
         var tenantId = Guid.NewGuid();
         var (boxId, _) = await CreateEnrolledBoxAsync(tenantId);
 
-        // Heartbeat'i projeksiyonu DEĞİL yalnız düz alanları yazan yoldan kaydet: REST-330
-        // öncesinde veritabanında biriken durum budur.
+        // Heartbeat'i projeksiyonu DEĞİL yalnız düz alanları yazan yoldan kaydet: kanal
+        // projeksiyonu olmayan eski kayıtlardaki durum budur.
         await WithTenantUowAsync(tenantId, async () =>
             await GetRequiredService<BranchBoxManager>().RecordHeartbeatAsync(
                 boxId, "1.0.0", "Windows", 0, 0, null, catalogConsecutiveFailureCount: 1));
@@ -199,21 +203,45 @@ public class BranchBoxChannelHealth_Tests : DevicesIntegrationTestBase
         first.Single(x => x.Channel == BranchBoxChannel.Catalog).ConsecutiveFailureCount.ShouldBe(1);
     }
 
-    /// <summary>Görünüm varsayılan KAPALI: backfill bitmeden açılmamalı.</summary>
+    /// <summary>
+    /// Kaldırılan görünüm ayarının veritabanında "kapalı" kalmış satırı davranışı etkilemez (AC-29).
+    /// Satır ayar yöneticisi değil depo üzerinden yazılır: tanımı kalkan ayar yöneticiden yazılamaz,
+    /// sahada ise satır önceki sürümden kalmıştır.
+    /// </summary>
     [Fact]
-    public async Task Tenant_Surface_Should_Be_Disabled_By_Default()
+    public async Task Should_Show_Channel_Health_When_Setting_Row_Is_False()
     {
         var tenantId = Guid.NewGuid();
         var (boxId, credential) = await CreateEnrolledBoxAsync(tenantId);
-        await HeartbeatAsync(tenantId, boxId, credential);
+        await HeartbeatAsync(tenantId, boxId, credential, dto => dto.CatalogConsecutiveFailureCount = 1);
+        await WithUnitOfWorkAsync(() => _settingRepository.InsertAsync(
+            new Setting(
+                Guid.NewGuid(),
+                RemovedChannelHealthSettingName,
+                "false",
+                TenantSettingValueProvider.ProviderName,
+                tenantId.ToString()),
+            autoSave: true));
 
         using (_currentTenant.Change(tenantId))
         {
             var list = await _channelHealthAppService.GetListAsync(new GetBranchBoxChannelHealthListDto());
 
-            list.IsEnabled.ShouldBeFalse();
-            list.Items.ShouldBeEmpty();
+            list.IsEnabled.ShouldBeTrue();
+            list.Items.Select(x => x.BranchBoxId).ShouldBe(new[] { boxId });
+            list.Items.Single().Channels.ShouldNotBeEmpty();
+
+            var history = await _channelHealthAppService.GetHistoryAsync(
+                boxId, new GetBranchBoxChannelHealthHistoryDto { Channel = BranchBoxChannel.Catalog });
+            history.Items.Single().ErrorCode.ShouldBe(BranchBoxChannelErrorCodes.SyncFailed(BranchBoxChannel.Catalog));
         }
+
+        // Satır gerçekten tabloda: test, satır yokken geçen bir test değil.
+        await WithUnitOfWorkAsync(async () =>
+            (await _settingRepository.FindAsync(
+                RemovedChannelHealthSettingName,
+                TenantSettingValueProvider.ProviderName,
+                tenantId.ToString()))!.Value.ShouldBe("false"));
     }
 
     /// <summary>Kiracı yalnız kendi kutularını görür; başkasının kutusunun geçmişi kimlikle okunamaz.</summary>
@@ -226,7 +254,6 @@ public class BranchBoxChannelHealth_Tests : DevicesIntegrationTestBase
         var (boxB, credentialB) = await CreateEnrolledBoxAsync(tenantB, "B");
         await HeartbeatAsync(tenantA, boxA, credentialA);
         await HeartbeatAsync(tenantB, boxB, credentialB, dto => dto.CatalogConsecutiveFailureCount = 1);
-        await _settingManager.SetForTenantAsync(tenantA, DevicesSettings.ChannelHealthEnabled, "true");
 
         using (_currentTenant.Change(tenantA))
         {
@@ -254,7 +281,6 @@ public class BranchBoxChannelHealth_Tests : DevicesIntegrationTestBase
         var (boxB, credentialB) = await CreateEnrolledBoxAsync(tenantId, "Beşiktaş");
         await HeartbeatAsync(tenantId, boxA, credentialA);
         await HeartbeatAsync(tenantId, boxB, credentialB);
-        await _settingManager.SetForTenantAsync(tenantId, DevicesSettings.ChannelHealthEnabled, "true");
 
         using (_currentTenant.Change(tenantId))
         {

@@ -9,7 +9,7 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Devices.Controllers
 {
     /// <summary>
-    /// bkz. REST-331 Faz 4 - kutunun LAN sertifikası ucu (heartbeat'le aynı önek ve kimlik modeli).
+    /// Kutunun LAN sertifikası ucu (heartbeat'le aynı önek ve kimlik modeli).
     /// Kutu çeker: adını öğrenir, CSR gönderir, verilmiş sertifikayı alır.
     /// </summary>
     [Area(DevicesRemoteServiceConsts.ModuleName)]

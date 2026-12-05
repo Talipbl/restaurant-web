@@ -7,7 +7,7 @@ using OrderEntity = Restaurant.Order.Entities.Order;
 namespace Restaurant.Order.Tests.Entities;
 
 /// <summary>
-/// bkz. REST-180 - SalesChannel, ServiceType'tan bağımsız ve siparişin KÖKENİ olduğundan
+/// SalesChannel, ServiceType'tan bağımsız ve siparişin KÖKENİ olduğundan
 /// oluşturulduktan sonra değiştirilemez (UpdateServiceContext bu alana dokunmuyor) - burada
 /// yalnızca ctor'un varsayılan/özel değeri doğru sakladığı doğrulanıyor.
 /// </summary>

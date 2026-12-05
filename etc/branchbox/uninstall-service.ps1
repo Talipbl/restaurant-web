@@ -8,7 +8,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# bkz. REST-331 Faz 3 - agent önce kaldırılır: kutu servisi silinirken bir güncelleme başlatmasın.
+# Agent önce kaldırılır: kutu servisi silinirken bir güncelleme başlatmasın.
 $updateAgentServiceName = "Restaurant BranchBox UpdateAgent"
 $updateAgentService = Get-Service -Name $updateAgentServiceName -ErrorAction SilentlyContinue
 if ($updateAgentService) {

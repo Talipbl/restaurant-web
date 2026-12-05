@@ -95,20 +95,20 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.Open)]
-        [SyncCommand("OpenCashSession", "CashSession", AggregateIdFromResult = true)]
+        [BranchOperation]
         public async Task<CashSessionDto> OpenAsync(OpenCashSessionDto input)
         {
             var organizationUnitId = OrganizationUnitContextGuard.GetRequiredCurrentOrganizationUnitId(_currentOu);
             var cashierId = CurrentUser.GetId();
 
             var session = await _cashSessionManager.OpenSessionAsync(
-                organizationUnitId, cashierId, input.OpeningFloat, cashierId, Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+                organizationUnitId, cashierId, input.OpeningFloat, cashierId, OperationTime.Get(Clock));
 
             return (await MapSessionsWithUserNamesAsync(new List<CashSession> { session })).Single();
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.Close)]
-        [SyncCommand("CloseCashSession", "CashSession")]
+        [BranchOperation]
         public async Task<CashSessionDto> CloseAsync(Guid id, CloseCashSessionDto input)
         {
             var breakdown = await BuildBreakdownAsync(id);
@@ -125,7 +125,7 @@ namespace Restaurant.Shared.Organizations
                 tipsCountTowardCash);
 
             var closed = await _cashSessionManager.CloseSessionAsync(
-                id, input.CountedCash, calculation, CurrentUser.GetId(), Restaurant.Shared.Sync.ReplayContext.GetOperationTime(Clock));
+                id, input.CountedCash, calculation, CurrentUser.GetId(), OperationTime.Get(Clock));
 
             var dto = (await MapSessionsWithUserNamesAsync(new List<CashSession> { closed })).Single();
             dto.PaymentBreakdown = MapBreakdown(calculation);
@@ -133,7 +133,7 @@ namespace Restaurant.Shared.Organizations
         }
 
         [Authorize(Policy = SharedPermissions.CashSessions.RecordMovement)]
-        [SyncCommand("AddCashMovement", "CashSession", AggregateIdArgumentName = "cashSessionId")]
+        [BranchOperation]
         public async Task<CashMovementDto> AddMovementAsync(Guid cashSessionId, AddCashMovementDto input)
         {
             var movement = await _cashSessionManager.AddMovementAsync(
@@ -211,7 +211,7 @@ namespace Restaurant.Shared.Organizations
                         TotalDifference = differences.Sum(),
                         AverageDifference = differences.Average(),
                         NegativeSessionCount = negativeCount,
-                        // bkz. REST-220 kuralı - en az 2 kapanmış oturum VE bunların yarısından
+                        // En az 2 kapanmış oturum VE bunların yarısından
                         // fazlası açık verdiyse "sistematik açık" olarak öne çıkar (tek seferlik bir
                         // açık, sistematik bir sorunun kanıtı değildir).
                         IsSystematicShortfall = differences.Count >= 2 && negativeCount * 2 > differences.Count
@@ -267,8 +267,8 @@ namespace Restaurant.Shared.Organizations
                 return new List<CashSessionReportItemDto>();
             }
 
-            // REST-305 öncesi kapanmış kayıtlar için geriye dönük fallback korunur. Yeni
-            // kapanışlarda rapor, sonradan değişebilen Payment/CashMovement tablolarına bakmaz.
+            // Kapanış özeti saklanmadan kapanmış eski kayıtlar için geriye dönük fallback korunur.
+            // Yeni kapanışlarda rapor, sonradan değişebilen Payment/CashMovement tablolarına bakmaz.
             var legacySessionIds = sessions
                 .Where(s => s.GetClosingCalculation() == null)
                 .Select(s => s.Id)

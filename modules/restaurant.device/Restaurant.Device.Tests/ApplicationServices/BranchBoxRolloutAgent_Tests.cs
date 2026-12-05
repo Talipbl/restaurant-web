@@ -20,7 +20,7 @@ using Xunit;
 namespace Restaurant.Devices.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-331 Faz 2 - kutunun çağırdığı rollout uçları: hedef çekme, paket indirme, rapor.
+/// Kutunun çağırdığı rollout uçları: hedef çekme, paket indirme, rapor.
 /// Kimlik kapısı ve kiracı bağlamı ancak uçtan çağrılınca sınanır.
 /// </summary>
 public class BranchBoxRolloutAgent_Tests : DevicesIntegrationTestBase
@@ -180,7 +180,7 @@ public class BranchBoxRolloutAgent_Tests : DevicesIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-331 Faz 5 - asgari güvenli sürümün altındaki kutu hedef çekerken güvenlik hedefini
+    /// Asgari güvenli sürümün altındaki kutu hedef çekerken güvenlik hedefini
     /// alır (pencere beklenmez) ve uyum raporunda görünür; senkron kesilmez.
     /// </summary>
     [Fact]
@@ -239,7 +239,7 @@ public class BranchBoxRolloutAgent_Tests : DevicesIntegrationTestBase
                 Version = version,
                 BoxTime = DateTime.UtcNow,
 
-                // Kutu yazılım kanalını bildiriyor: kendini güncelleyebilir (REST-331 Faz 5).
+                // Kutu yazılım kanalını bildiriyor: kendini güncelleyebilir.
                 ProtocolVersion = BranchBoxChannelHealthConsts.HeartbeatProtocolVersion,
                 Channels = new System.Collections.Generic.List<BranchBoxChannelReport>
                 {

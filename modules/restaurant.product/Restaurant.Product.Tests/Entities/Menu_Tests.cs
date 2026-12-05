@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
 
-/// <summary>bkz. REST-184 - zaman/gün/şube/kanal bazlı ürün gruplandırması - saf domain testleri.</summary>
+/// <summary>Zaman/gün/şube/kanal bazlı ürün gruplandırması - saf domain testleri.</summary>
 public class Menu_Tests
 {
     [Fact]

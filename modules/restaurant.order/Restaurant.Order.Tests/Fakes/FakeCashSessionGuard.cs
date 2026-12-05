@@ -8,8 +8,8 @@ using Volo.Abp;
 namespace Restaurant.Order.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-216/217 - OrderAppService.AddPaymentAsync artık nakit ödemede
-    /// ICashSessionGuard.GetOpenSessionIdAsync'e bakıyor. Bu paketteki testler kasa oturumu akışını
+    /// OrderAppService.AddPaymentAsync nakit ödemede
+    /// ICashSessionGuard.GetOpenSessionIdAsync'e bakar. Bu paketteki testler kasa oturumu akışını
     /// (bkz. Restaurant.Shared.Tests.DomainServices.CashSessionManager_Tests) değil ödeme
     /// davranışını doğruluyor - bu yüzden varsayılan olarak HER kasiyer için sabit bir açık oturum
     /// döndüren bu hafif test double'ı kullanılır (FakeBusinessDayGuard ile AYNI desen). "Oturum

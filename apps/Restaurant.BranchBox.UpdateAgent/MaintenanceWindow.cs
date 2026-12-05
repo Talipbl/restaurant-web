@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Restaurant.BranchBox.UpdateAgent;
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - bakım penceresi, kiracının saat diliminde. Pencere gece yarısını
+/// Bakım penceresi, kiracının saat diliminde. Pencere gece yarısını
 /// geçebilir (23:00–05:00). Başlangıç ile bitiş eşitse pencere KAPALIDIR: "her an" yanlışlıkla
 /// yazılmış bir ayar, gün ortasında güncellemeye izin vermemeli.
 /// </summary>

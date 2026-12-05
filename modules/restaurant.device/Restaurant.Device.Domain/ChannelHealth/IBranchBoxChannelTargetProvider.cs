@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Devices.ChannelHealth
 {
     /// <summary>
-    /// bkz. REST-330 - kanal HEDEFİNİN bulut tarafındaki kaynağı.
+    /// Kanal HEDEFİNİN bulut tarafındaki kaynağı.
     ///
     /// <para>
     /// Kutunun bildirdiği hedefe güvenilmez; hedef, kanalın sahibi olan modülün kendi

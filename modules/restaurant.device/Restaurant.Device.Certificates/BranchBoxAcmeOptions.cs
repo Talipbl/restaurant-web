@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Devices.Certificates
 {
-    /// <summary>bkz. REST-331 Faz 4 - ACME otoritesi (<c>BranchBox:Certificates:Acme</c>).</summary>
+    /// <summary>ACME otoritesi (<c>BranchBox:Certificates:Acme</c>).</summary>
     public class BranchBoxAcmeOptions
     {
         public const string SectionName = BranchBoxCertificateOptions.SectionName + ":Acme";
@@ -34,7 +34,7 @@ namespace Restaurant.Devices.Certificates
         public bool IsConfigured => !string.IsNullOrWhiteSpace(AccountKeyPem) && !string.IsNullOrWhiteSpace(DirectoryUrl);
     }
 
-    /// <summary>bkz. REST-331 Faz 4 - Cloudflare DNS (<c>BranchBox:Certificates:Cloudflare</c>).</summary>
+    /// <summary>Cloudflare DNS (<c>BranchBox:Certificates:Cloudflare</c>).</summary>
     public class BranchBoxCloudflareOptions
     {
         public const string SectionName = BranchBoxCertificateOptions.SectionName + ":Cloudflare";

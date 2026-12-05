@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Restaurant.Devices.Identity;
 using Restaurant.Shared.Data;
+using Restaurant.Devices.ChannelHealth;
 using Restaurant.Sync.Entities;
 using Restaurant.Sync.ChangeFeed;
 using System;
@@ -20,19 +21,15 @@ using Volo.Abp.Uow;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-297 - kimlik senkronunun bir turunu koşar.
+    /// Kimlik senkronunun bir turunu koşar.
     ///
-    /// Katalog servisiyle aynı iskelet, iki farkla: reddedilme burada girişi de etkiler ve
-    /// bayatlık eşiği çok daha kısadır. Ortak bir tabana çıkarılmadı çünkü iki kanalın
-    /// "başarısızlıkta ne olur" cevabı farklı ve tek bir tabanda bu fark gizlenirdi.
+    /// Katalog servisiyle aynı iskelet, iki farkla: reddedilme girişi de etkiler ve bayatlık eşiği
+    /// daha kısadır. Ortak tabana çıkarılmadı; iki kanalın "başarısızlıkta ne olur" cevabı farklıdır.
     ///
     /// <para>
-    /// <b>Singleton ve tur başına kilitli.</b> Kutu açılışında <c>IdentitySyncWorker</c> ile
-    /// başlangıç aktarımı orkestratörü aynı turu eşzamanlı koşturur. İki tur aynı
-    /// <c>IdentitySyncState</c> satırını aynı <c>ConcurrencyStamp</c> ile okur ve ikincinin
-    /// güncellemesi sıfır satıra düşer (<c>AbpDbConcurrencyException</c>; VM'de yedekten geri
-    /// yüklemeden sonra gözlendi). Transient kalsaydı her tüketici kendi örneğini, dolayısıyla
-    /// kendi kilidini alırdı.
+    /// <b>Singleton ve tur başına kilitli:</b> açılışta <c>IdentitySyncWorker</c> ile aktarım
+    /// orkestratörü aynı turu eşzamanlı koşturur; ikinci tur aynı <c>ConcurrencyStamp</c> ile
+    /// <c>AbpDbConcurrencyException</c> alırdı. Transient olsaydı her tüketici kendi kilidini alırdı.
     /// </para>
     /// </summary>
     public class IdentitySyncService : ISingletonDependency
@@ -42,6 +39,15 @@ namespace Restaurant.Sync.Runtime
         private readonly IdentitySyncOptions _options;
         private readonly IBranchBoxIdentityStore _identityStore;
         private readonly IClock _clock;
+        private readonly DownstreamChannelStatus _channelStatus;
+        private readonly IBranchBoxSoftwareVersionProvider _softwareVersion;
+
+        /// <summary>
+        /// Yazılım sürümü değiştiği için başlatılan tam eşitlemenin ilk sayfası gitti. Kalan sayfalar
+        /// durumdaki imleçle sürer; tur sayfa sınırında kesilirse sonraki tur baştan başlamaz.
+        /// Süreç yeniden başlarsa değer kaybolur ve tam eşitleme baştan yapılır.
+        /// </summary>
+        private bool _fullResyncStarted;
 
         public ILogger<IdentitySyncService> Logger { get; set; }
 
@@ -49,12 +55,16 @@ namespace Restaurant.Sync.Runtime
             IServiceScopeFactory scopeFactory,
             IOptions<IdentitySyncOptions> options,
             IBranchBoxIdentityStore identityStore,
-            IClock clock)
+            IClock clock,
+            DownstreamChannelStatus channelStatus,
+            IBranchBoxSoftwareVersionProvider softwareVersion)
         {
             _scopeFactory = scopeFactory;
             _options = options.Value;
             _identityStore = identityStore;
             _clock = clock;
+            _channelStatus = channelStatus;
+            _softwareVersion = softwareVersion;
 
             Logger = NullLogger<IdentitySyncService>.Instance;
         }
@@ -99,11 +109,17 @@ namespace Restaurant.Sync.Runtime
             {
                 var cursor = await ReadCursorAsync();
 
+                // Yazılım sürümü değiştiyse ilk istek "bilinen imleç yok" gider ve bulut tam veriyi
+                // gönderir: önceki sürümün tanımayıp atladığı kayıtlar bu turla gelir.
+                var startsFullResync = cursor.SoftwareVersionChanged && !_fullResyncStarted;
+
                 Dtos.IdentitySnapshotDto page;
 
                 try
                 {
-                    page = await FetchAsync(cursor.Version, cursor.Generation, cursor.Sequence, cancellationToken);
+                    page = startsFullResync
+                        ? await FetchAsync(null, null, null, cancellationToken)
+                        : await FetchAsync(cursor.Version, cursor.Generation, cursor.Sequence, cancellationToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -131,7 +147,12 @@ namespace Restaurant.Sync.Runtime
 
                 // Uygulama ve sürüm ilerletme AYNI iş biriminde: biri olup diğeri olmazsa kutu
                 // yarım bir kullanıcı listesini "güncel" sanır.
-                var applied = await ApplyAndAdvanceAsync(page, cancellationToken);
+                // Sürüm, tam eşitlemenin son sayfasıyla yazılır; ara sayfada kesilen tur yeniden başlarsa
+                // tam eşitleme baştan yapılır.
+                var completesFullResync = cursor.SoftwareVersionChanged && !page.HasMore;
+                var applied = await ApplyAndAdvanceAsync(page, startsFullResync, completesFullResync, cancellationToken);
+
+                _fullResyncStarted = cursor.SoftwareVersionChanged && !completesFullResync;
 
                 totalApplied += applied;
                 pages++;
@@ -157,16 +178,27 @@ namespace Restaurant.Sync.Runtime
 
         private async Task<int> ApplyAndAdvanceAsync(
             Dtos.IdentitySnapshotDto snapshot,
+            bool requestedFullSnapshot,
+            bool recordSoftwareVersion,
             CancellationToken cancellationToken)
         {
-            return await InScopeAsync(async provider =>
+            var unknownKinds = 0;
+
+            var applied = await InScopeAsync(async provider =>
             {
                 var applier = provider.GetRequiredService<IIdentitySnapshotApplier>();
                 var clock = provider.GetRequiredService<IClock>();
                 var state = await GetOrCreateStateAsync(provider);
 
-                if (snapshot.UsesChangeFeed && IsAlreadyAppliedOrValidateFeedPage(state, snapshot))
+                if (snapshot.UsesChangeFeed && IsAlreadyAppliedOrValidateFeedPage(state, snapshot, requestedFullSnapshot))
                 {
+                    if (recordSoftwareVersion)
+                    {
+                        state.RecordSoftwareVersion(_softwareVersion.Version);
+                        await provider.GetRequiredService<IRepository<IdentitySyncState, Guid>>()
+                            .UpdateAsync(state, autoSave: true);
+                    }
+
                     return 0;
                 }
 
@@ -182,6 +214,13 @@ namespace Restaurant.Sync.Runtime
                             await inbox.InsertAsync(new SyncChangeFeedInbox(Guid.NewGuid(), state.TenantId,
                                 state.OrganizationUnitId, SyncChangeFeedChannel.Identity, change.Id,
                                 change.Sequence, clock.Now), autoSave: false, cancellationToken);
+
+                            // Daha yeni buluttan gelen tür: kutu zarfı atlar ve yalnız sayar. Tekrar teslim
+                            // edilen zarf (inbox'ta var) sayılmaz.
+                            if (!SyncChangeFeedProjectionKinds.IsKnown(change.ProjectionKind))
+                            {
+                                unknownKinds++;
+                            }
                         }
                     }
                     state.RecordFeedSuccess(clock.Now, snapshot.FeedGeneration!.Value, snapshot.ToSequence!.Value);
@@ -191,11 +230,22 @@ namespace Restaurant.Sync.Runtime
                     state.RecordSuccess(clock.Now, snapshot.Version);
                 }
 
+                if (recordSoftwareVersion)
+                {
+                    state.RecordSoftwareVersion(_softwareVersion.Version);
+                }
+
                 var repository = provider.GetRequiredService<IRepository<IdentitySyncState, Guid>>();
                 await repository.UpdateAsync(state, autoSave: true);
 
                 return applied;
             });
+
+            // Sayı iş birimi tamamlandıktan sonra bildirilir: düşen bir tur yeniden denendiğinde
+            // aynı zarflar ikinci kez sayılmasın.
+            _channelStatus.AddSkippedRecords(BranchBoxChannel.Identity, unknownKinds);
+
+            return applied;
         }
 
         private async Task<IdentitySyncCursor> ReadCursorAsync()
@@ -203,16 +253,27 @@ namespace Restaurant.Sync.Runtime
             return await InScopeAsync(async provider =>
             {
                 var state = await FindStateAsync(provider);
-                return new IdentitySyncCursor(state?.LastSyncedVersion, state?.FeedGeneration, state?.LastAppliedSequence);
+                return new IdentitySyncCursor(
+                    state?.LastSyncedVersion,
+                    state?.FeedGeneration,
+                    state?.LastAppliedSequence,
+                    state == null || state.IsSoftwareVersionChanged(_softwareVersion.Version));
             });
         }
 
         private static bool IsAlreadyAppliedOrValidateFeedPage(
-            IdentitySyncState state, Dtos.IdentitySnapshotDto snapshot)
+            IdentitySyncState state, Dtos.IdentitySnapshotDto snapshot, bool requestedFullSnapshot)
         {
             if (!snapshot.FeedGeneration.HasValue || !snapshot.ToSequence.HasValue)
             {
                 throw new BusinessException(SyncErrorCodes.IdentityFeedGap);
+            }
+
+            // İmleçsiz istenen tam snapshot, kutu akışta güncel olsa da uygulanır: kutunun elindeki
+            // veri, önceki yazılım sürümünün atladığı kayıtları içermiyor olabilir.
+            if (requestedFullSnapshot && snapshot.IsFullSnapshot)
+            {
+                return false;
             }
 
             var current = state.LastAppliedSequence ?? 0;
@@ -314,7 +375,8 @@ namespace Restaurant.Sync.Runtime
         }
     }
 
-    internal sealed record IdentitySyncCursor(DateTime? Version, Guid? Generation, long? Sequence);
+    internal sealed record IdentitySyncCursor(
+        DateTime? Version, Guid? Generation, long? Sequence, bool SoftwareVersionChanged = false);
 
     /// <summary>Bir kimlik senkron turunun sonucu; döngü beklemesini buna göre ayarlar.</summary>
     public class IdentitySyncResult
@@ -332,7 +394,7 @@ namespace Restaurant.Sync.Runtime
         public string? Error { get; private init; }
 
         /// <summary>
-        /// bkz. REST-319 - tur sayfa sınırına (<c>MaxPagesPerRun</c>) takıldı ve bulutta hâlâ
+        /// Tur sayfa sınırına (<c>MaxPagesPerRun</c>) takıldı ve bulutta hâlâ
         /// kayıt var. Periyodik senkron için önemsiz (bir sonraki tur devam eder), ama bootstrap
         /// "kimlik tamam mı" sorusunu buna bakarak cevaplar: başarılı bir tur, BİTMİŞ bir snapshot
         /// demek değildir.

@@ -14,7 +14,7 @@ public static class RecipeErrorCodes
     public const string DuplicateSubrecipes = "Recipe:DuplicateSubrecipes";
 
     /* ========================================
-     * SUB-RECIPE (REST-174)
+     * SUB-RECIPE
      * ======================================== */
     public const string CircularSubRecipeReference = "Recipe:CircularSubRecipeReference";
     public const string SubRecipeDepthExceeded = "Recipe:SubRecipeDepthExceeded";
@@ -22,7 +22,7 @@ public static class RecipeErrorCodes
     public const string RecipeUsedAsSubRecipe = "Recipe:RecipeUsedAsSubRecipe";
 
     /* ========================================
-     * OUTPUT POLYMORPHISM (REST-202 - reçete çıktısı: Product / IngredientDefinition / hiçbiri)
+     * OUTPUT POLYMORPHISM (reçete çıktısı: Product / IngredientDefinition / hiçbiri)
      * ======================================== */
     public const string OutputIngredientDefinitionNotFound = "Recipe:OutputIngredientDefinitionNotFound";
     public const string OutputUnitIncompatible = "Recipe:OutputUnitIncompatible";
@@ -41,7 +41,7 @@ public static class RecipeErrorCodes
     public const string IngredientDefinitionNotFound = "Recipe:IngredientDefinitionNotFound";
 
     /* ========================================
-     * RECIPE VERSIONING (REST-177)
+     * RECIPE VERSIONING
      * ======================================== */
     public const string NoVersionFoundForDate = "Recipe:NoVersionFoundForDate";
     public const string RecipeVersionNotFound = "Recipe:RecipeVersionNotFound";

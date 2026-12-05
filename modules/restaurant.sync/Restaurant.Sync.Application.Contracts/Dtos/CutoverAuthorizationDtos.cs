@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Restaurant.Sync.Dtos
 {
     /// <summary>
-    /// bkz. REST-322 - kiracının verdiği geçiş onayının görünümü. Sır taşımaz; yalnız kim,
+    /// Kiracının verdiği geçiş onayının görünümü. Sır taşımaz; yalnız kim,
     /// ne zaman, hangi kutu için izin verdiğini ve onayın hangi aşamada olduğunu söyler.
     /// </summary>
     public class CutoverAuthorizationDto
@@ -58,7 +58,7 @@ namespace Restaurant.Sync.Dtos
         public string Reason { get; set; } = string.Empty;
     }
 
-    /// <summary>bkz. REST-322 - host'un aktivasyon isteği; kiracı onayı bu yolda tüketilir.</summary>
+    /// <summary>Host'un aktivasyon isteği; kiracı onayı bu yolda tüketilir.</summary>
     public class ActivateBranchBoxDto
     {
         [Required]

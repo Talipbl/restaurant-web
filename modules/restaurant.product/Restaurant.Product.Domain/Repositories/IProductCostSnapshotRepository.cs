@@ -10,7 +10,7 @@ namespace Restaurant.Products.Repositories
     public interface IProductCostSnapshotRepository : IRepository<ProductCostSnapshot, Guid>
     {
         /// <summary>
-        /// bkz. REST-201 - bir ürünün maliyet geçmişi: verilen şubede, verilen ürün için
+        /// Bir ürünün maliyet geçmişi: verilen şubede, verilen ürün için
         /// (opsiyonel tarih aralığında) oluşmuş tüm anlık görüntüler, tarihe göre ARTAN sıralı.
         /// </summary>
         Task<List<ProductCostSnapshot>> GetListAsync(

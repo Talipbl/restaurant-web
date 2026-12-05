@@ -12,17 +12,14 @@ public interface ISigningKeyStore
 /// <summary>
 /// Kutunun kabul ettiği imzalama anahtarları: <c>&lt;keyId&gt;.pem</c> adıyla tek bir dizinde.
 ///
-/// Neden keyId ile eşleme: manifest zaten <c>SigningKeyId</c> taşıyordu ama doğrulama tek bir
-/// sabit anahtarla yapıldığı için o alanın kararda hiçbir etkisi yoktu — manifestte yazan kimlik
-/// ile paketi fiilen doğrulayan anahtar arasında bağ kurulmuyordu. Anahtar dosyayı keyId'den
-/// SEÇMEK bu bağı kuruyor: yanlış kimlik bildiren paket ya hiç anahtar bulamaz ya da bulduğu
+/// Anahtar manifestteki <c>SigningKeyId</c>'den SEÇİLİR; böylece manifestte yazan kimlik ile paketi
+/// doğrulayan anahtar bağlanır. Yanlış kimlik bildiren paket ya anahtar bulamaz ya da bulduğu
 /// anahtarla imzası tutmaz.
 ///
 /// Dizinin kendisi beyaz listedir; ayrı bir "kabul edilen kimlikler" listesi tutulmaz, çünkü iki
-/// listenin ayrışması sessiz bir kabul/ret hatası olurdu. Rotasyon da bu yüzden çalışır: yeni
-/// anahtar dizine eklenir, iki anahtar bir süre yan yana durur, eski anahtar sonra silinir.
-/// Tek anahtar + sabit "beklenen keyId" modeli rotasyonu kilitlerdi — kutuyu yeni anahtara
-/// geçirmek için yeni anahtarla imzalı bir paket gerekir, ama kutu onu henüz tanımıyordur.
+/// listenin ayrışması sessiz bir kabul/ret hatası olurdu. Rotasyon böyle çalışır: yeni anahtar
+/// dizine eklenir, iki anahtar bir süre yan yana durur, eski anahtar sonra silinir. Tek sabit
+/// anahtarla kutu yeni anahtarla imzalı paketi tanıyamaz ve rotasyon kilitlenirdi.
 /// </summary>
 public sealed class DirectorySigningKeyStore : ISigningKeyStore
 {
@@ -34,19 +31,33 @@ public sealed class DirectorySigningKeyStore : ISigningKeyStore
         "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    private readonly string _directory;
+    private readonly string[] _directories;
 
-    public DirectorySigningKeyStore(string directory)
+    /// <summary>
+    /// Birden çok dizin sırayla aranır; ilk bulunan anahtar kullanılır. Bulutta depodaki anahtarların
+    /// yanına geliştirme anahtarı klasörü eklenebilsin diye.
+    /// </summary>
+    public DirectorySigningKeyStore(params string[] directories)
     {
-        _directory = Path.GetFullPath(directory);
+        if (directories.Length == 0)
+        {
+            throw new ArgumentException("En az bir anahtar dizini gerekir.", nameof(directories));
+        }
+
+        _directories = directories.Select(Path.GetFullPath).ToArray();
     }
+
+    public static bool IsValidKeyId(string? signingKeyId) =>
+        !string.IsNullOrWhiteSpace(signingKeyId) && KeyIdPattern.IsMatch(signingKeyId);
 
     public RSA Load(string signingKeyId)
     {
         EnsureValidKeyId(signingKeyId);
 
-        var keyPath = Path.Combine(_directory, signingKeyId + ".pem");
-        if (!File.Exists(keyPath))
+        var keyPath = _directories
+            .Select(directory => Path.Combine(directory, signingKeyId + ".pem"))
+            .FirstOrDefault(File.Exists);
+        if (keyPath == null)
         {
             throw new CryptographicException(
                 $"Paketi imzalayan anahtar bu kutuda tanımlı değil: {signingKeyId}.");
@@ -68,17 +79,17 @@ public sealed class DirectorySigningKeyStore : ISigningKeyStore
     /// <summary>Kurulumun anahtarsız kalmadığını açılışta söyler; ilk paket gelene kadar beklemez.</summary>
     public void EnsureAnyKeyExists()
     {
-        if (!Directory.Exists(_directory) ||
-            !Directory.EnumerateFiles(_directory, "*.pem").Any())
+        if (!_directories.Any(directory =>
+                Directory.Exists(directory) && Directory.EnumerateFiles(directory, "*.pem").Any()))
         {
             throw new InvalidOperationException(
-                $"Paket doğrulama anahtarı bulunamadı: {_directory}. En az bir <keyId>.pem gerekir.");
+                $"Paket doğrulama anahtarı bulunamadı: {string.Join(", ", _directories)}. En az bir <keyId>.pem gerekir.");
         }
     }
 
     private static void EnsureValidKeyId(string signingKeyId)
     {
-        if (string.IsNullOrWhiteSpace(signingKeyId) || !KeyIdPattern.IsMatch(signingKeyId))
+        if (!IsValidKeyId(signingKeyId))
         {
             throw new InvalidDataException($"Geçersiz imzalama anahtarı kimliği: {signingKeyId}.");
         }

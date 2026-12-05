@@ -44,7 +44,7 @@ namespace Restaurant.Order
             tables.AddChild(OrderPermissions.Tables.Update, L("Permission:Update"));
             tables.AddChild(OrderPermissions.Tables.Delete, L("Permission:Delete"));
 
-            // bkz. REST-261 - RequireFeatures parent-child izin ağacında miras almıyor, her alt izne tek tek uygulanır.
+            // RequireFeatures parent-child izin ağacında miras almıyor, her alt izne tek tek uygulanır.
             foreach (var permission in new[] { orders, tables })
             {
                 RequireFeaturesRecursively(permission, OrderFeatures.GroupName);

@@ -59,8 +59,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         _featureChecker = (FakeFeatureChecker)GetRequiredService<IFeatureChecker>();
     }
 
-    /// <summary>bkz. REST-265 kabul kriteri "yeni kayıt oluşturma kotayı aşıyorsa reddediliyor" +
-    /// "mevcut kayıtlar etkilenmiyor - silinmiyor, engellenmiyor".</summary>
+    /// <summary>Kotayı aşan yeni kayıt reddedilir; mevcut kayıtlar silinmez ve engellenmez.</summary>
     [Fact]
     public async Task CreateAsync_Should_Throw_QuotaExceeded_When_MaxProducts_Reached()
     {
@@ -83,8 +82,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
                 exception.Data["CurrentCount"].ShouldBe(baselineCount + 1);
                 exception.Data["Limit"].ShouldBe(baselineCount + 1);
 
-                // bkz. REST-265 kabul kriteri "mevcut kayıtlar etkilenmiyor" - ilk ürün reddedilen
-                // ikinci denemeden SONRA da hâlâ okunabilir olmalı.
+                // Mevcut kayıtlar etkilenmez: ilk ürün reddedilen ikinci denemeden SONRA da
+                // okunabilir olmalı.
                 var stillThere = await _productsAppService.GetAsync(first.Id);
                 stillThere.ShouldNotBeNull();
             }
@@ -131,7 +130,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// Product artık tenant geneli bir katalog kaydı; oluşturmak için seçili bir current OU
+    /// Product tenant geneli bir katalog kaydıdır; oluşturmak için seçili bir current OU
     /// zorunlu değil. Current OU seçili değilse ürün hiçbir şubede otomatik açılmaz.
     /// </summary>
     [Fact]
@@ -481,9 +480,9 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// Maliyet artık o anki (ambient) şubenin ProductOrganizationUnit kaydından geliyor
+    /// Maliyet o anki (ambient) şubenin ProductOrganizationUnit kaydından gelir
     /// (bkz. ProductManager.SetProductPriceAsync); ProductsAppService.UpdateAsync bunu
-    /// _currentOu.Id ile açıkça geçiyor.
+    /// _currentOu.Id ile açıkça geçer.
     /// </summary>
     [Fact]
     public async Task Should_Enforce_Minimum_Profit_Margin_When_Updating_Price()
@@ -555,7 +554,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-77: reçetesi olan bir ürün silinirse reçete "sahipsiz" (dangling ProductId) kalır -
+    /// Reçetesi olan bir ürün silinirse reçete "sahipsiz" (dangling ProductId) kalır -
     /// bu yüzden ProductsAppService.DeleteAsync, ürüne bağlı aktif bir reçete varsa engelliyor.
     /// </summary>
     [Fact]
@@ -753,8 +752,8 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// REST-75: GetAvailableProductsAsync artık ürün başına ayrı kategori/ProductOrganizationUnit
-    /// sorgusu atmıyor - sayfa başına sorgu sayısı ürün sayısından bağımsız (sabit) olmalı.
+    /// GetAvailableProductsAsync ürün başına ayrı kategori/ProductOrganizationUnit sorgusu atmaz
+    /// (N+1 yok) - sayfa başına sorgu sayısı ürün sayısından bağımsız (sabit) olmalı.
     /// </summary>
     [Fact]
     public async Task GetAvailableProductsAsync_Should_Use_Constant_Number_Of_Queries_Regardless_Of_Product_Count()
@@ -1158,7 +1157,7 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-200: link her zaman tek kalemlidir - hedef tanım için tanımsız bir birim kabul edilemez.</summary>
+    /// <summary>Link her zaman tek kalemlidir - hedef tanım için tanımsız bir birim kabul edilemez.</summary>
     [Fact]
     public async Task Should_Reject_DirectStockLink_When_UnitCode_Incompatible()
     {
@@ -1280,10 +1279,9 @@ public class ProductsAppService_Tests : ProductIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-181 - bugün canlıda mevcut hatanın regresyon testi: cost NET (100), fiyat artık
-    /// BRÜT. Eski (hatalı) hesap (price-cost)/cost brüt 125 için %25 marj bulup asgari %20'yi
-    /// YANLIŞLIKLA geçerdi. Doğru hesap net fiyat üzerinden (125/1.10=113.64) yapılınca marj
-    /// yalnızca ~%13.6 çıkıyor ve asgari %20'nin ALTINDA kaldığından reddedilmesi gerekiyor.
+    /// Cost NET (100), fiyat BRÜT (125). Brüt fiyatla hesaplanan marj %25 çıkıp asgari %20'yi
+    /// yanlışlıkla geçerdi; net fiyat (125/1.10=113.64) üzerinden marj ~%13.6'dır ve asgari %20'nin
+    /// ALTINDA kaldığı için reddedilmelidir.
     /// </summary>
     [Fact]
     public async Task Should_Reject_Price_When_Net_Margin_Insufficient_Even_If_Gross_Margin_Looks_Sufficient()

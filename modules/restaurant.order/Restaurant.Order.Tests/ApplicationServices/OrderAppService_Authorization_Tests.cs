@@ -29,20 +29,20 @@ public class OrderAppService_Authorization_Tests
             "Yeni Order mutasyonları sahiplik guard'ını açıkça bildirmelidir.");
     }
 
+    /// <summary>Kutuda sipariş işlemi zamanını kutu saatinden alır; sonucu buluta olay olarak gider.</summary>
     [Fact]
-    public void Every_Offline_Order_Mutation_Should_Declare_Sync_Command()
+    public void Should_Mark_Every_Offline_Order_Mutation_As_Branch_Operation_Without_Sync_Command()
     {
-        var missingMethods = typeof(OrderAppService)
+        var mutations = typeof(OrderAppService)
             .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
             .Where(method => !method.Name.StartsWith("Get"))
             // Sahiplik devri bulut yönetim işlemidir; BranchBox satış yüzeyinden yayınlanmaz.
             .Where(method => method.Name != nameof(OrderAppService.TransferOwnershipAsync))
-            .Where(method => method.GetCustomAttribute<SyncCommandAttribute>() == null)
-            .Select(method => method.Name)
             .ToArray();
 
-        missingMethods.ShouldBeEmpty(
-            "Yeni offline sipariş mutasyonları sürümlü SyncCommand sözleşmesini açıkça bildirmelidir.");
+        mutations.Where(method => method.GetCustomAttribute<BranchOperationAttribute>() == null)
+            .Select(method => method.Name)
+            .ShouldBeEmpty("Yeni offline sipariş mutasyonları şube işlemi işaretini açıkça bildirmelidir.");
     }
 
     [Theory]
@@ -54,8 +54,7 @@ public class OrderAppService_Authorization_Tests
     [InlineData(nameof(OrderAppService.CloseAsync), OrderPermissions.Orders.Close)]
     [InlineData(nameof(OrderAppService.CancelAsync), OrderPermissions.Orders.Cancel)]
     [InlineData(nameof(OrderAppService.TransferOwnershipAsync), OrderPermissions.Orders.TransferOwnership)]
-    // bkz. REST-264 - GetOpenOrderCountAsync'in önceden [Authorize] YOKTU (OrderController'ın
-    // open-count endpoint'i de korumasızdı); OrderOpenOrderCountProvider'a delege edilirken eklendi.
+    // GetOpenOrderCountAsync de korunur; yoksa OrderController'ın open-count ucu izinsiz kalırdı.
     [InlineData(nameof(OrderAppService.GetOpenOrderCountAsync), OrderPermissions.Orders.View)]
     public void OrderAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)
     {
@@ -73,37 +72,29 @@ public class OrderAppService_Authorization_Tests
     }
 }
 
-/// <summary>bkz. REST-215 sonrası refactor - REST-219→229 arasında IOrderAppService'e biriken raporlama uç noktaları OrderReportAppService'e taşındı; bu sınıf o taşınan metotların [Authorize] denetimini üstlenir.</summary>
+/// <summary>OrderReportAppService'teki raporlama metotlarının [Authorize] denetimi.</summary>
 public class OrderReportAppService_Authorization_Tests
 {
     [Theory]
-    // bkz. REST-185
     [InlineData(nameof(OrderReportAppService.GetDiscountMarginReportAsync), OrderPermissions.Orders.ViewDiscountMarginReport)]
-    // bkz. REST-221
     [InlineData(nameof(OrderReportAppService.GetOrderReportListAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetReportDetailAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetOpenOrdersAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.ExportOrderReportAsync), OrderPermissions.Orders.ViewOrderReport)]
-    // bkz. REST-219/222/224/229 + REST-263 - bu 4 metodun ["cross-module ham veri kaynağı"]
-    // [Authorize] EKSİĞİ canlıda doğrulanan gerçek bir yetkilendirme açığıydı (OrderReportController
-    // üzerinden HTTP'den hiçbir izin kontrolü olmadan erişilebiliyordu) - bu regresyon testi olmasaydı sessizce tekrar açılabilirdi.
+    // Bu 4 metot cross-module ham veri kaynağıdır; [Authorize] eksik olursa OrderReportController
+    // üzerinden HTTP'den izin kontrolü olmadan erişilir.
     [InlineData(nameof(OrderReportAppService.GetBusinessDaySalesSummaryAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetBusinessDayLineSalesAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetHourlyDensityFactsAsync), OrderPermissions.Orders.ViewOrderReport)]
     [InlineData(nameof(OrderReportAppService.GetKitchenPerformanceFactsAsync), OrderPermissions.Orders.ViewOrderReport)]
-    // bkz. REST-228
     [InlineData(nameof(OrderReportAppService.GetCampaignUsageReportAsync), OrderPermissions.Orders.ViewCampaignUsageReport)]
     [InlineData(nameof(OrderReportAppService.ExportCampaignUsageReportAsync), OrderPermissions.Orders.ViewCampaignUsageReport)]
-    // bkz. REST-225
     [InlineData(nameof(OrderReportAppService.GetVoidCompWasteReportAsync), OrderPermissions.Orders.ViewVoidCompWasteReport)]
     [InlineData(nameof(OrderReportAppService.ExportVoidCompWasteReportAsync), OrderPermissions.Orders.ViewVoidCompWasteReport)]
-    // bkz. REST-226
     [InlineData(nameof(OrderReportAppService.GetTableTurnoverReportAsync), OrderPermissions.Orders.ViewTableTurnoverReport)]
     [InlineData(nameof(OrderReportAppService.ExportTableTurnoverReportAsync), OrderPermissions.Orders.ViewTableTurnoverReport)]
-    // bkz. REST-227
     [InlineData(nameof(OrderReportAppService.GetTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
     [InlineData(nameof(OrderReportAppService.ExportTipReportAsync), OrderPermissions.Orders.ViewTipReport)]
-    // bkz. REST-223
     [InlineData(nameof(OrderReportAppService.GetStaffPerformanceReportAsync), OrderPermissions.Orders.ViewStaffPerformanceReport)]
     [InlineData(nameof(OrderReportAppService.ExportStaffPerformanceReportAsync), OrderPermissions.Orders.ViewStaffPerformanceReport)]
     public void OrderReportAppService_Method_Should_Require_Authorization(string methodName, string expectedPolicy)

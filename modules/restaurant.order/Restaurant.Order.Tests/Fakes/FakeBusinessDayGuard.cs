@@ -8,8 +8,8 @@ using Volo.Abp;
 namespace Restaurant.Order.Tests.Fakes
 {
     /// <summary>
-    /// bkz. REST-215 - OrderManager artık her satış-etkili adımda IBusinessDayGuard.EnsureDayOpenAsync
-    /// çağırıyor. Bu paketteki testler iş günü açma/kapama akışını (bkz.
+    /// OrderManager her satış-etkili adımda IBusinessDayGuard.EnsureDayOpenAsync
+    /// çağırır. Bu paketteki testler iş günü açma/kapama akışını (bkz.
     /// Restaurant.Shared.Tests.DomainServices.BusinessDayManager_Tests) doğrulamıyor - sadece
     /// sipariş davranışını doğruluyor - bu yüzden varsayılan olarak TÜM şubeleri açık kabul eden bu
     /// hafif test double'ı kullanılır (FakeOrderAppService/FakeStockVisibilityGuard ile AYNI desen).

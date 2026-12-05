@@ -1,8 +1,8 @@
 namespace Restaurant.Devices.Enums
 {
     /// <summary>
-    /// bkz. REST-321 - şubenin yazma otoritesini değiştiren operasyonlar. Denetim izi bu kümeyi
-    /// kaydeder; <b>reddedilen denemeler de</b> (kabul kriteri 8).
+    /// Şubenin yazma otoritesini değiştiren operasyonlar. Denetim izi bu kümeyi
+    /// kaydeder; <b>reddedilen denemeler de</b>.
     ///
     /// <para>
     /// Kutunun normal yaşam döngüsü (enrollment, bootstrap, heartbeat) BİLİNÇLİ olarak burada

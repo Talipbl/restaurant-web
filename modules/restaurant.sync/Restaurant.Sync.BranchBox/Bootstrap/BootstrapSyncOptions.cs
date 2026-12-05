@@ -3,7 +3,7 @@ using System;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 Faz 6 - kutunun başlangıç aktarımı döngüsünün ayarları.
+/// Kutunun başlangıç aktarımı döngüsünün ayarları.
 ///
 /// <para>
 /// Katalog ve kimlik kanallarından ayrı bir bölüm: bu döngü <b>bir kez</b> çalışır ve biter.
@@ -50,7 +50,7 @@ public class BootstrapSyncOptions
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Kimlik kanalının bitmesi için azami tur. Kimlik pakete girmez (karar b); aktarımın
+    /// Kimlik kanalının bitmesi için azami tur. Kimlik pakete girmez; aktarımın
     /// "tamam" sayılması kimlik snapshot'ının SONUNA gelmesine bağlı ve her tur sayfa sınırı
     /// kadar ilerler. Sonsuz döngüye karşı üst sınır.
     /// </summary>
@@ -61,6 +61,19 @@ public class BootstrapSyncOptions
     /// sınırına ulaşırsa orkestratör kalan sayfalar için yeni tur açar.
     /// </summary>
     public int MaxCatalogRounds { get; set; } = 50;
+
+    /// <summary>
+    /// Bir partideki kök kayıt sayısı (<c>BranchBox:Bootstrap:PartitionSize</c>). Metin olarak
+    /// bağlanır, sayıya <see cref="BootstrapPartitionSize.Resolve"/> çevirir: sayı tipli bir alana
+    /// "abc" yazılınca bağlayıcı istisna atar ve aktarım hiç başlamazdı. Tanımsızsa varsayılan kullanılır.
+    /// </summary>
+    public string? PartitionSize { get; set; }
+
+    /// <summary>
+    /// Paket bölümlerinin indirildiği dizin (<see cref="BootstrapSectionStaging"/>). Kutu host'u
+    /// <c>BranchBoxPaths.BootstrapStagingDirectory</c> ile doldurur; kurulumda <c>data/bootstrap</c>.
+    /// </summary>
+    public string? StagingDirectory { get; set; }
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(CloudBaseUrl);
 }

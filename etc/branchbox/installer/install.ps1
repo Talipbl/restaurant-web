@@ -1,6 +1,7 @@
 ﻿#Requires -Version 5.1
-# Kutu kurulumu (Aşama 2). INSTALL.cmd çift tıkla bu betiği çalıştırır; parametre almaz. Tek bilgi
-# kaynağı paket klasöründeki branch-settings.json'dır (branch-settings.template.json'dan doldurulur).
+# Kutu kurulumu (Aşama 2). INSTALL.cmd çift tıkla bu betiği çalıştırır; parametre almaz. Kutunun
+# kimliği paket klasöründeki kurulum dosyasından (bulut host ekranından indirilen branchbox-install.json)
+# gelir. branch-settings.json isteğe bağlıdır: yalnız kurulum klasörü, LAN portu ve SQL bağlantısı için.
 # Windows PowerShell 5.1 ile çalışır: dosya UTF-8 BOM'lu kalmalıdır.
 
 $ErrorActionPreference = "Stop"
@@ -9,10 +10,14 @@ $paketKoku = Split-Path -Parent $PSScriptRoot
 
 $toplam = 6
 $subeAyarYolu = Join-Path $paketKoku "branch-settings.json"
-$tokenYolu = Join-Path $paketKoku "enrollment-token.txt"
 $servisAdi = "Restaurant BranchBox"
 $agentServisAdi = "Restaurant BranchBox UpdateAgent"
 $guvenlikDuvariKurali = "RestaurantBranchBox-Https"
+
+# Kopyalanan dosyalardaki "başka bilgisayardan geldi" işareti, yönetici penceresi açılmadan kaldırılır;
+# yoksa yeniden açılan INSTALL.cmd ve exe'ler engellenebilir. Makinenin çalıştırma ilkesi DEĞİŞMEZ:
+# izin yalnız bu süreç için (INSTALL.cmd -> Bypass).
+Get-ChildItem -LiteralPath $paketKoku -Recurse -File | Unblock-File
 
 # Yönetici değilse INSTALL.cmd yönetici olarak yeniden açılır; kurulum o pencerede sürer.
 if (-not (Test-KurulumYonetici)) {
@@ -33,10 +38,6 @@ if (-not (Test-KurulumYonetici)) {
 Set-KurulumLog -Yol (Join-Path $paketKoku ("install-{0}.log" -f (Get-Date -Format "yyyyMMdd-HHmmss")))
 Write-KurulumSatiri "Restaurant BranchBox kurulumu - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - $env:COMPUTERNAME"
 Write-KurulumSatiri "Paket: $paketKoku"
-
-# Kopyalanan dosyalardaki "başka bilgisayardan geldi" işareti kaldırılır; yoksa betik ve exe'ler
-# engellenebilir. Makinenin çalıştırma ilkesi DEĞİŞMEZ: izin yalnız bu süreç için (INSTALL.cmd -> Bypass).
-Get-ChildItem -LiteralPath $paketKoku -Recurse -File | Unblock-File
 
 function Stop-Kurulum {
     param([string]$Neden, [string[]]$Yapilacaklar, [switch]$SistemDegismedi)
@@ -68,41 +69,61 @@ $subeAyari = $null
 $kurulumKlasoru = $null
 $lanPortu = 0
 $baglantiDizesi = $null
-if (-not (Test-Path -LiteralPath $subeAyarYolu -PathType Leaf)) {
-    Stop-Kurulum -Neden "Şube ayar dosyası yok: branch-settings.json" -SistemDegismedi -Yapilacaklar @(
-        "1. Bu klasördeki branch-settings.template.json dosyasını branch-settings.json adıyla kopyalayın.",
-        "2. branch-settings.json içindeki <...> alanlarını doldurun: kiracı, şube ve kutu kimliği (bulut host",
-        "   ekranı > Şube kutuları), bulut adresi. Ters bölü iki kez yazılır: C:\\ProgramData\\...",
-        "3. INSTALL.cmd'yi yeniden çalıştırın.")
-}
+$kurulumDosyasiYolu = $null
+$kurulumDosyasi = $null
+$kurulumTokeni = $null
 
-$ham = Get-Content -LiteralPath $subeAyarYolu -Raw -Encoding UTF8
-try {
-    $subeAyari = $ham | ConvertFrom-Json
-} catch {
-    # İstisna metni GÖSTERİLMEZ: Windows PowerShell 5.1 bu hatada JSON'un tamamını (bağlantı dizesi
-    # ve parolası dahil) mesaja koyar.
-    $subeAyari = $null
-    Add-OnKontrolHatasi "branch-settings.json geçerli JSON değil. Sık sebep: yolda tek ters bölü (C:\\ProgramData yazılmalı), eksik virgül ya da tırnak."
-}
-
-if ($subeAyari) {
-    $ayarHatalari = Get-SubeAyarHatalari -Ham $ham -Ayar $subeAyari
-    if ($ayarHatalari.Count -eq 0) {
-        $kurulumKlasoru = [string]$subeAyari.Installation.InstallRoot
-        $lanPortu = [int]$subeAyari.Installation.LanPort
-        $baglantiDizesi = [string]$subeAyari.ConnectionStrings.Default
-        Write-KurulumTamam ("Şube ayarı: kiracı {0}, şube {1}, kutu {2}" -f $subeAyari.BranchBox.TenantId,
-            $subeAyari.BranchBox.OrganizationUnitId, $subeAyari.BranchBox.BoxId)
-        Write-KurulumBilgi "Kurulum klasörü $kurulumKlasoru, LAN portu $lanPortu"
+$bulunan = Find-KurulumDosyasi -Klasor $paketKoku
+if ($bulunan.Hata) {
+    Add-OnKontrolHatasi $bulunan.Hata
+} elseif ($bulunan.Yol) {
+    $okunan = Read-KurulumDosyasi -Yol $bulunan.Yol
+    if ($okunan.Hatalar.Count -eq 0) {
+        $kurulumDosyasiYolu = $bulunan.Yol
+        $kurulumDosyasi = $okunan.Dosya
+        Write-KurulumDosyasiOzeti -Dosya $kurulumDosyasi
+        if (-not [string]::IsNullOrWhiteSpace([string]$kurulumDosyasi.enrollmentToken)) {
+            $kurulumTokeni = [string]$kurulumDosyasi.enrollmentToken
+        }
     } else {
-        foreach ($hata in $ayarHatalari) { Add-OnKontrolHatasi "branch-settings.json: $hata" }
+        foreach ($hata in $okunan.Hatalar) { Add-OnKontrolHatasi $hata }
     }
 }
 
-$tokenVar = Test-Path -LiteralPath $tokenYolu -PathType Leaf
-if ($tokenVar -and [string]::IsNullOrWhiteSpace((Get-Content -LiteralPath $tokenYolu -Raw))) {
-    Add-OnKontrolHatasi "enrollment-token.txt boş. Token'ı bulutta yeniden üretip dosyaya yapıştırın ya da dosyayı silin."
+# Şube ayar dosyası isteğe bağlıdır; yoksa şablonun varsayılanları kullanılır.
+$ham = ""
+if (Test-Path -LiteralPath $subeAyarYolu -PathType Leaf) {
+    $ham = Get-Content -LiteralPath $subeAyarYolu -Raw -Encoding UTF8
+    try {
+        $subeAyari = $ham | ConvertFrom-Json
+    } catch {
+        # İstisna metni GÖSTERİLMEZ: Windows PowerShell 5.1 bu hatada JSON'un tamamını (bağlantı dizesi
+        # ve parolası dahil) mesaja koyar.
+        $subeAyari = $null
+        Add-OnKontrolHatasi "branch-settings.json geçerli JSON değil. Sık sebep: yolda tek ters bölü (C:\\ProgramData yazılmalı), eksik virgül ya da tırnak."
+    }
+} else {
+    $subeAyari = Get-SubeAyarVarsayilanlari
+    Write-KurulumBilgi "branch-settings.json yok; varsayılan kurulum klasörü, LAN portu ve SQL bağlantısı kullanılır."
+}
+
+if ($subeAyari -and -not $bulunan.Hata -and ($null -eq $bulunan.Yol -or $kurulumDosyasi)) {
+    $kimlik = Resolve-KurulumKimligi -KurulumDosyasi $kurulumDosyasi -SubeAyari $subeAyari
+    foreach ($hata in $kimlik.Hatalar) { Add-OnKontrolHatasi $hata }
+    if ($kimlik.Hatalar.Count -eq 0) {
+        Set-SubeAyariKimligi -SubeAyari $subeAyari -Kimlik $kimlik.Kimlik
+        $ayarHatalari = Get-SubeAyarHatalari -Ham $ham -Ayar $subeAyari
+        if ($ayarHatalari.Count -eq 0) {
+            $kurulumKlasoru = [string]$subeAyari.Installation.InstallRoot
+            $lanPortu = [int]$subeAyari.Installation.LanPort
+            $baglantiDizesi = [string]$subeAyari.ConnectionStrings.Default
+            Write-KurulumTamam ("Kutu kimliği: kiracı {0}, şube {1}, kutu {2}" -f $subeAyari.BranchBox.TenantId,
+                $subeAyari.BranchBox.OrganizationUnitId, $subeAyari.BranchBox.BoxId)
+            Write-KurulumBilgi "Kurulum klasörü $kurulumKlasoru, LAN portu $lanPortu"
+        } else {
+            foreach ($hata in $ayarHatalari) { Add-OnKontrolHatasi "Kutu ayarı: $hata" }
+        }
+    }
 }
 
 $butunlukHatalari = Get-PaketButunlukHatalari -Kok $paketKoku -ListeYolu (Join-Path $paketKoku "package-contents.sha256")
@@ -225,7 +246,14 @@ $kimlikYolu = Join-Path $kurulumKlasoru "identity\branchbox-identity.json"
 $kuruluTokenYolu = Join-Path $kurulumKlasoru "identity\enrollment-token.txt"
 $kimlikOnceVar = Test-Path -LiteralPath $kimlikYolu
 $kuruluTokenOnceVar = Test-Path -LiteralPath $kuruluTokenYolu
-$tokenKopyalanacak = $tokenVar -and -not $kimlikOnceVar -and -not $kuruluTokenOnceVar
+$tokenKopyalanacak = $kurulumTokeni -and -not $kimlikOnceVar -and -not $kuruluTokenOnceVar
+
+# Token motora geçici bir dosyayla verilir; dosya kurulumu yapanın TEMP'indedir ve sonunda silinir.
+$geciciToken = $null
+if ($tokenKopyalanacak) {
+    $geciciToken = Join-Path $env:TEMP ("branchbox-token-" + [Guid]::NewGuid().ToString("N") + ".txt")
+    [System.IO.File]::WriteAllText($geciciToken, $kurulumTokeni, (New-Object System.Text.UTF8Encoding($false)))
+}
 
 try {
     # -----------------------------------------------------------------------------------------
@@ -242,7 +270,7 @@ try {
         "-SigningKeyPath", $imzaAnahtari,
         "-HealthUrl", "https://127.0.0.1:$lanPortu/health"
     )
-    if ($tokenVar) { $motorArgumanlari += @("-EnrollmentTokenPath", $tokenYolu) }
+    if ($geciciToken) { $motorArgumanlari += @("-EnrollmentTokenPath", $geciciToken) }
 
     $motorCikisKodu = Invoke-KurulumAltBetigi -Betik (Join-Path $PSScriptRoot "install-service.ps1") -Argumanlar $motorArgumanlari
 
@@ -271,26 +299,28 @@ try {
     Write-KurulumTamam "Kurulum adımı tamamlandı"
 
     # -----------------------------------------------------------------------------------------
-    # [4/6] Token: tek kullanımlık bir sır. Kutuya kopyalandıysa kaynak dosya silinir.
+    # [4/6] Token: tek kullanımlık bir sır. Kutuya konduysa kurulum dosyasından silinir; kimlik
+    # değerleri yeniden kurulum için dosyada kalır.
     # -----------------------------------------------------------------------------------------
     Write-KurulumAdimi -No 4 -Toplam $toplam -Baslik "Enrollment token'ı"
-    if (-not $tokenVar) {
-        Write-KurulumBilgi "Bu klasörde token yok."
+    if (-not $kurulumTokeni) {
+        Write-KurulumBilgi "Kurulum dosyasında token yok."
     } elseif ($tokenKopyalanacak) {
         if ((Test-Path -LiteralPath $kuruluTokenYolu) -or (Test-Path -LiteralPath $kimlikYolu)) {
-            Remove-Item -LiteralPath $tokenYolu -Force
-            Write-KurulumTamam "Token kutuya kopyalandı; bu klasördeki kopyası silindi."
+            Remove-KurulumDosyasiTokeni -Yol $kurulumDosyasiYolu
+            Write-KurulumTamam "Token kutuya konuldu; kurulum dosyasındaki kopyası silindi."
         } else {
-            Write-KurulumUyari "Token kutuda görünmüyor; bu klasördeki kopyası silinmedi."
+            Write-KurulumUyari "Token kutuda görünmüyor; kurulum dosyasındaki kopyası silinmedi."
         }
     } elseif ($kimlikOnceVar) {
-        Write-KurulumUyari "Kutunun bulut kimliği zaten var; token kullanılmadı ve silinmedi. Gerekmiyorsa dosyayı silin."
+        Write-KurulumBilgi "Kutunun bulut kimliği zaten var; kurulum dosyasındaki token kullanılmadı."
     } else {
-        Write-KurulumUyari "Kutuda daha önce kopyalanmış bir token bekliyor; yenisi kullanılmadı ve silinmedi."
+        Write-KurulumUyari "Kutuda daha önce konmuş bir token bekliyor; kurulum dosyasındaki token kullanılmadı."
     }
 }
 finally {
     if (Test-Path -LiteralPath $geciciAyar) { Remove-Item -LiteralPath $geciciAyar -Force }
+    if ($geciciToken -and (Test-Path -LiteralPath $geciciToken)) { Remove-Item -LiteralPath $geciciToken -Force }
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -351,22 +381,10 @@ if ($dogrulamaHatasi -gt 0) {
 # [6/6] Sonraki adım: kutunun bulut kimliği durumuna göre.
 # ---------------------------------------------------------------------------------------------
 Write-KurulumAdimi -No 6 -Toplam $toplam -Baslik "Sonraki adım"
-$kimlikSimdiVar = Test-Path -LiteralPath $kimlikYolu
-$kuruluTokenSimdiVar = Test-Path -LiteralPath $kuruluTokenYolu
-if ($kimlikOnceVar) {
-    Write-KurulumSatiri "  Kutu buluta zaten kayıtlı. Bulut host ekranında (Şube kutuları) durumunu kontrol edin."
-} elseif ($kimlikSimdiVar -or $kuruluTokenSimdiVar) {
-    Write-KurulumSatiri "  Kutu birkaç dakika içinde buluta kaydolur: bulut host ekranında (Şube kutuları) bu kutu"
-    Write-KurulumSatiri "  'Enrolled' görünmeli. Token kullanılınca kutudaki kopyası da silinir."
-} else {
-    Write-KurulumSatiri "  Kutunun bulut kimliği yok; buluta kaydolması için:"
-    Write-KurulumSatiri "  1. Bulut host ekranında (Şube kutuları > bu kutu) enrollment token üretin (24 saat geçerli)."
-    Write-KurulumSatiri "  2. Token'ı bu klasöre enrollment-token.txt adıyla kaydedin."
-    Write-KurulumSatiri "  3. INSTALL.cmd'yi yeniden çalıştırın (kurulum ve veriler korunur)."
+$kayitBekliyor = (Test-Path -LiteralPath $kimlikYolu) -or (Test-Path -LiteralPath $kuruluTokenYolu)
+foreach ($satir in (Get-KurulumSonMesaji -KimlikOnceVar $kimlikOnceVar -KayitBekliyor $kayitBekliyor)) {
+    Write-KurulumSatiri "  $satir"
 }
-Write-KurulumSatiri ""
-Write-KurulumSatiri "  Terminallerden: https://$($env:COMPUTERNAME.ToLowerInvariant()):$lanPortu/app"
-Write-KurulumSatiri "  Gerçek LAN sertifikası gelene kadar kutu geçici sertifika kullanır; tarayıcılar bu sürede uyarı gösterir."
 Write-KurulumSatiri ""
 Write-KurulumSatiri "KURULUM TAMAMLANDI." -Renk Green
 Write-KurulumSatiri "Log: $script:KurulumLogYolu"

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Restaurant.Order.Etos;
 
-/// <summary>REST-327 tüketim planını siparişle aynı UoW içinde dondurmak için yayımlanır.</summary>
+/// <summary>Tüketim planını siparişle aynı UoW içinde dondurmak için yayımlanır.</summary>
 public class OrderLineAddedEto
 {
     public Guid OrderId { get; set; }

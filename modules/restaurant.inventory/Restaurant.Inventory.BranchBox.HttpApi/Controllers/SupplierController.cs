@@ -14,7 +14,7 @@ namespace Restaurant.Inventory.Controllers
     /// <summary>
     /// Tedarikçi tanımlarının OKUNMASI — kutuya aktarılan geçmişin yerel ekranlarda görüntülenmesi
     /// için. Yazma fiilleri <c>SupplierAdminController</c>'dadır ve yalnız bulut
-    /// host'unda yayınlanır (bkz. REST-325).
+    /// host'unda yayınlanır.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]
     [RemoteService(Name = InventoryRemoteServiceConsts.RemoteServiceName)]

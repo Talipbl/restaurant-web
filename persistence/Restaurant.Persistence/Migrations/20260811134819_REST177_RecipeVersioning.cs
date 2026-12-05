@@ -25,7 +25,7 @@ namespace Restaurant.Persistence.Migrations
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified));
 
-            // bkz. REST-177 - mevcut reçeteler için "canlı içerik ne zamandan beri geçerli" damgası,
+            // Mevcut reçeteler için "canlı içerik ne zamandan beri geçerli" damgası,
             // reçetenin oluşturulma anıdır (henüz hiç kapanmış bir versiyonları yok).
             migrationBuilder.Sql("UPDATE [Recipe_Recipes] SET [CurrentVersionValidFrom] = [CreationTime]");
 

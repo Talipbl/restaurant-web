@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Restaurant.Shared.Organizations;
 using Restaurant.Sync.Bootstrap.Payloads;
+using Restaurant.Sync.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,23 +16,19 @@ using Volo.Abp.DependencyInjection;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - bölüm içeriğini kutuya uygulayan GENEL importer. Bölüme özel bir importer
-/// yoksa motor bunu kullanır; özel importer yalnız özel yazım gerektiren bölümler içindir
-/// (ör. int identity kimlikleri — K2).
+/// Bölüm içeriğini kutuya uygulayan importer: başlangıç paketinin partileri ve tanım kanalının bölümleri
+/// aynı doğrulama ve yazım döngüsünden geçer.
 ///
 /// <para>
-/// <b>Kapsam kayıt defteri burada İZİN LİSTESİDİR.</b> Genel bir importer "gelen her tipi yaz"
-/// derse, bulut yanlışlıkla <c>BranchBox</c> (kimlik hash'i) ya da başka bölümün tipini gönderse
-/// onu da yazardı. Paketteki her tip: sınıflandırılmış, <c>Excluded</c> olmayan ve
-/// <b>bu bölüme ait</b> olmak zorunda — değilse bölüm hiç uygulanmaz.
+/// <b>Kapsam kayıt defteri İZİN LİSTESİDİR:</b> paketteki her tip sınıflandırılmış, <c>Excluded</c>
+/// olmayan ve <b>bu bölüme ait</b> olmak zorundadır, değilse bölüm uygulanmaz. Yoksa bulut yanlışlıkla
+/// <c>BranchBox</c> (kimlik hash'i) gönderse onu da yazardı.
 /// </para>
 ///
 /// <para>
-/// <b>Kapsam ikinci kez doğrulanır.</b> Paket şubeye daraltılmış üretiliyor, ama içerik tel
-/// üzerinden geldiği için burada bir daha bakılıyor: satırda <c>TenantId</c> ya da
-/// <c>OrganizationUnitId</c> sütunu varsa kutunun kapsamıyla eşleşmek zorunda. Sütuna bakılıyor,
-/// arayüze değil — <c>OrderSequence</c> gibi <c>IMultiOrganizationUnit</c> uygulamayan ama şube
-/// taşıyan tipler de böylece kapsanıyor.
+/// <b>Kapsam ikinci kez doğrulanır:</b> satırda <c>TenantId</c> ya da <c>OrganizationUnitId</c>
+/// sütunu varsa kutunun kapsamıyla eşleşmelidir. Arayüze değil sütuna bakılır ki
+/// <c>OrderSequence</c> gibi şube taşıyan ama <c>IMultiOrganizationUnit</c> olmayan tipler de kapsansın.
 /// </para>
 /// </summary>
 public class RowSectionImporter : ITransientDependency
@@ -50,11 +47,39 @@ public class RowSectionImporter : ITransientDependency
         _dataFilter = dataFilter;
     }
 
+    /// <summary>
+    /// Bölümün bütün içeriğini tek seferde ve katı uygular: kutunun tanımadığı bir tip varsa bölüm reddedilir.
+    /// Üretimde çağıranı yoktur, yalnız <c>BootstrapOrdersSection_Tests</c> kullanır; başlangıç paketi
+    /// <see cref="ImportPartitionAsync"/> ile partili uygulanır.
+    /// </summary>
     public async Task<long> ImportAsync(
         string sectionName,
         BootstrapImportContext context,
         byte[] content,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        RowImportMode mode = RowImportMode.Upsert) =>
+        (await ImportCoreAsync(sectionName, context, content, tolerant: false, cancellationToken, mode))
+        .Applied;
+
+    /// <summary>
+    /// Sürekli tanım kanalı için toleranslı uygulama: kutunun CLR tipini hiç tanımadığı (daha yeni
+    /// buluttan gelen) kayıt türü atlanır ve sayılır. Tanınan ama izin dışı bir tip yine reddedilir.
+    /// </summary>
+    public Task<RowImportResult> ImportTolerantAsync(
+        string sectionName,
+        BootstrapImportContext context,
+        byte[] content,
+        CancellationToken cancellationToken = default,
+        RowImportMode mode = RowImportMode.Upsert) =>
+        ImportCoreAsync(sectionName, context, content, tolerant: true, cancellationToken, mode);
+
+    private async Task<RowImportResult> ImportCoreAsync(
+        string sectionName,
+        BootstrapImportContext context,
+        byte[] content,
+        bool tolerant,
+        CancellationToken cancellationToken,
+        RowImportMode mode)
     {
         var section = JsonSerializer.Deserialize<BootstrapSectionContent>(content, BootstrapJson.Options)
             ?? throw new BusinessException(SyncErrorCodes.BootstrapHashMismatch)
@@ -63,13 +88,20 @@ public class RowSectionImporter : ITransientDependency
         // Önce bütün tipler doğrulanıyor, SONRA yazılıyor: izin dışı bir tip ancak üçüncü
         // kümede fark edilseydi, ilk ikisi çoktan izlemeye alınmış olurdu.
         var targets = new List<(Type Type, List<BootstrapRow> Rows)>();
+        var skipped = 0L;
 
         foreach (var (typeName, rows) in section.Entities)
         {
+            if (tolerant && BootstrapDbContextResolver.ResolveType(typeName) == null)
+            {
+                skipped += rows.Count;
+                continue;
+            }
+
             targets.Add((ResolveAllowedType(sectionName, typeName), rows));
         }
 
-        // bkz. REST-320 - tipler paketteki sırayla DEĞİL, yabancı anahtar bağımlılığına göre
+        // Tipler paketteki sırayla DEĞİL, yabancı anahtar bağımlılığına göre
         // yazılır. Her tip kendi SaveChanges'inde yazıldığı için (IDENTITY_INSERT bir oturumda
         // tek tabloda açık kalabiliyor) EF'in kendi komut sıralaması devreye giremiyor: kapsam
         // tanımında Department listenin sonundaydı ve ona FK veren ProductVariant önce yazılıp
@@ -77,7 +109,85 @@ public class RowSectionImporter : ITransientDependency
         // yabancı anahtarları varsayılan olarak zorlamıyor.
         targets = await SortByDependencyAsync(targets);
 
+        var (applied, unknownEnumRecords) = await WriteAsync(targets, context, tolerant, mode, cancellationToken);
+
+        return new RowImportResult(applied, skipped, unknownEnumRecords);
+    }
+
+    /// <summary>
+    /// Başlangıç paketinin bir partisini yazar: kök gruplar ve bağlı satırları. Dönen değer yazılan kayıt
+    /// sayısıdır (kökler + bağlı satırlar; owned çocuklar sayılmaz).
+    ///
+    /// <para>
+    /// <b>Önce bütün parti doğrulanır, sonra yazılır.</b> Her tipin izin listesinde ve bu bölümde olması,
+    /// her satırın (owned çocuklarıyla) kiracı/şube kapsamı ve her bağlı satırın bağ alanının kökün
+    /// anahtarına eşitliği yazımdan önce denetlenir. Satır satır denetim, aynı partide daha önce
+    /// kaydedilmiş tipleri ancak transaction geri alınınca kaybettirirdi; ön doğrulama sonucu
+    /// transaction'dan bağımsız kılar. Bağ denetimi ödeme gibi şube alanı olmayan kaydı, şube denetiminden
+    /// geçmiş köküne bağlar: başka köke bağlı satır kapsam ihlalidir.
+    /// </para>
+    /// </summary>
+    public async Task<long> ImportPartitionAsync(
+        string sectionName,
+        BootstrapImportContext context,
+        IReadOnlyList<BootstrapRootGroup> groups,
+        CancellationToken cancellationToken = default)
+    {
+        var rowsByType = new Dictionary<Type, List<BootstrapRow>>();
+        var typeOrder = new List<Type>();
+
+        void Add(Type type, BootstrapRow row)
+        {
+            if (!rowsByType.TryGetValue(type, out var rows))
+            {
+                rows = new List<BootstrapRow>();
+                rowsByType[type] = rows;
+                typeOrder.Add(type);
+            }
+
+            rows.Add(row);
+        }
+
+        foreach (var group in groups)
+        {
+            var rootType = ResolveAllowedType(sectionName, group.Type);
+            var rootEntityType = await FindEntityTypeAsync(rootType);
+
+            EnsureInScopeRecursive(rootEntityType, group.Row, context);
+            Add(rootType, group.Row);
+
+            foreach (var attached in group.Attached)
+            {
+                var attachedType = ResolveAllowedType(sectionName, attached.Type);
+                var attachedEntityType = await FindEntityTypeAsync(attachedType);
+                var (rootKey, linkProperty) = ResolveLink(rootEntityType, attachedEntityType, attached.LinkProperty, group.Row);
+
+                foreach (var row in attached.Rows)
+                {
+                    EnsureInScopeRecursive(attachedEntityType, row, context);
+                    EnsureLinkedToRoot(attachedEntityType, linkProperty, row, rootKey);
+                    Add(attachedType, row);
+                }
+            }
+        }
+
+        var targets = await SortByDependencyAsync(typeOrder.Select(t => (t, rowsByType[t])).ToList());
+
+        var (applied, _) = await WriteAsync(targets, context, tolerant: false, RowImportMode.Upsert, cancellationToken);
+
+        return applied;
+    }
+
+    /// <summary>Doğrulanmış ve sıralanmış satırları yazar; başlangıç paketinin ve tanım kanalının ortak yazım döngüsü.</summary>
+    private async Task<(long Applied, long UnknownEnumRecords)> WriteAsync(
+        List<(Type Type, List<BootstrapRow> Rows)> targets,
+        BootstrapImportContext context,
+        bool tolerant,
+        RowImportMode mode,
+        CancellationToken cancellationToken)
+    {
         var applied = 0L;
+        var unknownEnumRecords = 0L;
 
         // Soft-delete filtresi kapalı: silinmiş bir satır mevcutken Find onu göremez, importer
         // "yok" sanıp ekler ve birincil anahtar çakışır. Şube filtresi kapalı: kapsamı bu sınıf
@@ -100,99 +210,38 @@ public class RowSectionImporter : ITransientDependency
                     {
                         BootstrapRowSerializer.Insert(dbContext, entityType, row);
                     }
-                    else
+                    else if (mode == RowImportMode.Upsert)
                     {
                         BootstrapRowSerializer.Update(dbContext, dbContext.Entry(existing), row);
                     }
 
+                    // Tanımsız enum değeri olduğu gibi yazılır; yalnız sayılır. Başlangıç paketinin büyük
+                    // geçmişinde bu ek okuma yapılmaz.
+                    if (tolerant && UnknownEnumCounter.RowHasUnknownEnum(entityType, row))
+                    {
+                        unknownEnumRecords++;
+                    }
+
+                    // Atlanan satır da sayılır: bölümün kayıt sayısı doğrulaması gelen satırı ölçer.
                     applied++;
                 }
 
-                // Identity anahtarlı tablo varsa (OrderLine, K2) yazım IDENTITY_INSERT açıkken yapılır.
+                // Identity anahtarlı tablo varsa (OrderLine) yazım IDENTITY_INSERT açıkken yapılır.
                 await BootstrapIdentityInsert.SaveAsync(
                     dbContext, entityType, () => dbContext.SaveChangesAsync(cancellationToken), cancellationToken);
             }
         }
 
-        return applied;
+        return (applied, unknownEnumRecords);
     }
 
     /// <summary>
-    /// bkz. REST-320 - bölümdeki tipleri yabancı anahtar bağımlılığına göre sıralar: bir tipin
-    /// FK verdiği tip ondan ÖNCE yazılır. Owned çocukların yabancı anahtarları da köke sayılır
-    /// (ör. <c>OrderLine</c> → <c>ProductVariant</c>).
-    ///
-    /// <para>
-    /// Bölümün dışında kalan tipler bağımlılık sayılmaz: onlar ya daha önceki bir bölümde
-    /// yazılmıştır ya da kutuda zaten vardır. Çözülemeyen bir döngü kalırsa (karşılıklı FK)
-    /// kalan tipler paketteki sırasıyla yazılır — sıralama bir iyileştirmedir, kapı değil.
-    /// </para>
+    /// Bölümdeki tipleri yabancı anahtar bağımlılığına göre sıralar: bir tipin FK verdiği tip ondan
+    /// ÖNCE yazılır (kural ve gerekçe: <see cref="BootstrapTypeOrder"/>).
     /// </summary>
-    public async Task<List<(Type Type, List<BootstrapRow> Rows)>> SortByDependencyAsync(
-        List<(Type Type, List<BootstrapRow> Rows)> targets)
-    {
-        var dependencies = new Dictionary<Type, HashSet<Type>>();
-
-        foreach (var (type, _) in targets)
-        {
-            var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(_serviceProvider, type);
-            dependencies[type] = CollectPrincipals(dbContext.Model.FindEntityType(type)!, type);
-        }
-
-        var remaining = new List<(Type Type, List<BootstrapRow> Rows)>(targets);
-        var ordered = new List<(Type Type, List<BootstrapRow> Rows)>(targets.Count);
-        var written = new HashSet<Type>();
-
-        while (remaining.Count > 0)
-        {
-            var ready = remaining
-                .Where(x => dependencies[x.Type].All(d => written.Contains(d) || !dependencies.ContainsKey(d)))
-                .ToList();
-
-            if (ready.Count == 0)
-            {
-                ordered.AddRange(remaining);
-                break;
-            }
-
-            foreach (var target in ready)
-            {
-                ordered.Add(target);
-                written.Add(target.Type);
-                remaining.Remove(target);
-            }
-        }
-
-        return ordered;
-    }
-
-    /// <summary>Tipin (owned çocukları dâhil) FK verdiği kök tipler; kendine referans sayılmaz.</summary>
-    private static HashSet<Type> CollectPrincipals(IEntityType entityType, Type root)
-    {
-        var principals = new HashSet<Type>();
-
-        Collect(entityType);
-
-        return principals;
-
-        void Collect(IEntityType current)
-        {
-            foreach (var foreignKey in current.GetForeignKeys())
-            {
-                var principal = foreignKey.PrincipalEntityType;
-
-                if (!principal.IsOwned() && principal.ClrType != root)
-                {
-                    principals.Add(principal.ClrType);
-                }
-            }
-
-            foreach (var navigation in current.GetNavigations().Where(n => n.TargetEntityType.IsOwned()))
-            {
-                Collect(navigation.TargetEntityType);
-            }
-        }
-    }
+    public Task<List<(Type Type, List<BootstrapRow> Rows)>> SortByDependencyAsync(
+        List<(Type Type, List<BootstrapRow> Rows)> targets) =>
+        BootstrapTypeOrder.SortAsync(_serviceProvider, targets, x => x.Type);
 
     private Type ResolveAllowedType(string sectionName, string typeName)
     {
@@ -213,6 +262,61 @@ public class RowSectionImporter : ITransientDependency
         return type;
     }
 
+    private async Task<IEntityType> FindEntityTypeAsync(Type type)
+    {
+        var dbContext = await BootstrapDbContextResolver.GetDbContextAsync(_serviceProvider, type);
+
+        return dbContext.Model.FindEntityType(type)!;
+    }
+
+    /// <summary>
+    /// Bağ alanını ve kökün anahtar değerini çözer. Alan bağlı tipte var olmalı ve kökün tek alanlı
+    /// anahtarıyla aynı tipte olmalıdır. Bağlı tipin köke yabancı anahtarı varsa bağ o yabancı anahtar
+    /// olmak zorundadır: başka bir alan seçilerek gerçek kök bağı denetimden kaçırılamaz. Yabancı anahtarı
+    /// olmayan mantıksal bağda (kasa hareketi → kasa oturumu) bildirilen alan kullanılır.
+    /// </summary>
+    private static (object? RootKey, IProperty LinkProperty) ResolveLink(
+        IEntityType rootEntityType,
+        IEntityType attachedEntityType,
+        string linkPropertyName,
+        BootstrapRow rootRow)
+    {
+        var rootKeyProperties = rootEntityType.FindPrimaryKey()!.Properties;
+        var linkProperty = string.IsNullOrEmpty(linkPropertyName) ? null : attachedEntityType.FindProperty(linkPropertyName);
+
+        var foreignKeysToRoot = attachedEntityType.GetForeignKeys()
+            .Where(fk => !fk.IsOwnership && fk.PrincipalEntityType.ClrType == rootEntityType.ClrType)
+            .ToList();
+
+        var isValidLink = rootKeyProperties.Count == 1
+            && linkProperty != null
+            && (Nullable.GetUnderlyingType(linkProperty.ClrType) ?? linkProperty.ClrType) == rootKeyProperties[0].ClrType
+            && (foreignKeysToRoot.Count == 0
+                || foreignKeysToRoot.Any(fk => fk.Properties.Count == 1 && fk.Properties[0] == linkProperty));
+
+        if (!isValidLink || !rootRow.Values.TryGetValue(rootKeyProperties[0].Name, out var rootKeyValue))
+        {
+            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
+                .WithData("EntityType", attachedEntityType.ClrType.FullName!)
+                .WithData("LinkProperty", linkPropertyName ?? string.Empty);
+        }
+
+        return (BootstrapRowSerializer.ReadValue(rootKeyProperties[0], rootKeyValue), linkProperty!);
+    }
+
+    private static void EnsureLinkedToRoot(IEntityType attachedEntityType, IProperty linkProperty, BootstrapRow row, object? rootKey)
+    {
+        var linked = row.Values.TryGetValue(linkProperty.Name, out var value)
+            && Equals(BootstrapRowSerializer.ReadValue(linkProperty, value), rootKey);
+
+        if (!linked)
+        {
+            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
+                .WithData("EntityType", attachedEntityType.ClrType.FullName!)
+                .WithData("LinkProperty", linkProperty.Name);
+        }
+    }
+
     /// <summary>
     /// Kapsam kontrolü owned çocuklara da iner: menü/kampanya/reçetenin şube listesi bulutta bu
     /// şubeye daraltılır, ama içerik tel üzerinden geldiği için kutu bunu bir kez daha doğrular —
@@ -220,56 +324,36 @@ public class RowSectionImporter : ITransientDependency
     /// </summary>
     private static void EnsureInScopeRecursive(IEntityType entityType, BootstrapRow row, BootstrapImportContext context)
     {
-        EnsureInScope(entityType, row, context);
+        var mismatch = BootstrapRowScope.FindMismatch(entityType, row, context.TenantId, context.OrganizationUnitId);
 
-        foreach (var (navigationName, children) in row.Owned)
+        if (mismatch == null)
         {
-            var target = entityType.FindNavigation(navigationName)?.TargetEntityType;
-
-            if (target == null)
-            {
-                continue;
-            }
-
-            foreach (var child in children)
-            {
-                EnsureInScopeRecursive(target, child, context);
-            }
+            return;
         }
+
+        var exception = new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
+            .WithData("EntityType", mismatch.EntityType);
+
+        throw mismatch.Field == "TenantId"
+            ? exception.WithData("ExpectedTenantId", mismatch.Expected).WithData("ActualTenantId", mismatch.Actual)
+            : exception.WithData("ExpectedOrganizationUnitId", mismatch.Expected).WithData("ActualOrganizationUnitId", mismatch.Actual);
     }
+}
 
-    private static void EnsureInScope(IEntityType entityType, BootstrapRow row, BootstrapImportContext context)
-    {
-        if (TryRead<Guid?>(entityType, row, "TenantId", out var tenantId) && tenantId != context.TenantId)
-        {
-            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
-                .WithData("EntityType", entityType.ClrType.Name)
-                .WithData("ExpectedTenantId", context.TenantId)
-                .WithData("ActualTenantId", tenantId);
-        }
+/// <param name="Applied">İşlenen satır sayısı (InsertOnly'de eklenmeyen mevcut satır dâhil).</param>
+/// <param name="SkippedUnknownType">Kutunun tanımadığı kayıt türü olduğu için atlanan satır sayısı.</param>
+/// <param name="UnknownEnumRecords">Tanımsız enum değeri taşıyıp olduğu gibi yazılan satır sayısı.</param>
+public readonly record struct RowImportResult(long Applied, long SkippedUnknownType, long UnknownEnumRecords);
 
-        if (TryRead<Guid>(entityType, row, "OrganizationUnitId", out var organizationUnitId)
-            && organizationUnitId != context.OrganizationUnitId)
-        {
-            throw new BusinessException(SyncErrorCodes.BootstrapPackageScopeMismatch)
-                .WithData("EntityType", entityType.ClrType.Name)
-                .WithData("ExpectedOrganizationUnitId", context.OrganizationUnitId)
-                .WithData("ActualOrganizationUnitId", organizationUnitId);
-        }
-    }
+/// <summary>Bölümdeki bir satır kutuda zaten varsa ne yapılacağı.</summary>
+public enum RowImportMode
+{
+    /// <summary>Gelen satır mevcut kaydın yerine yazılır.</summary>
+    Upsert,
 
-    private static bool TryRead<T>(IEntityType entityType, BootstrapRow row, string propertyName, out T? value)
-    {
-        value = default;
-
-        var property = entityType.FindProperty(propertyName);
-
-        if (property == null || !row.Values.TryGetValue(propertyName, out var element))
-        {
-            return false;
-        }
-
-        value = (T?)BootstrapRowSerializer.ReadValue(property, element);
-        return true;
-    }
+    /// <summary>
+    /// Mevcut kayda dokunulmaz, yalnız eksik olan eklenir. Kopyalandıktan sonra yazarı şube olan
+    /// kayıtlar içindir: gönderilmiş satınalma siparişinin teslim miktarı ve kapanışı.
+    /// </summary>
+    InsertOnly
 }

@@ -21,7 +21,7 @@ namespace Restaurant.Sync
                     displayName: L("Setting:CutoverAuthorizationLifetimeInHours"),
                     isVisibleToClients: false));
 
-            // bkz. REST-326 - sürekli yapılandırma kanalı. Varsayılan KAPALI: davranış
+            // Sürekli yapılandırma kanalı. Varsayılan KAPALI: davranış
             // değiştiren bir geçiş, önce sahada gözlenip sonra açılır. Bayrak kiracı bazında
             // değerlendirilir ve BULUTTA okunur (bkz. SyncSettings.ConfigurationSyncEnabled).
             context.Add(

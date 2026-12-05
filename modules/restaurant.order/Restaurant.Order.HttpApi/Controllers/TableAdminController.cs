@@ -9,7 +9,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Order.Controllers
 {
     /// <summary>
-    /// Masa TANIMLAMA uç noktaları — yalnız bulut host'unda yayınlanır (bkz. REST-325).
+    /// Masa TANIMLAMA uç noktaları — yalnız bulut host'unda yayınlanır.
     /// POS'un okuma yüzeyi <see cref="TableController"/>'dadır ve kutuda da yayınlanır.
     ///
     /// <para>

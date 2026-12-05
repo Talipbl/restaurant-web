@@ -12,13 +12,12 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace Restaurant.Sync.Tests.CatalogSync;
 
 /// <summary>
-/// bkz. REST-296 - katalog senkronunun sunucu ucu. Story'nin kabul kriterlerinden bu dilime
+/// Katalog senkronunun sunucu ucu. Story'nin kabul kriterlerinden bu dilime
 /// düşenler burada doğrulanıyor: kimlik, şube/kiracı daraltması, delta ve silme yayılımı.
 /// </summary>
 public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
@@ -85,16 +84,13 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// bkz. REST-331 - bootstrap bayrağı AÇIKKEN kutu Enrolled'dır ve orkestratör kataloğu Ready'den
+    /// Enrollment'tan sonra kutu Enrolled'dır ve orkestratör kataloğu Ready'den
     /// önce çeker. Katalog ucu Active isteseydi kanal tam ihtiyaç anında reddedilir, bulut
     /// CatalogIncomplete deyip aktarımı geri çevirirdi. Bu test kutuyu Enrolled bırakıp doğrular.
     /// </summary>
     [Fact]
     public async Task Should_Serve_The_Catalog_To_An_Enrolled_Box_Before_Activation()
     {
-        await WithUnitOfWorkAsync(() => GetRequiredService<ISettingManager>()
-            .SetForCurrentTenantAsync(DevicesSettings.RequireBootstrapBeforeActivation, "true"));
-
         var branchId = Guid.NewGuid();
         var (boxId, credential) = await ProvisionBoxAsync(branchId);
         await CreateProductAsync(branchId, "Ayran");
@@ -116,11 +112,11 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
     public async Task Should_Tell_A_Revoked_Box_That_It_Is_Revoked()
     {
         var (boxId, credential) = await ProvisionBoxAsync(Guid.NewGuid());
+        await ActivateBoxForTestAsync(boxId);
 
         await WithUnitOfWorkAsync(async () =>
         {
-            // bkz. REST-321 - provizyon kutuyu doğrudan Active yaptığı için (bootstrap bayrağı
-            // kapalı) normal iptal reddedilir; aktif kutunun yolu acil iptaldir.
+            // Aktif kutunun normal iptali reddedilir; aktif kutunun yolu acil iptaldir.
             await _boxManager.EmergencyRevokeAsync(boxId, "Kutu değiştirildi");
         });
 
@@ -339,6 +335,38 @@ public class CatalogSyncAppService_Tests : SyncIntegrationTestBase
 
         result.Products.Single(p => p.Id == productId).Variants.ShouldAllBe(v => v.DepartmentId == departmentId);
         result.Departments.ShouldContain(d => d.Id == departmentId);
+    }
+
+    /// <summary>
+    /// Kutu satışın stok tüketimini kendisi hesaplar; stoğa
+    /// doğrudan bağlı varyantın hangi stok kaleminden ne kadar düşeceği kutuya inmezse "mutfağa
+    /// gönder" kutuda sunucu hatası verir. Kutunun aldığı biçim (JSON) üzerinden doğrulanır.
+    /// </summary>
+    [Fact]
+    public async Task Direct_stock_link_of_the_variant_should_reach_the_box()
+    {
+        var branchId = Guid.NewGuid();
+        var definitionId = Guid.NewGuid();
+        var (boxId, credential) = await ProvisionBoxAsync(branchId);
+        var productId = await CreateProductAsync(branchId, "Pepsi 330 ml");
+        await WithUnitOfWorkAsync(async () =>
+        {
+            foreach (var variant in await _variantRepository.GetListAsync(v => v.ProductId == productId))
+            {
+                variant.SetStockMode(ProductStockMode.DirectStockLink, definitionId, 1m, "adet");
+                await _variantRepository.UpdateAsync(variant, autoSave: true);
+            }
+        });
+
+        var result = await _sync.GetCatalogAsync(Request(boxId, credential));
+
+        var wire = System.Text.Json.JsonSerializer.SerializeToElement(
+            result.Products.Single(p => p.Id == productId).Variants.Single(),
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        wire.TryGetProperty("stockIngredientDefinitionId", out var stockDefinition).ShouldBeTrue();
+        stockDefinition.GetGuid().ShouldBe(definitionId);
+        wire.GetProperty("stockQuantity").GetDecimal().ShouldBe(1m);
+        wire.GetProperty("stockUnitCode").GetString().ShouldBe("adet");
     }
 
     /// <summary>

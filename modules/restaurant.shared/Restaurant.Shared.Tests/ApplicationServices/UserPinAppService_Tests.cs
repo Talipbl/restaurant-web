@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Restaurant.Shared.Tests.ApplicationServices;
 
-/// <summary>bkz. REST-230 - IUserPinAppService her zaman ÇAĞIRANIN kendi kullanıcısı üzerinde çalışır.</summary>
+/// <summary>IUserPinAppService her zaman ÇAĞIRANIN kendi kullanıcısı üzerinde çalışır.</summary>
 public class UserPinAppService_Tests : SharedIntegrationTestBase
 {
     private readonly IUserPinAppService _userPinAppService;
@@ -88,7 +88,7 @@ public class UserPinAppService_Tests : SharedIntegrationTestBase
         });
     }
 
-    /// <summary>bkz. REST-233 - "PIN'imi unuttum" akışı: ChangePinAsync'in aksine mevcut PIN istemez.</summary>
+    /// <summary>"PIN'imi unuttum" akışı: ChangePinAsync'in aksine mevcut PIN istemez.</summary>
     [Fact]
     public async Task ResetPinAsync_Should_Set_A_New_Pin_Without_Requiring_The_Current_One()
     {

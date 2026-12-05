@@ -57,6 +57,26 @@ namespace Restaurant.Inventory.Entities
             UnitConversions = new List<IngredientUnitConversion>();
         }
 
+        /// <summary>
+        /// Satışın stok tüketim hesabını etkileyen son değişikliğin zamanı (birim dönüşümü eklendi,
+        /// silindi ya da katsayısı değişti). Boşsa tanım oluşturulduğundan beri değişmemiştir.
+        /// <para>
+        /// <c>LastModificationTime</c> bu bilgiyi vermez: ABP stok kartı her değiştiğinde bağlı tanımın
+        /// değişiklik zamanını da ilerletir (<c>docs/pitfalls.md</c> → "ABP çatısı"). Ad, açıklama, alerjen
+        /// gibi hesabı etkilemeyen değişiklikler bunu ilerletmez.
+        /// </para>
+        /// </summary>
+        public DateTime? ConsumptionChangedAt { get; private set; }
+
+        /// <summary>
+        /// Mevcut bir tanımın tüketim hesabını etkileyen bir değişikliğini kaydeder. Zamanı çağıran verir
+        /// (varlık saate bağımlı olamaz).
+        /// </summary>
+        public void MarkConsumptionChanged(DateTime changedAt)
+        {
+            ConsumptionChangedAt = changedAt;
+        }
+
         public void SetName(string name)
         {
             Name = Check.NotNullOrWhiteSpace(name, nameof(name), IngredientConsts.MaxNameLength);

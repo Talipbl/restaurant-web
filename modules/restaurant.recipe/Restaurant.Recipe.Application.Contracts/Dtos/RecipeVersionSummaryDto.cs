@@ -2,7 +2,7 @@ using System;
 
 namespace Restaurant.Recipes.Dtos
 {
-    /// <summary>bkz. REST-177 - versiyon geçmişi listesindeki tek bir satır (özet, kalemler dahil değil).</summary>
+    /// <summary>Versiyon geçmişi listesindeki tek bir satır (özet, kalemler dahil değil).</summary>
     public class RecipeVersionSummaryDto
     {
         public Guid Id { get; set; }

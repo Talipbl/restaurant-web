@@ -26,12 +26,12 @@ using Volo.Abp.Users;
 namespace Restaurant.Sync.Bootstrap;
 
 /// <summary>
-/// bkz. REST-319 - başlangıç paketini üreten motor.
+/// Başlangıç paketini üreten motor.
 ///
 /// <para>
 /// Motor <b>bölüm-agnostiktir</b>: hangi verinin taşınacağını <see cref="BootstrapSectionRegistry"/>
 /// ve bölüm sağlayıcıları bilir, motor yalnız sırayı, sıkıştırmayı, özetlemeyi, chunk'lamayı ve
-/// manifesti yapar. Bu ayrım Faz 5'in bölümlerini motora dokunmadan eklenebilir kılıyor.
+/// manifesti yapar; yeni bölüm motora dokunmadan eklenir.
 /// </para>
 ///
 /// <para>
@@ -123,7 +123,7 @@ public class BranchBootstrapPackageBuilder : DomainService
 
     private async Task<BranchBootstrapPackage> BuildForBoxAsync(BranchBox box)
     {
-        // 1) bkz. REST-322 - kiracının geçiş onayı OLMADAN host paket üretemez (kabul kriteri 4).
+        // 1) Kiracının geçiş onayı OLMADAN host paket üretemez.
         //    Kontrol kilitten ÖNCE, çünkü onaysız bir denemede şubeyi kapatmak anlamsızdır.
         //    Önkoşul (açık sipariş/kasa/gün) onay ANINDA değil BURADA sorulur: gerçek akış
         //    "müdür öğleden sonra onaylar, gece geçiş yapılır" ve önkoşulu onaya bağlamak
@@ -134,6 +134,10 @@ public class BranchBootstrapPackageBuilder : DomainService
                 .WithData("OrganizationUnitId", box.OrganizationUnitId);
 
         authorization.EnsureBelongsTo(box.OrganizationUnitId, box.Id);
+
+        // Süre de kilitten ÖNCE: süresi dolmuş onayla şubeyi kapatıp paketi ürettikten sonra
+        // reddetmek, şubeyi gereksiz yere kilitli bırakırdı.
+        authorization.EnsureCanStart(Clock.Now);
 
         // 2) Geçiş kapalı dönem sınırında yapılır. Kilitten ÖNCE kontrol ediyoruz: kilidi koyup
         //    sonra reddetmek, şubeyi gereksiz yere kapatıp bırakırdı.
@@ -166,8 +170,8 @@ public class BranchBootstrapPackageBuilder : DomainService
             package.MarkReady(Clock.Now);
             await _packageRepository.UpdateAsync(package, autoSave: true);
 
-            // 5) bkz. REST-322 - onay ÜRETİLEN pakete bağlanır. Teknik nedenle paket yeniden
-            //    üretilirse AYNI onay yeniden bağlanır (kabul kriteri 7); kiracıyı her denemede
+            // 5) Onay ÜRETİLEN pakete bağlanır. Teknik nedenle paket yeniden
+            //    üretilirse AYNI onay yeniden bağlanır; kiracıyı her denemede
             //    yeniden onaya çağırmak, ağ arızası olan bir kurulumda geçişi imkânsız kılardı.
             await _authorizationManager.BindToPackageAsync(box.OrganizationUnitId, box.Id, package.Id);
 
@@ -199,7 +203,7 @@ public class BranchBootstrapPackageBuilder : DomainService
 
             if (exporter == null)
             {
-                // Bölümün sağlayıcısı henüz yazılmadı (Faz 5). ZORUNLU bir bölüm eksikse paket
+                // Bölümün sağlayıcısı yok. ZORUNLU bir bölüm eksikse paket
                 // Ready olsa bile kutu doğrulamada takılır; bu yüzden görünür biçimde loglanıyor.
                 _logger.LogWarning(
                     "Bootstrap bölümünün sağlayıcısı yok, atlanıyor: {Section} (zorunlu: {IsRequired})",
@@ -216,9 +220,7 @@ public class BranchBootstrapPackageBuilder : DomainService
                 baselineWatermark,
                 HistoryCutoffFor(section, baselineWatermark));
 
-            var payload = await exporter.ExportAsync(context);
-
-            var compressed = Compress(payload.Content);
+            var (recordCount, compressed) = await ExportCompressedAsync(exporter, context);
             var chunkCount = await WriteChunksAsync(package.Id, section.Name, compressed);
 
             package.AddOrReplaceSection(new BranchBootstrapPackageSection(
@@ -226,7 +228,7 @@ public class BranchBootstrapPackageBuilder : DomainService
                 section.Sequence,
                 section.AtomicGroup,
                 section.IsRequired,
-                payload.RecordCount,
+                recordCount,
                 compressed.Length,
                 ComputeHash(compressed),
                 chunkCount,
@@ -237,7 +239,7 @@ public class BranchBootstrapPackageBuilder : DomainService
     }
 
     /// <summary>
-    /// bkz. REST-319 K6 - katalog, reçete ve tanım bölümleri TAM taşınır (pencerelenirse eski
+    /// Katalog, reçete ve tanım bölümleri TAM taşınır (pencerelenirse eski
     /// sipariş çözülemez); operasyonel geçmiş yapılandırılabilir pencereye tabidir.
     /// </summary>
     private static DateTime? HistoryCutoffFor(BootstrapSectionView section, DateTime baseline)
@@ -313,26 +315,34 @@ public class BranchBootstrapPackageBuilder : DomainService
         }
     }
 
-    private static byte[] Compress(byte[] content)
+    /// <summary>
+    /// Bölümü paket biçiminde, kök grup akışı olarak (sözleşme 2) doğrudan sıkıştırıcıya yazar: açılmış
+    /// içeriğin bellekte ayrı bir kopyası tutulmaz, yalnız sıkıştırılmış bayt durur. Kayıt sayısını
+    /// sağlayıcı içerikten ayrı sayar; kutu ikisini karşılaştırır.
+    /// </summary>
+    private static async Task<(long RecordCount, byte[] Compressed)> ExportCompressedAsync(
+        IBootstrapSectionExporter exporter,
+        BootstrapExportContext context)
     {
         using var output = new MemoryStream();
+        long recordCount;
 
         // Sıkıştırma deterministik olmalı: aynı içerik aynı byte'ları vermeli ki yeniden
         // istenen chunk'ın özeti tutsun. GZipStream'in son kullanma/isim alanları yazılmadığı
         // için varsayılan davranış bu koşulu sağlıyor.
-        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        await using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
         {
-            gzip.Write(content, 0, content.Length);
+            recordCount = await exporter.ExportForPackageAsync(context, gzip);
         }
 
-        return output.ToArray();
+        return (recordCount, output.ToArray());
     }
 
     private static string ComputeHash(byte[] content)
         => Convert.ToBase64String(SHA256.HashData(content));
 }
 
-/// <summary>bkz. REST-319 K6 - operasyonel geçmiş penceresi.</summary>
+/// <summary>Operasyonel geçmiş penceresi.</summary>
 public static class BootstrapHistoryWindow
 {
     /// <summary>

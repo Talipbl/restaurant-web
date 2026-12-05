@@ -25,6 +25,15 @@ public abstract class OrganizationUnitFilteredDbContext<TDbContext> : AbpDbConte
     {
     }
 
+    // Her modül context'i ve WebDbContext bu sınıftan türediği için varsayılan işaretinin tek
+    // kayıt noktası burasıdır; kayıt unutulursa işaret snapshot'a sızar.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        configurationBuilder.Conventions.Add(_ => new SyncDefaultConvention());
+    }
+
     protected override bool ShouldFilterEntity<TEntity>(IMutableEntityType entityType)
     {
         if (typeof(IMultiOrganizationUnit).IsAssignableFrom(typeof(TEntity)))
@@ -51,16 +60,12 @@ public abstract class OrganizationUnitFilteredDbContext<TDbContext> : AbpDbConte
     }
 
     /// <summary>
-    /// KRİTİK EF Core sınırlaması: bir global query filter ifadesinde, DbContext'in KENDİSİ
-    /// üzerinden ("this.Method()") ERİŞİLMEYEN her closure değişkeni, filtre modele TEK SEFERLİK
-    /// eklenirken (OnModelCreating, process ömrü boyunca bir kez) SABİTLENİR - değişkenin işaret
-    /// ettiği NESNE Singleton olsa bile, EF Core'un sorgu planı önbelleği bu değeri "dondurur" ve
-    /// sonraki sorgularda yeniden değerlendirmez. Bunun tek istisnası "this" üzerinden erişilen
-    /// instance metod/property'leridir - EF Core bunları HER sorguyu ÇALIŞTIRAN GERÇEK DbContext
-    /// örneğine göre yeniden bağlar (ABP'nin kendi IsSoftDeleteFilterEnabled/IsMultiTenantFilterEnabled
-    /// desenleriyle aynı prensip). Bu yüzden currentOu/scopeProvider'ı yerel değişkene ATAMAK YERİNE
-    /// (önceki hatalı tasarım - ilk sorgudaki OU'ya sonsuza dek kilitleniyordu), her okuma "this."
-    /// üzerinden instance metotlarla yapılıyor.
+    /// KRİTİK EF Core sınırlaması: global query filter'da DbContext'in kendisi ("this.") üzerinden
+    /// ERİŞİLMEYEN her closure değişkeni, filtre modele bir kez eklenirken SABİTLENİR; değişkenin
+    /// işaret ettiği nesne Singleton olsa bile sonraki sorgular aynı değeri görür. EF yalnız "this"
+    /// üzerinden erişilen instance üyelerini her sorgunun gerçek DbContext'ine göre yeniden bağlar
+    /// (ABP'nin IsSoftDeleteFilterEnabled deseni). Bu yüzden şube okumaları "this." üzerinden
+    /// yapılır; yerel değişken filtreyi ilk sorgudaki şubeye kilitlerdi.
     /// </summary>
     private Expression<Func<TEntity, bool>> CreateOrganizationUnitFilterExpression<TEntity>()
         where TEntity : class

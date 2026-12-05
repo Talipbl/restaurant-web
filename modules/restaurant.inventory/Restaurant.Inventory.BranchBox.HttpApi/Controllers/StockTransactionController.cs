@@ -11,7 +11,7 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Restaurant.Inventory.Controllers
 {
     /// <summary>
-    /// Stok hareketi geçmişini ve REST-329 ile kutu otoritesine alınan manuel hareketi yayınlar.
+    /// Stok hareketi geçmişini ve kutu otoritesindeki manuel hareketi yayınlar.
     /// Yazma aynı transaction'da sync outbox'a kaydedilir.
     /// </summary>
     [Area(InventoryRemoteServiceConsts.ModuleName)]

@@ -44,8 +44,10 @@ Updater olay günlüğüne yazmaz; hatası `state/update-state.json` → `lastEr
 
 **Bulut**
 
-1. `BranchBox:Releases:SigningKeysPath` → release hattının PUBLIC anahtarlarının dizini
-   (`<keyId>.pem`). Boşsa yükleme `Devices:Rollout:SigningKeysNotConfigured` ile reddedilir.
+1. Doğrulama açık anahtarları depodan gelir: `etc/branchbox/keys/*.pem` derleme çıktısına
+   `branchbox-keys/` olarak kopyalanır ve `BranchBox:Releases:SigningKeysPath` varsayılan olarak
+   orayı gösterir. Elle anahtar konmaz. Ayar boşaltılırsa yükleme
+   `Devices:Rollout:SigningKeysNotConfigured` ile reddedilir.
 2. Önde ters vekil varsa istek gövdesi sınırı paket boyutuna (≤ 512 MiB) açılmalı; uygulama
    ucu kendi sınırını zaten açar.
 3. Kiracı bayrağı `Devices.Rollout.Enabled` **varsayılan kapalı**. Kapalıyken kutu hiçbir hedef
@@ -71,19 +73,74 @@ Updater olay günlüğüne yazmaz; hatası `state/update-state.json` → `lastEr
 
 ## 3. Sürüm yayınlama
 
-1. Paketi üret ve imzala (`README.md` → *BranchBox package…*):
+1. Kurulum paketini GitHub'da üret (spec 0019). Aynı paket yeni kurulumda ve filo güncellemesinde
+   kullanılır; üretim paketi hiçbir makinede üretilmez:
+   1. Web ve arayüz depolarında aynı `v<sürüm>` etiketini oluştur ve gönder
+      (`git tag v1.6.0 && git push origin v1.6.0`, iki depoda).
+   2. Actions > `branchbox-release` > Run workflow; "Use workflow from" = `v1.6.0`, sürüm = `1.6.0`.
+   3. Release `v1.6.0` sayfasından `BranchBox-Installer-1.6.0.zip`'i indir.
 
-   ```powershell
-   ./etc/branchbox/build-package.ps1 -Version 1.6.0 -PrivateKeyPath C:\secure\private.pem `
-     -SigningKeyId production-2026 -MinimumCurrentVersion 1.5.0
-   ```
-
-   Çıktıda `tools/update-agent` dâhil üç araç self-contained yayınlanır.
-2. Buluta yükle: `POST api/host/devices/branch-box-releases` (multipart, `package`, isteğe bağlı
-   `isSecurityRequired`, `notes`). İmza, payload hash'i ve manifest bulutta updater'la aynı
-   kodla doğrulanır; sürüm alanları manifestten okunur.
+   Güncelleme sınırları (`-MinimumCurrentVersion` vb.) gerekiyorsa iş akışının
+   `build-installer.ps1` satırına eklenir.
+2. Buluta yükle: host ekranında Sürümler > Yeni Sürüm Yükle ya da
+   `POST api/host/devices/branch-box-releases` (multipart, `package`, isteğe bağlı
+   `isSecurityRequired`, `notes`). Bulut içerik listesini zip'le karşılaştırır; içteki sürüm
+   paketinin imzası, payload hash'i ve manifesti updater'la aynı kodla doğrulanır; sürüm alanları
+   manifestten okunur.
 3. Red kodları: `InvalidPackage` (imza/hash/manifest — ayrıntı sunucu günlüğünde),
    `ReleaseVersionExists` (aynı sürüm ikinci kez yüklenemez), `PackageTooLarge`.
+
+### 3.1 Üretim imza anahtarının ilk kurulumu (bir kez)
+
+Bu adımları proje sahibi yapar (GitHub hesabı ve parola yöneticisi onun). Sıra önemlidir: secret'lar
+ortama yazıldığı için GitHub ayarları önce yapılır. Komutlar PowerShell 7'de, depo kökünde çalışır.
+
+GitHub ayarları:
+
+- Ortam `branchbox-release`: Settings > Environments; "Deployment branches and tags" = yalnız
+  `v*` etiketleri. Planda "Required reviewers" varsa proje sahibi eklenir.
+- Etiket kuralı: Settings > Rules > Rulesets > New tag ruleset; hedef `v*`; oluşturma, silme ve
+  güncelleme kısıtlı; bypass yalnız proje sahibi.
+- İş akışı dosyası `.github/workflows/branchbox-release.yml` varsayılan dalda olmalıdır; GitHub elle
+  başlatılan iş akışını yalnız öyle gösterir.
+
+İmza anahtarı:
+
+1. Anahtar çiftini geçici bir klasörde üret:
+   `./etc/branchbox/new-signing-key.ps1 -KeyId branchbox-prod-2026 -OutputDirectory $env:TEMP\bb-key`
+2. Özel yarıyı GitHub'a yaz:
+   `Get-Content -Raw $env:TEMP\bb-key\branchbox-prod-2026.private.pem | gh secret set BRANCHBOX_SIGNING_KEY --env branchbox-release`
+3. Anahtar kimliğini yaz: `gh variable set BRANCHBOX_SIGNING_KEY_ID --env branchbox-release --body branchbox-prod-2026`
+4. Özel yarının şifreli yedeğini parola yöneticisine koy. GitHub secret'ı geri okunamaz; yedek
+   yoksa ve secret silinirse kurulu kutular güncellenemez.
+5. Açık yarıyı `etc/branchbox/keys/branchbox-prod-2026.pem` olarak commit et. Sürüm etiketi bu
+   commit'i içermelidir.
+
+Arayüz deposunun okuma anahtarı (yedek gerekmez, kaybolursa yenisi üretilir):
+
+6. Anahtarı üret, parola sorulunca boş geç:
+   `ssh-keygen -t ed25519 -C branchbox-release -f $env:TEMP\bb-key\ui-deploy`
+7. Açık yarıyı arayüz deposuna salt okunur ekle:
+   `gh repo deploy-key add $env:TEMP\bb-key\ui-deploy.pub --repo Talipbl/restaurant-web-ui --title branchbox-release`
+8. Özel yarıyı web deposunun ortamına yaz:
+   `Get-Content -Raw $env:TEMP\bb-key\ui-deploy | gh secret set UI_REPO_DEPLOY_KEY --env branchbox-release`
+
+Son adım: geçici klasörü sil: `Remove-Item $env:TEMP\bb-key -Recurse -Force`.
+
+### 3.2 Anahtar değişimi
+
+Kutular güvendikleri anahtarları yalnız ekler; değişim iki sürümde yapılır ve kutulara gidilmez.
+
+1. 3.1'in 1. ve 4. adımlarıyla ve son adımıyla yeni çifti üret (ör. `branchbox-prod-2027`); secret'a henüz
+   YAZMA.
+2. Yeni açık yarıyı `etc/branchbox/keys/`'e commit et (eski anahtar da klasörde kalır).
+3. Bir sürüm yayınla: hâlâ eski anahtarla imzalanır, `payload/trusted-keys/` yeni açık anahtarı taşır.
+   Kutular bu güncellemeyi sağlıklı bitirince yeni anahtarı `config/update-keys/`'e ekler.
+4. Bütün kutular bu sürüme geçince secret'ı ve `BRANCHBOX_SIGNING_KEY_ID`'yi yeni anahtarla değiştir.
+   Sonraki sürümler yeni anahtarla imzalanır.
+5. Eski anahtarın açık yarısı depodan silinebilir; bulut onu artık tanımaz, kutulardan silinmez.
+
+Sızan bir anahtar bu yolla iptal edilemez (ADR 0020).
 
 ---
 

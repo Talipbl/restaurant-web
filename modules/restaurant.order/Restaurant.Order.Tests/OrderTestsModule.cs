@@ -35,7 +35,7 @@ namespace Restaurant.Order.Tests;
 /// Inventory.Application/EntityFrameworkCore + Recipe.EntityFrameworkCore, OrderLineFiredEto/
 /// OrderLineVoidedEto'nun GERÇEK handler'ları (OrderLineFiredEventHandler/OrderLineVoidedEventHandler)
 /// üzerinden uçtan uca (Order → event → Inventory) doğrulanabilmesi için eklendi (bkz.
-/// OrderAppService_EventPublishing_Tests - REST-103/131 hata durumunda geri alma testi).
+/// OrderAppService_EventPublishing_Tests - hata durumunda geri alma testi).
 /// </summary>
 [DependsOn(
     typeof(OrderApplicationModule),
@@ -81,7 +81,7 @@ public class OrderTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-215 - OrderManager artık her satış-etkili adımda IBusinessDayGuard'a bakıyor; bu
+    /// OrderManager her satış-etkili adımda IBusinessDayGuard'a bakar; bu
     /// paketteki testler iş günü akışını değil sipariş davranışını doğruladığından varsayılan
     /// olarak açık kabul eden test double'ı kullanılır (bkz. FakeBusinessDayGuard).
     /// </summary>
@@ -91,8 +91,8 @@ public class OrderTestsModule : AbpModule
     }
 
     /// <summary>
-    /// bkz. REST-216/217 - OrderAppService.AddPaymentAsync artık nakit ödemede ICashSessionGuard'a
-    /// bakıyor; AYNI gerekçeyle varsayılan olarak açık oturumlu kabul eden test double'ı kullanılır.
+    /// OrderAppService.AddPaymentAsync nakit ödemede ICashSessionGuard'a bakar; AYNI gerekçeyle
+    /// varsayılan olarak açık oturumlu kabul eden test double'ı kullanılır.
     /// </summary>
     private static void ConfigureFakeCashSessionGuard(ServiceConfigurationContext context)
     {

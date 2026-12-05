@@ -21,7 +21,7 @@ public interface IBranchCommandInboxMetricsProvider
 }
 
 /// <summary>
-/// bkz. REST-330 - buluttan gelen şube komutlarının (REST-329) kutudaki birikimi.
+/// Buluttan gelen şube komutlarının kutudaki birikimi.
 /// <see cref="BranchCommandOutcome.ManualIntervention"/> kendiliğinden düzelmez; kanal
 /// raporunda dead-letter sayılır. <see cref="BranchCommandOutcome.Rejected"/> ise
 /// sonuçlanmış bir karardır ve buluta bildirilmiştir, birikim sayılmaz.
@@ -51,7 +51,7 @@ public class BranchCommandInboxMetricsProvider : IBranchCommandInboxMetricsProvi
 
     /// <summary>
     /// Kendi scope'unda, kiracı + şube bağlamı kurularak okunur: çağıran heartbeat worker'ıdır
-    /// ve ortamda şube yoktur (bkz. <c>SyncCommandMetricsProvider</c>).
+    /// ve ortamda şube yoktur.
     /// </summary>
     public async Task<BranchCommandInboxMetrics> GetAsync(CancellationToken cancellationToken = default)
     {

@@ -12,7 +12,7 @@ using Xunit;
 namespace Restaurant.Shared.Tests.DomainServices;
 
 /// <summary>
-/// bkz. REST-268 - davet üretme politikası ve link kurulumu.
+/// Davet üretme politikası ve link kurulumu.
 ///
 /// E-posta gönderimi ve kiracı oluşturma kancası Restaurant.Web'de yaşıyor ve o projenin test
 /// altyapısı yok; burada davranışın test edilebilir çekirdeği doğrulanıyor.
@@ -137,8 +137,7 @@ public class OnboardingInvite_Tests : SharedIntegrationTestBase
     }
 
     /// <summary>
-    /// Kiracı linkin HOSTNAME'inden çözülür; linke __tenant eklenmesi REST-245'teki kiracı
-    /// sızıntısını geri getirirdi.
+    /// Kiracı linkin HOSTNAME'inden çözülür; linke __tenant eklemek kiracı sızıntısı açardı.
     /// </summary>
     [Fact]
     public void Build_Should_Never_Add_A_Tenant_Query_Parameter()

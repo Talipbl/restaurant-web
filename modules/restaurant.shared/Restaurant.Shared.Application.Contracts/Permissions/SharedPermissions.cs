@@ -49,7 +49,7 @@ public class SharedPermissions
         public const string Default = GroupName + ".SalesReport";
         public const string View = Default + ".View";
 
-        /// <summary>bkz. REST-224 - saatlik satış yoğunluğu (gün×saat ısı haritası).</summary>
+        /// <summary>Saatlik satış yoğunluğu (gün×saat ısı haritası).</summary>
         public const string ViewDensity = Default + ".ViewDensity";
     }
 
@@ -92,7 +92,7 @@ public class SharedPermissions
         public const string Delete = Default + ".Delete";
     }
 
-    /// <summary>bkz. REST-272 - kiracının kendi işletme profili.</summary>
+    /// <summary>Kiracının kendi işletme profili.</summary>
     public static class TenantProfiles
     {
         public const string Default = GroupName + ".TenantProfiles";
@@ -100,6 +100,18 @@ public class SharedPermissions
 
         /// <summary>Host tarafı: tüm kiracıların profillerini görüntüleme. Hiçbir kiracıya verilemez.</summary>
         public const string ViewAll = Default + ".ViewAll";
+    }
+
+    /// <summary>Ekran grubu (çalışma alanı) giriş izinleri.</summary>
+    public static class Workspaces
+    {
+        public const string Default = GroupName + ".Workspaces";
+
+        /// <summary>
+        /// Yönetim ekranlarına (genel bakış, ürün, rapor, ayar, kullanıcı yönetimi) giriş. Yalnız
+        /// frontend'in hangi kabuğu açacağını belirler; uçlar kendi izinleriyle korunmaya devam eder.
+        /// </summary>
+        public const string Management = Default + ".Management";
     }
 
     public static string[] GetAll()

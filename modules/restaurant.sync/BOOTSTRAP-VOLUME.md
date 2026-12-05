@@ -94,3 +94,71 @@ tasarım bunu tipik profilde aşıyor.
   koşulmadı.
 * Gerçek şube ağı üzerinden indirme süresi (ölçüm tek makinede yapıldı).
 * Bir yıllık geçmişin kutuda **sorgulanma** performansı (salt okunur geçmiş ekranları).
+
+---
+
+# REST-323 — partili uygulamadan sonra ölçüm
+
+Bu bölüm REST-323'ün (spec 0016) ölçüm düzenini yazar. Sonuçlar ölçüm yapıldıktan sonra aşağıdaki
+"Sonuçlar" başlığına REST-320 tablolarıyla aynı düzende eklenir.
+
+## Ölçüm düzeni
+
+- **Ortam:** tek makine, SQL Server, bulut ve kutu aynı host'ta. Kutu Release derlemesinden çalışır
+  (`apps/Restaurant.BranchBox/bin/Release/net10.0/Restaurant.BranchBox.exe`). Parti boyutu ayarı
+  verilmez; varsayılan 2.000 kök kayıt kullanılır.
+- **Veritabanları:** geliştirme bulut veritabanının `COPY_ONLY` yedeğinden iki kopya:
+  `RestaurantWeb_REST323_Tipik` ve `RestaurantWeb_REST323_Yuksek`. Kutu her koşuda temiz bir
+  veritabanıyla başlar (`RestaurantBox_REST323_TipikA`, `RestaurantBox_REST323_TipikB`, yüksek profil
+  için `RestaurantBox_REST323_YuksekA`). Geliştirme veritabanlarına dokunulmaz.
+- **Hacim:** `etc/volume-seed/seed-branch-volume.sql`. Tipik profil `TargetOrderCount=54750`
+  (12 ay, ~150 sipariş/gün), yüksek profil `TargetOrderCount=219000` (~600 sipariş/gün).
+- **Koşular:**
+  - **Tipik A (kesintisiz):** hazırlama → kutu `Ready` → aktivasyon. Aktivasyondan sonra
+    `etc/volume-seed/check-identity-after-bootstrap.sql` kutu veritabanında çalışır.
+  - **Tipik B (kesintili):** bulut kopyası hazırlama sonrası yedeğinden geri yüklenir; kutu aynı paketi
+    alır. Günlükte `Orders` bölümünün en az iki parti satırı görülünce kutu süreci
+    `Stop-Process -Force` ile öldürülür ve yeniden başlatılır. Koşu bitince iki kutu veritabanının
+    bütün tablolarının satır sayıları karşılaştırılır.
+  - **Yüksek A:** tipik A'nın yüksek profil karşılığı. Kesintili koşu yapılmaz.
+- **Örnekleyici:** `etc/volume-seed/measure-bootstrap.ps1` (PowerShell 7). Tek bir CSV dosyasına
+  dört tür satır yazar. Zamanlar UTC'dir:
+
+  | `Kind` | Aralık | Kaynak | Kolonlar |
+  | --- | --- | --- | --- |
+  | `process` | 2 sn | Kutu süreci, adıyla her örnekte yeniden bulunur | `ProcessId`, `WorkingSetMB`, `PrivateMB`, `CpuSeconds`, `CpuPercent` |
+  | `status` | 10 sn | `GET /api/branchbox/status` | `StatusMs`, `HttpStatus`, `Error` |
+  | `heartbeat` | 5 sn | Bulutta `Devices_BranchBoxes.LastSeenAt` | `BoxId`, `LastSeenAt` |
+  | `progress` | 5 sn | Bulutta `Devices_BranchBoxes.BootstrapRun*` | `RunStatus`, `AppliedSectionCount`, `AppliedRecordCount`, `CurrentSection`, `LastAppliedAt` |
+
+  Örnekleyiciler ayrı iş parçacıklarında koşar; asılı kalan bir durum isteği bellek örneklerini
+  geciktirmez. Bu yüzden satırlar dosyada zaman sırasıyla değil, örnek bitince yazılır; çözümlemede
+  `TimestampUtc`'ye göre sıralanır. Süreç öldürülüp yeniden başlatılınca `ProcessId` değişir;
+  süreç yokken `process` satırı `process-not-found` hatasıyla yazılır.
+
+  ```powershell
+  pwsh -File etc/volume-seed/measure-bootstrap.ps1 -OutputDirectory artifacts/rest323/tipikA `
+       -CloudDatabase RestaurantWeb_REST323_Tipik -BoxId <kutu kimliği>
+  ```
+
+  `-DurationSeconds` verilmezse örnekleyici Ctrl+C'ye kadar çalışır. Çıktılar `artifacts/rest323/`
+  altına yazılır ve depoya girmez.
+- **Parti süreleri:** kutu günlüğündeki parti satırlarından (`LoggingBootstrapPartitionListener`,
+  Information düzeyi) okunur: bölüm, parti sırası, kök sayısı, kayıt sayısı, süre.
+
+## Ölçülecekler ve kabul eşikleri
+
+| Ölçü | Kaynak | Eşik (spec 0016) |
+| --- | --- | --- |
+| Koşu sonucu | Kutuda `Sync_BootstrapRuns.Status` | `Completed` (AC-1, AC-2) |
+| Cutover kilidi toplamı | Hazırlamanın başı → aktivasyon | 30 dk raporlanır, kabul kapısı değil (AC-4) |
+| Durum ucu yanıt süresi | `status` satırları | Aktarım boyunca her yanıt ≤ 2.000 ms (AC-25) |
+| Heartbeat aralığı | `heartbeat` satırlarında `LastSeenAt` değişimleri | En büyük fark ≤ heartbeat aralığının 2 katı (AC-27) |
+| İlerleme | `progress` satırları | `Orders` bitmeden `AppliedRecordCount` en az bir kez artar (AC-28) |
+| Bellek | `process` satırları | Tepe ve sürekli değer raporlanır (AC-29); yüksek/tipik tepe oranı ≤ 1,25 (AC-30) |
+| Kesintili koşu | Tipik A ve B tablo satır sayıları | Paketin yazdığı tablolarda fark yok (AC-20) |
+| Kimlik sayacı | `check-identity-after-bootstrap.sql` | `SONUÇ: GEÇTİ` (AC-35) |
+
+## Sonuçlar
+
+Henüz ölçülmedi (plan 0016, adım 11–12).

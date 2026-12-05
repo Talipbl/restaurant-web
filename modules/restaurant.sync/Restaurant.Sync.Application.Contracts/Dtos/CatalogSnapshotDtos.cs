@@ -8,8 +8,8 @@ using Volo.Abp.Auditing;
 namespace Restaurant.Sync.Dtos
 {
     /// <summary>
-    /// bkz. REST-296 - kutunun katalog isteği. Kimlik kutu sırrıyla doğrulanır; kullanıcı oturumu
-    /// yoktur (REST-281'deki heartbeat ile aynı sözleşme).
+    /// Kutunun katalog isteği. Kimlik kutu sırrıyla doğrulanır; kullanıcı oturumu yoktur
+    /// (heartbeat ile aynı sözleşme).
     ///
     /// Kiracı ve şube istekte TAŞINMAZ: kutunun bulut kaydından okunur. İstemcinin söylediğine
     /// güvenmek, çalınmış bir kutu sırrıyla başka şubenin kataloğunu çekmeye kapı açardı.
@@ -107,7 +107,7 @@ namespace Restaurant.Sync.Dtos
     {
         public Guid Id { get; set; }
 
-        /// <summary>Merkezde silinmiş. Kutu satırı kaldırmaz, "artık satılamaz" işaretler (REST-296).</summary>
+        /// <summary>Merkezde silinmiş. Kutu satırı kaldırmaz, "artık satılamaz" işaretler.</summary>
         public bool IsDeleted { get; set; }
     }
 
@@ -177,10 +177,21 @@ namespace Restaurant.Sync.Dtos
 
         /// <summary>
         /// Mutfak akışı buna bakar: reçete gerektirmeyen ürün (ör. kola) InKitchen/Ready
-        /// atlanarak doğrudan Delivered olabilir (bkz. Order.cs, REST-200/201). Reçetenin
+        /// atlanarak doğrudan Delivered olabilir (bkz. Order.cs). Reçetenin
         /// KENDİSİ snapshot'a girmez; yalnızca bu mod gerekir.
         /// </summary>
         public ProductStockMode StockMode { get; set; }
+
+        /// <summary>
+        /// Stoğa doğrudan bağlı varyantın stok kalemi ve birim başına düşen miktarı. Kutu satışın
+        /// stok tüketimini kendisi hesaplar; bunlar inmezse "mutfağa gönder" kutuda çöker.
+        /// Reçeteler ayrı kanaldan iner (tanım kanalı).
+        /// </summary>
+        public Guid? StockIngredientDefinitionId { get; set; }
+
+        public decimal? StockQuantity { get; set; }
+
+        public string? StockUnitCode { get; set; }
 
         public bool IsActive { get; set; }
 

@@ -15,7 +15,7 @@ using Xunit;
 namespace Restaurant.BranchBox.Tests;
 
 /// <summary>
-/// bkz. REST-297 - çevrimdışı oturum ömrü ve iptal edilmiş kullanıcı.
+/// Çevrimdışı oturum ömrü ve iptal edilmiş kullanıcı.
 ///
 /// <para>
 /// Story'nin iki kabul kriteri burada: "iptal edilen kullanıcı kutuda oturum açamaz" ve
@@ -78,7 +78,7 @@ public class BranchBoxOfflineSessionPolicy_Tests : BranchBoxIntegrationTestBase
 
     /// <summary>
     /// Süresi dolmuş kutuda bile bootstrap ucu açık kalmalı; kapalı olsaydı istemci mesajı
-    /// gösterecek ekranı hiç render edemezdi (FED-160'ın aynı tuzağı).
+    /// gösterecek ekranı hiç render edemezdi (auth bootstrap ucu zorlamaya takılmamalı).
     /// </summary>
     [Fact]
     public async Task Expired_Offline_Lifetime_Should_Still_Reach_Auth_Bootstrap_Endpoint()

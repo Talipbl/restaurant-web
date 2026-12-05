@@ -127,7 +127,7 @@ public class BranchBoxSignInManager : ITransientDependency
         }
 
         // isPersistent: false — kalıcı çerez, çalınan bir POS tabletinde süresiz oturum demektir.
-        // Çevrimdışı oturum ömrü politikası ayrıca uygulanacak (bkz. REST-297 → P4).
+        // Çevrimdışı oturum ömrünü BranchBoxSessionPolicyMiddleware ayrıca sınırlar.
         await _signInManager.SignInAsync(user, isPersistent: false);
 
         return user;

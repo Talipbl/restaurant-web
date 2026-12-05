@@ -13,7 +13,7 @@ using Xunit;
 namespace Restaurant.Products.Tests.ApplicationServices;
 
 /// <summary>
-/// bkz. REST-282 - varyant barkodları ve satış akışının barkod araması.
+/// Varyant barkodları ve satış akışının barkod araması.
 /// ProductVariantsAppService_Tests ile AYNI entegrasyon test deseni (WithUnitOfWorkAsync).
 /// </summary>
 public class ProductBarcodesAppService_Tests : ProductIntegrationTestBase

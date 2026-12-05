@@ -82,15 +82,10 @@ namespace Restaurant.Persistence.Migrations
             // 2) BACKFILL - eski veriyi yeni tablolara/kolonlara taşı (hiçbir
             // eski kolon henüz silinmedi, kaynak veri hâlâ mevcut).
             //
-            // Ingredient (stok) -> IngredientDefinition (tanım) ayrımında, yeni
-            // Definition satırı için MEVCUT Ingredient.Id değeri bilinçli olarak
-            // yeniden kullanılıyor (iki farklı tablo olduğu için PK çakışması
-            // olmaz). Bu sayede:
-            //   - Ingredient.IngredientDefinitionId = Ingredient.Id (kendi kaydı)
-            //   - Inventory_IngredientUnitConversions.IngredientId zaten eski
-            //     Ingredient.Id'yi tuttuğu için, kolon adı IngredientDefinitionId'ye
-            //     çevrildiğinde DEĞER hâlâ doğru Definition'a işaret eder - ayrı bir
-            //     eşleştirme/temp tablo gerekmez.
+            // Yeni Definition satırı MEVCUT Ingredient.Id'yi yeniden kullanır (farklı
+            // tablolar, PK çakışması yok): Ingredient.IngredientDefinitionId = Ingredient.Id
+            // olur ve IngredientUnitConversions.IngredientId kolon adı değişince de doğru
+            // Definition'a işaret eder; eşleştirme tablosu gerekmez.
             // ================================================================
 
             migrationBuilder.Sql(@"

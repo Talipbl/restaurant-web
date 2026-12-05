@@ -4,7 +4,7 @@ using Restaurant.Devices.Rollout;
 namespace Restaurant.BranchBox.Cloud.Rollout;
 
 /// <summary>
-/// bkz. REST-331 Faz 2 - kutunun yazılım hedefi hakkında bildiği her şey. Kalıcıdır: kutu yeniden
+/// Kutunun yazılım hedefi hakkında bildiği her şey. Kalıcıdır: kutu yeniden
 /// başladığında hangi teslimatı işlediğini, neyi buluta bildirdiğini unutmamalı — unutursa aynı
 /// paketi yeniden indirir ya da aynı sonucu tekrar bildirir.
 /// </summary>

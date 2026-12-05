@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Restaurant.Products.Tests.Entities;
 
-/// <summary>bkz. REST-184 - bir kombo/set menü varyantının bileşeni - saf domain testleri.</summary>
+/// <summary>Bir kombo/set menü varyantının bileşeni - saf domain testleri.</summary>
 public class ProductComponent_Tests
 {
     [Fact]

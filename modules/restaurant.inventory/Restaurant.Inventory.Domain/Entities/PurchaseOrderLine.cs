@@ -18,7 +18,7 @@ namespace Restaurant.Inventory.Entities
 
         public string PurchaseUnitCode { get; private set; }
 
-        /// <summary>Alış birimi başına fiyat, KDV HARİÇ (bkz. REST-152).</summary>
+        /// <summary>Alış birimi başına fiyat, KDV HARİÇ.</summary>
         public decimal UnitPrice { get; private set; }
 
         public decimal TaxRate { get; private set; }

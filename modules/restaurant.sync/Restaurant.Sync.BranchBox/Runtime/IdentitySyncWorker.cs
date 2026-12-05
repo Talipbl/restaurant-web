@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-297 - kimlik senkronunu periyodik koşturan döngü.
+    /// Kimlik senkronunu periyodik koşturan döngü.
     ///
     /// Provizyonlanmamış kutuda döngü SONLANMAZ, bekler: enrollment aynı süreçte tamamlandığında
     /// kanalın kendiliğinden devreye girmesi gerekir (katalog kanalında bir kez bu tuzağa

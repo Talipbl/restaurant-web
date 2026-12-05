@@ -23,7 +23,7 @@ public class OrderWriteAuthorityGuard : ITransientDependency
     }
 
     /// <summary>
-    /// bkz. REST-319 - yazma kontrolünün TAM hâli: önce şube geçiş kilidi, sonra sahiplik ve
+    /// Yazma kontrolünün TAM hâli: önce şube geçiş kilidi, sonra sahiplik ve
     /// fencing. Mutasyonlar bunu çağırmalıdır.
     ///
     /// <para>

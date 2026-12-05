@@ -1,0 +1,45 @@
+{
+  "values": {
+    "Id": "f52b9c1e-72cd-e847-d973-eeae2190aeb4",
+    "ActualQuantity": 12.5,
+    "ConcurrencyStamp": "\u00F6rnek-ConcurrencyStamp",
+    "CreationTime": "2026-01-02T03:04:05Z",
+    "CreatorId": "7d0f90cd-9cd4-1d60-8566-9ca832da5f8d",
+    "Currency": "\u00F6rnek-Currency",
+    "DeleterId": "f32a5e22-8047-dbc3-a4bb-067ecbd0b0af",
+    "DeletionTime": "2026-01-02T03:04:05Z",
+    "ExtraProperties": {},
+    "IsDeleted": true,
+    "LastModificationTime": "2026-01-02T03:04:05Z",
+    "LastModifierId": "2ee1c987-b57d-2404-04fe-f678b4951f9c",
+    "Notes": "\u00F6rnek-Notes",
+    "OrganizationUnitId": "03b4ed6b-8d23-3e2a-0aec-09a7720e6096",
+    "OutputIngredientDefinitionId": "1f859082-9c18-ec5c-8301-ad97a2837170",
+    "PortionUnit": "\u00F6rnek-PortionUnit",
+    "ProducedAt": "2026-01-02T03:04:05Z",
+    "ProductionNumber": "\u00F6rnek-ProductionNumber",
+    "RecipeId": "5d972ce1-cfc9-89e9-7f12-d0751af9f50b",
+    "TargetQuantity": 12.5,
+    "TenantId": "b4671893-a6f4-3cd2-21f7-8bb3f457d0eb",
+    "TotalComponentCost": 12.5,
+    "UnitCost": 12.5
+  },
+  "owned": {
+    "Lines": [
+      {
+        "values": {
+          "Id": 7,
+          "GrossQuantity": 12.5,
+          "IngredientDefinitionId": "a0d85032-7055-a857-c57a-25a7b5f63f19",
+          "NetQuantity": 12.5,
+          "TotalCost": 12.5,
+          "UnitCode": "\u00F6rnek-UnitCode",
+          "UnitCost": 12.5,
+          "WasteRate": 12.5,
+          "LineKey": "1858cd42-207c-5569-b0c0-003411405346"
+        },
+        "owned": {}
+      }
+    ]
+  }
+}

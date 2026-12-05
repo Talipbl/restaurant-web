@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.Products.Entities;
+using Restaurant.Products.Enums;
 using Restaurant.Shared.Data;
 using Restaurant.Sync.Dtos;
 using Restaurant.Sync.Runtime;
@@ -13,7 +14,7 @@ using Xunit;
 namespace Restaurant.Sync.Tests.CatalogSync;
 
 /// <summary>
-/// bkz. REST-296 dilim 2 - snapshot'ın kutunun veritabanına uygulanması.
+/// Snapshot'ın kutunun veritabanına uygulanması.
 ///
 /// Katalog kutuda SALT KOPYADIR: domain metotlarından geçmez, alan alan yazılır. Bu testlerin
 /// doğruladığı şey de budur - merkezde geçerli sayılmış bir kayıt kutuda reddedilmemeli.
@@ -62,6 +63,37 @@ public class CatalogSnapshotApplier_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
+    /// Kutu satışın stok tüketimini kendisi hesaplar; stoğa
+    /// doğrudan bağlı varyantın stok kalemi kutudaki kopyaya yazılmazsa "mutfağa gönder" çöker.
+    /// </summary>
+    [Fact]
+    public async Task Should_Write_The_Direct_Stock_Link_Of_The_Variant()
+    {
+        var definitionId = Guid.NewGuid();
+        var snapshot = SnapshotWithProduct(out _, out var variantId, name: "Pepsi 330 ml", price: 30m);
+        var variantDto = snapshot.Products[0].Variants[0];
+        variantDto.StockMode = ProductStockMode.DirectStockLink;
+        variantDto.StockIngredientDefinitionId = definitionId;
+        variantDto.StockQuantity = 1m;
+        variantDto.StockUnitCode = "adet";
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            _currentOu.Change(_branchId);
+            await _applier.ApplyAsync(snapshot);
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var variant = await _variantRepository.GetAsync(variantId);
+            variant.StockMode.ShouldBe(ProductStockMode.DirectStockLink);
+            variant.StockIngredientDefinitionId.ShouldBe(definitionId);
+            variant.StockQuantity.ShouldBe(1m);
+            variant.StockUnitCode.ShouldBe("adet");
+        });
+    }
+
+    /// <summary>
     /// Merkezde fiyat değişince kutudaki kayıt güncellenir - senkronun asıl işi budur.
     /// </summary>
     [Fact]
@@ -94,7 +126,7 @@ public class CatalogSnapshotApplier_Tests : SyncIntegrationTestBase
     }
 
     /// <summary>
-    /// Kabul kriteri: merkezde silinen ürün kutuda FİZİKSEL olarak kaldırılmaz, "artık
+    /// Merkezde silinen ürün kutuda FİZİKSEL olarak kaldırılmaz, "artık
     /// satılamaz" işaretlenir. Açık adisyondaki satır silinmiş bir varyanta işaret ediyor
     /// olabilir ve o satırın bozulmaması gerekir.
     /// </summary>

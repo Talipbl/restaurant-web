@@ -10,7 +10,7 @@ using Xunit;
 namespace Restaurant.BranchBox.UpdateAgent.Tests;
 
 /// <summary>
-/// bkz. REST-331 Faz 3 - yetkili agent'ın kurulum isteğini işlemesi. Paket GERÇEK RSA-PSS imzasıyla
+/// Yetkili agent'ın kurulum isteğini işlemesi. Paket GERÇEK RSA-PSS imzasıyla
 /// üretilir; updater süreci sahte koşucuyla temsil edilir (çıkış kodları sözleşmedir).
 /// </summary>
 public sealed class UpdateAgentProcessorTests : IDisposable

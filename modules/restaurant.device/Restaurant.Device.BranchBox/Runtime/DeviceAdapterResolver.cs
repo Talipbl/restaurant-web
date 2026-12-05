@@ -12,7 +12,7 @@ using Volo.Abp.Domain.Repositories;
 namespace Restaurant.Devices.Runtime
 {
     /// <summary>
-    /// bkz. REST-310 - kayıtlı adaptörleri <c>(DriverKey, Kind)</c> ile indeksler.
+    /// Kayıtlı adaptörleri <c>(DriverKey, Kind)</c> ile indeksler.
     ///
     /// Adaptörler konteynerden <see cref="IDeviceAdapter"/> olarak toplanır; hangi sürücülerin
     /// yüklü olduğu kutu host'unun kararıdır. Bu yüzden "tanınmayan sürücü" normal bir durumdur,

@@ -5,17 +5,14 @@
 namespace Restaurant.Persistence.Migrations
 {
     /// <summary>
-    /// bkz. REST-319 - OrderLineModifierSelection value object oldu: veritabanının ürettiği
-    /// identity <c>Id</c> kalkıyor, anahtar <c>(OrderLineId, Position)</c> oluyor.
+    /// OrderLineModifierSelection value object olur: identity <c>Id</c> kalkar, anahtar
+    /// <c>(OrderLineId, Position)</c> olur.
     ///
     /// <para>
-    /// <b>Elle yazıldı.</b> EF'in ürettiği "Id'yi Position olarak yeniden adlandır, identity'yi
-    /// AlterColumn ile kaldır" iki sebeple kullanılamaz: SQL Server bir sütunun identity özelliğini
-    /// ALTER ile kaldıramaz (sütun düşürülüp yeniden kurulmalı) ve çalışsaydı Position eski identity
-    /// değerlerini (1573, 1574, ...) taşırdı - satır içindeki sıra olmazdı. Sıra: yeni sütun → eski
-    /// Id sırasıyla doldur → Id'yi düşür → yeni anahtar. Aynı seçenek bir satırda iki kez
-    /// seçilebildiği için doğal anahtar (OrderLineId, ModifierOptionId) KULLANILMADI: geçmiş
-    /// veride kopya varsa birincil anahtar kurulamazdı.
+    /// <b>Elle yazıldı:</b> SQL Server identity'yi ALTER ile kaldıramaz ve yeniden adlandırılan Id,
+    /// Position'a satır içi sıra yerine eski identity değerlerini taşırdı (<c>docs/pitfalls.md</c> →
+    /// "EF Core, DbContext ve migration"). Sıra: yeni sütun → eski Id sırasıyla doldur → Id'yi düşür →
+    /// yeni anahtar. Doğal anahtar (OrderLineId, ModifierOptionId) kopya seçimlerde kurulamazdı.
     /// </para>
     /// </summary>
     public partial class REST319_ModifierSelection_ValueObject : Migration

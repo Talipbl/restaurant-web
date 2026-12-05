@@ -16,29 +16,22 @@ using Volo.Abp.SettingManagement;
 namespace Restaurant.Sync.Runtime
 {
     /// <summary>
-    /// bkz. REST-326 - yapılandırma anlık görüntüsünü kutunun yereline uygular.
+    /// Yapılandırma anlık görüntüsünü kutunun yereline uygular.
     ///
     /// <para>
-    /// <b>Semantik AYNADIR, birleştirme değil:</b> snapshot'ta olmayan bir ayar kutudan SİLİNİR.
-    /// Tombstone mekanizmasına ihtiyaç duyulmamasının sebebi bu — ABP zaten bir ayarı
-    /// varsayılana döndürünce satırı siliyor, yani "silindi" olayı üretecek bir kayıt kalmıyor;
-    /// ayna bu olayı taşımak zorunda kalmadan doğru sonucu veriyor.
+    /// <b>Semantik AYNADIR:</b> snapshot'ta olmayan ayar kutudan SİLİNİR; ABP varsayılana dönen ayarın
+    /// satırını sildiği için tombstone gerekmez.
     /// </para>
     ///
     /// <para>
-    /// <b>Neden <c>ISettingManager</c>, neden doğrudan repository değil:</b> ABP ayarları
-    /// <c>IDistributedCache</c> üzerinden okuyor. Satırları repository ile yazsaydık veritabanı
-    /// doğru, kutunun DAVRANIŞI eski kalırdı — önbellek süresi dolana kadar yeni ayar hiçbir
-    /// yerde görünmezdi. <c>ISettingManager.SetAsync</c> önbelleği de düşürür. Aynısı feature
-    /// tarafı için <c>IFeatureManager</c>.
+    /// <b>Neden <c>ISettingManager</c>:</b> ABP ayarları dağıtık önbellekten okur; repository ile yazmak
+    /// önbellek dolana kadar eski davranışı sürdürürdü. <c>SetAsync</c> önbelleği de düşürür
+    /// (feature için <c>IFeatureManager</c>).
     /// </para>
     ///
     /// <para>
-    /// <b>Ayarı silmenin yolu <c>SetAsync(name, null, ...)</c>'dır.</b>
-    /// <c>ISettingManager.DeleteAsync</c> vardır ama SAĞLAYICININ TAMAMINI siler; bu kanalın
-    /// kapsamı kiracı ayarlarının yalnız bir alt kümesi olduğu için (bkz.
-    /// <see cref="ConfigurationSyncConsts.SettingNamePrefixes"/>) onu çağırmak kapsam dışı
-    /// ayarları da silerdi.
+    /// <b>Ayar <c>SetAsync(name, null, ...)</c> ile silinir:</b> <c>DeleteAsync</c> sağlayıcının
+    /// TAMAMINI siler ve <see cref="ConfigurationSyncConsts.SettingNamePrefixes"/> dışındaki ayarları da götürürdü.
     /// </para>
     /// </summary>
     public class ConfigurationSnapshotApplier : IConfigurationSnapshotApplier, ITransientDependency

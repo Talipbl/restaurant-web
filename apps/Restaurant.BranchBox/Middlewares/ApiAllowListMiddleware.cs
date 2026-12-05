@@ -44,9 +44,8 @@ namespace Restaurant.BranchBox.Middlewares
                 return;
             }
 
-            // bkz. REST-319 - aktarılan geçmiş yerel ekranlarda OKUNABİLİR, ama kutuda yeni belge
-            // üretilemez: aynı controller okuma ve yazmayı aynı önekte topladığı için ayrım
-            // fiilden yapılıyor.
+            // Salt okunur önekler: aynı controller okuma ve yazmayı aynı önekte topladığı için ayrım
+            // fiilden yapılır. İzinli yazmalar yukarıdaki işlem listesinden geçmiştir.
             if (IsReadRequest(context.Request.Method))
             {
                 foreach (var prefix in _options.ReadOnlyApiPrefixes)
