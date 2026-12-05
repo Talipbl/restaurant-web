@@ -40,3 +40,4 @@ Başarılı!  - Başarısız:     0, Başarılı:    43, Atlanan:     0, Toplam:
 1. **AC-1, 2, 3, 6, 8, 11 açık.** İş akışı hiç çalıştırılmadı. Bu dosya varsayılan dala girmeden GitHub'da çalıştırılamıyor.
 2. **Anahtar değişimi canlı kutuda denenmedi.** AC-12–14 birim testiyle kanıtlı; updater'ın `config/update-keys`'e yazma yetkisi gerçek serviste sınanmadı (Varsayım: `LocalSystem`).
 3. **AC-5'in arayüz deposu kolu çalıştırılmadı.** Aynı döngü iki depoyu da kontrol ediyor (diff okundu).
+4. **CI'yı durduracak iki hata birleştirmeden sonra bulundu.** `ui/` klasörü temiz ağaç denetimini bozuyordu; runbook'taki `<` yönlendirmesi PowerShell'de çalışmıyordu. İkisi `spec-0019-ci-duzeltme` dalında düzeltildi (plan S-4); iş akışı hâlâ çalıştırılmadı.
