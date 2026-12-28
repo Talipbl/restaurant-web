@@ -2,7 +2,18 @@
 
 ## About this solution
 
-This is a minimalist, non-layered startup solution with the ABP Framework. All the fundamental ABP modules are already installed.
+Restaurant.Web is a multi-tenant, multi-branch restaurant operations platform. It covers catalog and recipes, inventory and goods receipt, orders and checks, cash and end of day, reporting, tenant onboarding, and branch-level security (PIN and session lock).
+
+The architecture is a modular monolith on the ABP Framework (.NET 10): seven business modules, one physical schema, and one migration set. Two hosts run the same modules:
+
+- Cloud (`apps/Restaurant.Web`): REST API, the React SPA under `/app`, and Razor pages only for `/Account/*`.
+- Branch box (`apps/Restaurant.BranchBox`): a second host that runs on the branch LAN and keeps operating when the cloud is unreachable.
+
+The box is not a separate application. Order, tax, campaign, and stock rules stay in one codebase so the cloud and the branch cannot compute different money amounts.
+
+The React UI lives in a separate repository (`restaurant-web-ui`) and is served same-origin under `/app`. See [Building the React UI (`/app`)](#building-the-react-ui-app) for the local checkout layout.
+
+Architecture and module ownership: [`docs/architecture.md`](docs/architecture.md). Domain language and business rules: [`docs/domain.md`](docs/domain.md).
 
 ## Database Migration and Seeding
 
@@ -352,6 +363,7 @@ Navigate to [etc/docker](./etc/docker) folder and run the `stop-docker.ps1` scri
 
 ### Additional resources
 
-You can see the following resources to learn more about your solution and the ABP Framework:
-
-* [Application (Single Layer) Startup Template](https://abp.io/docs/latest/startup-templates/application-single-layer/index)
+* [Architecture](docs/architecture.md) — hosts, modules, and dependency rules
+* [Domain](docs/domain.md) — tenant, branch, box, and business rules
+* [Branch box runbooks](etc/branchbox/) — installation, updates, fleet rollout, and certificates
+* [ABP deployment documentation](https://abp.io/docs/latest/Deployment/Index)
